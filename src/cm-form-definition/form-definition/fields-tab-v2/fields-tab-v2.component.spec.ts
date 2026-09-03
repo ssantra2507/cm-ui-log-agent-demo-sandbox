@@ -1,0 +1,576 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
+import { NgxSpinnerService } from 'ngx-spinner';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { BehaviorSubject, Subject, of } from 'rxjs';
+
+import { FieldsTabV2Component } from './fields-tab-v2.component';
+import { FieldTabService } from 'src/cm-services/core/field-tab.service';
+import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
+import { RdeService } from 'src/cm-services/core/rde.service';
+
+/**
+ * These tests pin the parts that would break silently:
+ *  1. the save contract — rows are built by the shared service, so the FormArray shape (and the
+ *     `Mandatory` control the Required column binds) must be what the legacy tab produced;
+ *  2. the in-memory rules — membership, duplicate detection and delete-cascade resolve from the
+ *     FormArray, not from rendered rows, so they stay correct outside the grid's virtual window;
+ *  3. the grid/form boundary — DevExtreme is a renderer, so `rows` must track the FormArray and a
+ *     drag must be translated back into array order.
+ *
+ * The grid itself is not instantiated (CUSTOM_ELEMENTS_SCHEMA), so these exercise the component's
+ * event handlers exactly as DevExtreme would call them.
+ */
+describe('FieldsTabV2Component', () => {
+  let component: FieldsTabV2Component;
+  let fixture: ComponentFixture<FieldsTabV2Component>;
+  let modalService: jasmine.SpyObj<BsModalService>;
+  let addtopRow: Subject<void>;
+  let addbottomRow: Subject<void>;
+  let addaboveSelectedRow: Subject<void>;
+  let tabvalid: BehaviorSubject<boolean>;
+  /**
+   * `BsModalService.onHide` is how the confirmation modal reports its outcome — the component
+   * subscribes to it and only then acts. It must therefore be a Subject the test can emit on: a bare
+   * `of()` completes without emitting, so the callback never runs and a delete test would pass
+   * vacuously whatever the component did.
+   */
+  let onHide: Subject<void>;
+
+  /**
+   * Stand-in for the row FormGroup that `FieldTabService.populateFieldTable()` builds — only the
+   * controls this component reads. Deliberately includes `Mandatory`, since the whole premise of the
+   * Required column is that the control already exists on the persisted row.
+   */
+  interface RowSeed {
+    Criteria?: string;
+    Active?: boolean;
+    Mandatory?: boolean;
+    FieldID?: number;
+    SystemField?: boolean;
+    ResponseType?: string;
+    MemberOf?: string;
+  }
+
+  const realRow = (values: RowSeed = {}): FormGroup =>
+    new FormGroup({
+      Criteria: new FormControl(values.Criteria ?? ''),
+      Active: new FormControl(values.Active ?? true),
+      Mandatory: new FormControl(values.Mandatory ?? false),
+      Edited: new FormControl(false),
+      FieldID: new FormControl(values.FieldID ?? 1),
+      SystemField: new FormControl(values.SystemField ?? false),
+      isCustomize: new FormControl(false),
+      LocationToStore: new FormControl(''),
+      MemberOfDisabled: new FormControl(false),
+      ResponseValidation: new FormGroup({
+        Name: new FormControl(values.ResponseType ?? ''),
+        OID: new FormControl(''),
+        Code: new FormControl(''),
+      }),
+      MemberOf: new FormGroup({
+        Name: new FormControl(values.MemberOf ?? ''),
+        OID: new FormControl(''),
+        Code: new FormControl(''),
+      }),
+    });
+
+  /** Push seeded rows and bring `rows` / the Member Of cache in step, as a real mutation would. */
+  const seedRows = (...seeds: RowSeed[]): FormGroup[] => {
+    const built = seeds.map((seed) => realRow(seed));
+    built.forEach((row) => component.fieldsTab.push(row));
+    // `onActiveChange` is the cheapest public entry point that resyncs both.
+    component.onActiveChange(built[0]);
+    built[0].get('Edited')?.setValue(false);
+    return built;
+  };
+
+  beforeEach(async () => {
+    onHide = new Subject<void>();
+    modalService = jasmine.createSpyObj<BsModalService>('BsModalService', ['show'], {
+      onHide: onHide.asObservable() as never,
+    });
+    addtopRow = new Subject<void>();
+    addbottomRow = new Subject<void>();
+    addaboveSelectedRow = new Subject<void>();
+    tabvalid = new BehaviorSubject<boolean>(false);
+
+    await TestBed.configureTestingModule({
+      declarations: [FieldsTabV2Component],
+      imports: [ReactiveFormsModule],
+      schemas: [CUSTOM_ELEMENTS_SCHEMA],
+      providers: [
+        { provide: BsModalService, useValue: modalService },
+        // The shell doesn't bind functionCode; the component resolves it from this route param.
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { paramMap: new Map([['FunctionCode', 'FD']]) } },
+        },
+        {
+          provide: FieldTabService,
+          useValue: {
+            populateFieldTable: (rowData: RowSeed) => realRow(rowData ?? {}),
+            isRDEForm: () => false,
+            modalServiceResposeCheck: () => true,
+            fieldDisableCheck: () => false,
+            checkRDEDBFormFields: () => false,
+            isParentDeactivated: () => false,
+            isResponseTypeDisabled: () => false,
+            fieldFacilityCheckForRDE: () => false,
+            tabvalid,
+            selectMultiple: new BehaviorSubject<boolean>(false),
+          },
+        },
+        {
+          provide: FormDefinitionService,
+          useValue: {
+            ResponseType: () => of({ FD: [{ DisplayValue: 'TEXT' }], Single: [] }),
+            validateMemberOfList: () => ['Tab A'],
+            modalWindowConfig: () => ({ ignoreBackdropClick: false }),
+            isSelectedMemberOfIsGrid: () => false,
+            ReturnMax: (rows: { FieldID?: number }[]) =>
+              (rows ?? []).reduce((max, row) => Math.max(max, row?.FieldID ?? 0), 0) + 1,
+            addtopRow$: addtopRow.asObservable(),
+            addbottomRow$: addbottomRow.asObservable(),
+            addaboveSelectedRow$: addaboveSelectedRow.asObservable(),
+          },
+        },
+        { provide: RdeService, useValue: { getRDEFormTypeMandatoryFields: () => [] } },
+        { provide: NgxSpinnerService, useValue: jasmine.createSpyObj('NgxSpinnerService', ['show', 'hide']) },
+      ],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(FieldsTabV2Component);
+    component = fixture.componentInstance;
+    component.theForm = new FormGroup({ fieldsTab: new FormArray([]) });
+    component.displayDeactivatedItems = true;
+    // ngOnInit hydrates from IndexedDB; every test drives the FormArray directly instead, so the
+    // store read is neutralised rather than mocked out per test.
+    spyOn(component, 'getFieldsData').and.stub();
+  });
+
+  it('should create', () => {
+    expect(component).toBeTruthy();
+  });
+
+  describe('row shape / save contract', () => {
+    it('builds new rows through the shared service so the save payload is unchanged', () => {
+      component.addRow();
+      const row = component.fieldsTab.at(0);
+      // The Required column is only legitimate because Mandatory already exists on the row.
+      expect(row.get('Mandatory')).toBeTruthy();
+      expect(row.get('Active')).toBeTruthy();
+      expect(row.get('ResponseValidation')?.get('Name')).toBeTruthy();
+      expect(row.get('MemberOf')?.get('Name')).toBeTruthy();
+    });
+
+    it('assigns a non-colliding FieldID to each new row', () => {
+      seedRows({ FieldID: 7 });
+      component.addRow();
+      expect(component.fieldsTab.at(1).get('FieldID')?.value).toBe(8);
+    });
+
+    it('does not flag a freshly inserted row as Edited', () => {
+      // DevExtreme editors raise onValueChanged for programmatic writes too; without the suppression
+      // guard every insert would dirty the row and be sent back to the server as a change.
+      component.addRow();
+      expect(component.fieldsTab.at(0).get('Edited')?.value).toBeFalse();
+    });
+  });
+
+  describe('grid data source', () => {
+    it('mirrors the FormArray so the grid renders the live controls, not copies', () => {
+      const [first] = seedRows({ Criteria: 'A', FieldID: 1 }, { Criteria: 'B', FieldID: 2 });
+      expect(component.rows.length).toBe(2);
+      expect(component.rows[0]).toBe(first);
+    });
+
+    it('withholds deactivated rows unless the user opted to show them', () => {
+      component.displayDeactivatedItems = false;
+      seedRows({ Criteria: 'A', FieldID: 1 }, { Criteria: 'Off', FieldID: 2, Active: false });
+      expect(component.rows.length).toBe(1);
+      expect(component.rows[0].get('Criteria')?.value).toBe('A');
+    });
+  });
+
+  describe('reorder', () => {
+    it('applies a downward drag to the FormArray, since field order is array order', () => {
+      seedRows({ Criteria: 'A', FieldID: 1 }, { Criteria: 'B', FieldID: 2 }, { Criteria: 'C', FieldID: 3 });
+      component.onReorder({ fromIndex: 0, toIndex: 1 });
+      expect(component.fieldsTab.getRawValue().map((row) => row.Criteria)).toEqual(['B', 'A', 'C']);
+      expect(component.fieldsTab.dirty).toBeTrue();
+    });
+
+    it('applies an upward drag', () => {
+      seedRows({ Criteria: 'A', FieldID: 1 }, { Criteria: 'B', FieldID: 2 }, { Criteria: 'C', FieldID: 3 });
+      component.onReorder({ fromIndex: 2, toIndex: 0 });
+      expect(component.fieldsTab.getRawValue().map((row) => row.Criteria)).toEqual(['C', 'A', 'B']);
+    });
+
+    it('maps grid positions through the row objects when deactivated rows are hidden', () => {
+      component.displayDeactivatedItems = false;
+      seedRows(
+        { Criteria: 'A', FieldID: 1 },
+        { Criteria: 'Hidden', FieldID: 2, Active: false },
+        { Criteria: 'C', FieldID: 3 },
+      );
+      // The grid only knows about A and C, so its indices are 0 and 1 — not 0 and 2.
+      component.onReorder({ fromIndex: 1, toIndex: 0 });
+      expect(component.fieldsTab.getRawValue().map((row) => row.Criteria)).toEqual(['C', 'A', 'Hidden']);
+    });
+
+    it('hands the grid its drag config as one object', () => {
+      // Angular blocks `[onReorder]`/`[onDragStart]` property bindings (NG0306), so the handlers can
+      // only reach DevExtreme through this object — if it stops being populated, dragging goes dead
+      // silently rather than failing to compile.
+      component.isInquiryMode = false;
+      component.ngOnInit();
+      expect(component.rowDragging.allowReordering).toBeTrue();
+      expect(component.rowDragging.onReorder).toBe(component.onReorder);
+      expect(component.rowDragging.onDragStart).toBe(component.onDragStart);
+    });
+
+    it('refuses to drag a system field', () => {
+      const event = { fromData: realRow({ SystemField: true }), cancel: false };
+      component.onDragStart(event);
+      expect(event.cancel).toBeTrue();
+    });
+  });
+
+  describe('duplicate row', () => {
+    it('inserts the copy directly beneath the source with a fresh FieldID', () => {
+      seedRows({ Criteria: 'Alpha', FieldID: 3 }, { Criteria: 'Beta', FieldID: 4 });
+      component.duplicateRow(0);
+      expect(component.fieldsTab.length).toBe(3);
+      expect(component.fieldsTab.at(1).get('Criteria')?.value).toBe('Alpha');
+      expect(component.fieldsTab.at(1).get('FieldID')?.value).toBe(5);
+      expect(component.fieldsTab.at(2).get('Criteria')?.value).toBe('Beta');
+    });
+
+    it('clears LocationToStore so the copy is a new field, not a second reference', () => {
+      const [source] = seedRows({ Criteria: 'Alpha' });
+      source.get('LocationToStore')?.setValue('SOMEWHERE');
+      component.duplicateRow(0);
+      expect(component.fieldsTab.at(1).get('LocationToStore')?.value).toBe('');
+    });
+
+    it('resolves the row from the grid cell rather than a rendered position', () => {
+      // The actions cell only has the FormGroup, and the grid may be showing a filtered subset, so
+      // the command has to be addressed by FormArray index derived from the row object.
+      const [, second] = seedRows({ Criteria: 'Alpha', FieldID: 1 }, { Criteria: 'Beta', FieldID: 2 });
+      component.duplicateRow(component.indexOf(second));
+      expect(component.fieldsTab.at(2).get('Criteria')?.value).toBe('Beta');
+    });
+  });
+
+  describe('delete row', () => {
+    it('removes the row and any rows that are members of it', () => {
+      seedRows(
+        { Criteria: 'Tab A', FieldID: 1 },
+        { Criteria: 'Child 1', FieldID: 2, MemberOf: 'Tab A' },
+        { Criteria: 'Unrelated', FieldID: 3 },
+      );
+      modalService.show.and.returnValue({ content: {} } as never);
+
+      component.deleteRow(0);
+      // Nothing may be removed until the user has actually confirmed.
+      expect(component.fieldsTab.length).toBe(3);
+      onHide.next();
+
+      expect(component.fieldsTab.length).toBe(1);
+      expect(component.fieldsTab.at(0).get('Criteria')?.value).toBe('Unrelated');
+    });
+
+    it('does not delete a system field', () => {
+      seedRows({ Criteria: 'System', SystemField: true });
+      component.deleteRow(0);
+      expect(component.fieldsTab.length).toBe(1);
+      expect(modalService.show).not.toHaveBeenCalled();
+    });
+
+    it('hides the delete button for a system field', () => {
+      expect(component.isRowLocked(realRow({ SystemField: true }))).toBeTrue();
+      expect(component.isRowLocked(realRow())).toBeFalse();
+    });
+  });
+
+  describe('duplicate name detection', () => {
+    it('flags a duplicate name against the whole array, including virtualised rows', () => {
+      seedRows({ Criteria: 'Alpha', FieldID: 1 }, { Criteria: 'Alpha', FieldID: 2 });
+      component.checkDuplicateName(1);
+      expect(component.fieldsTab.at(1).get('Criteria')?.errors?.duplicateName).toBeTrue();
+    });
+
+    it('is case- and whitespace-insensitive', () => {
+      seedRows({ Criteria: 'Alpha', FieldID: 1 }, { Criteria: '  alpha ', FieldID: 2 });
+      component.checkDuplicateName(1);
+      expect(component.fieldsTab.at(1).get('Criteria')?.errors?.duplicateName).toBeTrue();
+    });
+
+    it('clears only its own error key when the name becomes unique', () => {
+      seedRows({ Criteria: 'Alpha' });
+      const control = component.fieldsTab.at(0).get('Criteria');
+      control?.setErrors({ duplicateName: true, required: true });
+      component.checkDuplicateName(0);
+      expect(control?.errors?.duplicateName).toBeUndefined();
+      expect(control?.errors?.required).toBeTrue();
+    });
+  });
+
+  describe('row locking', () => {
+    it('locks a system field and an inquiry-mode row', () => {
+      const system = realRow({ SystemField: true });
+      const normal = realRow();
+      expect(component.isRowLocked(system)).toBeTrue();
+      expect(component.isRowLocked(normal)).toBeFalse();
+      component.isInquiryMode = true;
+      expect(component.isRowLocked(normal)).toBeTrue();
+    });
+
+    it('locks the field name of a system field', () => {
+      expect(component.isFieldNameLocked(realRow({ SystemField: true }))).toBeTrue();
+      expect(component.isFieldNameLocked(realRow())).toBeFalse();
+    });
+  });
+
+  describe('config panel (master detail)', () => {
+    it('mirrors the expanded row onto isCustomize and collapses the previous one', () => {
+      const [a, b] = seedRows({ Criteria: 'A', FieldID: 1 }, { Criteria: 'B', FieldID: 2 });
+      component.onRowExpanded({ key: a });
+      expect(a.get('isCustomize')?.value).toBeTrue();
+      component.onRowExpanded({ key: b });
+      expect(a.get('isCustomize')?.value).toBeFalse();
+      expect(b.get('isCustomize')?.value).toBeTrue();
+    });
+
+    it('clears isCustomize on collapse', () => {
+      const [a] = seedRows({ Criteria: 'A' });
+      component.onRowExpanded({ key: a });
+      component.onRowCollapsed({ key: a });
+      expect(a.get('isCustomize')?.value).toBeFalse();
+    });
+
+    it('routes the chevron through the grid rather than setting isCustomize itself', () => {
+      // The built-in detailExpand column is hidden, so the chevron is the only way in — and grid
+      // expansion and `isCustomize` must not be allowed to disagree.
+      const [a] = seedRows({ Criteria: 'A' });
+      const grid = { collapseAll: jasmine.createSpy('collapseAll'), expandRow: jasmine.createSpy('expandRow') };
+      component['grid'] = { instance: grid } as never;
+
+      component.toggleConfig(a);
+
+      expect(grid.collapseAll).toHaveBeenCalled();
+      expect(grid.expandRow).toHaveBeenCalledWith(a);
+      expect(a.get('isCustomize')?.value).toBeFalse();
+    });
+
+    it('does not flag the row as Edited just for expanding it', () => {
+      const [a] = seedRows({ Criteria: 'A' });
+      component.onRowExpanded({ key: a });
+      expect(a.get('Edited')?.value).toBeFalse();
+    });
+  });
+
+  describe('virtualisation', () => {
+    it('stays off below the threshold and turns on above it', () => {
+      for (let i = 0; i < component.virtualThreshold; i++) {
+        component.fieldsTab.push(realRow({ FieldID: i }));
+      }
+      expect(component.enableVirtualScroll).toBeFalse();
+      component.fieldsTab.push(realRow({ FieldID: 999 }));
+      expect(component.enableVirtualScroll).toBeTrue();
+    });
+  });
+
+  describe('response types', () => {
+    it('loads the FD list for a non-RDE definition', () => {
+      sessionStorage.removeItem('responseType');
+      component.functionCode = 'FD' as never;
+      component.ngOnInit();
+      expect(component.responseTypes.length).toBe(1);
+      expect(component.responseTypes[0].DisplayValue).toBe('TEXT');
+    });
+
+    it('falls back to the route FunctionCode when the shell does not bind it', () => {
+      sessionStorage.removeItem('responseType');
+      component.functionCode = undefined as never;
+      component.ngOnInit();
+      // Without the route fallback this stays empty and the editor is permanently blank.
+      expect(component.functionCode).toBe('FD' as never);
+      expect(component.responseTypes.length).toBe(1);
+    });
+
+    it('restricts a stored single-select row to the single-select list', () => {
+      component.singleResponseTypes = [{ DisplayValue: 'SELECT SINGLE' }];
+      component.responseTypes = [{ DisplayValue: 'TEXT' }];
+      const row = realRow({ ResponseType: 'SELECT SINGLE' });
+      row.get('LocationToStore')?.setValue('STORED');
+      expect(component.responseTypeOptionsFor(row)).toBe(component.singleResponseTypes);
+    });
+
+    it('patches OID and Code back onto ResponseValidation, not just the display name', () => {
+      component.responseTypes = [{ DisplayValue: 'TEXT', OID: '12', Code: 'TXT' }];
+      const [row] = seedRows({});
+      row.get('ResponseValidation')?.get('Name')?.setValue('TEXT');
+
+      component.onResponseTypeChange(row);
+
+      // A Name without its OID/Code is rejected by SetUserFormDefinition.
+      expect(row.get('ResponseValidation')?.get('OID')?.value).toBe('12');
+      expect(row.get('ResponseValidation')?.get('Code')?.value).toBe('TXT');
+      expect(row.get('Edited')?.value).toBeTrue();
+    });
+
+    it('leaves the row untouched when the selection matches no known option', () => {
+      component.responseTypes = [{ DisplayValue: 'TEXT', OID: '12' }];
+      const [row] = seedRows({});
+      row.get('ResponseValidation')?.get('Name')?.setValue('NOT A TYPE');
+
+      component.onResponseTypeChange(row);
+
+      expect(row.get('ResponseValidation')?.get('OID')?.value).toBe('');
+    });
+  });
+
+  describe('toolbar add row menu', () => {
+    it('offers exactly the two placements', () => {
+      expect(component.addRowOptions.map((option) => option.key)).toEqual(['top', 'bottom']);
+    });
+
+    it('adds to the top', () => {
+      seedRows({ Criteria: 'A', FieldID: 1 }, { Criteria: 'B', FieldID: 2 });
+      component.onAddRowOption({ itemData: { key: 'top' } });
+      expect(component.fieldsTab.at(0).get('Criteria')?.value).toBe('');
+      expect(component.fieldsTab.at(1).get('Criteria')?.value).toBe('A');
+    });
+
+    it('adds to the bottom', () => {
+      seedRows({ Criteria: 'A', FieldID: 1 }, { Criteria: 'B', FieldID: 2 });
+      component.onAddRowOption({ itemData: { key: 'bottom' } });
+      expect(component.fieldsTab.length).toBe(3);
+      expect(component.fieldsTab.at(2).get('Criteria')?.value).toBe('');
+    });
+  });
+
+  describe('shell-driven add row', () => {
+    beforeEach(() => {
+      component.ngOnInit();
+      seedRows({ Criteria: 'A', FieldID: 1 }, { Criteria: 'B', FieldID: 2 });
+    });
+
+    it('inserts at the top for the shell "add to top" menu item', () => {
+      addtopRow.next();
+      expect(component.fieldsTab.length).toBe(3);
+      expect(component.fieldsTab.at(0).get('Criteria')?.value).toBe('');
+      expect(component.fieldsTab.at(1).get('Criteria')?.value).toBe('A');
+    });
+
+    it('appends for the shell "add to bottom" menu item', () => {
+      addbottomRow.next();
+      expect(component.fieldsTab.at(2).get('Criteria')?.value).toBe('');
+    });
+
+    it('inserts above the selected row for "add above selected"', () => {
+      component.onSelectionChanged({ selectedRowsData: [component.fieldsTab.at(1) as FormGroup] });
+      addaboveSelectedRow.next();
+      expect(component.fieldsTab.length).toBe(3);
+      expect(component.fieldsTab.at(1).get('Criteria')?.value).toBe('');
+      expect(component.fieldsTab.at(2).get('Criteria')?.value).toBe('B');
+    });
+  });
+
+  describe('field rename', () => {
+    it('repoints members at the renamed container', () => {
+      const [container, child] = seedRows(
+        { Criteria: 'Tab A', FieldID: 1, ResponseType: 'TAB' },
+        { Criteria: 'Child', FieldID: 2, MemberOf: 'Tab A' },
+      );
+
+      component.onFieldNameFocus(container);
+      container.get('Criteria')?.setValue('Tab Renamed');
+      component.onFieldNameChange(container);
+
+      // Without this the child silently references a container that no longer exists.
+      expect(child.get('MemberOf')?.get('Name')?.value).toBe('Tab Renamed');
+    });
+
+    it('does not repoint anything when the new name is blank', () => {
+      const [container, child] = seedRows(
+        { Criteria: 'Tab A', FieldID: 1, ResponseType: 'TAB' },
+        { Criteria: 'Child', FieldID: 2, MemberOf: 'Tab A' },
+      );
+
+      component.onFieldNameFocus(container);
+      container.get('Criteria')?.setValue('');
+      component.onFieldNameChange(container);
+
+      expect(child.get('MemberOf')?.get('Name')?.value).toBe('Tab A');
+    });
+  });
+
+  describe('member of', () => {
+    it('binds the container FieldID into MemberOf.OID', () => {
+      const [, child] = seedRows(
+        { Criteria: 'Tab A', FieldID: 9, ResponseType: 'TAB' },
+        { Criteria: 'Child', FieldID: 2 },
+      );
+
+      child.get('MemberOf')?.get('Name')?.setValue('Tab A');
+      component.onMemberOfChange(child);
+
+      expect(child.get('MemberOf')?.get('OID')?.value).toBe(9);
+    });
+
+    it('rejects a circular membership and clears the selection', () => {
+      const [, b] = seedRows(
+        { Criteria: 'A', FieldID: 1, ResponseType: 'TAB', MemberOf: 'B' },
+        { Criteria: 'B', FieldID: 2, ResponseType: 'TAB' },
+      );
+      modalService.show.and.returnValue({ content: {} } as never);
+
+      b.get('MemberOf')?.get('Name')?.setValue('A');
+      component.onMemberOfChange(b);
+
+      expect(modalService.show).toHaveBeenCalled();
+      expect(b.get('MemberOf')?.get('Name')?.value).toBe('');
+      expect(b.get('MemberOf')?.get('OID')?.value).toBe('');
+    });
+
+    it('scopes the option list from the container list, not from its own previous result', () => {
+      const [container, child] = seedRows(
+        { Criteria: 'Tab A', FieldID: 1, ResponseType: 'TAB' },
+        { Criteria: 'Child', FieldID: 2 },
+      );
+      component.onFieldNameFocus(container);
+      component.onFieldNameChange(container);
+
+      const first = component.memberOfOptionsFor(child);
+      component.onMemberOfChange(child);
+
+      // Recomputing must not progressively narrow the list.
+      expect(component.memberOfOptionsFor(child)).toEqual(first);
+      expect(component.memberOfOptionsFor(child)).toEqual(['Tab A']);
+    });
+  });
+
+  describe('parent shell contract', () => {
+    it('exposes updateApply, which clears the per-row edited flags', () => {
+      const [row] = seedRows({ Criteria: 'A' });
+      row.get('Edited')?.setValue(true);
+
+      component.updateApply();
+
+      expect(row.get('Edited')?.value).toBeFalse();
+    });
+
+    it('publishes tab validity so the shell can gate Apply/Save', () => {
+      component.ngOnInit();
+      seedRows({ Criteria: 'A' });
+      component.fieldsTab.at(0).get('Criteria')?.setErrors({ required: true });
+      component.addRow();
+      expect(tabvalid.value).toBeTrue();
+    });
+  });
+});

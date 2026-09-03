@@ -1,0 +1,208 @@
+<!--
+  Fields tab (v2) — built on the DevExtreme DataGrid (`dx-data-grid`), which the app already ships
+  and styles globally (`dx.light.css` in styles.scss).
+
+  The grid is a *renderer only*: it never owns the data. Every cell edits the row's FormGroup
+  directly through `formControlName`, so `fieldsTab` (the FormArray the shell saves) stays the single
+  source of truth. Grid editing (`dxo-editing`) is therefore deliberately not enabled — enabling it
+  would give DevExtreme its own row cache to diff against the form and the two would drift.
+
+  What the grid does provide, and why it was chosen over a hand-rolled table:
+   - `dxo-scrolling mode="virtual"` for large definitions, switched on only past a threshold;
+   - `dxo-row-dragging` for reordering, with per-row veto through `onDragStart`;
+   - `dxo-master-detail` for the per-field response-type configuration panel;
+   - `dxo-selection mode="single"` for the row highlight the "add above selected" action needs.
+-->
+<div class="fields-tab-v2">
+  <div class="fields-tab-v2__toolbar">
+    <!--
+      Where a new field lands matters — order is the form's layout order — so the position is an
+      explicit choice rather than an implied "append". `splitButton` is off deliberately: with no
+      safe default there should be no one-click primary action.
+    -->
+    <dx-drop-down-button
+      id="fieldsV2AddRow"
+      icon="plus"
+      text="Add row"
+      displayExpr="text"
+      keyExpr="key"
+      stylingMode="contained"
+      [splitButton]="false"
+      [showArrowIcon]="true"
+      [dropDownOptions]="{ width: 180 }"
+      [items]="addRowOptions"
+      [disabled]="isInquiryMode"
+      (onItemClick)="onAddRowOption($event)"
+      [elementAttr]="{ 'data-testid': 'fields-tab-v2-add-row' }"
+    ></dx-drop-down-button>
+  </div>
+
+  <dx-data-grid
+    id="tblFieldsTabV2"
+    class="fields-tab-v2__grid"
+    height="100%"
+    [dataSource]="rows"
+    [showBorders]="true"
+    [showRowLines]="true"
+    [showColumnLines]="false"
+    [hoverStateEnabled]="true"
+    [columnAutoWidth]="false"
+    [wordWrapEnabled]="false"
+    [noDataText]="'No fields defined yet. Use “Add row” to create one.'"
+    [rowDragging]="rowDragging"
+    (onSelectionChanged)="onSelectionChanged($event)"
+    (onRowExpanding)="onRowExpanding()"
+    (onRowExpanded)="onRowExpanded($event)"
+    (onRowCollapsed)="onRowCollapsed($event)"
+    (onRowPrepared)="onRowPrepared($event)"
+  >
+    <!--
+      Virtual row rendering is safe here precisely because the cells are form-bound: a recycled row
+      re-renders from its FormGroup, so nothing is lost when it scrolls out of the window.
+    -->
+    <dxo-scrolling
+      [mode]="enableVirtualScroll ? 'virtual' : 'standard'"
+      [rowRenderingMode]="enableVirtualScroll ? 'virtual' : 'standard'"
+      [preloadEnabled]="true"
+    ></dxo-scrolling>
+    <dxo-selection mode="single"></dxo-selection>
+    <!--
+      Row dragging is configured as a single object (see `rowDragging`) rather than as a
+      `<dxo-row-dragging>` element, because its `onDragStart`/`onReorder` options would have to be
+      *property* bindings — and Angular rejects `[on…]` property bindings outright (NG0306) wherever
+      the element isn't resolved as a directive, which is exactly the situation under test.
+    -->
+    <dxo-master-detail [enabled]="true" template="fieldConfig"></dxo-master-detail>
+
+    <!--
+      DevExtreme puts its master-detail expand chevron in a leading column. The prototype has it as
+      the third row action on the right, so the built-in column is hidden and `toggleConfig()` drives
+      expansion instead.
+    -->
+    <dxi-column type="detailExpand" [visible]="false"></dxi-column>
+
+    <dxi-column caption="Field Name *" cellTemplate="nameCell" [minWidth]="180" [width]="'30%'"></dxi-column>
+    <dxi-column caption="Response Type *" cellTemplate="responseCell" [minWidth]="160" [width]="'22%'"></dxi-column>
+    <dxi-column caption="Active" cellTemplate="activeCell" [width]="88" alignment="center"></dxi-column>
+    <!-- Legacy calls this Mandatory; the redesign labels it Required. Same persisted control. -->
+    <dxi-column caption="Required" cellTemplate="requiredCell" [width]="88" alignment="center"></dxi-column>
+    <dxi-column caption="Member Of" cellTemplate="memberCell" [minWidth]="160" [width]="'22%'"></dxi-column>
+    <!--
+      Row actions are a cell template rather than a `type="buttons"` column for the same NG0306
+      reason: `<dxi-button>` only takes its handler as `[onClick]`. `dx-button` exposes a real
+      `onClick` *output*, so `(onClick)` here is an event binding and is always legal.
+    -->
+    <dxi-column caption="" cellTemplate="actionsCell" [width]="120" alignment="right"></dxi-column>
+
+    <!--
+      The prototype renders the field name as plain text, not as a boxed input — the border only
+      appears on hover/focus (see `__cell--name` in the stylesheet), so a long field list reads as a
+      list of names rather than a wall of input boxes.
+    -->
+    <div *dxTemplate="let cell of 'nameCell'" [formGroup]="cell.data" class="fields-tab-v2__cell fields-tab-v2__cell--name">
+      <dx-text-box
+        formControlName="Criteria"
+        [maxLength]="80"
+        [readOnly]="isFieldNameLocked(cell.data)"
+        [placeholder]="'Field name'"
+        [inputAttr]="{ id: 'fieldsV2Name' + cell.rowIndex, 'data-testid': 'fields-tab-v2-name-' + cell.rowIndex }"
+        (onFocusIn)="onFieldNameFocus(cell.data)"
+        (onFocusOut)="onFieldNameChange(cell.data)"
+      ></dx-text-box>
+      @if (cell.data?.get('Criteria')?.errors?.['duplicateName']) {
+      <span class="fields-tab-v2__error">Field name must be unique.</span>
+      } @else if (cell.data?.get('Criteria')?.invalid && cell.data?.get('Criteria')?.touched) {
+      <span class="fields-tab-v2__error">Field name is required.</span>
+      }
+    </div>
+
+    <div *dxTemplate="let cell of 'responseCell'" [formGroup]="cell.data" class="fields-tab-v2__cell">
+      <ng-container formGroupName="ResponseValidation">
+        <dx-select-box
+          formControlName="Name"
+          displayExpr="DisplayValue"
+          valueExpr="DisplayValue"
+          [items]="responseTypeOptionsFor(cell.data)"
+          [searchEnabled]="true"
+          [disabled]="isResponseTypeLocked(cell.data)"
+          [placeholder]="'Response type'"
+          [inputAttr]="{ 'data-testid': 'fields-tab-v2-response-' + cell.rowIndex }"
+          (onValueChanged)="onResponseTypeChange(cell.data)"
+        ></dx-select-box>
+      </ng-container>
+      @if (cell.data?.get('ResponseValidation')?.get('Name')?.invalid && cell.data?.touched) {
+      <span class="fields-tab-v2__error">Response type is required.</span>
+      }
+    </div>
+
+    <div *dxTemplate="let cell of 'activeCell'" [formGroup]="cell.data" class="fields-tab-v2__cell text-center">
+      <dx-check-box
+        formControlName="Active"
+        [disabled]="isRowLocked(cell.data)"
+        [elementAttr]="{ 'data-testid': 'fields-tab-v2-active-' + cell.rowIndex }"
+        (onValueChanged)="onActiveChange(cell.data)"
+      ></dx-check-box>
+    </div>
+
+    <div *dxTemplate="let cell of 'requiredCell'" [formGroup]="cell.data" class="fields-tab-v2__cell text-center">
+      <dx-check-box
+        formControlName="Mandatory"
+        [disabled]="isRowLocked(cell.data)"
+        [elementAttr]="{ 'data-testid': 'fields-tab-v2-required-' + cell.rowIndex }"
+        (onValueChanged)="markRowEdited(cell.data)"
+      ></dx-check-box>
+    </div>
+
+    <div *dxTemplate="let cell of 'memberCell'" [formGroup]="cell.data" class="fields-tab-v2__cell">
+      <ng-container formGroupName="MemberOf">
+        <!-- validateMemberOfList returns plain field names, so there is no displayExpr/valueExpr. -->
+        <dx-select-box
+          formControlName="Name"
+          [items]="memberOfOptionsFor(cell.data)"
+          [searchEnabled]="true"
+          [showClearButton]="true"
+          [disabled]="isRowLocked(cell.data) || cell.data?.get('MemberOfDisabled')?.value"
+          [placeholder]="'Optional'"
+          [inputAttr]="{ 'data-testid': 'fields-tab-v2-memberof-' + cell.rowIndex }"
+          (onValueChanged)="onMemberOfChange(cell.data)"
+        ></dx-select-box>
+      </ng-container>
+    </div>
+
+    <div *dxTemplate="let cell of 'actionsCell'" class="fields-tab-v2__cell fields-tab-v2__actions">
+      <dx-button
+        icon="copy"
+        hint="Duplicate"
+        stylingMode="text"
+        [visible]="!isInquiryMode"
+        (onClick)="duplicateRow(indexOf(cell.data))"
+        [elementAttr]="{ 'data-testid': 'fields-tab-v2-duplicate-' + cell.rowIndex }"
+      ></dx-button>
+      <dx-button
+        icon="trash"
+        hint="Delete row"
+        stylingMode="text"
+        [visible]="!isRowLocked(cell.data)"
+        (onClick)="deleteRow(indexOf(cell.data))"
+        [elementAttr]="{ 'data-testid': 'fields-tab-v2-delete-' + cell.rowIndex }"
+      ></dx-button>
+      <dx-button
+        [icon]="cell.data?.get('isCustomize')?.value ? 'chevronup' : 'chevrondown'"
+        hint="Expand configuration"
+        stylingMode="text"
+        (onClick)="toggleConfig(cell.data)"
+        [elementAttr]="{ 'data-testid': 'fields-tab-v2-expand-' + cell.rowIndex }"
+      ></dx-button>
+    </div>
+
+    <div *dxTemplate="let detail of 'fieldConfig'" class="fields-tab-v2__config">
+      <!-- Per-field configuration is the existing shared component; not reimplemented here. -->
+      <cm-app-response-type-subtab-config
+        [defGridRowData]="detail.data"
+        [isInquiryMode]="isInquiryMode"
+        [index]="indexOf(detail.data)"
+        [selectedResponse]="detail.data?.get('ResponseValidation')?.get('Name')?.value"
+      ></cm-app-response-type-subtab-config>
+    </div>
+  </dx-data-grid>
+</div>
