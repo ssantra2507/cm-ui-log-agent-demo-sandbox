@@ -35,7 +35,7 @@ import { SubSink } from 'subsink';
  */
 export const COMMENT_TEMPLATE_LIMITS = {
   nameMaxLength: 100,
-  codeMaxLength: 50,
+  codeMaxLength: 15,
   promptTextMaxLength: 255,
   promptLinesMin: 0,
   promptLinesMax: 999,
