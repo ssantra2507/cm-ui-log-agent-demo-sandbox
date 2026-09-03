@@ -437,6 +437,14 @@ export class CommentsTemplateDefinitionComponent
       this.toastService.ErrorToast('Unable to save the template', 'Enter a template name before saving.');
       return;
     }
+    // AB#1744284: Validate that at least one applicable area is selected (matches legacy grdFunction.IsEmpty check)
+    if (!edited.functions || edited.functions.length === 0) {
+      this.toastService.ErrorToast(
+        'Unable to save the template',
+        'You must select at least one applicable area before data can be saved.'
+      );
+      return;
+    }
     const { oid, isNew } = target;
     this.pendingFunctions = edited.functions;
     this.pendingPrompts = edited.prompts.filter((prompt) => !!prompt.Comments?.trim());
