@@ -89,7 +89,7 @@ const PAGE_SIZE = 10;
 const MAX_VISIBLE_AREAS = 3;
 
 /** Suffix the API uses to mark a template as deactivated. */
-const DEACTIVATED_SUFFIX = ' @';
+const DEACTIVATED_SUFFIX = '@';
 
 @Component({
   selector: 'cm-comments-template-definition',
@@ -390,7 +390,7 @@ export class CommentsTemplateDefinitionComponent
       this.panelTarget = { oid: detailed.OID, isNew: false };
       this.pushToSidebar({
         mode: 'edit',
-        name: detailed.Name,
+        name: detailed.Deactivated ? `${detailed.Name}${DEACTIVATED_SUFFIX}` : detailed.Name,
         code: detailed.Code,
         functions: [...detailed.Functions],
         prompts: detailed.Prompts.map((prompt) => ({ ...prompt })),
@@ -437,6 +437,14 @@ export class CommentsTemplateDefinitionComponent
       this.toastService.ErrorToast('Unable to save the template', 'Enter a template name before saving.');
       return;
     }
+    // AB#1744284: Validate that at least one applicable area is selected (matches legacy grdFunction.IsEmpty check)
+    if (!edited.functions || edited.functions.length === 0) {
+      this.toastService.ErrorToast(
+        'Unable to save the template',
+        'You must select at least one applicable area before data can be saved.'
+      );
+      return;
+    }
     const { oid, isNew } = target;
     this.pendingFunctions = edited.functions;
     this.pendingPrompts = edited.prompts.filter((prompt) => !!prompt.Comments?.trim());
@@ -462,10 +470,11 @@ export class CommentsTemplateDefinitionComponent
         switchMap((resolved) => {
           reservedCode = resolved.reserved ? resolved.code : '';
           return this.checkDuplicateCode(resolved, oid).pipe(
-            switchMap((duplicateMessage: string) =>
-              duplicateMessage
+            switchMap((duplicateMessage: string) => {
+              const cleanName = name.replace(/\s*@\s*$/, '');
+              return duplicateMessage
                 ? fail(duplicateMessage)
-                : this.persist(oid, this.applyDeactivation(name, oid), resolved.code).pipe(
+                : this.persist(oid, this.applyDeactivation(cleanName, oid), resolved.code).pipe(
                     tap(() => {
                       // The code is in use now, so neither the failure path nor closePanel may release it.
                       reservedCode = '';
@@ -478,10 +487,10 @@ export class CommentsTemplateDefinitionComponent
                       this.closePanel();
                     }),
                     map(() => true)
-                  )
-            )
-          );
-        }),
+            );
+        })
+        );
+      }),
         catchError((error: { error?: { Error?: string }; message?: string }) => fail(this.serverMessage(error)))
       )
       .subscribe(() => this.cdr.markForCheck());
