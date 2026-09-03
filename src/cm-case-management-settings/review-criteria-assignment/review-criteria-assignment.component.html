@@ -23,17 +23,19 @@
           </p>
 
           <!-- Filter Field -->
-          <div class="d-flex align-items-end gap-3 mb-4">
-            <div style="width: 360px;">
-              <label for="inpFacilitySearch" class="rca-field-label">Filter</label>
-              <cm-dictionary
-                id="inpFacilitySearch"
-                dictionary="Facility"
-                formControlName="FacilitySearch"
-                (changed)="onFacilitySelected($event)"
-              ></cm-dictionary>
+          @if (!isInquiryMode) {
+            <div class="d-flex align-items-end gap-3 mb-4">
+              <div style="width: 360px;">
+                <label for="inpFacilitySearch" class="rca-field-label">Filter</label>
+                <cm-dictionary
+                  id="inpFacilitySearch"
+                  dictionary="Facility"
+                  formControlName="FacilitySearch"
+                  (changed)="onFacilitySelected($event)"
+                ></cm-dictionary>
+              </div>
             </div>
-          </div>
+          }
 
           <!-- Facilities Table -->
           <div formArrayName="Facilities">
@@ -97,26 +99,35 @@
 
     <div class="container-fluid px-3 rca-action-bar">
       <div class="button-section rca-actions">
-        <sympl-tertiary-button
-          type="button"
-          text="Cancel"
-          class="text-nowrap button-pad"
-          (click)="cancelForm()"
-        ></sympl-tertiary-button>
-        <sympl-secondary-button
-          type="button"
-          text="Save"
-          class="text-nowrap button-pad"
-          [disabled]="saveDisabled"
-          (click)="save(false)"
-        ></sympl-secondary-button>
-        <sympl-primary-button
-          type="button"
-          text="Save & close"
-          class="text-nowrap button-pad"
-          [disabled]="saveDisabled"
-          (click)="save(true)"
-        ></sympl-primary-button>
+        @if (!isInquiryMode) {
+          <sympl-tertiary-button
+            type="button"
+            text="Cancel"
+            class="text-nowrap button-pad"
+            (click)="cancelForm()"
+          ></sympl-tertiary-button>
+          <sympl-secondary-button
+            type="button"
+            text="Save"
+            class="text-nowrap button-pad"
+            [disabled]="saveDisabled"
+            (click)="save(false)"
+          ></sympl-secondary-button>
+          <sympl-primary-button
+            type="button"
+            text="Save & close"
+            class="text-nowrap button-pad"
+            [disabled]="saveDisabled"
+            (click)="save(true)"
+          ></sympl-primary-button>
+        } @else {
+          <sympl-secondary-button
+            type="button"
+            text="Close"
+            class="text-nowrap button-pad"
+            (click)="cancelForm()"
+          ></sympl-secondary-button>
+        }
       </div>
     </div>
 

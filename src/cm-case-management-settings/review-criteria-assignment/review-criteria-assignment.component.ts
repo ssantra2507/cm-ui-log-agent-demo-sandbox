@@ -17,8 +17,20 @@ import { SessionStorageService } from 'src/cm-services/core/session-storage.serv
 import { PillEntity } from 'src/cm-model/core';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 
+export interface FacilityCriteriaFormValue {
+  InterQualActive: boolean;
+  InterQualTabOrder: number | null;
+  MillimanActive: boolean;
+  MillimanTabOrder: number | null;
+  InterQualMRSActive: boolean;
+  InterQualTabOrderMRS: number | null;
+}
+
 export interface ReviewCriteriaAssignmentStorageEntity extends PillEntity {
   Title: string;
+  Facilities?: { Facility: DictTerm; Criteria: FacilityCriteriaFormValue; Dirty?: boolean }[];
+  SelectedFacilityIndex?: number | null;
+  IsInquiryMode?: boolean;
 }
 
 @Component({
@@ -42,11 +54,15 @@ export class ReviewCriteriaAssignmentComponent
 
   selectedFacilityIndex: number | null = null;
 
+  /** True when this pill was opened read-only (e.g. "Open as Read-Only" on a locked record) - mirrors CertificationComponent.isInquiryMode */
+  isInquiryMode = false;
+
   private criteriaByRow = new WeakMap<AbstractControl, FormGroup>();
   private loadedFacilityOIDs = new Set<number>();
 
   private messageRef: BsModalRef<MessageComponent>;
-  private _hasChanges = false;
+  /** Set when the pill is being closed/purged so ngOnDestroy doesn't re-save stale state to session storage */
+  private pageCleanup = false;
 
   constructor(
     openItemsService: OpenitemsService,
@@ -60,6 +76,7 @@ export class ReviewCriteriaAssignmentComponent
     private route: ActivatedRoute
   ) {
     super(openItemsService, modalService, router, fieldRulesService, sessionStorage);
+    this.isInquiryMode = !!this.router.getCurrentNavigation()?.extras?.state?.navParams?.readOnly;
   }
 
   ngOnInit(): void {
@@ -68,11 +85,6 @@ export class ReviewCriteriaAssignmentComponent
     this.theForm = this.fb.group({
       FacilitySearch: [null],
       Facilities: this.fb.array([]),
-    });
-
-    // Track any changes on the form to enable Save buttons
-    this.subSink.sink = this.theForm.valueChanges.subscribe(() => {
-      this._hasChanges = true;
     });
 
     const moduleFunction = CMFunctionsTree.ReviewCriteriaAssignment;
@@ -89,8 +101,13 @@ export class ReviewCriteriaAssignmentComponent
     if (foundPill) {
       const storedData = this.getStoredData();
       if (storedData) {
-        this.title = storedData.Title;
+        this.assignDataFromStorage(storedData);
       }
+    }
+
+    if (this.isInquiryMode) {
+      this.theForm.disable({ emitEvent: false });
+      this.updateMyFooter({ name: this.title + ' - Read-Only' });
     }
 
     this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event) => {
@@ -102,7 +119,7 @@ export class ReviewCriteriaAssignmentComponent
 
   cancelForm(): void {
 
-    if (this.theForm.dirty || this._hasChanges) {
+    if (this.hasUnsavedChanges) {
       const modalOptions = Utilities.getModalOptions<MessageComponent>(
         {
           title: 'Unsaved Changes',
@@ -135,15 +152,52 @@ export class ReviewCriteriaAssignmentComponent
   }
 
   private leavePage(): void {
+    this.pageCleanup = true;
     this.purgeSelf();
     this.router.navigate([this.getReturnRoute()]);
   }
 
   protected getDataToStore(): ReviewCriteriaAssignmentStorageEntity {
-    return { Title: this.title };
+    return {
+      Title: this.title,
+      Facilities: this.facilitiesFormArray.controls.map((row) => ({
+        Facility: row.get('Facility').value as DictTerm,
+        Criteria: this.criteriaByRow.get(row)?.value as FacilityCriteriaFormValue,
+        Dirty: this.criteriaByRow.get(row)?.dirty ?? false,
+      })),
+      SelectedFacilityIndex: this.selectedFacilityIndex,
+      IsInquiryMode: this.isInquiryMode,
+    };
+  }
+
+  /** Restores form state (selected facilities, per-row criteria, dirty flag, read-only mode) from session storage when returning to this pill */
+  private assignDataFromStorage(storedData: ReviewCriteriaAssignmentStorageEntity): void {
+    this.title = storedData.Title;
+    this.isInquiryMode = this.isInquiryMode || !!storedData.IsInquiryMode;
+
+    (storedData.Facilities ?? []).forEach((entry) => {
+      const rowGroup = this.fb.group({ Facility: [entry.Facility] });
+      this.facilitiesFormArray.push(rowGroup, { emitEvent: false });
+      const criteriaGroup = this.buildCriteriaGroup();
+      if (entry.Criteria) {
+        criteriaGroup.patchValue(entry.Criteria, { emitEvent: false });
+      }
+      if (entry.Dirty) {
+        criteriaGroup.markAsDirty();
+      }
+      this.criteriaByRow.set(rowGroup, criteriaGroup);
+      if (entry.Facility?.OID) {
+        this.loadedFacilityOIDs.add(entry.Facility.OID);
+      }
+    });
+
+    this.selectedFacilityIndex = storedData.SelectedFacilityIndex ?? null;
   }
 
   override ngOnDestroy(): void {
+    if (!this.pageCleanup) {
+      this.saveDataToSessionStorage();
+    }
     super.ngOnDestroy();
   }
 
@@ -167,7 +221,7 @@ export class ReviewCriteriaAssignmentComponent
 
   /** onFacilitySelected appends the picked facility to the Selected Facilities table if not already present */
   onFacilitySelected(item: DictTerm): void {
-    if (!item?.OID) {
+    if (!item?.OID || this.isInquiryMode) {
       return;
     }
 
@@ -181,12 +235,12 @@ export class ReviewCriteriaAssignmentComponent
     }
 
     const rowGroup = this.fb.group({ Facility: [item] });
-    this.facilitiesFormArray.push(rowGroup);
+    // Adding a facility to the table is not itself a savable change until its criteria are edited
+    this.facilitiesFormArray.push(rowGroup, { emitEvent: false });
     this.criteriaByRow.set(rowGroup, this.buildCriteriaGroup());
     this.loadCriteriaForFacility(item, rowGroup);
     this.selectFacility(this.facilitiesFormArray.length - 1);
     this.theForm.get('FacilitySearch').reset(null, { emitEvent: false });
-    this.theForm.markAsDirty();
   }
 
   selectFacility(index: number): void {
@@ -220,7 +274,7 @@ export class ReviewCriteriaAssignmentComponent
   }
 
 private buildCriteriaGroup(response?: FacilityCriteriaAssignment): FormGroup {
-  return this.fb.group({
+  const group = this.fb.group({
     InterQualActive: [response?.InterQual === 'Y'],
     InterQualTabOrder: [response?.InterQualTabOrder ?? null],
 
@@ -230,6 +284,10 @@ private buildCriteriaGroup(response?: FacilityCriteriaAssignment): FormGroup {
     InterQualMRSActive: [response?.InterQualMRS === 'Y'],
     InterQualTabOrderMRS: [response?.InterQualTabOrderMRS ?? null],
   });
+  if (this.isInquiryMode) {
+    group.disable({ emitEvent: false });
+  }
+  return group;
 }
   // Normalize toggle event values to boolean. Some toggle implementations emit string "true"/"false".
   private parseToggleValue(val: unknown): boolean {
@@ -265,25 +323,25 @@ private buildCriteriaGroup(response?: FacilityCriteriaAssignment): FormGroup {
 
   /** Mark the row criteria group and form dirty when a checkbox changes */
   onCriteriaChanged(item: AbstractControl): void {
+    if (this.isInquiryMode) {
+      return;
+    }
     const group = this.criteriaByRow.get(item);
     if (group) {
       group.markAsDirty();
     }
-    this.theForm.markAsDirty();
-    this._hasChanges = true;
+  }
+
+  /** True only when at least one facility row's criteria checkboxes were actually changed */
+  get hasUnsavedChanges(): boolean {
+    return this.facilitiesFormArray.controls.some((row) => this.criteriaByRow.get(row)?.dirty);
   }
 
   get saveDisabled(): boolean {
-    if (this.facilitiesFormArray.length === 0) {
+    if (this.isInquiryMode || this.facilitiesFormArray.length === 0) {
       return true;
     }
-    if (this._hasChanges) {
-      return false;
-    }
-    return this.facilitiesFormArray.controls.every((row) => {
-      const g = this.criteriaByRow.get(row);
-      return !g || g.pristine;
-    });
+    return !this.hasUnsavedChanges;
   }
 
   save(closeAfter?: boolean): void {
@@ -319,7 +377,6 @@ private buildCriteriaGroup(response?: FacilityCriteriaAssignment): FormGroup {
     this.selectedFacilityIndex = null;
     this.loadedFacilityOIDs.clear();
     this.theForm.markAsPristine();
-    this._hasChanges = false;
   }
 
   private buildSaveConfirmationMessage(): string {
@@ -379,7 +436,6 @@ private buildCriteriaGroup(response?: FacilityCriteriaAssignment): FormGroup {
       }
       this.facilitiesFormArray.controls.forEach((row) => this.criteriaByRow.get(row)?.markAsPristine());
       this.theForm.markAsPristine();
-      this._hasChanges = false;
       this.toastService.successToast();
       if (closeAfter) {
         this.leavePage();
