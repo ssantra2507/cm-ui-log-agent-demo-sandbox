@@ -338,8 +338,9 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
         this.isLoading = false;
         const facilityData = results?.[0];
         const dictResults = facilityData?.Results?.Results;
-        const dictEntries: unknown[] = Array.isArray(dictResults?.Dict)
-          ? dictResults.Dict
+        const dictArray = dictResults?.Dict;
+        const dictEntries: unknown[] = Array.isArray(dictArray)
+          ? dictArray
           : Array.isArray(dictResults)
             ? dictResults
             : [];
