@@ -93,15 +93,27 @@
         @if (hasError(theForm.get('reportName'))) {
           <span class="text-invalid pt-1 d-block mt-1">{{ validationError(theForm.get('reportName')) }}</span>
         }
+
+        <!-- D-3 is a FALSE divergence: `UserReportDefn.vb`:751 and :763 both set `Enabled = False`, so
+             legacy renders these read-only at ALL times and only toggles `Visible` (:1822-1823). Rendering
+             them read-only IS parity. The value is always derived via `getReportSqlType()`, never typed and
+             never round-tripped.
+
+             It sits directly UNDER the Report field, as one caption line rather than its own labelled
+             column: it is a derived annotation OF the chosen report, not a field of its own, and a
+             stacked label+value read as something the user could edit. Not the two disabled radios
+             either — legacy never enables them, so there is nothing to pick. -->
+        @if (showSqlType()) {
+          <div class="sql-type-caption" [attr.data-testid]="testIds.detailSqlType">
+            <!-- Legacy caption `SQL Type:` (`UserReportDefn.vb`:779); the colon is kept here because the
+                 caption is inline with its value rather than above it. -->
+            SQL Type: {{ sqlTypeLabel() }}
+          </div>
+        }
       </div>
 
       <!-- D-9 — User/Role alongside Report Name, matching the Group Name layout. -->
-      <div
-        class="mb-3 form-icon-wrapper"
-        [class.col-md-5]="showSqlType()"
-        [class.col-md-6]="!showSqlType()"
-        [attr.data-testid]="testIds.detailUsersPanel"
-      >
+      <div class="col-md-6 mb-3 form-icon-wrapper" [attr.data-testid]="testIds.detailUsersPanel">
         <div class="border-rounded multiline-frame lookup-frame">
           <label class="field-label">User/Role</label>
           <cm-dictionarymultr
@@ -111,7 +123,7 @@
             [parentArray]="usersSeed()"
             lookuptitle="User/Role"
             fieldLabelText="User/Role"
-            [dictDisplayFields]="lookupDisplayFields"
+            [dictDisplayFields]="userDisplayFields"
             [functionCode]="functionCode"
             [maxToReturn]="dictionaryMaxToReturn"
             (changed)="onUsersChanged()"
@@ -121,21 +133,6 @@
           <span class="text-invalid pt-1 d-block mt-1">Duplicate entries found.</span>
         }
       </div>
-
-      <!-- D-3 is a FALSE divergence: `UserReportDefn.vb`:751 and :763 both set `Enabled = False`, so
-           legacy renders these read-only at ALL times and only toggles `Visible` (:1822-1823). Rendering
-           them disabled IS parity. The value is always derived via `getReportSqlType()`, never typed and
-           never round-tripped. -->
-      @if (showSqlType()) {
-        <div class="col-md-1 mb-3">
-          <!-- Legacy caption `SQL Type:` (`UserReportDefn.vb`:779); colon dropped per app convention. -->
-          <label class="field-label">SQL Type</label>
-          <!-- Read-only text, not the two disabled radios: legacy never enables them, so there is nothing to
-               pick. Same `.readonly-value` treatment as the Group Definition sheet's Name in edit mode
-               (`group-sheet.component.html`:38). -->
-          <div class="readonly-value" [attr.data-testid]="testIds.detailSqlType">{{ sqlTypeLabel() }}</div>
-        </div>
-      }
     </div>
   }
 
@@ -173,7 +170,7 @@
             [parentArray]="usersSeed()"
             lookuptitle="User/Role"
             fieldLabelText="User/Role"
-            [dictDisplayFields]="lookupDisplayFields"
+            [dictDisplayFields]="userDisplayFields"
             [functionCode]="functionCode"
             [maxToReturn]="dictionaryMaxToReturn"
             (changed)="onUsersChanged()"
@@ -242,7 +239,7 @@
               [parentArray]="usersSeed()"
               lookuptitle="User/Role"
               fieldLabelText="User/Role"
-              [dictDisplayFields]="lookupDisplayFields"
+              [dictDisplayFields]="userDisplayFields"
               [functionCode]="functionCode"
               [maxToReturn]="dictionaryMaxToReturn"
               (changed)="onUsersChanged()"
