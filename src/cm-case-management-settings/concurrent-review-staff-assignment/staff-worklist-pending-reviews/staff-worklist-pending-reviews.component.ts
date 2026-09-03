@@ -2,7 +2,7 @@ import { Component, CUSTOM_ELEMENTS_SCHEMA, inject, OnDestroy, OnInit } from '@a
 import { CommonModule } from '@angular/common';
 import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { filter, Observable, skip, take, takeUntil, tap } from 'rxjs';
+import { filter, map, Observable, skip, switchMap, take, takeUntil, tap } from 'rxjs';
 import moment from 'moment';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -18,7 +18,16 @@ import {
 import { CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { PatientLookupDetails } from 'src/cm-model/patient';
-import { DictTerm, HCMPendingReview, HCMPendingReviewCase, HCMService, MidasFunctions } from 'projects/cm-midas-api';
+import { EncounterService } from 'src/cm-services/encounter/encounter.service';
+import {
+  DictTerm,
+  EncounterExtendedScreenTuple,
+  HCMPendingReview,
+  HCMPendingReviewAddCase,
+  HCMPendingReviewCase,
+  HCMService,
+  MidasFunctions,
+} from 'projects/cm-midas-api';
 import { SubSink } from 'subsink';
 
 export interface PendingReviewRow {
@@ -72,6 +81,7 @@ const PAGE_SIZE = 10;
 export class StaffWorklistPendingReviewsComponent implements OnInit, OnDestroy {
   private modalService = inject(BsModalService);
   private patientService = inject(PatientService);
+  private encounterService = inject(EncounterService);
   private SubSink = new SubSink();
 
   theForm: FormGroup;
@@ -242,15 +252,21 @@ export class StaffWorklistPendingReviewsComponent implements OnInit, OnDestroy {
     this.clampPage();
   }
 
-  /** sortedCases - the visible cases in the current sort order */
-  get sortedCases(): PendingReviewRow[] {
-    const direction = this.sortAscending ? 1 : -1;
-    return [...this.visibleCases].sort((a, b) => this.compareRows(a, b) * direction);
-  }
-
   get pagedCases(): PendingReviewRow[] {
     const start = (this.currentPage - 1) * this.pageSize;
-    return this.sortedCases.slice(start, start + this.pageSize);
+    return this.visibleCases.slice(start, start + this.pageSize);
+  }
+
+  /**
+   * applySort - materializes the current sort column/direction into `pendingCases`'s order. Sorting is
+   * only ever applied here (on an explicit sort click, or once right after a fresh load), rather than
+   * on every render, so a case added afterwards keeps its inserted position instead of jumping back
+   * into sorted order on its own.
+   */
+  private applySort(): void {
+    const direction = this.sortAscending ? 1 : -1;
+    this.pendingCases = [...this.pendingCases].sort((a, b) => this.compareRows(a, b) * direction);
+    this.updatePendingCount();
   }
 
   /** Start Date sorts chronologically; every other column sorts as text. */
@@ -285,6 +301,7 @@ export class StaffWorklistPendingReviewsComponent implements OnInit, OnDestroy {
       this.sortAscending = true;
     }
     this.currentPage = 1;
+    this.applySort();
   }
 
   onPageChange(event: CustomEvent<{ page?: number; current?: number }>): void {
@@ -316,34 +333,12 @@ export class StaffWorklistPendingReviewsComponent implements OnInit, OnDestroy {
 
     this.SubSink.sink = this.hcmApiService.hCMPendingReviewGet(reviewDate, reviewerOID).subscribe({
       next: (response) => {
-        // Map unconditionally: an empty or absent result set is a valid answer and must still land
-        // in the grid as "no cases", otherwise Load Cases looks like it did nothing.
-        this.pendingCases = (response?.Cases ?? [])
-          .filter((c: HCMPendingReviewCase) => !c.Remove)
-          .map((c: HCMPendingReviewCase) => ({
-            PatientName: c.PatientName ?? '',
-            EncounterNo: c.EncounterNumber ?? '',
-            Location: c.Location ?? '',
-            StartDate: c.StartDate ?? '',
-            Reviewer: c.Reviewer?.Name ?? '',
-            ReviewerTerm: c.Reviewer ?? null,
-            OriginalReviewerTerm: c.OriginalReviewer ?? null,
-            Remove: c.Remove ?? false,
-            PatientOID: c.PatientOID ?? 0,
-            EncounterOID: c.EncounterOID ?? 0,
-            ReviewDate: response?.ReviewDate ?? '',
-            ReviewOID: c.ReviewOID ?? 0,
-            ReviewSubOID: c.ReviewSubOID ?? 0,
-          }));
-        // Preselect the first row on load
-        this.selectedCase = this.pendingCases[0] ?? null;
-        this.patientEncDetails = (response?.Cases ?? []).map((c: HCMPendingReviewCase) => ({
-          PatientOID: c.PatientOID ?? 0,
-          EncounterOID: c.EncounterOID ?? 0,
-        }));
-        this.casesLoaded = true;
-        this.isDirty = false;
-        this.updatePendingCount();
+        const lockMessages = (response?.LockMessages ?? []).filter((m) => !!m);
+        if (lockMessages.length) {
+          this.showLockMessages(lockMessages, () => this.applyPendingCasesResponse(response));
+        } else {
+          this.applyPendingCasesResponse(response);
+        }
       },
       error: () => {
         this.pendingCases = [];
@@ -354,32 +349,189 @@ export class StaffWorklistPendingReviewsComponent implements OnInit, OnDestroy {
     });
   }
 
-  /** addCases - opens the existing patient/encounter lookup, then adds the selected case via API */
+  /**
+   * applyPendingCasesResponse - maps hCMPendingReviewGet's response into the grid. Mapped
+   * unconditionally: an empty or absent result set is a valid answer and must still land in the grid
+   * as "no cases", otherwise Load Cases looks like it did nothing.
+   */
+  private applyPendingCasesResponse(response: HCMPendingReview): void {
+    this.pendingCases = (response?.Cases ?? [])
+      .filter((c: HCMPendingReviewCase) => !c.Remove)
+      .map((c: HCMPendingReviewCase) => ({
+        PatientName: c.PatientName ?? '',
+        EncounterNo: c.EncounterNumber ?? '',
+        Location: c.Location ?? '',
+        StartDate: c.StartDate ?? '',
+        Reviewer: c.Reviewer?.Name ?? '',
+        ReviewerTerm: c.Reviewer ?? null,
+        OriginalReviewerTerm: c.OriginalReviewer ?? null,
+        Remove: c.Remove ?? false,
+        PatientOID: c.PatientOID ?? 0,
+        EncounterOID: c.EncounterOID ?? 0,
+        ReviewDate: response?.ReviewDate ?? '',
+        ReviewOID: c.ReviewOID ?? 0,
+        ReviewSubOID: c.ReviewSubOID ?? 0,
+      }));
+    // Preselect the first row on load
+    this.selectedCase = this.pendingCases[0] ?? null;
+    this.patientEncDetails = (response?.Cases ?? []).map((c: HCMPendingReviewCase) => ({
+      PatientOID: c.PatientOID ?? 0,
+      EncounterOID: c.EncounterOID ?? 0,
+    }));
+    this.casesLoaded = true;
+    this.isDirty = false;
+    this.applySort();
+  }
+
+  /**
+   * showLockMessages - surfaces the "Record(s) currently being processed by:" popup for any cases
+   * hCMPendingReviewGet reports as locked. `onOk` (adding the cases to the table) only runs once the
+   * user acknowledges the popup, matching the legacy Midas prompt.
+   */
+  private showLockMessages(lockMessages: string[], onOk: () => void): void {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Midas',
+        message: this.buildLockMessage(lockMessages),
+        icon: MessageIcon.info,
+        responseButtons: [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.save }],
+      },
+      'message-dialog'
+    );
+    this.modalService.show(MessageComponent, modalOptions);
+
+    const finished = this.modalService.onHidden.subscribe(() => {
+      finished.unsubscribe();
+      onOk();
+    });
+  }
+
+  /** buildLockMessage - "Record(s) currently being processed by:" followed by each lock line. */
+  private buildLockMessage(lockMessages: string[]): string {
+    const lines = lockMessages.map((m) => `<div>${this.escapeHtml(m)}</div>`).join('');
+    return `<div>Record(s) currently being processed by:</div>${lines}`;
+  }
+
+  /**
+   * addCases - opens the patient lookup, followed by the Episode Lookup (via ClickAction
+   * 'reportEpisodeLookup', which routes the shared modal through getEpisodes()/openEpisodeSelection())
+   * then, once an encounter and episode are selected, adds the case for today's loaded date/reviewer
+   * via hCMPendingReviewAddCase. The server is the source of truth for the new row's account number
+   * and location, so the row is built from its response rather than the raw lookup selection.
+   */
   addCases(): void {
+    const dateControl = this.theForm.get('Date');
+    const rawDate: string = dateControl?.value;
+    if (!rawDate || dateControl?.invalid) {
+      dateControl?.markAsTouched();
+      return;
+    }
+    const reviewer: DictTerm = this.theForm.get('Reviewer')?.value;
+    // hCMPendingReviewAddCase files the new case under this date/reviewer's pool, so both are
+    // required up front - same as Load Cases.
+    if (!reviewer?.OID) {
+      this.theForm.get('Reviewer')?.markAsTouched();
+      return;
+    }
+    const reviewDate = rawDate.replace(/\//g, '-');
+    const reviewerOID = reviewer.OID;
+
     const cmFunction: CMFunction = {
       FunctionCode: 'URE' as MidasFunctions,
-      ClickAction: 'reportEncounterLookup',
+      ClickAction: 'reportEpisodeLookup',
       DisplayName: 'Encounter',
       LookupOptions: {
         LookupTitle: 'Concurrent Review',
         FormLevel: 'Encounter',
         ReadOnly: true,
         HideOptionOnlyFieldsWithData: true,
+        // hCMPendingReviewAddCase only needs the encounter, not an episode, so an encounter with no
+        // episodes yet should still go through instead of being blocked by the "no episode" warning.
+        AllowNoEpisode: true,
       },
     };
 
     const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
-    this.modalService.show(PatientlookupComponent, modalOptions);
+    const modalRef = this.modalService.show(PatientlookupComponent, modalOptions);
 
+    // Scoped to this modal ref rather than the shared BsModalService.onHidden: with the Episode Lookup
+    // step, the nested episode modal fires that shared onHidden too, and it fires it *before* the
+    // patient/episode selection is emitted - which would tear this subscription down right before the
+    // value arrives. This ref's own onHidden only fires when the outer Patient Lookup modal closes.
     this.SubSink.sink = this.patientService.patientLookupDetails
       .pipe(
         skip(1),
         filter((d) => !!d?.SelectedEncounter?.OID),
-        takeUntil(this.modalService.onHidden),
-        take(1)
+        takeUntil(modalRef.onHidden),
+        take(1),
+        switchMap((details) =>
+          this.hcmApiService
+            .hCMPendingReviewAddCase(details.OID, details.SelectedEncounter.OID, reviewDate, reviewerOID)
+            .pipe(map((result) => ({ result, details })))
+        )
       )
-      .subscribe((details) => {
-        this.addSelectedCaseRow(details);
+      .subscribe({
+        next: ({ result, details }) => this.applyAddedCase(result, details, reviewer),
+        error: (err) => this.toastService.ErrorToast('Unable to add review', err?.message),
+      });
+  }
+
+  /**
+   * applyAddedCase - inserts the case hCMPendingReviewAddCase just created at the top of the grid.
+   * The server can reject the add (duplicate case, no permission, etc.) via Error/Message instead of
+   * an HTTP error, so that is checked before the row is built. A case added this way has no reviewer
+   * of its own yet, so it defaults to the reviewer already selected in the filter bar - the same one
+   * every other row in this loaded pool carries - rather than showing up blank.
+   */
+  private applyAddedCase(result: HCMPendingReviewAddCase, details: PatientLookupDetails, defaultReviewer: DictTerm): void {
+    if (!result || result.Error) {
+      this.toastService.ErrorToast('Unable to add review', result?.Message ?? 'The review could not be added.');
+      return;
+    }
+    const reviewerTerm = result.Reviewer ?? defaultReviewer ?? null;
+    const newRow: PendingReviewRow = {
+      PatientName: result.PatientName ?? details.Name ?? '',
+      EncounterNo: result.EncounterNumber ?? '',
+      Location: result.Location ?? '',
+      StartDate: result.StartDate ?? '',
+      Reviewer: reviewerTerm?.Name ?? '',
+      ReviewerTerm: reviewerTerm,
+      OriginalReviewerTerm: result.OriginalReviewer ?? null,
+      Remove: result.Remove ?? false,
+      PatientOID: details.OID ?? 0,
+      EncounterOID: result.EncounterOID ?? details.SelectedEncounter?.OID ?? 0,
+      ReviewDate: this.theForm.get('Date')?.value ?? '',
+      ReviewOID: result.ReviewOID ?? 0,
+      ReviewSubOID: result.ReviewSubOID ?? 0,
+    };
+    this.pendingCases = [newRow, ...this.pendingCases];
+    this.selectedCase = newRow;
+    this.casesLoaded = true;
+    this.markDirty();
+    // hCMPendingReviewAddCase does not reliably return the account number/location for a case it just
+    // created, so read the encounter directly and patch the row in place once that lands.
+    if (!newRow.EncounterNo || !newRow.Location) {
+      this.hydrateEncounterDetails(newRow);
+    }
+  }
+
+  /**
+   * hydrateEncounterDetails - fills in Encounter No. (account number) and Location straight from the
+   * encounter record when hCMPendingReviewAddCase's response left them blank. The row is already in the
+   * grid, so it is patched in place once the response lands.
+   */
+  private hydrateEncounterDetails(row: PendingReviewRow): void {
+    if (!row.EncounterOID || !row.PatientOID) {
+      return;
+    }
+    this.SubSink.sink = this.encounterService
+      .getEncounter(row.EncounterOID, row.PatientOID, 'URE' as MidasFunctions)
+      .subscribe({
+        next: (response: EncounterExtendedScreenTuple) => {
+          const encounter = response?.Data;
+          row.EncounterNo = row.EncounterNo || encounter?.AccountNo || '';
+          row.Location = row.Location || encounter?.Location?.Name || '';
+        },
       });
   }
 
@@ -441,30 +593,6 @@ export class StaffWorklistPendingReviewsComponent implements OnInit, OnDestroy {
     if (target) {
       target.Remove = remove;
     }
-    this.markDirty();
-  }
-
-  /** addSelectedCaseRow - inserts a new row at the top of the table from the lookup selection */
-  private addSelectedCaseRow(details: PatientLookupDetails): void {
-    const enc = details.SelectedEncounter;
-    const newRow: PendingReviewRow = {
-      PatientName: details.Name ?? '',
-      EncounterNo: String(enc?.OID ?? ''),
-      Location: enc?.FacilityName ?? '',
-      StartDate: enc?.StartDate ?? '',
-      Reviewer: '',
-      ReviewerTerm: null,
-      OriginalReviewerTerm: null,
-      Remove: false,
-      PatientOID: details.OID ?? 0,
-      EncounterOID: enc?.OID ?? 0,
-      ReviewDate: '',
-      ReviewOID: 0,
-      ReviewSubOID: 0,
-    };
-    this.pendingCases = [newRow, ...this.pendingCases];
-    this.selectedCase = newRow;
-    this.casesLoaded = true;
     this.markDirty();
   }
 

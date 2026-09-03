@@ -15,6 +15,11 @@ export class PatientLookupOptions {
   SearchByQMNumber?: boolean;
   EventLabel?: string;
   RequireEpisode?: boolean;
+  /**
+   * For ClickAction 'reportEpisodeLookup': lets the lookup report the selected encounter straight back
+   * (with no episode) instead of blocking with "No episode available" when the encounter has none.
+   */
+  AllowNoEpisode?: boolean;
 }
 
 export class CMFunction {

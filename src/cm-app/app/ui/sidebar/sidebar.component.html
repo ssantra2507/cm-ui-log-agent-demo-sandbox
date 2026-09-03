@@ -1180,7 +1180,7 @@
         <sympl-primary-button
           type="button"
           text="Reschedule"
-          [disabled]="rescheduleReviewForm.invalid"
+          [disabled]="rescheduleReviewForm.invalid || rescheduleReviewEmpty"
           (click)="saveRescheduleReview()"
         ></sympl-primary-button>
       </div>
