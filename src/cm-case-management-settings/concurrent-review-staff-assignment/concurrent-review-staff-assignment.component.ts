@@ -27,7 +27,10 @@ import {
   PendingReviewsStorageEntity,
   StaffWorklistPendingReviewsComponent,
 } from './staff-worklist-pending-reviews/staff-worklist-pending-reviews.component';
-import { StaffWorklistReassignmentProcessingComponent } from './staff-worklist-reassignment-processing/staff-worklist-reassignment-processing.component';
+import {
+  ReassignmentProcessingStorageEntity,
+  StaffWorklistReassignmentProcessingComponent,
+} from './staff-worklist-reassignment-processing/staff-worklist-reassignment-processing.component';
 import { StaffWorklistRescheduleReviewsComponent } from './staff-worklist-reschedule-reviews/staff-worklist-reschedule-reviews.component';
 
 /** Security flags for the screen's tabs, keyed by tab. */
@@ -45,6 +48,8 @@ export interface ConcurrentReviewStaffAssignmentStorageEntity extends PillEntity
   activeTab?: string;
   /** Pending Reviews tab state, including any unsaved reviewer edits. */
   pendingReviews?: PendingReviewsStorageEntity;
+  /** Reassignment Processing tab state: the queued reviewers and the results of any run. */
+  reassignmentProcessing?: ReassignmentProcessingStorageEntity;
 }
 
 @Component({
@@ -92,6 +97,12 @@ export class ConcurrentReviewStaffAssignmentComponent
    * when the tab was never rendered on this visit.
    */
   private cachedPendingReviews: PendingReviewsStorageEntity;
+
+  /**
+   * Reassignment Processing state read back from session storage. Kept here so it is written out again even
+   * when the tab was never rendered on this visit.
+   */
+  private cachedReassignmentProcessing: ReassignmentProcessingStorageEntity;
 
   /** Handle for the deferred hand-off of stored state to the tabs, cleared if the pill closes first. */
   private restoreTimerId: ReturnType<typeof setTimeout> = null;
@@ -317,12 +328,14 @@ export class ConcurrentReviewStaffAssignmentComponent
     if (storedData.activeTab && this.isTabAccessible(storedData.activeTab)) {
       this.activeTab = storedData.activeTab;
     }
-    if (storedData.pendingReviews) {
-      this.cachedPendingReviews = storedData.pendingReviews;
-      // The tab is a view child that does not exist yet, so hand its state over on the next tick.
+    this.cachedPendingReviews = storedData.pendingReviews;
+    this.cachedReassignmentProcessing = storedData.reassignmentProcessing;
+    if (this.cachedPendingReviews || this.cachedReassignmentProcessing) {
+      // The tabs are view children that do not exist yet, so hand their state over on the next tick.
       this.restoreTimerId = setTimeout(() => {
         this.restoreTimerId = null;
         this.pendingReviews?.assignDataFromStorage(this.cachedPendingReviews);
+        this.reassignmentProcessing?.assignDataFromStorage(this.cachedReassignmentProcessing);
       });
     }
   }
@@ -333,6 +346,7 @@ export class ConcurrentReviewStaffAssignmentComponent
       activeTab: this.activeTab,
       // A tab the user has no access to is never rendered, so fall back to what was stored for it.
       pendingReviews: this.pendingReviews?.getDataToStore() ?? this.cachedPendingReviews,
+      reassignmentProcessing: this.reassignmentProcessing?.getDataToStore() ?? this.cachedReassignmentProcessing,
     };
   }
 
