@@ -7,6 +7,7 @@ import { of, throwError, BehaviorSubject } from 'rxjs';
 import moment from 'moment';
 import { HCMPendingReview, HCMService } from 'projects/cm-midas-api';
 import { PatientService } from 'src/cm-services/core/patient.service';
+import { EncounterService } from 'src/cm-services/encounter/encounter.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import {
@@ -20,6 +21,7 @@ describe('StaffWorklistPendingReviewsComponent', () => {
   let hcmService: jasmine.SpyObj<HCMService>;
   let modalService: jasmine.SpyObj<BsModalService>;
   let patientService: jasmine.SpyObj<PatientService>;
+  let encounterService: jasmine.SpyObj<EncounterService>;
   let toastService: jasmine.SpyObj<ToastNotificationService>;
 
   const buildRow = (over: Partial<PendingReviewRow> = {}): PendingReviewRow => ({
@@ -43,6 +45,7 @@ describe('StaffWorklistPendingReviewsComponent', () => {
     hcmService = jasmine.createSpyObj<HCMService>('HCMService', [
       'hCMPendingReviewGet',
       'hCMPendingReviewSet',
+      'hCMPendingReviewAddCase',
     ]);
     // save() re-reads the list, so every save test needs a benign default here
     hcmService.hCMPendingReviewGet.and.returnValue(of(null) as never);
@@ -53,6 +56,10 @@ describe('StaffWorklistPendingReviewsComponent', () => {
     patientService = jasmine.createSpyObj<PatientService>('PatientService', [], {
       patientLookupDetails: new BehaviorSubject(null),
     });
+    encounterService = jasmine.createSpyObj<EncounterService>('EncounterService', ['getEncounter']);
+    // A blank encounter response is a benign default - addCases tests that care about the hydrated
+    // Encounter No./Location set their own return value.
+    encounterService.getEncounter.and.returnValue(of(null) as never);
     toastService = jasmine.createSpyObj<ToastNotificationService>('ToastNotificationService', [
       'successToast',
       'ErrorToast',
@@ -64,6 +71,7 @@ describe('StaffWorklistPendingReviewsComponent', () => {
         { provide: HCMService, useValue: hcmService },
         { provide: BsModalService, useValue: modalService },
         { provide: PatientService, useValue: patientService },
+        { provide: EncounterService, useValue: encounterService },
         { provide: ToastNotificationService, useValue: toastService },
         // overrideComponent replaces the component metadata (and its providers), so CMValidators
         // has to be reachable from the testing module.
@@ -510,12 +518,44 @@ describe('StaffWorklistPendingReviewsComponent', () => {
   });
 
   describe('addCases', () => {
+    beforeEach(() => {
+      component.theForm.get('Date')?.setValue('02/02/2026');
+      component.theForm.get('Reviewer')?.setValue({ OID: 10, Name: 'Nurse A' });
+      // addCases reads modalRef.onHidden (the ref this specific show() call returns), not the shared
+      // modalService.onHidden, so the spy has to hand back something ref-shaped.
+      modalService.show.and.returnValue({ onHidden: new EventEmitter() } as never);
+    });
+
     it('should open the patient lookup modal', () => {
       component.addCases();
       expect(modalService.show).toHaveBeenCalled();
     });
 
-    it('should add a case row when an encounter is selected', () => {
+    it('should not open the lookup when no reviewer is selected', () => {
+      component.theForm.get('Reviewer')?.setValue(null);
+      component.addCases();
+      expect(modalService.show).not.toHaveBeenCalled();
+    });
+
+    it('should not open the lookup when the date is invalid', () => {
+      component.theForm.get('Date')?.setValue('13/45/2026');
+      component.addCases();
+      expect(modalService.show).not.toHaveBeenCalled();
+      expect(component.theForm.get('Date')?.touched).toBeTrue();
+    });
+
+    it('should add the case returned by hCMPendingReviewAddCase when an encounter is selected', () => {
+      hcmService.hCMPendingReviewAddCase.and.returnValue(
+        of({
+          PatientName: 'Smith, Ann',
+          EncounterNumber: 'A-9001',
+          Location: '3 WEST',
+          StartDate: '02/02/2026',
+          EncounterOID: 55,
+          ReviewOID: 3,
+          ReviewSubOID: 1,
+        }) as never
+      );
       component.addCases();
       const before = component.pendingCases.length;
       (patientService.patientLookupDetails as BehaviorSubject<unknown>).next({
@@ -523,11 +563,79 @@ describe('StaffWorklistPendingReviewsComponent', () => {
         OID: 7,
         SelectedEncounter: { OID: 55, FacilityName: 'ER', StartDate: '02/02/2026' },
       });
+
+      expect(hcmService.hCMPendingReviewAddCase).toHaveBeenCalledWith(7, 55, '02-02-2026', 10);
       expect(component.pendingCases.length).toBe(before + 1);
       expect(component.pendingCases[0].PatientName).toBe('Smith, Ann');
+      expect(component.pendingCases[0].EncounterNo).toBe('A-9001');
+      expect(component.pendingCases[0].Location).toBe('3 WEST');
       expect(component.pendingCases[0].EncounterOID).toBe(55);
       expect(component.selectedCase).toBe(component.pendingCases[0]);
       expect(component.isDirty).toBeTrue();
+      // The add response carried no Reviewer, so the row defaults to the one selected in the filter bar.
+      expect(component.pendingCases[0].Reviewer).toBe('Nurse A');
+      expect(component.pendingCases[0].ReviewerTerm).toEqual({ OID: 10, Name: 'Nurse A' } as never);
+    });
+
+    it('should keep the server-assigned reviewer over the filter-bar default when the add response has one', () => {
+      hcmService.hCMPendingReviewAddCase.and.returnValue(
+        of({
+          PatientName: 'Smith, Ann',
+          EncounterOID: 55,
+          Reviewer: { OID: 20, Name: 'Nurse B' },
+        }) as never
+      );
+      component.addCases();
+      (patientService.patientLookupDetails as BehaviorSubject<unknown>).next({
+        Name: 'Smith, Ann',
+        OID: 7,
+        SelectedEncounter: { OID: 55, FacilityName: 'ER', StartDate: '02/02/2026' },
+      });
+
+      expect(component.pendingCases[0].Reviewer).toBe('Nurse B');
+    });
+
+    it('should hydrate a blank Encounter No./Location from getEncounter when the add response omits them', () => {
+      hcmService.hCMPendingReviewAddCase.and.returnValue(
+        of({
+          PatientName: 'Smith, Ann',
+          EncounterOID: 55,
+          ReviewOID: 3,
+          ReviewSubOID: 1,
+        }) as never
+      );
+      encounterService.getEncounter.and.returnValue(
+        of({ Data: { AccountNo: 'A-9001', Location: { Name: '3 WEST' } } }) as never
+      );
+      component.addCases();
+      (patientService.patientLookupDetails as BehaviorSubject<unknown>).next({
+        Name: 'Smith, Ann',
+        OID: 7,
+        SelectedEncounter: { OID: 55, FacilityName: 'ER', StartDate: '02/02/2026' },
+      });
+
+      expect(encounterService.getEncounter).toHaveBeenCalledWith(55, 7, 'URE' as never);
+      expect(component.pendingCases[0].EncounterNo).toBe('A-9001');
+      expect(component.pendingCases[0].Location).toBe('3 WEST');
+    });
+
+    it('should not call getEncounter when the add response already has Encounter No. and Location', () => {
+      hcmService.hCMPendingReviewAddCase.and.returnValue(
+        of({
+          PatientName: 'Smith, Ann',
+          EncounterNumber: 'A-9001',
+          Location: '3 WEST',
+          EncounterOID: 55,
+        }) as never
+      );
+      component.addCases();
+      (patientService.patientLookupDetails as BehaviorSubject<unknown>).next({
+        Name: 'Smith, Ann',
+        OID: 7,
+        SelectedEncounter: { OID: 55, FacilityName: 'ER', StartDate: '02/02/2026' },
+      });
+
+      expect(encounterService.getEncounter).not.toHaveBeenCalled();
     });
 
     it('should ignore a selection without an encounter OID', () => {
@@ -538,6 +646,23 @@ describe('StaffWorklistPendingReviewsComponent', () => {
         SelectedEncounter: null,
       });
       expect(component.pendingCases.length).toBe(before);
+      expect(hcmService.hCMPendingReviewAddCase).not.toHaveBeenCalled();
+    });
+
+    it('should toast and skip the row when the server rejects the add', () => {
+      hcmService.hCMPendingReviewAddCase.and.returnValue(
+        of({ Error: true, Message: 'Case already assigned.' }) as never
+      );
+      component.addCases();
+      const before = component.pendingCases.length;
+      (patientService.patientLookupDetails as BehaviorSubject<unknown>).next({
+        Name: 'Smith, Ann',
+        OID: 7,
+        SelectedEncounter: { OID: 55, FacilityName: 'ER', StartDate: '02/02/2026' },
+      });
+
+      expect(component.pendingCases.length).toBe(before);
+      expect(toastService.ErrorToast).toHaveBeenCalledWith('Unable to add review', 'Case already assigned.');
     });
   });
 

@@ -954,6 +954,15 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       .subscribe();
   }
 
+  /** True while Rescheduled Date, Reason and Comments are all empty - nothing for Reschedule to save. */
+  get rescheduleReviewEmpty(): boolean {
+    const raw = this.rescheduleReviewForm?.getRawValue() ?? {};
+    // An unselected dictionary term arrives as { OID: 0, Name: '', Code: '' }, not null - same as
+    // ruleRowValidator's hasRule check above.
+    const hasReason = raw.RescheduledReason != null && Number(raw.RescheduledReason.OID) !== 0;
+    return !raw.RescheduledDate && !hasReason && !raw.Comments?.trim();
+  }
+
   closeRescheduleReview() {
     // When popped out, closing should collapse the popout and retain the docked sidebar.
     const popOutElem = this.document.body?.querySelector('.side-bar-popout');

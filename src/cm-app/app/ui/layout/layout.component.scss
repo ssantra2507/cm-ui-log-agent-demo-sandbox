@@ -329,6 +329,15 @@ body.no-fixed-header-padding {
       }
     }
   }
+  // The Review Criteria Assignment drawer sets its own `.side-bar-wrapper { height: 100%; display:
+  // flex; ... }` for the docked view (see sidebar.component.scss), which otherwise wins on specificity
+  // over the modal sizing above and stretches the popped-out drawer to fill nearly the whole screen
+  // instead of the centered card every other drawer pops out as.
+  div.comments-template-section.assignment-rules-template-section {
+    .side-bar-wrapper {
+      height: calc(100% - 6.25rem) !important;
+    }
+  }
   .left-container,
   .left-container-document {
     width: 100%;

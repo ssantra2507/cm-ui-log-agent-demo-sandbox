@@ -3,6 +3,7 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   DoCheck,
   HostListener,
+  inject,
   OnDestroy,
   OnInit,
   ViewChild,
@@ -21,6 +22,7 @@ import { PillEntity } from 'src/cm-model/core';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { HelpService } from 'src/cm-help/service/help.service';
 import { StaffWorkAssignmentDefinitionComponent } from './staff-work-assignment-definition/staff-work-assignment-definition.component';
 import { StaffWorkAssignmentComponent } from './staff-work-assignment/staff-work-assignment.component';
 import {
@@ -73,6 +75,8 @@ export class ConcurrentReviewStaffAssignmentComponent
   implements OnInit, OnDestroy, DoCheck
 {
   title: string = 'Concurrent Review Staff Assignment';
+
+  private readonly helpService = inject(HelpService);
 
   /**
    * Name shown on the footer pill. Kept shorter than the screen title: the pill's name row is clipped
@@ -296,6 +300,10 @@ export class ConcurrentReviewStaffAssignmentComponent
       return;
     }
     this.cancelForm();
+  }
+
+  loadHelpDocument(): void {
+    this.helpService.loadHelpDocument('');
   }
 
   onTabSaveComplete(closeAfterSave: boolean): void {
