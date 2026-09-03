@@ -337,7 +337,13 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
       next: (results) => {
         this.isLoading = false;
         const facilityData = results?.[0];
-        this.facilities = (facilityData?.Results?.Results ?? []).map((item: unknown) => ({
+        const dictResults = facilityData?.Results?.Results;
+        const dictEntries: unknown[] = Array.isArray(dictResults?.Dict)
+          ? dictResults.Dict
+          : Array.isArray(dictResults)
+            ? dictResults
+            : [];
+        this.facilities = dictEntries.map((item: unknown) => ({
           OID: (item as Record<string, unknown>)?.OID ?? 0,
           Name: (item as Record<string, unknown>)?.Name ?? (item as Record<string, unknown>)?.Description ?? '',
           Code: (item as Record<string, unknown>)?.Code ?? '',

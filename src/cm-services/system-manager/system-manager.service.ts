@@ -56,6 +56,15 @@ export interface FileLoadVersionRequirement {
   VersionLookupPrimed: boolean;
 }
 
+interface FileLoadVersionRequirementResponse {
+  Results?: Partial<FileLoadVersionRequirement>;
+  DictionaryNumber?: number;
+  IsVersioned?: boolean;
+  VersionLookupPrimed?: boolean;
+  VersionSelectionRequired?: boolean;
+  VersionVariableDefined?: boolean;
+}
+
 /** Projection of ServerClasses.FileLoad_ProcessFile — the dry-run result. */
 export interface FileLoadPreviewResult {
   OK: boolean;
@@ -110,6 +119,13 @@ export interface PatientDataFileNameInfo {
    * `PatientDataFileNameInfo.LoadedToday` in CM.Contracts.
    */
   LoadedToday: boolean;
+}
+
+interface PatientDataFileNameInfoResponse {
+  Results?: Partial<PatientDataFileNameInfo>;
+  Filename?: string;
+  LastProcessDate?: string;
+  LoadedToday?: boolean;
 }
 
 /**
@@ -485,7 +501,7 @@ export class SystemManagerService {
     // No catchError on purpose. Falling back to "no version needed" would let the caller preview a
     // versioned file with VersionOID 0 and blame the server for the resulting failure; the error is
     // left to propagate so the modal can report it.
-    return this.http.get<unknown>(url).pipe(
+    return this.http.get<FileLoadVersionRequirementResponse>(url).pipe(
       map((response) => {
         // Try Results wrapper first (standard pattern), fallback to direct property
         const data = response?.Results ?? response;
@@ -603,7 +619,7 @@ export class SystemManagerService {
   getPatientDataFileName(interfaceTypeOID: number): Observable<PatientDataFileNameInfo> {
     const url = `${this.baseUrl}/api/SystemManager/patientdataload/filename/${interfaceTypeOID}`;
 
-    return this.http.get<unknown>(url).pipe(
+    return this.http.get<PatientDataFileNameInfoResponse>(url).pipe(
       map((response) => {
         // Try Results wrapper first (standard pattern), fallback to direct property
         const data = response?.Results ?? response;
