@@ -154,6 +154,14 @@ export class InfectionCtrlComponent
   public activeTabHeadingLocal: string;
   /** form-array reset guard */
   public resettingForm = false;
+  /** Selected organism row handed DOWN to the Organisms / Antimicrobial tab. Written only while restoring
+   *  the pill (initializePageTracking(), before the first render) and deliberately kept separate from
+   *  `currentOrganismIndex`: this one is a template binding, so letting the child's own
+   *  `(selectedOrganismIndexChanged)` update it would change an already-checked binding from inside change
+   *  detection (NG0100). */
+  public restoredOrganismIndex: number = -1;
+  /** Live selected organism row reported by that tab — the value `getDataToStore()` persists. */
+  private currentOrganismIndex: number = -1;
   /** Drives <sympl-tabs active-index>. Computed once in ngOnInit (before first render) from the
    *  restored pill state, so the tab strip mounts directly on the right tab instead of flashing
    *  General first and then jumping — see getInitialActiveTabIndex() below for the precedence rules. */
@@ -179,10 +187,6 @@ export class InfectionCtrlComponent
   public attachModalRef;
   /** modal reference for the Infection Comments read-only popup */
   public infectionCommentsRef;
-  /** value cached when the Onset Date field takes focus — a failed cross-date check REVERTS to it */
-  private cachedOnsetDate: string = '';
-  /** value cached when the Surgery Date field takes focus */
-  private cachedSurgeryDate: string = '';
   /** seed rows for the `cm-dictionarymultr` multi-selects — the control owns its own form array and
    *  rebuilds it whenever `parentArray` changes (Q1 documented default). */
   public multiSelectData: { RiskFactors; Diagnostics; Implants } = {
@@ -224,6 +228,10 @@ export class InfectionCtrlComponent
    *  `Traverse.MICEtoIE.Result` (FormFunctions/Traverse.vb:137-139). Consumed once, on the initial load
    *  of a brand-new episode, by `applyMicrobiologyPrefill()`. */
   private microResultFromNav: MicrobiologyResults | null = null;
+
+  /** Bumped after this component mutates `theData.Results` in place, to tell the Microbiology Results tab
+   *  to rebuild its rows — `[theModel]="theData"` alone cannot: the reference is unchanged. */
+  protected readonly resultsRevision = signal(0);
 
   /** Construct current instance. */
   constructor() {
@@ -506,6 +514,10 @@ export class InfectionCtrlComponent
         this.submittedInvalid = storedData.submittedInvalid;
         this.invalidTabAndFields = storedData.invalidTabAndFields ?? this.invalidTabAndFields;
         this.selectedTab = storedData?.selectedTab;
+        // Seed BOTH: the tab may never be opened on this visit, and getDataToStore() must then still write
+        // the selection back rather than clearing it.
+        this.restoredOrganismIndex = storedData.selectedOrganismIndex ?? -1;
+        this.currentOrganismIndex = this.restoredOrganismIndex;
         this.isDirty = storedData.isDirty;
         this.storedRenderedUf = storedData.userfieldsClicked;
         this.loadedUserFields =
@@ -890,37 +902,45 @@ export class InfectionCtrlComponent
 
   /** ---------------------------------------------------------------- cross-date validation */
 
-  /** cacheOnsetDate remembers the value on focus so a failed check can REVERT (not clear). */
-  public cacheOnsetDate(): void {
-    this.cachedOnsetDate = this.theForm.get('DateOfOnset')?.value;
-  }
-
-  /** cacheSurgeryDate remembers the value on focus so a failed check can REVERT (not clear). */
-  public cacheSurgeryDate(): void {
-    this.cachedSurgeryDate = this.theForm.get('Physician').get('DateOfSurgery')?.value;
-  }
-
-  /** validateOnsetDate — Onset may not be before the Surgery Date. */
+  /** validateOnsetDate — Onset may not be before the Surgery Date. The revert runs off the message
+   *  modal's close (any dismissal path — Ok, backdrop or Escape, since `openMessage` resolves on the
+   *  shared `modalService.onHide`), not synchronously before the user even sees the dialog. Per legacy
+   *  behavior confirmed against the running app: the correction is always to raise the Onset Date up
+   *  to the Surgery Date (not to revert whichever field the user just changed) — Surgery Date is left
+   *  as entered/linked either way. */
   public validateOnsetDate(): void {
     const onset = this.theForm.get('DateOfOnset');
     const surg = this.theForm.get('Physician').get('DateOfSurgery')?.value as string;
     if (onset?.value && surg && new Date(onset.value) < new Date(surg)) {
-      this.openMessage('Midas', 'Infection Onset Date may not be before Surgery Date of ' + surg, MessageIcon.warning, [
-        { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close },
-      ]);
-      onset.setValue(this.cachedOnsetDate);
+      const closed = this.openMessage(
+        'Midas',
+        'Infection Onset Date may not be before Surgery Date of ' + surg,
+        MessageIcon.warning,
+        [{ text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close }]
+      );
+      const sub = closed?.subscribe(() => {
+        sub.unsubscribe();
+        onset.setValue(surg);
+      });
     }
   }
 
-  /** validateSurgeryDate — Surgery Date may not be after the Onset Date. */
+  /** validateSurgeryDate — Surgery Date may not be after the Onset Date. See validateOnsetDate: the
+   *  Onset Date is raised to match the Surgery Date rather than reverting the Surgery Date. */
   public validateSurgeryDate(): void {
-    const surg = this.theForm.get('Physician').get('DateOfSurgery');
-    const onset = this.theForm.get('DateOfOnset')?.value as string;
-    if (surg?.value && onset && new Date(surg.value) > new Date(onset)) {
-      this.openMessage('Midas', 'Surgery Date may not be after infection Onset Date of ' + onset, MessageIcon.warning, [
-        { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close },
-      ]);
-      surg.setValue(this.cachedSurgeryDate);
+    const onset = this.theForm.get('DateOfOnset');
+    const surg = this.theForm.get('Physician').get('DateOfSurgery')?.value as string;
+    if (surg && onset?.value && new Date(surg) > new Date(onset.value)) {
+      const closed = this.openMessage(
+        'Midas',
+        'Surgery Date may not be after infection Onset Date of ' + onset.value,
+        MessageIcon.warning,
+        [{ text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close }]
+      );
+      const sub = closed?.subscribe(() => {
+        sub.unsubscribe();
+        onset.setValue(surg);
+      });
     }
   }
 
@@ -980,6 +1000,11 @@ export class InfectionCtrlComponent
     (arr.at(organismIndex) as UntypedFormGroup)?.get('Results')?.setValue(EMPTY_DICT_ENTRY);
   }
 
+  /** Tracks the Organisms tab's selected row for getDataToStore(). */
+  public onOrganismSelectionChanged(index: number): void {
+    this.currentOrganismIndex = index;
+  }
+
   /** ---------------------------------------------------------------- Microbiology Results tab (8.2 track A) */
 
   /** applyMicrobiologyPrefill — legacy `FormDataLoad`'s `TraverseObject Is Traverse.MICEtoIE` branch
@@ -990,6 +1015,11 @@ export class InfectionCtrlComponent
    *  (InfectionCtrl.vb:4574) — Organisms, DiagnosticTest, CultSource/CultureSite/DateOfOnset (only when
    *  empty), then stamp LastImportDate/Time/User and mark it Attached (legacy :4609-4614; unlike the
    *  manual Import button, this path has no "check Attach first" step, so Attached is set here instead).
+   *
+   *  Runs AFTER assignFields() (importMicrobiologyResult() writes to form controls assignFields() builds)
+   *  and therefore after the tab has already rendered its rows, so it finishes by bumping
+   *  `resultsRevision` — everything above mutates `theData.Results` and its records in place, which the
+   *  tab's `[theModel]` binding cannot see (legacy did the equivalent with `.ResetResults()`, :4619).
    */
   private applyMicrobiologyPrefill(): void {
     const microResult = this.microResultFromNav;
@@ -1008,6 +1038,7 @@ export class InfectionCtrlComponent
     result.LastImportDate = moment().format('M/D/YYYY');
     result.LastImportTime = moment().format('h:mm A');
     result.LastImportUser = { OID: user?.OID ?? 0, Code: '', Name: user?.Name ?? '' } as DictTerm;
+    this.resultsRevision.update((revision) => revision + 1);
   }
 
   /** importMicrobiologyResult — F5. The tab component stamps LastImportDate/Time/User directly onto
@@ -1094,14 +1125,21 @@ export class InfectionCtrlComponent
    *  A single qualifying case is linked without prompting; none produces the legacy message.
    */
   public selectSurgeryEpisode(): void {
+    const onsetDate = this.theForm.get('DateOfOnset')?.value as string;
     this.coreService
       .getEpisodes(
-        MidasFunctions.SE,
+        // Legacy `ShowInfectionToSurgeryEpisodes` passes "IE-SURG" rather than the generic "SE" —
+        // it isn't a real function code, but the Caché middle tier special-cases it to include the
+        // Acct No column that the plain SE lookup omits (PatientLookupSupport.vb:329-332), and to
+        // scope the list to the onset date server-side via MatchString (same file, line 331: legacy
+        // sets `MatchParam = OnsetDate` before calling into the lookup).
+        'IE-SURG' as MidasFunctions,
         this.encounterOID,
         this.patientOID,
         this.authenticationService.getUser()?.OID,
         0,
-        false
+        false,
+        { MatchString: onsetDate }
       )
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe((result: EpisodeLUResults) => {
         const episodes = result?.Episodes ?? [];
@@ -1129,16 +1167,24 @@ export class InfectionCtrlComponent
         }
         const modalOptions = Utilities.getModalOptions<EpisodeselectComponent>(
           {
-            episoderesult: result,
+            episoderesult: { ...result, Episodes: episodes },
             patient: { Name: this.patient?.Info?.Name, OID: this.patientOID },
             isInquiryMode: false,
           },
           'episode-search-form'
         );
         const episodeModal = this.modalService.show(EpisodeselectComponent, modalOptions);
-        const finished = this.modalService.onHidden.subscribe(() => {
+        // Subscribe to this modal ref's own onHidden, not the shared modalService.onHidden — the
+        // latter fires for ANY modal in the app and can be consumed by an unrelated hide (e.g. a
+        // date-validation warning) before the user ever acts on this picker, silently swallowing the
+        // "Add" click. Drug Therapy's identical picker (drug-therapy.component.ts:1034) uses the
+        // modal-ref-scoped observable for the same reason.
+        const finished = episodeModal.onHidden.subscribe(() => {
           finished.unsubscribe();
           const chosen = episodeModal?.content?.formResult;
+          // 'NEW' is unreachable here — the shared picker hides its Add button for the "IE-SURG"
+          // pseudo function code, matching legacy's EpisodeLookup.btnAdd_Click, which never resolves
+          // a real function record for it and so never redirects into the Surgery module.
           if (chosen && typeof chosen !== 'string') {
             this.linkSurgery(chosen.OID ?? 0);
           }
@@ -1468,6 +1514,20 @@ export class InfectionCtrlComponent
       );
   }
 
+  /** hasUnsavedChanges — `theForm` covers every tab EXCEPT User Fields: those controls live on the
+   *  deferred `UserFieldsComponent`'s own form (`this.child`, ModuleComponent), so a user-field-only edit
+   *  leaves `theForm` pristine. The footer pill already accounts for that (ModuleComponent.ngDoCheck's
+   *  `multipleUserfields` sweep), so anything else that guards on unsaved changes has to OR the two the
+   *  same way — see encounter / support-services-entry / focus-entry.
+   *
+   *  `touched && !isLoading` mirrors `OpenitemsService.handleDirtyStatus()`: the user-fields form is also
+   *  marked dirty programmatically while it renders, so `dirty` alone would report unsaved changes for a
+   *  user who merely OPENED the User Fields tab. */
+  public hasUnsavedChanges(): boolean {
+    const userFields = this.child?.theForm;
+    return !!(this.theForm?.dirty || (userFields?.dirty && userFields?.touched && !this.child?.isLoading));
+  }
+
   /** Synchronizes parent ExtScreenData with the current deferred User Fields child. */
   private syncUserFieldsData(): void {
     if (this.child) {
@@ -1622,10 +1682,12 @@ export class InfectionCtrlComponent
       secureComments: this.secureComments,
       secureOverride: this.secureOverride,
       accessLogID: this.AccessLogID,
-      isDirty: this.theForm?.dirty,
+      // Combined, not theForm alone: a user-field-only edit leaves theForm pristine (hasUnsavedChanges()).
+      isDirty: this.hasUnsavedChanges(),
       submittedInvalid: this.submittedInvalid,
       invalidTabAndFields: this.invalidTabAndFields,
       selectedTab: this.selectedTab,
+      selectedOrganismIndex: this.currentOrganismIndex,
       isInquiryMode: this.isInquiryMode,
       // ngOnDestroy copies sidebarEnabled into lastCommentStatus BEFORE super.ngOnDestroy() runs this,
       // so the panel reopens on the pill it was left open on (PillEntity.commentSidebarState).

@@ -82,9 +82,6 @@ export class InfectionPhysicianComponent extends MidasTabComponent<InfectionCont
   /** Surgery date changed. */
   readonly surgeryDateChanged = output<void>();
 
-  /** Surgery date received focus. */
-  readonly surgeryDateFocused = output<void>();
-
   /** Attribution checkbox was toggled. */
   readonly attributionToggled = output<AttributionToggleEvent>();
 

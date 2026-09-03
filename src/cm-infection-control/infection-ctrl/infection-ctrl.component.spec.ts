@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
-import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { EventEmitter, NO_ERRORS_SCHEMA } from '@angular/core';
 import {
   ReactiveFormsModule,
   UntypedFormArray,
@@ -582,24 +582,28 @@ describe('InfectionCtrlComponent', () => {
   });
 
   describe('validateOnsetDate', () => {
+    let closeEmitter: EventEmitter<void>;
+
     beforeEach(() => {
       component.theForm = component.getDefaultForm();
-      spyOn(component, 'openMessage');
+      closeEmitter = new EventEmitter<void>();
+      spyOn(component, 'openMessage').and.returnValue(closeEmitter);
     });
 
-    it('should revert onset date if it is before surgery date', () => {
-      component['cachedOnsetDate'] = '2026-01-10';
+    it('should raise onset date to surgery date once the message closes, if onset is before surgery date', () => {
       component.theForm.get('DateOfOnset')?.setValue('2026-01-05');
       component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('2026-01-08');
 
       component.validateOnsetDate();
-
       expect(component.openMessage).toHaveBeenCalled();
-      expect(component.theForm.get('DateOfOnset')?.value).toBe('2026-01-10');
+      expect(component.theForm.get('DateOfOnset')?.value).toBe('2026-01-05');
+
+      closeEmitter.emit();
+
+      expect(component.theForm.get('DateOfOnset')?.value).toBe('2026-01-08');
     });
 
-    it('should not revert onset date if it is after or equal to surgery date', () => {
-      component['cachedOnsetDate'] = '2026-01-10';
+    it('should not open a message if onset date is after or equal to surgery date', () => {
       component.theForm.get('DateOfOnset')?.setValue('2026-01-10');
       component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('2026-01-08');
 
@@ -620,24 +624,28 @@ describe('InfectionCtrlComponent', () => {
   });
 
   describe('validateSurgeryDate', () => {
+    let closeEmitter: EventEmitter<void>;
+
     beforeEach(() => {
       component.theForm = component.getDefaultForm();
-      spyOn(component, 'openMessage');
+      closeEmitter = new EventEmitter<void>();
+      spyOn(component, 'openMessage').and.returnValue(closeEmitter);
     });
 
-    it('should revert surgery date if it is after onset date', () => {
-      component['cachedSurgeryDate'] = '2026-01-05';
+    it('should raise onset date to surgery date once the message closes, if surgery is after onset date', () => {
       component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('2026-01-12');
       component.theForm.get('DateOfOnset')?.setValue('2026-01-10');
 
       component.validateSurgeryDate();
-
       expect(component.openMessage).toHaveBeenCalled();
-      expect(component.theForm.get('Physician')?.get('DateOfSurgery')?.value).toBe('2026-01-05');
+
+      closeEmitter.emit();
+
+      expect(component.theForm.get('Physician')?.get('DateOfSurgery')?.value).toBe('2026-01-12');
+      expect(component.theForm.get('DateOfOnset')?.value).toBe('2026-01-12');
     });
 
-    it('should not revert surgery date if it is before or equal to onset date', () => {
-      component['cachedSurgeryDate'] = '2026-01-05';
+    it('should not open a message if surgery date is before or equal to onset date', () => {
       component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('2026-01-08');
       component.theForm.get('DateOfOnset')?.setValue('2026-01-10');
 
@@ -1154,34 +1162,6 @@ describe('InfectionCtrlComponent', () => {
     });
   });
 
-  describe('cacheOnsetDate', () => {
-    beforeEach(() => {
-      component.theForm = component.getDefaultForm();
-    });
-
-    it('should store current onset date value', () => {
-      component.theForm.get('DateOfOnset')?.setValue('2026-01-15');
-
-      component.cacheOnsetDate();
-
-      expect(component['cachedOnsetDate']).toBe('2026-01-15');
-    });
-  });
-
-  describe('cacheSurgeryDate', () => {
-    beforeEach(() => {
-      component.theForm = component.getDefaultForm();
-    });
-
-    it('should store current surgery date value', () => {
-      component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('2026-01-10');
-
-      component.cacheSurgeryDate();
-
-      expect(component['cachedSurgeryDate']).toBe('2026-01-10');
-    });
-  });
-
   describe('removeRowAssociation', () => {
     beforeEach(() => {
       component.theForm = component.getDefaultForm();
@@ -1364,6 +1344,7 @@ describe('InfectionCtrlComponent', () => {
         Episodes: [{ OID: 999, IsSecured: true } as any],
       };
       mockCoreService.getEpisodes.and.returnValue(of(securedEpisode));
+      mockModalService.show.and.returnValue({ onHidden: new Subject<void>() } as any);
 
       component.selectSurgeryEpisode();
       tick();
@@ -1376,11 +1357,63 @@ describe('InfectionCtrlComponent', () => {
         Episodes: [{ OID: 999, IsSecured: false } as any, { OID: 1000, IsSecured: false } as any],
       };
       mockCoreService.getEpisodes.and.returnValue(of(multipleEpisodes));
+      mockModalService.show.and.returnValue({ onHidden: new Subject<void>() } as any);
 
       component.selectSurgeryEpisode();
       tick();
 
       expect(mockModalService.show).toHaveBeenCalled();
+    }));
+
+    it('should link the chosen episode once the picker is closed with a selection', fakeAsync(() => {
+      const multipleEpisodes: EpisodeLUResults = {
+        Episodes: [{ OID: 999, IsSecured: false } as any, { OID: 1000, IsSecured: false } as any],
+      };
+      mockCoreService.getEpisodes.and.returnValue(of(multipleEpisodes));
+      const onHidden = new Subject<void>();
+      mockModalService.show.and.returnValue({ onHidden, content: { formResult: { OID: 1000 } } } as any);
+      spyOn(component, 'linkSurgery');
+
+      component.selectSurgeryEpisode();
+      tick();
+      onHidden.next();
+
+      expect(component.linkSurgery).toHaveBeenCalledWith(1000);
+    }));
+
+    it('should not link anything when the picker is dismissed without a selection', fakeAsync(() => {
+      const multipleEpisodes: EpisodeLUResults = {
+        Episodes: [{ OID: 999, IsSecured: false } as any, { OID: 1000, IsSecured: false } as any],
+      };
+      mockCoreService.getEpisodes.and.returnValue(of(multipleEpisodes));
+      const onHidden = new Subject<void>();
+      mockModalService.show.and.returnValue({ onHidden, content: { formResult: undefined } } as any);
+      spyOn(component, 'linkSurgery');
+
+      component.selectSurgeryEpisode();
+      tick();
+      onHidden.next();
+
+      expect(component.linkSurgery).not.toHaveBeenCalled();
+    }));
+
+    it('should pass the "IE-SURG" pseudo function code and the onset date to getEpisodes', fakeAsync(() => {
+      component.theForm = component.getDefaultForm();
+      component.theForm.get('DateOfOnset')?.setValue('01/15/2026');
+      mockCoreService.getEpisodes.and.returnValue(of({ Episodes: [] } as EpisodeLUResults));
+
+      component.selectSurgeryEpisode();
+      tick();
+
+      expect(mockCoreService.getEpisodes).toHaveBeenCalledWith(
+        'IE-SURG' as MidasFunctions,
+        component.encounterOID,
+        component.patientOID,
+        jasmine.anything(),
+        0,
+        false,
+        { MatchString: '01/15/2026' }
+      );
     }));
   });
 
@@ -1558,6 +1591,20 @@ describe('InfectionCtrlComponent', () => {
       const stored = component['getDataToStore']();
 
       expect(stored.theData.Agency.length).toBe(1);
+    });
+
+    // Verifies the Organisms / Antimicrobial tab's selected row is persisted, so the pill reopens on
+    // the same organism (and its Lab antimicrobial list) instead of falling back to the first one
+    it('should store the organism index reported by the Organisms tab', () => {
+      component.onOrganismSelectionChanged(2);
+
+      expect(component['getDataToStore']().selectedOrganismIndex).toBe(2);
+    });
+
+    // Verifies the unvisited-tab default: nothing selected is stored as -1, which the child then
+    // treats as "pre-select the first organism"
+    it('should store -1 as the organism index when the tab never reported a selection', () => {
+      expect(component['getDataToStore']().selectedOrganismIndex).toBe(-1);
     });
   });
 
@@ -1935,6 +1982,7 @@ describe('InfectionCtrlComponent', () => {
         hasMandatoryField: false,
         isInvalidUf: false,
         hasMandatoryUserFieldsRules: false,
+        selectedOrganismIndex: 2,
       };
       spyOn(component, 'getOrInitializePill').and.returnValue(true);
       spyOn(component, 'getStoredData').and.returnValue(storedData);
@@ -1974,6 +2022,42 @@ describe('InfectionCtrlComponent', () => {
 
       expect(component.storedRenderedUf).toBeTrue();
       expect(component.hasMandatoryUserFields).toBeFalse();
+    }));
+
+    // Verifies the stored organism row is handed to the Organisms / Antimicrobial tab on restore, and
+    // that the live copy is seeded too — the tab may never be opened on this visit, and getDataToStore()
+    // must still write the selection back rather than clearing it
+    it('should restore the selected organism index for the Organisms tab', fakeAsync(() => {
+      component.theData = mockInfectionData;
+
+      component.initializePageTracking({
+        FunctionCode: 'II',
+        PatientOID: '123',
+        EncounterOID: '456',
+        EpisodeOID: '789',
+      });
+      tick(20);
+
+      expect(component.restoredOrganismIndex).toBe(2);
+      expect(component['currentOrganismIndex']).toBe(2);
+    }));
+
+    // Verifies the `?? -1` fallback for a pill stored before this field existed
+    it('should default the restored organism index to -1 when none was stored', fakeAsync(() => {
+      // getStoredData is stubbed above — drop the key off the payload it hands back
+      const stored = component.getStoredData() as { selectedOrganismIndex?: number };
+      delete stored.selectedOrganismIndex;
+      component.theData = mockInfectionData;
+
+      component.initializePageTracking({
+        FunctionCode: 'II',
+        PatientOID: '123',
+        EncounterOID: '456',
+        EpisodeOID: '789',
+      });
+      tick(20);
+
+      expect(component.restoredOrganismIndex).toBe(-1);
     }));
   });
 
@@ -3086,6 +3170,159 @@ describe('InfectionCtrlComponent', () => {
     it('should tolerate a result with no payload at all', () => {
       expect(() => component.importMicrobiologyResult(null as any)).not.toThrow();
       expect(organisms.length).toBe(0);
+    });
+  });
+
+  describe('hasUnsavedChanges', () => {
+    /** Stands in for the deferred UserFieldsComponent (ModuleComponent's @ViewChild `child`). */
+    const setUserFields = (opts: { dirty?: boolean; touched?: boolean; isLoading?: boolean }) => {
+      const userFieldsForm = component['fb'].group({ UF1: [''] });
+      if (opts.dirty) {
+        userFieldsForm.markAsDirty();
+      }
+      if (opts.touched) {
+        userFieldsForm.markAllAsTouched();
+      }
+      component.child = {
+        theForm: userFieldsForm,
+        isLoading: !!opts.isLoading,
+        userFieldsData: () => component.extScreenData,
+      } as any;
+    };
+
+    beforeEach(() => {
+      component.theForm = component.getDefaultForm();
+      component.child = undefined;
+    });
+
+    it('should be false for a pristine form and no User Fields child', () => {
+      expect(component.hasUnsavedChanges()).toBeFalse();
+    });
+
+    it('should be true when theForm is dirty', () => {
+      component.theForm.markAsDirty();
+
+      expect(component.hasUnsavedChanges()).toBeTrue();
+    });
+
+    it('should be true when only the User Fields form is dirty', () => {
+      setUserFields({ dirty: true, touched: true });
+
+      expect(component.theForm.dirty).toBeFalse();
+      expect(component.hasUnsavedChanges()).toBeTrue();
+    });
+
+    it('should ignore a User Fields form that is dirty but untouched', () => {
+      // The user-fields form is marked dirty programmatically as it renders; only real interaction
+      // touches it (same conditions as OpenitemsService.handleDirtyStatus).
+      setUserFields({ dirty: true, touched: false });
+
+      expect(component.hasUnsavedChanges()).toBeFalse();
+    });
+
+    it('should ignore the User Fields form while it is still loading', () => {
+      setUserFields({ dirty: true, touched: true, isLoading: true });
+
+      expect(component.hasUnsavedChanges()).toBeFalse();
+    });
+
+    it('should still report theForm dirty while User Fields is loading', () => {
+      setUserFields({ dirty: true, touched: true, isLoading: true });
+      component.theForm.markAsDirty();
+
+      expect(component.hasUnsavedChanges()).toBeTrue();
+    });
+
+    it('should tolerate a missing theForm', () => {
+      component.theForm = null;
+
+      expect(() => component.hasUnsavedChanges()).not.toThrow();
+      expect(component.hasUnsavedChanges()).toBeFalse();
+    });
+
+    it('should feed the pill snapshot so a user-field-only edit survives as unsaved', () => {
+      setUserFields({ dirty: true, touched: true });
+      component.theData = component.theData ?? ({} as any);
+
+      expect(component['getDataToStore']().isDirty).toBeTrue();
+    });
+  });
+
+  /** Microbiology's "Create Infection Episode" traverse — legacy `FormDataLoad`'s
+   *  `TraverseObject Is Traverse.MICEtoIE` branch (InfectionCtrl.vb:3226-3249 -> ImportFromTraverse). */
+  describe('applyMicrobiologyPrefill', () => {
+    const prefill = () => component['applyMicrobiologyPrefill']();
+
+    beforeEach(() => {
+      component.theForm = component.getDefaultForm();
+      component.theData = { OID: 0 } as any;
+      component['microResultFromNav'] = {
+        OID: 100,
+        DiagnosticTest: { OID: 9, Name: 'Culture' },
+        Organisms: [{ Organism: { OID: 1, Name: 'MRSA' } }],
+      } as any;
+    });
+
+    it('should do nothing when the episode was not opened from Microbiology', () => {
+      component['microResultFromNav'] = null;
+
+      prefill();
+
+      expect(component.theData.Results).toBeUndefined();
+      expect(component['resultsRevision']()).toBe(0);
+    });
+
+    it('should do nothing when the carried result has no OID', () => {
+      component['microResultFromNav'] = { OID: 0 } as any;
+
+      prefill();
+
+      expect(component.theData.Results).toBeUndefined();
+    });
+
+    it('should add the source result to Results when the loaded list does not carry it', () => {
+      prefill();
+
+      expect(component.theData.Results.length).toBe(1);
+      expect(component.theData.Results[0].OID).toBe(100);
+    });
+
+    it('should reuse the loaded association rather than duplicating it', () => {
+      const existing = { OID: 100, Result: { OID: 100 } } as any;
+      component.theData.Results = [existing];
+
+      prefill();
+
+      expect(component.theData.Results.length).toBe(1);
+      expect(component.theData.Results[0]).toBe(existing);
+    });
+
+    it('should attach and stamp the import fields (InfectionCtrl.vb:4609-4614)', () => {
+      prefill();
+
+      const result = component.theData.Results[0];
+      expect(result.Attached).toBeTrue();
+      expect(result.LastImportDate).toBeTruthy();
+      expect(result.LastImportTime).toBeTruthy();
+      expect(result.LastImportUser?.OID).toBe(1);
+    });
+
+    it('should run the same import mapping as the Import button', () => {
+      prefill();
+
+      const organisms = component.theForm.get('Organisms').get('Organisms') as UntypedFormArray;
+      const diagnostics = component.theForm.get('PriorConditions').get('Diagnostics') as UntypedFormArray;
+      expect(organisms.length).toBe(1);
+      expect(diagnostics.length).toBe(1);
+      expect(component.theForm.dirty).toBeTrue();
+    });
+
+    it('should bump resultsRevision so the Microbiology Results tab rebuilds its rows', () => {
+      // Everything above mutates theData.Results IN PLACE, so [theModel] cannot notify the tab and the
+      // Attach checkbox / attached-first sort would still show the pre-prefill state.
+      prefill();
+
+      expect(component['resultsRevision']()).toBe(1);
     });
   });
 

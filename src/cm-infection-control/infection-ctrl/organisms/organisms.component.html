@@ -13,9 +13,10 @@
       [tableInfo]="tableData"
       [pTableParam]="tableParam"
       [expandedRowIndex]="expandedRowIndex()"
+      [entrySelectedRow]="selectedOrganismRow()"
       [enableAddBtn]="true"
       (getExpandedRowIndexFromStore)="setExpandedRow($event)"
-      (getDeletedRow)="getDeletedOrganism()"
+      (getDeletedRow)="getDeletedOrganism($event)"
       (selectedRowIndex)="getSelectedRowIndex($event)"
     ></cm-app-grid>
   </div>

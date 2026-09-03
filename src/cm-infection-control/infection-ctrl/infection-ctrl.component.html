@@ -110,8 +110,7 @@
                     id="cm_DateOfOnset"
                     [readonly]="isInquiryMode"
                     [cmclass]="hasError(theForm?.get('DateOfOnset')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-                    (onfocus)="cacheOnsetDate()"
-                    (changed)="validateOnsetDate()"
+                    (onblur)="validateOnsetDate()"
                   ></cm-date>
                   @if (hasError(theForm?.get('DateOfOnset'))) {
                   <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
@@ -182,7 +181,6 @@
                 (unlinkSurgery)="unlinkSurgery()"
                 (nnisInputChanged)="calcNNIS()"
                 (surgeryTimeChanged)="recalcSurgTime()"
-                (surgeryDateFocused)="cacheSurgeryDate()"
                 (surgeryDateChanged)="validateSurgeryDate()"
                 (attributionToggled)="enforceSingleAttribution($event.grid, $event.control, $event.index)"
                 (procedureChanged)="enforceNoDuplicateProcedure($event.grid, $event.index)"
@@ -200,7 +198,9 @@
                 [theForm]="theForm"
                 [theModel]="theData"
                 [isInquiry]="isInquiryMode"
+                [initialSelectedOrganismIndex]="restoredOrganismIndex"
                 (organismAssociationCleared)="removeRowAssociation($event)"
+                (selectedOrganismIndexChanged)="onOrganismSelectionChanged($event)"
               ></cm-infection-organisms>
               }
             </sympl-tab>
@@ -240,6 +240,8 @@
                   [functionCode]="functionCode"
                   [encounterOID]="encounterOID"
                   [patientOID]="patientOID"
+                  [resultsRevision]="resultsRevision()"
+                  [hasUnsavedChanges]="hasUnsavedChanges()"
                   (importResult)="importMicrobiologyResult($event)"
                   (unattachResult)="unattachMicrobiologyResult($event)"
                 ></cm-infection-microbiology-results>
