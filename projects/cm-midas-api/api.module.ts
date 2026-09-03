@@ -7,6 +7,7 @@ import { AuthService } from './api/auth.service';
 import { BEEIntegrationService } from './api/bEEIntegration.service';
 import { CCMService } from './api/cCM.service';
 import { CoreService } from './api/core.service';
+import { CPMSService } from './api/cPMS.service';
 import { DashboardService } from './api/dashboard.service';
 import { DocumentListService } from './api/documentList.service';
 import { DocumentViewerService } from './api/documentViewer.service';
@@ -40,6 +41,7 @@ import { WorklistService } from './api/worklist.service';
     BEEIntegrationService,
     CCMService,
     CoreService,
+    CPMSService,
     DashboardService,
     DocumentListService,
     DocumentViewerService,

@@ -1,0 +1,42 @@
+<p-table
+  [value]="sortedTerms"
+  [scrollable]="true"
+  scrollHeight="flex"
+  styleClass="cpms-term-table"
+  [tableStyle]="{ 'min-width': '100%' }"
+>
+  <ng-template pTemplate="header">
+    <tr>
+      <th class="col-code">Code</th>
+      <th>Description</th>
+      <th class="col-state"></th>
+    </tr>
+  </ng-template>
+  <ng-template pTemplate="body" let-row>
+    <tr class="term-list-row" [class.linked]="isLinked(row)" [class.inquiry]="isInquiry" (click)="onRowClick(row)">
+      <td class="col-code cell-truncate">{{ row.Code }}</td>
+      <td class="cell-truncate" [tooltip]="displayName(row)" container="body">{{ displayName(row) }}</td>
+      <td class="col-state">
+        <button
+          type="button"
+          class="linked-toggle"
+          [class.is-linked]="isLinked(row)"
+          [disabled]="isInquiry"
+          (click)="onToggleClick($event, row)"
+        >
+          <sympl-icon name="si-link" class="link-icon link-icon-link"></sympl-icon>
+          <sympl-icon name="si-link" class="link-icon link-icon-linked"></sympl-icon>
+          <sympl-icon name="si-unlink" class="link-icon link-icon-unlink"></sympl-icon>
+          <span class="link-label">Link</span>
+          <span class="linked-label">Linked</span>
+          <span class="unlink-label">Unlink</span>
+        </button>
+      </td>
+    </tr>
+  </ng-template>
+  <ng-template pTemplate="emptymessage">
+    <tr>
+      <td colspan="3" class="text-center">No terms found.</td>
+    </tr>
+  </ng-template>
+</p-table>

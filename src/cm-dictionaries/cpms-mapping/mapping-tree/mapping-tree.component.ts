@@ -1,0 +1,64 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  EventEmitter,
+  Input,
+  Output,
+} from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { CPMSMapperGroup, CPMSMapperGroupStandardTerm } from 'projects/cm-midas-api';
+import { CpmsTreeGroupVM, CpmsTreeTermVM } from '../cpms-mapping.model';
+
+/**
+ * Presentational two-level tree (dictionary group ▸ standard term) for CPMS Mapping. Modelled on
+ * `cm-app-datavision-tree` (`src/cm-reporting/datavision-navigator/datavision-tree`) — standalone,
+ * OnPush, purely presentational, all selection/expansion state owned by the parent.
+ *
+ * Kept local to the feature (a promotion candidate for Interface Dictionary Mapping later); do not
+ * relocate to cm-core without explicit approval.
+ */
+@Component({
+  selector: 'cpms-mapping-tree',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [CommonModule],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  templateUrl: './mapping-tree.component.html',
+  styleUrl: './mapping-tree.component.scss',
+})
+export class MappingTreeComponent {
+  @Input() groups: CpmsTreeGroupVM[] = [];
+  @Input() expandedKeys: Set<number> = new Set<number>();
+  /** The live standard-term object currently selected (reference equality), or null. */
+  @Input() selectedTerm: CPMSMapperGroupStandardTerm | null = null;
+
+  /** Emits the group index whose expand/collapse chevron was toggled. */
+  @Output() toggleExpand = new EventEmitter<number>();
+  /** Emits when a group node is selected (parent clears the right pane to its empty state). */
+  @Output() groupSelected = new EventEmitter<void>();
+  /** Emits the selected group + standard term (live model objects) when a term node is clicked. */
+  @Output() termSelected = new EventEmitter<{ group: CPMSMapperGroup; term: CPMSMapperGroupStandardTerm }>();
+
+  isExpanded(index: number): boolean {
+    return this.expandedKeys.has(index);
+  }
+
+  isTermSelected(term: CPMSMapperGroupStandardTerm): boolean {
+    return this.selectedTerm === term;
+  }
+
+  onExpandClick(event: Event, index: number): void {
+    event.stopPropagation();
+    this.toggleExpand.emit(index);
+  }
+
+  onGroupClick(group: CpmsTreeGroupVM): void {
+    this.toggleExpand.emit(group.index);
+    this.groupSelected.emit();
+  }
+
+  onTermClick(group: CpmsTreeGroupVM, term: CpmsTreeTermVM): void {
+    this.termSelected.emit({ group: group.group, term: term.term });
+  }
+}
