@@ -8,6 +8,7 @@ import moment from 'moment';
 import { HCMPendingReview, HCMService } from 'projects/cm-midas-api';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { CMValidators } from 'src/cm-core/classes/validators';
 import {
   PendingReviewRow,
   StaffWorklistPendingReviewsComponent,
@@ -64,6 +65,9 @@ describe('StaffWorklistPendingReviewsComponent', () => {
         { provide: BsModalService, useValue: modalService },
         { provide: PatientService, useValue: patientService },
         { provide: ToastNotificationService, useValue: toastService },
+        // overrideComponent replaces the component metadata (and its providers), so CMValidators
+        // has to be reachable from the testing module.
+        CMValidators,
       ],
       schemas: [NO_ERRORS_SCHEMA],
     })
@@ -103,11 +107,55 @@ describe('StaffWorklistPendingReviewsComponent', () => {
     expect(component.visibleCases.length).toBe(2);
   });
 
+  describe('Date validation', () => {
+    it('should report Invalid date for a date that does not parse', () => {
+      const dateControl = component.theForm.get('Date');
+      dateControl?.setValue('13/45/2026');
+
+      expect(dateControl?.invalid).toBeTrue();
+      expect(component.hasError(dateControl)).toBeTrue();
+      expect(component.validationError(dateControl, 'Date')).toBe('Invalid date');
+    });
+
+    it('should report Must be before 2700 for a year of 2700 or later', () => {
+      const dateControl = component.theForm.get('Date');
+      dateControl?.setValue('01/01/2700');
+
+      expect(dateControl?.invalid).toBeTrue();
+      expect(component.validationError(dateControl, 'Date')).toBe('Must be before 2700');
+    });
+
+    it('should accept a valid date', () => {
+      const dateControl = component.theForm.get('Date');
+      dateControl?.setValue('01/01/2026');
+
+      expect(dateControl?.valid).toBeTrue();
+      expect(component.hasError(dateControl)).toBeFalse();
+      expect(component.validationError(dateControl, 'Date')).toBe('');
+    });
+
+    it('should keep Save disabled while the date is invalid', () => {
+      component.pendingCases = [buildRow()];
+      component.markDirty();
+      expect(component.saveDisabled()).toBeFalse();
+
+      component.theForm.get('Date')?.setValue('01/01/2700');
+      expect(component.saveDisabled()).toBeTrue();
+    });
+  });
+
   describe('loadPendingCases', () => {
     it('should not call the API when no date is set', () => {
       component.theForm.get('Date')?.setValue('');
       component.loadPendingCases();
       expect(hcmService.hCMPendingReviewGet).not.toHaveBeenCalled();
+    });
+
+    it('should not call the API when the date is invalid', () => {
+      component.theForm.get('Date')?.setValue('01/01/2700');
+      component.loadPendingCases();
+      expect(hcmService.hCMPendingReviewGet).not.toHaveBeenCalled();
+      expect(component.theForm.get('Date')?.touched).toBeTrue();
     });
 
     it('should map the response into pendingCases and reset dirty flag', () => {
@@ -496,6 +544,111 @@ describe('StaffWorklistPendingReviewsComponent', () => {
   describe('ngOnDestroy', () => {
     it('should not throw when destroyed', () => {
       expect(() => component.ngOnDestroy()).not.toThrow();
+    });
+  });
+
+  describe('state management', () => {
+    it('getDataToStore should capture the filter bar, the grid and the unsaved flag', () => {
+      component.theForm.get('Date')?.setValue('02/03/2026');
+      component.theForm.get('Reviewer')?.setValue({ OID: 10, Name: 'Nurse A' });
+      component.pendingCases = [buildRow(), buildRow({ Remove: true })];
+      component.casesLoaded = true;
+      component.markDirty();
+      component.toggleSort('Location');
+      component.toggleSort('Location');
+
+      const state = component.getDataToStore();
+
+      expect(state.Date).toBe('02/03/2026');
+      expect(state.Reviewer).toEqual({ OID: 10, Name: 'Nurse A' } as never);
+      expect(state.Cases.length).toBe(2);
+      expect(state.CasesLoaded).toBeTrue();
+      expect(state.IsDirty).toBeTrue();
+      expect(state.SortColumn).toBe('Location');
+      expect(state.SortAscending).toBeFalse();
+      expect(state.CurrentPage).toBe(1);
+    });
+
+    it('assignDataFromStorage should reapply a snapshot and recompute the visible count', () => {
+      const source = TestBed.createComponent(StaffWorklistPendingReviewsComponent).componentInstance;
+      source.ngOnInit();
+      source.theForm.get('Date')?.setValue('02/03/2026');
+      source.theForm.get('Reviewer')?.setValue({ OID: 10, Name: 'Nurse A' });
+      source.pendingCases = [buildRow(), buildRow({ Remove: true }), buildRow({ EncounterNo: '200' })];
+      source.casesLoaded = true;
+      source.markDirty();
+
+      component.assignDataFromStorage(source.getDataToStore());
+
+      expect(component.theForm.get('Date')?.value).toBe('02/03/2026');
+      expect(component.theForm.get('Reviewer')?.value).toEqual({ OID: 10, Name: 'Nurse A' } as never);
+      expect(component.pendingCases.length).toBe(3);
+      expect(component.pendingCount).toBe(2);
+      expect(component.casesLoaded).toBeTrue();
+      expect(component.isDirty).toBeTrue();
+      expect(component.selectedCase).toBe(component.pendingCases[0]);
+    });
+
+    it('assignDataFromStorage should not re-fetch the cases it is restoring', () => {
+      hcmService.hCMPendingReviewGet.calls.reset();
+
+      component.assignDataFromStorage({
+        Date: '02/03/2026',
+        Reviewer: { OID: 10, Name: 'Nurse A' } as never,
+        Cases: [buildRow()],
+        PatientEncDetails: [{ PatientOID: 1, EncounterOID: 100 }],
+        CasesLoaded: true,
+        IsDirty: false,
+        CurrentPage: 1,
+        SortColumn: 'PatientName',
+        SortAscending: true,
+      });
+
+      expect(hcmService.hCMPendingReviewGet).not.toHaveBeenCalled();
+      expect(component.patientEncDetails.length).toBe(1);
+    });
+
+    it('assignDataFromStorage should clamp a stored page that no longer has rows', () => {
+      component.assignDataFromStorage({
+        Date: '02/03/2026',
+        Reviewer: null,
+        Cases: [buildRow()],
+        PatientEncDetails: [],
+        CasesLoaded: true,
+        IsDirty: false,
+        CurrentPage: 4,
+        SortColumn: 'PatientName',
+        SortAscending: true,
+      });
+
+      expect(component.currentPage).toBe(1);
+      expect(component.pagedCases.length).toBe(1);
+    });
+
+    it('assignDataFromStorage should leave the defaults alone when there is nothing stored', () => {
+      component.assignDataFromStorage(null);
+
+      expect(component.theForm.get('Date')?.value).toBe(moment().format('MM/DD/YYYY'));
+      expect(component.casesLoaded).toBeFalse();
+      expect(component.pendingCases.length).toBe(0);
+    });
+
+    it('should keep Save available after restoring unsaved edits', () => {
+      component.assignDataFromStorage({
+        Date: '02/03/2026',
+        Reviewer: { OID: 10, Name: 'Nurse A' } as never,
+        Cases: [buildRow()],
+        PatientEncDetails: [],
+        CasesLoaded: true,
+        IsDirty: true,
+        CurrentPage: 1,
+        SortColumn: 'Location',
+        SortAscending: false,
+      });
+
+      expect(component.sortColumn).toBe('Location');
+      expect(component.sortAscending).toBeFalse();
+      expect(component.saveDisabled()).toBeFalse();
     });
   });
 });

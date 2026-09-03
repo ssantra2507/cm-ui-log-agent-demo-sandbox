@@ -196,6 +196,29 @@ body.no-fixed-header-padding {
     }
   }
 }
+// Concurrent Review Staff Assignment pins its action footer to the viewport (see `.bottom-buttons` in
+// that component), so the bar does not shrink with the content column the way the widths above do, and
+// its right-aligned Cancel / Save / Save & close end up out under the sidebar - the Favourites panel,
+// most visibly. Mirroring the column widths here stops the bar where the content stops, which is where
+// the Certification footer sits. Only for the side-by-side layout: under 1025px the sidebar stacks
+// below the content and the bar is full width again.
+@media (min-width: 1025px) {
+  .sidebar-is-open {
+    .left-container:has(cm-concurrent-review-staff-assignment) .bottom-buttons.global-actions {
+      width: 75%;
+    }
+    .sidebar-section-visible:has(.assignment-rules-template-section) {
+      .left-container:has(cm-concurrent-review-staff-assignment) .bottom-buttons.global-actions {
+        width: 65%;
+      }
+    }
+    .sidebar-section-visible:has(.work-assignment-template-section) {
+      .left-container:has(cm-concurrent-review-staff-assignment) .bottom-buttons.global-actions {
+        width: 60%;
+      }
+    }
+  }
+}
 .sidebar-section-visible:has(.reassigned-reviews-template-section),
 .sidebar-section-visible:has(.reschedule-review-template-section) {
   .left-container:has(cm-concurrent-review-staff-assignment) + .side-bar {

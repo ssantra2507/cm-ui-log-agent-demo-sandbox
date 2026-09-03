@@ -224,6 +224,15 @@ export class StaffWorklistReassignmentProcessingComponent
       return;
     }
 
+    // Original Reviewer is required — the lookup clears after each pick, so the batch rows are what we check.
+    if (this.pendingRows.length === 0) {
+      this.toastService.ErrorToast(
+        'Original Reviewer Required',
+        'Please select at least one original reviewer before reassigning.'
+      );
+      return;
+    }
+
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
         title: 'Reassign Cases',
