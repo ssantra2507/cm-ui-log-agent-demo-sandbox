@@ -176,6 +176,23 @@ describe('GeneralTabComponent', () => {
     it('should return an empty caption (no "for —" fallback) when no review row is selected', () => {
       expect(component.selectedReviewDate).toBe('');
     });
+
+    // Bug: "Must be before 2700" (yearTooHigh) and other DateOfReview errors (dateSyntax,
+    // futureDate, required) must not surface as the Comments caption — only a syntactically and
+    // semantically valid date should be interpolated into "Details Comments for <date>".
+    it('should return an empty caption when the selected review date fails validation', () => {
+      component.reviews.push(buildReviewRow(fb, cv, { DateOfReview: '12/12/2700' } as any));
+      component.selectedReviewIndex = 0;
+      component.reviews.at(0).get('DateOfReview').setErrors({ yearTooHigh: true });
+      expect(component.selectedReviewDate).toBe('');
+    });
+
+    it('should return an empty caption when the selected review date has invalid syntax', () => {
+      component.reviews.push(buildReviewRow(fb, cv, { DateOfReview: 'not-a-date' } as any));
+      component.selectedReviewIndex = 0;
+      component.reviews.at(0).get('DateOfReview').setErrors({ dateSyntax: true });
+      expect(component.selectedReviewDate).toBe('');
+    });
   });
 
   // === Row selection ===

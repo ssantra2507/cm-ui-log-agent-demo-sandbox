@@ -108,10 +108,6 @@ describe('InfectionPhysicianComponent', () => {
       expect(component.surgeryDateChanged).toBeDefined();
     });
 
-    it('should initialize surgeryDateFocused output', () => {
-      expect(component.surgeryDateFocused).toBeDefined();
-    });
-
     it('should initialize attributionToggled output', () => {
       expect(component.attributionToggled).toBeDefined();
     });
@@ -703,13 +699,5 @@ describe('InfectionPhysicianComponent', () => {
       expect(fired).toBeTrue();
     });
 
-    it('should relay a surgery date focus', () => {
-      let fired = false;
-      component.surgeryDateFocused.subscribe(() => (fired = true));
-
-      component.surgeryDateFocused.emit();
-
-      expect(fired).toBeTrue();
-    });
   });
 });

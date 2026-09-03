@@ -175,8 +175,11 @@ export class GeneralTabComponent extends MidasTabPushComponent<BloodBankEvent> i
 
   /** Caption for the dependent Details Comments field — tracks the selected review's Review Date. */
   get selectedReviewDate(): string {
-    const dateOfReview = (this.reviews?.at(this.selectedReviewIndex) as UntypedFormGroup)?.get('DateOfReview')?.value;
-    return (dateOfReview as string) || '';
+    const dateOfReviewControl = (this.reviews?.at(this.selectedReviewIndex) as UntypedFormGroup)?.get('DateOfReview');
+    if (dateOfReviewControl?.errors) {
+      return '';
+    }
+    return (dateOfReviewControl?.value as string) || '';
   }
 
   /** Currently selected Reviews row — the single ReviewComments editor binds to it (CF-017). */

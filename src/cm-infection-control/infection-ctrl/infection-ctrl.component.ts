@@ -187,10 +187,6 @@ export class InfectionCtrlComponent
   public attachModalRef;
   /** modal reference for the Infection Comments read-only popup */
   public infectionCommentsRef;
-  /** value cached when the Onset Date field takes focus — a failed cross-date check REVERTS to it */
-  private cachedOnsetDate: string = '';
-  /** value cached when the Surgery Date field takes focus */
-  private cachedSurgeryDate: string = '';
   /** seed rows for the `cm-dictionarymultr` multi-selects — the control owns its own form array and
    *  rebuilds it whenever `parentArray` changes (Q1 documented default). */
   public multiSelectData: { RiskFactors; Diagnostics; Implants } = {
@@ -906,37 +902,45 @@ export class InfectionCtrlComponent
 
   /** ---------------------------------------------------------------- cross-date validation */
 
-  /** cacheOnsetDate remembers the value on focus so a failed check can REVERT (not clear). */
-  public cacheOnsetDate(): void {
-    this.cachedOnsetDate = this.theForm.get('DateOfOnset')?.value;
-  }
-
-  /** cacheSurgeryDate remembers the value on focus so a failed check can REVERT (not clear). */
-  public cacheSurgeryDate(): void {
-    this.cachedSurgeryDate = this.theForm.get('Physician').get('DateOfSurgery')?.value;
-  }
-
-  /** validateOnsetDate — Onset may not be before the Surgery Date. */
+  /** validateOnsetDate — Onset may not be before the Surgery Date. The revert runs off the message
+   *  modal's close (any dismissal path — Ok, backdrop or Escape, since `openMessage` resolves on the
+   *  shared `modalService.onHide`), not synchronously before the user even sees the dialog. Per legacy
+   *  behavior confirmed against the running app: the correction is always to raise the Onset Date up
+   *  to the Surgery Date (not to revert whichever field the user just changed) — Surgery Date is left
+   *  as entered/linked either way. */
   public validateOnsetDate(): void {
     const onset = this.theForm.get('DateOfOnset');
     const surg = this.theForm.get('Physician').get('DateOfSurgery')?.value as string;
     if (onset?.value && surg && new Date(onset.value) < new Date(surg)) {
-      this.openMessage('Midas', 'Infection Onset Date may not be before Surgery Date of ' + surg, MessageIcon.warning, [
-        { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close },
-      ]);
-      onset.setValue(this.cachedOnsetDate);
+      const closed = this.openMessage(
+        'Midas',
+        'Infection Onset Date may not be before Surgery Date of ' + surg,
+        MessageIcon.warning,
+        [{ text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close }]
+      );
+      const sub = closed?.subscribe(() => {
+        sub.unsubscribe();
+        onset.setValue(surg);
+      });
     }
   }
 
-  /** validateSurgeryDate — Surgery Date may not be after the Onset Date. */
+  /** validateSurgeryDate — Surgery Date may not be after the Onset Date. See validateOnsetDate: the
+   *  Onset Date is raised to match the Surgery Date rather than reverting the Surgery Date. */
   public validateSurgeryDate(): void {
-    const surg = this.theForm.get('Physician').get('DateOfSurgery');
-    const onset = this.theForm.get('DateOfOnset')?.value as string;
-    if (surg?.value && onset && new Date(surg.value) > new Date(onset)) {
-      this.openMessage('Midas', 'Surgery Date may not be after infection Onset Date of ' + onset, MessageIcon.warning, [
-        { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close },
-      ]);
-      surg.setValue(this.cachedSurgeryDate);
+    const onset = this.theForm.get('DateOfOnset');
+    const surg = this.theForm.get('Physician').get('DateOfSurgery')?.value as string;
+    if (surg && onset?.value && new Date(surg) > new Date(onset.value)) {
+      const closed = this.openMessage(
+        'Midas',
+        'Surgery Date may not be after infection Onset Date of ' + onset.value,
+        MessageIcon.warning,
+        [{ text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close }]
+      );
+      const sub = closed?.subscribe(() => {
+        sub.unsubscribe();
+        onset.setValue(surg);
+      });
     }
   }
 
@@ -1121,14 +1125,21 @@ export class InfectionCtrlComponent
    *  A single qualifying case is linked without prompting; none produces the legacy message.
    */
   public selectSurgeryEpisode(): void {
+    const onsetDate = this.theForm.get('DateOfOnset')?.value as string;
     this.coreService
       .getEpisodes(
-        MidasFunctions.SE,
+        // Legacy `ShowInfectionToSurgeryEpisodes` passes "IE-SURG" rather than the generic "SE" —
+        // it isn't a real function code, but the Caché middle tier special-cases it to include the
+        // Acct No column that the plain SE lookup omits (PatientLookupSupport.vb:329-332), and to
+        // scope the list to the onset date server-side via MatchString (same file, line 331: legacy
+        // sets `MatchParam = OnsetDate` before calling into the lookup).
+        'IE-SURG' as MidasFunctions,
         this.encounterOID,
         this.patientOID,
         this.authenticationService.getUser()?.OID,
         0,
-        false
+        false,
+        { MatchString: onsetDate }
       )
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe((result: EpisodeLUResults) => {
         const episodes = result?.Episodes ?? [];
@@ -1156,16 +1167,24 @@ export class InfectionCtrlComponent
         }
         const modalOptions = Utilities.getModalOptions<EpisodeselectComponent>(
           {
-            episoderesult: result,
+            episoderesult: { ...result, Episodes: episodes },
             patient: { Name: this.patient?.Info?.Name, OID: this.patientOID },
             isInquiryMode: false,
           },
           'episode-search-form'
         );
         const episodeModal = this.modalService.show(EpisodeselectComponent, modalOptions);
-        const finished = this.modalService.onHidden.subscribe(() => {
+        // Subscribe to this modal ref's own onHidden, not the shared modalService.onHidden — the
+        // latter fires for ANY modal in the app and can be consumed by an unrelated hide (e.g. a
+        // date-validation warning) before the user ever acts on this picker, silently swallowing the
+        // "Add" click. Drug Therapy's identical picker (drug-therapy.component.ts:1034) uses the
+        // modal-ref-scoped observable for the same reason.
+        const finished = episodeModal.onHidden.subscribe(() => {
           finished.unsubscribe();
           const chosen = episodeModal?.content?.formResult;
+          // 'NEW' is unreachable here — the shared picker hides its Add button for the "IE-SURG"
+          // pseudo function code, matching legacy's EpisodeLookup.btnAdd_Click, which never resolves
+          // a real function record for it and so never redirects into the Surgery module.
           if (chosen && typeof chosen !== 'string') {
             this.linkSurgery(chosen.OID ?? 0);
           }
