@@ -60,9 +60,9 @@ export enum InfectionControlTabs {
 /** String enum for the tab-headings used to find tab indices */
 export enum InfectionControlTabHeaders {
   General = 'General',
-  Physician = 'Physician/Surgery',
+  Physician = 'Physician / Surgery Data',
   Organisms = 'Organisms / Antimicrobial',
-  PriorConditions = 'Prior Conditions',
+  PriorConditions = 'Prior Conditions / Tests',
   Microbiology = 'Microbiology Results',
   UserFields = 'User Fields',
 }

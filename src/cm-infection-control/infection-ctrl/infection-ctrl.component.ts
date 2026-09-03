@@ -218,6 +218,9 @@ export class InfectionCtrlComponent
   /** The Generate documents tool button — the lookup is opened on it AFTER the save completes. */
   private generateDocumentsComponent = viewChild(GenerateDocumentsComponent);
 
+  /** Expose the tab-headers enum for the template. */
+  readonly TabHeaders = InfectionControlTabHeaders;
+
   private readonly destroyRef = inject(DestroyRef);
   private readonly infectionService = inject(InfectionControlService);
   private readonly cmCaseManagementService = inject(CmCaseManagementService);
@@ -543,7 +546,7 @@ export class InfectionCtrlComponent
         if (this.patient?.Info?.SSN) {
           desc += ' ' + this.patient.Info.SSN;
         }
-        this.updateMyFooter({ description: desc });
+        this.updateMyFooter({ description: desc, descriptionMod: this.patient?.Info?.EncStartDate, descriptionType: this.patient?.Info?.EncType });
         setTimeout(() => {
           if (this.theData) {
             this.assignFields(fromStorage);
@@ -567,7 +570,7 @@ export class InfectionCtrlComponent
           if (this.patient?.Info?.Name) {
             desc += this.patient.Info.Name.replace(',', ', ');
           }
-          this.updateMyFooter({ description: desc });
+          this.updateMyFooter({ description: desc, descriptionMod: this.patient?.Info?.EncStartDate, descriptionType: this.patient?.Info?.EncType });
         });
       }
     }
