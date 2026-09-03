@@ -1,3 +1,32 @@
+// Outer wrapper for the form, sized (not just capped) to the room available above the action bar
+// and the fixed footer pill bar beneath it. Its own overflow stays hidden — the facilities table
+// further down is the only thing that scrolls — and the flex chain below lets the table grow to
+// fill whatever space this leaves, so Save / Save & close land right above the footer instead of
+// floating with a gap beneath them.
+.ind-scrollbar {
+  display: flex;
+  flex-direction: column;
+  overflow-y: hidden;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+  min-height: auto;
+  height: calc(100dvh - 10rem);
+}
+
+.rca-form-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.rca-facilities-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
 // White card container matching prototype
 .rca-white-card {
   background: white;
@@ -6,6 +35,8 @@
   padding: 1.5rem;
   display: flex;
   flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
   gap: 1.25rem;
 }
 
@@ -46,11 +77,33 @@
   color: var(--alloy-alias-color-text-subtle);
 }
 
-// Table container
+// Table container — grows to fill whatever space .rca-facilities-panel has left, so the action bar
+// lands right below it instead of leaving a gap above the footer; scrolls internally past that.
 .rca-table-container {
   border: 1px solid var(--alloy-comp-color-table-border-default);
   border-radius: 4px;
-  overflow: hidden;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: block;
+}
+
+.rca-table-container table {
+  display: table;
+  width: 100%;
+  table-layout: fixed;
+}
+
+.rca-table-container thead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--alloy-comp-color-table-background-subtle);
+}
+
+.rca-table-container tbody {
+  display: table-row-group;
 }
 
 // Table
@@ -120,6 +173,11 @@
   &.rca-cell-bordered {
     border-left: 1px solid var(--alloy-comp-color-table-border-light);
   }
+}
+
+.rca-no-match-cell {
+  text-align: center;
+  color: var(--alloy-alias-color-text-subtle);
 }
 
 // Checkbox styling

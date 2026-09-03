@@ -1,10 +1,10 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, inject, NgZone, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AbstractControl, FormArray, FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { forkJoin, of } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { catchError, map, switchMap } from 'rxjs/operators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { DictTerm, FacilityCriteriaAssignment, HCMService, MidasFunctions } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -14,8 +14,11 @@ import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { OpenitemsService } from 'src/cm-services/public-api';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
+import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { PillEntity } from 'src/cm-model/core';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
+import { HelpService } from 'src/cm-help/service/help.service';
+import { readFacilityOptions } from '../concurrent-review-staff-assignment/assignment-lookups';
 
 export interface FacilityCriteriaFormValue {
   InterQualActive: boolean;
@@ -29,7 +32,6 @@ export interface FacilityCriteriaFormValue {
 export interface ReviewCriteriaAssignmentStorageEntity extends PillEntity {
   Title: string;
   Facilities?: { Facility: DictTerm; Criteria: FacilityCriteriaFormValue; Dirty?: boolean }[];
-  SelectedFacilityIndex?: number | null;
   IsInquiryMode?: boolean;
 }
 
@@ -48,17 +50,21 @@ export class ReviewCriteriaAssignmentComponent
   title: string = 'Review Criteria Assignment';
   functionCode: MidasFunctions;
 
+  private readonly helpService = inject(HelpService);
+  private readonly dictionaryService = inject(DictionaryService);
+  private readonly ngZone = inject(NgZone);
+
   theForm: FormGroup;
 
   facilityTemplate = { Facility: [null] };
 
-  selectedFacilityIndex: number | null = null;
+  /** Text typed into the Filter box; narrows the already-loaded facility rows by name */
+  filterText = '';
 
   /** True when this pill was opened read-only (e.g. "Open as Read-Only" on a locked record) - mirrors CertificationComponent.isInquiryMode */
   isInquiryMode = false;
 
   private criteriaByRow = new WeakMap<AbstractControl, FormGroup>();
-  private loadedFacilityOIDs = new Set<number>();
 
   private messageRef: BsModalRef<MessageComponent>;
   /** Set when the pill is being closed/purged so ngOnDestroy doesn't re-save stale state to session storage */
@@ -83,7 +89,6 @@ export class ReviewCriteriaAssignmentComponent
     this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
 
     this.theForm = this.fb.group({
-      FacilitySearch: [null],
       Facilities: this.fb.array([]),
     });
 
@@ -105,6 +110,10 @@ export class ReviewCriteriaAssignmentComponent
       }
     }
 
+    if (this.facilitiesFormArray.length === 0) {
+      this.loadAllFacilities();
+    }
+
     if (this.isInquiryMode) {
       this.theForm.disable({ emitEvent: false });
       this.updateMyFooter({ name: this.title + ' - Read-Only' });
@@ -115,6 +124,10 @@ export class ReviewCriteriaAssignmentComponent
         this.cancelForm();
       }
     });
+  }
+
+  loadHelpDocument(): void {
+    this.helpService.loadHelpDocument('');
   }
 
   cancelForm(): void {
@@ -165,7 +178,6 @@ export class ReviewCriteriaAssignmentComponent
         Criteria: this.criteriaByRow.get(row)?.value as FacilityCriteriaFormValue,
         Dirty: this.criteriaByRow.get(row)?.dirty ?? false,
       })),
-      SelectedFacilityIndex: this.selectedFacilityIndex,
       IsInquiryMode: this.isInquiryMode,
     };
   }
@@ -186,12 +198,7 @@ export class ReviewCriteriaAssignmentComponent
         criteriaGroup.markAsDirty();
       }
       this.criteriaByRow.set(rowGroup, criteriaGroup);
-      if (entry.Facility?.OID) {
-        this.loadedFacilityOIDs.add(entry.Facility.OID);
-      }
     });
-
-    this.selectedFacilityIndex = storedData.SelectedFacilityIndex ?? null;
   }
 
   override ngOnDestroy(): void {
@@ -205,8 +212,21 @@ export class ReviewCriteriaAssignmentComponent
     return this.theForm.get('Facilities') as FormArray;
   }
 
-  getFacilitiesControls(): AbstractControl[] {
-    return this.facilitiesFormArray.controls;
+  /** Facility rows whose name matches the typed filter, paired with their real FormArray index for [formGroupName] binding */
+  filteredFacilitiesControls(): { control: AbstractControl; index: number }[] {
+    const term = this.filterText.trim().toLowerCase();
+    return this.facilitiesFormArray.controls
+      .map((control, index) => ({ control, index }))
+      .filter(
+        ({ control }) => !term || ((control.get('Facility')?.value as DictTerm)?.Name ?? '').toLowerCase().includes(term)
+      );
+  }
+
+  onFilterChange(value: string): void {
+    // sympl-search-box emits outside Angular's zone, so the write is brought back in by hand.
+    this.ngZone.run(() => {
+      this.filterText = value ?? '';
+    });
   }
 
   /** criteriaGroupFor returns (and lazily builds) the criteria form group for a given facility row */
@@ -219,58 +239,32 @@ export class ReviewCriteriaAssignmentComponent
     return group;
   }
 
-  /** onFacilitySelected appends the picked facility to the Selected Facilities table if not already present */
-  onFacilitySelected(item: DictTerm): void {
-    if (!item?.OID || this.isInquiryMode) {
-      return;
-    }
+  /** Every facility in the tenant, paired with its saved InterQual/MCG criteria in one coordinated read, so nothing needs to be searched for and added manually */
+  private loadAllFacilities(): void {
+    this.subSink.sink = readFacilityOptions(this.dictionaryService)
+      .pipe(
+        switchMap((options) => {
+          const facilities: DictTerm[] = options.map((option) => ({ OID: option.key, Name: option.text, Code: option.code }));
+          if (!facilities.length) {
+            return of([] as { facility: DictTerm; criteria?: FacilityCriteriaAssignment }[]);
+          }
+          return forkJoin(
+            facilities.map((facility) =>
+              this.hcmApiService.getFacilityCriteria(facility.OID).pipe(
+                map((criteria) => ({ facility, criteria })),
+                catchError(() => of({ facility, criteria: undefined as FacilityCriteriaAssignment }))
+              )
+            )
+          );
+        })
+      )
+      .subscribe((rows) => rows.forEach(({ facility, criteria }) => this.addFacilityRow(facility, criteria)));
+  }
 
-    const existingIndex = this.facilitiesFormArray.controls.findIndex(
-      (ctrl) => (ctrl.get('Facility').value as DictTerm)?.OID === item.OID
-    );
-    if (existingIndex >= 0) {
-      this.selectFacility(existingIndex);
-      this.theForm.get('FacilitySearch').reset(null, { emitEvent: false });
-      return;
-    }
-
-    const rowGroup = this.fb.group({ Facility: [item] });
-    // Adding a facility to the table is not itself a savable change until its criteria are edited
+  private addFacilityRow(facility: DictTerm, criteria?: FacilityCriteriaAssignment): void {
+    const rowGroup = this.fb.group({ Facility: [facility] });
     this.facilitiesFormArray.push(rowGroup, { emitEvent: false });
-    this.criteriaByRow.set(rowGroup, this.buildCriteriaGroup());
-    this.loadCriteriaForFacility(item, rowGroup);
-    this.selectFacility(this.facilitiesFormArray.length - 1);
-    this.theForm.get('FacilitySearch').reset(null, { emitEvent: false });
-  }
-
-  selectFacility(index: number): void {
-    if (!this.facilitiesFormArray.controls[index]) {
-      return;
-    }
-    this.selectedFacilityIndex = index;
-  }
-
-  get selectedFacility(): DictTerm | null {
-    if (this.selectedFacilityIndex == null) {
-      return null;
-    }
-    const item = this.facilitiesFormArray.controls[this.selectedFacilityIndex];
-    return item ? (item.get('Facility').value as DictTerm) : null;
-  }
-
-  private loadCriteriaForFacility(facility: DictTerm, rowGroup: AbstractControl): void {
-    if (!facility?.OID || this.loadedFacilityOIDs.has(facility.OID)) {
-      return;
-    }
-    this.loadedFacilityOIDs.add(facility.OID);
-    this.hcmApiService.getFacilityCriteria(facility.OID).subscribe({
-      next: (response: FacilityCriteriaAssignment) => {
-        this.criteriaByRow.set(rowGroup, this.buildCriteriaGroup(response));
-      },
-      error: () => {
-        this.loadedFacilityOIDs.delete(facility.OID);
-      },
-    });
+    this.criteriaByRow.set(rowGroup, this.buildCriteriaGroup(criteria));
   }
 
 private buildCriteriaGroup(response?: FacilityCriteriaAssignment): FormGroup {
@@ -329,6 +323,7 @@ private buildCriteriaGroup(response?: FacilityCriteriaAssignment): FormGroup {
     const group = this.criteriaByRow.get(item);
     if (group) {
       group.markAsDirty();
+      this.updateMyFooter({ isDirty: true });
     }
   }
 
@@ -374,9 +369,8 @@ private buildCriteriaGroup(response?: FacilityCriteriaAssignment): FormGroup {
 
   cancel(): void {
     this.facilitiesFormArray.clear();
-    this.selectedFacilityIndex = null;
-    this.loadedFacilityOIDs.clear();
     this.theForm.markAsPristine();
+    this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
   }
 
   private buildSaveConfirmationMessage(): string {
@@ -436,6 +430,7 @@ private buildCriteriaGroup(response?: FacilityCriteriaAssignment): FormGroup {
       }
       this.facilitiesFormArray.controls.forEach((row) => this.criteriaByRow.get(row)?.markAsPristine());
       this.theForm.markAsPristine();
+      this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
       this.toastService.successToast();
       if (closeAfter) {
         this.leavePage();
