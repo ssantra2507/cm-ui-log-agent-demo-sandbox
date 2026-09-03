@@ -2,8 +2,9 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { Subject } from 'rxjs';
+import { of, Subject } from 'rxjs';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { DictionaryService } from 'src/cm-services/public-api';
 import { CommentTemplateDefnComponent } from './comment-template-defn.component';
 
 describe('CommentTemplateDefnComponent', () => {
@@ -14,6 +15,7 @@ describe('CommentTemplateDefnComponent', () => {
   let commentTemplateCodeAssignedSubject: Subject<string>;
   let sidebarCommentsServiceMock: any;
   let modalServiceMock: any;
+  let dictionaryServiceMock: any;
 
   beforeEach(async () => {
     commentTemplateDetailsSubject = new Subject<any>();
@@ -33,11 +35,16 @@ describe('CommentTemplateDefnComponent', () => {
       onHide: new Subject<any>(),
     };
 
+    dictionaryServiceMock = {
+      getAutoAssignCode: jasmine.createSpy('getAutoAssignCode').and.returnValue(of('99')),
+    };
+
     await TestBed.configureTestingModule({
       imports: [CommentTemplateDefnComponent],
       providers: [
         { provide: SidebarCommentsService, useValue: sidebarCommentsServiceMock },
         { provide: BsModalService, useValue: modalServiceMock },
+        { provide: DictionaryService, useValue: dictionaryServiceMock },
         FormBuilder,
       ],
       schemas: [NO_ERRORS_SCHEMA],
@@ -150,9 +157,11 @@ describe('CommentTemplateDefnComponent', () => {
     component.commentTemplatePromptsArray.at(0).get('Comments').setValue('First line');
     component.saveCommentTemplate();
 
+    expect(dictionaryServiceMock.getAutoAssignCode).toHaveBeenCalledTimes(1);
     expect(sidebarCommentsServiceMock.requestCommentTemplateSave).toHaveBeenCalledTimes(1);
     const sent = sidebarCommentsServiceMock.requestCommentTemplateSave.calls.mostRecent().args[0];
     expect(sent.name).toBe('Brand new');
+    expect(sent.code).toBe('99');
     expect(sent.prompts).toEqual([{ Comments: 'First line', Lines: '' }]);
   });
 

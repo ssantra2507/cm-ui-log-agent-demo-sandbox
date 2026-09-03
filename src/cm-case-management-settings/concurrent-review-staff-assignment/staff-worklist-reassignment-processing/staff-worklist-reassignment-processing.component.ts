@@ -123,8 +123,9 @@ export class StaffWorklistReassignmentProcessingComponent
    * today is allowed here because that is what the field defaults to.
    */
   private notInThePast(): ValidatorFn {
-    const noPastDate = this.customValidators.noPastDateValidator(true);
+    const noPastDate = this.customValidators?.noPastDateValidator(true);
     return (control: AbstractControl): ValidationErrors | null => {
+      if (!noPastDate) return null;
       const errors = noPastDate(control);
       return errors?.currentDate ? null : errors;
     };
