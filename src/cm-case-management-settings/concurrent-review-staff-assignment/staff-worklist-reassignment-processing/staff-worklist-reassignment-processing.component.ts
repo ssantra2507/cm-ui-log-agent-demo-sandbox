@@ -1,9 +1,23 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, OnDestroy, OnInit, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormBuilder,
+  FormGroup,
+  ReactiveFormsModule,
+  ValidationErrors,
+  ValidatorFn,
+  Validators,
+} from '@angular/forms';
 import moment from 'moment';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { DictTerm, HCMService, HCMStaffWorkReassign } from 'projects/cm-midas-api';
+import {
+  DictTerm,
+  HCMService,
+  HCMStaffWorkReassign,
+  HCMStaffWorkReassignResults,
+  HCMStaffWorkReassignReview,
+} from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -15,31 +29,40 @@ import {
 import { SubSink } from 'subsink';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
-interface ReviewerBatchRow {
+export interface ReviewerBatchRow {
   reviewer: DictTerm | null;
-  evaluated: number;
+  /** All three counts come back from the reassignment run, so they are unset while a row is still queued. */
+  evaluated?: number;
   reassigned?: number;
   notReassigned?: number;
 }
 
 /** Column the reassignment batch grid is sorted by. */
-type ReassignSortColumn = 'reviewer' | 'evaluated' | 'reassigned' | 'notReassigned';
+export type ReassignSortColumn = 'reviewer' | 'evaluated' | 'reassigned' | 'notReassigned';
+
+/**
+ * Everything the tab has to remember to come back looking the way the user left it. The shell owns the
+ * pill's session storage, so this rides along in its pill entity; keeping the batch rows means switching
+ * pills does not silently drop reviewers that were queued but not reassigned yet, nor the results of a
+ * run the user has not read yet.
+ */
+export interface ReassignmentProcessingStorageEntity {
+  StartDate: string;
+  Batch: ReviewerBatchRow[];
+  SortColumn: ReassignSortColumn;
+  SortAscending: boolean;
+  IsDirty: boolean;
+}
 
 /** Format the cm-date control reads and writes. */
 const DATE_FORMAT = 'MM/DD/YYYY';
 
-// Seeded case counts for demo/prototype purposes
-const SEED_CASE_COUNTS: Record<string, { evaluated: number; reassigned: number; notReassigned: number }> = {
-  'Adams, Jennifer': { evaluated: 12, reassigned: 8, notReassigned: 4 },
-  'Brown, Michael': { evaluated: 9, reassigned: 6, notReassigned: 3 },
-  'Chen, Lisa': { evaluated: 15, reassigned: 11, notReassigned: 4 },
-};
-
-const getSeededEvaluated = (name: string): number => {
-  const seed = SEED_CASE_COUNTS[name];
-  if (seed) return seed.evaluated;
-  return (name.split('').reduce((a, c) => a + c.charCodeAt(0), 0) % 10) + 8;
-};
+/**
+ * The API echoes the reviewer back as a display name, not an OID, so results are matched to rows on that
+ * name. Comparing loosely keeps the match from turning on punctuation the two sides format differently —
+ * "Bell,Jason" from the service against "Bell, Jason" from the employee dictionary.
+ */
+const nameKey = (name: string): string => name.replace(/[\s,]+/g, '').toLowerCase();
 
 @Component({
   selector: 'cm-staff-worklist-reassignment-processing',
@@ -83,15 +106,70 @@ export class StaffWorklistReassignmentProcessingComponent
 
   override ngOnInit(): void {
     // Start Date defaults to today so the reviewer is the only thing the user has to pick before reassigning.
+    // Cases are re-routed from this date forward, so a date in the past has nothing to reassign.
     this.theForm = this.fb.group({
-      StartDate: [moment().format(DATE_FORMAT), Validators.required],
+      StartDate: [
+        moment().format(DATE_FORMAT),
+        [Validators.required, this.customValidators?.dateSyntaxValidator('Start Date'), this.notInThePast()],
+      ],
       ReviewerLookup: [null],
     });
+  }
+
+  /**
+   * Start Date cannot be in the past - the same rule the concurrent review entry puts on its next review
+   * date, so it reuses that validator. `noPastDateValidator` compares against the current time rather than
+   * whole days, so it also rejects today; the `currentDate` flag it sets is what tells today apart, and
+   * today is allowed here because that is what the field defaults to.
+   */
+  private notInThePast(): ValidatorFn {
+    const noPastDate = this.customValidators.noPastDateValidator(true);
+    return (control: AbstractControl): ValidationErrors | null => {
+      const errors = noPastDate(control);
+      return errors?.currentDate ? null : errors;
+    };
   }
 
   override ngOnDestroy(): void {
     this.reassignSubSink.unsubscribe();
     super.ngOnDestroy();
+  }
+
+  /**
+   * getDataToStore - snapshot of the tab for the pill's session storage. Called by the shell when the user
+   * navigates away, so the batch array is the live one: it is not mutated after this point. The reviewer
+   * lookup is left out on purpose — it is cleared after every pick, so there is never anything in it to keep.
+   */
+  getDataToStore(): ReassignmentProcessingStorageEntity {
+    return {
+      StartDate: this.theForm?.get('StartDate')?.value ?? '',
+      Batch: this.batchRows,
+      SortColumn: this.sortColumn,
+      SortAscending: this.sortAscending,
+      IsDirty: this.theForm?.dirty ?? false,
+    };
+  }
+
+  /**
+   * assignDataFromStorage - re-applies a snapshot taken by `getDataToStore()`. Start Date is patched without
+   * events so restoring does not read as a user edit, and the form's dirty state is set explicitly instead:
+   * `patchValue` never raises it, and it is what tells a queued batch apart from a restored, already-run one.
+   */
+  assignDataFromStorage(state: ReassignmentProcessingStorageEntity): void {
+    if (!state) {
+      return;
+    }
+
+    this.theForm.patchValue({ StartDate: state.StartDate || moment().format(DATE_FORMAT) }, { emitEvent: false });
+
+    this.batchRows = state.Batch ?? [];
+    this.sortColumn = state.SortColumn ?? 'reviewer';
+    this.sortAscending = state.SortAscending ?? true;
+    if (state.IsDirty) {
+      this.theForm.markAsDirty();
+    } else {
+      this.theForm.markAsPristine();
+    }
   }
 
   /** Start Date as entered, for the confirmation prompt. */
@@ -144,7 +222,7 @@ export class StaffWorklistReassignmentProcessingComponent
   /** Numeric value the active column sorts on; unset counts sort first ascending. */
   private sortValue(row: ReviewerBatchRow): number {
     if (this.sortColumn === 'evaluated') {
-      return row.evaluated;
+      return row.evaluated ?? -1;
     }
     const value = this.sortColumn === 'reassigned' ? row.reassigned : row.notReassigned;
     return value ?? -1;
@@ -194,10 +272,7 @@ export class StaffWorklistReassignmentProcessingComponent
       return;
     }
 
-    this.batchRows.push({
-      reviewer,
-      evaluated: getSeededEvaluated(this.reviewerName(reviewer)),
-    });
+    this.batchRows.push({ reviewer });
     this.theForm.markAsDirty();
     this.theForm.get('ReviewerLookup')?.reset(null, { emitEvent: false });
   }
@@ -219,10 +294,14 @@ export class StaffWorklistReassignmentProcessingComponent
 
   handleConfirmReassign(): void {
     this.theForm.markAllAsTouched();
-    if (!this.theForm.get('StartDate')?.value || this.theForm.get('StartDate')?.invalid) {
-      this.toastService.ErrorToast('Invalid Date', 'Please select a valid start date before reassigning.');
+    const startDate = this.theForm.get('StartDate');
+    if (startDate?.invalid) {
+      // submittedInvalid lets the shared helpers surface the required message alongside the date errors.
+      this.submittedInvalid = true;
+      this.toastService.ErrorToast('Invalid Date', this.validationError(startDate, 'Start Date') as string);
       return;
     }
+    this.submittedInvalid = false;
 
     // Original Reviewer is required — the lookup clears after each pick, so the batch rows are what we check.
     if (this.pendingRows.length === 0) {
@@ -268,25 +347,41 @@ export class StaffWorklistReassignmentProcessingComponent
       Reviewers: rowsToProcess.map((row) => ({ Reviewer: row.reviewer })),
     };
 
-    this.hcmApiService.hCMStaffWorkReassignSet(request).subscribe({
-      next: () => {
-        // Update rows with results
-        this.batchRows = this.batchRows.map((row) => {
-          if (!rowsToProcess.includes(row)) {
-            return row;
-          }
-          const seed = SEED_CASE_COUNTS[this.reviewerName(row.reviewer)];
-          const reassigned = seed ? seed.reassigned : Math.round(row.evaluated * 0.67);
-          return {
-            ...row,
-            reassigned,
-            notReassigned: row.evaluated - reassigned,
-          };
-        });
+    this.reassignSubSink.sink = this.hcmApiService.hCMStaffWorkReassignSet(request).subscribe({
+      next: (results: HCMStaffWorkReassignResults) => {
+        this.applyResults(rowsToProcess, results?.Reviews ?? []);
         this.theForm.markAsPristine();
         this.toastService.genericToast('Reassignment Complete', 'Cases have been successfully reassigned.', 'success');
       },
       error: (err) => this.toastService.ErrorToast('Unable to reassign', err?.message ?? 'An error occurred'),
+    });
+  }
+
+  /**
+   * applyResults - writes the counts the service returned onto the rows that were just submitted. Rows are
+   * replaced rather than mutated so the grid picks the new values up, and rows from an earlier batch keep the
+   * results they already have. A submitted reviewer the response does not mention stays queued: the run said
+   * nothing about it, so showing zeros would claim it was processed with nothing to reassign.
+   */
+  private applyResults(submitted: ReviewerBatchRow[], reviews: HCMStaffWorkReassignReview[]): void {
+    const byReviewer = new Map<string, HCMStaffWorkReassignReview>(
+      reviews.filter((review) => !!review?.Reviewer).map((review) => [nameKey(review.Reviewer), review])
+    );
+
+    this.batchRows = this.batchRows.map((row) => {
+      if (!submitted.includes(row)) {
+        return row;
+      }
+      const review = byReviewer.get(nameKey(this.reviewerName(row.reviewer)));
+      if (!review) {
+        return row;
+      }
+      return {
+        ...row,
+        evaluated: review.Evaluated ?? 0,
+        reassigned: review.Reassigned ?? 0,
+        notReassigned: review.NotReassigned ?? 0,
+      };
     });
   }
 }
