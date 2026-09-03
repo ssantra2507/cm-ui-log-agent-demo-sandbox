@@ -1376,11 +1376,6 @@ export class InfectionCtrlComponent
     // record — the side panel re-reads it with documentGenerateList every time it opens, so comments and
     // file attachments only survive a reopen if they are pushed there. buildData() strips documentList
     // from the payload; this is what actually persists it. Called as a pair immediately before the save,
-    // matching Microbiology's persistResult() and Concurrent Review's saveConcurrentReviewData(). Both
-    // halves are needed: the session-storage copy covers rows edited on a page the user has since paged
-    // away from (or a panel they closed), the form copy covers the rows still live in the panel. This
-    // runs BEFORE setDocumentStorageKey() re-keys off the saved OID, which is correct — the panel wrote
-    // its state under the pre-save key.
     this.sharedProcessSessionStorageData();
     this.sharedDocumentListSave();
 
@@ -1571,10 +1566,6 @@ export class InfectionCtrlComponent
     // `...value` spread above sweeps it in. `ServerClasses.InfectionControl` has no such member: the save
     // silently drops it (still returning an OID, which is why this looked like it worked) and the episode
     // GET can never return it. The rows belong to a separate store, pushed there by finishSave()'s
-    // sharedProcessSessionStorageData()/sharedDocumentListSave() pair — the same pattern Microbiology and
-    // Concurrent Review use. Dropped here rather than in finishSave() so the pill snapshot is clean too:
-    // getDataToStore() also calls buildData(), so leaving it on theData duplicates every document row
-    // into session storage on each pill switch.
     delete (this.theData as Record<string, unknown>).documentList;
 
     if (wasDisabled) {
