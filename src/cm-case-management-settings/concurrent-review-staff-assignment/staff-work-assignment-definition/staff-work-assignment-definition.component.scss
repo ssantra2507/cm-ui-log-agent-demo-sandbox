@@ -152,6 +152,7 @@
   border: 1px solid var(--alloy-comp-color-table-border-default);
   border-radius: 50%;
   font-size: 12px;
+  font-weight: bold;
   color: var(--alloy-alias-color-text-default);
 }
 
@@ -171,6 +172,14 @@
   background: transparent;
   border: none;
   cursor: pointer;
+
+  // Alloy icons paint themselves with a masked ::before background, so `color`
+  // on the button alone leaves the pencil icon its default dark shade
+  --sympl-icon-color: currentColor;
+
+  ::ng-deep .sympl-icon::before {
+    background-color: currentColor;
+  }
 
   &:hover {
     text-decoration: underline;
