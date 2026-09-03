@@ -9,9 +9,18 @@
       spellcheck="false"
       class="container-fluid ind-scrollbar py-3 pb-1 pt-0"
     >
-      <div class="container-fluid no-padding alloybody form-background pb-3">
+      <div class="container-fluid no-padding alloybody form-background pb-3 rca-form-body">
         <div class="d-flex flex-column pt-4 pb-1">
-          <div class="form-header page-title">Review Criteria Assignment</div>
+          <div class="d-flex justify-content-between align-items-center">
+            <div class="form-header page-title">Review Criteria Assignment</div>
+            <sympl-tertiary-button
+              icon="si-help-circle"
+              text="Help"
+              aria-label="Open Help Document"
+              class="mirror-sympl-tools-menu rca-help"
+              (click)="loadHelpDocument()"
+            ></sympl-tertiary-button>
+          </div>
         </div>
 
         <!-- White Card Container -->
@@ -26,23 +35,28 @@
           @if (!isInquiryMode) {
             <div class="d-flex align-items-end gap-3 mb-4">
               <div style="width: 360px;">
-                <label for="inpFacilitySearch" class="rca-field-label">Filter</label>
-                <cm-dictionary
+                <sympl-search-box
                   id="inpFacilitySearch"
-                  dictionary="Facility"
-                  formControlName="FacilitySearch"
-                  (changed)="onFacilitySelected($event)"
-                ></cm-dictionary>
+                  autofocus="false"
+                  disabled="false"
+                  label="Filter"
+                  max-results="null"
+                  pre-filter=""
+                  placeholder="Facility name..."
+                  show-icon="false"
+                  [value]="filterText"
+                  (symplvalue)="onFilterChange($event?.detail)"
+                ></sympl-search-box>
               </div>
             </div>
           }
 
           <!-- Facilities Table -->
-          <div formArrayName="Facilities">
+          <div formArrayName="Facilities" class="rca-facilities-panel">
             @if (facilitiesFormArray.length === 0) {
               <div class="rca-empty-state">
-                <div class="rca-empty-state-title">No facilities added</div>
-                <div class="rca-empty-state-subtitle">Select a facility above to add it.</div>
+                <div class="rca-empty-state-title">No facilities available</div>
+                <div class="rca-empty-state-subtitle">Facilities will appear here once loaded.</div>
               </div>
             } @else {
               <div class="rca-table-container">
@@ -55,23 +69,23 @@
                     </tr>
                   </thead>
                   <tbody>
-                    @for (item of getFacilitiesControls(); track item; let i = $index) {
+                    @for (row of filteredFacilitiesControls(); track row.index) {
                       <tr
                         class="rca-table-row"
-                        [formGroupName]="i"
+                        [formGroupName]="row.index"
                       >
                         <td class="rca-table-cell">
-                          {{ item.get('Facility')?.value?.Name }}
+                          {{ row.control.get('Facility')?.value?.Name }}
                         </td>
 
-                        <ng-container [formGroup]="criteriaGroupFor(item)">
+                        <ng-container [formGroup]="criteriaGroupFor(row.control)">
                           <td class="rca-table-cell rca-checkbox-cell rca-cell-bordered">
                             <input
                               type="checkbox"
                               class="rca-checkbox"
                               aria-label="InterQual Active"
                               formControlName="InterQualActive"
-                              (change)="onCriteriaChanged(item)"
+                              (change)="onCriteriaChanged(row.control)"
                             />
                           </td>
 
@@ -81,10 +95,14 @@
                               class="rca-checkbox"
                               aria-label="MCG Active"
                               formControlName="MillimanActive"
-                              (change)="onCriteriaChanged(item)"
+                              (change)="onCriteriaChanged(row.control)"
                             />
                           </td>
                         </ng-container>
+                      </tr>
+                    } @empty {
+                      <tr class="rca-table-row">
+                        <td class="rca-table-cell rca-no-match-cell" colspan="3">No facilities match your filter.</td>
                       </tr>
                     }
                   </tbody>

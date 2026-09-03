@@ -489,11 +489,13 @@ export class StaffWorklistRescheduleReviewsComponent extends MidasTabComponent<H
       .subscribe({
         next: () => {
           this.dirty.set(false);
-          this.toastService.genericToast(
-            'Review Rescheduled',
-            newDate ? 'The review date has been updated successfully.' : 'The review has been updated successfully.',
-            'success'
-          );
+          if (newDate) {
+            this.toastService.genericToast(
+              'Review Rescheduled',
+              'The review date has been updated successfully.',
+              'success'
+            );
+          }
           this.cdRef.markForCheck();
         },
         error: (err) => {
