@@ -28,9 +28,8 @@ export interface FacilityCriteriaFormValue {
 
 export interface ReviewCriteriaAssignmentStorageEntity extends PillEntity {
   Title: string;
-  Facilities?: { Facility: DictTerm; Criteria: FacilityCriteriaFormValue }[];
+  Facilities?: { Facility: DictTerm; Criteria: FacilityCriteriaFormValue; Dirty?: boolean }[];
   SelectedFacilityIndex?: number | null;
-  IsDirty?: boolean;
   IsInquiryMode?: boolean;
 }
 
@@ -62,7 +61,6 @@ export class ReviewCriteriaAssignmentComponent
   private loadedFacilityOIDs = new Set<number>();
 
   private messageRef: BsModalRef<MessageComponent>;
-  private _hasChanges = false;
   /** Set when the pill is being closed/purged so ngOnDestroy doesn't re-save stale state to session storage */
   private pageCleanup = false;
 
@@ -87,11 +85,6 @@ export class ReviewCriteriaAssignmentComponent
     this.theForm = this.fb.group({
       FacilitySearch: [null],
       Facilities: this.fb.array([]),
-    });
-
-    // Track any changes on the form to enable Save buttons
-    this.subSink.sink = this.theForm.valueChanges.subscribe(() => {
-      this._hasChanges = true;
     });
 
     const moduleFunction = CMFunctionsTree.ReviewCriteriaAssignment;
@@ -126,7 +119,7 @@ export class ReviewCriteriaAssignmentComponent
 
   cancelForm(): void {
 
-    if (this.theForm.dirty || this._hasChanges) {
+    if (this.hasUnsavedChanges) {
       const modalOptions = Utilities.getModalOptions<MessageComponent>(
         {
           title: 'Unsaved Changes',
@@ -170,9 +163,9 @@ export class ReviewCriteriaAssignmentComponent
       Facilities: this.facilitiesFormArray.controls.map((row) => ({
         Facility: row.get('Facility').value as DictTerm,
         Criteria: this.criteriaByRow.get(row)?.value as FacilityCriteriaFormValue,
+        Dirty: this.criteriaByRow.get(row)?.dirty ?? false,
       })),
       SelectedFacilityIndex: this.selectedFacilityIndex,
-      IsDirty: this.theForm.dirty || this._hasChanges,
       IsInquiryMode: this.isInquiryMode,
     };
   }
@@ -184,10 +177,13 @@ export class ReviewCriteriaAssignmentComponent
 
     (storedData.Facilities ?? []).forEach((entry) => {
       const rowGroup = this.fb.group({ Facility: [entry.Facility] });
-      this.facilitiesFormArray.push(rowGroup);
+      this.facilitiesFormArray.push(rowGroup, { emitEvent: false });
       const criteriaGroup = this.buildCriteriaGroup();
       if (entry.Criteria) {
-        criteriaGroup.patchValue(entry.Criteria);
+        criteriaGroup.patchValue(entry.Criteria, { emitEvent: false });
+      }
+      if (entry.Dirty) {
+        criteriaGroup.markAsDirty();
       }
       this.criteriaByRow.set(rowGroup, criteriaGroup);
       if (entry.Facility?.OID) {
@@ -196,11 +192,6 @@ export class ReviewCriteriaAssignmentComponent
     });
 
     this.selectedFacilityIndex = storedData.SelectedFacilityIndex ?? null;
-
-    if (storedData.IsDirty) {
-      this.theForm.markAsDirty();
-      this._hasChanges = true;
-    }
   }
 
   override ngOnDestroy(): void {
@@ -244,12 +235,12 @@ export class ReviewCriteriaAssignmentComponent
     }
 
     const rowGroup = this.fb.group({ Facility: [item] });
-    this.facilitiesFormArray.push(rowGroup);
+    // Adding a facility to the table is not itself a savable change until its criteria are edited
+    this.facilitiesFormArray.push(rowGroup, { emitEvent: false });
     this.criteriaByRow.set(rowGroup, this.buildCriteriaGroup());
     this.loadCriteriaForFacility(item, rowGroup);
     this.selectFacility(this.facilitiesFormArray.length - 1);
     this.theForm.get('FacilitySearch').reset(null, { emitEvent: false });
-    this.theForm.markAsDirty();
   }
 
   selectFacility(index: number): void {
@@ -339,21 +330,18 @@ private buildCriteriaGroup(response?: FacilityCriteriaAssignment): FormGroup {
     if (group) {
       group.markAsDirty();
     }
-    this.theForm.markAsDirty();
-    this._hasChanges = true;
+  }
+
+  /** True only when at least one facility row's criteria checkboxes were actually changed */
+  get hasUnsavedChanges(): boolean {
+    return this.facilitiesFormArray.controls.some((row) => this.criteriaByRow.get(row)?.dirty);
   }
 
   get saveDisabled(): boolean {
     if (this.isInquiryMode || this.facilitiesFormArray.length === 0) {
       return true;
     }
-    if (this._hasChanges) {
-      return false;
-    }
-    return this.facilitiesFormArray.controls.every((row) => {
-      const g = this.criteriaByRow.get(row);
-      return !g || g.pristine;
-    });
+    return !this.hasUnsavedChanges;
   }
 
   save(closeAfter?: boolean): void {
@@ -389,7 +377,6 @@ private buildCriteriaGroup(response?: FacilityCriteriaAssignment): FormGroup {
     this.selectedFacilityIndex = null;
     this.loadedFacilityOIDs.clear();
     this.theForm.markAsPristine();
-    this._hasChanges = false;
   }
 
   private buildSaveConfirmationMessage(): string {
@@ -449,7 +436,6 @@ private buildCriteriaGroup(response?: FacilityCriteriaAssignment): FormGroup {
       }
       this.facilitiesFormArray.controls.forEach((row) => this.criteriaByRow.get(row)?.markAsPristine());
       this.theForm.markAsPristine();
-      this._hasChanges = false;
       this.toastService.successToast();
       if (closeAfter) {
         this.leavePage();
