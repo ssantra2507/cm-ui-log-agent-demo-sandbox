@@ -1526,7 +1526,6 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.CDBM,
       DisplayName: 'Comparative Database Dictionary',
       ClickAction: 'openDefaultRouteFunction',
-      inDevelopmentStatus: EnvironmentType.Development,
     },
     {
       FunctionCode: MidasFunctions.GRPT,
