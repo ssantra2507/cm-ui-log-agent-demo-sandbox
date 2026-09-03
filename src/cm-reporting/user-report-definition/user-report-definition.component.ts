@@ -28,6 +28,7 @@ import {
 } from 'src/cm-core/modal/message/message.component';
 import { PillEntity } from 'src/cm-model/core';
 import { closePillEventData, OpenitemsService } from 'src/cm-services/app/openitems.service';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { ReportingService, UserReportDefnRow } from 'src/cm-services/reporting/reporting.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
@@ -117,6 +118,14 @@ export class UserReportDefinitionComponent
   private toastService = inject(ToastNotificationService);
   private helpService = inject(HelpService);
   private patientService = inject(PatientService);
+  /**
+   * The Crystal File Maintenance drawer takes the right rail, which the Favorites rail also occupies — so
+   * the two cannot both be open and this drawer has to declare itself through the app-wide rail broker
+   * rather than only flipping its own `drawerOpen` signal. Registered on the **schedule** channel, the one
+   * `LayoutComponent` (`:164-187`) treats as a rail-taking drawer: opening it closes Favorites and
+   * remembers that it was open, closing it hands the rail back.
+   */
+  private sidebarService = inject(SidebarCommentsService);
   // `OpenComponent` carries no spinner member (unlike `ModuleComponent`), so the service is injected here.
   private spinner = inject(NgxSpinnerService);
   // Every subscribe below happens in `ngOnInit` or an event handler — outside the injection context the
@@ -193,6 +202,19 @@ export class UserReportDefinitionComponent
     this.patientService.clearPatient();
     this.patientService.clearNonPatient();
     this.initializePill();
+
+    // The other half of the rail contract. Clicking the Favorites star while this drawer is open does NOT
+    // toggle Favorites directly — `LayoutComponent.onSidebarTogglerClicked()` (`:254-277`) sees a
+    // rail-taking drawer registered, records `pendingFavouritesOpen` and emits a close request instead. If
+    // nobody answers it the star appears dead, so the drawer closes itself here and the layout then opens
+    // Favorites in its place. Mirrors `repor-track-group-definition.component.ts`:213-219.
+    this.sidebarService.scheduleCloseRequest$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        if (this.drawerOpen()) {
+          this.onDrawerClosed();
+        }
+      });
 
     // Legacy `FormDataLoad` builds the ReporTrack report/document and Crystal lookup sets before the form
     // is usable, and `UserReportDefnList` depends on them, so the list load is CHAINED after the prime
@@ -460,7 +482,11 @@ export class UserReportDefinitionComponent
     this.detailData.set(null);
     this.cachedDetailState = null;
     this.detailOid = 0;
+    // Leaving the detail surface takes the drawer with it, so the rail claim goes too — a `false` here on a
+    // drawer that was never open is a harmless no-op, whereas skipping it leaves the layout suppressing
+    // Favorites for a drawer that no longer exists.
     this.drawerOpen.set(false);
+    this.sidebarService.setScheduleSidebarStatus(false);
     // Nothing is pending once the form is gone, so the pill's badge comes off with it — otherwise it
     // would outlive the form that justified it.
     this.onDetailDirtyChanged(false);
@@ -506,6 +532,9 @@ export class UserReportDefinitionComponent
 
   onFileMaintenanceRequested(): void {
     this.drawerOpen.set(true);
+    // Claim the rail in the same breath as opening. This is what closes an already-open Favorites rail —
+    // without it both render over each other and the drawer's own chrome wins only by z-order.
+    this.sidebarService.setScheduleSidebarStatus(true);
   }
 
   /**
@@ -526,6 +555,8 @@ export class UserReportDefinitionComponent
    */
   onDrawerClosed(): void {
     this.drawerOpen.set(false);
+    // Hand the rail back, so the layout can restore a Favorites rail this drawer displaced.
+    this.sidebarService.setScheduleSidebarStatus(false);
     this.reportingService.primeCrystalReports().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
   }
 
@@ -553,6 +584,10 @@ export class UserReportDefinitionComponent
   }
 
   override ngOnDestroy(): void {
+    // Release the rail claim. `SidebarCommentsService` is app-scoped, so a screen destroyed with the drawer
+    // open (pill close, navigation away) would otherwise leave the layout holding Favorites shut for a
+    // drawer that is gone.
+    this.sidebarService.setScheduleSidebarStatus(false);
     // Session storage FIRST: `getDataToStore` needs the lock id, and the release below clears it. The lock
     // itself is only dropped when the page is genuinely going away, which is what this is.
     this.saveDataToSessionStorage();

@@ -615,6 +615,14 @@ describe('DefinitionDetailComponent', () => {
       component.onQuestionFieldChanged(row);
 
       expect(row.get('SQLViewName')?.enabled).toBeTrue();
+      // The COLUMN stays disabled, and that is the second lock, not a failure of the first: the 2/5 lock
+      // cleared the view on its way in, and without a view the column dictionary is never built
+      // (`UserReportDefn.vb`:1484-1500), so there is nothing to pick. It re-enables as soon as a view is.
+      expect(row.get('SQLColumnName')?.disabled).toBeTrue();
+
+      row.get('SQLViewName')?.setValue({ Name: 'V', Code: '' });
+      component.onQuestionFieldChanged(row);
+
       expect(row.get('SQLColumnName')?.enabled).toBeTrue();
     });
 
