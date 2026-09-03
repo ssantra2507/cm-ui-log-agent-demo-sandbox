@@ -9,20 +9,34 @@
   There is deliberately no "Date Last Loaded" column — design decision D-2, no confirmed source.
 -->
 <div class="container-fluid no-padding">
+  <div class="row mb-3">
+    <div class="col-md-4">
+      <sympl-text-field
+        label="Search data load types"
+        placeholder="Search..."
+        [(ngModel)]="searchFilter"
+        [attr.data-testid]="'file-load-search'"
+      ></sympl-text-field>
+    </div>
+  </div>
   <div class="row">
     <div class="col-md-12">
       <p-table
-        [value]="dictionaries"
+        [value]="filteredDictionaries"
         [loading]="isLoading"
         dataKey="OID"
         styleClass="p-datatable-sm file-load-grid"
         [attr.data-testid]="'file-load-dictionary-grid'"
+        sortField="Name"
+        [sortOrder]="1"
       >
         <ng-template pTemplate="header">
           <tr>
-            <th style="width: 140px">Code</th>
-            <th>Dictionary</th>
-            <th style="width: 120px" class="text-center">Load</th>
+            <th pSortableColumn="Name">
+              Dictionary Name
+              <p-sortIcon field="Name"></p-sortIcon>
+            </th>
+            <th style="width: 120px" class="text-center">Actions</th>
           </tr>
         </ng-template>
         <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
@@ -31,15 +45,6 @@
             a long specification name stays readable without widening the grid.
           -->
           <tr [attr.data-testid]="'file-load-dictionary-row-' + rowIndex">
-            <td
-              class="p-2 text-ellipsis"
-              [tooltip]="row.Code"
-              container="body"
-              [adaptivePosition]="false"
-              triggers="mouseenter:mouseleave"
-            >
-              {{ row.Code || '—' }}
-            </td>
             <td
               class="p-2 text-ellipsis"
               [tooltip]="row.Name"
@@ -64,7 +69,13 @@
         </ng-template>
         <ng-template pTemplate="emptymessage">
           <tr>
-            <td colspan="3" class="p-3">No load specifications are defined.</td>
+            <td colspan="2" class="p-3">
+              @if (searchFilter?.trim()) {
+                No items found matching "{{ searchFilter }}"
+              } @else {
+                No load specifications are defined.
+              }
+            </td>
           </tr>
         </ng-template>
       </p-table>

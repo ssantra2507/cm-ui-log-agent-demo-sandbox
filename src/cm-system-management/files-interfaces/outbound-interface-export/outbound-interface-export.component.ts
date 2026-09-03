@@ -1,10 +1,11 @@
 import { CommonModule } from '@angular/common';
 import { Component, CUSTOM_ELEMENTS_SCHEMA, OnInit } from '@angular/core';
-import { AbstractControl, ReactiveFormsModule, UntypedFormControl, UntypedFormGroup, ValidationErrors, Validators } from '@angular/forms';
+import { AbstractControl, FormsModule, ReactiveFormsModule, UntypedFormControl, UntypedFormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsDatepickerConfig } from 'ngx-bootstrap/datepicker';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
+import { TableModule } from 'primeng/table';
 import { interval } from 'rxjs';
 import { filter, switchMap, take } from 'rxjs/operators';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
@@ -212,7 +213,7 @@ const directoryInvalidCharactersValidator = (): ((control: AbstractControl) => V
   templateUrl: './outbound-interface-export.component.html',
   styleUrls: ['./outbound-interface-export.component.scss'],
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, TooltipModule, AlloyFormsModule, CmCoreModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, TooltipModule, AlloyFormsModule, CmCoreModule, TableModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class OutboundInterfaceExportComponent extends CleanUpComponent implements OnInit {
@@ -245,6 +246,13 @@ export class OutboundInterfaceExportComponent extends CleanUpComponent implement
 
   public isLoading: boolean = false;
   public isExporting: boolean = false;
+
+  /** Side panel state for editing an interface's export settings. */
+  public isPanelOpen: boolean = false;
+  public selectedInterface: OutboundInterfaceItem | null = null;
+
+  /** Search filter for the interfaces table. */
+  public searchFilter: string = '';
 
   /** What the status line says while the export runs — legacy's `lblInterface` (:298). */
   public statusMessage: string = '';
@@ -559,6 +567,41 @@ export class OutboundInterfaceExportComponent extends CleanUpComponent implement
     return (
       (this.showAdmitDates || this.showDischargeDates) && this.interfaceName === ALL_DICTIONARIES_INTERFACE
     );
+  }
+
+  // -----------------------------------------------------------------------------------------------
+  // Table and side panel
+  // -----------------------------------------------------------------------------------------------
+
+  /** Client-side filter for the interfaces table. */
+  public get filteredInterfaces(): OutboundInterfaceItem[] {
+    if (!this.searchFilter?.trim()) {
+      return this.interfaces;
+    }
+    const search = this.searchFilter.toLowerCase();
+    return this.interfaces.filter((i) => i.Name?.toLowerCase().includes(search));
+  }
+
+  /** Opens the side panel to edit an interface's export settings. */
+  public openPanel(interfaceItem: OutboundInterfaceItem): void {
+    this.selectedInterface = interfaceItem;
+    this.isPanelOpen = true;
+    // Trigger the same logic as selecting from the dropdown
+    this.onInterfaceChange({ detail: interfaceItem.Name } as CustomEvent);
+  }
+
+  /** Closes the side panel and resets export state. */
+  public closePanel(): void {
+    this.isPanelOpen = false;
+    this.selectedInterface = null;
+    this.isExporting = false;
+    this.submittedInvalid = false;
+    this.clearExportResult();
+    // Reset form to initial state
+    this.theForm.get('InterfaceName').setValue('');
+    this.theForm.get('Directory').setValue('');
+    this.theForm.get('IncludeType').setValue('');
+    this.resetConditionalDates();
   }
 
   // -----------------------------------------------------------------------------------------------

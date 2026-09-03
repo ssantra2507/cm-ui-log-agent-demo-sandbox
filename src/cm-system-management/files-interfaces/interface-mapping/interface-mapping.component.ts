@@ -254,7 +254,14 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
 
   ngOnInit(): void {
     this.buildForm();
+    this.loadFacilities();
   }
+
+  /** All facilities from Facility_501 dictionary, for the left-panel list. */
+  public facilities: DictTermItem[] = [];
+
+  /** Currently selected facility OID from the left panel. */
+  public selectedFacilityOID: number = 0;
 
   // -----------------------------------------------------------------------------------------------
   // Form
@@ -313,6 +320,58 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
       MidasDescription: new UntypedFormControl(row?.MidasDescription ?? ''),
       MidasOID: new UntypedFormControl(row?.MidasOID ?? 0),
     });
+  }
+
+  // -----------------------------------------------------------------------------------------------
+  // Facility list (left panel)
+  // -----------------------------------------------------------------------------------------------
+
+  /** Load all facilities from Facility_501 dictionary for the left-panel list. */
+  private loadFacilities(): void {
+    this.isLoading = true;
+
+    // Use the facilityDictionary property which is already set to DictionaryEnum.Facility ('Facility_501')
+    const facilityDict = this.facilityDictionary as Dictionary;
+
+    this.subSink.sink = this.dictionaryService.getDictionaries([facilityDict]).subscribe({
+      next: (results) => {
+        this.isLoading = false;
+        const facilityData = results?.[0];
+        this.facilities = (facilityData?.Results?.Results ?? []).map((item: unknown) => ({
+          OID: (item as Record<string, unknown>)?.OID ?? 0,
+          Name: (item as Record<string, unknown>)?.Name ?? (item as Record<string, unknown>)?.Description ?? '',
+          Code: (item as Record<string, unknown>)?.Code ?? '',
+        } as DictTermItem));
+
+        // Pre-select the first facility
+        if (this.facilities.length > 0) {
+          this.selectFacility(this.facilities[0]);
+        }
+      },
+      error: () => {
+        this.isLoading = false;
+        this.facilities = [];
+      },
+    });
+  }
+
+  /** Handle facility selection from the left panel. */
+  public selectFacility(facility: DictTermItem): void {
+    if (!facility?.OID) {
+      return;
+    }
+
+    this.selectedFacilityOID = facility.OID;
+    this.theForm.get('Facility').setValue(facility);
+    this.theForm.get('FacilityCode').setValue(facility.Code ?? '');
+
+    // Reset the loaded state when switching facilities
+    if (this.pairLoaded) {
+      this.pairLoaded = false;
+      this.mappings.clear();
+      this.theForm.get('Directory').setValue(EMPTY_DICT_TERM);
+      this.theForm.get('DictionaryNumber').setValue('');
+    }
   }
 
   // -----------------------------------------------------------------------------------------------
@@ -479,6 +538,18 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
   }
 
   /**
+   * Deletes a mapping row. Unlike legacy (which has AllowDelete = False), this allows explicit row
+   * deletion — removed rows are simply absent from the next save.
+   */
+  public deleteRow(index: number): void {
+    if (index < 0 || index >= this.mappings.length) {
+      return;
+    }
+    this.mappings.removeAt(index);
+    this.onHisCodeChanged(); // Re-validate duplicates
+  }
+
+  /**
    * Legacy's `FillOutGrid` (:684-694), reached from `AfterAddDictTerm` (:701), `AfterColUpdate` (:712)
    * and `AfterContextMenuAction` (:723) — every path that changes column 1.
    *
@@ -565,6 +636,57 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
           // materialised rows of its own when `DefaultUnmappedCodes` is on — that mapping-in is
           // MUMPS-side, so the only way to see its result is to load it back.
           this.loadMappings(this.facilityOID, this.loadedMidicNum);
+        },
+        error: () => {
+          this.isSaving = false;
+          this.showMessage(INTERFACE_MAPPING_MESSAGES.saveFailed, MessageIcon.error);
+        },
+      });
+  }
+
+  /**
+   * Save and Close — saves the form and then returns to the unselected state.
+   */
+  public saveAndClose(): void {
+    if (this.isSaving) {
+      return;
+    }
+
+    if (!this.pairLoaded || !this.loadedMidicNum || !this.facilityOID) {
+      this.showMessage(INTERFACE_MAPPING_MESSAGES.selectPair, MessageIcon.warning);
+      return;
+    }
+
+    updateFormValidity(this.theForm);
+    this.submittedInvalid = true;
+
+    if (this.theForm.invalid) {
+      this.showMessage(this.firstMandatoryMessage(), MessageIcon.warning);
+      return;
+    }
+
+    this.isSaving = true;
+
+    this.subSink.sink = this.systemManagerService
+      .saveInterfaceDictMappings({
+        DefaultUnmappedCodes: this.theForm.get('DefaultUnmappedCodes').value === true,
+        FacilityOID: this.facilityOID,
+        Mappings: this.collectRows(),
+        MIDICNum: this.loadedMidicNum,
+      })
+      .subscribe({
+        next: (result) => {
+          this.isSaving = false;
+
+          if (!result?.OK) {
+            this.showMessage(result?.ErrorMessage || INTERFACE_MAPPING_MESSAGES.saveFailed, MessageIcon.error);
+            return;
+          }
+
+          this.showMessage(INTERFACE_MAPPING_MESSAGES.saved, MessageIcon.success);
+
+          // Close after successful save - return to unselected state
+          this.cancelForm();
         },
         error: () => {
           this.isSaving = false;

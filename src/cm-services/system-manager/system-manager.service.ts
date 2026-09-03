@@ -27,7 +27,14 @@ export interface FileLoadDictionary {
 }
 
 interface FileLoadDictionaryListResponse {
-  Dictionaries?: FileLoadDictionary[];
+  Results?: {
+    Dict?: Array<{
+      OID: string;
+      DisplayValue: string;
+      Code: string;
+      Description: string;
+    }>;
+  };
 }
 
 /** Default disk-file name a specification suggests. */
@@ -81,7 +88,16 @@ export interface PatientDataInterface {
 }
 
 interface PatientDataInterfaceListResponse {
-  Interfaces?: PatientDataInterface[];
+  Results?: {
+    Dict?: Array<{
+      OID: string;
+      DisplayValue: string;
+      Code: string;
+      Description?: string;
+      DateLastLoaded?: string;
+      SuggestedFilename?: string;
+    }>;
+  };
 }
 
 /** Suggested filename + last-load date for one interface, re-read when the load dialog opens. */
@@ -134,6 +150,10 @@ export interface FileManagerFolder {
 }
 
 interface FileManagerFolderListResponse {
+  Results?: {
+    Folders?: FileManagerFolder[];
+  };
+  // Fallback to direct property if API doesn't use Results wrapper
   Folders?: FileManagerFolder[];
 }
 
@@ -319,7 +339,14 @@ export interface OutboundInterfaceItem {
 
 /** The whole "Interface to Export" list, primed then read server-side. */
 export interface OutboundInterfaceList {
-  Interfaces: OutboundInterfaceItem[];
+  Results?: {
+    Dict?: Array<{
+      OID: string;
+      DisplayValue: string;
+      Code: string;
+      Description?: string;
+    }>;
+  };
 }
 
 /**
@@ -425,10 +452,10 @@ export class SystemManagerService {
 
     return this.http.get<FileLoadDictionaryListResponse>(url).pipe(
       map((response) =>
-        (response?.Dictionaries ?? []).map((dictionary) => ({
+        (response?.Results?.Dict ?? []).map((dictionary) => ({
           Code: dictionary.Code ?? '',
-          Name: dictionary.Name ?? '',
-          OID: dictionary.OID ?? 0,
+          Name: dictionary.DisplayValue ?? '',
+          OID: parseInt(dictionary.OID, 10) || 0,
         }))
       ),
       catchError(() => of([] as FileLoadDictionary[]))
@@ -442,8 +469,8 @@ export class SystemManagerService {
   getFileLoadFileName(fileLoadOID: number): Observable<string> {
     const url = `${this.baseUrl}/api/SystemManager/fileload/filename/${fileLoadOID}`;
 
-    return this.http.get<FileLoadFileNameInfo>(url).pipe(
-      map((response) => response?.Filename ?? ''),
+    return this.http.get(url, { responseType: 'text' }).pipe(
+      map((response) => response ?? ''),
       catchError(() => of(''))
     );
   }
@@ -458,14 +485,18 @@ export class SystemManagerService {
     // No catchError on purpose. Falling back to "no version needed" would let the caller preview a
     // versioned file with VersionOID 0 and blame the server for the resulting failure; the error is
     // left to propagate so the modal can report it.
-    return this.http.get<FileLoadVersionRequirement>(url).pipe(
-      map((response) => ({
-        DictionaryNumber: response?.DictionaryNumber ?? 0,
-        IsVersioned: response?.IsVersioned === true,
-        VersionLookupPrimed: response?.VersionLookupPrimed === true,
-        VersionSelectionRequired: response?.VersionSelectionRequired === true,
-        VersionVariableDefined: response?.VersionVariableDefined === true,
-      }))
+    return this.http.get<unknown>(url).pipe(
+      map((response) => {
+        // Try Results wrapper first (standard pattern), fallback to direct property
+        const data = response?.Results ?? response;
+        return {
+          DictionaryNumber: data?.DictionaryNumber ?? 0,
+          IsVersioned: data?.IsVersioned === true,
+          VersionLookupPrimed: data?.VersionLookupPrimed === true,
+          VersionSelectionRequired: data?.VersionSelectionRequired === true,
+          VersionVariableDefined: data?.VersionVariableDefined === true,
+        };
+      })
     );
   }
 
@@ -548,11 +579,11 @@ export class SystemManagerService {
 
     return this.http.get<PatientDataInterfaceListResponse>(url).pipe(
       map((response) =>
-        (response?.Interfaces ?? []).map((item) => ({
+        (response?.Results?.Dict ?? []).map((item) => ({
           Code: item.Code ?? '',
           DateLastLoaded: item.DateLastLoaded ?? '',
-          Name: item.Name ?? '',
-          OID: item.OID ?? 0,
+          Name: item.DisplayValue ?? '',
+          OID: parseInt(item.OID, 10) || 0,
           SuggestedFilename: item.SuggestedFilename ?? '',
         }))
       ),
@@ -572,12 +603,16 @@ export class SystemManagerService {
   getPatientDataFileName(interfaceTypeOID: number): Observable<PatientDataFileNameInfo> {
     const url = `${this.baseUrl}/api/SystemManager/patientdataload/filename/${interfaceTypeOID}`;
 
-    return this.http.get<PatientDataFileNameInfo>(url).pipe(
-      map((response) => ({
-        Filename: response?.Filename ?? '',
-        LastProcessDate: response?.LastProcessDate ?? '',
-        LoadedToday: response?.LoadedToday === true,
-      }))
+    return this.http.get<unknown>(url).pipe(
+      map((response) => {
+        // Try Results wrapper first (standard pattern), fallback to direct property
+        const data = response?.Results ?? response;
+        return {
+          Filename: data?.Filename ?? '',
+          LastProcessDate: data?.LastProcessDate ?? '',
+          LoadedToday: data?.LoadedToday === true,
+        };
+      })
     );
   }
 
@@ -648,13 +683,15 @@ export class SystemManagerService {
     const url = `${this.baseUrl}/api/SystemManager/filemanager/folders`;
 
     return this.http.get<FileManagerFolderListResponse>(url).pipe(
-      map((response) =>
-        (response?.Folders ?? []).map((folder) => ({
+      map((response) => {
+        // Try Results.Folders first (standard pattern), fallback to direct Folders property
+        const folders = response?.Results?.Folders ?? response?.Folders ?? [];
+        return folders.map((folder) => ({
           IsSmidsOnly: folder.IsSmidsOnly === true,
           Name: folder.Name ?? '',
           ParentName: folder.ParentName ?? '',
-        }))
-      ),
+        }));
+      }),
       catchError(() => of([] as FileManagerFolder[]))
     );
   }
@@ -864,26 +901,32 @@ export class SystemManagerService {
    * not `''`, and these values are bound straight into the template.
    */
   private mapFileManagerFileList(
-    response: FileManagerFileList,
+    response: unknown,
     folder: string,
     lookup: string
   ): FileManagerFileList {
+    // Unwrap Results if present (standard API pattern)
+    const data = (response as Record<string, unknown>)?.Results ?? response;
+
     return {
-      Files: (response?.Files ?? []).map((file) => ({
-        DateModifiedDisplay: file?.DateModifiedDisplay ?? '',
-        DateModifiedSort: file?.DateModifiedSort ?? '',
-        Extension: file?.Extension ?? '',
-        FileSize: file?.FileSize ?? 0,
-        FileSizeDisplay: file?.FileSizeDisplay ?? '',
-        IsMaxReachedPlaceholder: file?.IsMaxReachedPlaceholder === true,
-        Name: file?.Name ?? '',
-        OID: file?.OID ?? 0,
-      })),
-      FolderName: response?.FolderName ?? (folder ?? ''),
-      Lookup: response?.Lookup ?? (lookup ?? ''),
-      MaxReached: response?.MaxReached === true,
-      MaxReachedMessage: response?.MaxReachedMessage ?? '',
-      StatusMessage: response?.StatusMessage ?? '',
+      Files: ((data as Record<string, unknown>)?.Files as unknown[] ?? []).map((file: unknown) => {
+        const f = file as Record<string, unknown>;
+        return {
+          DateModifiedDisplay: (f?.DateModifiedDisplay as string) ?? '',
+          DateModifiedSort: (f?.DateModifiedSort as string) ?? '',
+          Extension: (f?.Extension as string) ?? '',
+          FileSize: (f?.FileSize as number) ?? 0,
+          FileSizeDisplay: (f?.FileSizeDisplay as string) ?? '',
+          IsMaxReachedPlaceholder: f?.IsMaxReachedPlaceholder === true,
+          Name: (f?.Name as string) ?? '',
+          OID: (f?.OID as number) ?? 0,
+        };
+      }),
+      FolderName: ((data as Record<string, unknown>)?.FolderName as string) ?? (folder ?? ''),
+      Lookup: ((data as Record<string, unknown>)?.Lookup as string) ?? (lookup ?? ''),
+      MaxReached: (data as Record<string, unknown>)?.MaxReached === true,
+      MaxReachedMessage: ((data as Record<string, unknown>)?.MaxReachedMessage as string) ?? '',
+      StatusMessage: ((data as Record<string, unknown>)?.StatusMessage as string) ?? '',
     };
   }
 
@@ -1004,10 +1047,10 @@ export class SystemManagerService {
 
     return this.http.get<OutboundInterfaceList>(url).pipe(
       map((response) =>
-        (response?.Interfaces ?? []).map((item) => ({
+        (response?.Results?.Dict ?? []).map((item) => ({
           Code: item?.Code ?? '',
-          Name: item?.Name ?? '',
-          OID: item?.OID ?? 0,
+          Name: item?.DisplayValue ?? '',
+          OID: parseInt(item?.OID, 10) || 0,
         }))
       ),
       catchError(() => of([] as OutboundInterfaceItem[]))

@@ -1,19 +1,31 @@
-/* Interface Mapping tab — no form-section grid since the parent shell provides the padding. */
-.interface-mapping-container {
-  padding: 1rem;
+/* Facility list */
+.facility-list {
+  .facility-item {
+    border-bottom: 1px solid #e9ecef;
+    transition: background-color 0.15s ease;
+
+    &:hover {
+      background-color: #d1fae5;
+    }
+
+    &.selected {
+      background-color: #8ceabd;
+    }
+
+    .facility-name {
+      font-size: 0.875rem;
+      color: #333;
+    }
+  }
+
+  .cursor-pointer {
+    cursor: pointer;
+  }
 }
 
-/* Grid column widths — kept proportional to legacy's pixel widths (:274, :295, :314). */
+/* Grid columns */
 .interface-mapping-grid {
-  .col-his-code {
-    width: 25%;
-  }
-
-  .col-midas-code {
-    width: 30%;
-  }
-
-  .col-description {
-    width: 45%;
+  td, th {
+    vertical-align: top;
   }
 }
