@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
-import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { EventEmitter, NO_ERRORS_SCHEMA } from '@angular/core';
 import {
   ReactiveFormsModule,
   UntypedFormArray,
@@ -582,24 +582,28 @@ describe('InfectionCtrlComponent', () => {
   });
 
   describe('validateOnsetDate', () => {
+    let closeEmitter: EventEmitter<void>;
+
     beforeEach(() => {
       component.theForm = component.getDefaultForm();
-      spyOn(component, 'openMessage');
+      closeEmitter = new EventEmitter<void>();
+      spyOn(component, 'openMessage').and.returnValue(closeEmitter);
     });
 
-    it('should revert onset date if it is before surgery date', () => {
-      component['cachedOnsetDate'] = '2026-01-10';
+    it('should raise onset date to surgery date once the message closes, if onset is before surgery date', () => {
       component.theForm.get('DateOfOnset')?.setValue('2026-01-05');
       component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('2026-01-08');
 
       component.validateOnsetDate();
-
       expect(component.openMessage).toHaveBeenCalled();
-      expect(component.theForm.get('DateOfOnset')?.value).toBe('2026-01-10');
+      expect(component.theForm.get('DateOfOnset')?.value).toBe('2026-01-05');
+
+      closeEmitter.emit();
+
+      expect(component.theForm.get('DateOfOnset')?.value).toBe('2026-01-08');
     });
 
-    it('should not revert onset date if it is after or equal to surgery date', () => {
-      component['cachedOnsetDate'] = '2026-01-10';
+    it('should not open a message if onset date is after or equal to surgery date', () => {
       component.theForm.get('DateOfOnset')?.setValue('2026-01-10');
       component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('2026-01-08');
 
@@ -620,24 +624,28 @@ describe('InfectionCtrlComponent', () => {
   });
 
   describe('validateSurgeryDate', () => {
+    let closeEmitter: EventEmitter<void>;
+
     beforeEach(() => {
       component.theForm = component.getDefaultForm();
-      spyOn(component, 'openMessage');
+      closeEmitter = new EventEmitter<void>();
+      spyOn(component, 'openMessage').and.returnValue(closeEmitter);
     });
 
-    it('should revert surgery date if it is after onset date', () => {
-      component['cachedSurgeryDate'] = '2026-01-05';
+    it('should raise onset date to surgery date once the message closes, if surgery is after onset date', () => {
       component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('2026-01-12');
       component.theForm.get('DateOfOnset')?.setValue('2026-01-10');
 
       component.validateSurgeryDate();
-
       expect(component.openMessage).toHaveBeenCalled();
-      expect(component.theForm.get('Physician')?.get('DateOfSurgery')?.value).toBe('2026-01-05');
+
+      closeEmitter.emit();
+
+      expect(component.theForm.get('Physician')?.get('DateOfSurgery')?.value).toBe('2026-01-12');
+      expect(component.theForm.get('DateOfOnset')?.value).toBe('2026-01-12');
     });
 
-    it('should not revert surgery date if it is before or equal to onset date', () => {
-      component['cachedSurgeryDate'] = '2026-01-05';
+    it('should not open a message if surgery date is before or equal to onset date', () => {
       component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('2026-01-08');
       component.theForm.get('DateOfOnset')?.setValue('2026-01-10');
 
@@ -1154,34 +1162,6 @@ describe('InfectionCtrlComponent', () => {
     });
   });
 
-  describe('cacheOnsetDate', () => {
-    beforeEach(() => {
-      component.theForm = component.getDefaultForm();
-    });
-
-    it('should store current onset date value', () => {
-      component.theForm.get('DateOfOnset')?.setValue('2026-01-15');
-
-      component.cacheOnsetDate();
-
-      expect(component['cachedOnsetDate']).toBe('2026-01-15');
-    });
-  });
-
-  describe('cacheSurgeryDate', () => {
-    beforeEach(() => {
-      component.theForm = component.getDefaultForm();
-    });
-
-    it('should store current surgery date value', () => {
-      component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('2026-01-10');
-
-      component.cacheSurgeryDate();
-
-      expect(component['cachedSurgeryDate']).toBe('2026-01-10');
-    });
-  });
-
   describe('removeRowAssociation', () => {
     beforeEach(() => {
       component.theForm = component.getDefaultForm();
@@ -1364,6 +1344,7 @@ describe('InfectionCtrlComponent', () => {
         Episodes: [{ OID: 999, IsSecured: true } as any],
       };
       mockCoreService.getEpisodes.and.returnValue(of(securedEpisode));
+      mockModalService.show.and.returnValue({ onHidden: new Subject<void>() } as any);
 
       component.selectSurgeryEpisode();
       tick();
@@ -1376,11 +1357,63 @@ describe('InfectionCtrlComponent', () => {
         Episodes: [{ OID: 999, IsSecured: false } as any, { OID: 1000, IsSecured: false } as any],
       };
       mockCoreService.getEpisodes.and.returnValue(of(multipleEpisodes));
+      mockModalService.show.and.returnValue({ onHidden: new Subject<void>() } as any);
 
       component.selectSurgeryEpisode();
       tick();
 
       expect(mockModalService.show).toHaveBeenCalled();
+    }));
+
+    it('should link the chosen episode once the picker is closed with a selection', fakeAsync(() => {
+      const multipleEpisodes: EpisodeLUResults = {
+        Episodes: [{ OID: 999, IsSecured: false } as any, { OID: 1000, IsSecured: false } as any],
+      };
+      mockCoreService.getEpisodes.and.returnValue(of(multipleEpisodes));
+      const onHidden = new Subject<void>();
+      mockModalService.show.and.returnValue({ onHidden, content: { formResult: { OID: 1000 } } } as any);
+      spyOn(component, 'linkSurgery');
+
+      component.selectSurgeryEpisode();
+      tick();
+      onHidden.next();
+
+      expect(component.linkSurgery).toHaveBeenCalledWith(1000);
+    }));
+
+    it('should not link anything when the picker is dismissed without a selection', fakeAsync(() => {
+      const multipleEpisodes: EpisodeLUResults = {
+        Episodes: [{ OID: 999, IsSecured: false } as any, { OID: 1000, IsSecured: false } as any],
+      };
+      mockCoreService.getEpisodes.and.returnValue(of(multipleEpisodes));
+      const onHidden = new Subject<void>();
+      mockModalService.show.and.returnValue({ onHidden, content: { formResult: undefined } } as any);
+      spyOn(component, 'linkSurgery');
+
+      component.selectSurgeryEpisode();
+      tick();
+      onHidden.next();
+
+      expect(component.linkSurgery).not.toHaveBeenCalled();
+    }));
+
+    it('should pass the "IE-SURG" pseudo function code and the onset date to getEpisodes', fakeAsync(() => {
+      component.theForm = component.getDefaultForm();
+      component.theForm.get('DateOfOnset')?.setValue('01/15/2026');
+      mockCoreService.getEpisodes.and.returnValue(of({ Episodes: [] } as EpisodeLUResults));
+
+      component.selectSurgeryEpisode();
+      tick();
+
+      expect(mockCoreService.getEpisodes).toHaveBeenCalledWith(
+        'IE-SURG' as MidasFunctions,
+        component.encounterOID,
+        component.patientOID,
+        jasmine.anything(),
+        0,
+        false,
+        { MatchString: '01/15/2026' }
+      );
     }));
   });
 

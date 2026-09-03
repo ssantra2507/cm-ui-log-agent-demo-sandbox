@@ -261,8 +261,7 @@
                 formControlName="DateOfSurgery"
                 id="cm_DateOfSurgery"
                 [readonly]="surgeryReadOnly()"
-                (onfocus)="surgeryDateFocused.emit()"
-                (changed)="surgeryDateChanged.emit()"
+                (onblur)="surgeryDateChanged.emit()"
               ></cm-date>
 
               @if (theForm?.get('DateOfSurgery')?.invalid) {
