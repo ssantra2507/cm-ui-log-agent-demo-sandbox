@@ -132,7 +132,7 @@
                             type="button"
                             class="btn btn-link position-absolute top-0 end-0 p-1"
                             style="margin-top: 0.25rem; margin-right: 0.25rem;"
-                            (click)="row.get('HISCode').setValue(''); onHisCodeChanged()"
+                            (click)="row.get('HISCode')?.setValue(''); onHisCodeChanged()"
                             [attr.data-testid]="'interface-mapping-clear-his-code-' + rowIndex"
                           >
                             <i class="fa fa-times text-muted"></i>
