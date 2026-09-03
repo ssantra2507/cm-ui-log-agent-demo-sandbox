@@ -120,7 +120,7 @@ export class CpmsMappingComponent extends ModuleComponent<CPMSMapper, CpmsMappin
     const vms = g.Groups.map((group, index) => {
       const terms = (group.StandardTerms ?? []).map((st) => ({
         term: st,
-        name: toDisplayTitleCase(st.Term?.Name ?? ''),
+        name: st.Term?.Name ?? '',
         linkCount: st.MappedTerms?.length ?? 0,
       }));
       return {
