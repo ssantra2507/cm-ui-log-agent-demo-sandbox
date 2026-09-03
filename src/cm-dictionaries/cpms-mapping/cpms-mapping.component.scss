@@ -47,9 +47,10 @@
   border-top: 1px solid var(--alloy-alias-color-border-subtle, #e8eef4);
 }
 
-// Right panel fixed width override (320px as per original design)
+// Right panel fixed width override — widened from the original 320px so the
+// facility-term Description column has room before truncating to ellipsis.
 .two-panel-content.fixed-right {
-  grid-template-columns: 1fr 320px;
+  grid-template-columns: 1fr 480px;
 }
 
 // Left panel tree container structure (matches DataVision Navigator)
