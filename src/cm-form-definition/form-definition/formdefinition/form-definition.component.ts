@@ -74,8 +74,8 @@ import { CommonPropertiesService } from 'src/cm-services/core/common-properties.
 import { FocusService as coreFocusService } from 'src/cm-services/core/focus.service';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
-import { FieldsTabComponent } from '../fields-tab/fields-tab.component';
 import { RulesTabComponent } from '../rules-tab/rules-tab.component';
+import { FieldsTabV2Component } from '../fields-tab-v2/fields-tab-v2.component';
 import { QualifyingCreteriaModalComponent } from '../qualifying-creteria-modal/qualifying-creteria-modal.component';
 import { IndexDbService } from './service/index-db.service';
 @Component({
@@ -138,7 +138,6 @@ export class FormDefinitionComponent
   focusRestrictionValue: string;
   items: ISymplContextualMenuItem[];
   contextVisible: boolean = false;
-  public fieldsTab: FieldsTabComponent;
   public disabledAddabove: boolean = true;
   screenMode: string = 'default';
   public isTabPanelMaximize: boolean = true;
@@ -155,7 +154,7 @@ export class FormDefinitionComponent
   cmFunctions;
   maxcount: number = 35;
   @ViewChild('headerheight', { static: true }) myElementRef: ElementRef;
-  @ViewChild(FieldsTabComponent) fieldsTabComponent: FieldsTabComponent;
+  @ViewChild(FieldsTabV2Component) fieldsTabComponent: FieldsTabV2Component;
   @ViewChild(RulesTabComponent) rulesTab: RulesTabComponent;
   entryCode: MidasFunctions;
   inquiryCode: MidasFunctions;

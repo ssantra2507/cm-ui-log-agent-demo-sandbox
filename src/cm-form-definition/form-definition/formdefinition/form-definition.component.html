@@ -393,7 +393,7 @@
                   >
                     <sympl-tab [selected]="activeIndex === 'Fields'" name="Fields">
                       @if (isDataLoaded) {
-                      <cm-app-fields-tab
+                      <cm-app-fields-tab-v2
                         [theForm]="theForm"
                         [displayDeactivatedItems]="displayDeactivatedItems"
                         [isInquiryMode]="isInquiryMode"
@@ -409,7 +409,7 @@
                             !formDefinitionService?.enableEditInfo &&
                             !isEsd
                         }"
-                      ></cm-app-fields-tab>
+                      ></cm-app-fields-tab-v2>
                       }
                     </sympl-tab>
                     <sympl-tab [selected]="activeIndex === 'Rules'" name="Rules">

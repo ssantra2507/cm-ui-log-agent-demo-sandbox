@@ -24,7 +24,12 @@
               formControlName="Mandatory"
               [checked]="defGridRowData?.get('Mandatory')?.value"
             />
-            <span class="mandatory-label lbl-check">Mandatory </span></label
+            <!--
+              Labelled "Required" to match the Fields tab's Required column, which binds this same
+              `Mandatory` control. The persisted property stays `Mandatory` — only the label changed,
+              so nothing about the save payload or the legacy contract moves.
+            -->
+            <span class="mandatory-label lbl-check">Required </span></label
           >
         </div>
       </div>
