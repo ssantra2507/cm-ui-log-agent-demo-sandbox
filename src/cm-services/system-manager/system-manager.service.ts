@@ -1081,11 +1081,11 @@ export class SystemManagerService {
     const url = `${this.baseUrl}/api/SystemManager/outboundexport/lastdate`;
 
     return this.http
-      .get<OutboundExportLastDate>(url, { params: { interfaceName: interfaceName ?? '' } })
+      .get(url, { params: { interfaceName: interfaceName ?? '' }, responseType: 'text' })
       .pipe(
-        map((response) => ({
-          InterfaceName: response?.InterfaceName ?? (interfaceName ?? ''),
-          LastExportedDate: response?.LastExportedDate ?? '',
+        map((response: string) => ({
+          InterfaceName: interfaceName ?? '',
+          LastExportedDate: response ?? '',
         })),
         catchError(() =>
           of({
@@ -1105,11 +1105,11 @@ export class SystemManagerService {
     const url = `${this.baseUrl}/api/SystemManager/outboundexport/defaultdir`;
 
     return this.http
-      .get<OutboundExportDefaultDirectory>(url, { params: { interfaceName: interfaceName ?? '' } })
+      .get(url, { params: { interfaceName: interfaceName ?? '' }, responseType: 'text' })
       .pipe(
-        map((response) => ({
-          Directory: response?.Directory ?? '',
-          InterfaceName: response?.InterfaceName ?? (interfaceName ?? ''),
+        map((response: string) => ({
+          Directory: response ?? '',
+          InterfaceName: interfaceName ?? '',
         })),
         catchError(() =>
           of({

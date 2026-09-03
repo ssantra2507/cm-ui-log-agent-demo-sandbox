@@ -72,6 +72,25 @@
   background-color: #f8f9fa;
 }
 
+/* Radio button spacing and alignment improvements */
+.form-check {
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+  display: flex;
+  align-items: center;
+}
+
+.form-check-input {
+  margin-top: 0;
+  flex-shrink: 0;
+}
+
+.form-check-label {
+  margin-left: 0.5rem;
+  padding-top: 0;
+  line-height: 1.5;
+}
+
 /*
  * The hint under Directory. Deliberately quiet: the field's value is a server path, which is not what
  * the legacy Browse button used to pick, so the sentence has to be readable but must not compete with
