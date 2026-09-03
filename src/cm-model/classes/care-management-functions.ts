@@ -1175,7 +1175,6 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.RSPRE,
       DisplayName: 'Reports',
       ClickAction: 'openDefaultRouteFunction',
-      inDevelopmentStatus: EnvironmentType.QA,
     },
     {
       FunctionCode: MidasFunctions.SR,
@@ -1299,8 +1298,14 @@ export class CareManagementFunctions {
       DisplayName: 'HCM Maintenance',
       FunctionCode: MidasFunctions.URCES,
       ClickAction: 'openDefaultRouteFunction',
-      AlternateFunctionCodes: [MidasFunctions.URET, MidasFunctions.URMDS, MidasFunctions.CSA, MidasFunctions.SRF, MidasFunctions.URSD],
-      inDevelopmentStatus: EnvironmentType.Development
+      AlternateFunctionCodes: [
+        MidasFunctions.URET,
+        MidasFunctions.URMDS,
+        MidasFunctions.CSA,
+        MidasFunctions.SRF,
+        MidasFunctions.URSD,
+      ],
+      inDevelopmentStatus: EnvironmentType.Development,
     },
     {
       DisplayName: 'Scheduled Report Maintenance',
@@ -1675,7 +1680,13 @@ export class CareManagementFunctions {
         SubMenus: [
           {
             FunctionCode: MidasFunctions.URCES,
-            AlternateFunctionCodes: [MidasFunctions.URET,MidasFunctions.URMDS, MidasFunctions.URMDS, MidasFunctions.CSA, MidasFunctions.SRF],
+            AlternateFunctionCodes: [
+              MidasFunctions.URET,
+              MidasFunctions.URMDS,
+              MidasFunctions.URMDS,
+              MidasFunctions.CSA,
+              MidasFunctions.SRF,
+            ],
           },
         ],
       },
