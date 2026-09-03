@@ -197,7 +197,9 @@
               "../cm-services/microbiology/**/*.spec.ts",
               "../cm-quality-management/obstetrics/**/*.spec.ts",
               "../cm-quality-management/neonatal/**/*.spec.ts",
-              "../cm-quality-management/surgery/**/*.spec.ts"
+              "../cm-quality-management/surgery/**/*.spec.ts",
+              "../cm-clinical-data-management/critical-care/**/*.spec.ts",
+              "../cm-clinical-data-management/blood-bank/**/*.spec.ts"
             ],
             "tsConfig": "tsconfig.spec.json",
             "karmaConfig": "karma.conf.js",

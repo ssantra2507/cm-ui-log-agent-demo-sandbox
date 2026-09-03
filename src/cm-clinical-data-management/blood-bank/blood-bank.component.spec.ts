@@ -1,6 +1,12 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
-import { FormsModule, ReactiveFormsModule, UntypedFormArray, UntypedFormBuilder } from '@angular/forms';
+import {
+  FormsModule,
+  ReactiveFormsModule,
+  UntypedFormArray,
+  UntypedFormBuilder,
+  UntypedFormGroup,
+} from '@angular/forms';
 import { RouterTestingModule } from '@angular/router/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Location } from '@angular/common';
@@ -629,7 +635,9 @@ describe('BloodBankComponent', () => {
         AccessLogAction.Create,
         component.accessLog,
         component.functionCode,
-        component.theData
+        component.theData,
+        undefined,
+        true
       );
     });
 
@@ -642,7 +650,9 @@ describe('BloodBankComponent', () => {
         AccessLogAction.Modify,
         component.accessLog,
         component.functionCode,
-        component.theData
+        component.theData,
+        undefined,
+        true
       );
     });
   });
@@ -904,6 +914,94 @@ describe('BloodBankComponent', () => {
       expect(component.components.length).toBe(1);
       expect(component.secureComments).toBeTrue();
       expect(component.hasOldComments).toBeTrue();
+    });
+  });
+
+  // Per-row `touched` persistence. growComponentArrays() rebuilds every row of all four grids pristine
+  // and untouched on the restore path, and `touched` is what lets a lone `required` error render red
+  // (general-tab's hasError override) — so without this round-trip the red state a failed Save had put
+  // on screen silently vanished on every pill revisit.
+  describe('row touched-state persistence', () => {
+    const grow = (): void => (component as any).growComponentArrays(mockBlood.Components);
+    const componentRow = (): UntypedFormGroup => component.components.at(0) as UntypedFormGroup;
+    const nested = (key: string): UntypedFormGroup =>
+      (componentRow().get(key) as UntypedFormArray).at(0) as UntypedFormGroup;
+
+    it('should capture a touched Components row and its untouched nested rows', () => {
+      grow();
+      componentRow().get('Component').markAsTouched();
+      const flags = (component as any).captureRowTouchedState();
+      expect(flags[0].touched).toBeTrue();
+      expect(flags[0].reactions).toEqual([false]);
+      expect(flags[0].reviews).toEqual([false]);
+      expect(flags[0].tests).toEqual([false]);
+    });
+
+    // A FormGroup reports touched when ANY descendant is, so reading component.touched directly would
+    // mark a row the user never went near — and re-applying that paints its blank Component field red.
+    it('should NOT report the Components row touched when only a nested row was touched', () => {
+      grow();
+      nested('Reactions').get('Reaction').markAsTouched();
+      const flags = (component as any).captureRowTouchedState();
+      expect(flags[0].touched).toBeFalse();
+      expect(flags[0].reactions).toEqual([true]);
+    });
+
+    it('should capture each nested grid independently', () => {
+      grow();
+      nested('Reviews').get('DateOfReview').markAsTouched();
+      const flags = (component as any).captureRowTouchedState();
+      expect(flags[0].reviews).toEqual([true]);
+      expect(flags[0].reactions).toEqual([false]);
+      expect(flags[0].tests).toEqual([false]);
+    });
+
+    it('should capture an empty array when there are no component rows', () => {
+      expect((component as any).captureRowTouchedState()).toEqual([]);
+    });
+
+    it('should re-touch the Components row own controls without touching its nested rows', () => {
+      grow();
+      (component as any).restoreRowTouchedState([
+        { touched: true, reactions: [false], reviews: [false], tests: [false] },
+      ]);
+      expect(componentRow().get('Component').touched).toBeTrue();
+      expect(nested('Reactions').get('Reaction').touched).toBeFalse();
+      expect(nested('Reviews').get('DateOfReview').touched).toBeFalse();
+      expect(nested('Tests').get('Test').touched).toBeFalse();
+    });
+
+    it('should re-touch only the flagged nested row', () => {
+      grow();
+      (component as any).restoreRowTouchedState([
+        { touched: false, reactions: [true], reviews: [false], tests: [false] },
+      ]);
+      expect(nested('Reactions').get('Reaction').touched).toBeTrue();
+      expect(nested('Tests').get('Test').touched).toBeFalse();
+    });
+
+    // Pill entries written before this field existed must restore untouched rather than throw.
+    it('should leave every row untouched when the pill carries no flags', () => {
+      grow();
+      (component as any).restoreRowTouchedState(undefined);
+      expect(componentRow().get('Component').touched).toBeFalse();
+      expect(nested('Reactions').get('Reaction').touched).toBeFalse();
+    });
+
+    // The end-to-end guarantee: a control the user left in a red required state comes back red.
+    it('should round-trip the touched state through getDataToStore / assignDataFromStorage', () => {
+      component.theData = { ...mockBlood };
+      grow();
+      componentRow().get('Component').markAsTouched();
+      nested('Tests').get('Test').markAsTouched();
+      const stored = component.getDataToStore();
+      expect(stored.componentsRowTouched[0].touched).toBeTrue();
+      expect(stored.componentsRowTouched[0].tests).toEqual([true]);
+
+      (component as any).assignDataFromStorage(stored);
+      expect(componentRow().get('Component').touched).toBeTrue();
+      expect(nested('Tests').get('Test').touched).toBeTrue();
+      expect(nested('Reactions').get('Reaction').touched).toBeFalse();
     });
   });
 

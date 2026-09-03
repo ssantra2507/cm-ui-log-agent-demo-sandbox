@@ -92,6 +92,12 @@ describe('InfectionPriorConditionsComponent', () => {
         expect(component.preopParam.tableHeight).toBe('228px');
         expect(component.preopParam.heightPro).toBe('228px');
       });
+
+      it('should keep a row with a validation error expanded', () => {
+        // isExpandInError is what stops an invalid antimicrobial row from collapsing its errors out of
+        // sight — the grid re-derives the open row from FormArray validity rather than persisting it.
+        expect(component.preopParam.isExpandInError).toBeTrue();
+      });
     });
   });
 

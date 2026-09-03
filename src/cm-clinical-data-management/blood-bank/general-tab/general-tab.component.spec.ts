@@ -12,6 +12,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { of, Subject, throwError } from 'rxjs';
 
 import { GeneralTabComponent } from './general-tab.component';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { QMService } from 'src/cm-services/public-api';
@@ -367,6 +368,44 @@ describe('GeneralTabComponent', () => {
     });
   });
 
+  // canAddRow/blockingRowIndex back the Add-click guard in onAddRow (see that describe block below) —
+  // NOT `[enableAddBtn]`. Binding either straight into `[enableAddBtn]` was tried and reverted: cm-app-
+  // grid's own `ngOnChanges` reruns its 100ms-delayed `rowExpand()` restore dance on ANY input change,
+  // so a boolean that flips the instant a mandatory field empties/fills re-triggered that dance and
+  // collapsed the row mid-edit. canAddRow/blockingRowIndex are scoped to `isNew` rows using raw validity
+  // rather than `hasError`/`disableAddOnInvalid`.
+  describe('canAddRow / blockingRowIndex', () => {
+    it('should keep Add enabled with no rows', () => {
+      expect(component.canAddRow(new UntypedFormArray([]))).toBeTrue();
+      expect(Utilities.blockingRowIndex(new UntypedFormArray([]))).toBe(-1);
+    });
+
+    it('should disable Add for a brand-new, unsubmitted, untouched invalid row', () => {
+      const array = new UntypedFormArray([buildComponentRow(fb, cv)]);
+      expect(component.canAddRow(array)).toBeFalse();
+      expect(Utilities.blockingRowIndex(array)).toBe(0);
+    });
+
+    it('should re-enable Add once the offending new row is filled in', () => {
+      const row = buildComponentRow(fb, cv);
+      row.get('Component').setValue({ OID: 32, Code: 'RBC', Name: 'RBC' });
+      const array = new UntypedFormArray([row]);
+      expect(component.canAddRow(array)).toBeTrue();
+    });
+
+    it('should not lock Add out over a pre-existing (non-isNew) invalid row', () => {
+      const legacyRow = buildComponentRow(fb, cv);
+      legacyRow.get('isNew').setValue(false);
+      const array = new UntypedFormArray([legacyRow]);
+      expect(component.canAddRow(array)).toBeTrue();
+    });
+
+    it('should return true for a null array', () => {
+      expect(component.canAddRow(null)).toBeTrue();
+      expect(Utilities.blockingRowIndex(null)).toBe(-1);
+    });
+  });
+
   // === Add-row wiring (ngOnInit subscription + onAddRow switch) ===
   describe('onAddRow', () => {
     beforeEach(fakeAsync(() => {
@@ -416,6 +455,42 @@ describe('GeneralTabComponent', () => {
       newRow$.next({ pTableId: 'BloodReviews', length: 0 });
       tick(250);
       expect(component.isAccordionExpanded.ReviewDisposition).toBeTrue();
+    }));
+
+    // The Add-click guard (blockingRowIndex), exercised through the same public stream rather than
+    // `[enableAddBtn]` — see the comment on canAddRow/blockingRowIndex above for why.
+    it('should refuse to push a second Reactions row while the first is still incomplete', fakeAsync(() => {
+      newRow$.next({ pTableId: 'BloodReactions', length: 0 }); // first row: blank, invalid
+      tick(250);
+      newRow$.next({ pTableId: 'BloodReactions', length: 1 }); // second click while blocked
+      tick(250);
+      expect(component.reactions.length).toBe(1);
+    }));
+
+    it('should mark the blocking Reactions row touched so its errors surface, instead of adding another', fakeAsync(() => {
+      newRow$.next({ pTableId: 'BloodReactions', length: 0 });
+      tick(250);
+      newRow$.next({ pTableId: 'BloodReactions', length: 1 });
+      tick(250);
+      expect(component.reactions.at(0).get('Reaction').touched).toBeTrue();
+    }));
+
+    it('should allow adding a Reactions row once the blocking one is fixed', fakeAsync(() => {
+      const validReaction = buildReactionRow(fb, cv);
+      validReaction.get('Reaction').setValue({ OID: 5, Code: 'FEVER', Name: 'Fever' });
+      component.reactions.push(validReaction);
+      newRow$.next({ pTableId: 'BloodReactions', length: 1 });
+      tick(250);
+      expect(component.reactions.length).toBe(2);
+    }));
+
+    it('should refuse to push a second Components row while the first is still incomplete', fakeAsync(() => {
+      // The seeded Components row from buildForm() is already valid, so add and block a SECOND one.
+      newRow$.next({ pTableId: 'BloodComponents', length: 1 });
+      tick(250);
+      newRow$.next({ pTableId: 'BloodComponents', length: 2 });
+      tick(250);
+      expect(component.components.length).toBe(2);
     }));
   });
 

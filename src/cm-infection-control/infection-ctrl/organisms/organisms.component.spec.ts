@@ -419,32 +419,61 @@ describe('InfectionOrganismsComponent', () => {
     });
   });
 
+  // The grid removes the row from the FormArray BEFORE emitting getDeletedRow and moves its own
+  // selection to the neighbouring row (removeRow() in grid.component.ts), which these tests
+  // reproduce with an explicit removeAt() ahead of the call.
   describe('getDeletedOrganism', () => {
     beforeEach(() => {
       fixture.componentRef.setInput('theForm', buildOrganismsFormWithData());
       fixture.detectChanges();
     });
 
-    it('should reset selectedOrganismIndex to -1', () => {
+    it('should follow the grid to the row above the deleted organism', () => {
       component.selectedOrganismIndex.set(1);
-      component.getDeletedOrganism();
+
+      component.organismsArray().removeAt(1);
+      component.getDeletedOrganism(1);
+
+      expect(component.selectedOrganismIndex()).toBe(0);
+      expect(component.selectedOrganismName()).toBe('Organism 1');
+    });
+
+    it('should select the new first row when the first organism is deleted', () => {
+      component.selectedOrganismIndex.set(0);
+
+      component.organismsArray().removeAt(0);
+      component.getDeletedOrganism(0);
+
+      expect(component.selectedOrganismIndex()).toBe(0);
+      expect(component.selectedOrganismName()).toBe('Organism 2');
+    });
+
+    it('should reset selectedOrganismIndex to -1 once the grid is empty', () => {
+      component.selectedOrganismIndex.set(1);
+
+      component.organismsArray().clear();
+      component.getDeletedOrganism(1);
+
       expect(component.selectedOrganismIndex()).toBe(-1);
     });
 
     it('should reset sensitivitiesExpandedRowIndex', () => {
       component.sensitivitiesExpandedRowIndex.set({ ID: 1, Status: true });
-      component.getDeletedOrganism();
+
+      component.organismsArray().clear();
+      component.getDeletedOrganism(0);
+
       expect(component.sensitivitiesExpandedRowIndex()).toEqual({ ID: -1, Status: false });
     });
 
     it('should emit dataChanged', () => {
       spyOn(component.dataChanged, 'emit');
-      component.getDeletedOrganism();
+      component.getDeletedOrganism(0);
       expect(component.dataChanged.emit).toHaveBeenCalled();
     });
 
     it('should mark form as dirty', () => {
-      component.getDeletedOrganism();
+      component.getDeletedOrganism(0);
       expect(component.theForm().dirty).toBeTrue();
     });
   });
@@ -751,6 +780,281 @@ describe('InfectionOrganismsComponent', () => {
       tick();
 
       expect(component.isolationsExpandedRowIndex()).toEqual({ ID: 0, Status: true });
+    }));
+  });
+
+  // Selection policy (resolveOrganismSelection): the tab must always open on an organism so its Lab
+  // antimicrobial list is showing — pre-select the first one, but ONLY when nothing is selected yet.
+  // An existing selection survives a repopulation (tab switch, save-refresh) and a selection restored
+  // from the pill's session storage (home navigation) wins over the first-row default. Mirrors the
+  // policy in cm-microbiology's organisms-tab.component.ts.
+  describe('organism selection policy', () => {
+    const buildModel = (organisms: unknown[]): unknown => ({
+      Organisms: organisms,
+      Antimicrobials: [],
+      Isolations: [],
+    });
+    const twoOrganisms = (): unknown[] => [
+      { Organism: { OID: 1, Name: 'Org1' }, Sensitivities: [{ LabAntimicrobial: { OID: 1, Name: 'Ant1' } }] },
+      { Organism: { OID: 2, Name: 'Org2' }, Sensitivities: [] },
+    ];
+
+    beforeEach(() => {
+      fixture.componentRef.setInput('theForm', buildOrganismsForm());
+    });
+
+    it('should pre-select the first organism when nothing is selected', fakeAsync(() => {
+      fixture.componentRef.setInput('theModel', buildModel(twoOrganisms()));
+      fixture.detectChanges();
+      tick();
+
+      expect(component.selectedOrganismIndex()).toBe(0);
+      expect(component.selectedOrganismName()).toBe('Org1');
+      expect(component.selectedSensitivitiesArray().length).toBe(1);
+    }));
+
+    it('should select nothing when the model has no organisms', fakeAsync(() => {
+      fixture.componentRef.setInput('theModel', buildModel([]));
+      fixture.detectChanges();
+      tick();
+
+      expect(component.selectedOrganismIndex()).toBe(-1);
+      expect(component.selectedOrganismRow()).toBeNull();
+    }));
+
+    it('should keep the selected organism when the model is repopulated', fakeAsync(() => {
+      fixture.componentRef.setInput('theModel', buildModel(twoOrganisms()));
+      fixture.detectChanges();
+      tick();
+      component.getSelectedRowIndex(1);
+
+      // buildData() re-creates the model object on every pill snapshot/save; switching tabs never
+      // destroys this instance, so the user's chosen organism must not snap back to the first row.
+      fixture.componentRef.setInput('theModel', buildModel(twoOrganisms()));
+      fixture.detectChanges();
+      tick();
+
+      expect(component.selectedOrganismIndex()).toBe(1);
+      // The rebuild replaced every nested array — the detail grid must be on the NEW one, not the
+      // orphaned array cached from before the rebuild.
+      expect(component.selectedSensitivitiesArray()).toBe(
+        component.organismsArray().at(1).get('Sensitivities') as UntypedFormArray
+      );
+    }));
+
+    it('should restore the organism index carried over from pill storage', fakeAsync(() => {
+      fixture.componentRef.setInput('initialSelectedOrganismIndex', 1);
+      fixture.componentRef.setInput('theModel', buildModel(twoOrganisms()));
+      fixture.detectChanges();
+      tick();
+
+      expect(component.selectedOrganismIndex()).toBe(1);
+      expect(component.selectedOrganismName()).toBe('Org2');
+    }));
+
+    it('should clamp a stored index past the end of the grid', fakeAsync(() => {
+      fixture.componentRef.setInput('initialSelectedOrganismIndex', 7);
+      fixture.componentRef.setInput('theModel', buildModel(twoOrganisms()));
+      fixture.detectChanges();
+      tick();
+
+      expect(component.selectedOrganismIndex()).toBe(1);
+    }));
+
+    // `GridComponent.rowExpand()` emits selectedRowIndex on every ngAfterViewInit/ngOnChanges pass,
+    // carrying expandedRowIndex.ID — -1 when no row is expanded. Taking that as a deselection would
+    // wipe the pre-selection ~100ms after the grid renders.
+    it('should ignore the grid deselection emit and keep the pre-selected organism', fakeAsync(() => {
+      fixture.componentRef.setInput('theModel', buildModel(twoOrganisms()));
+      fixture.detectChanges();
+      tick();
+      expect(component.selectedOrganismIndex()).toBe(0);
+
+      component.getSelectedRowIndex(-1);
+
+      expect(component.selectedOrganismIndex()).toBe(0);
+      expect(component.sensitivitiesLoading()).toBeFalse();
+    }));
+
+    // Feeds the master grid's [entrySelectedRow] highlight, so a pre-selected/restored organism reads
+    // as selected without its editor being expanded the way a click would.
+    it('should expose the selected row group for the grid highlight', fakeAsync(() => {
+      fixture.componentRef.setInput('theModel', buildModel(twoOrganisms()));
+      fixture.detectChanges();
+      tick();
+
+      expect(component.selectedOrganismRow()).toBe(component.organismsArray().at(0) as UntypedFormGroup);
+
+      component.getSelectedRowIndex(1);
+
+      expect(component.selectedOrganismRow()).toBe(component.organismsArray().at(1) as UntypedFormGroup);
+    }));
+
+    it('should report the selected organism index to the host', fakeAsync(() => {
+      const spy = jasmine.createSpy('selectedOrganismIndexChanged');
+      component.selectedOrganismIndexChanged.subscribe(spy);
+
+      fixture.componentRef.setInput('theModel', buildModel(twoOrganisms()));
+      fixture.detectChanges();
+      tick();
+      expect(spy).toHaveBeenCalledWith(0);
+
+      component.getSelectedRowIndex(1);
+
+      expect(spy).toHaveBeenCalledWith(1);
+    }));
+
+    it('should not re-report an unchanged organism index', fakeAsync(() => {
+      const spy = jasmine.createSpy('selectedOrganismIndexChanged');
+      component.selectedOrganismIndexChanged.subscribe(spy);
+
+      fixture.componentRef.setInput('theModel', buildModel(twoOrganisms()));
+      fixture.detectChanges();
+      tick();
+      component.getSelectedRowIndex(0);
+
+      expect(spy).toHaveBeenCalledTimes(1);
+    }));
+  });
+
+  // The HOST writes Organisms rows straight into the form, outside any theModel/theForm change:
+  // Microbiology's "Create Infection Episode" prefill (applyMicrobiologyPrefill -> addOrganismFromMicroResult)
+  // and the Microbiology Results tab's Import / un-attach. The prefill runs AFTER assignFields(), i.e. after
+  // this component's populate effect has already seen a model with no organisms, and theData/theForm keep
+  // their identity afterwards — so populateOrganisms() never runs again and only the valueChanges resolve
+  // can put the tab on an organism.
+  describe('selection for host-pushed organism rows', () => {
+    const buildModel = (organisms: unknown[]): unknown => ({
+      Organisms: organisms,
+      Antimicrobials: [],
+      Isolations: [],
+    });
+
+    /** What the host's `addOrganismFromMicroResult()` pushes: a full organism row, Sensitivities carried
+     *  across from the microbiology result's Susceptibilities. */
+    const hostRow = (oid: number, name: string, antimicrobials: number): FormGroup =>
+      fb.group({
+        FieldID: [oid - 1],
+        isNew: [false],
+        Organism: [{ OID: oid, Code: '', Name: name }],
+        Method: [EMPTY_DICT_ENTRY],
+        IsolationType: [EMPTY_DICT_ENTRY],
+        Results: [{ OID: 55, Code: '', Name: '' }],
+        Sensitivities: fb.array(
+          Array.from({ length: antimicrobials }, (_unused, i) =>
+            fb.group({
+              FieldID: [i],
+              isNew: [false],
+              LabAntimicrobial: [{ OID: i + 1, Code: '', Name: 'Ant' + i }],
+              Sensitivity: [EMPTY_DICT_ENTRY],
+            })
+          )
+        ),
+      });
+
+    /** The brand-new episode the "Create Infection Episode" action opens: loaded model carries nothing. */
+    const loadEmptyEpisode = (): void => {
+      fixture.componentRef.setInput('theForm', buildOrganismsForm());
+      fixture.componentRef.setInput('theModel', buildModel([]));
+      fixture.detectChanges();
+      tick();
+    };
+
+    it('should pre-select the first organism the host imports after the model was already loaded empty', fakeAsync(() => {
+      loadEmptyEpisode();
+      expect(component.selectedOrganismIndex()).toBe(-1);
+
+      component.organismsArray().push(hostRow(1, 'E coli', 2));
+      component.organismsArray().push(hostRow(2, 'MRSA', 0));
+      tick();
+
+      expect(component.selectedOrganismIndex()).toBe(0);
+      expect(component.selectedOrganismName()).toBe('E coli');
+      expect(component.selectedSensitivitiesArray().length).toBe(2);
+      expect(component.selectedOrganismRow()).toBe(component.organismsArray().at(0) as UntypedFormGroup);
+    }));
+
+    it('should report the index it picked up to the host', fakeAsync(() => {
+      const spy = jasmine.createSpy('selectedOrganismIndexChanged');
+      loadEmptyEpisode();
+      component.selectedOrganismIndexChanged.subscribe(spy);
+
+      component.organismsArray().push(hostRow(1, 'E coli', 1));
+      tick();
+
+      expect(spy).toHaveBeenCalledOnceWith(0);
+    }));
+
+    it('should still honour the index restored from pill storage', fakeAsync(() => {
+      fixture.componentRef.setInput('initialSelectedOrganismIndex', 1);
+      loadEmptyEpisode();
+
+      component.organismsArray().push(hostRow(1, 'E coli', 1));
+      component.organismsArray().push(hostRow(2, 'MRSA', 0));
+      tick();
+
+      expect(component.selectedOrganismIndex()).toBe(1);
+      expect(component.selectedOrganismName()).toBe('MRSA');
+    }));
+
+    it('should leave an existing selection alone when the host imports more organisms', fakeAsync(() => {
+      loadEmptyEpisode();
+      component.organismsArray().push(hostRow(1, 'E coli', 1));
+      component.organismsArray().push(hostRow(2, 'MRSA', 0));
+      tick();
+      component.getSelectedRowIndex(1);
+
+      component.organismsArray().push(hostRow(3, 'C diff', 1));
+      tick();
+
+      expect(component.selectedOrganismIndex()).toBe(1);
+      expect(component.selectedOrganismName()).toBe('MRSA');
+    }));
+
+    it('should leave the selection alone when a row is merely edited', fakeAsync(() => {
+      const spy = jasmine.createSpy('selectedOrganismIndexChanged');
+      loadEmptyEpisode();
+      component.organismsArray().push(hostRow(1, 'E coli', 1));
+      component.organismsArray().push(hostRow(2, 'MRSA', 0));
+      tick();
+      component.getSelectedRowIndex(1);
+      component.selectedOrganismIndexChanged.subscribe(spy);
+
+      component.organismsArray().at(0).get('Organism').setValue({ OID: 9, Code: '', Name: 'Renamed' });
+      tick();
+
+      expect(component.selectedOrganismIndex()).toBe(1);
+      expect(spy).not.toHaveBeenCalled();
+    }));
+
+    // Un-attaching a microbiology result runs the host's removeOrganismsLinkedToMicroResult(), which
+    // removes rows from the form array directly — the selection can be left pointing past the end.
+    it('should re-clamp onto the last row when the host removes the selected one', fakeAsync(() => {
+      loadEmptyEpisode();
+      component.organismsArray().push(hostRow(1, 'E coli', 1));
+      component.organismsArray().push(hostRow(2, 'MRSA', 0));
+      tick();
+      component.getSelectedRowIndex(1);
+
+      component.organismsArray().removeAt(1);
+      tick();
+
+      expect(component.selectedOrganismIndex()).toBe(0);
+      expect(component.selectedOrganismName()).toBe('E coli');
+    }));
+
+    it('should clear the selection when the host removes every organism', fakeAsync(() => {
+      loadEmptyEpisode();
+      component.organismsArray().push(hostRow(1, 'E coli', 1));
+      tick();
+      expect(component.selectedOrganismIndex()).toBe(0);
+
+      component.organismsArray().clear();
+      tick();
+
+      expect(component.selectedOrganismIndex()).toBe(-1);
+      expect(component.selectedOrganismRow()).toBeNull();
+      expect(component.selectedSensitivitiesArray().length).toBe(0);
     }));
   });
 

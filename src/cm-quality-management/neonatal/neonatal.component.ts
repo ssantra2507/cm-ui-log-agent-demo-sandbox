@@ -231,11 +231,11 @@ export class NeonatalComponent
     );
 
     this.formName = 'Neonatal';
+    // Refresh the "Document list (n)" count whenever the shared countOfDocument signal is raised —
+    // i.e. after a document is added in the sidebar and the user clicks OK. Delegated to the base
+    // commonEffect() (modulecomponent.ts:868) so this form follows the same path as focus-entry.
     this.countEffect = effect(() => {
-      const triggerCount = this.coreService.countOfDocument();
-      if (triggerCount) {
-        this.countOfList(this.valueData);
-      }
+      this.commonEffect();
     });
   }
 
@@ -330,9 +330,15 @@ export class NeonatalComponent
       EncounterOID: this.encounterOID,
       FocusOID: null,
     };
+    // setValueData so the BASE storageListener (modulecomponent.ts:358) and commonEffect() (:868),
+    // both of which call the no-arg countOfList(), have a query to read. Without it a 'doc-updated'
+    // broadcast fetched the count with valueData undefined.
+    this.setValueData(this.valueData);
     this.countOfList(this.valueData);
     this.registerForSidebarDocument();
-    window.addEventListener('storage', this.storageListener);
+    // NOTE: no window.addEventListener('storage', ...) here — ModuleComponent's constructor already
+    // registers it (modulecomponent.ts:350) and its ngOnDestroy removes it (:878). A second
+    // registration on the same instance made each 'doc-updated' broadcast count twice.
 
     // Keep the hidden DateTimeBirth control in sync with TimeOfBirth, exactly as legacy
     // timBirth_Validated calls UserFieldsAppVarsUpdateDateTimeCombo on every time edit.
@@ -410,6 +416,7 @@ export class NeonatalComponent
    * launch paths that don't pass through the lookup.
    */
   protected loadTheData(): void {
+    this.isInquiryMode = this.functionCode === CMFunctionsTree.Neonatal.IDView;
     this.subSink.sink = this.neonatalService.neonatalEncounterInOB(this.encounterOID).subscribe({
       next: (message: string) => {
         if (message) {

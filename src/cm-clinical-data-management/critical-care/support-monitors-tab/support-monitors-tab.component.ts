@@ -17,6 +17,7 @@ import { customTable, expandRowDetail, pTableParameters } from 'src/cm-case-mana
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
@@ -152,6 +153,12 @@ export class SupportMonitorsTabComponent extends MidasTabPushComponent<CriticalC
    * the earlier failed Save — so the new row's blank required fields show red instantly. Suppress
    * that lone-required-error case until the control is actually touched/dirty; every other error
    * combination (and any row present at the last Save) is unaffected.
+   *
+   * `touched` is trustworthy across a pill switch only because the parent explicitly puts it back:
+   * `growGridArrays()` rebuilds every row untouched, and `restoreRowTouchedState()`
+   * (critical-care.component.ts) re-applies the flags captured into the pill. Do NOT swap this check
+   * for the row's `isNew` flag — that round-trips through `theData` via `getRawValue()`, so it reads
+   * `true` for a row added *before* the failed Save just as much as one added after it.
    */
   public override hasError(field: AbstractControl): boolean {
     const soleRequiredError = field?.errors && Object.keys(field.errors).length === 1 && field.hasError('required');
@@ -234,23 +241,64 @@ export class SupportMonitorsTabComponent extends MidasTabPushComponent<CriticalC
       : `Entries ${rows.join(', ')} have unresolved errors`;
   }
 
+  /** Whether Add entry should be enabled for this grid — exposed for the spec/hint text; the actual
+   * Add-click guard lives in onAddRow (see its comment for why this is NOT wired to `[enableAddBtn]`).
+   * `blockingRowIndex` (the first still-invalid `isNew` row, or -1) lives on `Utilities` — see its
+   * doc comment there for why it's scoped to `isNew` rows rather than `hasError`/whole-array checks. */
+  public canAddRow(array: UntypedFormArray): boolean {
+    return Utilities.blockingRowIndex(array) === -1;
+  }
+
+  /**
+   * Surface the still-incomplete row's errors instead of adding another one, so the blocked click has a
+   * visible reason instead of silently doing nothing.
+   *
+   * markAllAsTouched() is what flips `hasError()` back on for a lone `required` error before any Save
+   * attempt (see the override above) — without it the row would refuse the click but show no red box.
+   */
+  private revealBlockingRow(array: UntypedFormArray, index: number, selectorPrefix: string): void {
+    (array?.at(index) as UntypedFormGroup)?.markAllAsTouched();
+    this.detectChanges();
+    this.revealNewRow(`${selectorPrefix}${index}`);
+  }
+
   /* -------- Add row (shared grid -> service -> here) -------- */
+  /**
+   * `[enableAddBtn]` is intentionally left static `true` in the template — cm-app-grid's own
+   * `ngOnChanges` reruns its 100ms-delayed `rowExpand()` restore dance on ANY input change, not only
+   * on the inputs that dance actually cares about. Wiring `canAddRow(...)` straight into
+   * `[enableAddBtn]` made that boolean flip the instant a mandatory field emptied/filled, and each flip
+   * re-triggered `rowExpand()` — which collapsed the row the user was mid-edit on. Guarding here, before
+   * the push, blocks the same action without ever touching the grid's inputs.
+   */
   private onAddRow(pTableId: string, length: number): void {
     switch (pTableId) {
-      case 'CriticalCareSupports':
+      case 'CriticalCareSupports': {
+        const blockingIndex = Utilities.blockingRowIndex(this.supports);
+        if (blockingIndex > -1) {
+          this.revealBlockingRow(this.supports, blockingIndex, '#cm_Support');
+          break;
+        }
         this.supports?.push(buildSupportRow(this.fb, this.cv, undefined, length));
         this.selectedSupportIndex = this.supports.length - 1;
         this.supportRowSelected.emit(this.selectedSupportIndex);
         this.detectChanges();
         this.revealNewRow(`#cm_Support${this.selectedSupportIndex}`);
         break;
-      case 'CriticalCareMonitors':
+      }
+      case 'CriticalCareMonitors': {
+        const blockingIndex = Utilities.blockingRowIndex(this.monitors);
+        if (blockingIndex > -1) {
+          this.revealBlockingRow(this.monitors, blockingIndex, '#cm_Monitor');
+          break;
+        }
         this.monitors?.push(buildMonitorRow(this.fb, this.cv, undefined, length));
         this.selectedMonitorIndex = this.monitors.length - 1;
         this.monitorRowSelected.emit(this.selectedMonitorIndex);
         this.detectChanges();
         this.revealNewRow(`#cm_Monitor${this.selectedMonitorIndex}`);
         break;
+      }
     }
   }
 
@@ -353,12 +401,13 @@ export class SupportMonitorsTabComponent extends MidasTabPushComponent<CriticalC
       SelectionRequired: true,
       // An already-invalid row RE-EXPANDS rather than hiding its error behind a summary row.
       isExpandInError: true,
-      // Two mandatory columns (three under D-9) mean a fresh row is invalid the instant it is added, so
-      // `true` would permanently disable Add after the first row — it only sees `theForm?.invalid`, with
-      // no touched/submitted gate. Add is instead disabled from the template via `[enableAddBtn]`, bound
-      // to `invalidRowNumbers`, which (like `hasError`) only counts errors that have been surfaced
-      // (`submittedInvalid`), so it blocks Add once a row has known, visible errors without ever
-      // permanently locking it out over an untouched new row.
+      // Two mandatory columns (three under D-9) mean a fresh row is invalid the instant it is added, and
+      // this gate only sees `theForm?.invalid` for the WHOLE array — a pre-existing loaded row can stay
+      // legitimately invalid forever (e.g. End Date was optional under legacy), which would permanently
+      // disable Add for a record no single new entry can fix. Add is instead guarded in onAddRow (see
+      // its comment), which refuses the push and surfaces the blocking row's errors instead of relying
+      // on either this flag or `[enableAddBtn]` (binding that dynamically re-triggers the grid's own
+      // ngOnChanges restore dance and collapses the row mid-edit — see onAddRow).
       disableAddOnInvalid: false,
       // Deliberately NOT set (unlike an earlier revision): it marks a COLLAPSED row red purely from
       // `grid?.invalid`, with no touched/submitted gate. A brand-new row is invalid from construction

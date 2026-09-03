@@ -506,6 +506,13 @@ export class PtExplorerComponent
                   ) {
                     this.selectedRecord = eachRecord;
                   }
+                  if (
+                    eachRecord.encounterOID === this.encounterOID &&
+                    (this.functioncode === CMFunctionsTree.Obstetrics.IDEdit ||
+                      this.functioncode === CMFunctionsTree.Obstetrics.IDView)
+                  ) {
+                    this.selectedRecord = eachRecord;
+                  }
                   // Select Neonatal (Encounter-scoped, no episode - same pattern as Discharge above)
                   if (
                     eachRecord.encounterOID === this.encounterOID &&
@@ -711,33 +718,14 @@ export class PtExplorerComponent
                     this.selectedNode = grandChildTreeNode;
                     this.heighLightNodeSelection();
 
-                    // Neonatal shows the encounter-level detail grid, not the module grid.
-                    // The tree still highlights the Neonatal node (selection/highlight unchanged), but the
-                    // right-side columns come from patientExplorerGetDetails and are driven by the Global/Level
-                    // passed in. Legacy shows the encounter columns (Facility, Start Date, Enc. Type, Dx) here,
-                    // so for Neonatal fetch the parent encounter node's (eachChild) Global/Level instead of the
-                    // Neonatal node's, which would return the module columns (DOB, Baby's Name, Mother's Name).
-                    const isNeonatal =
-                      this.functioncode === CMFunctionsTree.Neonatal.IDEdit ||
-                      this.functioncode === CMFunctionsTree.Neonatal.IDView;
-
                     setTimeout(() => {
-                      if (isNeonatal) {
-                        this.getPtExplorerDetails(
-                          eachChild.PatientOID,
-                          eachChild.EncounterOID,
-                          eachChild.Level,
-                          eachChild.Global
-                        );
-                      } else {
-                        this.getPtExplorerDetails(
-                          this.patientOID,
-                          this.encounterOID,
-                          eachGrandChild.Level,
-                          eachGrandChild.Global,
-                          this.selectedEncounter.ListOfEncounterOIDs
-                        );
-                      }
+                      this.getPtExplorerDetails(
+                        this.patientOID,
+                        this.encounterOID,
+                        eachGrandChild.Level,
+                        eachGrandChild.Global,
+                        this.selectedEncounter.ListOfEncounterOIDs
+                      );
                     }, 100);
 
                     this.isLegacyOnly = false;
@@ -877,6 +865,11 @@ export class PtExplorerComponent
         label.toLocaleLowerCase() === ('Focus ' + this.focusName).toLocaleLowerCase() &&
         (functioncode === CMFunctionsTree.FocusStudyEncounter.IDEdit ||
           functioncode === CMFunctionsTree.FocusStudyEncounter.IDView)
+      ) {
+        return true;
+      } else if (
+        label === 'Obstetrics' &&
+        (functioncode === CMFunctionsTree.Obstetrics.IDEdit || functioncode === CMFunctionsTree.Obstetrics.IDView)
       ) {
         return true;
       } else if (

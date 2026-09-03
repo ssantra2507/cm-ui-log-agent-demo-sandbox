@@ -5,6 +5,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { Subject } from 'rxjs';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { expandRowDetail } from 'src/cm-case-management/cm-case-management';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { buildMonitorRow, buildSupportRow } from '../critical-care-row-builders';
@@ -529,6 +530,67 @@ describe('SupportMonitorsTabComponent (Critical Care — Tab 3)', () => {
   });
 
   // ===========================================================================
+  // hasError — the lone-required suppression, and why a RESTORED row must escape it
+  //
+  // The override hides a control whose ONLY error is `required` while it is still untouched and
+  // pristine, so a row added after a failed Save doesn't go red the instant it appears. A row that was
+  // already on screen at that failed Save is touched, so it stays red — but a pill restore rebuilds
+  // every row untouched (growGridArrays), which is why the parent re-applies the stored per-row
+  // `touched` flags (restoreRowTouchedState). These cases pin both halves of that contract.
+  // ===========================================================================
+  describe('hasError (lone-required suppression)', () => {
+    beforeEach(() => (component.submittedInvalid = true));
+
+    it('should suppress a lone required error on a brand-new untouched, pristine row', () => {
+      const row = buildSupportRow(fb, cv);
+      expect(component.hasError(row.get('Support'))).toBeFalsy();
+      expect(component.hasError(row.get('SupportStartDate'))).toBeFalsy();
+      expect(component.hasError(row.get('SupportEndDate'))).toBeFalsy();
+    });
+
+    // The restore case: the parent has re-applied the stored `touched` flag, so the red state the failed
+    // Save put on screen comes back on EVERY blank field, not just the dictionary one.
+    it('should show a lone required error on a restored row whose touched state was re-applied', () => {
+      const row = buildSupportRow(fb, cv);
+      row.markAllAsTouched(); // exactly what restoreRowTouchedState() does for a flagged row
+      expect(component.hasError(row.get('Support'))).toBeTrue();
+      expect(component.hasError(row.get('SupportStartDate'))).toBeTrue();
+      expect(component.hasError(row.get('SupportEndDate'))).toBeTrue();
+    });
+
+    it('should show a lone required error once the control is merely dirty', () => {
+      const row = buildSupportRow(fb, cv);
+      row.get('Support').markAsDirty();
+      expect(component.hasError(row.get('Support'))).toBeTrue();
+    });
+
+    it('should work the same way on a Monitors row', () => {
+      const row = buildMonitorRow(fb, cv);
+      expect(component.hasError(row.get('MonitorStartDate'))).toBeFalsy();
+      row.markAllAsTouched();
+      expect(component.hasError(row.get('MonitorStartDate'))).toBeTrue();
+    });
+
+    // Only a LONE required error is suppressed — any other error shows immediately, touched or not.
+    it('should never suppress a non-required error', () => {
+      const row = buildSupportRow(fb, cv);
+      row.get('SupportStartDate').setErrors({ dateAfterEvent: true });
+      expect(component.hasError(row.get('SupportStartDate'))).toBeTrue();
+    });
+
+    it('should never suppress a required error that arrives alongside another error', () => {
+      const row = buildSupportRow(fb, cv);
+      row.get('SupportStartDate').setErrors({ required: true, dateAfterEvent: true });
+      expect(component.hasError(row.get('SupportStartDate'))).toBeTrue();
+    });
+
+    it('should return false for a valid control and for a null control', () => {
+      expect(component.hasError(validSupportRow().get('Support'))).toBeFalsy();
+      expect(component.hasError(null)).toBeFalsy();
+    });
+  });
+
+  // ===========================================================================
   // invalidRowNumbers / invalidRowHint — the CF-021 containment surface
   //
   // This replaced a hasError(<FormArray>) title indicator that was DEAD: Utilities.hasError
@@ -585,6 +647,14 @@ describe('SupportMonitorsTabComponent (Critical Care — Tab 3)', () => {
       expect(component.invalidRowNumbers(component.monitors)).toEqual([1]);
     });
 
+    // `rowGroup?.controls ?? {}` — a row that is not a FormGroup (e.g. a plain FormControl) has no
+    // `.controls`, so the fallback must kick in rather than throwing on Object.values(undefined).
+    it('should not throw when a row in the array is not a FormGroup', () => {
+      component.supports.push(fb.control('not a group'));
+      expect(() => component.invalidRowNumbers(component.supports)).not.toThrow();
+      expect(component.invalidRowNumbers(component.supports)).toEqual([]);
+    });
+
     // Before a save attempt, a freshly-added row's lone `required` errors aren't yet "visible", so it
     // must not be flagged — that's the whole reason this walks `hasError()` and not raw `row.invalid`.
     it('should not flag a brand-new row before submittedInvalid is set', () => {
@@ -594,19 +664,25 @@ describe('SupportMonitorsTabComponent (Critical Care — Tab 3)', () => {
     });
   });
 
-  // The template gates each grid's Add button with `[enableAddBtn]="!invalidRowNumbers(<array>).length"`
-  // rather than the grid's own `disableAddOnInvalid` (left `false` — see initGridConfigs), because that
-  // gate only sees `theForm?.invalid`, which is unconditionally true for a fresh, unsubmitted row and
-  // would permanently lock Add out after the very first entry. Asserting the boolean here pins the exact
-  // expression the template relies on.
-  describe('Add button gating (enableAddBtn = !invalidRowNumbers(array).length)', () => {
+  // canAddRow/blockingRowIndex back the Add-click guard in onAddRow (see that describe block below) —
+  // NOT `[enableAddBtn]`. Binding either straight into `[enableAddBtn]` was tried and reverted: cm-app-
+  // grid's own `ngOnChanges` reruns its 100ms-delayed `rowExpand()` restore dance on ANY input change,
+  // so a boolean that flips the instant a mandatory field empties/fills re-triggered that dance and
+  // collapsed the row mid-edit. NOT `invalidRowNumbers`/`hasError` either: those hide a lone `required`
+  // error until the field is touched or a Save attempt fails — too late to stop the user stacking
+  // several blank rows. `canAddRow`/`blockingRowIndex` use the row's RAW validity, scoped to rows
+  // flagged `isNew`, so they catch the instant a mandatory field is empty without permanently locking
+  // out a pre-existing row whose data predates D-9.
+  describe('canAddRow / blockingRowIndex', () => {
     it('should keep Add enabled with no rows', () => {
-      expect(component.invalidRowNumbers(component.supports).length).toBe(0);
+      expect(component.canAddRow(component.supports)).toBeTrue();
+      expect(Utilities.blockingRowIndex(component.supports)).toBe(-1);
     });
 
-    it('should keep Add enabled for a brand-new, unsubmitted invalid row', () => {
+    it('should disable Add for a brand-new, unsubmitted, untouched invalid row', () => {
       component.supports.push(buildSupportRow(fb, cv));
-      expect(component.invalidRowNumbers(component.supports).length).toBe(0);
+      expect(component.canAddRow(component.supports)).toBeFalse();
+      expect(Utilities.blockingRowIndex(component.supports)).toBe(0);
     });
 
     it('should disable Add once a row has surfaced, unresolved errors', () => {
@@ -618,7 +694,14 @@ describe('SupportMonitorsTabComponent (Critical Care — Tab 3)', () => {
     it('should re-enable Add once the offending row is fixed', () => {
       component.submittedInvalid = true;
       component.supports.push(validSupportRow());
-      expect(component.invalidRowNumbers(component.supports).length).toBe(0);
+      expect(component.canAddRow(component.supports)).toBeTrue();
+    });
+
+    it('should not lock Add out over a pre-existing (non-isNew) invalid row', () => {
+      const legacyRow = buildSupportRow(fb, cv);
+      legacyRow.get('isNew').setValue(false);
+      component.supports.push(legacyRow);
+      expect(component.canAddRow(component.supports)).toBeTrue();
     });
 
     it('should gate the Monitors grid independently of Supports', () => {
@@ -760,6 +843,38 @@ describe('SupportMonitorsTabComponent (Critical Care — Tab 3)', () => {
       expect(component.supports.at(0).invalid).toBeTrue();
       expect(component.supportsTableParam.disableAddOnInvalid).toBeFalse();
     });
+  });
+
+  // The `blockingIndex > -1` branch of onAddRow: a pre-existing invalid, unsubmitted, untouched
+  // `isNew` row must block the Add click and reveal itself instead of stacking another blank row.
+  describe('onAddRow — blocked by an existing invalid row', () => {
+    beforeEach(() => component.ngOnInit());
+
+    it('should reveal the blocking Supports row instead of pushing a new one', fakeAsync(() => {
+      const blockingRow = buildSupportRow(fb, cv);
+      component.supports.push(blockingRow);
+      spyOn(document, 'querySelector').and.returnValue(null);
+
+      newRow$.next({ length: 1, pTableId: 'CriticalCareSupports' });
+      tick(250);
+
+      expect(component.supports.length).toBe(1); // no row pushed — the click was blocked
+      expect(blockingRow.touched).toBeTrue(); // markAllAsTouched() ran
+      expect(component.detectChanges).toHaveBeenCalled();
+    }));
+
+    it('should reveal the blocking Monitors row instead of pushing a new one', fakeAsync(() => {
+      const blockingRow = buildMonitorRow(fb, cv);
+      component.monitors.push(blockingRow);
+      spyOn(document, 'querySelector').and.returnValue(null);
+
+      newRow$.next({ length: 1, pTableId: 'CriticalCareMonitors' });
+      tick(250);
+
+      expect(component.monitors.length).toBe(1);
+      expect(blockingRow.touched).toBeTrue();
+      expect(component.detectChanges).toHaveBeenCalled();
+    }));
   });
 
   // ===========================================================================

@@ -3,8 +3,31 @@
 // cm-case-management/avoidable-denied and certification .scss files, whose components are
 // ViewEncapsulation.None — those rules leak globally only while one of those components is loaded, so
 // the accordions and expanded rows rendered unstyled (no borders, no card surface) on this screen.
+@use 'src/cm-app/commonmixins' as *;
+
 :host {
   display: block;
+}
+
+.basic-info-helper {
+  padding-bottom: 0.5rem;
+}
+
+// Matches Critical Care's correction (critical-care/general-tab/general-tab.component.scss `.required`):
+// the global `.required::before` (cm-core/styles/controls.scss) pulls the "*" 0.625rem to the LEFT of
+// its element, which here would hang the asterisk outside the helper line's own left edge.
+.required {
+  padding-left: 0.625rem;
+}
+
+// Figma-confirmed (Body/Small, 12px/20px line-height) text styles, same as Critical Care's: the
+// asterisk line uses Alias/Text/default, the "not saved" line uses the lighter Alias/Text/midtone.
+.asterisk-text {
+  @include typography-content('bodysm', --alloy-alias-color-text-default);
+}
+
+.helper-note {
+  @include typography-content('bodysm', --alloy-alias-color-text-midtone);
 }
 
 .grid-padding-bottom {
@@ -140,3 +163,18 @@
 // NOTE: `.critical-red` and `.hasTexError` are carried in the template but have no definition
 // anywhere in the repo (they are inert hooks used the same way by ~60 other templates — the colour
 // comes from sympl-icon color="critical" and .text-invalid respectively). Left undefined on purpose.
+
+// Visually disable Add (Components/Reactions/Tests/Reviews) while a just-added row still has an empty
+// mandatory field (canAddRow() in the .ts). NOT done via cm-app-grid's own `[enableAddBtn]`/`[disabled]`
+// inputs: that grid's `ngOnChanges` reruns a 100ms-delayed `rowExpand()` restore dance on ANY input
+// change, so a boolean flipping on every keystroke re-triggered that dance and collapsed the row
+// mid-edit (see onAddRow's comment in the .ts for the full story). `[class.grid-add-disabled]` is a
+// plain DOM class binding, not an @Input, so it never reaches the grid's ngOnChanges — purely cosmetic
+// here; the actual block already happens in onAddRow(). `#addBtn` is shared/non-unique across grid
+// instances (the shared template hardcodes it), so this must be scoped through the ancestor class on
+// the specific `<cm-app-grid>` host, not a bare `#addBtn` rule.
+
+:host ::ng-deep .grid-add-disabled #addBtn {
+  opacity: 0.5;
+  pointer-events: none;
+}

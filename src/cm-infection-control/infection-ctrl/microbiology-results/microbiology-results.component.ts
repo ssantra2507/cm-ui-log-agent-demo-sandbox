@@ -2,11 +2,14 @@ import {
   ChangeDetectionStrategy,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
+  ElementRef,
+  Injector,
   Input,
   OnChanges,
   OnDestroy,
   OnInit,
   SimpleChanges,
+  afterNextRender,
   computed,
   inject,
   input,
@@ -85,10 +88,24 @@ export class InfectionMicrobiologyResultsComponent
   private readonly router = inject(Router);
   private readonly authenticationService = inject(AuthenticationService);
   private readonly toastService = inject(ToastNotificationService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
 
   /** identity needed to build the `More…` route (F2) — the host already holds both */
   public readonly encounterOID = input(0);
   public readonly patientOID = input(0);
+  /** Bumped by the host whenever it has mutated `theModel.Results` itself rather than replacing the model
+   *  — today only `applyMicrobiologyPrefill()` (Microbiology's "Create Infection Episode" auto-attach and
+   *  import). Those mutations happen IN PLACE on the array/records this tab is already holding, so the
+   *  `theModel` reference never changes and nothing would otherwise tell this tab to rebuild: the Attach
+   *  checkbox controls were seeded from the pre-prefill `Attached` values, a row pushed by the host would
+   *  be missing entirely, and the attached-first sort would not re-run. */
+  public readonly resultsRevision = input(0);
+  /** The host's FULL unsaved-changes state for the save-before-traverse guard in `onMoreClick`. Needed
+   *  because `theForm` — which this tab is handed — does NOT cover the User Fields tab: those controls
+   *  belong to the host's deferred `UserFieldsComponent` and its own form, so a user-field-only edit
+   *  leaves `theForm` pristine and the guard would wave the traverse through with unsaved data. */
+  public readonly hasUnsavedChanges = input(false);
   /** Inquiry mode flag - explicitly declared to override inherited property from MidasTabComponent */
   @Input() override isInquiry: boolean = false;
 
@@ -117,7 +134,9 @@ export class InfectionMicrobiologyResultsComponent
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-      if ((changes.isInquiry && !changes.isInquiry.firstChange) || (changes.theModel && !changes.theModel.firstChange)) {
+    // `ngOnInit` already built the first set of rows, so only SUBSEQUENT changes are of interest.
+    const changed = (key: string): boolean => !!changes[key] && !changes[key].firstChange;
+    if (changed('isInquiry') || changed('theModel') || changed('resultsRevision')) {
       this.buildRows();
     }
   }
@@ -138,17 +157,17 @@ export class InfectionMicrobiologyResultsComponent
     const group = this.fb.group<MicroResultAttachForm>({
       Attached: this.fb.control({ value: !!result.Attached, disabled: this.isInquiry }),
     });
-    this.subSink.sink = group.controls.Attached.valueChanges.subscribe((value) =>
-      this.onAttachChange(result, value, group)
-    );
-    return { result, group };
+    // The handler takes the row VM, not the bare result: attaching re-sorts the grid, and following the
+    // row to its new position needs the VM's identity to locate it in `rows()`.
+    const row: MicroResultRowVM = { result, group };
+    this.subSink.sink = group.controls.Attached.valueChanges.subscribe((value) => this.onAttachChange(row, value));
+    return row;
   }
 
   /** sortRows — F1/ResetResults: attached rows first, then LastUpdateDate descending (matches legacy
-   *  `grdResults` ordering). Row IDENTITY (the `InfectionControlResult.OID`) is what the grid keys off,
-   *  not a DOM/array index — a `p-table` keyed off the row object itself does not need explicit cursor
-   *  bookkeeping to avoid losing the user's row (best-effort per the task; a full legacy `GoToCell`
-   *  port is not required). */
+   *  `grdResults` ordering). Row IDENTITY (the row view-model object) is what the grid keys off, not a
+   *  DOM/array index, so selection survives the re-order for free. The VIEWPORT does not — see
+   *  `scrollRowIntoView`, which stands in for legacy `ResetResults`'s trailing `GoToCell`. */
   private sortRows(): void {
     this.rows.update((rows) =>
       [...rows].sort((a, b) => {
@@ -175,11 +194,67 @@ export class InfectionMicrobiologyResultsComponent
     return Number.isNaN(parsed) ? 0 : parsed;
   }
 
-  /** onAttachChange — F3 (check) / F4 (uncheck, confirm Yes/No default No). */
-  private onAttachChange(result: InfectionControlResult, checked: boolean, group: FormGroup<MicroResultAttachForm>): void {
+  /** scrollRowIntoView — legacy `ResetResults` ended with `grdResults.GoToCell(col, NewRow)`: it tracked
+   *  the row the user was on and moved the grid cursor to wherever the re-sort had put it, which scrolled
+   *  the grid to follow. `p-table` has no cursor, so the equivalent is done here — attaching lifts a row
+   *  into the attached group at the top and un-attaching drops it back into the date-ordered tail, so a
+   *  user who scrolled down to reach the checkbox would otherwise be left staring at unrelated rows.
+   *
+   *  Runs after the NEXT render because `sortRows()` has only just updated the `rows()` signal — the
+   *  reordered `<tr>`s do not exist yet at this point. `scroll-margin-top` is set from the live `<thead>`
+   *  height so `block: 'nearest'` parks the row clear of the sticky header instead of underneath it. */
+  private scrollRowIntoView(row: MicroResultRowVM): void {
+    afterNextRender(() => this.followRow(row), { injector: this.injector });
+  }
+
+  /** followRow — the DOM half of `scrollRowIntoView`, split out so the row lookup and the sticky-header
+   *  offset are unit-testable without a rendered `p-table`. */
+  private followRow(row: MicroResultRowVM): void {
+    const index = this.rows().indexOf(row);
+    if (index < 0) {
+      return;
+    }
+    const tr = this.host.nativeElement.querySelectorAll<HTMLTableRowElement>('tbody > tr')[index];
+    if (!tr) {
+      return;
+    }
+    const header = this.host.nativeElement.querySelector<HTMLElement>('thead');
+    tr.style.scrollMarginTop = `${header?.offsetHeight ?? 0}px`;
+    tr.scrollIntoView({ block: 'nearest' });
+  }
+
+  /** isImported — has this association actually been imported? `LastImportDate` is the import stamp:
+   *  written by BOTH import paths (`onImportClick` here and the host's `applyMicrobiologyPrefill`) and
+   *  cleared again on un-attach, so it is the single source of truth for "imported". */
+  private isImported(result: InfectionControlResult): boolean {
+    return !!result?.LastImportDate;
+  }
+
+  /** onAttachChange — F3 (check) / F4 (uncheck). The uncheck confirmation warns that imported data is
+   *  left behind, so it only makes sense once the result HAS been imported: attaching and then
+   *  un-attaching without ever importing has nothing to leave behind, and un-attaches silently.
+   *
+   *  Every path that actually flips `Attached` also marks `theForm` dirty. `Attached` lives on
+   *  `theModel.Results[i]` rather than on a form control, so nothing else would register the edit — the
+   *  host derives its unsaved-changes / pill `isDirty` state from `theForm.dirty`, and without this an
+   *  attach-only change could be navigated away from with no "unsaved changes" prompt and silently lost.
+   *
+   *  Each path also follows the row to its new sorted position (legacy `ResetResults`'s trailing
+   *  `grdResults.GoToCell(col, NewRow)`), so the toggled row does not scroll out of view. */
+  private onAttachChange(row: MicroResultRowVM, checked: boolean): void {
+    const result = row.result;
     if (checked) {
       result.Attached = true;
+      this.theForm.markAsDirty();
       this.sortRows();
+      this.scrollRowIntoView(row);
+      return;
+    }
+    if (!this.isImported(result)) {
+      result.Attached = false;
+      this.theForm.markAsDirty();
+      this.sortRows();
+      this.scrollRowIntoView(row);
       return;
     }
     const finished = this.openMessage(
@@ -200,11 +275,13 @@ export class InfectionMicrobiologyResultsComponent
         result.LastImportDate = '';
         result.LastImportTime = '';
         result.LastImportUser = null;
+        this.theForm.markAsDirty();
         this.unattachResult.emit(result);
         this.sortRows();
+        this.scrollRowIntoView(row);
       } else {
         // Default No — do not let the control and the model diverge (CF-008): re-check the box.
-        group.controls.Attached.setValue(true, { emitEvent: false });
+        row.group.controls.Attached.setValue(true, { emitEvent: false });
       }
     });
     // `finished` (modalService.onHide) is a long-lived, shared EventEmitter — register with subSink so a
@@ -251,7 +328,9 @@ export class InfectionMicrobiologyResultsComponent
       false
     );
     const targetCode = this.isInquiry || !hasMicrobiologyEntryAccess ? MidasFunctions.MICI : MidasFunctions.MICE;
-    if (!this.isInquiry && (this.theForm?.dirty || !this.theModel?.OID)) {
+    // `theForm.dirty` is kept alongside `hasUnsavedChanges()` (which already subsumes it) so the guard
+    // still holds if a host ever renders this tab without binding the input.
+    if (!this.isInquiry && (this.theForm?.dirty || this.hasUnsavedChanges() || !this.theModel?.OID)) {
       this.toastService.genericToast('Save Required', 'Save the form before opening the microbiology result.', 'warning');
       return;
     }

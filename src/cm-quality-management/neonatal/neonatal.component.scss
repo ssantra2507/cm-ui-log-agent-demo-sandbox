@@ -59,6 +59,12 @@
 // Two tabs only (General, User Fields), so the pills are capped exactly as the QM tabsets are.
 .neonatalmidas-main {
   max-width: 100%;
+ > ul.nav.nav-pills {
+    border-bottom: 0.063rem solid var(--alloy-alias-color-border-subtle);
+    display: inline-flex;
+    width: fit-content;
+    align-self: flex-start;
+  }
 }
 
 // Scoped to the tabset's own nav list (`ngx-bootstrap`'s tabset template root is `<ul class="nav">`,
@@ -69,7 +75,6 @@
 // styled without reaching any `li` a control renders inside the tab.
 .neonatalmidas-main > ul.nav > li {
   background: none !important;
-  max-width: 45%;
   flex-grow: 0 !important;
   padding: 0 !important;
 }

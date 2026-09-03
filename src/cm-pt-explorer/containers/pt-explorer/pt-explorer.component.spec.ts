@@ -218,50 +218,6 @@ describe('PtExplorerComponent', () => {
       // Assert
       expect(component.loading).toEqual(false);
     });
-
-    it('should fetch the encounter node details (encounter columns) for the selected Neonatal node', fakeAsync(() => {
-      // Arrange — arrive via the patient-header "E" button on a Neonatal encounter.
-      spyOn(component['route'].snapshot.queryParamMap, 'get').and.returnValue(CMFunctionsTree.Neonatal.IDView);
-      component['fromPatHeader'] = true;
-      component.patientOID = 1;
-      component.encounterOID = 5;
-      const getDetailsSpy = spyOn(component, 'getPtExplorerDetails').and.callFake(() => null);
-
-      const patData = {
-        Nodes: [
-          {
-            Description: 'Patient: Test',
-            Nodes: [
-              {
-                Description: 'Encounters',
-                Level: 'PatLevel',
-                Global: 'PATGLOBAL',
-                Nodes: [
-                  {
-                    Description: 'Enc 1',
-                    EncounterOID: 5,
-                    PatientOID: 1,
-                    Level: 'EncLevel',
-                    Global: 'MENC(5)',
-                    Nodes: [
-                      { Description: 'Neonatal', EncounterOID: 5, PatientOID: 1, Level: 'NeoLevel', Global: 'MIDNEO(9)' },
-                    ],
-                  },
-                ],
-              },
-            ],
-          },
-        ],
-      };
-
-      // Act
-      component.formatData(patData);
-      tick(100);
-
-      // Assert — the Neonatal node stays selected, but details are fetched with the encounter node's
-      // Global/Level so the grid shows encounter columns (not the Neonatal node's MIDNEO Global).
-      expect(getDetailsSpy).toHaveBeenCalledWith(1, 5, 'EncLevel', 'MENC(5)');
-    }));
   });
 
   describe(`topLevelPatientShow`, () => {
@@ -835,6 +791,18 @@ describe('PtExplorerComponent', () => {
 
     it('should return true for Observation with IDView', () => {
       expect(component['isSelectedGrandChild']('Observation', CMFunctionsTree.Observation.IDView, 1, 1)).toBeTrue();
+    });
+
+    it('should return true for Obstetrics with IDEdit', () => {
+      expect(component['isSelectedGrandChild']('Obstetrics', CMFunctionsTree.Obstetrics.IDEdit, 1, 1)).toBeTrue();
+    });
+
+    it('should return true for Obstetrics with IDView', () => {
+      expect(component['isSelectedGrandChild']('Obstetrics', CMFunctionsTree.Obstetrics.IDView, 1, 1)).toBeTrue();
+    });
+
+    it('should return true for Neonatal with IDEdit', () => {
+      expect(component['isSelectedGrandChild']('Neonatal', CMFunctionsTree.Neonatal.IDEdit, 1, 1)).toBeTrue();
     });
 
     it('should return true for Focus label match with FocusStudyEncounter IDEdit', () => {
@@ -1675,6 +1643,28 @@ describe('PtExplorerComponent', () => {
       spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of(buildResponse(5, 10)));
       component.getPtExplorerDetails(1, 5, 'Level', 'MIDINF(');
       expect(component.selectedRecord).toBeTruthy();
+    });
+
+    it('should select Obstetrics record for IDEdit matching encounterOID with no episodeOID', () => {
+      component.encounterOID = 5;
+      component.episodeOID = 0;
+      component.functioncode = CMFunctionsTree.Obstetrics.IDEdit;
+      component.selectedEncounter = { Global: 'MIDOB(', label: 'Obstetrics' };
+      spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of(buildResponse(5, 0)));
+      component.getPtExplorerDetails(1, 5, 'Level', 'MIDOB(');
+      expect(component.selectedRecord).toBeTruthy();
+      expect((component.selectedRecord as any).encounterOID).toBe(5);
+    });
+
+    it('should select Obstetrics record for IDView matching encounterOID with no episodeOID', () => {
+      component.encounterOID = 5;
+      component.episodeOID = 0;
+      component.functioncode = CMFunctionsTree.Obstetrics.IDView;
+      component.selectedEncounter = { Global: 'MIDOB(', label: 'Obstetrics' };
+      spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of(buildResponse(5, 0)));
+      component.getPtExplorerDetails(1, 5, 'Level', 'MIDOB(');
+      expect(component.selectedRecord).toBeTruthy();
+      expect((component.selectedRecord as any).encounterOID).toBe(5);
     });
 
     it('should not build columns when response is null', () => {

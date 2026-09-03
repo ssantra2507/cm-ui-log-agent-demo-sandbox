@@ -185,6 +185,26 @@ export class Utilities {
     }
   }
 
+  /**
+   * Index of the row blocking a further Add on a grid FormArray — the first row flagged `isNew`
+   * (pushed this session, not loaded from the server) that is still invalid — or -1 if none.
+   *
+   * Deliberately NOT `hasError`-based: `hasError` suppresses a lone `required` error until the
+   * field is touched or a Save attempt has failed, so a row added and immediately left blank would
+   * never actually be caught. NOT `array?.invalid` for the whole array either: a pre-existing loaded
+   * row can be legitimately invalid forever (e.g. a field that was optional under legacy and only
+   * required going forward), and that would block Add for a record no single new entry can fix.
+   * Scoping to `isNew` rows and their raw validity catches exactly the entry just added, not a
+   * historical one.
+   *
+   * @param array the row FormArray; each row FormGroup is expected to carry an `isNew` control
+   */
+  public static blockingRowIndex(array: UntypedFormArray): number {
+    return (array?.controls ?? []).findIndex(
+      (row) => (row as UntypedFormGroup)?.get('isNew')?.value === true && row.invalid
+    );
+  }
+
   private static collectInvalidControls(
     form: UntypedFormGroup | UntypedFormArray,
     invalidControls: AbstractControl[]
