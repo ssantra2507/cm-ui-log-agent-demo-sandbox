@@ -240,18 +240,14 @@ describe('CommentTemplateDefnComponent', () => {
   });
 
   // ─── CHROME THE SIDEBAR OWNS ─────────────────────────────────────
-  // Pop out and close are the sidebar's to carry out, so the drawer only reports that they were asked
-  // for. Nothing in here should be reaching for the page-level classes or the drawer's own status.
-  it('reports pop out and close rather than acting on them', () => {
-    const popOut = jasmine.createSpy('popOut');
+  // Close is the sidebar's to carry out, so the drawer only reports that it was asked for. Nothing in
+  // here should be reaching for the page-level classes or the drawer's own status.
+  it('reports close rather than acting on it', () => {
     const closed = jasmine.createSpy('closed');
-    component.popOutRequested.subscribe(popOut);
     component.closed.subscribe(closed);
 
-    component.popOutPanel();
     component.closePanel();
 
-    expect(popOut).toHaveBeenCalledTimes(1);
     expect(closed).toHaveBeenCalledTimes(1);
   });
 
