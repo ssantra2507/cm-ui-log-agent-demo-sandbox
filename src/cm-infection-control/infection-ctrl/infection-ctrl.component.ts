@@ -36,6 +36,7 @@ import {
   MicrobiologyResults,
   MicrobiologyResultsOrganisms,
   MidasFunctions,
+  PatLUResultsEncounter,
   ReporTrackDocumentListQuery,
   Surgery,
 } from 'projects/cm-midas-api';
@@ -507,6 +508,7 @@ export class InfectionCtrlComponent
         this.surgeryOID = storedData.surgeryOID ?? 0;
         this.surgeryLockID = storedData.surgeryLockID ?? 0;
         this.patientStatusOID = storedData.patientStatusOID ?? 0;
+        this.hasProcs = storedData.hasProcs ?? false;
         this.secureComments = storedData.secureComments;
         this.secureOverride = storedData.secureOverride;
         this.sidebarEnabled = storedData.commentSidebarState ?? false;
@@ -616,19 +618,19 @@ export class InfectionCtrlComponent
             this.loadedUserFields = true;
           }
           this.cd.detectChanges();
-          // Legacy loads the procedure lookup BEFORE the procedure grids bind (FormDataLoad step 4).
-          if (this.surgeryOID) {
-            this.infectionService
-              .buildProcedureLookup(this.encounterOID, this.surgeryOID)
-              .pipe(takeUntilDestroyed(this.destroyRef)).subscribe((found: boolean) => {
-                this.hasProcs = !!found;
-                this.assignFields(false);
-                this.applyMicrobiologyPrefill();
-              });
-          } else {
-            this.assignFields(false);
-            this.applyMicrobiologyPrefill();
-          }
+          // Legacy loads the procedure lookup BEFORE the procedure grids bind (FormDataLoad step 4) —
+          // and does so UNCONDITIONALLY, passing SurgeryOID even when it's 0 (no surgery linked):
+          // `SurgBuildProcedureDictLU(SessionID, EncounterOID, miSurgeryOID)` — InfectionCtrl.vb:3129.
+          // bHasProcs reflects the encounter's own recorded procedures, not whether a surgery is
+          // linked; gating this call on `this.surgeryOID` left `hasProcs` stuck at its initial `false`
+          // (and the Encounter procedure grid's Add button permanently hidden) on every unlinked episode.
+          this.infectionService
+            .buildProcedureLookup(this.encounterOID, this.surgeryOID)
+            .pipe(takeUntilDestroyed(this.destroyRef)).subscribe((found: boolean) => {
+              this.hasProcs = !!found;
+              this.assignFields(false);
+              this.applyMicrobiologyPrefill();
+            });
         },
         () => {
           this.spinner.hide();
@@ -789,13 +791,41 @@ export class InfectionCtrlComponent
     if (this.siteParameter?.IsEntryAllowedByInfection !== false) {
       return grid === 'EncounterProcedures' ? !this.hasProcs : false;
     }
+    // Tier 2 (IsEntryAllowedByInfection === false) — both grids follow the same shape: read-only only
+    // when the grid has no rows; a populated grid keeps Attribution/delete editable (Add itself is
+    // gated separately by canAddProcedureRow, and the Procedure name column by procedureNameReadOnly)
+    // (InfectionCtrl.vb:3172-3191 Procedures, :4099-4112 EncounterProcedures — the latter recomputes
+    // its own bHasProcs from the SAVED record's row count, which the live form array mirrors here).
     const arr = this.theForm?.get('Physician')?.get(grid) as UntypedFormArray;
-    // Tier 2 — an empty grid is fully read-only; a populated grid keeps Attribution editable.
-    // For EncounterProcedures legacy additionally requires bHasProcs.
-    if (grid === 'EncounterProcedures' && !this.hasProcs) {
+    return !arr?.length;
+  }
+
+  /** procedureNameReadOnly locks the Procedure-picker cell itself, distinct from
+   *  `procedureGridReadOnly()` above: tier 2 additionally disables just the procedure name column
+   *  on the Surgery procedure grid while its Attribution/delete stay editable on existing rows
+   *  (InfectionCtrl.vb:3176) — everywhere else it simply mirrors the grid's own read-only state.
+   * @param grid the form-array name (`Procedures` or `EncounterProcedures`)
+   */
+  public procedureNameReadOnly(grid: string): boolean {
+    if (this.procedureGridReadOnly(grid)) {
       return true;
     }
-    return !arr?.length;
+    return this.siteParameter?.IsEntryAllowedByInfection === false;
+  }
+
+  /** canAddProcedureRow — whether the grid's Add button should render at all.
+   *  Legacy's `AllowAddNew` is True by default and is turned OFF specifically when
+   *  `IsEntryAllowedByInfection` is False (InfectionCtrl.vb:3175 Procedures, :3186 EncounterProcedures) —
+   *  even on a tier-2 grid with rows, where Attribution/delete stay editable via `procedureGridReadOnly()`
+   *  above. Add must therefore be gated on the site parameter directly, not reused from that read-only
+   *  check.
+   * @param grid the form-array name (`Procedures` or `EncounterProcedures`)
+   */
+  public canAddProcedureRow(grid: string): boolean {
+    if (this.isInquiryMode || this.siteParameter?.IsEntryAllowedByInfection === false) {
+      return false;
+    }
+    return grid === 'EncounterProcedures' ? this.hasProcs : true;
   }
 
   /** addNewEntry is the `cm-app-grid` add-row bridge: pTableParam.id === form-array name === builder name. */
@@ -977,21 +1007,27 @@ export class InfectionCtrlComponent
     }
   }
 
-  /** enforceNoDuplicateProcedure rejects a duplicate procedure in a grid (block and tell). */
+  /** enforceNoDuplicateProcedure rejects a duplicate procedure in a grid (block and tell), then
+   *  recomputes NNIS/NHSN — legacy's `grdProcedures_AfterColUpdate` (also wired to `AfterAddDictTerm`)
+   *  scores the row the instant a procedure is picked, whether that row just arrived from Add or had
+   *  its procedure changed (InfectionCtrl.vb:4146-4179); `calcNNIS()` here recomputes every row rather
+   *  than just this one, which is a superset of that per-row update and matches the pattern the rest of
+   *  this form already uses (`recalcSurgTime()` calls the same batch recompute after its own trigger).
+   */
   public enforceNoDuplicateProcedure(gridName: string, index: number): void {
     const arr = this.theForm.get('Physician').get(gridName) as UntypedFormArray;
     const row = arr.at(index) as UntypedFormGroup;
     const oid = row.get('Procedure')?.value?.OID ?? 0;
-    if (!oid) {
-      return;
-    }
-    for (let i = 0; i < arr.length; i++) {
-      if (i !== index && ((arr.at(i) as UntypedFormGroup).get('Procedure')?.value?.OID ?? 0) === oid) {
-        row.get('Procedure')?.setValue(EMPTY_DICT_ENTRY);
-        this.openMessage('Midas', 'Duplicate procedures are not allowed.', MessageIcon.warning);
-        return;
+    if (oid) {
+      for (let i = 0; i < arr.length; i++) {
+        if (i !== index && ((arr.at(i) as UntypedFormGroup).get('Procedure')?.value?.OID ?? 0) === oid) {
+          row.get('Procedure')?.setValue(EMPTY_DICT_ENTRY);
+          this.openMessage('Midas', 'Duplicate procedures are not allowed.', MessageIcon.warning);
+          break;
+        }
       }
     }
+    this.calcNNIS();
   }
 
   /** removeRowAssociation clears the hidden microbiology-result link on an organism row.
@@ -1172,6 +1208,16 @@ export class InfectionCtrlComponent
           {
             episoderesult: { ...result, Episodes: episodes },
             patient: { Name: this.patient?.Info?.Name, OID: this.patientOID },
+            // Encounter Start label on the picker — date AND time, matching legacy's title bar
+            // (e.g. "9/1/2026 3:04 PM"). this.patient.Info is already loaded by
+            // getInfectionFromDB/initializePageTracking; PatLUResultsEncounter itself carries no
+            // separate time field, so it's folded into the StartDate string the picker displays.
+            encounter: {
+              OID: this.encounterOID,
+              StartDate: [this.patient?.Info?.EncStartDate, this.patient?.Info?.EncStartTime]
+                .filter((part) => !!part)
+                .join(' '),
+            } as PatLUResultsEncounter,
             isInquiryMode: false,
           },
           'episode-search-form'
@@ -1505,17 +1551,15 @@ export class InfectionCtrlComponent
           }
           this.cd.detectChanges();
 
-          // Legacy loads the procedure lookup BEFORE the procedure grids bind (FormDataLoad step 4).
-          if (this.surgeryOID) {
-            this.infectionService
-              .buildProcedureLookup(this.encounterOID, this.surgeryOID)
-              .pipe(takeUntilDestroyed(this.destroyRef)).subscribe((found: boolean) => {
-                this.hasProcs = !!found;
-                this.assignFields(true);
-              });
-          } else {
-            this.assignFields(true);
-          }
+          // Legacy loads the procedure lookup BEFORE the procedure grids bind (FormDataLoad step 4),
+          // unconditionally — see getInfectionFromDB() above for why this must not be gated on
+          // `this.surgeryOID`.
+          this.infectionService
+            .buildProcedureLookup(this.encounterOID, this.surgeryOID)
+            .pipe(takeUntilDestroyed(this.destroyRef)).subscribe((found: boolean) => {
+              this.hasProcs = !!found;
+              this.assignFields(true);
+            });
         },
         () => {
           this.spinner.hide();
@@ -1694,6 +1738,7 @@ export class InfectionCtrlComponent
       surgeryOID: this.surgeryOID,
       surgeryLockID: this.surgeryLockID,
       patientStatusOID: this.patientStatusOID,
+      hasProcs: this.hasProcs,
       secureComments: this.secureComments,
       secureOverride: this.secureOverride,
       accessLogID: this.AccessLogID,
