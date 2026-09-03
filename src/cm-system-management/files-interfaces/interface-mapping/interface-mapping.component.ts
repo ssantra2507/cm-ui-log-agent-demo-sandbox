@@ -213,7 +213,6 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
    * that uses DictGetByEnum instead.
    */
   public readonly facilityDictionary = DictionaryEnum.Facility;
-  public readonly directoryDictionary = DictionaryEnum.MidsDictDirectory;
 
   /**
    * "Search By" options offered by the Midas Code lookup modal. Defined here rather than inline in the

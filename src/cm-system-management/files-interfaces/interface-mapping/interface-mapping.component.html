@@ -36,27 +36,27 @@
           <!-- Selected facility details (read-only) -->
           <div class="row mb-3">
             <div class="col-md-6">
-              <label class="form-label">Facility name</label>
-              <div class="fw-bold">{{ theForm.get('Facility')?.value?.Name || '—' }}</div>
+              <label class="field-label">Facility name</label>
+              <div class="field-value">{{ theForm.get('Facility')?.value?.Name || '—' }}</div>
             </div>
             <div class="col-md-6">
-              <label class="form-label">Facility code</label>
-              <div class="fw-bold">{{ theForm.get('FacilityCode')?.value || '—' }}</div>
+              <label class="field-label">Facility code</label>
+              <div class="field-value">{{ theForm.get('FacilityCode')?.value || '—' }}</div>
             </div>
           </div>
 
-          <!-- Dictionary selector -->
+          <!-- Dictionary selector and Dictionary number -->
           <div class="row mb-3">
-            <div class="col-md-8">
+            <div class="col-md-6">
               <div class="form-icon-wrapper">
                 <label class="ControlLabel required" for="interfaceMappingDirectory">Dictionary</label>
                 <cm-dictionary
                   id="interfaceMappingDirectory"
-                  [dictionary]="directoryDictionary"
+                  dictionary="MidsDictDirectory"
                   container="body"
                   fieldLabelText="Dictionary"
                   formControlName="Directory"
-                  [readonly]="pairLoaded || isLoading"
+                  [readonly]="isLoading"
                   (ngModelChange)="onDirectoryChanged()"
                   [cmclass]="fieldError('Directory', 'Dictionary') ? 'form-icon-field-invalid' : 'form-icon-field'"
                   [attr.data-testid]="'interface-mapping-directory'"
@@ -66,20 +66,24 @@
                 }
               </div>
             </div>
+            @if (pairLoaded) {
+              <div class="col-md-6">
+                <label class="field-label">Dictionary number</label>
+                <div class="field-value">{{ theForm.get('DictionaryNumber')?.value || '—' }}</div>
+              </div>
+            }
           </div>
 
-          <!-- Dictionary number (read-only, shown after dictionary selection) -->
+          <!-- Checkbox and Add Mapping button row -->
           @if (pairLoaded) {
-            <div class="row mb-3">
-              <div class="col-md-6">
-                <label class="form-label">Dictionary number</label>
-                <div class="fw-bold">{{ theForm.get('DictionaryNumber')?.value || '—' }}</div>
-              </div>
-            </div>
-
-            <!-- Add Mapping button (right-aligned) -->
             <div class="row mb-2">
-              <div class="col-md-12 d-flex justify-content-end">
+              <div class="col-md-12 d-flex justify-content-between align-items-center">
+                <sympl-check-box
+                  label="Default unmapped codes to Midas codes"
+                  formControlName="DefaultUnmappedCodes"
+                  [disabled]="!pairLoaded || isSaving"
+                  [attr.data-testid]="'interface-mapping-default-unmapped'"
+                ></sympl-check-box>
                 <sympl-secondary-button
                   type="button"
                   text="Add Mapping"
@@ -114,14 +118,27 @@
                     >
                       <!-- HIS Code — editable, mandatory, max 40, case-sensitive unique. -->
                       <td>
-                        <sympl-text-field
-                          formControlName="HISCode"
-                          maxchar="40"
-                          (ngModelChange)="onHisCodeChanged()"
-                          [readOnly]="!pairLoaded || isSaving"
-                          [errorMessage]="rowError(row, 'HISCode', 'HIS Code')"
-                          [attr.data-testid]="'interface-mapping-his-code-' + rowIndex"
-                        ></sympl-text-field>
+                        <div class="position-relative">
+                          <sympl-text-field
+                            formControlName="HISCode"
+                            maxchar="40"
+                            (ngModelChange)="onHisCodeChanged()"
+                            [readOnly]="!pairLoaded || isSaving"
+                            [errorMessage]="rowError(row, 'HISCode', 'HIS Code')"
+                            [attr.data-testid]="'interface-mapping-his-code-' + rowIndex"
+                          ></sympl-text-field>
+                          @if (row.get('HISCode')?.value && pairLoaded && !isSaving) {
+                          <button
+                            type="button"
+                            class="btn btn-link position-absolute top-0 end-0 p-1"
+                            style="margin-top: 0.25rem; margin-right: 0.25rem;"
+                            (click)="row.get('HISCode').setValue(''); onHisCodeChanged()"
+                            [attr.data-testid]="'interface-mapping-clear-his-code-' + rowIndex"
+                          >
+                            <i class="fa fa-times text-muted"></i>
+                          </button>
+                          }
+                        </div>
                       </td>
 
                       <!-- Midas Code — editable via cm-dictionarylocal, mandatory. -->
@@ -131,6 +148,7 @@
                           container="body"
                           fieldLabelText="Midas Code"
                           [dictdata]="midasCodeDictData"
+                          [displayFields]="['Code']"
                           [searchSelectors]="midasCodeSearchSelectors"
                           (ngModelChange)="onMidasTermChanged(row)"
                           [readonly]="!pairLoaded || isSaving || midasCodeDictionaryMissing"
@@ -153,14 +171,14 @@
 
                       <!-- Actions — Delete button -->
                       <td class="text-center">
-                        <sympl-secondary-button
+                        <sympl-tertiary-button
                           type="button"
                           size="sm"
                           text="Delete"
                           [disabled]="isSaving"
                           (click)="deleteRow(rowIndex)"
                           [attr.data-testid]="'interface-mapping-delete-' + rowIndex"
-                        ></sympl-secondary-button>
+                        ></sympl-tertiary-button>
                       </td>
                     </tr>
                   </ng-template>
@@ -172,18 +190,6 @@
                     </tr>
                   </ng-template>
                 </p-table>
-              </div>
-            </div>
-
-            <!-- Checkbox — Send unmapped codes to default -->
-            <div class="row mt-3">
-              <div class="col-md-12">
-                <sympl-check-box
-                  label="Send unmapped codes to default"
-                  formControlName="DefaultUnmappedCodes"
-                  [disabled]="!pairLoaded || isSaving"
-                  [attr.data-testid]="'interface-mapping-default-unmapped'"
-                ></sympl-check-box>
               </div>
             </div>
           } @else {
