@@ -110,7 +110,7 @@ export class SystemRuleFunctionDefinitionPageComponent
   }
 
   loadHelpDocument(): void {
-    this.helpService?.loadHelpDocument('');
+    this.helpService?.loadHelpDocument('HCMSystemRuleDefinition_SRF');
   }
 
   protected getDataToStore(): SystemRuleFunctionDefinitionStorageEntity {
