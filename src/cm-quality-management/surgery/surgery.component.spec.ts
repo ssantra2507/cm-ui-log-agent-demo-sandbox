@@ -578,6 +578,40 @@ describe('SurgeryComponent', () => {
       expect(component.customTableSelection).toEqual(before as any);
     });
 
+    // Verifies that when pendingClearIsNew is set (a save just succeeded) the next gridSelection$
+    // event clears isNew to false on every row in all four arrays and resets the flag — this is
+    // what makes a saved row show "Edit X" on re-expand instead of staying in "Add X" mode.
+    it('should clear isNew on all four arrays and reset pendingClearIsNew on the next grid event', () => {
+      initWithoutTracking();
+      // Seed one row per grid via the add-row bridge so each FormGroup gets isNew: true.
+      newRowSubject.next({ length: 0, pTableId: 'Procedures' });
+      newRowSubject.next({ length: 0, pTableId: 'EncounterProcedures' });
+      newRowSubject.next({ length: 0, pTableId: 'SurgTeam' });
+      newRowSubject.next({ length: 0, pTableId: 'HospSupport' });
+      expect(component.proceduresArray.at(0).get('isNew').value).toBeTrue();
+
+      (component as any).pendingClearIsNew = true;
+      gridSelectionSubject.next({ event: { ID: 0, Status: false }, gridname: 'Procedures' });
+
+      expect(component.proceduresArray.at(0).get('isNew').value).toBeFalse();
+      expect(component.encounterProceduresArray.at(0).get('isNew').value).toBeFalse();
+      expect(component.surgTeamArray.at(0).get('isNew').value).toBeFalse();
+      expect(component.hospSupportArray.at(0).get('isNew').value).toBeFalse();
+      expect((component as any).pendingClearIsNew).toBeFalse();
+    });
+
+    // Verifies a regular grid event (no pending save) does not clear isNew — user-driven
+    // expand/collapse must never silently flip a row out of Add mode.
+    it('should not clear isNew when pendingClearIsNew is false', () => {
+      initWithoutTracking();
+      newRowSubject.next({ length: 0, pTableId: 'Procedures' });
+
+      (component as any).pendingClearIsNew = false;
+      gridSelectionSubject.next({ event: { ID: 0, Status: true }, gridname: 'Procedures' });
+
+      expect(component.proceduresArray.at(0).get('isNew').value).toBeTrue();
+    });
+
     // Verifies the bulk close-all lock release (CF-024 / CF-027) — SurgerySet never releases the
     // ^MIDSURG lock server-side, so cleanupPage is the ONLY release mechanism.
     it('should release every lock id from the bulk lockIdEvent', () => {

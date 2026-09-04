@@ -136,6 +136,8 @@ export class SurgeryComponent
 
   /** save-click flag for the async validation pass. */
   private saveAndCloseRequested = false;
+  /** set after a successful save so the next grid-collapse event from gridSelection$ clears isNew. */
+  private pendingClearIsNew = false;
 
   /** AccessLog id returned by the last addAuditLog() posted from this form. */
   public surgeryaccesslogID: number;
@@ -257,6 +259,10 @@ export class SurgeryComponent
           ...this.customTableSelection,
           [data.gridname as keyof surgeryGridStateManagement]: data.event as expandRowDetail,
         };
+        if (this.pendingClearIsNew) {
+          this.clearIsNewOnAllRows();
+          this.pendingClearIsNew = false;
+        }
         this.cd.markForCheck();
       }
     });
@@ -1107,6 +1113,9 @@ export class SurgeryComponent
             this.toastService.successToast();
           }
           this.surgeryForm.markAsPristine();
+          this.child?.theForm?.markAsPristine();
+          this.pendingClearIsNew = true;
+          this.collapseAllGridRows();
           this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
           if (saveAndClose && this.documentGenerateSelected === null) {
             this.cleanupPage(this.theData?.LockID);
@@ -1188,6 +1197,23 @@ export class SurgeryComponent
         }
       }
     }
+  }
+
+  private clearIsNewOnAllRows(): void {
+    for (const arrayName of ['Procedures', 'EncounterProcedures', 'SurgTeam', 'HospSupport']) {
+      const arr = this.surgeryForm.get(arrayName) as UntypedFormArray;
+      arr?.controls.forEach(ctrl => ctrl.get('isNew')?.setValue(false, { emitEvent: false }));
+    }
+  }
+
+  private collapseAllGridRows(): void {
+    this.customTableSelection = {
+      Procedures: { ID: this.customTableSelection.Procedures.ID, Status: false },
+      EncounterProcedures: { ID: this.customTableSelection.EncounterProcedures.ID, Status: false },
+      SurgTeam: { ID: this.customTableSelection.SurgTeam.ID, Status: false },
+      HospSupport: { ID: this.customTableSelection.HospSupport.ID, Status: false },
+    };
+    this.cd.markForCheck();
   }
 
   // --- ModuleComponent abstract members -----------------------------------------------------------
