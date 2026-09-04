@@ -46,8 +46,11 @@
     display: flex;
   }
 
+  // Alloy's default 0 1rem was widened here, but with the sidebar open the tab row only has 65% of
+  // the viewport - the extra 0.5rem per side per tab was enough to push "Assignment Definition" past
+  // that width and into sympl-tabs' own scroll-with-arrow fallback instead of showing all 5 tabs.
   ::ng-deep .sympl-tab__header {
-    padding: 0 1.5rem !important;
+    padding: 0 1rem !important;
   }
 }
 
