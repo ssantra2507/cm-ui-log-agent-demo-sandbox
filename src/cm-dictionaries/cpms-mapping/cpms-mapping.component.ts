@@ -85,7 +85,6 @@ import { CpmsMappingTestIds } from './cpms-mapping.testids';
 export class CpmsMappingComponent extends ModuleComponent<CPMSMapper, CpmsMappingStorageEntity> implements OnInit {
   readonly testIds: Readonly<Record<string, string>> = CpmsMappingTestIds;
 
-
   // Form-specific services via inject() (the base's ~20 services are wired through the constructor
   // super() call, which is structural and unavoidable — mirroring the form-definition ModuleComponent).
   private readonly cpms = inject(CpmsService);

@@ -31,7 +31,6 @@ import { MappingTreeTestIds } from './mapping-tree.testids';
 export class MappingTreeComponent {
   readonly testIds: Readonly<Record<string, string>> = MappingTreeTestIds;
 
-
   @Input() groups: CpmsTreeGroupVM[] = [];
   @Input() expandedKeys: Set<number> = new Set<number>();
   /** The live standard-term object currently selected (reference equality), or null. */

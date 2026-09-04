@@ -25,7 +25,6 @@ import { TermListTestIds } from './term-list.testids';
 export class TermListComponent {
   readonly testIds: Readonly<Record<string, string>> = TermListTestIds;
 
-
   @Input() terms: DictTerm[] = [];
   /** OIDs of the terms currently mapped to the selected standard term. */
   @Input() linkedOIDs: Set<number> = new Set<number>();
