@@ -1,5 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { NO_ERRORS_SCHEMA, ViewContainerRef } from '@angular/core';
+import { By } from '@angular/platform-browser';
+import { ActivatedRoute } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
@@ -7,6 +9,7 @@ import { ToastrModule } from 'ngx-toastr';
 import { AuthService, CoreService as ApiCoreService, HomeService } from 'projects/cm-midas-api';
 import { AuthenticationService, CoreService } from 'src/cm-services/public-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
+import { EhExpandableGridComponent } from '../expandable-grid/eh-expandable-grid.component';
 import { ExposuresTabComponent } from './exposures-tab.component';
 
 describe('ExposuresTabComponent', () => {
@@ -25,7 +28,17 @@ describe('ExposuresTabComponent', () => {
         ToastrModule.forRoot(),
       ],
       schemas: [NO_ERRORS_SCHEMA],
-      providers: [FormBuilder, HomeService, CoreService, ApiCoreService, AuthService, AuthenticationService, CMValidators],
+      providers: [
+        FormBuilder,
+        HomeService,
+        CoreService,
+        ApiCoreService,
+        AuthService,
+        AuthenticationService,
+        CMValidators,
+        // The Communicable Exposures detail panel projects cm-comment, which injects ActivatedRoute.
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: new Map() } } },
+      ],
       teardown: { destroyAfterEach: true, rethrowErrors: false },
     }).compileComponents();
 
@@ -122,4 +135,120 @@ describe('ExposuresTabComponent', () => {
       expect(first).not.toBe(second);
     });
   });
+
+  // verifies duplicateRow clones the row in place (the modern analog of legacy MGrid Cut+Paste,
+  // AB#1711218). Only the plain EnvironmentalExposures grid routes here; the CommunicableExposures
+  // expandable grid owns its own duplicate (which additionally re-stamps _rowId).
+  describe('duplicateRow', () => {
+    it('should insert the clone directly after the source row', () => {
+      component.addRow('EnvironmentalExposures');
+      component.getArray('EnvironmentalExposures').at(0).get('DateFrom').setValue('06/01/2025');
+      component.addRow('EnvironmentalExposures');
+
+      component.duplicateRow('EnvironmentalExposures', 0);
+
+      expect(component.getArray('EnvironmentalExposures').length).toEqual(3);
+      expect(component.getArray('EnvironmentalExposures').at(1).get('DateFrom').value).toEqual('06/01/2025');
+    });
+
+    it('should clone independently of the source row', () => {
+      component.addRow('EnvironmentalExposures');
+      component.getArray('EnvironmentalExposures').at(0).get('DateFrom').setValue('06/01/2025');
+
+      component.duplicateRow('EnvironmentalExposures', 0);
+      component.getArray('EnvironmentalExposures').at(1).get('DateFrom').setValue('07/01/2025');
+
+      expect(component.getArray('EnvironmentalExposures').at(0).get('DateFrom').value).toEqual('06/01/2025');
+    });
+
+    it('should mark the target array dirty', () => {
+      component.addRow('EnvironmentalExposures');
+      component.getArray('EnvironmentalExposures').markAsPristine();
+
+      component.duplicateRow('EnvironmentalExposures', 0);
+
+      expect(component.getArray('EnvironmentalExposures').dirty).toBeTrue();
+    });
+  });
+
+  // verifies the sympl-quick-menu row-action keys route to the right handler — a renamed key silently
+  // turns the menu item into a no-op
+  describe('onRowMenuSelected', () => {
+    it('should duplicate the row on the Duplicate key', () => {
+      component.addRow('EnvironmentalExposures');
+
+      component.onRowMenuSelected('Duplicate', 'EnvironmentalExposures', 0);
+
+      expect(component.getArray('EnvironmentalExposures').length).toEqual(2);
+    });
+
+    it('should remove the row on the Delete key', () => {
+      component.addRow('EnvironmentalExposures');
+
+      component.onRowMenuSelected('Delete', 'EnvironmentalExposures', 0);
+
+      expect(component.getArray('EnvironmentalExposures').length).toEqual(0);
+    });
+
+    it('should ignore an unrecognized menu key', () => {
+      component.addRow('EnvironmentalExposures');
+
+      component.onRowMenuSelected('Something', 'EnvironmentalExposures', 0);
+
+      expect(component.getArray('EnvironmentalExposures').length).toEqual(1);
+    });
+  });
+
+  // Refactor guard: the field -> dictionary pairing is the contract a tab move must preserve. A
+  // template relocated into another tab file that loses or mistypes `dictionary="..."` renders an
+  // empty lookup silently, so the pairing is asserted off the rendered DOM rather than assumed.
+  describe('dictionary bindings (refactor contract)', () => {
+    it('should bind the collapsed-grid fields to their established dictionaries', () => {
+      component.addRow('CommunicableExposures');
+      component.addRow('EnvironmentalExposures');
+      fixture.detectChanges();
+
+      const bindings = dictionaryBindings(fixture.nativeElement);
+
+      expect(bindings.get('Exposure')).toEqual('EmpHlthEnvExposure');
+      expect(bindings.get('Location')).toEqual('Locations');
+    });
+
+    it('should bind the Communicable Exposures detail-panel fields to their established dictionaries', () => {
+      component.addRow('CommunicableExposures');
+      fixture.detectChanges();
+
+      const bindings = dictionaryBindings(
+        renderDetailTemplate(component.getArray('CommunicableExposures').at(0))
+      );
+
+      expect(bindings.get('Type')).toEqual('EmpHlthCommExposure');
+      expect(bindings.get('Result')).toEqual('EmpHlthResults');
+      expect(bindings.get('FollowUpAction')).toEqual('EmpHlthActions');
+      expect(bindings.get('Test')).toEqual('EmpHlthStdDxTests');
+      expect(bindings.get('TransmissionMode')).toEqual('EmpHlthTransmission');
+      expect(bindings.get('TestResult')).toEqual('EmpHlthResults');
+    });
+  });
+
+  /** formControlName -> dictionary for every cm-dictionary under the given roots. */
+  function dictionaryBindings(root: Element | Element[]): Map<string, string> {
+    const roots = Array.isArray(root) ? root : [root];
+    const found = roots.flatMap((node) => Array.from(node.querySelectorAll?.('cm-dictionary') ?? []));
+    return new Map(
+      found.map((el: Element) => [el.getAttribute('formControlName') ?? '', el.getAttribute('dictionary') ?? ''])
+    );
+  }
+
+  /** The expandable grid's detail panel only renders once PrimeNG expands a row, which needs a real
+   *  Table. Render the projected detail template directly instead — the bindings under test are static
+   *  attributes, so an embedded view of the same TemplateRef is equivalent and far less brittle. */
+  function renderDetailTemplate(row: unknown): Element[] {
+    const grid = fixture.debugElement.query(By.directive(EhExpandableGridComponent));
+    const view = grid.injector
+      .get(ViewContainerRef)
+      .createEmbeddedView(grid.componentInstance.detailTemplate, { $implicit: row });
+    view.detectChanges();
+    return view.rootNodes.filter((node: Node) => node.nodeType === Node.ELEMENT_NODE) as Element[];
+  }
 });

@@ -1618,4 +1618,197 @@ describe('EmployeeHealthComponent', () => {
       expect(component['finishSave']).toHaveBeenCalledWith(false);
     });
   });
+
+  // ---------------------------------------------------------------------------
+  // Load -> hydrate -> build round-trip
+  // ---------------------------------------------------------------------------
+  //
+  // This is the literal "implementation output" contract, and the one a tab reorganisation is most
+  // likely to break silently. A grid only survives a save if THREE things line up: the parent's
+  // `employeeHealthForm` declares the FormArray, `hydrateEmployeeHealth()` pushes a row per loaded
+  // record (including the per-row `Files` placeholders `patchValue()` needs), and `buildEmployeeHealth()`
+  // merges the raw values back onto the event. Moving a grid to a different tab touches none of those —
+  // but dropping the array from the parent form, or forgetting its `pushRows`/`hydrateRowFiles` line,
+  // makes the grid render empty on reload or lose its rows on save with no error anywhere.
+  //
+  // So: load a record with one fully-populated row in every grid, run the real hydrate + patch, then
+  // build the save payload back out and require it to equal what came in, field for field.
+  describe('load -> hydrate -> build round-trip', () => {
+    const dict = (oid: number, code: string, name: string) => ({ OID: oid, Code: code, Name: name });
+    const file = (oid: number, name: string) => ({ File: dict(oid, '', name) });
+
+    /** One fully-populated row per grid, every field set to a distinguishable non-default value. */
+    const populatedGrids = () => ({
+      Medications: [{ Medication: dict(11, 'ASA', 'Aspirin') }],
+      Allergies: [{ Allergy: dict(12, 'PCN', 'Penicillin') }],
+      Immunizations: [
+        {
+          Immunization: dict(13, 'FLU', 'Influenza'),
+          DateOfImmunization: '01/02/2025',
+          FollowUpAction: dict(14, 'RCK', 'Recheck'),
+          FollowUpDate: '02/02/2025',
+          AdministeredBy: dict(15, 'RN1', 'Nurse, Ann'),
+          Manufacturer: dict(16, 'MFG', 'Acme Labs'),
+          Route: dict(17, 'IM', 'Intramuscular'),
+          LotNo: 'LOT-42',
+          Site: dict(18, 'LARM', 'Left Arm'),
+          ExpirationDate: '12/31/2026',
+          Comments: 'immunization note',
+          Files: [file(101, 'imm.pdf')],
+        },
+      ],
+      PastHistory: [{ PastHistory: dict(19, 'ASTH', 'Asthma'), Restriction: dict(20, 'NLIFT', 'No lifting') }],
+      Visits: [{ Visit: dict(21, 'ANN', 'Annual'), DateOfVisit: '03/03/2025', Disposition: dict(22, 'RTW', 'Return to work') }],
+      Risks: [{ Risk: dict(23, 'TB', 'Tuberculosis'), DateRiskStarts: '04/01/2025', DateRiskEnds: '04/30/2025' }],
+      StdDxTests: [
+        {
+          Test: dict(24, 'PPD', 'PPD Skin Test'),
+          DateOfTest: '05/01/2025',
+          FinalResult: dict(25, 'NEG', 'Negative'),
+          ResultDate: '05/03/2025',
+          FollowUpAction: dict(26, 'NONE', 'None'),
+          FollowUpDate: '05/10/2025',
+          AnatomicSite: dict(27, 'RARM', 'Right Arm'),
+          Comments: 'test note',
+          Files: [file(102, 'ppd.pdf')],
+        },
+      ],
+      Injuries: [
+        {
+          Event: dict(28, 'NSTK', 'Needle Stick'),
+          EventDate: '06/01/2025',
+          AnatomicSite: dict(29, 'HAND', 'Hand'),
+          Comments: 'injury note',
+          EventNo: 'EH-0007',
+          EventLocation: dict(30, 'ICU', 'ICU'),
+          WitnesstoEvent: 'YES',
+          ManagerNotified: 'NO',
+          ManagerName: dict(31, 'MGR', 'Boss, Bob'),
+          NeededToLeaveWork: 'UNKNOWN',
+          MedicalTreatmentNecessary: 'YES',
+          Location: dict(32, 'MAIN', 'Main Campus'),
+          Files: [file(103, 'injury.pdf')],
+        },
+      ],
+      CommunicableExposures: [
+        {
+          Type: dict(33, 'COVID', 'COVID-19'),
+          DateOfExposure: '07/01/2025',
+          Result: dict(34, 'POS', 'Positive'),
+          FollowUpAction: dict(35, 'QUAR', 'Quarantine'),
+          FollowUpDate: '07/05/2025',
+          Patient: 'Patient, Test',
+          Test: dict(36, 'PCR', 'PCR'),
+          Location: dict(37, 'ER', 'Emergency'),
+          TestDate: '07/02/2025',
+          ResultDate: '07/03/2025',
+          TransmissionMode: dict(38, 'AIR', 'Airborne'),
+          TestResult: dict(39, 'POS', 'Positive'),
+          Comments: 'exposure note',
+          Files: [file(104, 'exposure.pdf')],
+        },
+      ],
+      EnvironmentalExposures: [
+        {
+          Exposure: dict(40, 'LATEX', 'Latex'),
+          Location: dict(41, 'OR', 'Operating Room'),
+          DateFrom: '08/01/2025',
+          DateTo: '08/31/2025',
+          Files: [file(105, 'env.pdf')],
+        },
+      ],
+      Followup: [{ Followup: 'Recheck titre in 6 weeks', DateOfFollowup: '09/01/2025' }],
+      Interviews: [
+        {
+          DateOfInterview: '10/01/2025',
+          TimeOfInterview: '14:30',
+          PersonInterviewed: 'Doe, Jane',
+          InterviewNotes: 'interview note',
+          Files: [file(106, 'interview.pdf')],
+        },
+      ],
+    });
+
+    /** Runs the real load-side path (hydrate + patchValue) then the real save-side path (build). */
+    function roundTrip(loaded: Record<string, unknown>): Record<string, any> {
+      component.employeeHealthEvent = { ...mockEmployeeHealth, OID: 5, ...loaded } as any;
+      component.isInquiryMode = false;
+      component['afterUserFieldsLoaded'](true);
+      component['buildEmployeeHealth']();
+      return component.employeeHealthEvent as unknown as Record<string, any>;
+    }
+
+    it('should return every grid row unchanged, field for field, through hydrate -> patch -> build', () => {
+      const loaded = populatedGrids();
+
+      const built = roundTrip(loaded);
+
+      Object.keys(loaded).forEach((arrayName) => {
+        expect(built[`${arrayName}`])
+          .withContext(`${arrayName} did not survive the hydrate -> build round-trip intact`)
+          .toEqual(loaded[`${arrayName}`]);
+      });
+    });
+
+    it('should declare a FormArray on the parent form for every grid the event carries', () => {
+      Object.keys(populatedGrids()).forEach((arrayName) => {
+        expect(component.getArray(arrayName))
+          .withContext(`employeeHealthForm has no FormArray named "${arrayName}"`)
+          .toBeTruthy();
+      });
+    });
+
+    it('should hydrate one form row per loaded record in every grid', () => {
+      const loaded = populatedGrids();
+      component.employeeHealthEvent = { ...mockEmployeeHealth, OID: 5, ...loaded } as any;
+
+      component['afterUserFieldsLoaded'](true);
+
+      Object.keys(loaded).forEach((arrayName) => {
+        expect(component.getArray(arrayName).length)
+          .withContext(`${arrayName} hydrated the wrong number of rows`)
+          .toEqual(1);
+      });
+    });
+
+    // Attachments are the quietest loss: patchValue() only fills FormArray slots that already exist, so a
+    // missing hydrateRowFiles() line drops every saved file on the next save with no error.
+    it('should hydrate per-row Files placeholders so saved attachments round-trip', () => {
+      const loaded = populatedGrids();
+
+      const built = roundTrip(loaded);
+
+      ['Immunizations', 'StdDxTests', 'Injuries', 'CommunicableExposures', 'EnvironmentalExposures', 'Interviews'].forEach(
+        (arrayName) => {
+          expect(built[`${arrayName}`][0].Files)
+            .withContext(`${arrayName} lost its row-level attachments`)
+            .toEqual(loaded[`${arrayName}`][0].Files);
+        }
+      );
+    });
+
+    it('should hydrate the episode-level Files array', () => {
+      const built = roundTrip({ ...populatedGrids(), Files: [file(200, 'episode.pdf')] });
+
+      expect(built.Files).toEqual([file(200, 'episode.pdf')]);
+    });
+
+    it('should round-trip the episode-level comment', () => {
+      const built = roundTrip({ ...populatedGrids(), EmployeeHealthComments: 'episode comment' });
+
+      expect(built.EmployeeHealthComments).toEqual('episode comment');
+    });
+
+    // cleanUpForm() drops blank rows before save — a freshly-added-but-untouched row must not be persisted.
+    it('should drop rows left entirely blank rather than saving empty records', () => {
+      component.employeeHealthEvent = { ...mockEmployeeHealth, OID: 5 } as any;
+      component.isInquiryMode = false;
+      component['afterUserFieldsLoaded'](true);
+      component.getArray('Medications').push(component['fb'].group({ Medication: { OID: 0, Code: '', Name: '' } }));
+
+      component['buildEmployeeHealth']();
+
+      expect((component.employeeHealthEvent as any).Medications).toEqual([]);
+    });
+  });
 });

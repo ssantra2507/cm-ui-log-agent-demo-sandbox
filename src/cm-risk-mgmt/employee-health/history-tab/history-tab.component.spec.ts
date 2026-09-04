@@ -108,4 +108,27 @@ describe('HistoryTabComponent', () => {
       expect(component.getArray('PastHistory').dirty).toBeTrue();
     });
   });
+
+  // Refactor guard: the field -> dictionary pairing is the contract a tab move must preserve. A
+  // template relocated into another tab file that loses or mistypes `dictionary="..."` renders an
+  // empty lookup silently, so the pairing is asserted off the rendered DOM rather than assumed.
+  describe('dictionary bindings (refactor contract)', () => {
+    it('should bind each dictionary-backed field to its established dictionary', () => {
+      component.addRow('PastHistory');
+      component.addRow('Visits');
+      fixture.detectChanges();
+
+      const bindings = new Map<string, string>(
+        Array.from(fixture.nativeElement.querySelectorAll('cm-dictionary')).map((el: Element) => [
+          el.getAttribute('formControlName') ?? '',
+          el.getAttribute('dictionary') ?? '',
+        ])
+      );
+
+      expect(bindings.get('PastHistory')).toEqual('EmpHlthPastHistory');
+      expect(bindings.get('Restriction')).toEqual('EmpHlthRestrictions');
+      expect(bindings.get('Visit')).toEqual('EmpHlthVisit');
+      expect(bindings.get('Disposition')).toEqual('EmpHlthDisposition');
+    });
+  });
 });

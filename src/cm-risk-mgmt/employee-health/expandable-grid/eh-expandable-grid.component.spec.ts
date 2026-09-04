@@ -9,6 +9,7 @@ import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { ToastrModule } from 'ngx-toastr';
 import { AuthService, CoreService as ApiCoreService, HomeService } from 'projects/cm-midas-api';
 import { AuthenticationService, CoreService } from 'src/cm-services/public-api';
+import { withRowId } from 'src/cm-core/classes/expandable-row';
 import { EhExpandableGridComponent } from './eh-expandable-grid.component';
 
 describe('EhExpandableGridComponent', () => {
@@ -216,6 +217,75 @@ describe('EhExpandableGridComponent', () => {
         expect(rowExpandSpy).toHaveBeenCalledWith(0);
         done();
       }, 10);
+    });
+  });
+
+  // verifies duplicateRow clones in place, re-stamps _rowId (so PrimeNG's dataKey="_rowId" keeps the
+  // clone independently expandable — AB#1715142), flags the clone as new, and respects inquiry mode
+  describe('duplicateRow', () => {
+    beforeEach(() => {
+      component.rowBuilder = () =>
+        withRowId(fb.group({ Immunization: [{ OID: 0, Code: '', Name: '' }], LotNo: [''], Files: fb.array([]) }));
+      component.table = { value: [{}, {}], toggleRow: jasmine.createSpy('toggleRow') } as any;
+    });
+
+    it('should insert the clone directly after the source row', () => {
+      component.addRow();
+      component.getArray().at(0).get('LotNo').setValue('LOT-42');
+
+      component.duplicateRow(0);
+
+      expect(component.getArray().length).toEqual(2);
+      expect(component.getArray().at(1).get('LotNo').value).toEqual('LOT-42');
+    });
+
+    it('should re-stamp the clone with its own _rowId so it does not expand with its source', () => {
+      component.addRow();
+
+      component.duplicateRow(0);
+
+      const rowId = (index: number): number =>
+        (component.getArray().at(index) as unknown as { _rowId: number })._rowId;
+      expect(rowId(1)).toBeDefined();
+      expect(rowId(1)).not.toEqual(rowId(0));
+    });
+
+    it('should flag the clone as a new row', () => {
+      component.addRow();
+
+      component.duplicateRow(0);
+
+      expect(component.getArray().at(1).get('isNew').value).toBeTrue();
+    });
+
+    it('should mark the array dirty', () => {
+      component.addRow();
+      component.getArray().markAsPristine();
+
+      component.duplicateRow(0);
+
+      expect(component.getArray().dirty).toBeTrue();
+    });
+
+    it('should auto-expand the clone for editing', (done) => {
+      component.addRow();
+      const rowExpandSpy = spyOn(component, 'rowExpand');
+
+      component.duplicateRow(0);
+
+      setTimeout(() => {
+        expect(rowExpandSpy).toHaveBeenCalledWith(1);
+        done();
+      }, 10);
+    });
+
+    it('should refuse to duplicate in inquiry mode', () => {
+      component.addRow();
+      component.isInquiry = true;
+
+      component.duplicateRow(0);
+
+      expect(component.getArray().length).toEqual(1);
     });
   });
 
