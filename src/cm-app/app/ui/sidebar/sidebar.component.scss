@@ -759,10 +759,10 @@
   margin: 0.75rem 0.25rem 0;
   padding: 0.75rem;
   border-radius: 0.5rem;
-  background: var(--alloy-comp-color-table-background-subtle, #e9ecef);
-  font-size: 0.8125rem;
+  background: var(--alloy-alias-color-background-subtle);
+  font-size: 12px;
   line-height: 1.25rem;
-  color: var(--alloy-alias-color-text-default);
+  color: var(--alloy-alias-color-text-subtle);
 }
 
 .rule-card-actions-row {
