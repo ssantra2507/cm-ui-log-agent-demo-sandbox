@@ -368,15 +368,15 @@ export class FileLoadUploadModalComponent extends CleanUpComponent implements On
       return;
     }
 
-    this.systemManagerService.cleanupFileLoad(this.uploadedServerFilename).subscribe({
-      next: () => {
-        this.uploadedServerFilename = '';
-      },
-      error: () => {
-        // Cleanup failure is logged but doesn't affect user flow
-        this.uploadedServerFilename = '';
-      },
-    });
+    this.subSink.sink = this.systemManagerService.cleanupFileLoad(this.uploadedServerFilename).subscribe({
+        next: () => {
+          this.uploadedServerFilename = '';
+        },
+        error: () => {
+          // Cleanup failure is logged but doesn't affect user flow
+          this.uploadedServerFilename = '';
+        },
+      });
   }
 
   public cancel(): void {
