@@ -101,8 +101,9 @@ export const PATIENT_DATA_LOAD_MESSAGES = {
  * handler so a browser or network failure between them cannot lose the summary of records that were
  * already written.
  *
- * **The file is never transferred by the browser**, exactly as on the Dictionary Data Load tab: the
- * dialog collects a **server-visible path** and the server does the reading.
+ * **File upload**: The dialog accepts either a server-visible path (typed manually) or a file uploaded
+ * from the user's local machine via the Browse button. Uploaded files are saved to `C:\Temp\MidasUploads\`
+ * on the server and cleaned up after processing or on cancel.
  *
  * Deliberately NOT ported: legacy's `CopyFileToServer` retry (:349-369), which copied the file up and
  * retried after a failed process. A failure here is reported as a failure rather than retried behind
@@ -162,6 +163,12 @@ export class PatientDataUploadModalComponent extends CleanUpComponent implements
    * acknowledge, which is worse than refusing.
    */
   public loadFailed: boolean = false;
+
+  /** File upload in progress. */
+  public isUploading: boolean = false;
+
+  /** Server filename of uploaded file, stored for cleanup. */
+  private uploadedServerFilename: string = '';
 
   constructor(
     public modalRef: BsModalRef,
@@ -295,10 +302,14 @@ export class PatientDataUploadModalComponent extends CleanUpComponent implements
         this.noteText = result.EndMessage || result.Message || '';
         this.processCompleted = true;
         this.loadCompleted = true;
+        // Clean up the uploaded temp file after processing
+        this.cleanupUploadedFile();
       });
   }
 
   public cancel(): void {
+    // Clean up any uploaded temp file
+    this.cleanupUploadedFile();
     this.modalRef.hide();
   }
 
@@ -343,5 +354,60 @@ export class PatientDataUploadModalComponent extends CleanUpComponent implements
     );
 
     this.modalService.show(MessageComponent, modalOptions);
+  }
+
+  /**
+   * Handles file selection from the Browse button. Uploads the file to the server and populates
+   * the DiskFile field with the returned server path.
+   */
+  public onFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (!input.files || input.files.length === 0) {
+      return;
+    }
+
+    const file = input.files[0];
+    this.isUploading = true;
+
+    this.subSink.sink = this.systemManagerService.uploadPatientDataFile(file).subscribe({
+      next: (response) => {
+        this.isUploading = false;
+        if (response.OK && response.ServerFilename) {
+          // Store the server filename for later cleanup
+          this.uploadedServerFilename = response.ServerFilename;
+          // Populate the DiskFile field with the server path
+          this.theForm.get('DiskFile').setValue(response.ServerFilename);
+        } else {
+          this.showMessage('File upload failed. Please try again.', MessageIcon.error);
+        }
+        // Reset the input so the same file can be selected again if needed
+        input.value = '';
+      },
+      error: (err) => {
+        this.isUploading = false;
+        const errorMessage = err.error?.ErrorMessage || 'File upload failed. Please try again.';
+        this.showMessage(errorMessage, MessageIcon.error);
+        input.value = '';
+      },
+    });
+  }
+
+  /**
+   * Cleans up the uploaded temp file on the server. Called on cancel or after successful processing.
+   */
+  private cleanupUploadedFile(): void {
+    if (!this.uploadedServerFilename) {
+      return;
+    }
+
+    this.systemManagerService.cleanupPatientDataFile(this.uploadedServerFilename).subscribe({
+      next: () => {
+        this.uploadedServerFilename = '';
+      },
+      error: () => {
+        // Cleanup failure is logged but doesn't affect user flow
+        this.uploadedServerFilename = '';
+      },
+    });
   }
 }

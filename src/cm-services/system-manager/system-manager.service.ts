@@ -92,8 +92,6 @@ export interface PatientDataInterface {
   Code: string;
   /** Filename this interface is normally loaded from. Guidance only. */
   SuggestedFilename: string;
-  /** Date it was last loaded, as Cache formats it. Legacy's read-only "Date Last Loaded:" (D-2). */
-  DateLastLoaded: string;
 }
 
 interface PatientDataInterfaceListResponse {
@@ -103,7 +101,6 @@ interface PatientDataInterfaceListResponse {
       DisplayValue: string;
       Code: string;
       Description?: string;
-      DateLastLoaded?: string;
       SuggestedFilename?: string;
     }>;
   };
@@ -608,7 +605,6 @@ export class SystemManagerService {
       map((response) =>
         (response?.Results?.Dict ?? []).map((item) => ({
           Code: item.Code ?? '',
-          DateLastLoaded: item.DateLastLoaded ?? '',
           Name: item.DisplayValue ?? '',
           OID: parseInt(item.OID, 10) || 0,
           SuggestedFilename: item.SuggestedFilename ?? '',
@@ -687,6 +683,32 @@ export class SystemManagerService {
           })
         )
       );
+  }
+
+  /**
+   * Uploads a file from the browser to the server for Patient Data Load.
+   * Returns the server file path for use in process calls.
+   */
+  uploadPatientDataFile(file: File): Observable<{ OK: boolean; ServerFilename: string; ClientFilename: string; FileSize: number }> {
+    const url = `${this.baseUrl}/api/SystemManager/patientdataload/upload`;
+    const formData = new FormData();
+    formData.append('file', file);
+
+    return this.http.post<{ OK: boolean; ServerFilename: string; ClientFilename: string; FileSize: number }>(
+      url,
+      formData,
+      {
+        headers: { originalFileName: encodeURIComponent(file.name) },
+      }
+    );
+  }
+
+  /**
+   * Cleans up a temp file after Patient Data Load processing.
+   */
+  cleanupPatientDataFile(serverFilename: string): Observable<{ OK: boolean }> {
+    const url = `${this.baseUrl}/api/SystemManager/patientdataload/cleanup`;
+    return this.http.post<{ OK: boolean }>(url, { ServerFilename: serverFilename });
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -1204,5 +1226,15 @@ export class SystemManagerService {
         })
       )
     );
+  }
+
+  /**
+   * Downloads one exported file from the server.
+   * Legacy: TransferFiles (SystemManager/OutboundExportStatus.vb:487-527).
+   */
+  downloadOutboundExportFile(filename: string): Observable<Blob> {
+    const url = `${this.baseUrl}/api/SystemManager/outboundexport/download/${encodeURIComponent(filename)}`;
+
+    return this.http.get(url, { responseType: 'blob' });
   }
 }

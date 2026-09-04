@@ -6,9 +6,8 @@
   editable grids / form arrays and expandable `cm-app-grid` rows). The row is a launcher for the load
   dialog, which is where every load decision is made.
 
-  "Date Last Loaded" is present here — design decision D-2. Its source is
-  PatLoadGetFilename.LastProcessDate (ServerFactory.vb:4693), the same value legacy shows in its
-  read-only datLastLoaded field (PatDataBatchLoad.vb:437).
+  "Date Last Loaded" is shown in the upload modal (fetched on row click via PatLoadGetFilename),
+  not in the grid — the value is only available after the user selects an interface.
 -->
 <div class="container-fluid no-padding">
   <div class="row mb-3">
@@ -38,7 +37,6 @@
               Interface Name
               <p-sortIcon field="Name"></p-sortIcon>
             </th>
-            <th style="width: 160px">Date Last Loaded</th>
             <th style="width: 120px" class="text-center">Actions</th>
           </tr>
         </ng-template>
@@ -57,15 +55,6 @@
             >
               {{ row.Name || '—' }}
             </td>
-            <td
-              class="p-2 text-ellipsis"
-              [tooltip]="row.DateLastLoaded"
-              container="body"
-              [adaptivePosition]="false"
-              triggers="mouseenter:mouseleave"
-            >
-              {{ row.DateLastLoaded || '—' }}
-            </td>
             <td class="p-2 text-center">
               <sympl-secondary-button
                 type="button"
@@ -81,7 +70,7 @@
         </ng-template>
         <ng-template pTemplate="emptymessage">
           <tr>
-            <td colspan="3" class="p-3">
+            <td colspan="2" class="p-3">
               @if (searchFilter?.trim()) {
                 No items found matching "{{ searchFilter }}"
               } @else {
