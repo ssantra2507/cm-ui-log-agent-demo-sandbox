@@ -31,7 +31,6 @@ import {
 interface FolderNode {
   name: string;
   parentName: string;
-  isSmidsOnly: boolean;
   depth: number;
   hasChildren: boolean;
   expanded: boolean;
@@ -47,11 +46,20 @@ const NO_FOLDER_PLACEHOLDER = '-- Select a folder --';
 const NONE_FOLDER_NAME = 'None';
 
 /**
- * Legacy shows the working folders in `SmidsOnlyFolderNames` only to this display name
- * (FileManager.vb:967-980). The server flags the rows; the comparison is here because the API token
- * carries the login id, not the display name.
+ * The one working folder legacy shows only to the `"Staff MIDAS+"` (SMIDS) support account
+ * (`GetFileFolders`, FileManager.vb:966-980). The server sends a flat name array with no SMIDS flag,
+ * so the visibility rule is keyed off this name client-side; every other SMIDS-only folder in legacy's
+ * list is a `Seeker*` folder already removed server-side for Care Management.
  */
-const SMIDS_USER_NAME = 'Staff MIDAS+';
+const SMIDS_ONLY_FOLDER_NAME = 'Temp';
+
+/**
+ * The support account's user code. Legacy shows the SMIDS-only working folders only to this account
+ * (FileManager.vb:967, `MidasObj.CurrentUser` — display name `"Staff MIDAS+"`). Matched on the user's
+ * `Code` here, which is the stable identifier; it is a visibility rule, never the authorisation
+ * boundary (FM/FMI/FMD still gate every call server-side).
+ */
+const SMIDS_USER_CODE = 'SMIDS';
 
 /**
  * Extensions the inline preview can render itself. Legacy's `DocViewer.LoadImage` tests exactly
@@ -128,10 +136,11 @@ const FILE_MANAGER_MESSAGES = {
  * - **D-2 hierarchical folder tree** replaces legacy's flat `cboFolder` ComboBox. The parentage is the
  *   `FileFolders` enum's own naming convention, resolved server-side; for Care Management no visible
  *   folder name is a prefix of another, so the tree renders flat — the nesting exists for Seeker.
- * - **D-3 file-list Lookup RETAINED, alongside** the prototype's tree search. They are not the same
- *   control: the tree search is a client-side filter over folder names, the Lookup is legacy's
- *   SERVER-side `FolderGet(Folder, txtLookup.Text)` argument (:1011). Filtering the file list in the
- *   browser instead would search only the capped page and silently miss matches beyond it.
+ * - **D-3 file-list Lookup RETAINED.** The Lookup is legacy's SERVER-side
+ *   `FolderGet(Folder, txtLookup.Text)` argument (:1011); filtering the file list in the browser
+ *   instead would search only the capped page and silently miss matches beyond it. The prototype's
+ *   folder-tree search box is dropped (D-8): Care Management surfaces at most three folders, so a
+ *   name filter over the tree is pointless.
  * - **D-4 per-row actions, and legacy's multi-select KEPT.** Legacy's Open, Export and Delete are all
  *   bulk over the selection (`OpenAllListViewFileItems` :1112-1120, `ExportListViewFileItem`
  *   :1225-1233, `btnDelete_Click` :1689-1698); Rename is single-row by contract (:1766). So the grid
@@ -179,14 +188,11 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit {
   /** Hidden native input. Legacy's `OpenFileDialog1.Multiselect = True` (:1285) is `multiple` here. */
   @ViewChild('fileSelector') private fileSelector: ElementRef<HTMLInputElement>;
 
-  /** Every folder this product may see, `None` and the SMIDS-only rows already removed. */
+  /** Every folder this product may see, `None` already removed. */
   private allNodes: FolderNode[] = [];
 
-  /** The depth-first, collapse-aware, search-filtered rows the template renders. */
+  /** The depth-first, collapse-aware rows the template renders. */
   public visibleNodes: FolderNode[] = [];
-
-  /** Client-side filter over folder names (D-2, the prototype's tree search). */
-  public folderSearch: string = '';
 
   /** Selected `FileFolders` member name, `''` for none. Every server call keys off this. */
   public selectedFolder: string = '';
@@ -257,6 +263,7 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit {
   /** `FMD` — Rename and Delete together, as legacy gates them with one test (:896-897). */
   public canModify: boolean = false;
 
+  /** True for the `SMIDS` support account (user code), which alone sees the SMIDS-only working folders. */
   private isSmidsUser: boolean = false;
 
   /** Files still to process in the current import batch. */
@@ -290,7 +297,7 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit {
       false
     );
 
-    this.isSmidsUser = this.authenticationService.getUser()?.Name === SMIDS_USER_NAME;
+    this.isSmidsUser = this.authenticationService.getUser()?.Code === SMIDS_USER_CODE;
 
     this.loadFolders();
   }
@@ -311,18 +318,21 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit {
    *
    * `None` is dropped outright — legacy renders it as the "-- Select a folder --" placeholder and
    * skips it in the loop (:846, :852), so showing it as a node would expose a folder legacy hides.
-   * SMIDS-only rows are dropped unless the user is the support account (:967-980).
+   * The SMIDS-only working folder (`Temp`) is dropped unless the current user is the support account
+   * (:966-980) — requires the server to still return it (see divergence D-7).
    */
   private buildNodes(folders: FileManagerFolder[]): FolderNode[] {
     const visible = folders.filter(
       (folder) =>
-        !!folder?.Name && folder.Name !== NONE_FOLDER_NAME && (this.isSmidsUser || !folder.IsSmidsOnly)
+        !!folder?.Name &&
+        folder.Name !== NONE_FOLDER_NAME &&
+        (folder.Name !== SMIDS_ONLY_FOLDER_NAME || this.isSmidsUser)
     );
 
     const names = new Set(visible.map((folder) => folder.Name));
     const nodes: FolderNode[] = [];
 
-    /** A parent that was itself filtered out (SMIDS-only) must not orphan its children. */
+    /** A parent that was itself filtered out must not orphan its children. */
     const parentOf = (folder: FileManagerFolder): string =>
       folder.ParentName && names.has(folder.ParentName) ? folder.ParentName : '';
 
@@ -335,7 +345,6 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit {
           nodes.push({
             name: folder.Name,
             parentName,
-            isSmidsOnly: !!folder.IsSmidsOnly,
             depth,
             hasChildren,
             // Expanded by default: the tree is flat for Care Management, and a collapsed root would
@@ -355,18 +364,9 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit {
   }
 
   /**
-   * Applies the collapse state and the tree search. A node shows when every ancestor is expanded; a
-   * search additionally keeps only matching names, and while searching the collapse state is ignored
-   * so a match cannot hide inside a collapsed parent.
+   * Applies the collapse state: a node shows when every ancestor is expanded.
    */
   private rebuildVisibleNodes(): void {
-    const term = (this.folderSearch ?? '').trim().toLowerCase();
-
-    if (term.length > 0) {
-      this.visibleNodes = this.allNodes.filter((node) => node.name.toLowerCase().includes(term));
-      return;
-    }
-
     const collapsed = new Set<string>();
 
     this.visibleNodes = this.allNodes.filter((node) => {
@@ -378,11 +378,6 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit {
 
       return !hiddenByParent;
     });
-  }
-
-  public onFolderSearch(value: string): void {
-    this.folderSearch = value ?? '';
-    this.rebuildVisibleNodes();
   }
 
   public toggleNode(node: FolderNode, event?: Event): void {
@@ -779,46 +774,47 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit {
       return;
     }
 
-    this.subSink.sink = this.systemManagerService
-      .getFileManagerFileInfo(this.selectedFolder, file.name)
-      .subscribe({
-        next: (info) => {
-          if (!info?.Exists) {
-            this.importFile(file, false);
-            return;
-          }
+    this.subSink.sink = this.systemManagerService.getFileManagerFileInfo(this.selectedFolder, file.name).subscribe({
+      next: (info) => {
+        if (!info?.Exists) {
+          this.importFile(file, false);
+          return;
+        }
 
-          this.subSink.sink = this.confirmReplace(file, info.Name, info.FileSizeDisplay, info.DateModifiedDisplay).subscribe(
-            (answer) => {
-              switch (answer) {
-                case 'Cancel':
-                  // Legacy's `Exit Sub` (:1332) — the whole remaining batch is abandoned.
-                  this.importQueue = [];
-                  this.finishImportBatch();
-                  return;
-                case 'No':
-                  this.importNext();
-                  return;
-                case 'YesToAll':
-                  this.replaceAll = true;
-                  this.importFile(file, true);
-                  return;
-                default:
-                  this.importFile(file, true);
-                  return;
-              }
-            }
-          );
-        },
-        error: () => {
-          // The existence check is the one call whose failure must NOT be read as "does not exist":
-          // that would overwrite a file the user was never asked about. Report and abandon, which is
-          // what legacy's Try/Catch around the whole loop does.
-          this.importQueue = [];
-          this.showMessage(FILE_MANAGER_MESSAGES.importFailed, MessageIcon.error);
-          this.finishImportBatch();
-        },
-      });
+        this.subSink.sink = this.confirmReplace(
+          file,
+          info.Name,
+          info.FileSizeDisplay,
+          info.DateModifiedDisplay
+        ).subscribe((answer) => {
+          switch (answer) {
+            case 'Cancel':
+              // Legacy's `Exit Sub` (:1332) — the whole remaining batch is abandoned.
+              this.importQueue = [];
+              this.finishImportBatch();
+              return;
+            case 'No':
+              this.importNext();
+              return;
+            case 'YesToAll':
+              this.replaceAll = true;
+              this.importFile(file, true);
+              return;
+            default:
+              this.importFile(file, true);
+              return;
+          }
+        });
+      },
+      error: () => {
+        // The existence check is the one call whose failure must NOT be read as "does not exist":
+        // that would overwrite a file the user was never asked about. Report and abandon, which is
+        // what legacy's Try/Catch around the whole loop does.
+        this.importQueue = [];
+        this.showMessage(FILE_MANAGER_MESSAGES.importFailed, MessageIcon.error);
+        this.finishImportBatch();
+      },
+    });
   }
 
   private importFile(file: File, replaceExisting: boolean): void {
@@ -907,9 +903,7 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit {
 
         const value = ref?.content?.value;
         subscriber.next(
-          value === 'Yes' || value === 'YesToAll' || value === 'No'
-            ? (value as 'Yes' | 'YesToAll' | 'No')
-            : 'Cancel'
+          value === 'Yes' || value === 'YesToAll' || value === 'No' ? (value as 'Yes' | 'YesToAll' | 'No') : 'Cancel'
         );
         subscriber.complete();
       });
@@ -988,10 +982,7 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit {
                     // Legacy's status line (:1481).
                     this.noticeMessage = result.StatusMessage || '';
                   } else {
-                    this.showMessage(
-                      result?.ErrorMessage || FILE_MANAGER_MESSAGES.deleteFailed,
-                      MessageIcon.error
-                    );
+                    this.showMessage(result?.ErrorMessage || FILE_MANAGER_MESSAGES.deleteFailed, MessageIcon.error);
                   }
 
                   this.deleteNext(queue);
