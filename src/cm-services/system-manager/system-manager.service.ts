@@ -698,7 +698,7 @@ export class SystemManagerService {
       url,
       formData,
       {
-        headers: { originalFileName: file.name },
+        headers: { originalFileName: encodeURIComponent(file.name) },
       }
     );
   }
