@@ -36,6 +36,7 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-checker';
 import { MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { ChangeDetectorRef } from '@angular/core';
+import { InfectionControlTabHeaders } from 'src/cm-model/infection-control';
 import {
   InfectionControl,
   Surgery,
@@ -78,6 +79,8 @@ describe('InfectionCtrlComponent', () => {
     Info: {
       Name: 'Doe, John',
       SSN: '123-45-6789',
+      EncStartDate: '2026-01-15',
+      EncType: 'Inpatient',
     },
     OID: 123,
   };
@@ -2970,16 +2973,16 @@ describe('InfectionCtrlComponent', () => {
   describe('getInitialActiveTabIndex', () => {
     it('should prefer a tab already flagged invalid over the last-viewed tab', () => {
       component.invalidTabAndFields = new Map([['Physician', new Set(['SurgDate'])]]);
-      component.selectedTab = 'General';
+      component.selectedTab = InfectionControlTabHeaders.General;
 
       expect(component['getInitialActiveTabIndex']()).toBe(1);
       // It also re-points selectedTab, so the heading tracking agrees with the mounted tab.
-      expect(component.selectedTab).toBe('Physician/Surgery');
+      expect(component.selectedTab).toBe(InfectionControlTabHeaders.Physician);
     });
 
     it('should return the last-viewed tab when nothing is invalid', () => {
       component.invalidTabAndFields = new Map();
-      component.selectedTab = 'Organisms / Antimicrobial';
+      component.selectedTab = InfectionControlTabHeaders.Organisms;
 
       expect(component['getInitialActiveTabIndex']()).toBe(2);
     });
@@ -3000,7 +3003,7 @@ describe('InfectionCtrlComponent', () => {
 
     it('should tolerate a missing invalid-tab map', () => {
       component.invalidTabAndFields = undefined;
-      component.selectedTab = 'User Fields';
+      component.selectedTab = InfectionControlTabHeaders.UserFields;
 
       expect(component['getInitialActiveTabIndex']()).toBe(5);
     });
@@ -3541,14 +3544,18 @@ describe('InfectionCtrlComponent', () => {
       expect(component.assignFields).toHaveBeenCalledWith(true);
     });
 
-    it('should assign directly when no surgery is linked', () => {
+    it('should still resolve the procedure lookup when no surgery is linked', () => {
+      // Legacy calls SurgBuildProcedureDictLU unconditionally, passing SurgeryOID even when it's 0
+      // (InfectionCtrl.vb:3129) — bHasProcs reflects the encounter's own recorded procedures, not
+      // whether a surgery is linked, so this must not be gated on surgeryOID.
       mockInfectionService.getInfectionControl.and.returnValue(
         of({ Data: { ...mockInfectionData, SurgeryOID: 0 }, ExtScreenData: null })
       );
+      mockInfectionService.buildProcedureLookup.and.returnValue(of(false));
 
       component['refreshCurrentResult']();
 
-      expect(mockInfectionService.buildProcedureLookup).not.toHaveBeenCalled();
+      expect(mockInfectionService.buildProcedureLookup).toHaveBeenCalledWith(456, 0);
       expect(component.assignFields).toHaveBeenCalledWith(true);
     });
 
@@ -3717,15 +3724,15 @@ describe('InfectionCtrlComponent', () => {
     it('should forward the emitted heading to the base tab tracking', () => {
       const tabSpy = spyOn(component, 'onTabSelect');
 
-      component.selectedTabWithInfo({ detail: { name: 'Physician/Surgery' } } as CustomEvent<{ name: string }>);
+      component.selectedTabWithInfo({ detail: { name: InfectionControlTabHeaders.Physician } } as CustomEvent<{ name: string }>);
 
-      expect(tabSpy).toHaveBeenCalledWith({ heading: 'Physician/Surgery' });
+      expect(tabSpy).toHaveBeenCalledWith({ heading: InfectionControlTabHeaders.Physician });
     });
 
     it('should render the user fields only for the User Fields tab', () => {
       const ufSpy = spyOn(component, 'loadUFOnSelect');
 
-      component.selectedTabWithInfo({ detail: { name: 'User Fields' } } as CustomEvent<{ name: string }>);
+      component.selectedTabWithInfo({ detail: { name: InfectionControlTabHeaders.UserFields } } as CustomEvent<{ name: string }>);
 
       expect(ufSpy).toHaveBeenCalledWith(true);
     });
@@ -3733,7 +3740,7 @@ describe('InfectionCtrlComponent', () => {
     it('should not render the user fields for another tab', () => {
       const ufSpy = spyOn(component, 'loadUFOnSelect');
 
-      component.selectedTabWithInfo({ detail: { name: 'General' } } as CustomEvent<{ name: string }>);
+      component.selectedTabWithInfo({ detail: { name: InfectionControlTabHeaders.General } } as CustomEvent<{ name: string }>);
 
       expect(ufSpy).toHaveBeenCalledWith(false);
     });

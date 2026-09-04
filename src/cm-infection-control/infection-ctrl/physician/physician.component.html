@@ -93,8 +93,17 @@
 
         <!-- ==================== Surgery Procedure Table ==================== -->
         <div class="w-100">
-          <div class="d-flex align-items-center pb-3">
+          <div class="d-flex align-items-center justify-content-between pb-3">
             <div class="fw-semibold">Surgery procedure</div>
+            @if (canAddProcedures()) {
+              <sympl-secondary-button
+                text="Add"
+                icon="si-plus"
+                size="sm"
+                [disabled]="proceduresReadOnly()"
+                (click)="addProcedureRow('Procedures')"
+              ></sympl-secondary-button>
+            }
           </div>
 
           <p-table [value]="proceduresForm.controls" [tableStyle]="{ 'min-width': '100%' }" styleClass="color-table">
@@ -109,8 +118,19 @@
 
             <ng-template pTemplate="body" let-rowGroup let-rowIndex="rowIndex">
               <tr [formGroup]="rowGroup">
-                <td>
-                  {{ rowGroup.get('Procedure')?.value?.Name || '—' }}
+                <td [class.form-icon-wrapper]="!procedureNameReadOnly()">
+                  @if (procedureNameReadOnly()) {
+                    {{ rowGroup.get('Procedure')?.value?.Name || '—' }}
+                  } @else {
+                    <cm-dictionary
+                      formControlName="Procedure"
+                      dictionary="SurgSurgicalProcedures"
+                      fieldLabelText="Surgery procedure"
+                      id="cm_SurgProcedure{{ rowIndex }}"
+                      container="body"
+                      (changed)="onProcedure('Procedures', rowIndex)"
+                    ></cm-dictionary>
+                  }
                 </td>
 
                 <td class="text-center">
@@ -149,8 +169,17 @@
 
         <!-- ==================== Encounter Procedure Table ==================== -->
         <div class="w-100">
-          <div class="d-flex align-items-center pb-3">
+          <div class="d-flex align-items-center justify-content-between pb-3">
             <div class="fw-semibold">Encounter procedure</div>
+            @if (canAddEncounterProcedures()) {
+              <sympl-secondary-button
+                text="Add"
+                icon="si-plus"
+                size="sm"
+                [disabled]="encounterProceduresReadOnly()"
+                (click)="addProcedureRow('EncounterProcedures')"
+              ></sympl-secondary-button>
+            }
           </div>
 
           <p-table
@@ -169,8 +198,19 @@
 
             <ng-template pTemplate="body" let-rowGroup let-rowIndex="rowIndex">
               <tr [formGroup]="rowGroup">
-                <td>
-                  {{ rowGroup.get('Procedure')?.value?.Name || '—' }}
+                <td [class.form-icon-wrapper]="!encounterProcedureNameReadOnly()">
+                  @if (encounterProcedureNameReadOnly()) {
+                    {{ rowGroup.get('Procedure')?.value?.Name || '—' }}
+                  } @else {
+                    <cm-dictionary
+                      formControlName="Procedure"
+                      dictionary="EncounterProcedures"
+                      fieldLabelText="Encounter procedure"
+                      id="cm_EncProcedure{{ rowIndex }}"
+                      container="body"
+                      (changed)="onProcedure('EncounterProcedures', rowIndex)"
+                    ></cm-dictionary>
+                  }
                 </td>
 
                 <td class="text-center">

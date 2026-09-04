@@ -458,6 +458,7 @@ export class SurgeryComponent
     }
 
     if (this.isInquiryMode) {
+      this.updateMyFooter({ name: 'Surgery - Read-Only' });
       this.surgeryForm.disable({ emitEvent: false });
       this.disableUserFieldsForm = true;
       if (this.theData?.LockID) {

@@ -402,6 +402,8 @@ export interface BloodBankStorageEntity extends PillEntity {
   documentLength?: number;
   isInvalidDocSidebar: boolean;
   documentSidebarState?: boolean;
+  /** Comment-sidebar open state, captured before ngOnDestroy forces it closed. */
+  lastCommentSidebarState?: boolean;
   /** Whether the record has a persisted comment. Must be captured/restored as-is — recomputing it
    * from the restored `theData.EpisodeComments` reads a live/unsaved form snapshot, not persisted data. */
   hasOldComments?: boolean;

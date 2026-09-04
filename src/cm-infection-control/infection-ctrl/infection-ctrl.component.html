@@ -141,7 +141,7 @@
             (selectedTabWithInfo)="selectedTabWithInfo($event)"
           >
             <sympl-tab
-              name="General"
+              [name]="TabHeaders.General"
               disabled="false"
               selected="false"
               [icon]="isTabValid('General') ? '' : 'si-alert-triangle'"
@@ -160,7 +160,7 @@
               }
             </sympl-tab>
             <sympl-tab
-              name="Physician/Surgery"
+              [name]="TabHeaders.Physician"
               disabled="false"
               selected="false"
               [icon]="isTabValid('Physician') ? '' : 'si-alert-triangle'"
@@ -175,6 +175,10 @@
                 [surgeryReadOnly]="surgeryFieldsReadOnly"
                 [proceduresReadOnly]="procedureGridReadOnly('Procedures')"
                 [encounterProceduresReadOnly]="procedureGridReadOnly('EncounterProcedures')"
+                [procedureNameReadOnly]="procedureNameReadOnly('Procedures')"
+                [encounterProcedureNameReadOnly]="procedureNameReadOnly('EncounterProcedures')"
+                [canAddProcedures]="canAddProcedureRow('Procedures')"
+                [canAddEncounterProcedures]="canAddProcedureRow('EncounterProcedures')"
                 [canLink]="canLinkSurgery"
                 [canUnlink]="canUnlinkSurgery"
                 (linkSurgery)="selectSurgeryEpisode()"
@@ -188,7 +192,7 @@
               }
             </sympl-tab>
             <sympl-tab
-              name="Organisms / Antimicrobial"
+              [name]="TabHeaders.Organisms"
               disabled="false"
               selected="false"
               [icon]="isTabValid('Organisms') ? '' : 'si-alert-triangle'"
@@ -205,7 +209,7 @@
               }
             </sympl-tab>
             <sympl-tab
-              name="Prior Conditions"
+              [name]="TabHeaders.PriorConditions"
               disabled="false"
               selected="false"
               [icon]="isTabValid('PriorConditions') ? '' : 'si-alert-triangle'"
@@ -223,7 +227,7 @@
               }
             </sympl-tab>
             <sympl-tab
-              name="Microbiology Results"
+              [name]="TabHeaders.Microbiology"
               disabled="false"
               selected="false"
               [icon]="isTabValid('Microbiology') ? '' : 'si-alert-triangle'"
@@ -249,7 +253,7 @@
               </div>
             </sympl-tab>
             <sympl-tab
-              name="User Fields"
+              [name]="TabHeaders.UserFields"
               disabled="false"
               [icon]="isTabValid('UserFields') ? '' : 'si-alert-triangle'"
               selected="false"
