@@ -102,6 +102,27 @@ export class FormDefinitionComponent
   public theForm = this.getDefaultFormDefinition();
   //FormOID - form OID */
   public formOID: number = 0;
+
+  /**
+   * True while this pill holds an **unsaved** definition.
+   *
+   * The Focus Study Definition listing opens every `Create Focus Study` click on its own
+   * synthetic **negative** `FormOID` slot (`-1`, `-2`, …) so two unsaved definitions get two
+   * distinct pill keys (`FD|0|0|-1|0`). New-mode is therefore `formOID <= 0`, never `=== 0` —
+   * a `=== 0` test would put a slot pill into edit mode and try to load OID `-1`.
+   */
+  public get isNewFormSlot(): boolean {
+    return !(this.formOID > 0);
+  }
+
+  /**
+   * The OID that may be sent to the server. A negative slot is a client-side pill discriminator
+   * only and must never reach `GetUserFormDefinition` / `SetUserFormDefinition` or a lock check
+   * (`CF-024` — never act on a non-positive OID).
+   */
+  public get serverFormOID(): number {
+    return this.formOID > 0 ? this.formOID : 0;
+  }
   /**   constantRDE  for constants */
   constantRDE = constantRDE;
   placeHolderText = placeHolderText;
@@ -308,12 +329,12 @@ export class FormDefinitionComponent
 
     this.formOID = parseInt(this.route?.snapshot?.paramMap?.get('FormOID'));
     this.functionCode = this.route?.snapshot?.paramMap?.get('FunctionCode') as MidasFunctions;
-    if (this.openItemsService?.newPageStatus && this.formOID === 0) {
+    if (this.openItemsService?.newPageStatus && this.isNewFormSlot) {
       this.enableEditBInfo();
       this.setBreadCrumbValues();
       this.setDefaultFormsTabValues();
     }
-    if (this.formOID === 0 && this.route?.snapshot?.paramMap?.get('FunctionCode') === MidasFunctions.ESD) {
+    if (this.isNewFormSlot && this.route?.snapshot?.paramMap?.get('FunctionCode') === MidasFunctions.ESD) {
       this.assignUDFName();
     }
     this.screenMode = this.isTabDevice ? 'iPadDefault' : 'default';
@@ -415,7 +436,7 @@ export class FormDefinitionComponent
     };
 
     this.breadCrumbValues =
-      this.openItemsService?.newPageStatus && this.formOID === 0
+      this.openItemsService?.newPageStatus && this.isNewFormSlot
         ? [initialCrumb]
         : [initialCrumb, { text: this.name, key: '' }];
   }
@@ -720,7 +741,7 @@ export class FormDefinitionComponent
     if (this.saveAnCancelStatus === true) {
       this.subSink.sink = this.formDefinitionService?.GetSaveddata(this.theData).subscribe(
         (response: FocusCriteriaDefn) => {
-          if ((this.formOID !== 0 && response.OID === this.formOID) || this.formOID === 0) {
+          if ((!this.isNewFormSlot && response.OID === this.formOID) || this.isNewFormSlot) {
             this.formDefinitionService.fieldActiveStatusChanged = false;
             this.saveAndContinueMessage(response);
           } else {
@@ -733,7 +754,7 @@ export class FormDefinitionComponent
     } else {
       this.subSink.sink = this.formDefinitionService?.setRdeUserFormData(this.theData).subscribe(
         (response: number) => {
-          if ((this.formOID !== 0 && response === this.formOID) || this.formOID === 0) {
+          if ((!this.isNewFormSlot && response === this.formOID) || this.isNewFormSlot) {
             this.formDefinitionService.fieldActiveStatusChanged = false;
             this.saveAndContinueMessage(response);
           } else {
@@ -859,7 +880,8 @@ export class FormDefinitionComponent
       this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
       this.loadData(response);
       this.fieldsTabComponent.getFieldsData(true);
-      if (this.formOID === 0) {
+      if (this.isNewFormSlot) {
+        // Frees the negative slot too: rewriteURL overwrites whatever sat in the FormOID position.
         this.rewriteURL(response.OID);
       }
       this.toastService.successToast();
@@ -966,7 +988,7 @@ export class FormDefinitionComponent
     this.setHeaderSectionConfig();
     this.formDefinitionService.enableEditInfo = false; // when user enable edit info section and to use in child component
     /**Bellow properties are used for new form  */
-    if (this.formOID === 0) this.openItemsService.newPageStatus = false;
+    if (this.isNewFormSlot) this.openItemsService.newPageStatus = false;
 
     // Seed the Rules-tab condition-field picker for a brand-new Focus Definition — only now that the user
     // has entered a focus name and picked a focus type and clicked Apply (see `initNewFocusDefnCondDict`).
@@ -1000,7 +1022,7 @@ export class FormDefinitionComponent
   /** assignFormValue assign form value based on save and edit  */
   public assignFormValue(): void {
     this.formOID = parseInt(this.route.snapshot.paramMap.get('FormOID'));
-    if (this.formOID !== 0) {
+    if (!this.isNewFormSlot) {
       this.isEdit = true;
       const storedData = this.getStoredData();
       if (!storedData) {
@@ -1023,14 +1045,15 @@ export class FormDefinitionComponent
       this.indexDbService.addDataIntoStore(this.functionCode, { Criteria: [] });
       /** theData may required to be changed for the new form once the save functionality is implemented. */
       this.theData = {
-        OID: this.formOID,
+        // Never the negative slot — a slot is a pill discriminator, not an OID (CF-024).
+        OID: this.serverFormOID,
         Name: this.theForm.value.name,
         Draft: this.draft,
         LockID: -1,
         LockMessage: '',
         StandardFileNumber:
           (this.functionCode === MidasFunctions.ESD || this.functionCode === ('ESDI' as MidasFunctions)) &&
-          this.formOID === 0
+          this.isNewFormSlot
             ? this.openItemsService?.standardFileNumber
             : '',
       };
@@ -1192,7 +1215,7 @@ export class FormDefinitionComponent
               this.deftype = storedData?.defType;
               this.fieldTabService.formType = this.deftype;
               this.theForm.get('focusDefnType').setValue(this.deftype);
-              this.theForm?.get('OID')?.setValue(this.formOID);
+              this.theForm?.get('OID')?.setValue(this.serverFormOID);
               this.activeIndex = storedData?.activeIndex;
 
               this.formDefinitionService.formNameRef = storedData?.existingName;
@@ -1269,7 +1292,7 @@ export class FormDefinitionComponent
       this.getFocusDefinitionType();
       this.deftype = storedData?.defType;
       this.theForm.get('focusDefnType').setValue(this.deftype);
-      this.theForm?.get('OID')?.setValue(this.formOID);
+      this.theForm?.get('OID')?.setValue(this.serverFormOID);
 
       this.formDefinitionService.formNameRef = storedData?.existingName;
       this.openItemsService.newPageStatus = storedData?.newFormStatus;
@@ -1477,7 +1500,7 @@ export class FormDefinitionComponent
     }
     this.headerContextMenu = this.formDefinitionService?.setHeaderItems(
       endsWithAt,
-      this.formOID,
+      this.serverFormOID,
       this.functionCode,
       this.fieldsTabData?.length
     );
@@ -1505,7 +1528,7 @@ export class FormDefinitionComponent
     const modalOptions = Utilities.getModalOptions<QualifyingCreteriaModalComponent>(
       {
         title: quickMenu.qcDisplay + this.name,
-        FocusID: this.formOID,
+        FocusID: this.serverFormOID,
       },
       'qualifying-criteria-modal modal-dialog-centered'
     );
@@ -1692,7 +1715,7 @@ export class FormDefinitionComponent
         LockMessage: '',
         StandardFileNumber:
           (this.functionCode === MidasFunctions.ESD || this.functionCode === ('ESDI' as MidasFunctions)) &&
-          this.formOID === 0
+          this.isNewFormSlot
             ? this.openItemsService?.standardFileNumber
             : '',
       };

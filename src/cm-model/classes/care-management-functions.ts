@@ -750,7 +750,9 @@ export class CMFunctionsTree {
     IDEdit: MidasFunctions.FD,
     IDView: 'FDI' as MidasFunctions,
     FeatureLevel: FeatureLevel.Episode,
-    DefaultRoute: '/formdefinition/entry',
+    // The base is the module root, not the editor: `formOID === 0` means "the listing", anything
+    // else means "the editor for that definition (or negative slot)". See GetRouteParams below.
+    DefaultRoute: '/formdefinition',
     // Cache specific nodes (hardcoded). Not valid for Focus, these are placeholders.
     MidFMNumber: 0,
     GlobalReference: ['MIDPFC'],
@@ -761,6 +763,11 @@ export class CMFunctionsTree {
       episodeOID: number,
       formOID: number
     ) => {
+      // formOID 0 = the listing pill. Its key is the function code alone so the mega menu and the
+      // Favorites rail both resolve the one listing pill regardless of patient/encounter slots.
+      if (!formOID) {
+        return functionCode + '|';
+      }
       return functionCode + '|' + patientOID + '|' + encounterOID + '|' + formOID + '|' + episodeOID;
     },
     GetRouteParams: (
@@ -771,7 +778,11 @@ export class CMFunctionsTree {
       episodeOID: number,
       formOID: number
     ) => {
-      return [baseRoute, functionCode, patientOID, encounterOID, formOID, episodeOID];
+      // formOID 0 → the listing route `/formdefinition/<FunctionCode>`.
+      if (!formOID) {
+        return [baseRoute, functionCode];
+      }
+      return [baseRoute + '/entry', functionCode, patientOID, encounterOID, formOID, episodeOID];
     },
   };
   public static UserFieldDef: CMModuleFunction = {
@@ -1852,11 +1863,10 @@ export class CareManagementFunctions {
     {
       DisplayName: 'Focus Definition',
       FunctionCode: MidasFunctions.FD,
-      ClickAction: 'openFormDefinitionLookup',
-      LookupOptions: {
-        ReadOnly: true,
-      },
-      inDevelopmentStatus: EnvironmentType.Development,
+      // Opens the Focus Study Definition listing page in a pill instead of the lookup modal.
+      // `LookupOptions.ReadOnly` is deliberately dropped with the modal: it made the lookup filter
+      // by *inquiry* permissions while sending the user into the *editable* route.
+      ClickAction: 'openDefaultRouteFunction',
     },
     {
       DisplayName: 'User Fields Definition',

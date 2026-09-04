@@ -1,0 +1,95 @@
+@use 'src/cm-app/commonmixins' as *;
+
+/*
+ * Row hover / selected state is deliberately absent: the global rule at
+ * src/cm-app/styles.scss:1772-1779 already styles `:hover` and `.p-highlight` for every
+ * PrimeNG table (spec-01 §6a). Setting `dataKey` / `selectionMode` / `[(selection)]` is all
+ * this component does.
+ */
+
+:host {
+  display: block;
+  background: var(--alloy-alias-color-background-default);
+}
+
+.page-title {
+  @include typography-content('headingmd', --alloy-alias-color-text-strong);
+  margin: 0;
+}
+
+.subtitle {
+  @include typography-content('body1', --alloy-alias-color-text-default);
+}
+
+.listing-toolbar {
+  min-height: 56px;
+}
+
+.listing-search {
+  width: 313px;
+}
+
+.listing-link-action,
+.listing-link {
+  background: none;
+  border: 0;
+  padding: 0;
+}
+
+.listing-link {
+  @include typography-content('body1', --alloy-alias-color-text-link);
+  text-align: left;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.empty-message {
+  @include typography-content('body1', --alloy-alias-color-text-default);
+}
+
+.actions-column {
+  width: 48px;
+}
+
+.listing-footer {
+  margin-top: 12px;
+}
+
+:host ::ng-deep {
+  .listing-table {
+    .p-datatable-thead > tr > th {
+      background: var(--alloy-comp-color-table-background-subtle);
+      color: var(--alloy-alias-color-text-strong);
+      font-family: Lato, sans-serif;
+      font-size: 0.75rem;
+      font-weight: 700;
+      line-height: 1.25rem;
+      min-height: 30px;
+      padding: 8px;
+    }
+
+    .sortable-header {
+      cursor: pointer;
+    }
+
+    .p-datatable-tbody > tr {
+      background: var(--alloy-alias-color-background-light);
+
+      > td {
+        min-height: 58px;
+        border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
+        vertical-align: middle;
+      }
+    }
+
+    .p-paginator {
+      display: none;
+    }
+  }
+
+  .sympl-search-box {
+    -webkit-appearance: none;
+  }
+}
