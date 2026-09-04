@@ -35,13 +35,11 @@
     </div>
 
     <!--
-      Legacy's txtDiskFile, unchanged in kind: a text box holding the path the server will open
-      (`msPath = txtDiskFile.Text`, FileLoad.vb:583 → FileLoadProcessFile :429). The browser never
-      reads the file, so there is no picker here — a native file input hands over bytes and a bare
-      filename and deliberately withholds the real path, which is the one thing this field needs.
+      File input: text field shows the server path + Browse button uploads from user's computer.
+      Legacy txtDiskFile was manual entry only; web adds Browse to upload from local machine.
     -->
     <div class="row mt-3">
-      <div class="col-md-12">
+      <div class="col-md-10">
         <sympl-text-field
           label="File"
           formControlName="DiskFile"
@@ -51,10 +49,37 @@
           [attr.data-testid]="'file-load-upload-diskfile'"
         ></sympl-text-field>
         <p class="body-sm mb-0 file-load-hint" [attr.data-testid]="'file-load-upload-path-hint'">
-          Full path to the file <strong>as the server sees it</strong>, not a path on your own computer.
+          Full path to the file <strong>as the server sees it</strong>, or use Browse to upload from your computer.
+        </p>
+      </div>
+      <div class="col-md-2 d-flex align-items-end pb-3">
+        <input
+          #fileInput
+          type="file"
+          class="d-none"
+          (change)="onFileSelected($event)"
+          accept=".txt,.cls,.xls,.xlsx,.csv"
+          [attr.data-testid]="'file-load-upload-file-input'"
+        />
+        <sympl-secondary-button
+          type="button"
+          text="Browse"
+          class="w-100"
+          [disabled]="isBusy || loadFailed || processStarted || isUploading"
+          (click)="fileInput.click()"
+          [attr.data-testid]="'file-load-upload-browse-btn'"
+        ></sympl-secondary-button>
+      </div>
+    </div>
+    @if (isUploading) {
+    <div class="row">
+      <div class="col-md-12">
+        <p class="body-sm mb-0 text-muted" [attr.data-testid]="'file-load-upload-uploading'">
+          Uploading file to server...
         </p>
       </div>
     </div>
+    }
 
     <!-- Legacy pre-fills the box with this name (FileLoad.vb:524); repeated here so it stays visible. -->
     @if (suggestedFilename) {

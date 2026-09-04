@@ -557,6 +557,32 @@ export class SystemManagerService {
     );
   }
 
+  /**
+   * Uploads a file from the browser to the server for Dictionary Data Load.
+   * Returns the server file path for use in preview/process calls.
+   */
+  uploadFileLoad(file: File): Observable<{ OK: boolean; ServerFilename: string; ClientFilename: string; FileSize: number }> {
+    const url = `${this.baseUrl}/api/SystemManager/fileload/upload`;
+    const formData = new FormData();
+    formData.append('file', file);
+
+    return this.http.post<{ OK: boolean; ServerFilename: string; ClientFilename: string; FileSize: number }>(
+      url,
+      formData,
+      {
+        headers: { originalFileName: encodeURIComponent(file.name) },
+      }
+    );
+  }
+
+  /**
+   * Cleans up a temp file after Dictionary Data Load processing.
+   */
+  cleanupFileLoad(serverFilename: string): Observable<{ OK: boolean }> {
+    const url = `${this.baseUrl}/api/SystemManager/fileload/cleanup`;
+    return this.http.post<{ OK: boolean }>(url, { ServerFilename: serverFilename });
+  }
+
   // ---------------------------------------------------------------------------------------------
   // Tab 2 — Patient Data Load (engg-task 18.30, legacy SystemManager/PatDataBatchLoad.vb, LOAD)
   //
