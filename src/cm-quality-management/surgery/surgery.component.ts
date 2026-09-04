@@ -1208,10 +1208,10 @@ export class SurgeryComponent
 
   private collapseAllGridRows(): void {
     this.customTableSelection = {
-      Procedures: { ID: this.customTableSelection.Procedures.ID, Status: false },
-      EncounterProcedures: { ID: this.customTableSelection.EncounterProcedures.ID, Status: false },
-      SurgTeam: { ID: this.customTableSelection.SurgTeam.ID, Status: false },
-      HospSupport: { ID: this.customTableSelection.HospSupport.ID, Status: false },
+      Procedures: { ID: this.customTableSelection?.Procedures?.ID ?? 0, Status: false },
+      EncounterProcedures: { ID: this.customTableSelection?.EncounterProcedures?.ID ?? 0, Status: false },
+      SurgTeam: { ID: this.customTableSelection?.SurgTeam?.ID ?? 0, Status: false },
+      HospSupport: { ID: this.customTableSelection?.HospSupport?.ID ?? 0, Status: false },
     };
     this.cd.markForCheck();
   }
