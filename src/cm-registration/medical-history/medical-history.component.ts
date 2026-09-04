@@ -45,6 +45,7 @@ import {
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { expandRowDetail } from 'src/cm-case-management/cm-case-management';
 import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import { MedicalHistoryTestIds } from './medical-history.testids';
 
 /** Medical History screen - one component for both `PMHE` (entry) and `PMHI` (inquiry).
  *
@@ -73,6 +74,9 @@ export class MedicalHistoryComponent
   extends ModuleComponent<MedicalHistory, MedicalHistoryStorageEntity>
   implements OnInit, OnDestroy, DoCheck
 {
+  readonly testIds: Readonly<Record<string, string>> = MedicalHistoryTestIds;
+
+
   /* `cptCopyright$` is inherited from `ModuleComponent` - re-declaring it here shadowed the base field
    * with one initialized before this subclass's own `commonPropertiesService` parameter property was
    * assigned, which is the other half of why the CPT notice was always empty. */

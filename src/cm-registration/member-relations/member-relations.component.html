@@ -17,6 +17,7 @@
               [Inquiry]="isInquiryMode"
               (isFormValid)="validateForm($event)"
               [moduleInfo]="moduleInfo"
+              [attr.data-testid]="testIds.cmAppGenerateDocuments"
             >
             </cm-app-generate-documents>
             <sympl-tertiary-button
@@ -24,15 +25,17 @@
               [text]="'Document list (' + documentLength + ')'"
               class="mirror-sympl-tools-menu"
               (click)="documentListToast()"
+              [attr.data-testid]="testIds.symplTertiaryButton"
             >
             </sympl-tertiary-button>
-            <cm-field-rules-icon></cm-field-rules-icon>
+            <cm-field-rules-icon [attr.data-testid]="testIds.cmFieldRulesIcon"></cm-field-rules-icon>
             <sympl-tertiary-button
               icon="si-message-square"
               text="Comments"
               (click)="toggleCommentSidebar()"
               class="mirror-sympl-tools-menu -mx-1"
               aria-label="Open Comments Panel"
+              [attr.data-testid]="testIds.commentsBtn"
             >
             </sympl-tertiary-button>
             <sympl-tertiary-button
@@ -40,6 +43,7 @@
               text="Help"
               class="mirror-sympl-tools-menu"
               (click)="loadHelpDocument()"
+              [attr.data-testid]="testIds.helpBtn"
             >
             </sympl-tertiary-button>
           </div>
@@ -61,12 +65,14 @@
             has-extended-separator="false"
             #cmAlloyTabs
             (selectedTabWithInfo)="selectedTabWithInfo($event)"
+            [attr.data-testid]="testIds.cmAlloyTabs"
           >
             <sympl-tab
               [name]="headers.General"
               disabled="false"
               [selected]="selectedTabIndex === 1"
               [icon]="isTabValid('General') ? '' : 'si-alert-triangle'"
+              [attr.data-testid]="testIds.symplTab + '-' + (headers.General)"
             >
               <div
                 class="container-fluid over-flow-x-auto px-0 pb-3"
@@ -81,6 +87,7 @@
                   [isPatientDetailLoaded]="isDataLoaded"
                   [isInquiry]="isInquiryMode || disableGeneralForm"
                   [disableGeneralForm]="disableGeneralForm"
+                  [attr.data-testid]="testIds.cmMemberRelationsGeneral"
                 ></cm-member-relations-general>
               </div>
             </sympl-tab>
@@ -89,6 +96,7 @@
               disabled="false"
               [selected]="selectedTabIndex === 2"
               [icon]="isTabValid('Attribution') ? '' : 'si-alert-triangle'"
+              [attr.data-testid]="testIds.symplTab2 + '-' + (headers.Attribution)"
             >
               <div
                 class="container-fluid over-flow-x-auto px-0"
@@ -101,6 +109,7 @@
                   [isInquiry]="isInquiryMode || disableAttributionForm"
                   [disableAttributionForm]="disableAttributionForm"
                   formMode="MemberRelations"
+                  [attr.data-testid]="testIds.cmTabAttribution"
                 ></cm-tab-attribution>
               </div>
             </sympl-tab>
@@ -115,6 +124,7 @@
               disabled="false"
               [selected]="selectedTabIndex === gridIndex + 3"
               [icon]="isTabValid(refTab.arrayName) ? '' : 'si-alert-triangle'"
+              [attr.data-testid]="testIds.symplTab3 + '-' + (refTab.heading) + '-' + $index"
             >
               <div
                 class="container-fluid over-flow-x-auto px-0"
@@ -131,6 +141,7 @@
                   [secureComments]="secureCommentsFor(refTab.arrayName)"
                   [expandedRowIndex]="referralsExpandedRow(refTab.arrayName)"
                   (expandedRowIndexChanged)="referralsRowExpanded(refTab.arrayName, $event)"
+                  [attr.data-testid]="testIds.cmMemberRelationsReferralsGrid + '-' + $index"
                 ></cm-member-relations-referrals-grid>
               </div>
             </sympl-tab>
@@ -149,6 +160,7 @@
               disabled="false"
               [selected]="selectedTabIndex === 6"
               [icon]="isTabValid('UserFields') && !isInvalidUF ? '' : 'si-alert-triangle'"
+              [attr.data-testid]="testIds.symplTab4 + '-' + (headers.UserFields)"
             >
               <div
                 class="container-fluid userfields-tab-overflow"
@@ -161,6 +173,7 @@
                   [deferRenderUntilSelected]="true"
                   [tabIsSelected]="activeTabHeading === headers.UserFields"
                   [userFieldsID]="'memberRelationsUserFields'"
+                  [attr.data-testid]="testIds.cmTabUserFields"
                 ></cm-tab-user-fields>
                 }
               </div>
@@ -189,6 +202,7 @@
           (click)="
             cancelForm(memberRelationsForm, memberRelationsEvent, accessLog); onClosePillFromCancel(this.storageKey)
           "
+          [attr.data-testid]="testIds.cancelBtn"
         ></sympl-tertiary-button>
         <sympl-secondary-button
           type="button"
@@ -196,6 +210,7 @@
           class="text-nowrap button-pad"
           [hidden]="functionCode === 'MRELI'"
           (click)="saveForm(false)"
+          [attr.data-testid]="testIds.saveBtn"
         ></sympl-secondary-button>
         <sympl-primary-button
           type="button"
@@ -203,6 +218,7 @@
           class="text-nowrap"
           [hidden]="functionCode === 'MRELI'"
           (click)="saveForm(true); onClosePillFromCancel(this.storageKey)"
+          [attr.data-testid]="testIds.saveCloseBtn"
         ></sympl-primary-button>
         <sympl-secondary-button
           type="button"
@@ -212,6 +228,7 @@
           (click)="
             cancelForm(memberRelationsForm, memberRelationsEvent, accessLog); onClosePillFromCancel(this.storageKey)
           "
+          [attr.data-testid]="testIds.closeBtn"
         ></sympl-secondary-button>
       </div>
     </div>

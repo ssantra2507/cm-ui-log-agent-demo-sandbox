@@ -15,6 +15,7 @@ import { customTable, expandRowDetail, pTableParameters } from 'src/cm-case-mana
 import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { MedicationsTestIds } from './medications.testids';
 
 /** Medications grid (legacy `grdMedications`, `MedHxEntry.vb:527`).
  *
@@ -39,6 +40,9 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
   styleUrl: '../medical-history-grid.scss',
 })
 export class MedicalHistoryMedicationsComponent implements OnChanges {
+  readonly testIds: Readonly<Record<string, string>> = MedicationsTestIds;
+
+
   /** The `Medications` FormArray. */
   @Input() theForm: FormGroup;
 

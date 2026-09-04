@@ -13,6 +13,7 @@ import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid
 import { customTable, expandRowDetail, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { PatientIllnessesTestIds } from './patient-illnesses.testids';
 
 /** Patient Reported Illness grid (legacy `grdPatientIllnesses`, `MedHxEntry.vb:291`).
  *
@@ -34,6 +35,9 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
   styleUrl: '../medical-history-grid.scss',
 })
 export class MedicalHistoryPatientIllnessesComponent implements OnChanges {
+  readonly testIds: Readonly<Record<string, string>> = PatientIllnessesTestIds;
+
+
   /** The `PatientIdentifiedIllnesses` FormArray. */
   @Input() theForm: FormGroup;
 

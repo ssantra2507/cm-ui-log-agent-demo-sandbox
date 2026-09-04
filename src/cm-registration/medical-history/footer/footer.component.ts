@@ -1,5 +1,6 @@
 import { CUSTOM_ELEMENTS_SCHEMA, Component, EventEmitter, Input, Output } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { FooterTestIds } from './footer.testids';
 
 /** Medical History footer strip (Exception A shell).
  *  Button order is Cancel -> Save -> Save & close, collapsing to a single Close in inquiry mode -
@@ -16,6 +17,9 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
   styleUrl: './footer.component.scss',
 })
 export class MedicalHistoryFooterComponent {
+  readonly testIds: Readonly<Record<string, string>> = FooterTestIds;
+
+
   /** Inquiry (PMHI) mode - hides Save / Save & close and shows Close. */
   @Input() isInquiry: boolean;
 

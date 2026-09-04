@@ -10,6 +10,7 @@
   [containRowErrors]="true"
   (blockedRowErrorsChange)="blockedRowErrors.emit($event)"
   (getExpandedRowIndexFromStore)="setExpandedRowFromStore($event)"
+  [attr.data-testid]="testIds.cmAppGrid"
 ></cm-app-grid>
 
 <!-- Inline errors are gated on `invalid && touched` (the shipping-tab / certifications-tab convention),
@@ -38,6 +39,7 @@
                 ? 'form-icon-field-invalid'
                 : 'form-icon-field'
             "
+            [attr.data-testid]="testIds.allergy"
           ></cm-dictionarylocal>
           @if (grid?.get('Allergy')?.invalid && grid?.get('Allergy')?.touched) {
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
@@ -56,6 +58,7 @@
                 ? 'form-icon-field-invalid'
                 : 'form-icon-field'
             "
+            [attr.data-testid]="testIds.dateOfReaction"
           ></cm-date>
           @if (grid?.get('DateOfReaction')?.invalid && grid?.get('DateOfReaction')?.touched) {
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
@@ -79,6 +82,7 @@
                 ? 'form-icon-field-invalid'
                 : 'form-icon-field'
             "
+            [attr.data-testid]="testIds.reaction"
           ></cm-dictionarylocal>
           @if (grid?.get('Reaction')?.invalid && grid?.get('Reaction')?.touched) {
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{

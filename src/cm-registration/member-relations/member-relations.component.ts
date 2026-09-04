@@ -58,6 +58,7 @@ import { DocumentListComponent } from 'src/cm-app/app/ui/document-list/document-
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { expandRowDetail } from 'src/cm-case-management/cm-case-management';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
+import { MemberRelationsTestIds } from './member-relations.testids';
 
 /** Descriptor for one of the three referral tabs.  Member Relations stores the same eight detail fields three
  * times over, each with its own prefix, so the tab is described once here and the shared
@@ -109,6 +110,9 @@ export class MemberRelationsComponent
   extends ModuleComponent<MemberRelationsEvent, MemberRelationsStorageEntity>
   implements OnInit, AfterViewInit, DoCheck, OnDestroy
 {
+  readonly testIds: Readonly<Record<string, string>> = MemberRelationsTestIds;
+
+
   /** Generate Document button related */
   @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
   @ViewChild(DocumentListComponent) documentListComponent!: DocumentListComponent;

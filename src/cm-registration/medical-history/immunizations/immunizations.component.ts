@@ -14,6 +14,7 @@ import { customTable, expandRowDetail, pTableParameters } from 'src/cm-case-mana
 import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { ImmunizationsTestIds } from './immunizations.testids';
 
 /** Immunization History grid (legacy `grdImmunizations`, `MedHxEntry.vb:179`).
  *  The column label is "Immunization" - the Figma render's "Immunication" is a typo and is rejected
@@ -31,6 +32,9 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
   styleUrl: '../medical-history-grid.scss',
 })
 export class MedicalHistoryImmunizationsComponent implements OnChanges {
+  readonly testIds: Readonly<Record<string, string>> = ImmunizationsTestIds;
+
+
   /** The `Immunizations` FormArray. */
   @Input() theForm: FormGroup;
 

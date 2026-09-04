@@ -24,6 +24,7 @@ import {
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
 import { MemberRelReferralTab } from '../member-relations.component';
+import { ReferralsGridTestIds } from './referrals-grid.testids';
 
 /** A referral tab of Member Relations rendered on cm-app-grid.
  *
@@ -57,6 +58,9 @@ import { MemberRelReferralTab } from '../member-relations.component';
   styleUrl: './referrals-grid.component.scss',
 })
 export class MemberRelationsReferralsGridComponent implements OnInit, DoCheck {
+  readonly testIds: Readonly<Record<string, string>> = ReferralsGridTestIds;
+
+
   /** The referral FormArray itself (not the whole form) - cm-app-grid consumes the array directly. */
   @Input() theForm: UntypedFormArray;
   /** The tab descriptor from the parent, so the control names are declared exactly once.

@@ -10,6 +10,7 @@
   [containRowErrors]="true"
   (blockedRowErrorsChange)="blockedRowErrors.emit($event)"
   (getExpandedRowIndexFromStore)="setExpandedRowFromStore($event)"
+  [attr.data-testid]="testIds.cmAppGrid"
 ></cm-app-grid>
 
 <!-- Inline errors are gated on `invalid && touched` (see the note in allergies.component.html) so a
@@ -32,6 +33,7 @@
                 ? 'form-icon-field-invalid'
                 : 'form-icon-field'
             "
+            [attr.data-testid]="testIds.patientIdentifiedIllness"
           ></cm-text>
           @if (grid?.get('PatientIdentifiedIllness')?.invalid && grid?.get('PatientIdentifiedIllness')?.touched) {
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
@@ -50,6 +52,7 @@
                 ? 'form-icon-field-invalid'
                 : 'form-icon-field'
             "
+            [attr.data-testid]="testIds.dateOfIllness"
           ></cm-date>
           @if (grid?.get('DateOfIllness')?.invalid && grid?.get('DateOfIllness')?.touched) {
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
