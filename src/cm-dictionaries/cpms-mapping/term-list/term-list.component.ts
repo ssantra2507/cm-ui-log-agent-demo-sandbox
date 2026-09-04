@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitte
 import { CommonModule } from '@angular/common';
 import { DictTerm } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { TermListTestIds } from './term-list.testids';
 
 /**
  * Presentational right-pane list of the selected group's whole facility dictionary, with a per-row
@@ -22,6 +23,9 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
   styleUrl: './term-list.component.scss',
 })
 export class TermListComponent {
+  readonly testIds: Readonly<Record<string, string>> = TermListTestIds;
+
+
   @Input() terms: DictTerm[] = [];
   /** OIDs of the terms currently mapped to the selected standard term. */
   @Input() linkedOIDs: Set<number> = new Set<number>();

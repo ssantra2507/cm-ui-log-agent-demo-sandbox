@@ -13,6 +13,7 @@
                 class="mirror-sympl-tools-menu help-action"
                 aria-label="Open Help Document"
                 (click)="loadHelpDocument()"
+                [attr.data-testid]="testIds.helpBtn"
             ></sympl-tertiary-button>
         </div>
     </div>
@@ -34,9 +35,10 @@
                             [value]="treeFilter()"
                             (symplvalue)="onDictionarySearch($event)"
                             class="global-search-box"
+                            [attr.data-testid]="testIds.searchDictionariesAndTerms"
                         >
                         </sympl-search-box>
-                        <button type="button" class="fa fa-search" aria-label="Search"></button>
+                        <button type="button" class="fa fa-search" aria-label="Search" [attr.data-testid]="testIds.searchBtn"></button>
                     </div>
                 </div>
 
@@ -81,9 +83,9 @@
 
                 <div class="panel-search">
                     <div class="search-box-wrapper">
-                        <sympl-search-box placeholder="Search facility terms…" (symplvalue)="onFacilitySearch($event)">
+                        <sympl-search-box placeholder="Search facility terms…" (symplvalue)="onFacilitySearch($event)" [attr.data-testid]="testIds.searchFacilityTerms">
                         </sympl-search-box>
-                        <button type="button" class="fa fa-search" aria-label="Search"></button>
+                        <button type="button" class="fa fa-search" aria-label="Search" [attr.data-testid]="testIds.searchFacilityTermsBtn"></button>
                     </div>
                 </div>
 
@@ -108,5 +110,6 @@
     [disabled]="saveClicked"
     (save)="onSave($event)"
     (cancelled)="cancelForm(theForm, theData, accessLog)"
+    [attr.data-testid]="testIds.cmFormFooter"
 >
 </cm-form-footer>

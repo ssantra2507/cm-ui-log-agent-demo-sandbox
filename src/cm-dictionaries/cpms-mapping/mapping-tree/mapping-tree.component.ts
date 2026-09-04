@@ -9,6 +9,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { CPMSMapperGroup, CPMSMapperGroupStandardTerm } from 'projects/cm-midas-api';
 import { CpmsTreeGroupVM, CpmsTreeTermVM } from '../cpms-mapping.model';
+import { MappingTreeTestIds } from './mapping-tree.testids';
 
 /**
  * Presentational two-level tree (dictionary group ▸ standard term) for CPMS Mapping. Modelled on
@@ -28,6 +29,9 @@ import { CpmsTreeGroupVM, CpmsTreeTermVM } from '../cpms-mapping.model';
   styleUrl: './mapping-tree.component.scss',
 })
 export class MappingTreeComponent {
+  readonly testIds: Readonly<Record<string, string>> = MappingTreeTestIds;
+
+
   @Input() groups: CpmsTreeGroupVM[] = [];
   @Input() expandedKeys: Set<number> = new Set<number>();
   /** The live standard-term object currently selected (reference equality), or null. */
