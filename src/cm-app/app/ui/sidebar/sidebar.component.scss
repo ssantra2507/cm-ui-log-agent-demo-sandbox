@@ -571,11 +571,15 @@
   height: 100%;
   overflow: hidden;
 
+  // Overrides the shared `pt-2` utility class on `.side-bar-wrapper`, which otherwise leaves the
+  // header nearly flush against the panel's top edge (and not at all once popped out, since `pt-2`
+  // only applies when docked).
   .side-bar-wrapper {
     height: 100%;
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    padding-top: 1.25rem;
   }
 
   .rule-card-list {
@@ -755,8 +759,10 @@
 }
 
 // Explains that rule order is precedence - the drag handles alone do not say what reordering means.
+// Right margin matches the header row's `me-3` (1rem) - without it, this box (and the two rules below
+// it) sat almost flush against the panel's right edge while the header kept its inset.
 .rule-precedence-hint {
-  margin: 0.75rem 0.25rem 0;
+  margin: 0.75rem 1rem 0 0.25rem;
   padding: 0.75rem;
   border-radius: 0.5rem;
   background: var(--alloy-alias-color-background-subtle);
@@ -768,7 +774,7 @@
 .rule-card-actions-row {
   display: flex;
   justify-content: flex-end;
-  margin: 0.5rem 0.25rem 0.75rem;
+  margin: 0.5rem 1rem 0.75rem 0.25rem;
 }
 
 .rule-card-empty {
@@ -782,7 +788,7 @@
 }
 
 .rule-card-list {
-  padding: 0 0.25rem 0.75rem;
+  padding: 0 1rem 0.75rem 0.25rem;
 
   [formArrayName] {
     display: flex;

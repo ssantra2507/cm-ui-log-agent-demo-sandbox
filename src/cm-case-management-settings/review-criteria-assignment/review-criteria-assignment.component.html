@@ -24,7 +24,7 @@
         </div>
 
         <!-- White Card Container -->
-        <div class="rca-white-card mt-3">
+        <div class="rca-white-card">
 
           <!-- Instruction Text -->
           <p class="rca-instruction-text">
@@ -33,7 +33,7 @@
 
           <!-- Filter Field -->
           @if (!isInquiryMode) {
-            <div class="d-flex align-items-end gap-3 mb-4">
+            <div class="d-flex align-items-end gap-3">
               <div style="width: 360px;">
                 <sympl-search-box
                   id="inpFacilitySearch"
@@ -64,8 +64,12 @@
                   <thead>
                     <tr>
                       <th class="rca-table-header rca-th-facility">Facility</th>
-                      <th class="rca-table-header rca-th-checkbox">InterQual</th>
-                      <th class="rca-table-header rca-th-checkbox rca-th-last">MCG</th>
+                      @if (showInterQualColumn) {
+                        <th class="rca-table-header rca-th-checkbox" [class.rca-th-last]="!showMCGColumn">InterQual</th>
+                      }
+                      @if (showMCGColumn) {
+                        <th class="rca-table-header rca-th-checkbox rca-th-last">MCG</th>
+                      }
                     </tr>
                   </thead>
                   <tbody>
@@ -79,30 +83,34 @@
                         </td>
 
                         <ng-container [formGroup]="criteriaGroupFor(row.control)">
-                          <td class="rca-table-cell rca-checkbox-cell rca-cell-bordered">
-                            <input
-                              type="checkbox"
-                              class="rca-checkbox"
-                              aria-label="InterQual Active"
-                              formControlName="InterQualActive"
-                              (change)="onCriteriaChanged(row.control)"
-                            />
-                          </td>
+                          @if (showInterQualColumn) {
+                            <td class="rca-table-cell rca-checkbox-cell rca-cell-bordered">
+                              <input
+                                type="checkbox"
+                                class="rca-checkbox"
+                                aria-label="InterQual Active"
+                                formControlName="InterQualActive"
+                                (change)="onCriteriaChanged(row.control)"
+                              />
+                            </td>
+                          }
 
-                          <td class="rca-table-cell rca-checkbox-cell rca-cell-bordered">
-                            <input
-                              type="checkbox"
-                              class="rca-checkbox"
-                              aria-label="MCG Active"
-                              formControlName="MillimanActive"
-                              (change)="onCriteriaChanged(row.control)"
-                            />
-                          </td>
+                          @if (showMCGColumn) {
+                            <td class="rca-table-cell rca-checkbox-cell rca-cell-bordered">
+                              <input
+                                type="checkbox"
+                                class="rca-checkbox"
+                                aria-label="MCG Active"
+                                formControlName="MillimanActive"
+                                (change)="onCriteriaChanged(row.control)"
+                              />
+                            </td>
+                          }
                         </ng-container>
                       </tr>
                     } @empty {
                       <tr class="rca-table-row">
-                        <td class="rca-table-cell rca-no-match-cell" colspan="3">No facilities match your filter.</td>
+                        <td class="rca-table-cell rca-no-match-cell" [attr.colspan]="1 + (showInterQualColumn ? 1 : 0) + (showMCGColumn ? 1 : 0)">No facilities match your filter.</td>
                       </tr>
                     }
                   </tbody>
@@ -128,8 +136,8 @@
       </div>
     </form>
 
-    <div class="container-fluid px-3 rca-action-bar">
-      <div class="button-section rca-actions">
+    <div class="container-fluid px-0 rca-action-bar">
+      <div class="rca-actions">
         @if (!isInquiryMode) {
           <sympl-tertiary-button
             type="button"

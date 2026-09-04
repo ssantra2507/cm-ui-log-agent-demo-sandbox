@@ -197,15 +197,14 @@
   z-index: 10;
   border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
   background: var(--alloy-alias-color-background-default);
-  padding-top: 0.75rem;
-  padding-bottom: 0.75rem;
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
 
   .rca-actions {
     display: flex;
     justify-content: flex-end;
     align-items: center;
-    gap: 0.5rem;
-    padding-right: 0;
+    padding-right: 0.7rem;
   }
 }
 
