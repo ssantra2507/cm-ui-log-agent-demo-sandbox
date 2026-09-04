@@ -36,7 +36,7 @@
   color: var(--alloy-alias-color-text-strong) !important;
 
   &--sub {
-    font-size: 0.875rem;
+    font-size: 1rem;
   }
 }
 
@@ -77,12 +77,38 @@
   min-width: 0;
 }
 
+/*
+ * Bootstrap's own `.form-check` spacing (padding-left on the wrapper, a negative margin-left pulling the
+ * input back into it) isn't reliably present here, so each option collapses to input-and-label with no
+ * gap and a misaligned baseline. Laid out as a plain flex pair instead — the same fix the fixed Status
+ * radios above this panel already use (`.status-radio-group .radio-label`) — rather than depend on
+ * Bootstrap's own box model for it.
+ */
 .dict-maint-radio-row {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
   gap: 16px;
   padding-top: 6px;
+
+  .form-check {
+    align-items: center;
+    display: flex;
+    gap: 0.5rem;
+    margin: 0;
+    padding-left: 0;
+  }
+
+  .form-check-input {
+    cursor: pointer;
+    flex: 0 0 auto;
+    margin: 0;
+  }
+
+  .form-check-label {
+    cursor: pointer;
+    margin: 0;
+  }
 }
 
 /*
@@ -97,6 +123,80 @@
 .dict-maint-multi {
   min-width: 0;
   width: 100%;
+}
+
+/*
+ * One `'grid'` field's rows — the special-maintenance dictionaries' multi-column data
+ * (`injectStructuredGrids`), e.g. Agency's Contacts (Contact/ContactType/ContactPhone/ContactFax). Each
+ * cell carries its own label since, unlike every other kind here, the server sent no per-column layout
+ * to size a shared label column from.
+ *
+ * The divider is a `border-top` on every row *after* the first (`+`, an adjacent-sibling rule), not a
+ * `border-bottom` removed from the last one via `:last-of-type` — the add/remove buttons rebuild this
+ * list often, and a rule that only has to ask "is there a row before me" survives that regardless of how
+ * many rows there are, rather than depending on which one currently renders last.
+ */
+.dict-maint-grid-row {
+  align-items: flex-end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0.5rem 0;
+
+  & + & {
+    // border-top: 1px solid var(--alloy-alias-color-border-subtle, #e0e0e0);
+  }
+}
+
+.dict-maint-grid-cell {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
+.dict-maint-grid-cell-label {
+  display: block;
+  padding-top: 0;
+}
+
+/*
+ * A `'checklist'` field's rows — one item per row, label on the left and its own checkbox pushed to the
+ * right (`margin-left: auto`), rather than the label-above/paired-columns layout the rest of the drawer
+ * uses: PrivacyProfile's own request, since this list can run to dozens of items and reads as a list, not
+ * a form.
+ */
+.dict-maint-checklist {
+  display: flex;
+  flex-direction: column;
+}
+
+.dict-maint-checklist-row {
+  align-items: center;
+  // border-bottom: 1px solid var(--alloy-alias-color-border-subtle, #e0e0e0);
+  display: flex;
+  gap: 1rem;
+  padding: 0.5rem 0;
+
+  &:last-of-type {
+    border-bottom: none;
+  }
+
+  sympl-check-box {
+    flex: 0 0 auto;
+    margin-left: auto;
+  }
+}
+
+/* One checklist's own sub-heading — the tree's immediate parent for the run of rows below it (e.g.
+   "Patient Lookup", "Patient Header"), not a divider from the server. */
+.dict-maint-checklist-group {
+  color: var(--alloy-alias-color-text-subtle, #5b6b7f);
+  font-size: 0.875rem;
+  font-weight: 600;
+  margin: 0.75rem 0 0.25rem;
+
+  &:first-child {
+    margin-top: 0;
+  }
 }
 
 .dict-maint-computed,

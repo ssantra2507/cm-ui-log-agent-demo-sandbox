@@ -20,6 +20,7 @@
     -->
     <div class="dict-maint-panel-grid">
       @for (renderField of section.fields; track renderField.index) {
+      @if (!renderField.hidden) {
       <div
         class="dict-maint-panel-row"
         [class.dict-maint-panel-row--wide]="isFullRow(renderField)"
@@ -224,6 +225,79 @@
           }
 
           <!--
+            Grid. Synthetic — never produced by `buildRenderFields`, only by `injectStructuredGrids`
+            substituting the special-maintenance dictionary's own row data for a `Grid`-type field
+            dictMaintGet alone cannot render (CF — see DICT_GRID_FIELD_MAP). One labelled input per
+            `gridItemKeys` entry, same repeating-block framing as `lookupmulti`/`textmulti` above.
+          -->
+          @case ('grid') {
+          <div class="dict-maint-multi multiline-frame" [formArrayName]="renderField.key">
+            @for (row of arrayFor(renderField).controls; track $index; let i = $index) {
+            <div [formGroupName]="i" class="dict-maint-grid-row">
+              @for (itemKey of renderField.gridItemKeys; track itemKey.key) {
+              <div class="dict-maint-grid-cell">
+                <!-- A single-column grid's own row already reads clearly under the field's own label
+                     ("Users with This Profile:") — the raw property name would only repeat it. -->
+                @if (renderField.gridItemKeys.length > 1) {
+                <label class="dict-maint-grid-cell-label ControlLabel">{{ itemKey.key }}</label>
+                }
+                @if (itemKey.lookupDictionary) {
+                <cm-dictionary [id]="renderField.key + '-' + i + '-' + itemKey.key"
+                  [dictionary]="gridColumnDictionaryName(itemKey)"
+                  [formControl]="gridCellControl(row, itemKey.key)"
+                  [readonly]="isInquiry || renderField.field?.ReadOnly"
+                  container="body"></cm-dictionary>
+                } @else {
+                <cm-text [id]="renderField.key + '-' + i + '-' + itemKey.key"
+                  [formControl]="gridCellControl(row, itemKey.key)"
+                  [readonly]="isInquiry || renderField.field?.ReadOnly" cmclass="form-icon-field"
+                  class="w-100"></cm-text>
+                }
+              </div>
+              }
+              @if (!isInquiry && !renderField.field?.ReadOnly) {
+              <sympl-tertiary-button icon="si-minus-circle" size="sm" aria-label="Remove row"
+                [attr.data-testid]="'dict-maint-grid-remove-' + renderField.index + '-' + i"
+                (click)="removeGridRow(renderField, i)"></sympl-tertiary-button>
+              }
+            </div>
+            }
+            @if (!isInquiry && !renderField.field?.ReadOnly) {
+            <sympl-tertiary-button text="Add" icon="si-plus-circle" size="sm"
+              [attr.data-testid]="'dict-maint-grid-add-' + renderField.index"
+              (click)="addGridRow(renderField)"></sympl-tertiary-button>
+            }
+          </div>
+          }
+
+          <!--
+            Checklist. Synthetic — never produced by `buildRenderFields`, only by
+            `injectStructuredChecklists` substituting the special-maintenance dictionary's own row data
+            for a `Grid`-type field (see DICT_CHECKLIST_FIELD_MAP). One row per item, every item's own
+            label read from the structured response rather than fixed here — label on the left, its
+            checkbox on the right, one item per row (legacy's "Block the following:" tree, flattened). A
+            sub-heading prints above the first row of a run sharing the same `group` — items already come
+            grouped from the source tree, so this never has to sort or re-group them itself.
+          -->
+          @case ('checklist') {
+          <div class="dict-maint-checklist">
+            @for (item of renderField.checklistItems; track $index; let i = $index) {
+            @if (i === 0 || item.group !== renderField.checklistItems[i - 1].group) {
+            <h4 class="dict-maint-checklist-group">{{ item.group }}</h4>
+            }
+            <div class="dict-maint-checklist-row">
+              <span class="ControlLabel">{{ item.label }}</span>
+              <sympl-check-box
+                [id]="renderField.key + '-' + i"
+                [formControl]="checklistControl(renderField, i)"
+                [disabled]="isInquiry || renderField.field?.ReadOnly"
+              ></sympl-check-box>
+            </div>
+            }
+          </div>
+          }
+
+          <!--
             No renderer for this FieldType. Shown loudly rather than left blank: the save payload
             round-trips the whole Fields array, so a silently-empty field is silent data loss.
           -->
@@ -243,6 +317,7 @@
           }
         </div>
       </div>
+      }
       }
     </div>
   </section>

@@ -1,11 +1,17 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, CUSTOM_ELEMENTS_SCHEMA, Input, input } from '@angular/core';
-import { ReactiveFormsModule, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
+import { AbstractControl, ReactiveFormsModule, UntypedFormArray, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
-import { buildPanelSections, DictMaintRenderField, isFullRowField } from '../dictionary-maintenance.model';
+import {
+  addGridRow,
+  buildPanelSections,
+  DictMaintRenderField,
+  isFullRowField,
+  StructuredItemKey,
+} from '../dictionary-maintenance.model';
 
 /**
  * `DictionaryEnum` id -> key, built once.
@@ -152,6 +158,13 @@ export class DynamicPanelComponent {
     return name && DictionaryEnum[name] ? name : '';
   }
 
+  /** gridColumnDictionaryName is `dictionaryName`'s own id-to-key reverse lookup, for a `'grid'` column
+   * configured with its own dictionary (`StructuredItemKey.lookupDictionary`) rather than the whole
+   * field's `BaseField.Dictionary` — Provider's Facility Restrictions has three such columns in one row. */
+  gridColumnDictionaryName(itemKey: StructuredItemKey): string {
+    return itemKey.lookupDictionary ? DICTIONARY_KEY_BY_ID.get(String(itemKey.lookupDictionary)) ?? '' : '';
+  }
+
   /**
    * isFullRow decides whether a field spans its block or shares the row with the next one.
    *
@@ -160,5 +173,29 @@ export class DynamicPanelComponent {
    */
   isFullRow(renderField: DictMaintRenderField): boolean {
     return isFullRowField(renderField);
+  }
+
+  /** arrayFor resolves a `'grid'` field's own FormArray, for its Add/Remove buttons and repeating rows. */
+  arrayFor(renderField: DictMaintRenderField): UntypedFormArray {
+    return this.theForm?.get(renderField.key) as UntypedFormArray;
+  }
+
+  /** gridCellControl resolves one `'grid'` row's own control for a given `gridItemKeys` entry. */
+  gridCellControl(row: AbstractControl, key: string): UntypedFormControl {
+    return row?.get(key) as UntypedFormControl;
+  }
+
+  /** checklistControl resolves one `'checklist'` item's own boolean control, by its position in
+   * `checklistItems` — the FormArray holds plain booleans, one per item, in the same order. */
+  checklistControl(renderField: DictMaintRenderField, index: number): UntypedFormControl {
+    return this.arrayFor(renderField)?.at(index) as UntypedFormControl;
+  }
+
+  addGridRow(renderField: DictMaintRenderField): void {
+    addGridRow(this.arrayFor(renderField), renderField);
+  }
+
+  removeGridRow(renderField: DictMaintRenderField, index: number): void {
+    this.arrayFor(renderField).removeAt(index);
   }
 }

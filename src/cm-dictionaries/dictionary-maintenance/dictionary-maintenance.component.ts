@@ -17,7 +17,7 @@ import {
   DictMaint,
   MidasFunctions,
 } from 'projects/cm-midas-api';
-import { Observable, of } from 'rxjs';
+import { forkJoin, Observable, of } from 'rxjs';
 import { catchError, switchMap } from 'rxjs/operators';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
@@ -34,6 +34,7 @@ import { HelpService } from 'src/cm-help/service/help.service';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { CoreService } from 'src/cm-services/core/core.service';
+import { StructuredDictResponse } from 'src/cm-services/core/dictionary-structured.model';
 import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LockingService } from 'src/cm-services/core/locking.service';
@@ -46,7 +47,6 @@ import { DictionaryMaintenanceCacheService } from './dictionary-maintenance-cach
 import {
   CODE_FIELD_INDEX,
   CODE_MARKER_DICTIONARY,
-  DESCRIPTION_FIELD_INDEX,
   DESCRIPTION_MAX_LENGTH,
   DICT_MAINT_STATUS_FILTERS,
   DICTIONARY_FETCH_PAGE_SIZE,
@@ -66,9 +66,23 @@ import {
   TERM_FETCH_PAGE_SIZE,
   TERM_PAGE_SIZE,
   TermListRow,
+  STRUCTURED_DICT_HANDLERS,
+  applyTermNameToStructuredPayload,
   applyValueToField,
+  attachMissingFieldMetadata,
+  buildBlankStructuredResponse,
   buildDynamicFieldsForm,
+  buildMissingStructuredFields,
   buildRenderFields,
+  buildPayerVersionSavePayload,
+  collectStructuredPayload,
+  descriptionFieldIndexFor,
+  hideConfiguredFields,
+  injectSpecialDictSections,
+  injectStructuredChecklists,
+  injectStructuredGrids,
+  mergePayerVersionRows,
+  mergePrivacyProfileTreeRows,
 } from './dictionary-maintenance.model';
 import { applyDictionaryCascades, resolveSecureComments } from './dictionary-maintenance.rules';
 import { DynamicPanelComponent } from './dynamic-panel/dynamic-panel.component';
@@ -337,6 +351,9 @@ export class DictionaryMaintenanceComponent
   public showEditSidebar: boolean = false;
   public sidebarTerm: DictMaintSidebarTerm | null = null;
   public sidebarFields: DictMaintSidebarFields | null = null;
+  /** The special-maintenance dictionaries' own structured GET response, held for `collectGridPayload` at
+   * save time — the grid fields it seeded are already inline in `sidebarFields.renderFields`. */
+  private structuredBasePayload: StructuredDictResponse | null = null;
 
   /** The drawer's field fetch is in flight. The drawer itself is already open by then. */
   public sidebarLoading: boolean = false;
@@ -1121,6 +1138,7 @@ export class DictionaryMaintenanceComponent
       this.isNew = saved.isNew;
       this.sidebarTerm = { ...saved.term };
       this.sidebarFields = saved.fields;
+      this.structuredBasePayload = saved.structuredBasePayload ?? null;
       this.lastAcceptedDescription = saved.lastAcceptedDescription;
       this.lastAcceptedCode = saved.lastAcceptedCode;
       this.showEditSidebar = true;
@@ -1357,6 +1375,7 @@ export class DictionaryMaintenanceComponent
       isNew: this.isNew,
       term: { ...this.sidebarTerm },
       fields: this.sidebarFields,
+      structuredBasePayload: this.structuredBasePayload,
       lastAcceptedDescription: this.lastAcceptedDescription,
       lastAcceptedCode: this.lastAcceptedCode,
     });
@@ -1365,6 +1384,7 @@ export class DictionaryMaintenanceComponent
     this.showEditSidebar = false;
     this.sidebarTerm = null;
     this.sidebarFields = null;
+    this.structuredBasePayload = null;
     this.sidebarLoading = false;
     this.lastAcceptedDescription = '';
     this.lastAcceptedCode = '';
@@ -1387,6 +1407,7 @@ export class DictionaryMaintenanceComponent
     this.showEditSidebar = false;
     this.sidebarTerm = null;
     this.sidebarFields = null;
+    this.structuredBasePayload = null;
     this.sidebarLoading = false;
     this.lastAcceptedDescription = '';
     this.lastAcceptedCode = '';
@@ -1402,6 +1423,7 @@ export class DictionaryMaintenanceComponent
    */
   private loadSidebarFields(oid: number): void {
     this.sidebarFields = null;
+    this.structuredBasePayload = null;
 
     if (!this.dictDefn) {
       return;
@@ -1410,9 +1432,18 @@ export class DictionaryMaintenanceComponent
     // A lock from a previous edit goes before this fetch takes another, or the first one leaks.
     this.releaseLock();
 
-    // Add Term (oid=0): the blank field definitions are already cached from acceptDictionary().
-    if (oid === 0) {
-      const cached = this.cache.fieldsByDictNum.get(this.dictDefn.DictNum);
+    const dictNum = this.dictDefn.DictNum;
+    const handler = STRUCTURED_DICT_HANDLERS[dictNum];
+
+    // Add Term (oid=0), generic dictionaries only: the blank field definitions are already cached from
+    // acceptDictionary(), and there is no structured source to merge grid/missing-field data in from
+    // anyway. A special-maintenance dictionary (`handler` set) falls through to the normal fetch below
+    // instead — every field this session added (Address tabs, checklists, Excluded Organizations...) is
+    // synthesized from the structured GET, and skipping that call for oid=0 meant Add Term never showed
+    // any of them. `dictMaintGet`/`handler.get` both already tolerate oid=0 (the documented "blank field
+    // set" case), so this is the same fetch Edit Term uses, just for a record that doesn't exist yet.
+    if (oid === 0 && !handler) {
+      const cached = this.cache.fieldsByDictNum.get(dictNum);
       if (cached) {
         this.acceptSidebarPayload(cached);
         return;
@@ -1420,32 +1451,102 @@ export class DictionaryMaintenanceComponent
     }
 
     this.sidebarLoading = true;
-    this.subSink.sink = this.dictionaryService
-      .dictMaintGet(this.dictDefn.DictNum, oid, this.fileManNoFor(this.dictDefn))
+
+    if (!handler) {
+      this.subSink.sink = this.dictionaryService.dictMaintGet(dictNum, oid, this.fileManNoFor(this.dictDefn))
+        .subscribe({
+          next: (response: DictMaint) => {
+            this.sidebarLoading = false;
+
+            if (!response?.Fields?.length) {
+              this.reportSidebarFieldsUnreadable();
+              return;
+            }
+
+            // The drawer may have been closed, or another row opened, while this was in flight. This
+            // response's lock still goes back — directly, since `lockID` may belong to the newer request.
+            if (!this.showEditSidebar || this.sidebarTerm?.oid !== oid) {
+              if (response.LockID) {
+                this.lockingService.removeLock(response.LockID);
+              }
+              return;
+            }
+
+            this.setLock(response.LockID ?? 0);
+            this.acceptSidebarPayload(response);
+          },
+          error: () => {
+            this.sidebarLoading = false;
+            this.reportSidebarFieldsUnreadable();
+          },
+        });
+      return;
+    }
+
+    // Special-maintenance dictionary: fetch dictMaintGet and the dictionary's own structured GET in
+    // parallel — the generic BaseField list is still the primary source (see `injectStructuredGrids`),
+    // the structured GET only fills in the `Grid`-type fields it cannot render on its own. dictMaintGet
+    // takes a backend lock on the same record the structured GET needs to lock, so it is released before
+    // the structured GET fires.
+    const expectedOid = oid;
+    this.subSink.sink = this.dictionaryService.dictMaintGet(dictNum, oid, this.fileManNoFor(this.dictDefn))
+      .pipe(
+        catchError(() => of(null)),
+        switchMap((maint) => {
+          if (maint?.LockID) {
+            this.lockingService.removeLock(maint.LockID);
+          }
+          return forkJoin({
+            maint: of(maint),
+            structured: handler.get(this.dictionaryService, oid, false).pipe(catchError(() => of(null))),
+            // Payer's "Dictionary Versions" tab is a second, independent structured source
+            // (`PayerVersionsGet`, no paired save call) — fetched only for Payer so every other special
+            // dictionary skips the extra request entirely.
+            versions:
+              dictNum === 'Payer_31'
+                ? this.dictionaryService.getPayerVersions(oid).pipe(catchError(() => of(null)))
+                : of(null),
+            // PrivacyProfile's "Block the following:" tree is a third, independent structured source
+            // (`PrivacyProfTreeDefsGet`, keyed by `DictOID` — the term's own OID) — cross-referenced
+            // against `structured`'s own `SystemSecurity` (see `mergePrivacyProfileTreeRows`).
+            treeDefs:
+              dictNum === 'PrivacyProfile_558'
+                ? this.dictionaryService.getPrivacyProfTreeDefs(oid).pipe(catchError(() => of(null)))
+                : of(null),
+          });
+        }),
+      )
       .subscribe({
-        next: (response: DictMaint) => {
+        next: ({ maint, structured, versions, treeDefs }) => {
           this.sidebarLoading = false;
 
-          if (!response?.Fields?.length) {
-            this.reportSidebarFieldsUnreadable();
-            return;
-          }
-
-          // The drawer may have been closed, or another row opened, while this was in flight. This
-          // response's lock still goes back — directly, since `lockID` may belong to the newer request.
-          if (!this.showEditSidebar || this.sidebarTerm?.oid !== oid) {
-            if (response.LockID) {
-              this.lockingService.removeLock(response.LockID);
+          if (!this.showEditSidebar || this.sidebarTerm?.oid !== expectedOid) {
+            if (structured?.LockID) {
+              this.lockingService.removeLock(structured.LockID);
             }
             return;
           }
 
-          this.setLock(response.LockID ?? 0);
-          this.acceptSidebarPayload(response);
+          if (!maint?.Fields?.length) {
+            this.reportSidebarFieldsUnreadable();
+            return;
+          }
+
+          const mergedStructured = mergePrivacyProfileTreeRows(mergePayerVersionRows(structured, versions), treeDefs);
+          // Add Term (oid=0): none of the three structured sources above have confirmed support for a
+          // blank/nonexistent record, so a blank template — every field this session added, empty —
+          // fills in whatever they didn't return, rather than leaving those fields missing entirely.
+          // Real data always wins where it did come back.
+          const finalStructured =
+            expectedOid === 0 ? { ...buildBlankStructuredResponse(dictNum), ...(mergedStructured ?? {}) } : mergedStructured;
+          this.structuredBasePayload = finalStructured;
+          if (structured) {
+            this.setLock(structured.LockID ?? 0);
+          }
+          this.acceptSidebarPayload(maint, finalStructured);
         },
         error: () => {
           this.sidebarLoading = false;
-          this.reportSidebarFieldsUnreadable();
         },
       });
   }
@@ -1464,9 +1565,33 @@ export class DictionaryMaintenanceComponent
     );
   }
 
-  /** acceptSidebarPayload turns the response into the drawer's panel, form and read-only state. */
-  private acceptSidebarPayload(response: DictMaint): void {
-    const renderFields = buildRenderFields(response.Fields);
+  /**
+   * acceptSidebarPayload turns the response into the drawer's panel, form and read-only state.
+   * @param structuredResponse the dictionary's own structured GET response, for special-maintenance
+   * dictionaries only. Two things pull from it, both keyed by this dictionary's own config: a `Grid`-type
+   * `'unsupported'` field (`dictMaintGet` alone cannot describe its columns) gets its real row data
+   * spliced in in place (`injectStructuredGrids`), and a property with *no* `BaseField` counterpart at
+   * all gets synthesized as a plain field first (`buildMissingStructuredFields`) so it classifies into
+   * the right section the same way every other field does. `null`/omitted for every other dictionary,
+   * and a no-op wherever this dictionary has no configured mapping of either kind.
+   */
+  private acceptSidebarPayload(response: DictMaint, structuredResponse: StructuredDictResponse | null = null): void {
+    const dictNum = this.dictDefn.DictNum;
+    // Not a contiguous slice: on Agency, `Fields[1]` is a real field ("External Code"), not the fixed
+    // Description slot — see `descriptionFieldIndexFor`. The fixed pair is picked out by index rather
+    // than a boundary — everything else, in the server's own order, is the dynamic slice.
+    const descIndex = descriptionFieldIndexFor(response.Fields);
+    const fixedFields = [response.Fields?.[CODE_FIELD_INDEX], response.Fields?.[descIndex]].filter(
+      (f): f is BaseField => !!f
+    );
+    const dynamicFields = (response.Fields ?? []).filter((_, index) => index !== CODE_FIELD_INDEX && index !== descIndex);
+    const missingFields = buildMissingStructuredFields(dictNum, structuredResponse, dynamicFields);
+    const sectionedFields = injectSpecialDictSections(dictNum, [...dynamicFields, ...missingFields]);
+    let renderFields = buildRenderFields([...fixedFields, ...sectionedFields]);
+    renderFields = injectStructuredGrids(dictNum, renderFields, structuredResponse);
+    renderFields = injectStructuredChecklists(dictNum, renderFields, structuredResponse);
+    renderFields = attachMissingFieldMetadata(dictNum, renderFields);
+    renderFields = hideConfiguredFields(dictNum, renderFields);
     const lockMessage = response.LockMessage ?? '';
 
     // The cascades mutate Mandatory/ReadOnly/Values/options, so they run *before* the form is built —
@@ -1820,8 +1945,16 @@ export class DictionaryMaintenanceComponent
       ...state.payload,
       Fields: [
         { ...state.payload.Fields[CODE_FIELD_INDEX], Values: [{ Name: marked.code }] } as BaseField,
-        { ...state.payload.Fields[DESCRIPTION_FIELD_INDEX], Values: [{ Name: marked.description }] } as BaseField,
-        ...state.renderFields.map((renderField) => renderField.field),
+        {
+          ...state.payload.Fields[descriptionFieldIndexFor(state.payload.Fields)],
+          Values: [{ Name: marked.description }],
+        } as BaseField,
+        // Section dividers are synthetic (`injectSpecialDictSections`), and so is a field with no
+        // `BaseField` counterpart at all (`buildMissingStructuredFields`, tagged `'__missing__'`) — the
+        // server never sent either one, so neither belongs in the array it gets back.
+        ...state.renderFields
+          .filter((rf) => rf.field?.Tag !== '__section__' && rf.field?.Tag !== '__missing__')
+          .map((rf) => rf.field),
       ],
     };
 
@@ -1834,11 +1967,8 @@ export class DictionaryMaintenanceComponent
           // Spent, not unused: the code now belongs to the term that was just written, so it must not
           // be handed back by the `closeEditSidebar` on the next line.
           this.autoAssignedCode = '';
-          this.closeEditSidebar();
-          this.toastService.successToast();
           this.cache.invalidateTerms(this.dictDefn?.DictNum);
-          this.termPage = 1;
-          this.loadTerms();
+          this.saveStructuredSidebarPayloadIfPresent();
         },
         error: () => {
           this.isLoading = false;
@@ -1847,6 +1977,54 @@ export class DictionaryMaintenanceComponent
           this.toastService.ErrorToast('Unable to save the term');
         },
       });
+  }
+
+  /**
+   * A special-maintenance dictionary's structured-sourced fields (a `'grid'` field, or a plain field with
+   * no `BaseField` counterpart at all — see `structuredKey`) write back through the dictionary's own
+   * structured endpoint, separate from the generic `saveDictionaryEntry` call above — this runs after
+   * that one succeeds, and either way finishes the save the same way `saveSidebarPayload` used to on its
+   * own. A no-op for any dictionary with no structured-sourced fields in play.
+   */
+  private saveStructuredSidebarPayloadIfPresent(): void {
+    const handler = this.dictDefn ? STRUCTURED_DICT_HANDLERS[this.dictDefn.DictNum] : undefined;
+    const hasStructuredField = this.sidebarFields?.renderFields.some((renderField) => !!renderField.structuredKey);
+
+    if (!handler || !hasStructuredField || !this.structuredBasePayload || !this.sidebarTerm || !this.dictDefn) {
+      this.finishSidebarSave();
+      return;
+    }
+
+    const payload = applyTermNameToStructuredPayload(
+      this.dictDefn.DictNum,
+      collectStructuredPayload(this.sidebarFields.renderFields, this.sidebarFields.form, this.structuredBasePayload),
+      this.sidebarTerm.description,
+      this.sidebarTerm.code
+    );
+
+    const saves: Observable<unknown>[] = [handler.save(this.dictionaryService, payload)];
+    // Dictionary Versions is Payer's second, independent structured source (`PayerVersionsGet`) with its
+    // own save call (`PayerVersionDataSet`) — `saveDictMaintPayer` above knows nothing about it.
+    if (this.dictDefn.DictNum === 'Payer_31') {
+      saves.push(
+        this.dictionaryService.savePayerVersions(buildPayerVersionSavePayload(payload, this.sidebarTerm.oid))
+      );
+    }
+
+    this.subSink.sink = forkJoin(saves).subscribe({
+      next: () => this.finishSidebarSave(),
+      error: () => {
+        this.toastService.ErrorToast('Some of this term\'s other fields could not be saved');
+        this.finishSidebarSave();
+      },
+    });
+  }
+
+  private finishSidebarSave(): void {
+    this.closeEditSidebar();
+    this.toastService.successToast();
+    this.termPage = 1;
+    this.loadTerms();
   }
 
   /**
@@ -1925,13 +2103,22 @@ export class DictionaryMaintenanceComponent
 
           this.setLock(response.LockID ?? 0);
 
+          // Edited in place rather than rebuilt from a slice: on Agency, `Fields[1]` is a real field
+          // ("External Code"), not the fixed Description slot (`descriptionFieldIndexFor`), so a
+          // boundary-based rebuild would either duplicate the real Description field or drop `Fields[1]`
+          // entirely. Every other field — including `Fields[1]` here — round-trips exactly as sent.
+          const descIndex = descriptionFieldIndexFor(response.Fields);
           const savePayload: DictMaint = {
             ...response,
-            Fields: [
-              { ...response.Fields[CODE_FIELD_INDEX], Values: [{ Name: finalCode }] } as BaseField,
-              { ...response.Fields[DESCRIPTION_FIELD_INDEX], Values: [{ Name: finalDescription }] } as BaseField,
-              ...response.Fields.slice(DYNAMIC_FIELD_START_INDEX),
-            ],
+            Fields: response.Fields.map((field, index) => {
+              if (index === CODE_FIELD_INDEX) {
+                return { ...field, Values: [{ Name: finalCode }] } as BaseField;
+              }
+              if (index === descIndex) {
+                return { ...field, Values: [{ Name: finalDescription }] } as BaseField;
+              }
+              return field;
+            }),
           };
 
           this.subSink.sink = this.dictionaryService

@@ -20,6 +20,13 @@ import { FavoritesService } from 'src/cm-services/public-api';
 import { AuthenticationService } from './authentication.service';
 import { EnvironmentService } from './environment.service';
 import { RdeFormStateParameters } from './rde.service';
+import {
+  PayerVersionSaveRequest,
+  PayerVersionSaveResponse,
+  PayerVersionsResponse,
+  PrivacyProfTreeDefsResponse,
+  StructuredDictResponse,
+} from './dictionary-structured.model';
 
 /** Injectable declarator for the dictionary service */
 @Injectable({
@@ -314,6 +321,182 @@ export class DictionaryService {
     const url = `${this.baseUrl}/api/Employee/statusactiveflag/${encodeURIComponent(String(statusOID))}`;
 
     return this.http.get<string>(url);
+  }
+
+  /** dictMaintAgencyGet loads the structured maintenance payload for one Agency dictionary term.
+   * POST with { AgencyOID } — mirrors the legacy DictMaintAgencyGet XML request shape.
+   * @param oid the Agency term OID
+   */
+  public dictMaintAgencyGet(oid: number): Observable<StructuredDictResponse> {
+    const url = `${this.baseUrl}/api/Core/dictionary/maintAgencyGet`;
+    return this.http.post<StructuredDictResponse>(url, oid);
+  }
+
+  /** saveDictMaintAgency writes the structured Agency payload back after an edit.
+   * @param data the full agency payload as returned by dictMaintAgencyGet, with the user's edits applied
+   */
+  public saveDictMaintAgency(data: StructuredDictResponse): Observable<StructuredDictResponse> {
+    const url = `${this.baseUrl}/api/Core/dictionary/maintagencyset`;
+    return this.http.post<StructuredDictResponse>(url, data);
+  }
+
+  /** dictMaintProviderGet loads the structured maintenance payload for one Provider dictionary term.
+   * POST with { ProviderOID } — mirrors the Agency pattern.
+   * @param oid the Provider term OID
+   */
+  public dictMaintProviderGet(oid: number): Observable<StructuredDictResponse> {
+    const url = `${this.baseUrl}/api/Core/dictionary/maintProviderGet`;
+    return this.http.post<StructuredDictResponse>(url, oid);
+  }
+
+  /** saveDictMaintProvider writes the structured Provider payload back after an edit. */
+  public saveDictMaintProvider(data: StructuredDictResponse): Observable<StructuredDictResponse> {
+    const url = `${this.baseUrl}/api/Core/dictionary/maintProviderSet`;
+    return this.http.post<StructuredDictResponse>(url, data);
+  }
+
+  /*
+   * ---------------------------------------------------------------------------------------------
+   * The remaining "special maintenance" dictionaries (legacy `DoRightClickSpecialMaintenance`).
+   * GET routes and the `inquiryMode` query param come from CoreController as it exists today; the
+   * SAVE routes follow the same `maint{Entity}Get` -> `maint{Entity}Set` naming the controller uses,
+   * and are unverified — correct the string literal once the real route is confirmed. Response shape
+   * is generic (`StructuredDictResponse`) because none of these 10 have a known field list yet — the
+   * generic BaseField panel is still the primary renderer; this is only read for the `Grid`-type
+   * fields it cannot render on its own (see `injectStructuredGrids` in dictionary-maintenance.model.ts).
+   * ---------------------------------------------------------------------------------------------
+   */
+
+  public dictMaintPrivacyProfileGet(oid: number): Observable<StructuredDictResponse> {
+    const url = `${this.baseUrl}/api/Core/dictionary/maintPrivacyProfileGet`;
+    return this.http.post<StructuredDictResponse>(url, oid);
+  }
+
+  public saveDictMaintPrivacyProfile(data: StructuredDictResponse): Observable<StructuredDictResponse> {
+    const url = `${this.baseUrl}/api/Core/dictionary/maintPrivacyProfileSet`;
+    return this.http.post<StructuredDictResponse>(url, data);
+  }
+
+  /** getPrivacyProfTreeDefs loads the "Block the following:" tree's own definition for one term —
+   * turns out to be term-specific after all, keyed by `DictOID` (the term's own OID). */
+  public getPrivacyProfTreeDefs(oid: number): Observable<PrivacyProfTreeDefsResponse> {
+    const url = `${this.baseUrl}/api/Core/dictionary/PrivacyProfTreeDefsGet`;
+    return this.http.post<PrivacyProfTreeDefsResponse>(url, oid);
+  }
+
+  /**
+   * getPrivacyProfSecurities — not yet wired into the sidebar's own fetch: its response shape wasn't
+   * available when this was written, and `maintPrivacyProfileGet`'s own `SystemSecurity` already supplies
+   * the term-specific checked state `buildPrivacyProfileTreeRows` needs. Added so the endpoint has a
+   * typed call site ready once its purpose relative to `SystemSecurity` is confirmed.
+   */
+  public getPrivacyProfSecurities(oid: number): Observable<unknown> {
+    const url = `${this.baseUrl}/api/Core/dictionary/PrivacyProfSecuritiesGet`;
+    return this.http.post<unknown>(url, { DictOID: oid });
+  }
+
+  public dictMaintHCMRuleGet(oid: number): Observable<StructuredDictResponse> {
+    const url = `${this.baseUrl}/api/Core/dictionary/maintHCMRuleGet`;
+    return this.http.post<StructuredDictResponse>(url, oid);
+  }
+
+  public saveDictMaintHCMRule(data: StructuredDictResponse): Observable<StructuredDictResponse> {
+    const url = `${this.baseUrl}/api/Core/dictionary/maintHCMRuleSet`;
+    return this.http.post<StructuredDictResponse>(url, data);
+  }
+
+  public dictMaintAttendeesOthersGet(oid: number): Observable<StructuredDictResponse> {
+    const url = `${this.baseUrl}/api/Core/dictionary/maintAttendeesOthersGet`;
+    return this.http.post<StructuredDictResponse>(url, oid);
+  }
+
+  public saveDictMaintAttendeesOthers(data: StructuredDictResponse): Observable<StructuredDictResponse> {
+    const url = `${this.baseUrl}/api/Core/dictionary/maintAttendeesOthersSet`;
+    return this.http.post<StructuredDictResponse>(url, data);
+  }
+
+  public dictMaintPracticeGet(oid: number, inquiryMode = false): Observable<StructuredDictResponse> {
+    const url = `${this.baseUrl}/api/Core/dictionary/maintPracticeGet`;
+    return this.http.post<StructuredDictResponse>(url, oid, { params: { inquiryMode: String(inquiryMode) } });
+  }
+
+  public saveDictMaintPractice(data: StructuredDictResponse): Observable<StructuredDictResponse> {
+    const url = `${this.baseUrl}/api/Core/dictionary/maintPracticeSet`;
+    return this.http.post<StructuredDictResponse>(url, data);
+  }
+
+  public dictMaintMajorPrivilegeGet(oid: number, inquiryMode = false): Observable<StructuredDictResponse> {
+    const url = `${this.baseUrl}/api/Core/dictionary/maintMajorPrivilegeGet`;
+    return this.http.post<StructuredDictResponse>(url, oid, { params: { inquiryMode: String(inquiryMode) } });
+  }
+
+  public saveDictMaintMajorPrivilege(data: StructuredDictResponse): Observable<StructuredDictResponse> {
+    const url = `${this.baseUrl}/api/Core/dictionary/maintMajorPrivilegeSet`;
+    return this.http.post<StructuredDictResponse>(url, data);
+  }
+
+  public dictMaintIndividualPrivilegeGet(oid: number): Observable<StructuredDictResponse> {
+    const url = `${this.baseUrl}/api/Core/dictionary/maintIndividualPrivilegeGet`;
+    return this.http.post<StructuredDictResponse>(url, oid);
+  }
+
+  public saveDictMaintIndividualPrivilege(data: StructuredDictResponse): Observable<StructuredDictResponse> {
+    const url = `${this.baseUrl}/api/Core/dictionary/maintIndividualPrivilegeSet`;
+    return this.http.post<StructuredDictResponse>(url, data);
+  }
+
+  public dictMaintPayerGet(oid: number, inquiryMode = false): Observable<StructuredDictResponse> {
+    const url = `${this.baseUrl}/api/Core/dictionary/maintPayerGet`;
+    return this.http.post<StructuredDictResponse>(url, oid, { params: { inquiryMode: String(inquiryMode) } });
+  }
+
+  public saveDictMaintPayer(data: StructuredDictResponse): Observable<StructuredDictResponse> {
+    const url = `${this.baseUrl}/api/Core/dictionary/maintPayerSet`;
+    return this.http.post<StructuredDictResponse>(url, data);
+  }
+
+  /** getPayerVersions loads Payer's "Dictionary Versions" tab — a separate endpoint from
+   * `dictMaintPayerGet`, paired with `savePayerVersions` below rather than `saveDictMaintPayer`. */
+  public getPayerVersions(oid: number): Observable<PayerVersionsResponse> {
+    const url = `${this.baseUrl}/api/Core/dictionary/PayerVersionsGet`;
+    return this.http.post<PayerVersionsResponse>(url, { PayerOID: oid });
+  }
+
+  /** savePayerVersions writes Payer's "Dictionary Versions" tab back — `PayerVersionDataSet`, confirmed
+   * from a real request. */
+  public savePayerVersions(payload: PayerVersionSaveRequest): Observable<PayerVersionSaveResponse> {
+    const url = `${this.baseUrl}/api/Core/dictionary/PayerVersionDataSet`;
+    return this.http.post<PayerVersionSaveResponse>(url, payload);
+  }
+
+  public dictMaintFacilityGet(oid: number): Observable<StructuredDictResponse> {
+    const url = `${this.baseUrl}/api/Core/dictionary/maintFacilityGet`;
+    return this.http.post<StructuredDictResponse>(url, oid);
+  }
+
+  public saveDictMaintFacility(data: StructuredDictResponse): Observable<StructuredDictResponse> {
+    const url = `${this.baseUrl}/api/Core/dictionary/maintFacilitySet`;
+    return this.http.post<StructuredDictResponse>(url, data);
+  }
+
+  public dictMaintOrganizationGet(oid: number, inquiryMode = false): Observable<StructuredDictResponse> {
+    const url = `${this.baseUrl}/api/Core/dictionary/maintOrganizationGet`;
+    return this.http.post<StructuredDictResponse>(url, oid, { params: { inquiryMode: String(inquiryMode) } });
+  }
+
+  public saveDictMaintOrganization(data: StructuredDictResponse): Observable<StructuredDictResponse> {
+    const url = `${this.baseUrl}/api/Core/dictionary/maintOrganizationSet`;
+    return this.http.post<StructuredDictResponse>(url, data);
+  }
+
+  public dictMaintContractTypeGet(oid: number): Observable<StructuredDictResponse> {
+    const url = `${this.baseUrl}/api/Core/dictionary/maintContractTypeGet`;
+    return this.http.post<StructuredDictResponse>(url, oid);
+  }
+
+  public saveDictMaintContractType(data: StructuredDictResponse): Observable<StructuredDictResponse> {
+    const url = `${this.baseUrl}/api/Core/dictionary/maintContractTypeSet`;
+    return this.http.post<StructuredDictResponse>(url, data);
   }
 
   public selectedValuePass(selectedValue) {

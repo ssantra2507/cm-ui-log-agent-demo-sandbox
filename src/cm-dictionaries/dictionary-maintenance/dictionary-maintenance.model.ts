@@ -7,7 +7,18 @@ import {
   ValidatorFn,
   Validators,
 } from '@angular/forms';
-import { BaseField, BaseFieldTypes, DictMaint, DictTerm } from 'projects/cm-midas-api';
+import { BaseField, BaseFieldTypes, Dictionary, DictMaint, DictTerm } from 'projects/cm-midas-api';
+import { Observable } from 'rxjs';
+import {
+  DictTermRef,
+  PayerVersionData,
+  PayerVersionSaveRequest,
+  PayerVersionsResponse,
+  PrivacyProfTreeDefsResponse,
+  PrivacyProfTreeNode,
+  StructuredDictResponse,
+} from 'src/cm-services/core/dictionary-structured.model';
+import type { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { PillEntity } from 'src/cm-model/core';
 import { CMValidators } from 'src/cm-core/classes/validators';
 
@@ -205,7 +216,21 @@ export type DictMaintRenderKind =
    */
   | 'tab'
   | 'group'
-  | 'unsupported';
+  | 'unsupported'
+  /**
+   * A synthetic entry, never produced by `buildRenderFields` — `injectStructuredGrids` substitutes it
+   * for an `'unsupported'`/`Grid`-type field once the dictionary's own structured GET has that field's
+   * real row data (see `DICT_GRID_FIELD_MAP`). Renders as a repeating multi-column grid.
+   */
+  | 'grid'
+  /**
+   * A synthetic entry, never produced by `buildRenderFields` — `injectStructuredChecklists` substitutes
+   * it for an `'unsupported'`/`Grid`-type field once the dictionary's own structured GET has that field's
+   * real row data (see `DICT_CHECKLIST_FIELD_MAP`). Renders as one label-left/checkbox-right row per
+   * item, every item's own label and checked state read from the structured response — nothing here is a
+   * fixed list, since the array it comes from can carry a different set of items per term.
+   */
+  | 'checklist';
 
 /**
  * BaseFieldTypes → render kind.
@@ -347,6 +372,33 @@ export interface DictMaintRenderField {
    * have run, which is the point at which `Values` is final.
    */
   multi?: DictMaintMultiValue;
+  /**
+   * Set by `injectStructuredGrids` (`'grid'` fields) or `attachMissingFieldMetadata` (plain fields with
+   * no `BaseField` counterpart at all) — the top-level property on the dictionary's own structured GET
+   * response this field's value belongs to. Present on either kind means: skip it in the generic
+   * `saveDictionaryEntry` payload (`applyValueToField` is a no-op for it) and collect it into the
+   * structured SAVE payload instead, via `collectStructuredPayload`.
+   */
+  structuredKey?: string;
+  /** `'grid'` only: the row shape and data read from the structured GET. */
+  gridItemKeys?: StructuredItemKey[];
+  /** `'grid'`/`'checklist'`: the raw rows read from the structured GET, in the order the server sent them
+   * — a `'checklist'` save reconstructs each row around whatever its own checkbox becomes. */
+  gridRows?: Record<string, unknown>[];
+  /** `'checklist'` only: one entry per `gridRows` item, already resolved to what the row renders as —
+   * `group` is the sub-heading the template prints above the first row of a run that shares it. */
+  checklistItems?: { label: string; group: string; checked: boolean }[];
+  /** Non-`'grid'` structured fields only: the structured value is a lookup reference — only `.Name` is
+   * shown/edited, same convention as a `'grid'` row's own term sub-fields. */
+  isTermField?: boolean;
+  /**
+   * True for a real `BaseField` the legacy screen never shows at all — set by `hideConfiguredFields`
+   * (`DICT_HIDDEN_FIELD_LABELS`). Not dropped from `renderFields`: that would drop it from the generic
+   * save payload too (`saveDictionaryEntry` round-trips the whole array), silently blanking a field the
+   * user never even saw. It still gets a control and still saves, exactly as the server sent it — only
+   * the template skips its row.
+   */
+  hidden?: boolean;
 }
 
 /**
@@ -417,9 +469,1221 @@ export interface ParkedSidebar {
   isNew: boolean;
   term: DictMaintSidebarTerm;
   fields: DictMaintSidebarFields | null;
+  /** The special-maintenance dictionaries' own structured GET response, held for `collectStructuredPayload`
+   * at save time — the fields it seeded are already inline in `fields.renderFields`. */
+  structuredBasePayload: StructuredDictResponse | null;
   lastAcceptedDescription: string;
   lastAcceptedCode: string;
 }
+
+/**
+ * Per-dictionary section layout for the special-maintenance dictionaries' generic BaseField panel, read
+ * off the legacy VB form's own tabs. Every field is classified **independently**, by keyword match
+ * against its own `Label` — not by position: the server's `Fields[]` order does not follow the VB tab
+ * order (the WebAPI groups by underlying table, not by the WinForms designer), confirmed twice now
+ * (Agency's Service Type/Contract fields, Facility's General-tab fields landing under Reports/
+ * Authorization) — a scheme that inherits whatever section happened to be open for an unmatched field is
+ * exactly as order-dependent as one that opens a new section only when a specific field is *next*.
+ *
+ * The fallback bucket is the first section with `noHeading` unset — a field with no keyword match
+ * anywhere always lands there, never in "whatever came before it". Sections are emitted in this list's
+ * own order regardless of which one is the fallback.
+ *
+ * `noHeading: true` marks a section that renders with no `Group` divider at all — for a field legacy
+ * shows unlabelled, directly under the fixed Description/Code/Status block rather than on any tab (e.g.
+ * Agency's External Code). It must never also be the fallback bucket, or every unmatched field would
+ * silently lose its heading too.
+ */
+const SPECIAL_DICT_SECTION_PATTERNS: Partial<
+  Record<Dictionary, { heading: string; patterns: RegExp[]; noHeading?: boolean }[]>
+> = {
+  Agency_513: [
+    { heading: 'External Code', patterns: [/external.?code/i], noHeading: true },
+    // `Services:`/`Region:` — not `Service Type:`/`Service Region:` as first assumed — were falling
+    // through to `Address` (the old layout[0]) because neither matched; broadened here so an unmatched
+    // field lands here (the fallback bucket) rather than in Address by accident of list order.
+    { heading: 'Type/Region', patterns: [/service/i, /region/i, /contract/i] },
+    // Agency Contacts is on the legacy Address tab, not its own tab — folded in via `/^contact/i` rather
+    // than kept as a separate heading.
+    { heading: 'Address', patterns: [/^address/i, /^phone$/i, /^fax$/i, /^contact/i] },
+    { heading: 'Details', patterns: [/beds?\b/i, /last.?visit/i, /^date$/i, /other.?name/i, /accredit/i] },
+  ],
+  Providers_1: [
+    { heading: 'General', patterns: [] },
+    { heading: 'Addresses', patterns: [/office.?address/i] },
+    { heading: 'Payers', patterns: [/^payer/i] },
+  ],
+  // General's patterns are real, not a bare fallback: Facility's own General tab (Default ID Type,
+  // Block Dx, Patient/Provider ID/Type Displayed, Midas Live) landed under Reports/Authorization before
+  // this fix, because an unmatched field used to inherit whichever section came before it.
+  Facility_501: [
+    { heading: 'General', patterns: [/default.*id.*type/i, /block\s*dx/i, /first\s*patient\s*id/i, /second\s*patient\s*id/i, /encounter\s*id\s*type\s*displayed/i, /first\s*provider\s*type/i, /second\s*provider\s*type/i, /midas\s*live/i] },
+    { heading: 'IDs', patterns: [/national\s*provider\s*identifier/i, /medicare\s*provider\s*number/i, /joint\s*commission/i, /other\s*identifier/i] },
+    { heading: 'Authorization', patterns: [/health\s*plan/i, /auth\.?\s*interface/i, /auth\.?\s*entry/i] },
+    { heading: 'Reports', patterns: [/report\s*header/i, /id\s*for\s*reports/i] },
+    { heading: 'Address', patterns: [/^address/i, /^phone$/i, /^fax$/i, /^e-?mail$/i, /^alias$/i, /website/i, /utc\s*offset/i, /daylight/i, /^city$/i, /^state$/i, /^zip/i] },
+  ],
+  Payer_31: [
+    { heading: 'General', patterns: [/facility\s*\(primary\)/i, /precert/i, /payer\s*type/i, /priority\s*class/i, /missing\s*hcm/i, /^comments?$/i] },
+    { heading: 'Address', patterns: [/^address$/i, /^url$/i, /^city$/i, /^state$/i, /^zip$/i, /^phone$/i, /^fax$/i] },
+    // Stem match, not `facility$`: the real label is plural ("Restrict to Facilities"), which the old
+    // singular-only pattern never matched — it was silently falling through to General.
+    { heading: 'Facilities', patterns: [/restrict\s*to\s*facilit/i] },
+    // Broadened past `/^version$/i` to also catch "Version Items" — the flattened grid
+    // `mergePayerVersionRows` synthesizes from the separate `PayerVersionsGet` endpoint.
+    { heading: 'Dictionary Versions', patterns: [/versioned\s*dictionar(y|ies)/i, /version\s*items?/i] },
+    { heading: 'Base Rate', patterns: [/current\s*base\s*rate/i, /base\s*rate/i] },
+  ],
+  // Confirmed from a real `maintPrivacyProfileGet` response: dictMaintGet supplies nothing at all for
+  // this dictionary, so every field and grid on all three legacy tabs is synthesized
+  // (`DICT_MISSING_FIELD_MAP`/`DICT_GRID_FIELD_MAP`/`DICT_CHECKLIST_FIELD_MAP`). Legacy's own "Block the
+  // following:" tree (General tab) has two top-level branches, themselves named "Care Management" and
+  // "Seeker" (confirmed from `PrivacyProfTreeDefsGet`) — split into their own checklist per branch
+  // (`buildPrivacyProfileTreeRows`) precisely so each folds into the *tab* of the same name, alongside
+  // that tab's own grids, rather than sitting apart under General as one undifferentiated list.
+  PrivacyProfile_558: [
+    // Anchored, not a loose substring match: the Seeker tab has its own "Minimum Characters..." pair
+    // (qualified "(Seeker)"), which a loose `/minimum\s*characters/i` would catch here first — `General`
+    // is checked before `Seeker` in this array, since it doubles as the fallback bucket.
+    { heading: 'General', patterns: [/^minimum\s*characters\s*required\s*for\s*(last|first)\s*name\s*lookup$/i, /^users\s*with\s*this\s*profile$/i] },
+    { heading: 'Care Management', patterns: [/care\s*management\s*block\s*list/i, /id\s*types?\s*for\s*patient\s*lookup/i, /id\s*types?\s*to\s*block/i, /provider\s*types?\s*to\s*block/i] },
+    { heading: 'Seeker', patterns: [/seeker\s*block\s*list/i, /\(seeker\)/i, /provider\s*staff\s*type/i, /primary\s*svc/i, /^specialties/i] },
+  ],
+  // Confirmed from a real `maintContractTypeGet` response: dictMaintGet supplies nothing at all for this
+  // dictionary, so every field on all three legacy tabs is synthesized (`DICT_MISSING_FIELD_MAP`).
+  // Anchored bare patterns (Phone/Fax/E-Mail/Phone Ext.) on Address Data, since Contact Data has the same
+  // words as prefixed labels ("Credentialing Contact Phone", "Secondary Fax"...) that would otherwise
+  // collide with a loose match.
+  CredContractType_651: [
+    { heading: 'Address Data', patterns: [/^address\s*line\s*1$/i, /^address\s*line\s*2$/i, /^city$/i, /^state$/i, /^zip\s*code$/i, /^country$/i, /^county$/i, /^phone$/i, /^phone\s*ext\.?$/i, /^direct\s*line$/i, /^fax$/i, /^e-?mail$/i, /online\s*verification/i] },
+    { heading: 'Contact Data', patterns: [/^contact$/i, /credentialing\s*contact/i, /^send\s*format$/i, /secondary/i, /support\s*contact/i] },
+    { heading: 'Details', patterns: [/tax\s*id/i, /turnaround/i, /requirements?/i] },
+  ],
+};
+
+const SPECIAL_SECTION_TAG = '__section__';
+
+/** normalizeLabel strips punctuation/case, so `External Code:` and `ExternalCode` compare equal. */
+const normalizeLabel = (label: string | undefined): string => (label ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+/** classifySection returns the first section whose pattern matches this field's label, or null for no match. */
+const classifySection = (
+  layout: { heading: string; patterns: RegExp[] }[],
+  label: string | undefined
+): string | null => {
+  const trimmed = (label ?? '').trim();
+  for (const section of layout) {
+    if (section.patterns.some((pattern) => pattern.test(trimmed))) {
+      return section.heading;
+    }
+  }
+  return null;
+};
+
+/**
+ * injectSpecialDictSections adds synthetic `Group` divider fields to a special-maintenance dictionary's
+ * dynamic BaseField slice, so `DynamicPanelComponent` (already able to render `Group`/`Tab` dividers as
+ * headings — see `buildPanelSections`) shows the legacy VB form's own tabs as headed sections. Every
+ * field is bucketed by its own classified heading first — see the block comment above `patterns` — then
+ * the buckets are emitted in the layout's own order, so the actual server field order plays no part in
+ * where anything ends up. A no-op for any dictionary with no configured layout, or when the server
+ * already sends its own dividers.
+ */
+export const injectSpecialDictSections = (dictNum: Dictionary, fields: BaseField[]): BaseField[] => {
+  // The dynamic slice occasionally repeats the fixed Description/Code fields verbatim (confirmed on
+  // Agency) — already rendered above the sidebar's dynamic panel, so a repeat here is dropped rather
+  // than classified into whichever section it falls through to.
+  const deduped = (fields ?? []).filter((f) => !['description', 'code'].includes(normalizeLabel(f.Label)));
+
+  const layout = SPECIAL_DICT_SECTION_PATTERNS[dictNum];
+  if (!layout?.length || !deduped.length) {
+    return deduped;
+  }
+  if (deduped.some((f) => f.FieldType === ('Group' as BaseFieldTypes) || f.FieldType === ('Tab' as BaseFieldTypes))) {
+    return deduped;
+  }
+
+  const fallbackHeading = (layout.find((section) => !section.noHeading) ?? layout[0]).heading;
+  const buckets = new Map<string, BaseField[]>(layout.map((section) => [section.heading, []]));
+  for (const field of deduped) {
+    const heading = classifySection(layout, field.Label) ?? fallbackHeading;
+    buckets.get(heading)?.push(field);
+  }
+
+  const result: BaseField[] = [];
+  for (const section of layout) {
+    const bucket = buckets.get(section.heading);
+    if (!bucket?.length) {
+      continue;
+    }
+    if (!section.noHeading) {
+      result.push({ FieldType: 'Group' as BaseFieldTypes, Label: section.heading, Tag: SPECIAL_SECTION_TAG });
+    }
+    result.push(...bucket);
+  }
+
+  return result;
+};
+
+/** One `Grid`-type field's mapping from its own `BaseField.Label` to the structured API's row data. */
+interface GridFieldSpec {
+  labelPattern: RegExp;
+  structuredKey: string;
+  /**
+   * The literal label to synthesize a placeholder field with, for a grid that is not merely
+   * `Grid`-typed-and-unsupported but *entirely absent* from `dictMaintGet` (Facility's "Other
+   * Identifiers", for one) — `buildMissingStructuredFields` uses this to give `injectStructuredGrids`
+   * something to find and replace. Omit it for a grid that always has a real `BaseField` counterpart.
+   */
+  label?: string;
+  /**
+   * True for a grid with no confirmed save endpoint of its own — Payer's two version grids come from
+   * `PayerVersionsGet`, which has no paired save call, so editing them would silently discard the edit.
+   * The synthesized placeholder carries `ReadOnly: true`, which the `'grid'` template already respects
+   * for every other reason (inquiry mode, the server's own `ReadOnly`).
+   */
+  readOnly?: boolean;
+  /**
+   * Set when this grid's rows are a single term-typed column (`[{ Key: { OID, Name, Code } }]`) — renders
+   * as a real `'lookupmulti'` (search-and-actions `cm-dictionarymultr`, the same control every native
+   * `SelectMultipleFromLookup` field already uses) instead of the generic `'grid'`'s plain text cells,
+   * which have no way to search a dictionary at all. The value is this dictionary's own `Dictionary`
+   * enum id, needed for `cm-dictionarymultr`'s own typeahead — omit it (leaving the row as a plain
+   * `'grid'`) for a column that isn't a lookup, or where this id isn't known yet.
+   */
+  lookupDictionary?: Dictionary;
+  /**
+   * The row's own single key, wrapping each term (e.g. `ExcludedOrganization` for structuredKey
+   * `ExcludedOrganizations` — confirmed real responses show this is *not* always the same word as the
+   * structuredKey, singular vs. plural or otherwise). Only load-bearing when there are zero rows to infer
+   * it from (a brand-new term, `buildBlankStructuredResponse`'s empty array) — `injectStructuredGrids`
+   * prefers the real row's own key whenever at least one row exists, and falls back to this only then.
+   * Required alongside `lookupDictionary` for exactly that reason: without it, an empty grid can't be told
+   * apart from a plain multi-column one and silently renders as the wrong kind (`'grid'` instead of
+   * `'lookupmulti'`) whenever the term has no existing rows yet — the Add Term bug this was written for.
+   */
+  lookupItemKey?: string;
+  /**
+   * For a genuine multi-column grid (unlike `lookupDictionary` above, which replaces the whole grid):
+   * which of its own columns are themselves a dictionary lookup, and which dictionary each searches —
+   * e.g. Provider's Facility Restrictions is `{ RestrictToFacility, FacilityService, FacilitySpecialty }`,
+   * three separate lookups sharing one row, not three plain text cells. A column left out of this map
+   * keeps the generic `'grid'` cell's plain-text/`.Name`-only behaviour.
+   */
+  columnDictionaries?: Partial<Record<string, Dictionary>>;
+}
+
+/**
+ * Per-dictionary map from a generic `'unsupported'`/`Grid`-type `BaseField`'s own `Label` to the
+ * structured API's top-level property holding its real row data. Everything else on these dictionaries'
+ * legacy tabs is deliberately *not* listed here — it already renders correctly from `dictMaintGet` alone.
+ */
+const DICT_GRID_FIELD_MAP: Partial<Record<Dictionary, GridFieldSpec[]>> = {
+  Agency_513: [
+    { labelPattern: /contacts?/i, structuredKey: 'Contacts' },
+    { labelPattern: /contracts?/i, structuredKey: 'Contracts' },
+    // Genuinely absent from dictMaintGet (like Facility's Other Identifiers) — maintAgencyGet's own
+    // `OtherName` is a single-column repeating array (`[{ OtherName: string }]`), not a scalar.
+    { label: 'Other Names', labelPattern: /other\s*names?/i, structuredKey: 'OtherName' },
+  ],
+  Facility_501: [
+    { label: 'Other Identifiers', labelPattern: /other\s*identifiers?/i, structuredKey: 'OtherIds' },
+  ],
+  // Genuinely absent from dictMaintGet, same as Agency/Facility's own missing grids — confirmed absent
+  // from a real dictMaintGet response (10 fields, none of these three). The top-level property names
+  // below are **not yet confirmed** against a real `maintProviderGet` response (its shape wasn't
+  // available when this was written) — each row's own column keys are read from whatever the server
+  // actually returns (`describeItemKeys`), so only these three property names need correcting if a grid
+  // comes back empty.
+  Providers_1: [
+    // Confirmed from the real row's own keys (RestrictToFacility/FacilityService/FacilitySpecialty, seen
+    // rendered as the generic grid's per-cell labels) — all three columns are lookups, not free text, and
+    // their dictionaries are the same ones this same dictionary's own generic fields already use
+    // (Facility (Primary) -> Facility_501, Primary Service -> Services_2, Specialty -> Specialties_4).
+    {
+      label: 'Facility Restrictions',
+      labelPattern: /facility\s*restrictions?/i,
+      structuredKey: 'FacilityRestrictions',
+      columnDictionaries: {
+        RestrictToFacility: 'Facility_501' as Dictionary,
+        FacilityService: 'Services_2' as Dictionary,
+        FacilitySpecialty: 'Specialties_4' as Dictionary,
+      },
+    },
+    { label: 'Provider Numbers', labelPattern: /provider\s*numbers?/i, structuredKey: 'ProviderNumbers' },
+    { label: 'Office Addresses', labelPattern: /office.?address/i, structuredKey: 'Addresses' },
+  ],
+  Payer_31: [
+    // Confirmed from a real `maintPayerGet` response: `BaseRate` is `[{ BaseRate, Facility: DictTermRef,
+    // StartDate, EndDate }]`, genuinely absent from dictMaintGet. Has a real save endpoint
+    // (`saveDictMaintPayer`), so it's fully editable like every other grid here.
+    { label: 'Base Rate', labelPattern: /base\s*rate/i, structuredKey: 'BaseRate' },
+    // These two are `mergePayerVersionRows`' own flattened rows, spliced onto the `maintPayerGet`
+    // response before it reaches this pipeline — not from `maintPayerGet` itself. Editable: confirmed
+    // paired save call is `PayerVersionDataSet` (`savePayerVersions`), reconstructed from these same flat
+    // rows by `buildPayerVersionSavePayload`, not round-tripped through `saveDictMaintPayer` at all.
+    //
+    // `lookupDictionary: 'Versions_514'` is a guess, not a confirmed match like ID Type/Provider Type/
+    // Specialties: the real row data's own OID (20 for "DRG") does match `DictionaryEnum.DRG = 'DRG_20'`,
+    // confirming each row is genuinely a dictionary-enum entry, but the *legacy* identifier for "the set
+    // of versionable dictionaries" is "VersionedDictionaries" — that name exists only in this file's own
+    // comment block (`// must be kept in sync with mmEnum.mac`) of identifiers not yet ported into
+    // `DictionaryEnum`, not as a usable member. `Versions_514` is the closest real one.
+    // `lookupItemKey: 'Dictionary'` is confirmed from `buildPayerVersionRows`' own row shape
+    // (`{ Dictionary: entry.Dictionary }`) — deliberately not the same word as the structuredKey.
+    { label: 'Versioned Dictionary', labelPattern: /versioned\s*dictionar(y|ies)/i, structuredKey: 'VersionedDictionaries', lookupDictionary: 'Versions_514' as Dictionary, lookupItemKey: 'Dictionary' },
+    { label: 'Version Items', labelPattern: /version\s*items?/i, structuredKey: 'VersionItems' },
+  ],
+  // Confirmed from a real `maintPrivacyProfileGet` response: dictMaintGet supplies nothing at all for
+  // this dictionary (the user's own words), so every grid here is genuinely absent, not merely
+  // `Grid`-typed-and-unsupported — all seven need `label` to be synthesized. `IDTypesForLookup`,
+  // `ProviderTypesToBlock` and `UsersWithThisProfile` are confirmed keys; the Seeker tab's own three grids
+  // (`ProviderStaffTypesToBlock`/`PrimarySvcDeptsToBlock`/`SpecialtiesToBlock`) and `IDTypesToBlock` were
+  // empty on the one response seen (a serializer typically omits a null/empty collection rather than
+  // sending `[]`), so their names are a best-effort guess by symmetry with the confirmed ones — pending
+  // verification against a profile that actually has rows in one of them.
+  // `lookupDictionary` renders these as a real search-and-actions lookup multi-select, matching Agency's
+  // Region/Services, instead of the plain-text grid cells every other structured grid here uses (right
+  // for a genuine multi-column row, wrong for a single lookup column with nothing to disambiguate).
+  // `IDType_500`/`ProviderType_516`/`Specialties_4` are confirmed dictionary ids (`cm-core/classes/
+  // dictionaries.ts`); no plain "system users" dictionary exists there at all — `Employees_7` (this app's
+  // own Employee Lookup modal already searches it) is a lower-confidence guess, not a name match like the
+  // other three, on the theory that a profile is assigned to an employee's own login. No dictionary was
+  // found for "provider staff type"/"primary svc-dept" either, so those stay plain `'grid'` rows.
+  PrivacyProfile_558: [
+    // `lookupItemKey` mirrors each spec's own `structuredKey` for the two confirmed from a real
+    // response (`IDTypesForLookup`, `ProviderTypesToBlock`) — same-name wrapper, unlike Payer's or
+    // CredIndividualPriv's. `IDTypesToBlock`/`SpecialtiesToBlock` were empty in the one response seen, so
+    // their own wrapper key is a guess by that same symmetry, not confirmed.
+    { label: 'ID Types for Patient Lookup', labelPattern: /id\s*types?\s*for\s*patient\s*lookup/i, structuredKey: 'IDTypesForLookup', lookupDictionary: 'IDType_500' as Dictionary, lookupItemKey: 'IDTypesForLookup' },
+    { label: 'ID Types to Block', labelPattern: /id\s*types?\s*to\s*block/i, structuredKey: 'IDTypesToBlock', lookupDictionary: 'IDType_500' as Dictionary, lookupItemKey: 'IDTypesToBlock' },
+    { label: 'Provider Types to Block', labelPattern: /provider\s*types?\s*to\s*block/i, structuredKey: 'ProviderTypesToBlock', lookupDictionary: 'ProviderType_516' as Dictionary, lookupItemKey: 'ProviderTypesToBlock' },
+    { label: 'Users with This Profile', labelPattern: /users\s*with\s*this\s*profile/i, structuredKey: 'UsersWithThisProfile', lookupDictionary: 'Employees_7' as Dictionary, lookupItemKey: 'UsersWithThisProfile' },
+    { label: 'Provider Staff Types', labelPattern: /provider\s*staff\s*type/i, structuredKey: 'ProviderStaffTypesToBlock' },
+    { label: 'Primary Svc./Depts.', labelPattern: /primary\s*svc/i, structuredKey: 'PrimarySvcDeptsToBlock' },
+    { label: 'Specialties', labelPattern: /^specialties/i, structuredKey: 'SpecialtiesToBlock', lookupDictionary: 'Specialties_4' as Dictionary, lookupItemKey: 'SpecialtiesToBlock' },
+  ],
+  // Confirmed from a real `maintAttendeesOthersGet` response: `CME` is genuinely absent from
+  // dictMaintGet, same as every other field on this dictionary — `label` is needed here so
+  // `buildMissingStructuredFields` synthesizes the placeholder `injectStructuredGrids` then replaces.
+  // The pattern is unanchored on purpose, matching every other entry in this map — it runs against
+  // `renderField.label`, which `buildRenderFields` always suffixes with a colon ("CME:"); a fully
+  // anchored `/^cme$/i` never matches that, which is why this stayed stuck as unsupported.
+  // `CMECategory`/`CMECourse` columns are real lookups with confirmed dictionary ids (`cm-core/classes/
+  // dictionaries.ts`: `CMECategory_266`, `CMECourses_18`) — `CME` itself is left as plain text: its own
+  // `Name` values ("5", "11", "37"...) are this row's own record number, not a dictionary term worth
+  // searching, and legacy's visible grid (Date/CME Course/Title/Category/Credits) never shows it as its
+  // own column either.
+  CredAttendeesOthers_81: [
+    {
+      label: 'CME',
+      labelPattern: /^cme/i,
+      structuredKey: 'CME',
+      columnDictionaries: { CMECategory: 'CMECategory_266' as Dictionary, CMECourse: 'CMECourses_18' as Dictionary },
+    },
+  ],
+  // `Requirements` never appeared in the real `maintContractTypeGet` response at all (no key, not even
+  // empty) — its own structuredKey is a guess by direct name correspondence, pending verification against
+  // a contract type that actually has rows in it.
+  CredContractType_651: [{ label: 'Requirements', labelPattern: /requirements?/i, structuredKey: 'Requirements' }],
+  // Confirmed from a real `maintIndividualPrivilegeGet` response: `ExcludedOrganizations` is genuinely
+  // absent from dictMaintGet (System/Major Privileges Category/CM ICD Procedure are all real native
+  // fields already rendering correctly; this one alone is missing). A single term-typed column
+  // (`[{ ExcludedOrganization: { OID, Name, Code } }]`), so it renders as a real lookup multi-select —
+  // `CredOrganization_249` is a guess by domain match (the credentialing-organization dictionary this
+  // whole area already uses elsewhere), not a confirmed name-exact match like `CMECategory_266` was.
+  CredIndividualPriv_126: [
+    {
+      label: 'Excluded Organizations',
+      labelPattern: /excluded\s*organizations?/i,
+      structuredKey: 'ExcludedOrganizations',
+      lookupDictionary: 'CredOrganization_249' as Dictionary,
+      // Confirmed from the real response: singular, not the plural structuredKey.
+      lookupItemKey: 'ExcludedOrganization',
+    },
+  ],
+};
+
+/**
+ * One structured-API property that has **no** corresponding `BaseField` at all in `dictMaintGet`'s own
+ * response — not merely `Grid`-typed and unsupported (see `DICT_GRID_FIELD_MAP` above this), genuinely
+ * absent. Facility's whole Address tab is like this: dictMaintGet returns nothing for it, while the
+ * structured GET carries every one of these fields as a plain scalar or lookup, not a repeating row.
+ */
+interface MissingFieldSpec {
+  label: string;
+  structuredKey: string;
+  kind: 'text' | 'checkbox';
+  /** The structured value is a lookup reference (`{OID, Name, Code}`) — only `.Name` is shown/edited. */
+  isTerm?: boolean;
+}
+
+const MISSING_FIELD_TAG = '__missing__';
+
+const DICT_MISSING_FIELD_MAP: Partial<Record<Dictionary, MissingFieldSpec[]>> = {
+  Facility_501: [
+    { label: 'Address Line 1', structuredKey: 'Address1', kind: 'text' },
+    { label: 'Address Line 2', structuredKey: 'Address2', kind: 'text' },
+    { label: 'City', structuredKey: 'City', kind: 'text' },
+    { label: 'State', structuredKey: 'State', kind: 'text', isTerm: true },
+    { label: 'Zip Code', structuredKey: 'ZIP', kind: 'text' },
+    { label: 'Phone', structuredKey: 'Phone', kind: 'text' },
+    { label: 'Fax', structuredKey: 'FacilityFax', kind: 'text' },
+    { label: 'E-mail', structuredKey: 'FacilityEmail', kind: 'text' },
+    { label: 'Alias', structuredKey: 'FacilityAlias', kind: 'text' },
+    { label: 'Website/URL', structuredKey: 'Website', kind: 'text' },
+    { label: 'Standard UTC Offset Hours', structuredKey: 'StandardUtcOffsetHours', kind: 'text', isTerm: true },
+    { label: 'Daylight Savings Time Observed', structuredKey: 'DaylightTime', kind: 'checkbox' },
+  ],
+  // Confirmed absent from dictMaintGet's own 10 fields. Property names below are a best-effort guess at
+  // `maintProviderGet`'s own keys (its real shape wasn't available when this was written) — pending
+  // verification: if a field renders blank here despite legacy showing a value (as it does for this
+  // provider's own Pager No./National Provider ID), its `structuredKey` needs correcting.
+  Providers_1: [
+    { label: 'Pager No.', structuredKey: 'PagerNo', kind: 'text' },
+    { label: 'National Provider ID', structuredKey: 'NationalProviderID', kind: 'text' },
+    { label: 'Professional Suffix', structuredKey: 'ProfessionalSuffix', kind: 'text' },
+    { label: 'Provider Email', structuredKey: 'ProviderEmail', kind: 'text' },
+  ],
+  // Confirmed from a real `maintPrivacyProfileGet` response: dictMaintGet supplies nothing at all for
+  // this dictionary. Only the two non-boolean numeric pairs are listed here — the "Block the following:"
+  // tree itself is `SystemSecurity` (see `DICT_CHECKLIST_FIELD_MAP`), not a fixed set of scalar fields.
+  PrivacyProfile_558: [
+    { label: 'Minimum Characters Required for Last Name Lookup', structuredKey: 'MinCharsForLastnameLookup', kind: 'text' },
+    { label: 'Minimum Characters Required for First Name Lookup', structuredKey: 'MinCharsForFirstnameLookup', kind: 'text' },
+    { label: 'Minimum Characters for First Name Lookup (Seeker)', structuredKey: 'SkrMinCharsForFstnmLookup', kind: 'text' },
+    { label: 'Minimum Characters for Last Name Lookup (Seeker)', structuredKey: 'SkrMinCharsForLstnmLookup', kind: 'text' },
+  ],
+  // Confirmed from a real `maintHCMRuleGet` response: dictMaintGet supplies nothing at all for this
+  // dictionary beyond Code/Name. `AssignVar1`/`AssignVar2` are lookup terms (`{OID, Name, Code}`), shown
+  // as plain text (`.Name` only, no dictionary confirmed to search them against) — legacy's own "Field 1"/
+  // "Field 2" labels. `NumberOfAssignVars`/`RuleInUse` aren't on the legacy screen at all, so they're left
+  // out entirely — their original values still round-trip on save untouched (nothing here rewrites them).
+  HCMAssignMethodRules_172: [
+    { label: 'Field 1', structuredKey: 'AssignVar1', kind: 'text', isTerm: true },
+    { label: 'Field 2', structuredKey: 'AssignVar2', kind: 'text', isTerm: true },
+  ],
+  // Confirmed from a real `maintAttendeesOthersGet` response: dictMaintGet supplies nothing at all for
+  // this dictionary beyond Code/Name. `State` is a plain string here (`"AZ"`), not a lookup term the way
+  // Facility's own State field is — confirmed from the response, not assumed by analogy.
+  CredAttendeesOthers_81: [
+    { label: 'Address Line 1', structuredKey: 'Addr1', kind: 'text' },
+    { label: 'Address Line 2', structuredKey: 'Addr2', kind: 'text' },
+    { label: 'City', structuredKey: 'City', kind: 'text' },
+    { label: 'State', structuredKey: 'State', kind: 'text' },
+    { label: 'Zip Code', structuredKey: 'ZIP', kind: 'text' },
+    { label: 'Phone', structuredKey: 'Phone', kind: 'text' },
+    { label: 'Cell Phone', structuredKey: 'Cellphone', kind: 'text' },
+    { label: 'Fax', structuredKey: 'Fax', kind: 'text' },
+    { label: 'E-Mail', structuredKey: 'EMail', kind: 'text' },
+    { label: 'Send Format', structuredKey: 'SendFormat', kind: 'text' },
+    { label: 'Non-Physician Attendee', structuredKey: 'NonPhysicianAttendees', kind: 'checkbox' },
+  ],
+  // Confirmed from a real `maintContractTypeGet` response: dictMaintGet supplies nothing at all for this
+  // dictionary. `State`/`County`/`OnlineVerificationUrl`/`SupportContact`/`Turnaround` are lookup terms
+  // (`{OID, Name, Code}`) here — confirmed from the response, not assumed by analogy with a similarly
+  // named field elsewhere (Facility's State is a term too, but CredAttendeesOthers' State, above, is a
+  // plain string — the two dictionaries genuinely disagree). `CredContactPhoneExt` (not
+  // `CredentialingContactPhoneExt`) and `TaxIDNo` (not `TaxID`) are the response's own key spelling.
+  CredContractType_651: [
+    { label: 'Address Line 1', structuredKey: 'AddressLine1', kind: 'text' },
+    { label: 'Address Line 2', structuredKey: 'AddressLine2', kind: 'text' },
+    { label: 'City', structuredKey: 'City', kind: 'text' },
+    { label: 'State', structuredKey: 'State', kind: 'text', isTerm: true },
+    { label: 'Zip Code', structuredKey: 'ZIP', kind: 'text' },
+    { label: 'Country', structuredKey: 'Country', kind: 'text' },
+    { label: 'County', structuredKey: 'County', kind: 'text', isTerm: true },
+    { label: 'Phone', structuredKey: 'Phone', kind: 'text' },
+    { label: 'Phone Ext.', structuredKey: 'PhoneExt', kind: 'text' },
+    { label: 'Direct Line', structuredKey: 'DirectLine', kind: 'text' },
+    { label: 'Fax', structuredKey: 'Fax', kind: 'text' },
+    { label: 'E-Mail', structuredKey: 'EMail', kind: 'text' },
+    { label: 'Online Verification URL', structuredKey: 'OnlineVerificationUrl', kind: 'text', isTerm: true },
+    { label: 'Online Verification Other Info.', structuredKey: 'OnlineVerificationOtherInfo', kind: 'text' },
+
+    { label: 'Contact', structuredKey: 'Contact', kind: 'text' },
+    { label: 'Credentialing Contact', structuredKey: 'CredentialingContact', kind: 'text' },
+    { label: 'Credentialing Contact Title', structuredKey: 'CredentialingContactTitle', kind: 'text' },
+    { label: 'Credentialing Contact Phone', structuredKey: 'CredentialingContactPhone', kind: 'text' },
+    { label: 'Credentialing Contact Phone Ext.', structuredKey: 'CredContactPhoneExt', kind: 'text' },
+    { label: 'Credentialing Contact Fax', structuredKey: 'CredentialingContactFax', kind: 'text' },
+    { label: 'Credentialing Contact E-Mail', structuredKey: 'CredentialingContactEMail', kind: 'text' },
+    { label: 'Send Format', structuredKey: 'SendFormat', kind: 'text' },
+    { label: 'Secondary Contact', structuredKey: 'SecondaryContact', kind: 'text' },
+    { label: 'Secondary Phone', structuredKey: 'SecondaryPhone', kind: 'text' },
+    { label: 'Secondary Phone Ext.', structuredKey: 'SecondaryPhoneExt', kind: 'text' },
+    { label: 'Secondary E-Mail', structuredKey: 'SecondaryEMail', kind: 'text' },
+    { label: 'Secondary Fax', structuredKey: 'SecondaryFax', kind: 'text' },
+    { label: 'Secondary Send Format', structuredKey: 'SecondarySendFormat', kind: 'text' },
+    { label: 'Support Contact', structuredKey: 'SupportContact', kind: 'text', isTerm: true },
+
+    { label: 'Tax ID', structuredKey: 'TaxIDNo', kind: 'text' },
+    { label: 'Turnaround', structuredKey: 'Turnaround', kind: 'text', isTerm: true },
+  ],
+};
+
+/**
+ * One structured-API array that renders as a flat "one checkbox per item" list rather than a grid — see
+ * `buildPrivacyProfileTreeRows` for where its rows actually come from (PrivacyProfile's own two branches
+ * are cross-referenced from two separate APIs, not read off one array the way every other grid here is).
+ */
+interface ChecklistFieldSpec {
+  label: string;
+  labelPattern: RegExp;
+  /** The synthetic per-branch array `mergePrivacyProfileTreeRows` produces (e.g.
+   * `CareManagementChecklist`) — read here, never sent to the server as its own key. */
+  structuredKey: string;
+  /**
+   * Where a save writes this checklist's currently-checked rows back to. Shared across more than one
+   * checklist on the same dictionary — PrivacyProfile's Care Management and Seeker checklists both write
+   * into the one combined `SystemSecurity` legacy keeps — `collectStructuredPayload` resets each distinct
+   * `targetKey` once before any checklist appends to it, so the second one does not stack onto stale data
+   * left over from the first.
+   */
+  targetKey: string;
+}
+
+const DICT_CHECKLIST_FIELD_MAP: Partial<Record<Dictionary, ChecklistFieldSpec[]>> = {
+  PrivacyProfile_558: [
+    {
+      label: 'Care Management Block List',
+      labelPattern: /care\s*management\s*block\s*list/i,
+      structuredKey: 'CareManagementChecklist',
+      targetKey: 'SystemSecurity',
+    },
+    {
+      label: 'Seeker Block List',
+      labelPattern: /seeker\s*block\s*list/i,
+      structuredKey: 'SeekerChecklist',
+      targetKey: 'SystemSecurity',
+    },
+  ],
+};
+
+/** One resolved row of a PrivacyProfile checklist — already reduced to exactly what the template and
+ * save need, cross-referenced once by `buildPrivacyProfileTreeRows` rather than read live from either
+ * source API's own shape. */
+interface ChecklistRow {
+  OID: number;
+  Label: string;
+  Group: string;
+  Code: string;
+  Checked: boolean;
+}
+
+/** asArray tolerates a value that may come back as a bare object rather than an array — the
+ * XML-serializer quirk seen elsewhere in these APIs (`PayerVersionsGet`'s own doc history) — or the
+ * XML-style `{ int: [...] }` wrapper `TreeBranchOIDs` uses in its documentation rendering. */
+const asArray = <T>(value: unknown): T[] => {
+  if (Array.isArray(value)) {
+    return value as T[];
+  }
+  const wrapped = (value as { int?: unknown })?.int;
+  if (Array.isArray(wrapped)) {
+    return wrapped as T[];
+  }
+  return value ? [value as T] : [];
+};
+
+/** normalizeTreeNodes tolerates either a flat `{ TreeNodeDefinition: [...] }` — the shape the equivalent
+ * `PayerVersionsGet` turned out to actually use once confirmed — or the nested `{ ReturnType: {
+ * TreeNodeDefinition: { UserDefn_TreeNodeDefinition: [...] } } }` its own documentation-style XML
+ * rendering describes; `PrivacyProfTreeDefsGet`'s real shape was never captured from a live call. */
+const normalizeTreeNodes = (response: PrivacyProfTreeDefsResponse | null): PrivacyProfTreeNode[] => {
+  const direct = (response as { TreeNodeDefinition?: unknown } | null)?.TreeNodeDefinition;
+  const nested = (
+    response as unknown as { ReturnType?: { TreeNodeDefinition?: { UserDefn_TreeNodeDefinition?: unknown } } }
+  )?.ReturnType?.TreeNodeDefinition?.UserDefn_TreeNodeDefinition;
+  return asArray<PrivacyProfTreeNode>(direct ?? nested);
+};
+
+/**
+ * buildPrivacyProfileTreeRows resolves `PrivacyProfTreeDefsGet`'s tree (every possible checkbox and its
+ * own hierarchy) against `maintPrivacyProfileGet`'s `SystemSecurity` (which of them are actually checked
+ * for this term — presence of an OID with `SubLevelSecurity: "Y"`, confirmed by the user) into two flat
+ * row sets, one per top-level branch this dictionary's own screen actually shows (`Care Management`,
+ * `Seeker`) — the tree API also returns a third root, "System Manager", that never appears on this
+ * dictionary's own screen, so its rows are dropped rather than guessed into a section.
+ *
+ * A node can legitimately appear more than once with the same `ChildOID` under a *different* parent — the
+ * real API does this (e.g. "Provider ID" is listed under both "Provider Header" and "Functions") — both
+ * occurrences share the same checked state (the same OID) and both render, one row per occurrence, since
+ * that is what the legacy tree itself shows.
+ */
+export const buildPrivacyProfileTreeRows = (
+  treeDefs: PrivacyProfTreeDefsResponse | null,
+  systemSecurity: unknown
+): { CareManagementChecklist: ChecklistRow[]; SeekerChecklist: ChecklistRow[] } => {
+  const nodes = normalizeTreeNodes(treeDefs);
+  if (!nodes.length) {
+    return { CareManagementChecklist: [], SeekerChecklist: [] };
+  }
+
+  const nameByOid = new Map(nodes.map((n) => [n.ChildOID, n.ChildName]));
+  const hasChildren = new Set(nodes.map((n) => n.ParentOID));
+
+  const checked = new Map<number, string>();
+  for (const entry of asArray<{ Security?: DictTermRef; SubLevelSecurity?: string }>(systemSecurity)) {
+    if (entry?.SubLevelSecurity === 'Y' && entry.Security?.OID != null) {
+      checked.set(entry.Security.OID, entry.Security.Code ?? '');
+    }
+  }
+
+  const careManagement: ChecklistRow[] = [];
+  const seeker: ChecklistRow[] = [];
+
+  for (const node of nodes) {
+    // A root (`ParentOID -1`) or a grouping node (something else lists it as a parent) is a heading in
+    // the tree, not a checkbox itself.
+    if (node.ParentOID === -1 || hasChildren.has(node.ChildOID)) {
+      continue;
+    }
+
+    const branch = asArray<number>(node.TreeBranchOIDs);
+    const rootOid = branch.length > 0 ? branch[branch.length - 1] : node.ParentOID;
+    const rootName = nameByOid.get(rootOid);
+    if (rootName !== 'Care Management' && rootName !== 'Seeker') {
+      continue;
+    }
+
+    const row: ChecklistRow = {
+      OID: node.ChildOID,
+      Label: node.ChildName,
+      Group: node.ParentName ?? '',
+      Code: checked.get(node.ChildOID) ?? '',
+      Checked: checked.has(node.ChildOID),
+    };
+    (rootName === 'Care Management' ? careManagement : seeker).push(row);
+  }
+
+  return { CareManagementChecklist: careManagement, SeekerChecklist: seeker };
+};
+
+/** mergePrivacyProfileTreeRows splices `getPrivacyProfTreeDefs`' two branches (cross-referenced against
+ * `structured.SystemSecurity`) onto the `maintPrivacyProfileGet` response so both flow through the one
+ * structured-source pipeline every other special dictionary already uses — see
+ * `buildPrivacyProfileTreeRows`. A no-op wherever `treeDefs` came back null (endpoint down, or not this
+ * dictionary). */
+export const mergePrivacyProfileTreeRows = (
+  structured: StructuredDictResponse | null,
+  treeDefs: PrivacyProfTreeDefsResponse | null
+): StructuredDictResponse | null => {
+  if (!treeDefs) {
+    return structured;
+  }
+  return {
+    ...(structured ?? ({} as StructuredDictResponse)),
+    ...buildPrivacyProfileTreeRows(treeDefs, structured?.SystemSecurity),
+  };
+};
+
+/**
+ * buildBlankStructuredResponse produces an empty template of every key `DICT_MISSING_FIELD_MAP`/a missing
+ * grid in `DICT_GRID_FIELD_MAP`/`DICT_CHECKLIST_FIELD_MAP` reference for a dictionary — for Add Term
+ * (`oid=0`), where the structured GET's own support for a blank/nonexistent record was never confirmed
+ * the way the generic `dictMaintGet`'s is (its doc comment explicitly calls out `oid=0` as "the blank
+ * field set"; the structured endpoints' own doc comments make no such claim). Meant to be merged in as a
+ * *fallback* — real data, wherever the structured GET did come back with something, should win — so every
+ * field this session added still shows up blank and ready to fill in even when that GET fails outright
+ * for `oid=0`, rather than silently vanishing the way it did before this existed.
+ */
+export const buildBlankStructuredResponse = (dictNum: Dictionary): StructuredDictResponse => {
+  const response: StructuredDictResponse = { OID: 0, LockID: 0, Code: '', Name: '' };
+
+  for (const spec of DICT_MISSING_FIELD_MAP[dictNum] ?? []) {
+    response[spec.structuredKey] = spec.kind === 'checkbox' ? false : spec.isTerm ? { OID: 0, Name: '', Code: '' } : '';
+  }
+  for (const spec of DICT_GRID_FIELD_MAP[dictNum] ?? []) {
+    if (spec.label) {
+      response[spec.structuredKey] = [];
+    }
+  }
+  for (const spec of DICT_CHECKLIST_FIELD_MAP[dictNum] ?? []) {
+    response[spec.structuredKey] = [];
+  }
+
+  return response;
+};
+
+const extractMissingFieldValue = (spec: MissingFieldSpec, response: StructuredDictResponse): string => {
+  const raw = response[spec.structuredKey];
+  if (spec.kind === 'checkbox') {
+    return raw ? 'Y' : 'N';
+  }
+  if (spec.isTerm) {
+    return (raw as { Name?: string })?.Name ?? '';
+  }
+  return raw != null ? String(raw) : '';
+};
+
+/**
+ * buildMissingStructuredFields synthesizes one plain `BaseField` per configured scalar/lookup property
+ * that has no match at all among `existingFields` — carrying real `Values`, exactly like a server-sent
+ * field, so `buildRenderFields` and the rest of the generic panel need no special case to render or
+ * validate it — plus one placeholder `Grid`-type `BaseField` per configured grid mapping that is not
+ * merely `Grid`-typed-and-unsupported but entirely absent (a `GridFieldSpec` with a `label`), so
+ * `injectStructuredGrids` has something to find and replace with the real row data next.
+ * `injectSpecialDictSections` classifies all of these the same as any other field, by their own `Label`;
+ * only the save path treats them differently (`Tag: '__missing__'`, excluded from `saveDictionaryEntry`'s
+ * payload and collected by `collectStructuredPayload` instead).
+ */
+export const buildMissingStructuredFields = (
+  dictNum: Dictionary,
+  structuredResponse: StructuredDictResponse | null,
+  existingFields: BaseField[]
+): BaseField[] => {
+  if (!structuredResponse) {
+    return [];
+  }
+
+  const existingLabels = new Set(existingFields.map((f) => normalizeLabel(f.Label)));
+
+  const scalarFields = (DICT_MISSING_FIELD_MAP[dictNum] ?? [])
+    .filter((spec) => !existingLabels.has(normalizeLabel(spec.label)))
+    .map((spec) => ({
+      FieldType: (spec.kind === 'checkbox' ? 'CheckBox' : 'TextSingle') as BaseFieldTypes,
+      Label: spec.label,
+      Tag: MISSING_FIELD_TAG,
+      SQLColumn: spec.structuredKey,
+      Values: [{ Name: extractMissingFieldValue(spec, structuredResponse) }],
+    }));
+
+  const gridFields = (DICT_GRID_FIELD_MAP[dictNum] ?? [])
+    .filter(
+      (spec) =>
+        !!spec.label &&
+        Array.isArray(structuredResponse[spec.structuredKey]) &&
+        !existingFields.some((f) => spec.labelPattern.test(f.Label ?? ''))
+    )
+    .map((spec) => ({
+      FieldType: 'Grid' as BaseFieldTypes,
+      Label: spec.label,
+      Tag: MISSING_FIELD_TAG,
+      SQLColumn: spec.structuredKey,
+      ReadOnly: !!spec.readOnly,
+    }));
+
+  const checklistFields = (DICT_CHECKLIST_FIELD_MAP[dictNum] ?? [])
+    .filter(
+      (spec) =>
+        Array.isArray(structuredResponse[spec.structuredKey]) &&
+        !existingFields.some((f) => spec.labelPattern.test(f.Label ?? ''))
+    )
+    .map((spec) => ({
+      FieldType: 'Grid' as BaseFieldTypes,
+      Label: spec.label,
+      Tag: MISSING_FIELD_TAG,
+      SQLColumn: spec.structuredKey,
+    }));
+
+  return [...scalarFields, ...gridFields, ...checklistFields];
+};
+
+/**
+ * attachMissingFieldMetadata runs after `buildRenderFields`, once each synthetic field from
+ * `buildMissingStructuredFields` has a real render kind — it tags the matching render field with the
+ * `structuredKey`/`isTermField` `collectStructuredPayload` needs at save time, the same way
+ * `injectStructuredGrids` tags a `'grid'` field.
+ *
+ * `structuredKey` is read straight off `field.SQLColumn` — stashed there at synthesis time by
+ * `buildMissingStructuredFields` for every kind it produces — rather than re-derived from the label.
+ */
+export const attachMissingFieldMetadata = (
+  dictNum: Dictionary,
+  renderFields: DictMaintRenderField[]
+): DictMaintRenderField[] => {
+  const specs = DICT_MISSING_FIELD_MAP[dictNum];
+
+  return renderFields.map((renderField) => {
+    if (renderField.field?.Tag !== MISSING_FIELD_TAG || renderField.structuredKey) {
+      return renderField;
+    }
+    const structuredKey = renderField.field?.SQLColumn;
+    if (!structuredKey) {
+      return renderField;
+    }
+    const spec = specs?.find((s) => s.structuredKey === structuredKey);
+    return { ...renderField, structuredKey, isTermField: !!spec?.isTerm };
+  });
+};
+
+/**
+ * Per-dictionary labels the legacy screen never shows at all, even though the generic `dictMaintGet`
+ * response carries a real `BaseField` for them — HCM's own "Number of assignment variables"/"Assignment
+ * 1-3" duplicate what its structured `AssignVar1`/`AssignVar2` already surface as "Field 1"/"Field 2"
+ * (`DICT_MISSING_FIELD_MAP`). `hideConfiguredFields` uses these to mark the render field `hidden` rather
+ * than drop it — see that field's own doc comment for why.
+ */
+const DICT_HIDDEN_FIELD_LABELS: Partial<Record<Dictionary, RegExp[]>> = {
+  HCMAssignMethodRules_172: [/number\s*of\s*assignment\s*variables/i, /^assignment\s*\d+$/i],
+};
+
+/** hideConfiguredFields marks every render field matching `DICT_HIDDEN_FIELD_LABELS` as `hidden` — kept
+ * in the array (so it still gets a control and still saves), just skipped by the template. */
+export const hideConfiguredFields = (dictNum: Dictionary, renderFields: DictMaintRenderField[]): DictMaintRenderField[] => {
+  const patterns = DICT_HIDDEN_FIELD_LABELS[dictNum];
+  if (!patterns?.length) {
+    return renderFields;
+  }
+
+  return renderFields.map((renderField) =>
+    patterns.some((pattern) => pattern.test(renderField.field?.Label ?? '')) ? { ...renderField, hidden: true } : renderField
+  );
+};
+
+/* ----------------------------------------------------------------------------------------------
+ * The special-maintenance dictionaries' *grid* data — legacy `DoRightClickSpecialMaintenance`, all 12:
+ * Agency, Providers, PrivacyProfile, HCMAssignMethodRules, CredAttendeesOthers, CredPractice,
+ * CredMajorPrivilege, CredIndividualPriv, Payer, Facility, CredOrganization, CredContractType. Each has
+ * its own GET/SAVE endpoint, but almost none of it is actually needed: a `Grid`-type `BaseField` carries
+ * no column definition (see `DICT_MAINT_FIELD_KIND`'s doc comment), so it is the *only* thing
+ * `dictMaintGet` cannot render on its own — every other field on these dictionaries' legacy tabs is a
+ * single-column lookup/text field the generic panel already renders correctly. `injectStructuredGrids`
+ * below substitutes real row data for exactly those `Grid` fields, in place in the same `renderFields`
+ * array `injectSpecialDictSections` already sectioned — one field list, one form, one panel, matching
+ * `DynamicPanelComponent`'s own `'grid'` case.
+ * ---------------------------------------------------------------------------------------------- */
+
+/**
+ * One sub-field of a repeating `'grid'` row. `isTerm` means the raw value is a lookup reference
+ * (`{OID, Name, Code}`, e.g. `AgencyContacts.ContactType`) rather than a plain scalar.
+ *
+ * Without a configured `lookupDictionary` (`GridFieldSpec.columnDictionaries`), the control shows and
+ * edits only `.Name` as plain text, and the save reconstructs the object around whatever `.Name`
+ * becomes — the original behaviour, kept as the default since most of these dictionaries' own lookup
+ * columns have no confirmed dictionary id yet. With one configured, the control holds the whole term
+ * (`DictTerm | null`) and renders as a real `cm-dictionary` search field, matching how a *single*
+ * `SelectSingleFromLookup` field already renders — Provider's own Facility Restrictions columns
+ * (Facility/Service/Specialty) are genuinely searchable lookups, not free text, and read that way.
+ */
+export interface StructuredItemKey {
+  key: string;
+  isTerm: boolean;
+  lookupDictionary?: Dictionary;
+}
+
+/**
+ * isTermLike recognises a lookup reference — every one of these APIs points at a dictionary term the same
+ * way (`DictTerm { OID, Name, Code }`), so a plain object carrying either field is treated as one rather
+ * than as raw sub-fields — the object itself is never a value worth typing into by hand.
+ */
+const isTermLike = (value: unknown): value is Record<string, unknown> =>
+  !!value && typeof value === 'object' && !Array.isArray(value) && ('Name' in value || 'OID' in value);
+
+const describeItemKeys = (
+  sample: Record<string, unknown>,
+  columnDictionaries?: Partial<Record<string, Dictionary>>
+): StructuredItemKey[] =>
+  Object.keys(sample).map((key) => ({
+    key,
+    isTerm: isTermLike(sample[key]),
+    lookupDictionary: columnDictionaries?.[key],
+  }));
+
+/** buildGridRowGroup builds one grid row's FormGroup — a lookup column with no configured dictionary
+ * edits only `.Name`; one with a dictionary holds the whole term, for `cm-dictionary` to bind to. */
+const buildGridRowGroup = (itemKeys: StructuredItemKey[], values?: Record<string, unknown>): UntypedFormGroup =>
+  new UntypedFormGroup(
+    itemKeys.reduce((controls, { key: itemKey, isTerm, lookupDictionary }) => {
+      const raw = values?.[itemKey];
+      controls[itemKey] = new UntypedFormControl(
+        lookupDictionary ? (raw ?? null) : isTerm ? ((raw as { Name?: string })?.Name ?? '') : (raw ?? '')
+      );
+      return controls;
+    }, {} as Record<string, UntypedFormControl>)
+  );
+
+/** reconstructGridRow rebuilds one row from its form values. A lookup column with no configured
+ * dictionary restores its `term` sub-field's `OID`/`Code` from the original object, since the form only
+ * ever showed and edited that sub-field's `.Name`; one with a dictionary already holds the whole
+ * (possibly newly picked) term as-is. */
+const reconstructGridRow = (
+  itemKeys: StructuredItemKey[],
+  original: Record<string, unknown>,
+  formRow: Record<string, unknown>
+): Record<string, unknown> => {
+  const row: Record<string, unknown> = { ...original };
+  for (const { key: itemKey, isTerm, lookupDictionary } of itemKeys) {
+    if (lookupDictionary) {
+      row[itemKey] = formRow[itemKey];
+    } else if (isTerm) {
+      const originalTerm = (original[itemKey] as { OID?: number; Name?: string; Code?: string }) ?? {};
+      row[itemKey] = { ...originalTerm, Name: formRow[itemKey] };
+    } else {
+      row[itemKey] = formRow[itemKey];
+    }
+  }
+  return row;
+};
+
+/**
+ * injectStructuredGrids replaces every `'unsupported'`/`Grid`-type entry in `renderFields` that has a
+ * configured mapping with a synthetic `'grid'` entry carrying that structured property's real row data —
+ * in place, so it keeps whatever section `injectSpecialDictSections` already put it in. A dictionary with
+ * no configured mapping, or a field with no match, is returned unchanged.
+ */
+export const injectStructuredGrids = (
+  dictNum: Dictionary,
+  renderFields: DictMaintRenderField[],
+  structuredResponse: StructuredDictResponse | null
+): DictMaintRenderField[] => {
+  const mappings = DICT_GRID_FIELD_MAP[dictNum];
+  if (!mappings?.length || !structuredResponse) {
+    return renderFields;
+  }
+
+  return renderFields.map((renderField) => {
+    if (renderField.kind !== 'unsupported' || renderField.field?.FieldType !== ('Grid' as BaseFieldTypes)) {
+      return renderField;
+    }
+
+    const mapping = mappings.find((m) => m.labelPattern.test(renderField.label));
+    if (!mapping) {
+      return renderField;
+    }
+
+    const rows = (structuredResponse[mapping.structuredKey] as Record<string, unknown>[]) ?? [];
+    const itemKeys = rows.length > 0 ? describeItemKeys(rows[0], mapping.columnDictionaries) : [];
+
+    // A single term-typed column renders as a real lookup multi-select (search + actions) — see
+    // `GridFieldSpec.lookupDictionary`'s own doc comment. The real row's own key wins whenever at least
+    // one exists; `lookupItemKey` is the fallback for zero rows (Add Term's blank template), where there
+    // is nothing to infer a column shape from at all.
+    const wrapperKey = itemKeys.length === 1 && itemKeys[0].isTerm ? itemKeys[0].key : mapping.lookupItemKey;
+    if (mapping.lookupDictionary && wrapperKey) {
+      return {
+        ...renderField,
+        kind: 'lookupmulti' as DictMaintRenderKind,
+        hasControl: true,
+        gridItemKeys: [{ key: wrapperKey, isTerm: true }],
+        gridRows: rows,
+        structuredKey: mapping.structuredKey,
+        field: {
+          ...renderField.field,
+          Dictionary: mapping.lookupDictionary,
+          Values: rows.map((row) => row[wrapperKey] as DictTerm),
+        },
+      };
+    }
+
+    return {
+      ...renderField,
+      kind: 'grid' as DictMaintRenderKind,
+      hasControl: true,
+      gridItemKeys: itemKeys,
+      gridRows: rows,
+      structuredKey: mapping.structuredKey,
+    };
+  });
+};
+
+/**
+ * injectStructuredChecklists replaces every `'unsupported'`/`Grid`-type entry in `renderFields` that has
+ * a configured `DICT_CHECKLIST_FIELD_MAP` mapping with a synthetic `'checklist'` entry — the counterpart
+ * to `injectStructuredGrids` for an array that renders as one checkbox per item rather than a multi-column
+ * grid. In place, so it keeps whatever section `injectSpecialDictSections` already put it in.
+ */
+export const injectStructuredChecklists = (
+  dictNum: Dictionary,
+  renderFields: DictMaintRenderField[],
+  structuredResponse: StructuredDictResponse | null
+): DictMaintRenderField[] => {
+  const specs = DICT_CHECKLIST_FIELD_MAP[dictNum];
+  if (!specs?.length || !structuredResponse) {
+    return renderFields;
+  }
+
+  return renderFields.map((renderField) => {
+    if (renderField.kind !== 'unsupported' || renderField.field?.FieldType !== ('Grid' as BaseFieldTypes)) {
+      return renderField;
+    }
+
+    const spec = specs.find((s) => s.labelPattern.test(renderField.label));
+    if (!spec) {
+      return renderField;
+    }
+
+    const rows = (structuredResponse[spec.structuredKey] as unknown as ChecklistRow[]) ?? [];
+
+    return {
+      ...renderField,
+      kind: 'checklist' as DictMaintRenderKind,
+      hasControl: true,
+      gridRows: rows as unknown as Record<string, unknown>[],
+      checklistItems: rows.map((row) => ({ label: row.Label, group: row.Group, checked: row.Checked })),
+      // The *target* key (shared across more than one checklist on this dictionary), not `spec`'s own
+      // source key — `collectStructuredPayload` writes every checklist's checked rows there.
+      structuredKey: spec.targetKey,
+    };
+  });
+};
+
+/** buildGridControl builds one `'grid'` field's `UntypedFormArray`, called from `addDynamicControls`. */
+const buildGridControl = (renderField: DictMaintRenderField): UntypedFormArray =>
+  new UntypedFormArray(
+    (renderField.gridRows ?? []).map((row) => buildGridRowGroup(renderField.gridItemKeys ?? [], row))
+  );
+
+/** addGridRow/removeGridRow — `DynamicPanelComponent`'s Add/Remove buttons for a `'grid'` field. */
+export const addGridRow = (array: UntypedFormArray, renderField: DictMaintRenderField): void => {
+  array.push(buildGridRowGroup(renderField.gridItemKeys ?? []));
+};
+
+/**
+ * collectStructuredPayload reads every structured-sourced field's current value back into the payload
+ * it belongs to — the counterpart to `injectStructuredGrids` and `attachMissingFieldMetadata`, run just
+ * before the structured SAVE call. `basePayload` is the dictionary's own structured GET response, so
+ * anything none of these fields touch (OID, LockID, ...) is carried forward unchanged.
+ */
+export const collectStructuredPayload = (
+  renderFields: DictMaintRenderField[],
+  form: UntypedFormGroup,
+  basePayload: StructuredDictResponse
+): StructuredDictResponse => {
+  const result: StructuredDictResponse = { ...basePayload };
+
+  // A checklist's *target* key is reset once, up front, rather than inside the loop below: two
+  // checklists (PrivacyProfile's Care Management and Seeker) can share one target (`SystemSecurity`),
+  // and each has to contribute only its own currently-checked rows, not append onto whatever the
+  // original response had there.
+  const checklistTargets = new Set(
+    renderFields.filter((rf) => rf.kind === 'checklist' && rf.structuredKey).map((rf) => rf.structuredKey as string)
+  );
+  for (const key of checklistTargets) {
+    result[key] = [];
+  }
+
+  for (const renderField of renderFields) {
+    if (!renderField.structuredKey) {
+      continue;
+    }
+
+    if (renderField.kind === 'grid') {
+      const formRows = (form.get(renderField.key)?.value as Record<string, unknown>[]) ?? [];
+      const originalRows = renderField.gridRows ?? [];
+      result[renderField.structuredKey] = formRows.map((row, i) =>
+        reconstructGridRow(renderField.gridItemKeys ?? [], originalRows[i] ?? {}, row)
+      );
+      continue;
+    }
+
+    if (renderField.kind === 'checklist') {
+      const checkedFlags = (form.get(renderField.key)?.value as boolean[]) ?? [];
+      const rows = (renderField.gridRows as unknown as ChecklistRow[]) ?? [];
+      const checkedRows = rows
+        .filter((_, i) => !!checkedFlags[i])
+        .map((row) => ({ Security: { OID: row.OID, Name: row.Label, Code: row.Code ?? '' }, SubLevelSecurity: 'Y' }));
+      const existing = (result[renderField.structuredKey] as Record<string, unknown>[]) ?? [];
+      result[renderField.structuredKey] = [...existing, ...checkedRows];
+      continue;
+    }
+
+    // A structured-sourced `'lookupmulti'` — see `GridFieldSpec.lookupDictionary` — round-trips through
+    // `cm-dictionarymultr`'s own row shape (`{ [valueKey]: DictTerm, [nameKey]: string }`), the same as a
+    // native lookupmulti's own save (`applyValueToField`), then re-wraps each term in its own row's
+    // original single key so the structured payload's shape matches what it was read as.
+    if (renderField.kind === 'lookupmulti') {
+      const wrapperKey = renderField.gridItemKeys?.[0]?.key ?? renderField.structuredKey;
+      const valueKey = renderField.multi?.valueKey ?? renderField.key;
+      const rows = (form.get(renderField.key)?.value as Record<string, unknown>[]) ?? [];
+      result[renderField.structuredKey] = rows
+        .map((row) => row?.[valueKey] as { OID?: number; Name?: string } | null)
+        .filter((term): term is { OID?: number; Name?: string } => !!term && (!!term.OID || !!term.Name))
+        .map((term) => ({ [wrapperKey]: term }));
+      continue;
+    }
+
+    const formValue = form.get(renderField.key)?.value;
+    if (renderField.isTermField) {
+      const originalTerm = (basePayload[renderField.structuredKey] as { OID?: number; Name?: string; Code?: string }) ?? {};
+      result[renderField.structuredKey] = { ...originalTerm, Name: formValue };
+    } else if (renderField.kind === 'checkbox') {
+      result[renderField.structuredKey] = !!formValue;
+    } else {
+      result[renderField.structuredKey] = formValue;
+    }
+  }
+
+  return result;
+};
+
+/**
+ * Most of these dictionaries' structured payload names its own Code/Name fields exactly that — `Code`
+ * and `Name` — but not all of them: Facility's is `Code`/`Facility`. Set at save time via
+ * `applyTermNameToStructuredPayload`, keyed by whatever this map says, `Name`/`Code` otherwise.
+ */
+const DICT_STRUCTURED_NAME_CODE_KEYS: Partial<Record<Dictionary, { name: string; code: string }>> = {
+  Facility_501: { name: 'Facility', code: 'Code' },
+};
+
+/**
+ * applyTermNameToStructuredPayload writes the sidebar's current Description/Code onto whichever
+ * properties this dictionary's structured payload actually uses for them (see
+ * `DICT_STRUCTURED_NAME_CODE_KEYS`) — `structuredFormToPayload`'s generic `Name`/`Code` assumption does
+ * not hold for every one of these APIs.
+ */
+export const applyTermNameToStructuredPayload = (
+  dictNum: Dictionary,
+  payload: StructuredDictResponse,
+  description: string,
+  code: string
+): StructuredDictResponse => {
+  const keys = DICT_STRUCTURED_NAME_CODE_KEYS[dictNum] ?? { name: 'Name', code: 'Code' };
+  return { ...payload, [keys.name]: description, [keys.code]: code };
+};
+
+/**
+ * buildPayerVersionRows flattens `PayerVersionsGet`'s nested per-dictionary/per-version structure
+ * (confirmed from a real response: `{ Versions: [{ Dictionary, VersionItems: [...], VersionMap }] }`,
+ * with no XML-style wrapper element around either array) into two flat row sets
+ * `DICT_GRID_FIELD_MAP.Payer_31` reads by structuredKey — legacy's own master/detail pair (pick a
+ * Versioned Dictionary row, see its Version rows below) isn't reproduced here; every version item is
+ * flattened into one table instead, with its own dictionary alongside it, since nothing else on this
+ * panel does an interactive master/detail split either.
+ */
+export const buildPayerVersionRows = (
+  response: PayerVersionsResponse | null
+): { VersionedDictionaries: Record<string, unknown>[]; VersionItems: Record<string, unknown>[] } => {
+  const entries = response?.Versions ?? [];
+  return {
+    VersionedDictionaries: entries.map((entry) => ({ Dictionary: entry.Dictionary })),
+    VersionItems: entries.flatMap((entry) =>
+      (entry.VersionItems ?? []).map((item) => ({
+        Dictionary: entry.Dictionary,
+        Version: item.Version,
+        StartDate: item.StartDate ?? '',
+        EndDate: item.EndDate ?? '',
+      }))
+    ),
+  };
+};
+
+/** The originally loaded nested `Versions` array, carried on the merged structured payload under a key
+ * with no `BaseField`/section counterpart — never rendered, read back only by
+ * `buildPayerVersionSavePayload` to recover each entry's own `VersionMap` (dropped by the flattened rows
+ * `DICT_GRID_FIELD_MAP` reads, since nothing on the panel needs to show it). */
+const PAYER_VERSIONS_ORIGINAL_KEY = '__PayerVersionsOriginal';
+
+/** mergePayerVersionRows splices `getPayerVersions`' flattened rows onto the `maintPayerGet` response so
+ * both flow through the one structured-source pipeline every other special dictionary already uses — see
+ * `buildPayerVersionRows`. A no-op wherever `versions` came back null (endpoint down, or not Payer). */
+export const mergePayerVersionRows = (
+  structured: StructuredDictResponse | null,
+  versions: PayerVersionsResponse | null
+): StructuredDictResponse | null => {
+  if (!versions) {
+    return structured;
+  }
+  return {
+    ...(structured ?? ({} as StructuredDictResponse)),
+    ...buildPayerVersionRows(versions),
+    [PAYER_VERSIONS_ORIGINAL_KEY]: versions.Versions ?? [],
+  };
+};
+
+/**
+ * buildPayerVersionSavePayload reconstructs `PayerVersionDataSet`'s nested request shape from the
+ * (possibly edited) flat `VersionedDictionaries`/`VersionItems` rows `collectStructuredPayload` already
+ * wrote back onto `basePayload` — the inverse of `buildPayerVersionRows`. Grouped by `Dictionary.OID`;
+ * each entry's `VersionMap` is recovered from the originally loaded data (`PAYER_VERSIONS_ORIGINAL_KEY`) —
+ * a dictionary added through the grid rather than already mapped has none yet, so it goes out as `OID: 0`
+ * for the server to assign.
+ */
+export const buildPayerVersionSavePayload = (
+  basePayload: StructuredDictResponse,
+  payerOid: number
+): PayerVersionSaveRequest => {
+  const original = (basePayload[PAYER_VERSIONS_ORIGINAL_KEY] as PayerVersionData[]) ?? [];
+  const dictionaryRows = (basePayload.VersionedDictionaries as { Dictionary: DictTermRef }[]) ?? [];
+  const itemRows =
+    (basePayload.VersionItems as { Dictionary: DictTermRef; Version: DictTermRef; StartDate?: string; EndDate?: string }[]) ??
+    [];
+
+  const dictionaryOids = new Set(
+    [...dictionaryRows.map((row) => row.Dictionary?.OID), ...itemRows.map((row) => row.Dictionary?.OID)].filter(
+      (oid): oid is number => oid != null
+    )
+  );
+
+  const versions: PayerVersionData[] = Array.from(dictionaryOids).map((oid) => {
+    const dictionary =
+      dictionaryRows.find((row) => row.Dictionary?.OID === oid)?.Dictionary ??
+      (itemRows.find((row) => row.Dictionary?.OID === oid)?.Dictionary as DictTermRef);
+    return {
+      Dictionary: dictionary,
+      VersionItems: itemRows
+        .filter((row) => row.Dictionary?.OID === oid)
+        .map((row) => ({ Version: row.Version, StartDate: row.StartDate ?? '', EndDate: row.EndDate ?? '' })),
+      VersionMap: original.find((entry) => entry.Dictionary?.OID === oid)?.VersionMap ?? { OID: 0, Name: '', Code: '' },
+    };
+  });
+
+  return { obj: { Versions: versions }, PayerOID: payerOid };
+};
+
+/**
+ * STRUCTURED_DICT_HANDLERS maps each special-maintenance dictionary to its GET/SAVE pair. Agency and
+ * Providers are included here too — their structured data goes through the same generic mechanism as
+ * everything else rather than a hand-written per-dictionary panel.
+ */
+export const STRUCTURED_DICT_HANDLERS: Partial<
+  Record<
+    Dictionary,
+    {
+      get: (service: DictionaryService, oid: number, inquiry: boolean) => Observable<StructuredDictResponse>;
+      save: (service: DictionaryService, payload: StructuredDictResponse) => Observable<StructuredDictResponse>;
+    }
+  >
+> = {
+  Agency_513: {
+    get: (service, oid) => service.dictMaintAgencyGet(oid),
+    save: (service, payload) => service.saveDictMaintAgency(payload),
+  },
+  Providers_1: {
+    get: (service, oid) => service.dictMaintProviderGet(oid),
+    save: (service, payload) => service.saveDictMaintProvider(payload),
+  },
+  PrivacyProfile_558: {
+    get: (service, oid) => service.dictMaintPrivacyProfileGet(oid),
+    save: (service, payload) => service.saveDictMaintPrivacyProfile(payload),
+  },
+  HCMAssignMethodRules_172: {
+    get: (service, oid) => service.dictMaintHCMRuleGet(oid),
+    save: (service, payload) => service.saveDictMaintHCMRule(payload),
+  },
+  CredAttendeesOthers_81: {
+    get: (service, oid) => service.dictMaintAttendeesOthersGet(oid),
+    save: (service, payload) => service.saveDictMaintAttendeesOthers(payload),
+  },
+  CredPractice_271: {
+    get: (service, oid, inquiry) => service.dictMaintPracticeGet(oid, inquiry),
+    save: (service, payload) => service.saveDictMaintPractice(payload),
+  },
+  CredMajorPrivilege_127: {
+    get: (service, oid, inquiry) => service.dictMaintMajorPrivilegeGet(oid, inquiry),
+    save: (service, payload) => service.saveDictMaintMajorPrivilege(payload),
+  },
+  CredIndividualPriv_126: {
+    get: (service, oid) => service.dictMaintIndividualPrivilegeGet(oid),
+    save: (service, payload) => service.saveDictMaintIndividualPrivilege(payload),
+  },
+  Payer_31: {
+    get: (service, oid, inquiry) => service.dictMaintPayerGet(oid, inquiry),
+    save: (service, payload) => service.saveDictMaintPayer(payload),
+  },
+  Facility_501: {
+    get: (service, oid) => service.dictMaintFacilityGet(oid),
+    save: (service, payload) => service.saveDictMaintFacility(payload),
+  },
+  CredOrganization_249: {
+    get: (service, oid, inquiry) => service.dictMaintOrganizationGet(oid, inquiry),
+    save: (service, payload) => service.saveDictMaintOrganization(payload),
+  },
+  CredContractType_651: {
+    get: (service, oid) => service.dictMaintContractTypeGet(oid),
+    save: (service, payload) => service.saveDictMaintContractType(payload),
+  },
+};
 
 /**
  * buildPanelSections splits the flat descriptor list on its `Tab`/`Group` fields.
@@ -463,7 +1727,9 @@ export const buildPanelSections = (renderFields: DictMaintRenderField[]): DictMa
  * `space` would let the field after it jump the column.
  */
 const FULL_ROW_KINDS: DictMaintRenderKind[] = [
+  'checklist',
   'comment',
+  'grid',
   'lookupmulti',
   'radio',
   'space',
@@ -506,6 +1772,22 @@ export const CODE_FIELD_INDEX = 0;
 export const DESCRIPTION_FIELD_INDEX = 1;
 /** The dynamic panel starts here. */
 export const DYNAMIC_FIELD_START_INDEX = 2;
+
+/**
+ * descriptionFieldIndexFor resolves which `Fields[]` slot actually holds the description text for one
+ * response. `DESCRIPTION_FIELD_INDEX` is right for almost every dictionary regardless of that slot's own
+ * `Label` — but on Agency, `Fields[1]` is a genuine field of its own, "External Code" (FieldID 15,
+ * confirmed from a real `maintget` response), and Description was one slot further along on that term.
+ * Nothing here assumes it stays at that slot on every term: a field literally labelled "Description"
+ * anywhere past `Code` wins over the fixed position, the same "classify by label, not position"
+ * rule `SPECIAL_DICT_SECTION_PATTERNS` already applies to every other field on these dictionaries.
+ */
+export const descriptionFieldIndexFor = (fields: BaseField[] | undefined): number => {
+  const labelled = (fields ?? []).findIndex(
+    (f, index) => index !== CODE_FIELD_INDEX && normalizeLabel(f?.Label) === 'description'
+  );
+  return labelled >= 0 ? labelled : DESCRIPTION_FIELD_INDEX;
+};
 
 /** dictMaintFieldKey derives the control key for an absolute Fields index. */
 export const dictMaintFieldKey = (index: number): string => `f${index}`;
@@ -670,6 +1952,14 @@ export const applyValueToField = (renderField: DictMaintRenderField, value: unkn
     return;
   }
 
+  // Structured-only data (a `'grid'` field, or a plain field with no `BaseField` counterpart at all —
+  // see `structuredKey`) has nowhere real to go here — it saves through the structured endpoint instead
+  // (`collectStructuredPayload`), so whatever synthetic or original `Values` it carries round-trips
+  // through here untouched, same as an `'unsupported'` field always has.
+  if (renderField.structuredKey) {
+    return;
+  }
+
   if (renderField.kind === 'lookup') {
     const term = (value ?? null) as DictTerm;
     field.Values = term ? [term] : [];
@@ -751,6 +2041,23 @@ const addDynamicControls = (
     if (isMultiKind(renderField.kind)) {
       prepareMultiValue(renderField, validators);
       group.addControl(renderField.key, new UntypedFormArray([], renderField.field?.Mandatory ? [multiRequired] : []));
+      continue;
+    }
+
+    // Unlike the repeating kinds above, a `'grid'` field's rows come from `injectStructuredGrids`, not
+    // from a control that rebuilds itself — the array is populated here, once, from that data.
+    if (renderField.kind === 'grid') {
+      group.addControl(renderField.key, buildGridControl(renderField));
+      continue;
+    }
+
+    // A `'checklist'` field is a plain `boolean[]`, one entry per `checklistItems` row — no row shape to
+    // build a `FormGroup` from, unlike `'grid'`.
+    if (renderField.kind === 'checklist') {
+      group.addControl(
+        renderField.key,
+        new UntypedFormArray((renderField.checklistItems ?? []).map((item) => new UntypedFormControl(item.checked)))
+      );
       continue;
     }
 
