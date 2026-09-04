@@ -10,7 +10,7 @@
           <sympl-icon [name]="isExpanded(grp.index) ? 'si-chevron-down' : 'si-chevron-right'"></sympl-icon>
         </button>
         <sympl-icon [name]="isExpanded(grp.index) ? 'si-folder-open' : 'si-folder'" class="node-icon"></sympl-icon>
-        <span class="group-name" [title]="grp.name">{{ grp.name }}</span>
+        <span class="group-name">{{ grp.name }}</span>
         <span class="group-badge">{{ grp.mappedCount }}/{{ grp.totalCount }} mapped</span>
       </div>
 
@@ -18,7 +18,7 @@
         @for (t of grp.terms; track t.term) {
           <div class="term-row" [class.selected]="isTermSelected(t.term)" (click)="onTermClick(grp, t)">
             <sympl-icon name="si-file" class="node-icon"></sympl-icon>
-            <span class="term-name" [title]="t.name">{{ t.name }}</span>
+            <span class="term-name">{{ t.name }}</span>
             @if (t.linkCount > 0) {
               <span class="term-badge">
                 <sympl-icon name="si-link" class="link-icon"></sympl-icon>

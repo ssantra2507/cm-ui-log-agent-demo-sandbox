@@ -9,14 +9,18 @@
     <tr>
       <th class="col-code">Code</th>
       <th>Description</th>
-      <th class="col-state"></th>
     </tr>
   </ng-template>
   <ng-template pTemplate="body" let-row>
     <tr class="term-list-row" [class.linked]="isLinked(row)" [class.inquiry]="isInquiry" (click)="onRowClick(row)">
       <td class="col-code cell-truncate">{{ row.Code }}</td>
-      <td class="cell-truncate" [tooltip]="displayName(row)" container="body">{{ displayName(row) }}</td>
-      <td class="col-state">
+      <td class="term-name-cell">
+        <!--
+          The toggle button must come before the name text in source order:
+          it's a CSS float, and a float only pulls later inline content
+          (the name) around itself — so this order is what makes the name
+          wrap around the button instead of running underneath it.
+        -->
         <button
           type="button"
           class="linked-toggle"
@@ -31,12 +35,13 @@
           <span class="linked-label">Linked</span>
           <span class="unlink-label">Unlink</span>
         </button>
+        {{ displayName(row) }}
       </td>
     </tr>
   </ng-template>
   <ng-template pTemplate="emptymessage">
     <tr>
-      <td colspan="3" class="text-center">No terms found.</td>
+      <td colspan="2" class="text-center">No terms found.</td>
     </tr>
   </ng-template>
 </p-table>
