@@ -156,21 +156,6 @@ export interface FileManagerFolder {
   Name: string;
   /** Parent folder's name for the tree (divergence D-2), or `''` for a root. */
   ParentName: string;
-  /**
-   * True when legacy shows this folder only to `MidasObj.CurrentUser.Name = "Staff MIDAS+"`
-   * (Utilities/FileManager.vb:967-980). Evaluated client-side because the token carries the login id,
-   * not the display name — a visibility rule, never the authorisation boundary (FM/FMI/FMD still gate
-   * every call server-side).
-   */
-  IsSmidsOnly: boolean;
-}
-
-interface FileManagerFolderListResponse {
-  Results?: {
-    Folders?: FileManagerFolder[];
-  };
-  // Fallback to direct property if API doesn't use Results wrapper
-  Folders?: FileManagerFolder[];
 }
 
 /** One row of the file list — projection of `ServerClasses.FileFolder_Item`. */
@@ -698,16 +683,12 @@ export class SystemManagerService {
   getFileManagerFolders(): Observable<FileManagerFolder[]> {
     const url = `${this.baseUrl}/api/SystemManager/filemanager/folders`;
 
-    return this.http.get<FileManagerFolderListResponse>(url).pipe(
-      map((response) => {
-        // Try Results.Folders first (standard pattern), fallback to direct Folders property
-        const folders = response?.Results?.Folders ?? response?.Folders ?? [];
-        return folders.map((folder) => ({
-          IsSmidsOnly: folder.IsSmidsOnly === true,
-          Name: folder.Name ?? '',
-          ParentName: folder.ParentName ?? '',
-        }));
-      }),
+    // The endpoint returns a bare `FileFolders[]` — a flat array of enum-member NAME strings
+    // (Newtonsoft `StringEnumConverter`), already filtered server-side (None/Seeker/DataVision
+    // removed). The tree is flat here: legacy's SMIDS-only visibility rule is sunsetted, so there is
+    // no `ParentName` metadata on the wire and every folder is a root.
+    return this.http.get<string[]>(url).pipe(
+      map((names) => (names ?? []).map((name) => ({ Name: name ?? '', ParentName: '' }))),
       catchError(() => of([] as FileManagerFolder[]))
     );
   }

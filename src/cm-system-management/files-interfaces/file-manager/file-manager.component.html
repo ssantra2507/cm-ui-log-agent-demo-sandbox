@@ -19,21 +19,6 @@
           <span class="heading-small">Folders</span>
         </div>
 
-        <!--
-          Client-side filter over folder NAMES only. This is the prototype's tree search; it is not the
-          Lookup on the right, which is legacy's server-side file-name argument (D-3 keeps both).
-        -->
-        <div class="p-2">
-          <sympl-search-box
-            label="Search folders"
-            [hideLabel]="true"
-            placeholder="Search folders"
-            [value]="folderSearch"
-            (symplvalue)="onFolderSearch($event.detail)"
-            [attr.data-testid]="'file-manager-folder-search'"
-          ></sympl-search-box>
-        </div>
-
         <div class="fm-folder-list" [attr.data-testid]="'file-manager-folder-tree'">
           @for (node of visibleNodes; track node.name) {
           <div
