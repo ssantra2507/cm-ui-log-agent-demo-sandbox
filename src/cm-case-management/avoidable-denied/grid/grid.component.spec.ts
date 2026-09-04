@@ -247,6 +247,31 @@ describe('GridComponent', () => {
         // called once in ngOnInit + once from the event
         expect(component['updateRouteFlags']).toHaveBeenCalledTimes(2);
       });
+
+      it('should refresh contextMenuList when theForm.statusChanges emits (AB#1730494)', () => {
+        component.ngOnInit();
+        spyOn(component, 'setDefaultMenuItems');
+        (component.theForm as unknown as FormArray).at(0).setErrors({ required: true });
+        (component.theForm as unknown as FormArray).updateValueAndValidity();
+        expect(component.setDefaultMenuItems).toHaveBeenCalled();
+      });
+
+      it('should disable Duplicate once theForm becomes invalid, and re-enable once resolved (AB#1730494)', () => {
+        component.ngOnInit();
+        let dupItem = component.contextMenuList.find((item: any) => item.key === 'Duplicate') as any;
+        expect(dupItem.disabled).toBeFalse();
+
+        const firstControl = (component.theForm as unknown as FormArray).at(0);
+        firstControl.setErrors({ required: true });
+        (component.theForm as unknown as FormArray).updateValueAndValidity();
+        dupItem = component.contextMenuList.find((item: any) => item.key === 'Duplicate') as any;
+        expect(dupItem.disabled).toBeTrue();
+
+        firstControl.setErrors(null);
+        (component.theForm as unknown as FormArray).updateValueAndValidity();
+        dupItem = component.contextMenuList.find((item: any) => item.key === 'Duplicate') as any;
+        expect(dupItem.disabled).toBeFalse();
+      });
     });
 
     describe('updateRouteFlags', () => {
@@ -1172,7 +1197,10 @@ describe('GridComponent', () => {
 
     describe('tableScrollBar', () => {
       it('should hide context menu on p-datatable-wrapper scroll', fakeAsync(() => {
-        const lastChild = { visible: true };
+        // hide() (not the `visible` property) is what fires sympl-contextual-menu's menuClose event -
+        // setting `visible` directly skips that emit, so sympl-quick-menu never learns the menu closed
+        // and its ellipsis button stays stuck showing the "open"/selected state.
+        const lastChild = { hide: jasmine.createSpy('hide') };
         const currentTable = {};
         component.elementRef = {
           nativeElement: {
@@ -1189,7 +1217,7 @@ describe('GridComponent', () => {
         component.tableScrollBar({ target: { className: 'p-datatable-wrapper' } });
         tick(300);
 
-        expect(lastChild.visible).toBeFalse();
+        expect(lastChild.hide).toHaveBeenCalled();
         expect(component['renderer'].setAttribute).toHaveBeenCalledWith(currentTable, 'style', 'z-index:566 !important;');
       }));
 
@@ -1446,6 +1474,20 @@ describe('GridComponent', () => {
 
         component.removeRow(2);
         expect(component.customGrid.toggleRow).toHaveBeenCalled();
+      });
+
+      it('should NOT toggle the other expanded row when SelectionRequired is false (AB#1742959)', () => {
+        // Deleting row 2 while row 0 is expanded must leave row 0 alone when the consumer opts out of
+        // SelectionRequired - the config Member Relations' referral tabs now use.
+        const fa = buildFormArray(3);
+        component.theForm = fa as unknown as FormGroup;
+        component.customGrid = buildCustomGrid(fa);
+        component.selectedRow = 0;
+        component.isExpanded = true;
+        component.pTableParam.SelectionRequired = false;
+
+        component.removeRow(2);
+        expect(component.customGrid.toggleRow).not.toHaveBeenCalled();
       });
 
       it('should call modelWindow with delete message and true', () => {
