@@ -33,6 +33,7 @@ export interface ReviewCriteriaAssignmentStorageEntity extends PillEntity {
   Title: string;
   Facilities?: { Facility: DictTerm; Criteria: FacilityCriteriaFormValue; Dirty?: boolean }[];
   IsInquiryMode?: boolean;
+  FilterText?: string;
 }
 
 @Component({
@@ -179,13 +180,15 @@ export class ReviewCriteriaAssignmentComponent
         Dirty: this.criteriaByRow.get(row)?.dirty ?? false,
       })),
       IsInquiryMode: this.isInquiryMode,
+      FilterText: this.filterText,
     };
   }
 
-  /** Restores form state (selected facilities, per-row criteria, dirty flag, read-only mode) from session storage when returning to this pill */
+  /** Restores form state (selected facilities, per-row criteria, dirty flag, read-only mode, filter text) from session storage when returning to this pill */
   private assignDataFromStorage(storedData: ReviewCriteriaAssignmentStorageEntity): void {
     this.title = storedData.Title;
     this.isInquiryMode = this.isInquiryMode || !!storedData.IsInquiryMode;
+    this.filterText = storedData.FilterText ?? '';
 
     (storedData.Facilities ?? []).forEach((entry) => {
       const rowGroup = this.fb.group({ Facility: [entry.Facility] });
