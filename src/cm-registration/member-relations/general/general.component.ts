@@ -7,6 +7,7 @@ import { MemberRelationsEvent } from 'src/cm-model/member-relations';
 import { MemberRelationsService } from 'src/cm-services/registration/member-relations.service';
 import { TypeaheadService } from 'src/cm-services/core/typeahead.service';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { GeneralTestIds } from './general.testids';
 
 /** Component declaration for the Member Relations General tab */
 @Component({
@@ -25,6 +26,9 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 export class MemberRelationsGeneralComponent extends MidasTabComponent<MemberRelationsEvent>
   implements OnInit, OnDestroy
 {
+  readonly testIds: Readonly<Record<string, string>> = GeneralTestIds;
+
+
   @HostListener('wheel')
   onWheel() {
     this.typeAh.updateTypeAheadPosition(0);

@@ -14,6 +14,7 @@ import { customTable, expandRowDetail, pTableParameters } from 'src/cm-case-mana
 import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { DiagnosticTestsTestIds } from './diagnostic-tests.testids';
 
 /** Diagnostic Test History grid (legacy `grdTests`, `MedHxEntry.vb:639`).
  *  The Figma expanded panel for this section shows Allergy / Date / Reactions - a design copy-paste
@@ -31,6 +32,9 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
   styleUrl: '../medical-history-grid.scss',
 })
 export class MedicalHistoryDiagnosticTestsComponent implements OnChanges {
+  readonly testIds: Readonly<Record<string, string>> = DiagnosticTestsTestIds;
+
+
   /** The `DiagnosticTests` FormArray. */
   @Input() theForm: FormGroup;
 

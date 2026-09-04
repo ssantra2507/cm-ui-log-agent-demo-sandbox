@@ -13,7 +13,7 @@
     [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'"
   >
     <div class="flex-grow-1 d-flex flex-column col-md-12 pb-4" [ngClass]="isTabDevice ? 'px-3' : 'padding-content'">
-      <cm-mh-header></cm-mh-header>
+      <cm-mh-header [attr.data-testid]="testIds.cmMhHeader"></cm-mh-header>
       <div
         class="container-fluid no-padding alloybody form-background"
         [(appSelectFirstInvalid)]="focusInvalidField"
@@ -27,12 +27,14 @@
               has-extended-separator="false"
               #cmAlloyTabs
               (selectedTabWithInfo)="selectedTabWithInfo($event)"
+              [attr.data-testid]="testIds.cmAlloyTabs"
             >
               <sympl-tab
                 name="General"
                 disabled="false"
                 [selected]="selectedTabIndex === 1"
                 [icon]="isTabValid('General') ? '' : 'si-alert-triangle'"
+                [attr.data-testid]="testIds.general"
               >
                 @if (theData) {
                 <div class="pt-3">
@@ -45,6 +47,7 @@
                     [reactionDict]="reactionDict"
                     (expandedRowIndexChange)="setGridState('Allergies', $event)"
                     (blockedRowErrors)="onBlockedRowErrors($event)"
+                    [attr.data-testid]="testIds.cmMhAllergies"
                   ></cm-mh-allergies>
 
                   <div class="pb-2 pt-4"><span class="modal-title">Immunization History</span></div>
@@ -55,6 +58,7 @@
                     [immunizationDict]="immunizationDict"
                     (expandedRowIndexChange)="setGridState('Immunizations', $event)"
                     (blockedRowErrors)="onBlockedRowErrors($event)"
+                    [attr.data-testid]="testIds.cmMhImmunizations"
                   ></cm-mh-immunizations>
 
                   <div class="pb-2 pt-4"><span class="modal-title">Patient Reported Illness</span></div>
@@ -64,6 +68,7 @@
                     [expandedRowIndex]="gridState.PatientIdentifiedIllnesses"
                     (expandedRowIndexChange)="setGridState('PatientIdentifiedIllnesses', $event)"
                     (blockedRowErrors)="onBlockedRowErrors($event)"
+                    [attr.data-testid]="testIds.cmMhPatientIllnesses"
                   ></cm-mh-patient-illnesses>
                 </div>
                 }
@@ -73,6 +78,7 @@
                 disabled="false"
                 [selected]="selectedTabIndex === 2"
                 [icon]="isTabValid('MedicationsDiagnosticTests') ? '' : 'si-alert-triangle'"
+                [attr.data-testid]="testIds.medicationsDiagnosticTests"
               >
                 @if (theData) {
                 <div class="pt-3">
@@ -90,6 +96,7 @@
                     [functionCode]="functionCode"
                     [UserOID]="UserOID"
                     [submittedInvalid]="submittedInvalid"
+                    [attr.data-testid]="testIds.cmMhMedications"
                   ></cm-mh-medications>
 
                   <div class="pb-2 pt-4"><span class="modal-title">Diagnostic Test History</span></div>
@@ -100,6 +107,7 @@
                     [diagnosticTestDict]="diagnosticTestDict"
                     (expandedRowIndexChange)="setGridState('DiagnosticTests', $event)"
                     (blockedRowErrors)="onBlockedRowErrors($event)"
+                    [attr.data-testid]="testIds.cmMhDiagnosticTests"
                   ></cm-mh-diagnostic-tests>
                 </div>
                 }
@@ -113,6 +121,7 @@
                 disabled="false"
                 [selected]="selectedTabIndex === 3"
                 [icon]="isTabValid('UserFields') ? '' : 'si-alert-triangle'"
+                [attr.data-testid]="testIds.userFields"
               >
                 <div class="px-1 pb-2 pt-3">
                   <cm-tab-user-fields
@@ -121,6 +130,7 @@
                     [deferRenderUntilSelected]="true"
                     [tabIsSelected]="activeTabHeading === 'User fields'"
                     #UserFieldsTab
+                    [attr.data-testid]="testIds.userFieldsTab"
                   ></cm-tab-user-fields>
                 </div>
               </sympl-tab>
@@ -138,5 +148,6 @@
     [cptCopyright]="isInquiryMode ? null : (cptCopyright$ | async)"
     (saveCallback)="saveForm($event)"
     (cancelCallback)="cancelForm(this.theForm, this.theData, this.accessLog)"
+    [attr.data-testid]="testIds.cmMhFooter"
   ></cm-mh-footer>
 </form>

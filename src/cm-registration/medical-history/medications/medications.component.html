@@ -10,6 +10,7 @@
   [containRowErrors]="true"
   (blockedRowErrorsChange)="blockedRowErrors.emit($event)"
   (getExpandedRowIndexFromStore)="setExpandedRowFromStore($event)"
+  [attr.data-testid]="testIds.cmAppGrid"
 ></cm-app-grid>
 
 <!-- Inline errors are gated on `invalid && touched` (see the note in allergies.component.html) so a
@@ -39,6 +40,7 @@
                 : 'form-icon-field'
             "
             maxToReturn="100000"
+            [attr.data-testid]="testIds.medications"
           ></cm-dictionary>
           @if (grid?.get('Medications')?.invalid && grid?.get('Medications')?.touched && submittedInvalid) {
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
@@ -57,6 +59,7 @@
             [cmclass]="
               grid?.get('Dose')?.invalid && grid?.get('Dose')?.touched ? 'form-icon-field-invalid' : 'form-icon-field'
             "
+            [attr.data-testid]="testIds.dose"
           ></cm-text>
           @if (grid?.get('Dose')?.invalid && grid?.get('Dose')?.touched) {
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
@@ -80,6 +83,7 @@
                 ? 'form-icon-field-invalid'
                 : 'form-icon-field'
             "
+            [attr.data-testid]="testIds.frequency"
           ></cm-dictionarylocal>
           @if (grid?.get('Frequency')?.invalid && grid?.get('Frequency')?.touched) {
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
@@ -101,6 +105,7 @@
             [cmclass]="
               grid?.get('Route')?.invalid && grid?.get('Route')?.touched ? 'form-icon-field-invalid' : 'form-icon-field'
             "
+            [attr.data-testid]="testIds.route"
           ></cm-dictionarylocal>
           @if (grid?.get('Route')?.invalid && grid?.get('Route')?.touched) {
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
@@ -122,6 +127,7 @@
                 ? 'form-icon-field-invalid'
                 : 'form-icon-field'
             "
+            [attr.data-testid]="testIds.dateOfMedStart"
           ></cm-date>
           @if (grid?.get('DateOfMedStart')?.invalid && grid?.get('DateOfMedStart')?.touched) {
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
@@ -141,6 +147,7 @@
                 ? 'form-icon-field-invalid'
                 : 'form-icon-field'
             "
+            [attr.data-testid]="testIds.dateOfMedStop"
           ></cm-date>
           @if (grid?.get('DateOfMedStop')?.invalid && grid?.get('DateOfMedStop')?.touched) {
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
@@ -172,6 +179,7 @@
                 ? 'form-icon-field-invalid'
                 : 'form-icon-field'
             "
+            [attr.data-testid]="testIds.orderingPhysician"
           ></cm-dictionary>
           @if (grid?.get('OrderingPhysician')?.invalid && grid?.get('OrderingPhysician')?.touched) {
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{

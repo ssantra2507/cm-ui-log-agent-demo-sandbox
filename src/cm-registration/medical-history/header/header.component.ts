@@ -1,6 +1,7 @@
 import { CUSTOM_ELEMENTS_SCHEMA, Component } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { HelpService } from 'src/cm-help/service/help.service';
+import { HeaderTestIds } from './header.testids';
 
 /** Medical History title + tools bar (Exception A shell).
  *  Only Help is present: the design drops Document list / Generate documents / Print / Letter that
@@ -16,6 +17,9 @@ import { HelpService } from 'src/cm-help/service/help.service';
   styleUrl: './header.component.scss',
 })
 export class MedicalHistoryHeaderComponent {
+  readonly testIds: Readonly<Record<string, string>> = HeaderTestIds;
+
+
   /** Constructor for the current instance
    * @param helpService is the instance of the Help service
    */

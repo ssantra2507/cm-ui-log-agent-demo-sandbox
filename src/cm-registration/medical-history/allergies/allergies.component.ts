@@ -14,6 +14,7 @@ import { customTable, expandRowDetail, pTableParameters } from 'src/cm-case-mana
 import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { AllergiesTestIds } from './allergies.testids';
 
 /** Allergy Details grid (legacy `grdAllergies`, `MedHxEntry.vb:403`).
  *  Collapsed-column contract (`common-grid-pattern.md` §1): `tableData` below and the projected
@@ -30,6 +31,9 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
   styleUrl: '../medical-history-grid.scss',
 })
 export class MedicalHistoryAllergiesComponent implements OnChanges {
+  readonly testIds: Readonly<Record<string, string>> = AllergiesTestIds;
+
+
   /** The `Allergies` FormArray - `cm-app-grid` declares its `theForm` input as a FormGroup. */
   @Input() theForm: FormGroup;
 
