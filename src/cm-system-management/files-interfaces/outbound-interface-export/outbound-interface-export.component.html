@@ -90,16 +90,18 @@
         <!-- Last Date Exported (read-only) -->
         <div class="row mb-3">
           <div class="col-md-12">
-            <label class="form-label">Last date exported</label>
-            <div class="fw-bold">{{ theForm.get('LastExportedDate').value || '—' }}</div>
+            <div class="last-export-date" [attr.data-testid]="'outbound-export-last-date'">
+              Last date exported: {{ theForm.get('LastExportedDate').value || '—' }}
+            </div>
           </div>
         </div>
 
         <!-- Output directory -->
         <div class="row mb-3">
-          <div class="col-md-12">
+          <div class="col-md-9">
             <sympl-text-field
               label="Output directory"
+              placeholder="Select a folder or type a path..."
               formControlName="Directory"
               maxchar="255"
               required
@@ -108,6 +110,16 @@
               [attr.data-testid]="'outbound-export-directory'"
             ></sympl-text-field>
             <span class="form-text-hint">Select the folder where the export file will be saved.</span>
+          </div>
+          <div class="col-md-3 d-flex align-items-start pt-4">
+            <sympl-secondary-button
+              type="button"
+              text="Browse..."
+              class="w-100"
+              [disabled]="isExporting"
+              (click)="browseFolder()"
+              [attr.data-testid]="'outbound-export-browse-btn'"
+            ></sympl-secondary-button>
           </div>
         </div>
 

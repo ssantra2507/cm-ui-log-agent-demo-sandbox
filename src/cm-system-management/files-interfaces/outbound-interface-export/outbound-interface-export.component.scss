@@ -72,6 +72,15 @@
   background-color: #f8f9fa;
 }
 
+/* Last date exported - gray background box matching prototype design */
+.last-export-date {
+  background-color: #e9ecef;
+  padding: 0.75rem 1rem;
+  border-radius: 4px;
+  font-size: 0.9375rem;
+  color: #495057;
+}
+
 /* Radio button spacing and alignment improvements */
 .form-check {
   padding-top: 0.25rem;
