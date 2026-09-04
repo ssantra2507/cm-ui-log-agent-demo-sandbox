@@ -42,7 +42,11 @@
 // `overflow: hidden` + `max-height` (two line-heights) is the clamp — plain
 // overflow clipping, not -webkit-line-clamp, because line-clamp's box type
 // doesn't reliably wrap around a sibling float.
+// Inquiry rows are read-only (hover never reveals the toggle — see the row
+// hover rule below, which excludes .inquiry), so they get wrap mode
+// unconditionally instead of being stuck in the truncated rest state forever.
 .term-list-row.linked .term-name-cell,
+.term-list-row.inquiry .term-name-cell,
 .term-list-row:hover:not(.inquiry) .term-name-cell {
   max-width: none;
   overflow: hidden;
