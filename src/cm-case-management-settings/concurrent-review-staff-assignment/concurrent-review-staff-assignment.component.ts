@@ -224,7 +224,7 @@ export class ConcurrentReviewStaffAssignmentComponent
   /** Keeps the selected tab visible whenever the tab bar's container is resized (e.g. a drawer opens). */
   private scrollActiveTabIntoView(): void {
     const selected = this.tabsHost?.nativeElement.querySelector<HTMLElement>('.sympl-tab__header--selected');
-    selected?.scrollIntoView({ inline: 'end', block: 'nearest' });
+    selected?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
   }
 
   @ViewChild(StaffWorklistPendingReviewsComponent)
