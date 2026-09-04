@@ -2647,6 +2647,29 @@ describe('InfectionCtrlComponent', () => {
 
       expect(mockToastService.ErrorToast).toHaveBeenCalled();
     }));
+
+    // Regression: a pill restored dirty (Home -> back via the pill) keeps `isDirty` true, and
+    // setFormStatus() re-applies it from onAssignedField() on the post-save refresh. Leaving it set made
+    // cancelForm() re-open "Unsaved Changes" on every Cancel after a successful save.
+    it('should clear the restore dirty flag and the pill dirty state after a successful save', fakeAsync(() => {
+      mockInfectionService.saveInfectionControl.and.returnValue(of(999));
+      spyOn<any>(component, 'refreshCurrentResult');
+      component.isDirty = true;
+      component.theForm.markAsDirty();
+      component.theForm.markAsTouched();
+
+      component.finishSave(false);
+      tick();
+
+      expect(component.isDirty).toBeFalse();
+      expect(mockOpenItemsService.setItemIsDirty).toHaveBeenCalledWith(0, false);
+      expect(component.theForm.dirty).toBeFalse();
+      expect(component.theForm.touched).toBeFalse();
+      // setFormStatus() is what re-dirties the form on the refresh pass; with the flag cleared it must not.
+      component.setFormStatus();
+      expect(component.theForm.dirty).toBeFalse();
+      expect(component.hasUnsavedChanges()).toBeFalse();
+    }));
   });
 
   describe('buildData - comprehensive scenarios', () => {
