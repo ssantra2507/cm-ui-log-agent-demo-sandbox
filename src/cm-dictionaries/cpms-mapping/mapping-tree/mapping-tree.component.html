@@ -6,7 +6,8 @@
           type="button"
           class="expand-button"
           (click)="onExpandClick($event, grp.index)"
-          [attr.aria-label]="isExpanded(grp.index) ? 'Collapse' : 'Expand'">
+          [attr.aria-label]="isExpanded(grp.index) ? 'Collapse' : 'Expand'"
+          [attr.data-testid]="testIds.expandToggleBtn + '-' + $index">
           <sympl-icon [name]="isExpanded(grp.index) ? 'si-chevron-down' : 'si-chevron-right'"></sympl-icon>
         </button>
         <sympl-icon [name]="isExpanded(grp.index) ? 'si-folder-open' : 'si-folder'" class="node-icon"></sympl-icon>
