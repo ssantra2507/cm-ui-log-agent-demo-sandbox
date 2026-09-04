@@ -53,7 +53,7 @@ import {
   WorkAssignmentRuleRow,
   WorkAssignmentSidebarDetails,
 } from 'src/cm-services/app/sidebar-comments.service';
-import { AbstractControl, FormArray, FormBuilder, FormControl, FormGroup, ValidationErrors } from '@angular/forms';
+import { AbstractControl, FormArray, FormBuilder, FormControl, FormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { SubSink } from 'subsink';
 import { CommentsObj, DocumentObj } from 'src/cm-model/sidebarComments';
@@ -901,11 +901,11 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   }
 
   public registerSidebarRescheduleReview() {
-    // Rescheduled Date is optional - a reschedule can be saved with only a reason and/or comments.
-    // When a date is entered it still may not be in the past.
+    // Rescheduled Date is mandatory - Reschedule cannot be saved without one, and it still may not
+    // be in the past.
     this.rescheduleReviewForm = this.fb.group({
       ReviewDate: [{ value: null, disabled: true }],
-      RescheduledDate: [null, [this.customValidators?.noPastDateValidator()]],
+      RescheduledDate: [null, [Validators.required, this.customValidators?.noPastDateValidator()]],
       RescheduledReason: [null],
       // Comments go to Cache, so the invalid-character guard applies here as it does in the
       // Comments drawer.
