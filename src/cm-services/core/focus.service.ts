@@ -1,7 +1,14 @@
 import { Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
 import {
   CoreService,
   FileDictTerm,
+  FocusCriteriaDefn,
+  FocusCriteriaDefnList,
+  FocusDefnCriteriaOrigin,
+  FocusDefnType,
+  FocusImportRequest,
+  FocusImportResult,
   FocusService as ApiFocusService,
   ProcessFocusLUParams,
   UserFormForm,
@@ -197,5 +204,107 @@ export class FocusService {
     } else {
       return this.apiFocusService?.getIndicatorMsg(formOid);
     }
+  }
+
+  // ─── Focus Study Definition listing ────────────────────────────────────────────────────────
+
+  /**
+   * Lists every focus definition for an origin. The call is **unpaged, unsorted and unfiltered** —
+   * search, sort and paging are client-side on the listing screen.
+   * @param origin which definition family to list; the Focus Study Definition listing uses `Focus`
+   */
+  public getFocusCriteriaDefnList(
+    origin: FocusDefnCriteriaOrigin = FocusDefnCriteriaOrigin.Focus
+  ): Observable<FocusCriteriaDefnList> {
+    return this.apiFocusService.getFocusCriteriaDefnList(origin);
+  }
+
+  /**
+   * Reads one definition. ⚠ **This acquires a record lock** (the response carries `LockID` /
+   * `LockMessage`); there is no separate acquire endpoint, and nothing releases it automatically —
+   * every caller must `POST api/Core/Unlock` with the returned `LockID`.
+   * @param focusOID the definition OID
+   * @param inquiryMode true to read without taking an entry lock
+   */
+  public getUserFormDefinition(focusOID: number, inquiryMode: boolean = false): Observable<FocusCriteriaDefn> {
+    return this.apiFocusService.getUserFormDefinition(focusOID, inquiryMode);
+  }
+
+  /**
+   * Persists a definition and returns its OID.
+   * @param definition the definition DTO
+   * @param saveOnly 0 = save and release, matching the legacy `UserFormDefnSet` call
+   */
+  public setUserFormDefinition(definition: FocusCriteriaDefn, saveOnly: number = 0): Observable<number> {
+    return this.apiFocusService.setUserFormDefinition(definition, saveOnly);
+  }
+
+  /**
+   * Server-side copy of a definition — the same Cache method the legacy client uses, so criteria,
+   * rules, sub-criteria and grid members are copied by Cache rather than re-derived in TypeScript.
+   * The returned DTO still carries the *source's* name; the caller overrides it before saving.
+   * @param focusOID the source definition OID
+   * @param newFocusType the type to create the copy as — always the source's own type
+   */
+  public userFormDefnCopy(focusOID: number, newFocusType: string): Observable<FocusCriteriaDefn> {
+    return this.apiFocusService.userFormDefnCopy(focusOID, newFocusType);
+  }
+
+  /**
+   * Exports a definition as XML. The XML is generated server-side — never build it client-side.
+   * @param focusName the definition name; legacy requires the file name to equal it
+   */
+  public focusExport(focusName: string): Observable<Blob> {
+    return this.apiFocusService.focusExport(focusName);
+  }
+
+  /**
+   * Uploads the import file to the server's temp folder and returns its file OID.
+   * @param file the `.xml` file the user chose
+   * @param originalFileName the file's own name — the server identifies the focus from it
+   */
+  public focusImportFileUpload(file: Blob, originalFileName: string): Observable<number> {
+    return this.apiFocusService.focusImportFileUpload(file, originalFileName);
+  }
+
+  /**
+   * Imports a previously uploaded definition file. ⚠ Destructive — confirm before calling.
+   * @param request the uploaded file's OID + its original file name
+   */
+  public focusImport(request: FocusImportRequest): Observable<FocusImportResult> {
+    return this.apiFocusService.focusImport(request);
+  }
+
+  /**
+   * MOCK — row padding only, remove before release.
+   *
+   * The live `GetFocusCriteriaDefnList` response is unpaged and, on a dev dataset, often too thin
+   * to exercise paging or sorting. This pads the array with clearly-labelled synthetic rows.
+   *
+   * Deliberately the **only** mock in the feature: every column the listing shows binds to a real
+   * field, and no mocked value can reach a save payload — the rows carry `OID: 0`, which the
+   * listing's `CF-024` guard refuses to navigate or mutate.
+   *
+   * @param rows the live rows
+   * @param minimumRows pad up to this many rows
+   */
+  public withMockRows(rows: FocusCriteriaDefn[], minimumRows: number = 0): FocusCriteriaDefn[] {
+    // MOCK — row padding only, remove before release
+    const live = rows ?? [];
+    if (live.length >= minimumRows) {
+      return live;
+    }
+    const padding: FocusCriteriaDefn[] = [];
+    for (let i = live.length; i < minimumRows; i++) {
+      padding.push({
+        OID: 0,
+        Name: `MOCK DEFINITION ${i + 1}`,
+        Type: FocusDefnType.Process,
+        Draft: i % 3 === 0,
+        LastUpdate: '',
+        SystemFocus: false,
+      });
+    }
+    return [...live, ...padding];
   }
 }

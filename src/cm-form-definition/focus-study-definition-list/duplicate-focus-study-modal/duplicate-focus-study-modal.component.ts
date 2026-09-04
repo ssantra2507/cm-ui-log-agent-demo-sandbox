@@ -1,0 +1,169 @@
+import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, OnInit, Output } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormControl, Validators } from '@angular/forms';
+import { BsModalRef } from 'ngx-bootstrap/modal';
+import { constantFocusDefinition } from 'src/cm-core/classes/constant';
+import { isIOSDevice } from 'src/cm-core/classes/utilities';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
+import { SubSink } from 'subsink';
+
+/** What the host receives on confirm. `name` is already uppercased and validated. */
+export interface DuplicateFocusStudyResult {
+  name: string;
+  authentication: boolean;
+  displayDeactivatedItems: boolean;
+  preview: boolean;
+}
+
+/** The one place the 35-character definition-name cap is stated for this modal. */
+export const FOCUS_NAME_MAX_LENGTH = 35;
+
+/**
+ * Duplicate Focus Study — spec-02 §3a.
+ *
+ * The single row action that is **not** an immediate write: it collects a name and the three
+ * option flags, and the host commits on `confirmed`. Cancel issues nothing at all.
+ *
+ * Three rules that look like bugs but are not:
+ * 1. The `Copy of <name>` prefill is shown **whole**, even past 35 characters. There is
+ *    deliberately **no** `[maxlength]` on this field — a silently clipped prefill reads like a
+ *    saved name and hides the constraint, so instead `Duplicate` is disabled and the field
+ *    carries a validation message until the user shortens it.
+ * 2. `Type` is static text. Legacy lets a copy change type; this modal deliberately does not,
+ *    and the source's type is what the host passes to `UserFormDefnCopy`.
+ * 3. The info line is static. Legacy warned when the source carried computed/elapsed fields
+ *    (`HasComputedOrElapsedFields`); that notice is deliberately dropped, and the flag is read
+ *    nowhere in this feature.
+ */
+@Component({
+  selector: 'cm-app-duplicate-focus-study-modal',
+  standalone: true,
+  imports: [CommonModule, CmCoreModule],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  templateUrl: './duplicate-focus-study-modal.component.html',
+  styleUrl: './duplicate-focus-study-modal.component.scss',
+  changeDetection: ChangeDetectionStrategy.Default,
+})
+export class DuplicateFocusStudyModalComponent implements OnInit {
+  /** Source display name — the trailing `@` already stripped by the host. */
+  public sourceName = '';
+  /** `Copy of <display name>`, in full. Never pre-clipped. */
+  public proposedName = '';
+  /** The source's type, rendered as static text. */
+  public sourceType = '';
+  public authentication = false;
+  public displayDeactivatedItems = false;
+  public preview = false;
+
+  @Output() public confirmed = new EventEmitter<DuplicateFocusStudyResult>();
+
+  public readonly nameControl = new FormControl('', [Validators.required]);
+  public readonly maxLength = FOCUS_NAME_MAX_LENGTH;
+  public isDuplicateName = false;
+  public isCheckingName = false;
+  public duplicateMessage = '';
+  public isIOSDevice = isIOSDevice;
+
+  private readonly subSink = new SubSink();
+
+  constructor(public modalRef: BsModalRef, private formDefinitionService: FormDefinitionService) {}
+
+  public ngOnInit(): void {
+    // The full proposed name, over-length or not (spec-02 §3a — never clip the prefill).
+    this.nameControl.setValue(this.proposedName ?? '');
+    this.checkForDuplicate();
+  }
+
+  public get name(): string {
+    return (this.nameControl.value ?? '').trim();
+  }
+
+  public get isTooLong(): boolean {
+    return this.name.length > this.maxLength;
+  }
+
+  public get isEmpty(): boolean {
+    return this.name.length === 0;
+  }
+
+  /** The single message shown under the field — length first, then duplicate. */
+  public get validationMessage(): string {
+    if (this.isEmpty) {
+      return 'Name is required.';
+    }
+    if (this.isTooLong) {
+      return `Name must be ${this.maxLength} characters or fewer.`;
+    }
+    return this.isDuplicateName ? this.duplicateMessage : '';
+  }
+
+  public get isConfirmDisabled(): boolean {
+    return this.isEmpty || this.isTooLong || this.isDuplicateName || this.isCheckingName;
+  }
+
+  /**
+   * Uppercases on blur, matching the editor's `ValidateFormName`
+   * (`form-definition.component.ts` → `setValue(value?.toUpperCase())`), so one record's name
+   * never changes case depending on which screen last touched it.
+   */
+  public onNameBlur(): void {
+    const upper = (this.nameControl.value ?? '').toUpperCase();
+    this.nameControl.setValue(upper);
+    this.checkForDuplicate();
+  }
+
+  public onNameInput(): void {
+    // A fresh keystroke invalidates the previous verdict; re-checked on blur.
+    this.isDuplicateName = false;
+    this.duplicateMessage = '';
+  }
+
+  public confirm(): void {
+    if (this.isConfirmDisabled) {
+      return;
+    }
+    this.confirmed.emit({
+      name: this.name,
+      authentication: !!this.authentication,
+      displayDeactivatedItems: !!this.displayDeactivatedItems,
+      preview: !!this.preview,
+    });
+    this.close();
+  }
+
+  public close(): void {
+    this.subSink.unsubscribe();
+    this.modalRef?.hide();
+  }
+
+  public onOptionChange(option: 'authentication' | 'displayDeactivatedItems' | 'preview', event: Event): void {
+    const detail = (event as CustomEvent<boolean>)?.detail;
+    this[option] = !!detail;
+  }
+
+  /** Reuses the editor's own check + message — no new endpoint, no second wording. */
+  private checkForDuplicate(): void {
+    const candidate = this.name;
+    if (!candidate || this.isTooLong) {
+      this.isDuplicateName = false;
+      return;
+    }
+    this.isCheckingName = true;
+    this.subSink.sink = this.formDefinitionService.isRdeFormExist(candidate).subscribe({
+      next: (response) => {
+        this.isCheckingName = false;
+        this.isDuplicateName = !!response?.IsDuplicate;
+        this.duplicateMessage = this.isDuplicateName
+          ? `${candidate} ${constantFocusDefinition.duplicateFocusDefinitionEntryMsg}`
+          : '';
+      },
+      error: () => {
+        // A failed check must not silently green-light a duplicate name; leave the button
+        // enabled and let the server's own save-time check refuse it.
+        this.isCheckingName = false;
+        this.isDuplicateName = false;
+      },
+    });
+  }
+}
