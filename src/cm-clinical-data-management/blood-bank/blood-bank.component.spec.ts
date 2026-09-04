@@ -1042,6 +1042,21 @@ describe('BloodBankComponent', () => {
       expect(mockSidebarCommentService.setCommentSidebarStatus).toHaveBeenCalledWith(false);
       expect(mockSidebarCommentService.setDocumentSidebarStatus).toHaveBeenCalledWith(false);
     });
+
+    // Bug fix: the comment sidebar's open state must be snapshotted BEFORE the service force-closes
+    // it, mirroring the existing document-sidebar snapshot (lastDocumentStatus) — otherwise a pill
+    // switch always loses the Comments panel's open state (Critical Care already does this correctly).
+    it('should snapshot commentSidebarEnabled into lastCommentSidebarState before force-closing it', () => {
+      component.commentSidebarEnabled = true;
+      component.ngOnDestroy();
+      expect((component as any).lastCommentSidebarState).toBeTrue();
+    });
+
+    it('should snapshot a closed comment sidebar as false', () => {
+      component.commentSidebarEnabled = false;
+      component.ngOnDestroy();
+      expect((component as any).lastCommentSidebarState).toBeFalse();
+    });
   });
 
   // === Form initialization ===
@@ -1303,6 +1318,64 @@ describe('BloodBankComponent', () => {
       component.ngOnDestroy(); // snapshots lastDocumentStatus before force-closing
       const stored = component.getDataToStore();
       expect(stored.documentSidebarState).toBeTrue();
+    });
+  });
+
+  // Bug fix: the Comments panel must round-trip through the pill the same way the document sidebar
+  // already does — persisted on teardown, restored and reopened on revisit (parity with Critical Care).
+  describe('comment sidebar persistence across a pill switch', () => {
+    it('should persist the comment sidebar open state captured at teardown', () => {
+      component.theData = { ...mockBlood };
+      component.commentSidebarEnabled = true;
+      component.ngOnDestroy(); // snapshots lastCommentSidebarState before force-closing
+      const stored = component.getDataToStore();
+      expect(stored.lastCommentSidebarState).toBeTrue();
+    });
+
+    it('should persist a closed comment sidebar state as false', () => {
+      component.theData = { ...mockBlood };
+      component.commentSidebarEnabled = false;
+      component.ngOnDestroy();
+      const stored = component.getDataToStore();
+      expect(stored.lastCommentSidebarState).toBeFalse();
+    });
+
+    it('should restore lastCommentSidebarState and reopen the panel when it was left open', () => {
+      mockSidebarCommentService.setCommentSidebarStatus.calls.reset();
+      mockSidebarCommentService.setDocumentSidebarStatus.calls.reset();
+      (component as any).assignDataFromStorage({
+        theData: { ...mockBlood },
+        lastCommentSidebarState: true,
+      } as any);
+      expect((component as any).lastCommentSidebarState).toBeTrue();
+      expect(mockSidebarCommentService.setDocumentSidebarStatus).toHaveBeenCalledWith(false);
+      expect(mockSidebarCommentService.setCommentSidebarStatus).toHaveBeenCalledWith(true);
+    });
+
+    it('should NOT reopen the panel on restore when it was left closed', () => {
+      mockSidebarCommentService.setCommentSidebarStatus.calls.reset();
+      (component as any).assignDataFromStorage({
+        theData: { ...mockBlood },
+        lastCommentSidebarState: false,
+      } as any);
+      expect((component as any).lastCommentSidebarState).toBeFalse();
+      expect(mockSidebarCommentService.setCommentSidebarStatus).not.toHaveBeenCalledWith(true);
+    });
+
+    it('should default lastCommentSidebarState to false when the pill predates this field', () => {
+      (component as any).assignDataFromStorage({ theData: { ...mockBlood } } as any);
+      expect((component as any).lastCommentSidebarState).toBeFalse();
+    });
+
+    it('should round-trip the comment sidebar state through getDataToStore / assignDataFromStorage', () => {
+      component.theData = { ...mockBlood };
+      component.commentSidebarEnabled = true;
+      component.ngOnDestroy();
+      const stored = component.getDataToStore();
+
+      mockSidebarCommentService.setCommentSidebarStatus.calls.reset();
+      (component as any).assignDataFromStorage(stored);
+      expect(mockSidebarCommentService.setCommentSidebarStatus).toHaveBeenCalledWith(true);
     });
   });
 

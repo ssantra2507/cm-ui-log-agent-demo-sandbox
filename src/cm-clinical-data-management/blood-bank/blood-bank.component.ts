@@ -131,6 +131,8 @@ export class BloodBankComponent
   /** Comment-sidebar open state. Separate from the base class's `sidebarEnabled`, which tracks the
    * *document* sidebar (modulecomponent.ts:232,468) — sharing one flag makes the two panels fight. */
   public commentSidebarEnabled = false;
+  /** Captured so a pill restore can reopen the sheet; ngOnDestroy forces it closed. */
+  private lastCommentSidebarState = false;
   /** Document-sidebar open state captured at teardown (BEFORE ngOnDestroy force-closes it), so
    * getDataToStore persists the state the user left it in — the live `sidebarEnabled` is already
    * false by then. Mirrors avoidable-denied.lastDocumentStatus. */
@@ -268,6 +270,7 @@ export class BloodBankComponent
     // Snapshot the document sidebar's open state BEFORE force-closing it, so getDataToStore
     // (invoked via super.ngOnDestroy → saveDataToSessionStorage) persists the state the user left in.
     this.lastDocumentStatus = this.sidebarEnabled;
+    this.lastCommentSidebarState = this.commentSidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.sidebarCommentService.setDocumentSidebarStatus(false);
     window.removeEventListener('storage', this.storageListener);
@@ -1069,6 +1072,12 @@ export class BloodBankComponent
     this.sidebarCommentService.setCommentSidebarStatus(!this.commentSidebarEnabled);
   }
 
+  /** Force the comment sheet open on a pill restore where it was left open. */
+  private openCommentSidebar(): void {
+    this.sidebarCommentService.setDocumentSidebarStatus(false);
+    this.sidebarCommentService.setCommentSidebarStatus(true);
+  }
+
   public loadHelpDocument(): void {
     this.helpService.loadHelpDocument('BloodBank_BB');
   }
@@ -1108,6 +1117,7 @@ export class BloodBankComponent
       secureReviewComments: this.secureReviewComments,
       isInvalidDocSidebar: existingData.invalidPage ? true : false,
       documentSidebarState: this.lastDocumentStatus,
+      lastCommentSidebarState: this.lastCommentSidebarState,
       isInvalidUf: this.isInvalidUF,
       hasMandatoryUserFieldsRules: this.hasMandatoryUserFields,
       hasOldComments: this.hasOldComments,
@@ -1174,6 +1184,7 @@ export class BloodBankComponent
       // absent, modulecomponent.ts:1866), so without restoring the persisted flag a BI pill would come
       // back fully editable. getDataToStore already writes it (see isInquiryMode below).
       this.isInquiryMode = storedData.isInquiryMode ?? false;
+      this.lastCommentSidebarState = storedData.lastCommentSidebarState ?? false;
       if (this.extScreenData?.RootField) this.loadedUserFields = true;
     }
     // Document sidebar restore (parity with avoidable-denied:729-730 / focus-entry:482-484): seed the
@@ -1191,6 +1202,7 @@ export class BloodBankComponent
     this.growComponentArrays(this.theData?.Components);
     this.restoreRowTouchedState(storedData?.componentsRowTouched);
     this.deriveExpandedRowsFromInvalid();
+    if (this.lastCommentSidebarState) this.openCommentSidebar();
     // AFTER growComponentArrays, never before: pushing an enabled FormGroup into a disabled FormArray
     // re-enables the array (a group is DISABLED only while *all* its children are), so disabling first
     // would be undone row by row. Same reason applyInquiryMode() runs post-grow on the fresh-load path.
