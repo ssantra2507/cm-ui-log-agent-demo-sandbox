@@ -1481,8 +1481,17 @@ export class InfectionCtrlComponent
           // A brand-new episode was saved under OID 0 — re-key the document panel's session state off
           // the real OID so closing the pill purges it (and so the panel is not left on the OID 0 key).
           this.setDocumentStorageKey();
+          // `isDirty` is the RESTORE flag: initializePageTracking() seeds it from session storage so a pill
+          // the user left dirty comes back dirty (setFormStatus() re-applies it from onAssignedField()).
+          // It has to be cleared here as well as marking the form pristine — refreshCurrentResult() below
+          // re-runs onAssignedField(), and a stale `true` would immediately re-dirty the just-saved form,
+          // which ngDoCheck then writes straight back onto the pill. cancelForm() reads BOTH
+          // (`theForm.dirty || pill isDirty`), so the Unsaved Changes prompt would keep reappearing on
+          // every subsequent Cancel even though nothing is unsaved.
+          this.isDirty = false;
           this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
           this.theForm?.markAsPristine();
+          this.theForm?.markAsUntouched();
           this.child?.theForm?.markAsPristine();
 
           // Handle document generation (similar to microbiology pattern)
