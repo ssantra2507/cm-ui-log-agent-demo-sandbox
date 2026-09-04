@@ -74,8 +74,9 @@ describe('RegistrationService', () => {
   });
 
   describe('getMedicalHistory', () => {
-    // PMHI passes inquiryMode=true, mirroring the REGI branch on getPatientRegistration
-    it('should call apiRegistrationService.getMedicalHistory with inquiryMode=true when functionCode is PMHI', () => {
+    // getMedicalHistory always passes inquiryMode=false - it takes no functionCode today,
+    // unlike getPatientRegistration's REGI branch.
+    it('should call apiRegistrationService.getMedicalHistory with inquiryMode=false', () => {
       const mockResponse: MedicalHistoryExtendedScreenTuple = {} as any;
       const spy = spyOn(apiRegistrationService, 'getMedicalHistory').and.returnValue(of(mockResponse) as any);
 
@@ -83,11 +84,10 @@ describe('RegistrationService', () => {
         expect(result).toEqual(mockResponse);
       });
 
-      expect(spy).toHaveBeenCalledWith(123, true);
+      expect(spy).toHaveBeenCalledWith(123, false);
     });
 
-    // PMHE (entry) passes inquiryMode=false
-    it('should call apiRegistrationService.getMedicalHistory with inquiryMode=false when functionCode is PMHE', () => {
+    it('should call apiRegistrationService.getMedicalHistory with inquiryMode=false regardless of patientOID', () => {
       const spy = spyOn(apiRegistrationService, 'getMedicalHistory').and.returnValue(of({}) as any);
 
       service.getMedicalHistory(456).subscribe();
