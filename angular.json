@@ -195,7 +195,9 @@
               "../cm-services/claims-mgmt/**/*.spec.ts",
               "../cm-services/reporting/file-structure-explorer.service.spec.ts",
               "../cm-registration/medical-history/**/*.spec.ts",
-              "../cm-registration/member-relations/**/*.spec.ts"
+              "../cm-registration/member-relations/**/*.spec.ts",
+              "../cm-services/registration/member-relations.service.spec.ts",
+              "../cm-services/registration/registration.service.spec.ts"
             ],
             "tsConfig": "tsconfig.spec.json",
             "karmaConfig": "karma.conf.js",
