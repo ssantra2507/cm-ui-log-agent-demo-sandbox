@@ -311,6 +311,152 @@ describe('OrganismsTabComponent', () => {
 
   });
 
+  // Selection policy (resolveOrganismSelection): the tab must always open on an organism so its Lab
+  // antimicrobial list is showing — pre-select the first one, but ONLY when nothing is selected yet.
+  // An existing selection survives a repopulation (tab switch, save-refresh) and a selection restored
+  // from the pill's session storage (home navigation) wins over the first-row default.
+  describe('organism selection policy', () => {
+    // Verifies the default: a freshly populated grid pre-selects row 0 and its antimicrobials
+    it('should pre-select the first organism when nothing is selected', () => {
+      fixture.componentRef.setInput(
+        'theModel',
+        buildModel([buildOrganism('E coli', ['Ampicillin']), buildOrganism('S aureus', ['Vancomycin'])]),
+      );
+      fixture.detectChanges();
+
+      expect(component.selectedOrganismIndex()).toBe(0);
+      expect(component.selectedOrganismName()).toBe('E coli');
+      expect(component.selectedSusceptibilitiesArray().length).toBe(1);
+      expect(component.selectedSusceptibilitiesArray().at(0).get('LabAntimicrobial')?.value.Name).toBe('Ampicillin');
+    });
+
+    // Verifies nothing is pre-selected when the result has no organisms at all
+    it('should select nothing when the result has no organisms', () => {
+      fixture.componentRef.setInput('theModel', buildModel([]));
+      fixture.detectChanges();
+
+      expect(component.selectedOrganismIndex()).toBe(-1);
+      expect(component.selectedOrganismRow()).toBeNull();
+    });
+
+    // Verifies an existing selection is kept when the SAME result is repopulated — buildData()
+    // re-creates the model object on every pill snapshot/save, and switching tabs never destroys this
+    // instance, so the user's chosen organism must not snap back to the first row
+    it('should keep the selected organism when the same result is repopulated', () => {
+      fixture.componentRef.setInput(
+        'theModel',
+        buildModel([buildOrganism('E coli', ['Ampicillin']), buildOrganism('S aureus', ['Vancomycin'])]),
+      );
+      fixture.detectChanges();
+      component.getSelectedRowIndex(1);
+
+      fixture.componentRef.setInput(
+        'theModel',
+        buildModel([buildOrganism('E coli', ['Ampicillin']), buildOrganism('S aureus', ['Vancomycin'])]),
+      );
+      fixture.detectChanges();
+
+      expect(component.selectedOrganismIndex()).toBe(1);
+      // The rebuild replaced every nested array — the detail grid must be on the NEW one, not the
+      // orphaned array cached from before the rebuild
+      expect(component.selectedSusceptibilitiesArray()).toBe(
+        organismsArray().at(1).get('Susceptibilities') as UntypedFormArray,
+      );
+    });
+
+    // Verifies the index restored from pill session storage wins over the first-row default,
+    // so navigating home and back reopens the tab on the organism the user was working on
+    it('should restore the organism index carried over from pill storage', () => {
+      fixture.componentRef.setInput('initialSelectedOrganismIndex', 1);
+      fixture.componentRef.setInput('theModel', buildModel([buildOrganism('E coli'), buildOrganism('S aureus')]));
+      fixture.detectChanges();
+
+      expect(component.selectedOrganismIndex()).toBe(1);
+      expect(component.selectedOrganismName()).toBe('S aureus');
+    });
+
+    // Verifies a stored index that outlived its row (deleted on an earlier visit) is clamped
+    // to the last row rather than leaving the detail grid bound to nothing
+    it('should clamp a stored index past the end of the grid', () => {
+      fixture.componentRef.setInput('initialSelectedOrganismIndex', 5);
+      fixture.componentRef.setInput('theModel', buildModel([buildOrganism('E coli'), buildOrganism('S aureus')]));
+      fixture.detectChanges();
+
+      expect(component.selectedOrganismIndex()).toBe(1);
+    });
+
+    // Verifies a switch to a DIFFERENT result drops the previous one's selection and starts
+    // over on its own first organism
+    it('should drop the selection when a different result is loaded', () => {
+      fixture.componentRef.setInput('theModel', buildModel([buildOrganism('E coli'), buildOrganism('S aureus')]));
+      fixture.detectChanges();
+      component.getSelectedRowIndex(1);
+
+      fixture.componentRef.setInput('theModel', {
+        OID: 2,
+        ResultID: 'MR002',
+        Organisms: [buildOrganism('Klebsiella'), buildOrganism('Proteus')],
+      } as unknown as MicrobiologyResults);
+      fixture.detectChanges();
+
+      expect(component.selectedOrganismIndex()).toBe(0);
+      expect(component.selectedOrganismName()).toBe('Klebsiella');
+    });
+
+    // Verifies the shared GridComponent's automatic `selectedRowIndex.emit(-1)` (rowExpand() runs on
+    // every ngAfterViewInit/ngOnChanges pass and emits expandedRowIndex.ID, which is -1 when no row is
+    // expanded) is ignored — taking it as a deselection would wipe the pre-selection ~100ms after render
+    it('should ignore the grid deselection emit and keep the pre-selected organism', () => {
+      fixture.componentRef.setInput('theModel', buildModel([buildOrganism('E coli'), buildOrganism('S aureus')]));
+      fixture.detectChanges();
+      expect(component.selectedOrganismIndex()).toBe(0);
+
+      component.getSelectedRowIndex(-1);
+
+      expect(component.selectedOrganismIndex()).toBe(0);
+      expect(component.susceptibilitiesLoading()).toBeFalse();
+    });
+
+    // Verifies the row group fed to the grid's [entrySelectedRow] highlight tracks the selection,
+    // so a pre-selected/restored organism reads as selected without its editor being expanded
+    it('should expose the selected row group for the grid highlight', () => {
+      fixture.componentRef.setInput('theModel', buildModel([buildOrganism('E coli'), buildOrganism('S aureus')]));
+      fixture.detectChanges();
+
+      expect(component.selectedOrganismRow()).toBe(organismsArray().at(0) as UntypedFormGroup);
+
+      component.getSelectedRowIndex(1);
+
+      expect(component.selectedOrganismRow()).toBe(organismsArray().at(1) as UntypedFormGroup);
+    });
+
+    // Verifies the host is told about the selection so it can persist it with the rest of the pill state
+    it('should report the selected organism index to the host', () => {
+      const spy = jasmine.createSpy('selectedOrganismIndexChanged');
+      component.selectedOrganismIndexChanged.subscribe(spy);
+
+      fixture.componentRef.setInput('theModel', buildModel([buildOrganism('E coli'), buildOrganism('S aureus')]));
+      fixture.detectChanges();
+      expect(spy).toHaveBeenCalledWith(0);
+
+      component.getSelectedRowIndex(1);
+
+      expect(spy).toHaveBeenCalledWith(1);
+    });
+
+    // Verifies an unchanged selection is not re-reported (a repopulation resolves to the same row)
+    it('should not re-report an unchanged organism index', () => {
+      const spy = jasmine.createSpy('selectedOrganismIndexChanged');
+      component.selectedOrganismIndexChanged.subscribe(spy);
+
+      fixture.componentRef.setInput('theModel', buildModel([buildOrganism('E coli'), buildOrganism('S aureus')]));
+      fixture.detectChanges();
+      component.getSelectedRowIndex(0);
+
+      expect(spy).toHaveBeenCalledTimes(1);
+    });
+  });
+
   // getSelectedRowIndex() — this is the ONLY place that ever sets susceptibilityExpandedRowIndex on
   // organism selection. The shared GridComponent (avoidable-denied/grid/grid.component.ts:282)
   // unconditionally emits `selectedRowIndex` at the end of every rowExpand() call — including the
@@ -682,16 +828,19 @@ describe('OrganismsTabComponent', () => {
       expect(nested.at(0).get('Resistance')?.valid).toBeTrue();
     });
 
-    // Verifies a susceptibility add with no organism selected does not touch the real rows
-    // (it lands on the shared empty array, so no organism gains a phantom drug row)
+    // Verifies a susceptibility add with no organism selected lands on the shared empty array rather
+    // than on a real row. Reached with an empty master grid: while organisms exist the tab always has
+    // one selected (see the organism selection policy describe), so that is the only unselected state.
     it('should not add a susceptibility to any organism when none is selected', () => {
-      fixture.componentRef.setInput('theModel', buildModel([buildOrganism('E coli')]));
+      fixture.componentRef.setInput('theModel', buildModel([]));
       fixture.detectChanges();
+      expect(component.selectedOrganismIndex()).toBe(-1);
 
-      newRowSubject.next({ length: component.selectedSusceptibilitiesArray().length, pTableId: 'Susceptibilities' });
+      expect(() =>
+        newRowSubject.next({ length: component.selectedSusceptibilitiesArray().length, pTableId: 'Susceptibilities' }),
+      ).not.toThrow();
 
-      const nested = organismsArray().at(0).get('Susceptibilities') as UntypedFormArray;
-      expect(nested.length).toBe(0);
+      expect(organismsArray().length).toBe(0);
     });
 
     // Verifies the defensive guard when the susceptibilities array itself is unavailable
@@ -735,14 +884,48 @@ describe('OrganismsTabComponent', () => {
     });
   });
 
+  // The grid removes the row from the FormArray BEFORE emitting getDeletedRow and moves its own
+  // selection to the neighbouring row (removeRow() in grid.component.ts), which the tests below
+  // reproduce with an explicit removeAt() ahead of the call.
   describe('getDeletedOrganism()', () => {
-    // Verifies deleting an organism clears the selection, since the selected index
-    // would otherwise point at a shifted or missing row
-    it('should clear the selected organism and collapse the detail row', () => {
+    // Verifies the tab follows the grid to the row above, so the detail grid shows that
+    // neighbour's antimicrobials instead of the tab being left with nothing selected
+    it('should select the row above the deleted organism', () => {
+      fixture.componentRef.setInput(
+        'theModel',
+        buildModel([buildOrganism('E coli', ['Ampicillin']), buildOrganism('S aureus', ['Vancomycin'])]),
+      );
+      fixture.detectChanges();
       component.getSelectedRowIndex(1);
+
+      organismsArray().removeAt(1);
+      component.getDeletedOrganism(1);
+
+      expect(component.selectedOrganismIndex()).toBe(0);
+      expect(component.selectedOrganismName()).toBe('E coli');
+    });
+
+    // Verifies deleting the first organism keeps the selection on the new first row
+    it('should select the new first row when the first organism is deleted', () => {
+      fixture.componentRef.setInput('theModel', buildModel([buildOrganism('E coli'), buildOrganism('S aureus')]));
+      fixture.detectChanges();
+
+      organismsArray().removeAt(0);
+      component.getDeletedOrganism(0);
+
+      expect(component.selectedOrganismIndex()).toBe(0);
+      expect(component.selectedOrganismName()).toBe('S aureus');
+    });
+
+    // Verifies emptying the grid clears the selection and collapses the detail row, since there
+    // is no longer any organism whose antimicrobials could be shown
+    it('should clear the selection when the last organism is deleted', () => {
+      fixture.componentRef.setInput('theModel', buildModel([buildOrganism('E coli')]));
+      fixture.detectChanges();
       component.setSusceptibilityExpandedRow({ ID: 2, Status: true });
 
-      component.getDeletedOrganism();
+      organismsArray().removeAt(0);
+      component.getDeletedOrganism(0);
 
       expect(component.selectedOrganismIndex()).toBe(-1);
       expect(component.selectedOrganismName()).toBe('');
@@ -754,7 +937,7 @@ describe('OrganismsTabComponent', () => {
       const spy = jasmine.createSpy('dataChanged');
       component.dataChanged.subscribe(spy);
 
-      component.getDeletedOrganism();
+      component.getDeletedOrganism(0);
 
       expect(theForm.dirty).toBeTrue();
       expect(spy).toHaveBeenCalledTimes(1);
