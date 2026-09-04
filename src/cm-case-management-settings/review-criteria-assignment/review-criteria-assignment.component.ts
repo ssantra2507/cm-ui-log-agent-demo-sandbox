@@ -34,6 +34,7 @@ export interface ReviewCriteriaAssignmentStorageEntity extends PillEntity {
   Facilities?: { Facility: DictTerm; Criteria: FacilityCriteriaFormValue; Dirty?: boolean }[];
   IsInquiryMode?: boolean;
   FilterText?: string;
+  CurrentPage?: number;
 }
 
 @Component({
@@ -61,6 +62,12 @@ export class ReviewCriteriaAssignmentComponent
 
   /** Text typed into the Filter box; narrows the already-loaded facility rows by name */
   filterText = '';
+
+  /** Rows shown per page of the facility table. */
+  readonly pageSize = 10;
+
+  /** 1-based page currently shown in the facility table. */
+  currentPage = 1;
 
   /** True when this pill was opened read-only (e.g. "Open as Read-Only" on a locked record) - mirrors CertificationComponent.isInquiryMode */
   isInquiryMode = false;
@@ -181,6 +188,7 @@ export class ReviewCriteriaAssignmentComponent
       })),
       IsInquiryMode: this.isInquiryMode,
       FilterText: this.filterText,
+      CurrentPage: this.currentPage,
     };
   }
 
@@ -189,6 +197,7 @@ export class ReviewCriteriaAssignmentComponent
     this.title = storedData.Title;
     this.isInquiryMode = this.isInquiryMode || !!storedData.IsInquiryMode;
     this.filterText = storedData.FilterText ?? '';
+    this.currentPage = storedData.CurrentPage ?? 1;
 
     (storedData.Facilities ?? []).forEach((entry) => {
       const rowGroup = this.fb.group({ Facility: [entry.Facility] });
@@ -229,7 +238,33 @@ export class ReviewCriteriaAssignmentComponent
     // sympl-search-box emits outside Angular's zone, so the write is brought back in by hand.
     this.ngZone.run(() => {
       this.filterText = value ?? '';
+      this.currentPage = 1;
     });
+  }
+
+  /** Filtered facility rows for the page currently on screen. */
+  pagedFacilitiesControls(): { control: AbstractControl; index: number }[] {
+    const start = (this.currentPage - 1) * this.pageSize;
+    return this.filteredFacilitiesControls().slice(start, start + this.pageSize);
+  }
+
+  get totalFilteredCount(): number {
+    return this.filteredFacilitiesControls().length;
+  }
+
+  onPageChange(event: CustomEvent<{ page?: number; current?: number }>): void {
+    const detail = event?.detail ?? {};
+    this.ngZone.run(() => {
+      this.currentPage = detail.page ?? detail.current ?? 1;
+    });
+  }
+
+  /** Keeps the table on a page that still has rows after a filter or reload shrinks the row count. */
+  private clampPage(): void {
+    const maxPage = Math.max(1, Math.ceil(this.totalFilteredCount / this.pageSize));
+    if (this.currentPage > maxPage) {
+      this.currentPage = maxPage;
+    }
   }
 
   /** criteriaGroupFor returns (and lazily builds) the criteria form group for a given facility row */
@@ -261,7 +296,10 @@ export class ReviewCriteriaAssignmentComponent
           );
         })
       )
-      .subscribe((rows) => rows.forEach(({ facility, criteria }) => this.addFacilityRow(facility, criteria)));
+      .subscribe((rows) => {
+        rows.forEach(({ facility, criteria }) => this.addFacilityRow(facility, criteria));
+        this.clampPage();
+      });
   }
 
   private addFacilityRow(facility: DictTerm, criteria?: FacilityCriteriaAssignment): void {

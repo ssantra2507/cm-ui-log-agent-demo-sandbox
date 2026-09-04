@@ -69,7 +69,7 @@
                     </tr>
                   </thead>
                   <tbody>
-                    @for (row of filteredFacilitiesControls(); track row.index) {
+                    @for (row of pagedFacilitiesControls(); track row.index) {
                       <tr
                         class="rca-table-row"
                         [formGroupName]="row.index"
@@ -108,6 +108,19 @@
                   </tbody>
                 </table>
               </div>
+
+              @if (totalFilteredCount > pageSize) {
+                <sympl-paginator
+                  class="pt-2 mb-3"
+                  [current]="currentPage"
+                  [pageSize]="pageSize"
+                  [total]="totalFilteredCount"
+                  [compact]="true"
+                  [insertText]="'You are on page'"
+                  [showSizeChanger]="false"
+                  (paginate)="onPageChange($event)"
+                ></sympl-paginator>
+              }
             }
           </div>
 

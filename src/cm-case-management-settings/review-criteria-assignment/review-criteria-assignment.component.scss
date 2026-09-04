@@ -1,3 +1,20 @@
+// Bounds the page to the viewport (mirrors indicator-landing's layout wrapper) so the content area
+// scrolls internally instead of growing the whole document — keeps the white card's bottom edge
+// visible right above the action bar instead of trailing off past it.
+.indicator-layout-container {
+  display: flex;
+  width: 100%;
+  height: calc(100vh - 48px); // Account for header
+  min-height: 100%;
+}
+
+.indicator-content-area {
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
 // Outer scrollable wrapper for the form — mirrors .ind-scrollbar in the other case-management-settings
 // pages (e.g. system-rule-function-definition-page). The page scrolls normally here; padding-bottom
 // reserves room so the last table row isn't hidden behind the fixed action bar / footer pill below.
@@ -16,6 +33,7 @@
   border: 1px solid var(--alloy-comp-color-table-border-default);
   border-radius: 4px;
   padding: 1.5rem;
+  margin-bottom: 3rem;
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
@@ -58,11 +76,32 @@
   color: var(--alloy-alias-color-text-subtle);
 }
 
-// Table container — natural height, matching prototype; the page (.ind-scrollbar) scrolls, not the table.
+// Table container — capped to 10 rows (~45px each) + header height, matching the assignment-definition
+// facility table (.facility-table-container), so both tables occupy the same footprint on screen.
 .rca-table-container {
   border: 1px solid var(--alloy-comp-color-table-border-default);
   border-radius: 4px;
-  overflow: hidden;
+  max-height: calc(10 * 45px + 45px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: block;
+}
+
+.rca-table-container table {
+  display: table;
+  width: 100%;
+  table-layout: fixed;
+}
+
+.rca-table-container thead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--alloy-comp-color-table-background-subtle);
+}
+
+.rca-table-container tbody {
+  display: table-row-group;
 }
 
 // Table
