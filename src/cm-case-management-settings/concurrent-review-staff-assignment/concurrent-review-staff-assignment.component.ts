@@ -406,7 +406,10 @@ export class ConcurrentReviewStaffAssignmentComponent
   }
 
   onTabSelect(tabName: string): void {
-    if (tabName) {
+    // sympl-tabs re-emits selectedTabWithInfo even when the clicked tab is already active. Without this
+    // guard, re-clicking the current tab re-runs the close-other-sidebars/onTabActivated logic below and
+    // drops whatever drawer is open on it.
+    if (tabName && tabName !== this.activeTab) {
       if (tabName !== 'Assignment Definition') {
         this.sidebarCommentsService.setAssignmentRulesSidebarStatus(false);
         this.sidebarCommentsService.setFacilityAssignmentSidebarStatus(false);

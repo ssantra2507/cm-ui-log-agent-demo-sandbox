@@ -11,7 +11,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
-import { OpenitemsService } from 'src/cm-services/public-api';
+import { CoreService, OpenitemsService } from 'src/cm-services/public-api';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { DictionaryService } from 'src/cm-services/core/dictionary.service';
@@ -34,6 +34,7 @@ export interface ReviewCriteriaAssignmentStorageEntity extends PillEntity {
   Facilities?: { Facility: DictTerm; Criteria: FacilityCriteriaFormValue; Dirty?: boolean }[];
   IsInquiryMode?: boolean;
   FilterText?: string;
+  CurrentPage?: number;
 }
 
 @Component({
@@ -54,6 +55,7 @@ export class ReviewCriteriaAssignmentComponent
   private readonly helpService = inject(HelpService);
   private readonly dictionaryService = inject(DictionaryService);
   private readonly ngZone = inject(NgZone);
+  private readonly coreService = inject(CoreService);
 
   theForm: FormGroup;
 
@@ -62,8 +64,20 @@ export class ReviewCriteriaAssignmentComponent
   /** Text typed into the Filter box; narrows the already-loaded facility rows by name */
   filterText = '';
 
+  /** Rows shown per page of the facility table. */
+  readonly pageSize = 10;
+
+  /** 1-based page currently shown in the facility table. */
+  currentPage = 1;
+
   /** True when this pill was opened read-only (e.g. "Open as Read-Only" on a locked record) - mirrors CertificationComponent.isInquiryMode */
   isInquiryMode = false;
+
+  /** False hides the InterQual column entirely - false when site param INTERQUAL? = 'N' */
+  showInterQualColumn = true;
+
+  /** False hides the MCG column entirely - false when site param MCG GUIDELINES? = 'N' */
+  showMCGColumn = true;
 
   private criteriaByRow = new WeakMap<AbstractControl, FormGroup>();
 
@@ -114,6 +128,8 @@ export class ReviewCriteriaAssignmentComponent
     if (this.facilitiesFormArray.length === 0) {
       this.loadAllFacilities();
     }
+
+    this.loadMCGColumnVisibility();
 
     if (this.isInquiryMode) {
       this.theForm.disable({ emitEvent: false });
@@ -181,6 +197,7 @@ export class ReviewCriteriaAssignmentComponent
       })),
       IsInquiryMode: this.isInquiryMode,
       FilterText: this.filterText,
+      CurrentPage: this.currentPage,
     };
   }
 
@@ -189,6 +206,7 @@ export class ReviewCriteriaAssignmentComponent
     this.title = storedData.Title;
     this.isInquiryMode = this.isInquiryMode || !!storedData.IsInquiryMode;
     this.filterText = storedData.FilterText ?? '';
+    this.currentPage = storedData.CurrentPage ?? 1;
 
     (storedData.Facilities ?? []).forEach((entry) => {
       const rowGroup = this.fb.group({ Facility: [entry.Facility] });
@@ -229,7 +247,33 @@ export class ReviewCriteriaAssignmentComponent
     // sympl-search-box emits outside Angular's zone, so the write is brought back in by hand.
     this.ngZone.run(() => {
       this.filterText = value ?? '';
+      this.currentPage = 1;
     });
+  }
+
+  /** Filtered facility rows for the page currently on screen. */
+  pagedFacilitiesControls(): { control: AbstractControl; index: number }[] {
+    const start = (this.currentPage - 1) * this.pageSize;
+    return this.filteredFacilitiesControls().slice(start, start + this.pageSize);
+  }
+
+  get totalFilteredCount(): number {
+    return this.filteredFacilitiesControls().length;
+  }
+
+  onPageChange(event: CustomEvent<{ page?: number; current?: number }>): void {
+    const detail = event?.detail ?? {};
+    this.ngZone.run(() => {
+      this.currentPage = detail.page ?? detail.current ?? 1;
+    });
+  }
+
+  /** Keeps the table on a page that still has rows after a filter or reload shrinks the row count. */
+  private clampPage(): void {
+    const maxPage = Math.max(1, Math.ceil(this.totalFilteredCount / this.pageSize));
+    if (this.currentPage > maxPage) {
+      this.currentPage = maxPage;
+    }
   }
 
   /** criteriaGroupFor returns (and lazily builds) the criteria form group for a given facility row */
@@ -240,6 +284,17 @@ export class ReviewCriteriaAssignmentComponent
       this.criteriaByRow.set(item, group);
     }
     return group;
+  }
+
+  /** Each column is hidden independently when its own site parameter is 'N' (e.g. InterQual = Y and MCG = N shows only the InterQual column) */
+  private loadMCGColumnVisibility(): void {
+    this.subSink.sink = forkJoin([
+      this.coreService.getSiteParameter('INTERQUAL?'),
+      this.coreService.getSiteParameter('MCG GUIDELINES?'),
+    ]).subscribe(([interQualParam, mcgParam]) => {
+      this.showInterQualColumn = interQualParam !== 'N';
+      this.showMCGColumn = mcgParam !== 'N';
+    });
   }
 
   /** Every facility in the tenant, paired with its saved InterQual/MCG criteria in one coordinated read, so nothing needs to be searched for and added manually */
@@ -261,7 +316,10 @@ export class ReviewCriteriaAssignmentComponent
           );
         })
       )
-      .subscribe((rows) => rows.forEach(({ facility, criteria }) => this.addFacilityRow(facility, criteria)));
+      .subscribe((rows) => {
+        rows.forEach(({ facility, criteria }) => this.addFacilityRow(facility, criteria));
+        this.clampPage();
+      });
   }
 
   private addFacilityRow(facility: DictTerm, criteria?: FacilityCriteriaAssignment): void {
