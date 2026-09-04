@@ -58,6 +58,11 @@
                 <div class="rca-empty-state-title">No facilities available</div>
                 <div class="rca-empty-state-subtitle">Facilities will appear here once loaded.</div>
               </div>
+            } @else if (pagedFacilitiesControls().length === 0) {
+              <div class="rca-empty-state">
+                <div class="rca-empty-state-title">No facilities match your filter</div>
+                <div class="rca-empty-state-subtitle">Try a different name.</div>
+              </div>
             } @else {
               <div class="rca-table-container">
                 <table class="rca-table">
@@ -107,10 +112,6 @@
                             </td>
                           }
                         </ng-container>
-                      </tr>
-                    } @empty {
-                      <tr class="rca-table-row">
-                        <td class="rca-table-cell rca-no-match-cell" [attr.colspan]="1 + (showInterQualColumn ? 1 : 0) + (showMCGColumn ? 1 : 0)">No facilities match your filter.</td>
                       </tr>
                     }
                   </tbody>
