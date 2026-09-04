@@ -202,6 +202,11 @@ body.no-fixed-header-padding {
 // most visibly. Mirroring the column widths here stops the bar where the content stops, which is where
 // the Certification footer sits. Only for the side-by-side layout: under 1025px the sidebar stacks
 // below the content and the bar is full width again.
+//
+// The Review Criteria Assignment and Work Assignment drawers (assignment-rules-template-section /
+// work-assignment-template-section, both on the Assignment Definition / Work Assignment tabs) are
+// excluded from this mirroring: their footer is meant to stay put at the viewport width when the
+// drawer opens rather than shift with the shrunken content column.
 @media (min-width: 1025px) {
   .sidebar-is-open {
     .left-container:has(cm-concurrent-review-staff-assignment) .bottom-buttons.global-actions {
@@ -209,12 +214,12 @@ body.no-fixed-header-padding {
     }
     .sidebar-section-visible:has(.assignment-rules-template-section) {
       .left-container:has(cm-concurrent-review-staff-assignment) .bottom-buttons.global-actions {
-        width: 65%;
+        width: 100%;
       }
     }
     .sidebar-section-visible:has(.work-assignment-template-section) {
       .left-container:has(cm-concurrent-review-staff-assignment) .bottom-buttons.global-actions {
-        width: 60%;
+        width: 100%;
       }
     }
   }

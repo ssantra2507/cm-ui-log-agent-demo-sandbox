@@ -1,7 +1,9 @@
 import {
+  AfterViewInit,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
   DoCheck,
+  ElementRef,
   HostListener,
   inject,
   OnDestroy,
@@ -72,11 +74,21 @@ export interface ConcurrentReviewStaffAssignmentStorageEntity extends PillEntity
 })
 export class ConcurrentReviewStaffAssignmentComponent
   extends OpenComponent<ConcurrentReviewStaffAssignmentStorageEntity>
-  implements OnInit, OnDestroy, DoCheck
+  implements OnInit, AfterViewInit, OnDestroy, DoCheck
 {
   title: string = 'Concurrent Review Staff Assignment';
 
   private readonly helpService = inject(HelpService);
+
+  /**
+   * Ref to the `sympl-tabs` host. Opening a side drawer (Assignment Rules, Work Assignment, ...)
+   * shrinks this element's container, and sympl-tabs only reacts to that by revealing its own
+   * forward-scroll chevron - it does not keep the currently selected tab in view, so a resize can
+   * leave "Assignment Definition" (the last tab, and the one that triggers the widest drawers)
+   * sitting behind that chevron instead of visible. See `scrollActiveTabIntoView`.
+   */
+  @ViewChild('crsaTabs') private tabsHost?: ElementRef<HTMLElement>;
+  private tabsResizeObserver?: ResizeObserver;
 
   /**
    * Name shown on the footer pill. Kept shorter than the screen title: the pill's name row is clipped
@@ -199,6 +211,20 @@ export class ConcurrentReviewStaffAssignmentComponent
         this.cancelForm();
       }
     });
+  }
+
+  ngAfterViewInit(): void {
+    if (typeof ResizeObserver === 'undefined' || !this.tabsHost) {
+      return;
+    }
+    this.tabsResizeObserver = new ResizeObserver(() => this.scrollActiveTabIntoView());
+    this.tabsResizeObserver.observe(this.tabsHost.nativeElement);
+  }
+
+  /** Keeps the selected tab visible whenever the tab bar's container is resized (e.g. a drawer opens). */
+  private scrollActiveTabIntoView(): void {
+    const selected = this.tabsHost?.nativeElement.querySelector<HTMLElement>('.sympl-tab__header--selected');
+    selected?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
   }
 
   @ViewChild(StaffWorklistPendingReviewsComponent)
@@ -379,6 +405,7 @@ export class ConcurrentReviewStaffAssignmentComponent
       clearTimeout(this.restoreTimerId);
       this.restoreTimerId = null;
     }
+    this.tabsResizeObserver?.disconnect();
     this.persistState();
     super.ngOnDestroy();
   }
