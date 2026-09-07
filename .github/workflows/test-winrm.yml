@@ -1,0 +1,19 @@
+name: Test Runner WinRM
+
+on:
+  workflow_dispatch:
+    inputs:
+      server:
+        type: string
+        description: "Server to test WinRM connectivity"
+        default: D97MDHIDBCM06.MIDASNET.LOCAL
+        required: true
+
+jobs:
+  test:
+    runs-on: [self-hosted, cm-midas-cicd]
+    steps:
+      - name: Test WinRM connectivity
+        shell: pwsh
+        run: |
+          Test-NetConnection ${{ github.event.inputs.server }} -Port 5985
