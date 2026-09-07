@@ -1,0 +1,39 @@
+<div class="actions-container">
+  <div class="actions-header">
+    <h3 class="actions-title">Actions</h3>
+  </div>
+
+  <div class="actions-body">
+    @if (showNoData || hasError) {
+      <div class="no-data-message">
+        <p>Nothing to display</p>
+      </div>
+    } @else if (!isNodeSelected()) {
+      <div class="no-selection-message">
+        <p>Select an item from the navigator to see available actions.</p>
+      </div>
+    } @else {
+      <div class="selected-info">
+        <div class="selected-node-name">
+          <p>{{ selectedNode?.Description }}</p>
+        </div>
+      </div>
+
+      @if (hasVisibleActions()) {
+        <div class="actions-list">
+          @for (action of visibleActions(); track action.id) {
+            <sympl-secondary-button
+              [text]="action.label"
+              [icon]="action.icon"
+              (click)="onActionClick(action)">
+            </sympl-secondary-button>
+          }
+        </div>
+      } @else {
+        <div class="no-actions-message">
+          <p>No actions available at this level.</p>
+        </div>
+      }
+    }
+  </div>
+</div>

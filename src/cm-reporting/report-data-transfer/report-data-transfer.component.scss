@@ -1,0 +1,186 @@
+.report-data-transfer-wrapper {
+  width: 100%;
+  background-color: transparent;
+  padding: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+
+  &.standalone-mode {
+    background-color: var(--alloy-alias-color-background-default, #fff);
+    padding: 1.5rem 3.5rem 0;
+  }
+}
+
+.page-title-row {
+  // Keep the Help button pinned to the top-right, aligned with the page title.
+  width: 100%;
+}
+
+.page-title {
+  font-family: inherit;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #0d3b66;
+  margin: 0;
+  padding: 0.75rem 0rem;
+}
+
+.report-form-container {
+  background-color: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  max-width: 100%;
+
+  &.standalone-mode {
+    background-color: var(--Background-light, #fff);
+    border: 1px solid var(--Border-subtle, #c0c7cf);
+    border-radius: 4px;
+    padding: 1.5rem;
+  }
+}
+
+.form-content {
+  padding: 0;
+}
+
+.form-actions-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding-top: 0;
+
+  .standalone-mode & {
+    padding-top: 1.5rem;
+  }
+}
+
+.copyright {
+  padding-left: 1.25rem;
+  padding-bottom: 0.625rem;
+  font-size: 0.688rem;
+  font-style: italic;
+  color: gray;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  max-width: 43.75rem;
+}
+
+.button-group {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+
+.trend-dropdown {
+  position: relative;
+  top: 7px;
+}
+
+.facility-label {
+  position: relative;
+  bottom: 2px;
+  right: 5px;
+}
+
+.req-color {
+  color: var(--alloy-alias-color-status-critical-strong) !important;
+}
+
+.required {
+  padding-left: 10px;
+}
+
+.asterisk-text {
+  font-size: 0.75rem;
+  margin: 0;
+}
+
+.form-icon-wrapper {
+  display: flex;
+  flex-direction: column;
+}
+
+:host ::ng-deep {
+  cm-dictionary,
+  cm-date,
+  cm-dictionarymultr {
+    width: 100%;
+  }
+
+  .dict-container {
+    margin-left: 0.5rem !important;
+  }
+
+  .form-control {
+    width: 100%;
+  }
+
+  .form-icon-field,
+  .form-icon-field-invalid {
+    width: 100%;
+  }
+
+  .bs-datepicker-container {
+    z-index: 1050;
+  }
+
+  .form-check-input {
+    cursor: pointer;
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.5;
+    }
+  }
+
+  .text-invalid {
+    color: #d32f2f;
+    font-size: 0.75rem;
+    display: block;
+  }
+
+  .prompt-required-error {
+    color: #d32f2f;
+    font-size: 0.75rem;
+  }
+
+  // Facility inline error must align with the facility field, which sits inside
+  // .dict-container (margin-left: 0.5rem). The error is a sibling of that container,
+  // so it needs the same left offset to line up under the field.
+  .facility-inline-error {
+    margin-left: 0.5rem;
+  }
+
+  .form-check-label {
+    margin-bottom: 0;
+    font-size: 0.875rem;
+    color: #424242;
+    font-family: var(--alloy-alias-type-supportlabelsm-font);
+    font-size: var(--alloy-alias-type-supportlabelsm-size);
+    line-height: var(--alloy-alias-type-supportlabelsm-height);
+    letter-spacing: var(--alloy-alias-type-supportlabelsm-spacing);
+    font-weight: var(--alloy-alias-type-supportlabelsm-weight);
+    color: var(--alloy-alias-color-text-strong) !important;
+  }
+
+  .d-flex {
+    display: flex;
+  }
+
+  .gap-2 {
+    gap: 0.5rem;
+  }
+
+  .gap-1 {
+    gap: 0.5rem;
+  }
+
+  sympl-primary-button,
+  sympl-tertiary-button {
+    min-width: auto;
+  }
+}

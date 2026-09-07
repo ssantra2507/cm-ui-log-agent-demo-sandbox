@@ -3,7 +3,7 @@ import { Router } from '@angular/router';
 import { BehaviorSubject, Subject } from 'rxjs';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
-import { AuthService } from 'projects/cm-midas-api';
+import { AuthService, MidasFunctions } from 'projects/cm-midas-api';
 
 import { MenuService } from './menu.service';
 import {
@@ -341,6 +341,50 @@ describe('MenuService', () => {
       // Sub removed → parent's SubMenus deleted → parent also removed
       expect(service['megaMenuArray'].length).toBe(0);
     });
+
+    it('should keep item when user has no primary access but has AlternateFunctionCodes access', () => {
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.callFake((code) =>
+        code === 'RSPRE' ? true : false
+      );
+      const item = makeCMFunction({ FunctionCode: 'GRPT', SubMenus: undefined, AlternateFunctionCodes: ['RSPRE'] });
+      spyOn(service['cmFunctions'], 'getMegaMenuNavigationMenu').and.returnValue([item]);
+
+      service.securityFilterMenus();
+
+      expect(service['megaMenuArray'].length).toBe(1);
+    });
+
+    it('should remove item when user has no primary access and no AlternateFunctionCodes access', () => {
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+      const item = makeCMFunction({ FunctionCode: 'GRPT', SubMenus: undefined, AlternateFunctionCodes: ['RSPRE'] });
+      spyOn(service['cmFunctions'], 'getMegaMenuNavigationMenu').and.returnValue([item]);
+
+      service.securityFilterMenus();
+
+      expect(service['megaMenuArray'].length).toBe(0);
+    });
+
+    it('should remove item when user has no access and AlternateFunctionCodes is not defined', () => {
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+      const item = makeCMFunction({ FunctionCode: 'GRPT', SubMenus: undefined, AlternateFunctionCodes: undefined });
+      spyOn(service['cmFunctions'], 'getMegaMenuNavigationMenu').and.returnValue([item]);
+
+      service.securityFilterMenus();
+
+      expect(service['megaMenuArray'].length).toBe(0);
+    });
+
+    it('should keep item when user has access to one of multiple AlternateFunctionCodes', () => {
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.callFake((code) =>
+        code === 'ALT2' ? true : false
+      );
+      const item = makeCMFunction({ FunctionCode: 'NOACC', SubMenus: undefined, AlternateFunctionCodes: ['ALT1', 'ALT2'] });
+      spyOn(service['cmFunctions'], 'getMegaMenuNavigationMenu').and.returnValue([item]);
+
+      service.securityFilterMenus();
+
+      expect(service['megaMenuArray'].length).toBe(1);
+    });
   });
 
   // ─── checkFooterTabsItem ──────────────────────────────────────────────────
@@ -357,7 +401,7 @@ describe('MenuService', () => {
     });
 
     it('should return false when a matching non-hidden tab already exists for an excluded function', () => {
-      const selectedItem = { FunctionCode: 'RDEDR' };
+      const selectedItem = { FunctionCode: MidasFunctions.RDEDR };
       mockOpenitemsService.getItemList.and.returnValue([
         { componentKey: 'RDEDR|0|0|0', isHidden: false },
       ]);
@@ -365,7 +409,7 @@ describe('MenuService', () => {
     });
 
     it('should return true when the existing tab is hidden', () => {
-      const selectedItem = { FunctionCode: 'RDEDR' };
+      const selectedItem = { FunctionCode: MidasFunctions.RDEDR };
       mockOpenitemsService.getItemList.and.returnValue([
         { componentKey: 'RDEDR|0|0|0', isHidden: true },
       ]);
@@ -373,7 +417,7 @@ describe('MenuService', () => {
     });
 
     it('should return true when function code is NOT in the excludeList', () => {
-      const selectedItem = { FunctionCode: 'DC' }; // DC is not in excludeList
+      const selectedItem = { FunctionCode: MidasFunctions.DC }; // DC is not in excludeList
       mockOpenitemsService.getItemList.and.returnValue([
         { componentKey: 'DC|0|0|0', isHidden: false },
       ]);
@@ -381,7 +425,7 @@ describe('MenuService', () => {
     });
 
     it('should return true when componentKey FunctionCode does not match selectedMenuItem', () => {
-      const selectedItem = { FunctionCode: 'RDEDR' };
+      const selectedItem = { FunctionCode: MidasFunctions.RDEDR };
       mockOpenitemsService.getItemList.and.returnValue([
         { componentKey: 'RDEEHE|0|0|0', isHidden: false },
       ]);
@@ -598,6 +642,36 @@ describe('MenuService', () => {
       const navigateSpy = spyOn(Navigation.prototype, 'navigate');
       service.openDefaultRouteFunction(makeCMFunction({ FunctionCode: undefined }));
       expect(navigateSpy).toHaveBeenCalled();
+    });
+
+    it('should navigate with primary FunctionCode when user has primary access', () => {
+      const navigateSpy = spyOn(Navigation.prototype, 'navigate');
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
+      service.openDefaultRouteFunction(makeCMFunction({ FunctionCode: 'GRPT', AlternateFunctionCodes: ['RSPRE'] }));
+      expect(navigateSpy).toHaveBeenCalledWith('GRPT', 0, 0, 0, '', null, null, null, 0);
+    });
+
+    it('should navigate with alternate FunctionCode when user lacks primary access but has alternate access', () => {
+      const navigateSpy = spyOn(Navigation.prototype, 'navigate');
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.callFake((code: string) => {
+        return code === 'RSPRE';
+      });
+      service.openDefaultRouteFunction(makeCMFunction({ FunctionCode: 'GRPT', AlternateFunctionCodes: ['RSPRE'] }));
+      expect(navigateSpy).toHaveBeenCalledWith('RSPRE', 0, 0, 0, '', null, null, null, 0);
+    });
+
+    it('should navigate with primary FunctionCode when no AlternateFunctionCodes are defined', () => {
+      const navigateSpy = spyOn(Navigation.prototype, 'navigate');
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+      service.openDefaultRouteFunction(makeCMFunction({ FunctionCode: 'GRPT', AlternateFunctionCodes: undefined }));
+      expect(navigateSpy).toHaveBeenCalledWith('GRPT', 0, 0, 0, '', null, null, null, 0);
+    });
+
+    it('should navigate with primary FunctionCode when user lacks both primary and alternate access', () => {
+      const navigateSpy = spyOn(Navigation.prototype, 'navigate');
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+      service.openDefaultRouteFunction(makeCMFunction({ FunctionCode: 'GRPT', AlternateFunctionCodes: ['RSPRE'] }));
+      expect(navigateSpy).toHaveBeenCalledWith('GRPT', 0, 0, 0, '', null, null, null, 0);
     });
   });
 });

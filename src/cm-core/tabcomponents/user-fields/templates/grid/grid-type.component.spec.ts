@@ -182,6 +182,114 @@ describe('DatatableTypeComponent', () => {
       expect(component.field.templateOptions.columns.length).toBe(initialColCount);
     });
 
+    it('should add row when gridVisible action received and grid is empty', fakeAsync(() => {
+      component.ngOnInit();
+      const fa = component.field.formControl as UntypedFormArray;
+      fa.clear();
+
+      const addSpy = spyOn(component as any, 'addGridRow');
+
+      gridVisibilitySubject.next({
+        gridId: 'testGrid',
+        fieldId: 'testGrid',
+        action: 'gridVisible',
+        value: true
+      });
+
+      expect(addSpy).not.toHaveBeenCalled();
+
+      tick(50);
+      expect(addSpy).toHaveBeenCalled();
+    }));
+
+    it('should NOT add row when gridVisible received but grid has rows', fakeAsync(() => {
+      component.ngOnInit();
+      const fa = component.field.formControl as UntypedFormArray;
+
+      const addSpy = spyOn(component as any, 'addGridRow');
+
+      gridVisibilitySubject.next({
+        gridId: 'testGrid',
+        fieldId: 'testGrid',
+        action: 'gridVisible',
+        value: true
+      });
+
+      tick(50);
+
+      expect(addSpy).not.toHaveBeenCalled();
+    }));
+
+    it('should cancel previous timeout when gridVisible received twice', fakeAsync(() => {
+      component.ngOnInit();
+      const fa = component.field.formControl as UntypedFormArray;
+      fa.clear();
+
+      const addSpy = spyOn(component as any, 'addGridRow');
+
+      gridVisibilitySubject.next({
+        gridId: 'testGrid',
+        fieldId: 'testGrid',
+        action: 'gridVisible',
+        value: true
+      });
+
+      tick(25);
+
+      gridVisibilitySubject.next({
+        gridId: 'testGrid',
+        fieldId: 'testGrid',
+        action: 'gridVisible',
+        value: true
+      });
+
+      tick(25);
+      expect(addSpy).not.toHaveBeenCalled();
+
+      tick(25);
+      expect(addSpy).toHaveBeenCalledTimes(1);
+    }));
+
+    it('should NOT add row when component destroyed before timeout', fakeAsync(() => {
+      component.ngOnInit();
+      const fa = component.field.formControl as UntypedFormArray;
+      fa.clear();
+
+      const addSpy = spyOn(component as any, 'addGridRow');
+
+      gridVisibilitySubject.next({
+        gridId: 'testGrid',
+        fieldId: 'testGrid',
+        action: 'gridVisible',
+        value: true
+      });
+
+      tick(25);
+
+      component.ngOnDestroy();
+
+      tick(50);
+
+      expect(addSpy).not.toHaveBeenCalled();
+    }));
+
+    it('should catch error silently when addGridRow throws', fakeAsync(() => {
+      component.ngOnInit();
+      const fa = component.field.formControl as UntypedFormArray;
+      fa.clear();
+
+      spyOn(component as any, 'addGridRow').and.throwError('Test error');
+
+      gridVisibilitySubject.next({
+        gridId: 'testGrid',
+        fieldId: 'testGrid',
+        action: 'gridVisible',
+        value: true
+      });
+
+      expect(() => tick(50)).not.toThrow();
+    }));
+
     it('should call addGridRow when no controls exist and not inquiry', () => {
       (component.field.formControl as UntypedFormArray).clear();
       spyOn(component as any, 'addGridRow').and.callFake(() => {});
@@ -205,6 +313,23 @@ describe('DatatableTypeComponent', () => {
       component.ngOnDestroy();
       expect(spy).toHaveBeenCalled();
       expect(mockRulesService.canCheckGridValidations).toBeFalse();
+    });
+
+    it('should set destroyed flag to true', () => {
+      component.ngOnInit();
+      component.ngOnDestroy();
+      expect((component as any).destroyed).toBeTrue();
+    });
+
+    it('should clear gridVisibleTimeout on destroy', () => {
+      component.ngOnInit();
+      (component as any).gridVisibleTimeout = setTimeout(() => {}, 1000);
+      spyOn(window, 'clearTimeout');
+
+      component.ngOnDestroy();
+
+      expect(window.clearTimeout).toHaveBeenCalled();
+      expect((component as any).gridVisibleTimeout).toBeNull();
     });
   });
 

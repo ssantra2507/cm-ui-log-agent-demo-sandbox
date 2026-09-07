@@ -4021,8 +4021,57 @@ describe('RiskEventComponent', () => {
 
       component['afterUserFieldsLoaded'](false);
 
-      // formPatchCompleted should have been set
       expect(uiControlComponentService.formPatchCompleted()).toEqual(true);
     });
+  });
+
+  describe('Scrollbar Visibility - Tab CSS Class Binding', () => {
+    it('should set isCopyToComplianceEnabled to true when site parameter is Y', fakeAsync(() => {
+      coreService.getSiteParameter.and.returnValue(of('Y' as any));
+      spyOn(component, 'getDefaultRiskEventForm').and.returnValue(component.riskEventForm);
+      spyOn(component, 'initializePageTracking').and.callFake(() => null);
+      spyOn(component, 'getSecureComments').and.callFake(() => null);
+      spyOn(component, 'countOfList').and.callFake(() => null);
+      spyOn(component as any, 'loadLocalDictionaries').and.callFake(() => null);
+      component.patient = { Info: { Name: 'Test' } } as any;
+      component.riskEvent = testData.riskEvent;
+
+      component.ngOnInit();
+      tick(2000);
+
+      expect(component.isCopyToComplianceEnabled).toEqual(true);
+    }));
+
+    it('should set isCopyToComplianceEnabled to false when site parameter is N', fakeAsync(() => {
+      coreService.getSiteParameter.and.returnValue(of('N' as any));
+      spyOn(component, 'getDefaultRiskEventForm').and.returnValue(component.riskEventForm);
+      spyOn(component, 'initializePageTracking').and.callFake(() => null);
+      spyOn(component, 'getSecureComments').and.callFake(() => null);
+      spyOn(component, 'countOfList').and.callFake(() => null);
+      spyOn(component as any, 'loadLocalDictionaries').and.callFake(() => null);
+      component.patient = { Info: { Name: 'Test' } } as any;
+      component.riskEvent = testData.riskEvent;
+
+      component.ngOnInit();
+      tick(2000);
+
+      expect(component.isCopyToComplianceEnabled).toEqual(false);
+    }));
+
+    it('should set isCopyToComplianceEnabled to false when site parameter is blank', fakeAsync(() => {
+      coreService.getSiteParameter.and.returnValue(of('' as any));
+      spyOn(component, 'getDefaultRiskEventForm').and.returnValue(component.riskEventForm);
+      spyOn(component, 'initializePageTracking').and.callFake(() => null);
+      spyOn(component, 'getSecureComments').and.callFake(() => null);
+      spyOn(component, 'countOfList').and.callFake(() => null);
+      spyOn(component as any, 'loadLocalDictionaries').and.callFake(() => null);
+      component.patient = { Info: { Name: 'Test' } } as any;
+      component.riskEvent = testData.riskEvent;
+
+      component.ngOnInit();
+      tick(2000);
+
+      expect(component.isCopyToComplianceEnabled).toEqual(false);
+    }));
   });
 });
