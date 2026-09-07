@@ -181,7 +181,7 @@ describe('StaffGridComponent', () => {
       component.ngOnInit();
 
       expect(component.pTableParam.addText).toBe('Add Staff');
-      expect(component.pTableParam.editText).toBe('Staff Member');
+      expect(component.pTableParam.editText).toBe('Edit Staff');
       expect(component.pTableParam.deleteText).toBe('staff member');
       expect(component.pTableParam.deleteTitle).toBe('staff member?');
     });
