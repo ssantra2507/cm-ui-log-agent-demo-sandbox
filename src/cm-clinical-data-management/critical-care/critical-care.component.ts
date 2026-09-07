@@ -200,6 +200,7 @@ export class CriticalCareComponent
 
   /** Extra deps beyond the base class's super() signature — injected via inject(), not the constructor. */
   private qmService = inject(QMService);
+  private docSidebarTimer :ReturnType<typeof setTimeout>;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -295,7 +296,7 @@ export class CriticalCareComponent
     // document flag; the flags are seeded in assignDataFromStorage on restore.
     if (this.isInvalidDocSidebar || this.sidebarEnabled) {
       this.sidebarCommentService?.setDocumentSidebarStatus(false);
-      setTimeout(() => {
+      this.docSidebarTimer = setTimeout(() => {
         this.sidebarCommentService?.setDocumentSidebarStatus(true);
         this.registerForSidebarDocument();
       }, 400);
@@ -320,6 +321,7 @@ export class CriticalCareComponent
   ngOnDestroy(): void {
     // Snapshot the document sidebar's open state BEFORE force-closing it, so getDataToStore
     // (invoked via super.ngOnDestroy → saveDataToSessionStorage) persists the state the user left in.
+    clearTimeout(this.docSidebarTimer);
     this.lastDocumentStatus = this.sidebarEnabled;
     this.lastCommentSidebarState = this.commentSidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
