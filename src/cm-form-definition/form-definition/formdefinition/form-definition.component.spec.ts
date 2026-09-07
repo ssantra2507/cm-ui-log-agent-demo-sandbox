@@ -1277,9 +1277,9 @@ describe('FormDefinitionComponent', () => {
       expect(component.saveForm).toHaveBeenCalledWith(false);
     });
 
-    it('should call saveForm(true) for Save & continue', () => {
+    it('should call saveForm(true) for Save', () => {
       spyOn(component, 'saveForm');
-      component['updateParentEvent']('Save & continue');
+      component['updateParentEvent']('Save');
       expect(component.saveForm).toHaveBeenCalledWith(true);
     });
 
@@ -1593,7 +1593,7 @@ describe('FormDefinitionComponent', () => {
       spyOn(formDefinitionService, 'setRdeUserFormData').and.returnValue(of(1));
       spyOn(component as any, 'saveAndContinueMessage');
       component.saveDefinition();
-      expect(formDefinitionService.setRdeUserFormData).toHaveBeenCalled();
+      expect(formDefinitionService.setRdeUserFormData).toHaveBeenCalledWith(component['theData'], 0);
       expect(component['saveAndContinueMessage']).toHaveBeenCalledWith(1);
     });
 
