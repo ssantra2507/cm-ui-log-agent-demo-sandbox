@@ -931,7 +931,7 @@ export class InfectionCtrlComponent
    *  validateSurgeryDate, also used by saveForm() as a save-time guard (see saveForm). */
   private hasOnsetBeforeSurgeryDate(): boolean {
     const onset = this.theForm.get('DateOfOnset')?.value as string;
-    const surg = this.theForm.get('Physician').get('DateOfSurgery')?.value as string;
+    const surg = this.theForm.get('Physician')?.get('DateOfSurgery')?.value as string;
     return !!(onset && surg && new Date(onset) < new Date(surg));
   }
 
