@@ -5,6 +5,8 @@ on:
   push:
     branches:
       - develop
+      - stage
+      - Feature_Integration
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -85,12 +87,13 @@ jobs:
         - name: Copy Files - CMAngular to Artifacts Directory
           shell: pwsh
           run: |
-            $source = "dist\caremanagement\browser"
+            $source = "dist\caremanagement"
             $target = "artifact\CMAngular"
             New-Item -ItemType Directory -Path $target -Force | Out-Null
 
             Get-ChildItem $source -Recurse | Where-Object {
               -not $_.PSIsContainer -and
+              $_.Name -ne "distribution.production.js" -and
               $_.Name -ne "distribution.development.js"
             } | ForEach-Object {
               $sourcePath = (Resolve-Path $source).Path
@@ -105,19 +108,6 @@ jobs:
 
             Write-Host "=== CMAngular item count ==="
             (Get-ChildItem $target -Recurse).Count
-
-        # Step 12: PowerShell Script - distribution.production.js
-        - name: PowerShell Script - distribution.production.js
-          shell: pwsh
-          run: |
-            $target = "artifact\CMAngular"
-            $source = "src\cm-app"
-
-            Write-Host "$source\distribution.production.js.angular.template => $target\distribution.production.js.angular.template"
-            Copy-Item -Path "$source\distribution.production.js.angular.template" -Destination "$target\distribution.production.js.angular.template" -Recurse -Force
-
-            Write-Host "$target\distribution.production.js.angular.template => $target\distribution.production.js"
-            Copy-Item -Path "$target\distribution.production.js.angular.template" -Destination "$target\distribution.production.js" -Recurse -Force
 
         # Step 13: PowerShell: Publish Az Artifacts
         - name: Generate Version
@@ -142,7 +132,8 @@ jobs:
             az version
 
             $version = "${{ steps.version.outputs.VERSION }}"
-            $name = "cmangular"
+            $branch = "${{ github.ref_name }}" -replace '/', '-'
+            $name = "cmangular-$branch"
             $path = "artifact"
 
             Write-Host $name
@@ -153,7 +144,7 @@ jobs:
               --organization "https://dev.azure.com/symplr" `
               --project="Clinical" `
               --scope project `
-              --feed "midas-cm-ci-test" `
+              --feed "midas-cm-cicd" `
               --name "$name" `
               --version "$version" `
               --path "$path"
