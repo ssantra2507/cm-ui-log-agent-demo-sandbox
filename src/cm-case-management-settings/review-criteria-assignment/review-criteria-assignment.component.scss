@@ -12,7 +12,6 @@
   width: 100%;
   height: 100%;
   overflow-y: auto;
-  scrollbar-gutter: stable;
 }
 
 // Outer scrollable wrapper for the form — mirrors .ind-scrollbar in the other case-management-settings
@@ -195,11 +194,23 @@
   padding-top: 0.5rem;
   padding-bottom: 0.5rem;
 
+  // The action bar is a sibling of the .ind-scrollbar form, not a descendant, so its own container-fluid
+  // padding (0.75rem) only matches the form's outer padding, not the reserved scrollbar-gutter the table
+  // sits behind. Rather than guess that gutter's width as a pixel constant - real scrollbar width varies
+  // by OS/browser and was the cause of the drift reported here - this bar declares the same
+  // `overflow-y: auto; scrollbar-gutter: stable` as .ind-scrollbar, so the browser reserves an identical
+  // gutter on both and their right edges land in the same place regardless of actual scrollbar width.
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+
+  // The remaining, deterministic offset is .rca-white-card's own 1.5rem padding - the table sits that
+  // much further right, inside the card, than the form's container-fluid edge the bar's own padding
+  // already lines up with.
   .rca-actions {
     display: flex;
     justify-content: flex-end;
     align-items: center;
-    padding-right: 0.7rem;
+    padding-right: -1.5rem;
   }
 }
 

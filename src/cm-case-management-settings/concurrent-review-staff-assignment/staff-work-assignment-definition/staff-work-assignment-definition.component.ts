@@ -79,6 +79,9 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
   /** Emits `priorityRuleAssignment` once the site parameter behind it has been read. */
   @Output() assignmentModeChange = new EventEmitter<boolean>();
 
+  /** Emitted when the user answers "Cancel" on the Record-is-Locked prompt, so the shell can send them back to the tab they came from instead of leaving them stuck on this one. */
+  @Output() lockCancelled = new EventEmitter<void>();
+
   /**
    * True: each facility carries its own review-criteria rules (the grid below). False: assignments are
    * defined by encounter field instead, either once for the whole site or once per facility.
@@ -141,6 +144,14 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
 
   /** LockID from the API response, required for save */
   private lockID: number = 0;
+
+  /**
+   * True once a read comes back with `LockID === 0` — someone else holds the record. Mirrors
+   * `ModuleComponent.setInquiryMode`'s `forceInquiry` case: a real lock is never granted with ID 0,
+   * so that value means the record was read without one, and the screen is forced read-only instead
+   * of silently allowing edits against a lock it never held.
+   */
+  isInquiryMode = false;
 
   /** Every facility in the tenant, read once and reused across reloads. */
   private facilityTerms: FacilityDictItem[] = [];
@@ -354,14 +365,22 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
 
   /**
    * Called by the tab strip each time Assignment Definition is selected, so the page shown still matches
-   * what is stored after time away from the tab.
+   * what is stored after time away from the tab — and, for the rules mode, so a lock taken by someone
+   * else while the user was on another tab is caught instead of only being checked once at first load.
    *
-   * Skipped while the site parameter read is still in flight — that read resolves the mode itself — and
-   * for the rules mode, whose site parameter cannot change while the screen is open. Also skipped when
-   * the screen on show has unsaved changes, which a re-read could otherwise swap out from under.
+   * Skipped while the site parameter read is still in flight — that read resolves the mode itself.
+   * Also skipped whenever the screen on show has unsaved changes, which a re-read could otherwise swap
+   * out from under the user.
    */
   onTabActivated(): void {
-    if (!this.assignmentModeResolved || this.priorityRuleAssignment) {
+    if (!this.assignmentModeResolved) {
+      return;
+    }
+    if (this.priorityRuleAssignment) {
+      if (!this.theForm.pristine) {
+        return;
+      }
+      this.loadAssignMethByRules();
       return;
     }
     if (this.assignmentSelectionChanged || this.activeAssignmentScreen?.saveDisabled === false) {
@@ -435,6 +454,7 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
     this.sidebarCommentsService.setAssignmentRulesDetails({
       facilityName: facility.Name,
       rules,
+      isReadOnly: this.isInquiryMode,
     });
   }
 
@@ -453,7 +473,9 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
       .subscribe();
 
     this.subSink.sink = this.sidebarCommentsService.assignmentRuleAdd$.subscribe(() => {
-      if (this.selectedFacilityIndex == null) return;
+      // The sidebar's Add/Delete/Update buttons write straight into the FormArray, which bypasses the
+      // disabled state `applyLockState` puts on `theForm` — so read-only has to be checked here too.
+      if (this.selectedFacilityIndex == null || this.isInquiryMode) return;
       const rulesArray = this.facilitiesFormArray.at(this.selectedFacilityIndex).get('Rules') as FormArray;
       rulesArray.push(this.buildRuleGroup());
       this.theForm.markAsDirty();
@@ -461,7 +483,7 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
     });
 
     this.subSink.sink = this.sidebarCommentsService.assignmentRuleAddFromLookup$.subscribe((terms) => {
-      if (this.selectedFacilityIndex == null) return;
+      if (this.selectedFacilityIndex == null || this.isInquiryMode) return;
       const rulesArray = this.facilitiesFormArray.at(this.selectedFacilityIndex).get('Rules') as FormArray;
       const existingOIDs = new Set(
         rulesArray.controls.map(c => (c.get('Rule')?.value as DictTerm)?.OID).filter(Boolean)
@@ -476,7 +498,7 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
     });
 
     this.subSink.sink = this.sidebarCommentsService.assignmentRuleDelete$.subscribe((index: number) => {
-      if (this.selectedFacilityIndex == null) return;
+      if (this.selectedFacilityIndex == null || this.isInquiryMode) return;
       const rulesArray = this.facilitiesFormArray.at(this.selectedFacilityIndex).get('Rules') as FormArray;
       rulesArray.removeAt(index);
       this.theForm.markAsDirty();
@@ -484,14 +506,14 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
     });
 
     this.subSink.sink = this.sidebarCommentsService.assignmentRuleDeleteSilent$.subscribe((index: number) => {
-      if (this.selectedFacilityIndex == null) return;
+      if (this.selectedFacilityIndex == null || this.isInquiryMode) return;
       const rulesArray = this.facilitiesFormArray.at(this.selectedFacilityIndex).get('Rules') as FormArray;
       rulesArray.removeAt(index);
       this.theForm.markAsDirty();
     });
 
     this.subSink.sink = this.sidebarCommentsService.assignmentRuleUpdate$.subscribe(({ index, rule }) => {
-      if (this.selectedFacilityIndex == null) return;
+      if (this.selectedFacilityIndex == null || this.isInquiryMode) return;
       const rulesArray = this.facilitiesFormArray.at(this.selectedFacilityIndex).get('Rules') as FormArray;
       rulesArray.at(index).patchValue(rule, { emitEvent: false });
       this.theForm.markAsDirty();
@@ -586,6 +608,10 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
         // a row, so its rules stay visible instead of silently dropping out of the payload.
         savedByOID.forEach((saved) => this.facilitiesFormArray.push(this.buildFacilityGroup(saved)));
 
+        // Resolved before the sidebar is (re)opened below, so a facility already selected when a lock
+        // is picked up on reload gets the read-only flag on the same pass rather than one push behind.
+        this.applyLockState(assignments?.LockMessage);
+
         const restoreIndex = previousOID
           ? this.facilitiesFormArray.controls.findIndex(
               (control) => Number((control.get('Facility').value as DictTerm)?.OID) === previousOID
@@ -603,6 +629,51 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
       error: () => {
         this.toastService.ErrorToast('Failed to load Staff Work Assignment Definitions', 'Please try again.');
       },
+    });
+  }
+
+  /**
+   * Forces the rules grid read-only when the read came back with `LockID === 0` — same signal and
+   * same response `ModuleComponent.setInquiryMode` uses elsewhere. Disabling here, after the facility
+   * rows are already pushed, is what makes the disable apply to them: a `FormArray` does not carry its
+   * disabled state onto rows pushed into it afterwards, only onto the ones already there.
+   */
+  private applyLockState(lockMessage?: string): void {
+    this.isInquiryMode = this.lockID === 0;
+    if (this.isInquiryMode) {
+      this.theForm.disable({ emitEvent: false });
+      this.showRecordLockedModal(lockMessage);
+    } else {
+      this.theForm.enable({ emitEvent: false });
+    }
+  }
+
+  /**
+   * The same "Record is Locked" prompt `Navigation.showRecordIsLockedMessage` shows for a routed
+   * screen, reproduced here because this tab is never routed to directly — it opens inside an
+   * already-open pill, so the router-level lock check never runs for it. "Open as Read-Only" leaves
+   * the grid on screen the way `applyLockState` already disabled it; "Cancel" (and dismissing the
+   * dialog any other way) asks the shell to send the user back to the tab they came from.
+   */
+  private showRecordLockedModal(lockMessage?: string): void {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Record is Locked',
+        message: lockMessage || 'The record is open in entry mode by another user and cannot be edited.',
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          { text: 'Open as Read-Only', value: 'oaro', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ],
+      },
+      'message-dialog'
+    );
+    const messageRef: BsModalRef<MessageComponent> = this.modalService.show(MessageComponent, modalOptions);
+    const hiddenSub = messageRef.onHidden.subscribe(() => {
+      hiddenSub.unsubscribe();
+      if (messageRef.content?.value !== 'oaro') {
+        this.lockCancelled.emit();
+      }
     });
   }
 
@@ -648,12 +719,19 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
       }
       return this.activeAssignmentScreen?.saveDisabled ?? true;
     }
-    return this.theForm.invalid || this.theForm.pristine;
+    return this.isInquiryMode || this.theForm.invalid || this.theForm.pristine;
   }
 
   save(saveAndClose: boolean = false): void {
     if (!this.priorityRuleAssignment) {
       this.saveAssignMethod(saveAndClose);
+      return;
+    }
+
+    // A disabled FormGroup reports `invalid` as false regardless of its controls, so the lock has to be
+    // checked on its own — otherwise a save reachable some other way than the (now gated) Save button
+    // would go out with `LockID: 0`, which the server never granted as a real lock.
+    if (this.isInquiryMode) {
       return;
     }
 

@@ -25,6 +25,8 @@ export interface SysRuleFunctionsSidebarDetails {
 export interface AssignmentRulesSidebarDetails {
   facilityName: string;
   rules: HCMAssignMethByRulesRule[];
+  /** True while the Assignment Definition tab is locked by another user, so the drawer shows read-only. */
+  isReadOnly?: boolean;
 }
 
 /**
