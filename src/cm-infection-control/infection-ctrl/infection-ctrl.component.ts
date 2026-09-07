@@ -927,6 +927,14 @@ export class InfectionCtrlComponent
 
   /** ---------------------------------------------------------------- cross-date validation */
 
+  /** hasOnsetBeforeSurgeryDate — the shared, synchronous predicate behind validateOnsetDate /
+   *  validateSurgeryDate, also used by saveForm() as a save-time guard (see saveForm). */
+  private hasOnsetBeforeSurgeryDate(): boolean {
+    const onset = this.theForm.get('DateOfOnset')?.value as string;
+    const surg = this.theForm.get('Physician').get('DateOfSurgery')?.value as string;
+    return !!(onset && surg && new Date(onset) < new Date(surg));
+  }
+
   /** validateOnsetDate — Onset may not be before the Surgery Date. The revert runs off the message
    *  modal's close (any dismissal path — Ok, backdrop or Escape, since `openMessage` resolves on the
    *  shared `modalService.onHide`), not synchronously before the user even sees the dialog. Per legacy
@@ -936,7 +944,7 @@ export class InfectionCtrlComponent
   public validateOnsetDate(): void {
     const onset = this.theForm.get('DateOfOnset');
     const surg = this.theForm.get('Physician').get('DateOfSurgery')?.value as string;
-    if (onset?.value && surg && new Date(onset.value) < new Date(surg)) {
+    if (this.hasOnsetBeforeSurgeryDate()) {
       const closed = this.openMessage(
         'Midas',
         'Infection Onset Date may not be before Surgery Date of ' + surg,
@@ -1352,6 +1360,16 @@ export class InfectionCtrlComponent
 
   /** saveForm validates and saves. `saveOnly = 1` keeps the page (and the locks) open. */
   public async saveForm(saveAndClose: boolean = false): Promise<void> {
+    // Onset/Surgery date ordering is enforced only via the (onblur)/(surgeryDateChanged) handlers
+    // below, which show their modal asynchronously and never touch theForm's validity — so a Save
+    // click that lands before that modal resolves (or without either event firing first) sailed
+    // through with an invalid combination still on the form. Re-check synchronously here and block
+    // the save outright; the existing handler still raises the modal and corrects the value on close.
+    if (this.hasOnsetBeforeSurgeryDate()) {
+      this.validateOnsetDate();
+      return;
+    }
+
     this.saveAndClose = saveAndClose;
     this.saveOnly = saveAndClose ? null : 1;
     this.closeEvent = 'Save';
