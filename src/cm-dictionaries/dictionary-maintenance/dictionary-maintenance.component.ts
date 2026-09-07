@@ -1599,7 +1599,7 @@ export class DictionaryMaintenanceComponent
     let renderFields = buildRenderFields([...fixedFields, ...sectionedFields]);
     renderFields = injectStructuredGrids(dictNum, renderFields, structuredResponse);
     renderFields = injectStructuredChecklists(dictNum, renderFields, structuredResponse);
-    renderFields = attachMissingFieldMetadata(dictNum, renderFields);
+    renderFields = attachMissingFieldMetadata(dictNum, renderFields, structuredResponse);
     renderFields = hideConfiguredFields(dictNum, renderFields);
     const lockMessage = response.LockMessage ?? '';
 

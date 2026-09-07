@@ -999,20 +999,7 @@ interface MissingFieldSpec {
 const MISSING_FIELD_TAG = '__missing__';
 
 const DICT_MISSING_FIELD_MAP: Partial<Record<Dictionary, MissingFieldSpec[]>> = {
-  // Agency_513: [
-  //   { label: 'External Code', structuredKey: 'ExternalCode', kind: 'text' },
-  //   { label: 'Address Line 1', structuredKey: 'Adr1', kind: 'text' },
-  //   { label: 'Address Line 2', structuredKey: 'Adr2', kind: 'text' },
-  //   { label: 'Address Line 3', structuredKey: 'Adr3', kind: 'text' },
-  //   { label: 'Phone', structuredKey: 'Phone', kind: 'text' },
-  //   { label: 'Fax', structuredKey: 'Fax', kind: 'text' },
-  //   { label: 'Last Visit By', structuredKey: 'LastVisitBy', kind: 'text' },
-  //   { label: 'Date', structuredKey: 'DateLastVisit', kind: 'text' },
-  //   { label: 'Total Beds', structuredKey: 'TotalBeds', kind: 'text' },
-  //   { label: 'Medicare Beds', structuredKey: 'MedicareBeds', kind: 'text' },
-  //   { label: 'Private Beds', structuredKey: 'PrivateBeds', kind: 'text' },
-  //   { label: 'Indigent Beds', structuredKey: 'IndigentBeds', kind: 'text' },
-  // ],
+  Agency_513: [],
   Facility_501: [
     { label: 'Address Line 1', structuredKey: 'Address1', kind: 'text' },
     { label: 'Address Line 2', structuredKey: 'Address2', kind: 'text' },
@@ -1029,16 +1016,21 @@ const DICT_MISSING_FIELD_MAP: Partial<Record<Dictionary, MissingFieldSpec[]>> = 
     { label: 'Start Date', structuredKey: 'StartDate', kind: 'date' },
     { label: 'End Date', structuredKey: 'EndDate', kind: 'date' },
   ],
-  // Confirmed absent from dictMaintGet's own 10 fields. Property names below are a best-effort guess at
-  // `maintProviderGet`'s own keys (its real shape wasn't available when this was written) — pending
-  // verification: if a field renders blank here despite legacy showing a value (as it does for this
-  // provider's own Pager No./National Provider ID), its `structuredKey` needs correcting.
+  // Confirmed live from a real `maintProviderGet`/`dictMaintGet` pair: this term's own generic Fields
+  // array has exactly 10 dynamic fields (Code, Name, Specialty, Other No., Primary Service, Group, Payer,
+  // Facility (Primary), Payer ID, Soc Sec No.) — `Pager No.`/`National Provider ID` are genuinely among
+  // neither, so `PagerNumber`/`Npi` really are missing and belong here. `SSN` does not: legacy's real
+  // field is labelled "Soc Sec No.", not "SSN" — see `DICT_EXISTING_FIELD_STRUCTURED_MAP.Providers_1`
+  // instead, or this synthesizes a second, always-blank "SSN" field alongside the real one (the same
+  // duplicate-field bug Agency's Region/Service Type had, just from a label mismatch instead of a
+  // key mismatch). `Provider Email` is also suspect — the real structured response has no top-level
+  // `ProviderEmail` key at all, only a per-row one inside `Addresses` — so this one likely never
+  // reflects or saves anything real either, pending a decision on what it should actually read.
   Providers_1: [
     { label: 'Professional Suffix', structuredKey: 'ProfessionalSuffix', kind: 'text' },
     { label: 'Provider Email', structuredKey: 'ProviderEmail', kind: 'text' },
     { label: 'Pager No.', structuredKey: 'PagerNumber', kind: 'text' },
     { label: 'National Provider ID', structuredKey: 'Npi', kind: 'text' },
-    { label: 'SSN', structuredKey: 'SSN', kind: 'text' },
   ],
   // Confirmed from a real `maintPrivacyProfileGet` response: dictMaintGet supplies nothing at all for
   // this dictionary. Only the two non-boolean numeric pairs are listed here — the "Block the following:"
@@ -1443,6 +1435,128 @@ export const buildMissingStructuredFields = (
 };
 
 /**
+ * One real `dictMaintGet` field (matched by its own, unmodified `BaseField.Label` — no colon, that's
+ * `buildRenderFields`' own `renderField.label`) that also has to round-trip through a special-maintenance
+ * dictionary's *structured* SAVE, alongside — not instead of — the generic one. Unlike
+ * `DICT_MISSING_FIELD_MAP` (fields the structured GET has and `dictMaintGet` doesn't), every field listed
+ * here is a real, already-rendered `BaseField`; only its `structuredKey` is missing, which is what stops
+ * `collectStructuredPayload` from ever reading the live control value back into the structured payload —
+ * without it, `{...basePayload}` just resends whatever the structured GET originally returned for that
+ * key, silently dropping every edit.
+ */
+interface ExistingFieldStructuredSpec {
+  /** The real `BaseField.Label`, exactly as `dictMaintGet` sends it — no trailing colon. */
+  label: string;
+  structuredKey: string;
+  /**
+   * Only for a native `'lookupmulti'` field (Agency's own "Region"/"Services", confirmed live as the same
+   * `SelectMultipleFromLookup` pattern as its "Contract" field): the row's own wrapper key, e.g. `Region`
+   * for `ServiceRegions: [{ Region: DictTerm }]`. Fed into `collectStructuredPayload`'s existing
+   * `'lookupmulti'` branch via a synthetic one-entry `gridItemKeys`, the same way `injectStructuredGrids`
+   * derives it from real row data — here there is no row data to derive it from, since the field is
+   * native, not synthesized, so it has to be configured instead.
+   */
+  wrapperKey?: string;
+}
+
+/**
+ * Confirmed live from a real `maintAgencyGet`/`saveDictMaintAgency` pair (`agency.ts`'s own generated
+ * model): `Adr1`/`Adr2`/`Adr3`/`Phone`/`Fax`/`LastVisitBy`/`DateLastVisit`/`TotalBeds`/`MedicareBeds`/
+ * `PrivateBeds`/`IndigentBeds`/`ExternalCode` are plain scalars on the structured payload, and
+ * `ServiceRegions`/`ServiceTypes`/`SupportServices` are `[{ Region: DictTerm }]`/`[{ Type: DictTerm }]`/
+ * `[{ SupportServices: DictTerm }]` — but every one of these is *also* a real `dictMaintGet` field already
+ * rendered by the generic panel, under "Type/Region" (see `SPECIAL_DICT_SECTION_PATTERNS.Agency_513`'s own
+ * section patterns, matched against these exact labels). None of them belong in `DICT_MISSING_FIELD_MAP`
+ * — that map is for fields `dictMaintGet` never sends at all — only here, so their already-rendered
+ * control's value also reaches `saveDictMaintAgency`.
+ */
+const DICT_EXISTING_FIELD_STRUCTURED_MAP: Partial<Record<Dictionary, ExistingFieldStructuredSpec[]>> = {
+  Agency_513: [
+    { label: 'External Code', structuredKey: 'ExternalCode' },
+    { label: 'Address Line 1', structuredKey: 'Adr1' },
+    { label: 'Address Line 2', structuredKey: 'Adr2' },
+    { label: 'Address Line 3', structuredKey: 'Adr3' },
+    { label: 'Phone', structuredKey: 'Phone' },
+    { label: 'Fax', structuredKey: 'Fax' },
+    { label: 'Last Visit By', structuredKey: 'LastVisitBy' },
+    { label: 'Date', structuredKey: 'DateLastVisit' },
+    { label: 'Total Beds', structuredKey: 'TotalBeds' },
+    { label: 'Medicare Beds', structuredKey: 'MedicareBeds' },
+    { label: 'Private Beds', structuredKey: 'PrivateBeds' },
+    { label: 'Indigent Beds', structuredKey: 'IndigentBeds' },
+    // Confirmed live from a real `maintAgencyGet` response and the drawer's own three lookupmulti
+    // fields under "Type/Region": "Services" (picker titled "Support Service Dictionary", real values
+    // "ADL assistance"/"cane") is `SupportServices`, *not* `ServiceTypes` — that's the separate "Service
+    // Type" field below it ("Acute Care"/"Assisted Living"). All three are distinct, real fields; the
+    // earlier guess that "Services" meant `ServiceTypes` conflated two of them under one key.
+    { label: 'Services', structuredKey: 'SupportServices', wrapperKey: 'SupportServices' },
+    { label: 'Service Type', structuredKey: 'ServiceTypes', wrapperKey: 'Type' },
+    { label: 'Region', structuredKey: 'ServiceRegions', wrapperKey: 'Region' },
+  ],
+  // Confirmed live from a real `maintProviderGet`/`dictMaintGet` pair: `Specialty`/`PrimaryService`/
+  // `FacilityPrimary` are single lookups (`Values[0]` the whole term, `SelectSingleFromLookup` — no
+  // `wrapperKey`, same as a native `'lookup'` field already saves through the generic panel unmodified).
+  // `Groups`/`OtherNos` are real arrays (`SelectMultipleFromLookup`/`TextMultiple`), each row wrapped in
+  // its own single key — `Group`/`OtherNos` respectively, confirmed from the row shape itself, not by
+  // symmetry with the structuredKey the way Agency's did (`Group` singular, `Groups` plural structuredKey;
+  // `OtherNos` happens to be both). `SSN`'s real label is "Soc Sec No.", not "SSN" — see
+  // `DICT_MISSING_FIELD_MAP.Providers_1`'s own note on why that distinction matters here.
+  Providers_1: [
+    { label: 'Facility (Primary)', structuredKey: 'FacilityPrimary' },
+    { label: 'Specialty', structuredKey: 'Specialty' },
+    { label: 'Primary Service', structuredKey: 'PrimaryService' },
+    { label: 'Group', structuredKey: 'Groups', wrapperKey: 'Group' },
+    { label: 'Other No.', structuredKey: 'OtherNos', wrapperKey: 'OtherNos' },
+    { label: 'Soc Sec No.', structuredKey: 'SSN' },
+  ],
+};
+
+/**
+ * existingFieldStructuredValues re-derives one `DICT_EXISTING_FIELD_STRUCTURED_MAP` field's *initial*
+ * `Values` from the structured GET instead of `dictMaintGet`'s own — the structured response is this
+ * field's actual source of truth (confirmed live: a save that only round-trips the generic `BaseField`
+ * does not persist here, the dictionary's own structured SAVE endpoint is the one that does), so
+ * `dictMaintGet`'s own copy of it can be — and, confirmed live, is — stale the moment the structured save
+ * has run once. Without this, the control keeps showing whatever `dictMaintGet` sent even after a
+ * successful save: right after saving, reopening the same term.
+ *
+ * Shape depends on the render field's own `kind`, since `wrapperKey`-bearing rows come back differently
+ * for a lookup row (`{ [wrapperKey]: DictTerm }`, e.g. Provider's `Groups: [{ Group: DictTerm }]`) than a
+ * plain-text one (`{ [wrapperKey]: string }`, e.g. Provider's `OtherNos: [{ OtherNos: string }]`) —
+ * `multiRows` reads a `'lookupmulti'` field's `Values` as `DictTerm[]` but a `'textmulti'` field's as
+ * `{ Name: string }[]`, the same convention every scalar field's `Values[0].Name` already uses.
+ */
+const existingFieldStructuredValues = (
+  spec: ExistingFieldStructuredSpec,
+  kind: DictMaintRenderKind,
+  structuredResponse: StructuredDictResponse | null
+): { Name: string }[] | DictTerm[] | undefined => {
+  if (!structuredResponse) {
+    return undefined;
+  }
+  const raw = structuredResponse[spec.structuredKey];
+
+  if (spec.wrapperKey) {
+    const rows = (raw as Record<string, unknown>[]) ?? [];
+    if (kind === 'lookupmulti') {
+      return rows.map((row) => row?.[spec.wrapperKey as string]).filter((term): term is DictTerm => !!term);
+    }
+    // 'textmulti': each row's wrapped value is a plain string, not a term.
+    return rows
+      .map((row) => row?.[spec.wrapperKey as string])
+      .filter((value): value is string => value != null)
+      .map((value) => ({ Name: String(value) }));
+  }
+
+  if (kind === 'lookup') {
+    // A single lookup field's whole Values[0] is the term itself, not a { Name } wrapper.
+    return [(raw as DictTerm | null) ?? { OID: 0, Name: '', Code: '' }];
+  }
+
+  return [{ Name: raw != null ? String(raw) : '' }];
+};
+
+/**
  * attachMissingFieldMetadata runs after `buildRenderFields`, once each synthetic field from
  * `buildMissingStructuredFields` has a real render kind — it tags the matching render field with the
  * `structuredKey`/`isTermField` `collectStructuredPayload` needs at save time, the same way
@@ -1450,23 +1564,50 @@ export const buildMissingStructuredFields = (
  *
  * `structuredKey` is read straight off `field.SQLColumn` — stashed there at synthesis time by
  * `buildMissingStructuredFields` for every kind it produces — rather than re-derived from the label.
+ *
+ * Also tags real `dictMaintGet` fields configured in `DICT_EXISTING_FIELD_STRUCTURED_MAP` — a disjoint
+ * set from the synthetic ones above, so neither branch needs to guard against the other's fields — and
+ * overwrites their initial `Values` from the structured response (see `existingFieldStructuredValues`).
  */
 export const attachMissingFieldMetadata = (
   dictNum: Dictionary,
-  renderFields: DictMaintRenderField[]
+  renderFields: DictMaintRenderField[],
+  structuredResponse: StructuredDictResponse | null = null
 ): DictMaintRenderField[] => {
   const specs = DICT_MISSING_FIELD_MAP[dictNum];
+  const existingFieldSpecs = DICT_EXISTING_FIELD_STRUCTURED_MAP[dictNum];
 
   return renderFields.map((renderField) => {
-    if (renderField.field?.Tag !== MISSING_FIELD_TAG || renderField.structuredKey) {
+    if (renderField.structuredKey) {
       return renderField;
     }
-    const structuredKey = renderField.field?.SQLColumn;
-    if (!structuredKey) {
-      return renderField;
+
+    // Synthetic missing fields — tagged by their own stashed SQLColumn.
+    if (renderField.field?.Tag === MISSING_FIELD_TAG) {
+      const structuredKey = renderField.field?.SQLColumn;
+      if (!structuredKey) {
+        return renderField;
+      }
+      const spec = specs?.find((s) => s.structuredKey === structuredKey);
+      return { ...renderField, structuredKey, isTermField: !!spec?.isTerm };
     }
-    const spec = specs?.find((s) => s.structuredKey === structuredKey);
-    return { ...renderField, structuredKey, isTermField: !!spec?.isTerm };
+
+    // Real dictMaintGet fields that also need to round-trip through the structured save. Matched by
+    // normalized label (case/punctuation-insensitive), same as `buildMissingStructuredFields`'s own
+    // existing-field check — an exact-string match silently misses a field over a casing/spacing
+    // difference the generic panel doesn't otherwise care about.
+    const existingSpec = existingFieldSpecs?.find((s) => normalizeLabel(s.label) === normalizeLabel(renderField.field?.Label));
+    if (existingSpec) {
+      const structuredValues = existingFieldStructuredValues(existingSpec, renderField.kind, structuredResponse);
+      return {
+        ...renderField,
+        structuredKey: existingSpec.structuredKey,
+        gridItemKeys: existingSpec.wrapperKey ? [{ key: existingSpec.wrapperKey, isTerm: true }] : renderField.gridItemKeys,
+        field: structuredValues ? { ...renderField.field, Values: structuredValues } : renderField.field,
+      };
+    }
+
+    return renderField;
   });
 };
 
