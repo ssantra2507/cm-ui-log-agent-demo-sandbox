@@ -63,6 +63,7 @@
               <td class="swrr-table-cell swrr-cell-truncate">{{ view.group.get('PatientName')?.value }}</td>
               <td class="swrr-table-cell swrr-cell-truncate">{{ view.group.get('EncounterNumber')?.value }}</td>
               <td class="swrr-table-cell swrr-cell-truncate">{{ assignedToName(view.group) }}</td>
+              <td class="swrr-table-cell">{{ effectiveReviewDate(view.group) }}</td>
               <td class="swrr-table-cell">
                 @if (isRescheduled(view.group)) {
                   <span class="swrr-status swrr-status-rescheduled">Rescheduled</span>
