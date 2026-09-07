@@ -151,12 +151,24 @@
         (onFocusOut)="onFieldNameChange(cell.data)"
       ></dx-text-box>
       } @else {
-      <!-- `alloylink` is the app-wide link tier (styles.scss), the same class the legacy tab's output template uses. -->
+      <!--
+        `alloylink` is the app-wide link tier (styles.scss), the same class the legacy tab's output template uses.
+
+        The `[tooltip]` is not decoration: `__value` truncates with an ellipsis (see the stylesheet) so row
+        heights stay uniform, and truncation without a way to read the full value is a defect in its own right
+        (CF-022). Field names run well past this column's 29%. `container="body"` keeps the bubble out of the
+        grid's own clipping/scrolling context, which is what the reference implementation in
+        `avoidable-denied/grid` needs it for too.
+      -->
       <span
         class="fields-tab-v2__value"
         [class.alloylink]="cell.data?.get('Criteria')?.valid"
         [class.fields-tab-v2__value--invalid]="cell.data?.get('Criteria')?.invalid"
         [attr.data-testid]="'fields-tab-v2-name-' + cell.rowIndex"
+        [tooltip]="cell.data?.get('Criteria')?.value"
+        container="body"
+        [adaptivePosition]="false"
+        triggers="mouseenter:mouseleave"
         >{{ cell.data?.get('Criteria')?.value }}</span
       >
       }
@@ -197,9 +209,15 @@
         ></dx-select-box>
       </ng-container>
       } @else {
+      <!-- Truncated like the name cell, so it needs the same tooltip — "Combined Date/Time Picker" already
+           overflows at this width. See the name cell's note (CF-022). -->
       <span
         class="fields-tab-v2__value fields-tab-v2__value--text"
         [attr.data-testid]="'fields-tab-v2-response-' + cell.rowIndex"
+        [tooltip]="cell.data?.get('ResponseValidation')?.get('Name')?.value"
+        container="body"
+        [adaptivePosition]="false"
+        triggers="mouseenter:mouseleave"
         >{{ cell.data?.get('ResponseValidation')?.get('Name')?.value }}</span
       >
       }
@@ -242,9 +260,16 @@
         ></dx-select-box>
       </ng-container>
       } @else {
+      <!-- Same treatment again: a container's name is itself a user-typed field name, so it truncates for the
+           same reason and at the same width (CF-022). An empty MemberOf yields no tooltip — ngx-bootstrap
+           skips display for an empty string, so the common "not a member of anything" row is unaffected. -->
       <span
         class="fields-tab-v2__value fields-tab-v2__value--text"
         [attr.data-testid]="'fields-tab-v2-memberof-' + cell.rowIndex"
+        [tooltip]="cell.data?.get('MemberOf')?.get('Name')?.value"
+        container="body"
+        [adaptivePosition]="false"
+        triggers="mouseenter:mouseleave"
         >{{ cell.data?.get('MemberOf')?.get('Name')?.value }}</span
       >
       }

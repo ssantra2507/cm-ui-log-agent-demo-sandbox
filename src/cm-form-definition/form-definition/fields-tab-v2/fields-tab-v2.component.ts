@@ -772,6 +772,23 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     if (!source || this.isInquiryMode) {
       return;
     }
+    /*
+     * Refuse to clone an invalid row (CF-021). Cloning one produces two failing rows where there was
+     * one, and since `Criteria` validates for uniqueness the copy's most likely defect is the one the
+     * clone itself creates. Blocking it and surfacing the source row's errors is more useful than a
+     * second broken row.
+     *
+     * `markAllAsTouched()` is what makes those errors appear: the inline messages are gated on
+     * `touched`, so without it the refusal would read as the menu item doing nothing at all. Selecting
+     * the row puts it in edit mode so there is something to act on.
+     */
+    if (source.invalid) {
+      source.markAllAsTouched();
+      this.selectedIndex = index;
+      this.publishTabValidity();
+      this.syncRows();
+      return;
+    }
     this.suppressRowEvents++;
     try {
       const copy = this.fieldTabService?.populateFieldTable(source.value);
