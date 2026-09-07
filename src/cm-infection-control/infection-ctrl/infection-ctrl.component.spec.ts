@@ -224,6 +224,7 @@ describe('InfectionCtrlComponent', () => {
       'setclikedsaveformStatus',
       'setclickedcancelformStatus',
       'hasMandatoryField',
+      'processSetValueRules',
     ]);
     mockRulesService.getInterQualValue.and.returnValue(new Subject());
     mockRulesService.hasMandatoryField.and.returnValue(false);
@@ -1875,24 +1876,42 @@ describe('InfectionCtrlComponent', () => {
   });
 
   describe('loadUFOnSelect', () => {
-    it('should set renderedUF to true when tab is selected', () => {
+    it('should set renderedUF to true when tab is selected (first load)', () => {
       component.renderedUF = false;
+      component.storedRenderedUf = false;
+      spyOn(component, 'buildData');
 
       component.loadUFOnSelect(true);
 
       expect(component.renderedUF).toBeTrue();
     });
 
-    it('should trigger deferred rendering signal', () => {
+    it('should call buildData before triggering deferred rendering signal (first load)', () => {
       component.renderedUF = false;
+      component.storedRenderedUf = false;
+      const buildDataSpy = spyOn(component, 'buildData');
       spyOn(mockUIControlService.saveOrTabDeferGeneric, 'next');
 
       component.loadUFOnSelect(true);
 
+      expect(buildDataSpy).toHaveBeenCalledWith(true);
       expect(mockUIControlService.saveOrTabDeferGeneric.next).toHaveBeenCalledWith(false);
     });
 
-    it('should handle stored rendered state', () => {
+    it('should skip buildData and signal true on pill restore (renderedUF false, storedRenderedUf true)', () => {
+      component.renderedUF = false;
+      component.storedRenderedUf = true;
+      const buildDataSpy = spyOn(component, 'buildData');
+      spyOn(mockUIControlService.saveOrTabDeferGeneric, 'next');
+
+      component.loadUFOnSelect(true);
+
+      expect(buildDataSpy).not.toHaveBeenCalled();
+      expect(mockUIControlService.saveOrTabDeferGeneric.next).toHaveBeenCalledWith(true);
+      expect(component.renderedUF).toBeTrue();
+    });
+
+    it('should re-signal true when returning to UF tab after pill restore', () => {
       component.renderedUF = true;
       component.storedRenderedUf = true;
       spyOn(mockUIControlService.saveOrTabDeferGeneric, 'next');

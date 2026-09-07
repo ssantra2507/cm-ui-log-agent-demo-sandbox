@@ -533,25 +533,18 @@ export class InfectionCtrlComponent
         this.submittedInvalid = storedData.submittedInvalid;
         this.invalidTabAndFields = storedData.invalidTabAndFields ?? this.invalidTabAndFields;
         this.selectedTab = storedData?.selectedTab;
+        this.activeTabHeading = this.selectedTab;
         // Seed BOTH: the tab may never be opened on this visit, and getDataToStore() must then still write
         // the selection back rather than clearing it.
         this.restoredOrganismIndex = storedData.selectedOrganismIndex ?? -1;
         this.currentOrganismIndex = this.restoredOrganismIndex;
         this.isDirty = storedData.isDirty;
         this.storedRenderedUf = storedData.userfieldsClicked;
-        this.loadedUserFields =
-          (storedData as InfectionControlStorageEntity & { loadedUserFields?: boolean }).loadedUserFields ?? false;
+        this.loadedUserFields = true;
         this.hasMandatory = storedData.hasMandatoryField;
         this.isInvalidUF = storedData.isInvalidUf;
         this.hasMandatoryUserFields = storedData.hasMandatoryUserFieldsRules;
         this.handleInlineOnSave = storedData?.handleInlineOnSave;
-
-        // Same render-gate pattern as Drug Therapy: if ExtScreenData is already
-        // available during pill restore, allow User Fields to be created before
-        // the first Save.
-        if (this.extScreenData?.RootField) {
-          this.loadedUserFields = true;
-        }
 
         if (this.hasMandatoryUserFields) {
           this.isInvalidUF = true;
@@ -567,10 +560,6 @@ export class InfectionCtrlComponent
         setTimeout(() => {
           if (this.theData) {
             this.assignFields(fromStorage);
-          }
-          // Signal formPatchCompleted AFTER assignFields — matching Risk Event's pattern.
-          if (this.extScreenData?.RootField) {
-            this.uiControlComponentService.formPatchCompleted.set(true);
           }
         }, 10);
       }
@@ -649,9 +638,6 @@ export class InfectionCtrlComponent
               this.hasProcs = !!found;
               this.assignFields(false);
               this.applyMicrobiologyPrefill();
-              if (response.ExtScreenData?.RootField) {
-                this.uiControlComponentService.formPatchCompleted.set(true);
-              }
             });
         },
         () => {
@@ -721,6 +707,12 @@ export class InfectionCtrlComponent
     }
     this.spinner.hide();
   }
+  protected afterUserFieldsLoaded(): void {
+    if (this.extScreenData?.RootField) {
+      this.uiControlComponentService.formPatchCompleted.set(true);
+    }
+  }
+
   protected override async setSecureCommentsSettings(): Promise<void> {
     // ESCM = Edit Secure Care Management — lets this user edit previously entered secure comments.
     this.secureOverride = this.authenticationService?.hasFunctionOrWorklistFunctionSecurity(
@@ -1629,10 +1621,6 @@ export class InfectionCtrlComponent
             .pipe(takeUntilDestroyed(this.destroyRef)).subscribe((found: boolean) => {
               this.hasProcs = !!found;
               this.assignFields(true);
-              // Signal formPatchCompleted AFTER assignFields — see getInfectionFromDB().
-              if (response.ExtScreenData?.RootField) {
-                this.uiControlComponentService.formPatchCompleted.set(true);
-              }
             });
         },
         () => {
@@ -2095,7 +2083,11 @@ export class InfectionCtrlComponent
   /** ---------------------------------------------------------------- User Fields */
 
   public loadUFOnSelect(e?: boolean): void {
-    if (e && !this.renderedUF) {
+    if (e && !this.renderedUF && this.storedRenderedUf) {
+      this.uiControlComponentService.saveOrTabDeferGeneric.next(true);
+      this.renderedUF = true;
+    } else if (e && !this.renderedUF && (this.renderedUF !== null || this.renderedUF !== undefined)) {
+      this.buildData(true);
       this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
       this.renderedUF = true;
     } else if (e && this.storedRenderedUf) {
