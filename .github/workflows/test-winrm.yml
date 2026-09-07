@@ -8,6 +8,9 @@ on:
         description: "Server to test WinRM connectivity"
         default: D97MDHIDBCM06.MIDASNET.LOCAL
         required: true
+  push:
+    branches:
+      - cicd-migration
 
 jobs:
   test:
