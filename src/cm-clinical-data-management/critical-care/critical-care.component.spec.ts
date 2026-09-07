@@ -2834,6 +2834,38 @@ describe('CriticalCareComponent', () => {
     });
   });
 
+  // Bug fix: the Document List panel must round-trip through the pill the same way the comment
+  // sidebar already does — persisted on teardown, restored and reopened on revisit (parity with
+  // Blood Bank). isInvalidDocSidebar is derived from the doc-list session cache (`invalidPage`), and
+  // the open state from the teardown snapshot (lastDocumentStatus).
+  describe('getDataToStore document sidebar persistence', () => {
+    it('should persist isInvalidDocSidebar=true when the doc-list session cache has an invalidPage', () => {
+      (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({ invalidPage: 2 }));
+      const stored = component.getDataToStore();
+      expect(stored.isInvalidDocSidebar).toBeTrue();
+    });
+
+    it('should persist isInvalidDocSidebar=false when the doc-list session cache has no invalidPage', () => {
+      (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({}));
+      const stored = component.getDataToStore();
+      expect(stored.isInvalidDocSidebar).toBeFalse();
+    });
+
+    it('should persist the document sidebar open state captured at teardown', () => {
+      component.sidebarEnabled = true;
+      component.ngOnDestroy(); // snapshots lastDocumentStatus before force-closing
+      const stored = component.getDataToStore();
+      expect(stored.documentSidebarState).toBeTrue();
+    });
+
+    it('should persist a closed document sidebar state as false', () => {
+      component.sidebarEnabled = false;
+      component.ngOnDestroy();
+      const stored = component.getDataToStore();
+      expect(stored.documentSidebarState).toBeFalse();
+    });
+  });
+
   describe('assignDataFromStorage', () => {
     /** A stored pill payload covering every restored field. */
     const storedPayload = () =>
@@ -3065,6 +3097,40 @@ describe('CriticalCareComponent', () => {
       expect(mockSidebarCommentService.setCommentSidebarStatus).not.toHaveBeenCalledWith(true);
     });
 
+    it('should seed sidebarEnabled from documentSidebarState so ngAfterViewInit reopens it', () => {
+      const stored = storedPayload();
+      stored.documentSidebarState = true;
+      stored.isInvalidDocSidebar = false;
+      (component as any).assignDataFromStorage(stored);
+      expect(component.sidebarEnabled).toBeTrue();
+    });
+
+    it('should force sidebarEnabled true on restore when a document comment is invalid, even if it was closed', () => {
+      const stored = storedPayload();
+      stored.documentSidebarState = false;
+      stored.isInvalidDocSidebar = true;
+      (component as any).assignDataFromStorage(stored);
+      expect(component.isInvalidDocSidebar).toBeTrue();
+      expect(component.sidebarEnabled).toBeTrue();
+    });
+
+    it('should leave sidebarEnabled false when it was closed and no invalid comment exists', () => {
+      const stored = storedPayload();
+      stored.documentSidebarState = false;
+      stored.isInvalidDocSidebar = false;
+      (component as any).assignDataFromStorage(stored);
+      expect(component.sidebarEnabled).toBeFalse();
+    });
+
+    it('should default sidebarEnabled/isInvalidDocSidebar to false when absent from storage', () => {
+      const stored = storedPayload();
+      delete stored.documentSidebarState;
+      delete stored.isInvalidDocSidebar;
+      (component as any).assignDataFromStorage(stored);
+      expect(component.sidebarEnabled).toBeFalse();
+      expect(component.isInvalidDocSidebar).toBeFalse();
+    });
+
     it('should set hasOldComments from the restored record when the stored flag is absent', () => {
       const stored = storedPayload();
       delete stored.hasOldComments;
@@ -3145,6 +3211,21 @@ describe('CriticalCareComponent', () => {
       component.ngOnDestroy();
       expect(spy).toHaveBeenCalledWith('storage', (component as any).storageListener);
     });
+
+    // Bug fix: the document sidebar's open state must be snapshotted BEFORE the service force-closes
+    // it (mirroring the existing comment-sidebar snapshot) — otherwise a pill switch always loses the
+    // Document List panel's open state.
+    it('should snapshot sidebarEnabled into lastDocumentStatus before force-closing it', () => {
+      component.sidebarEnabled = true;
+      component.ngOnDestroy();
+      expect((component as any).lastDocumentStatus).toBeTrue();
+    });
+
+    it('should snapshot a closed document sidebar as false', () => {
+      component.sidebarEnabled = false;
+      component.ngOnDestroy();
+      expect((component as any).lastDocumentStatus).toBeFalse();
+    });
   });
 
   describe('ngAfterViewInit', () => {
@@ -3157,6 +3238,36 @@ describe('CriticalCareComponent', () => {
       tick(100);
       expect(docSpy).toHaveBeenCalled();
       expect(commentSpy).toHaveBeenCalled();
+    }));
+
+    // ngAfterViewInit document sidebar reopen — the deferred false→true transition that actually
+    // re-renders the persistent sidebar host after the restored panel has laid out.
+    it('should push false then true (reopening the document sidebar) when restored open', fakeAsync(() => {
+      component.sidebarEnabled = true;
+      component.isInvalidDocSidebar = false;
+      mockSidebarCommentService.setDocumentSidebarStatus.calls.reset();
+      component.ngAfterViewInit();
+      tick(400);
+      expect(mockSidebarCommentService.setDocumentSidebarStatus).toHaveBeenCalledWith(false);
+      expect(mockSidebarCommentService.setDocumentSidebarStatus).toHaveBeenCalledWith(true);
+    }));
+
+    it('should reopen the document sidebar when a document comment is invalid', fakeAsync(() => {
+      component.sidebarEnabled = false;
+      component.isInvalidDocSidebar = true;
+      mockSidebarCommentService.setDocumentSidebarStatus.calls.reset();
+      component.ngAfterViewInit();
+      tick(400);
+      expect(mockSidebarCommentService.setDocumentSidebarStatus).toHaveBeenCalledWith(true);
+    }));
+
+    it('should NOT reopen the document sidebar when closed and no invalid comment', fakeAsync(() => {
+      component.sidebarEnabled = false;
+      component.isInvalidDocSidebar = false;
+      mockSidebarCommentService.setDocumentSidebarStatus.calls.reset();
+      component.ngAfterViewInit();
+      tick(400);
+      expect(mockSidebarCommentService.setDocumentSidebarStatus).not.toHaveBeenCalledWith(true);
     }));
   });
 });
