@@ -1,0 +1,17 @@
+@use 'src/cm-app/commonmixins' as *;
+
+.confidentiality-statement-info {
+  .basic-info-helper {
+    font-size: 0.8rem;
+    color: var(--alloy-alias-color-text-subtle, #6c757d);
+    padding-bottom: 0.5rem;
+  }
+
+  .field-hint {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--alloy-alias-color-text-subtle, #6c757d);
+    padding-top: 0.25rem;
+  }
+}
+

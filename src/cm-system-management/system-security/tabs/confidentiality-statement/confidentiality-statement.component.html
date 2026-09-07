@@ -1,0 +1,62 @@
+<form
+  [formGroup]="theForm"
+  autocomplete="off"
+  class="container-fluid form-section text-wrap pt-1 over-flow-x-hidden confidentiality-statement-info"
+  [attr.data-testid]="testIds.form"
+>
+  <!-- Lock contention for THIS tab only (D-7, CF-024). -->
+  @if (lockMessage) {
+  <div class="row">
+    <div class="col-md-12">
+      <sympl-message-bar
+        lang="en"
+        icon-style="standard"
+        message-bar-type="warning"
+        overlay="false"
+        persistent="true"
+        [message]="lockMessage"
+        [attr.data-testid]="testIds.readOnlyBar"
+      ></sympl-message-bar>
+    </div>
+  </div>
+  }
+
+  <div class="row">
+    <div class="col-md-12 basic-info-helper">
+      Edits are not saved until you either 'Save' or 'Save &amp; close'.
+    </div>
+  </div>
+
+  <!--
+    Single label + textarea, matching the UX prototype's ConfidentialityTab.tsx. No mode radios and no
+    Facilities grid: Individual-Facility mode is out of scope (D-9), so there is nothing for the user
+    to choose between. The label carries no required marker — the statement is not mandatory in
+    Default mode.
+
+    `showCounter` is off deliberately: cm-comment's built-in counter reports its own internal cap
+    (32,500, or 240 for a WordProcessing field) and has no maxlength input to narrow it, so it would
+    advertise a limit 65x larger than the 500 characters this field actually stores. The real limit is
+    stated in the hint below and enforced by a maxLength validator on the control.
+  -->
+  <div class="row">
+    <div class="col-md-12">
+      <label [attr.for]="controlName" class="pb-1">Confidentiality Statement</label>
+      <cm-comment
+        [formControlName]="controlName"
+        [showCounter]="false"
+        [commentRows]="8"
+        [secure]="secureComments"
+        [override]="secureOverride"
+        [viewonly]="isInquiry"
+        [inquire]="isInquiry"
+        [id]="'confidentialityStatement'"
+        commentsCSS="text-break"
+        [attr.data-testid]="testIds.statement"
+      ></cm-comment>
+      <span class="field-hint">Maximum {{ maxlength }} characters.</span>
+      @if (statementError) {
+      <span class="text-invalid">{{ statementError }}</span>
+      }
+    </div>
+  </div>
+</form>

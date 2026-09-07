@@ -1,0 +1,64 @@
+@use 'src/cm-app/commonmixins' as *;
+
+// Section-card layout copied from claims-mgmt/general (common-layout-pattern.md §7) so this tab
+// looks like every other migrated tab child rather than inventing a third arrangement.
+.form-section {
+  label {
+    font-weight: 500;
+  }
+}
+
+.security-definition-info {
+  .basic-info-helper {
+    font-size: 0.8rem;
+    color: var(--alloy-alias-color-text-subtle, #6c757d);
+    padding-bottom: 0.5rem;
+  }
+
+  .security-section {
+    padding-top: 0.75rem;
+    padding-bottom: 0.25rem;
+
+    .security-section-title {
+      @include typography-content(headingsm, --alloy-alias-color-text-strong);
+      border-bottom: 1px solid var(--alloy-alias-color-border-subtle, #dee2e6);
+      padding-bottom: 0.25rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .security-section-body {
+      padding-left: 0.25rem;
+    }
+  }
+
+  // Persistent hint under "Days until password expires". Deliberately styled as subtle body text,
+  // not as an error, so it never reads as a validation failure — it is always on screen.
+  .field-hint {
+    display: block;
+    padding-top: 0.25rem;
+    font-size: 0.75rem;
+    color: var(--alloy-alias-color-text-subtle, #6c757d);
+  }
+
+  // Typography and colour come from the global `.text-invalid` (src/cm-app/styles.scss:850) so error
+  // text matches every other form; only the wrapping behaviour is local, because these messages are
+  // full sentences under a 2-3 character input and must not sit inline beside it.
+  .text-invalid {
+    display: block;
+  }
+
+  // The two checkboxes stack in one cell. Top-aligned rather than baseline-aligned: bottom
+  // alignment pins the row to its tallest cell, so a validation message appearing under a
+  // neighbouring field would shove these upward (the AB#1710329 class of layout jitter).
+  .checkbox-col {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    // Line the first checkbox up with the inputs beside it, past the label row above them.
+    padding-top: calc(var(--alloy-alias-type-bodysm-height, 1.25rem) + 0.5rem);
+
+    ::ng-deep sympl-check-box label {
+      padding-top: 0;
+    }
+  }
+}

@@ -1081,6 +1081,44 @@ export class CMFunctionsTree {
     },
   };
 
+  /**
+   * System Security — the consolidated screen behind three legacy System Manager forms: Security
+   * Definition (SD), Secure Comment Maintenance (SCM) and Confidentiality Statement Definition (CS).
+   *
+   * One entry for all three, named after the shell, because the shell resolves its route and pill key
+   * from it. `IDEdit` is SD only because a CMModuleFunction has one primary code; the other two reach
+   * the same screen through the FLOAD-style AlternateFunctionCodes on the functionList row, and each
+   * tab is then gated on its own code inside the component.
+   *
+   * No `IDView`: none of the three legacy forms has an inquiry sibling, so `getViewFromEdit` must keep
+   * returning '' and read-only must never be inferred from a second function code — here it comes from
+   * per-tab lock contention instead.
+   *
+   * `FeatureLevel.System` pins Navigation's lockCheckID to the constant 1 (navigation.ts:108-110), so
+   * the pre-navigation lock check always passes. That is unavoidable rather than ideal: SCM and CS *do*
+   * take record locks, but they are singletons with no OID for the pre-navigation check to test, so
+   * contention can only be detected by the GET that takes the lock. The screen therefore surfaces the
+   * payload's LockMessage itself (CF-024) instead of relying on routeToPage to have caught it.
+   *
+   * `GetPillKey` deliberately returns a **constant**, not the function code: all three codes open the
+   * same screen holding the same locks, so keying per code would let a Favorite on CS open a second
+   * pill that takes a second lock on a record this session already holds. This differs from
+   * FilesAndInterfaces above, whose five tabs take no locks at all.
+   */
+  public static SystemSecurity: CMModuleFunction = {
+    IDEdit: MidasFunctions.SD,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/system-security/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.SD],
+    GetPillKey: () => {
+      return 'SystemSecurity';
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
   public static DataVisionSmartReport: CMModuleFunction = {
     IDEdit: MidasFunctions.DVR,
     FeatureLevel: FeatureLevel.System,
@@ -1743,6 +1781,32 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.OUTB,
       ClickAction: 'openDefaultRouteFunction',
     },
+    // System Security — three tabs, three rows, for the same three reasons as Files and Interfaces:
+    // isFunctionSupported(<code>) must be true or routeToPage refuses to navigate; after
+    // openDefaultRouteFunction substitutes an alternate the code navigated with is the *alternate*, so
+    // the alternate needs its own row; and openDefaultRouteFunction has an explicit case in
+    // sidebar.component.ts clickEventHandler, so a Favorite on any of the three launches instead of
+    // falling through to the default arm's "... is not a valid function." toast.
+    // The AlternateFunctionCodes on the SD row keep the mega-menu entry visible for a user who has only
+    // SCM or only CS; each tab is then gated on its own code inside the component.
+    // No `inDevelopmentStatus`: all three tabs are implemented, and an absent flag defaults to
+    // EnvironmentType.Production (getFunctionStatus), so the entry ships visible.
+    {
+      DisplayName: 'System Security',
+      FunctionCode: MidasFunctions.SD,
+      ClickAction: 'openDefaultRouteFunction',
+      AlternateFunctionCodes: [MidasFunctions.SCM, MidasFunctions.CS],
+    },
+    {
+      DisplayName: 'Secure Comment Maintenance',
+      FunctionCode: MidasFunctions.SCM,
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    {
+      DisplayName: 'Confidentiality Statement Definition',
+      FunctionCode: MidasFunctions.CS,
+      ClickAction: 'openDefaultRouteFunction',
+    },
   ];
 
   /** Care Management Functions class constructor */
@@ -2163,6 +2227,26 @@ export class CareManagementFunctions {
               MidasFunctions.IFDM,
               MidasFunctions.OUTB,
             ],
+          },
+        ],
+      },
+      /*
+       * System/User Securities — one group, one submenu entry, because SD, SCM and CS are three tabs of
+       * one screen rather than three destinations. The alternates are declared on both the group and the
+       * submenu: menu.service.ts checks the group's codes to decide whether the group renders at all,
+       * and the submenu's to decide whether the leaf does, then substitutes the first code the user
+       * actually holds (menu.service.ts:460-471) — so a user with only CS still sees the entry and lands
+       * on the Confidentiality Statement tab.
+       */
+      {
+        FunctionCode: MidasFunctions.SD,
+        DisplayName: 'System/User Securities',
+        icon: 'si-key-round',
+        AlternateFunctionCodes: [MidasFunctions.SCM, MidasFunctions.CS],
+        SubMenus: [
+          {
+            FunctionCode: MidasFunctions.SD,
+            AlternateFunctionCodes: [MidasFunctions.SCM, MidasFunctions.CS],
           },
         ],
       },
