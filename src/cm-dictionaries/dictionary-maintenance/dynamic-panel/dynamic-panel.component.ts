@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, CUSTOM_ELEMENTS_SCHEMA, Input, input } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, CUSTOM_ELEMENTS_SCHEMA, Input, input, NgZone } from '@angular/core';
 import { AbstractControl, ReactiveFormsModule, UntypedFormArray, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -47,6 +47,8 @@ const DICTIONARY_KEY_BY_ID: Map<string, string> = Object.keys(DictionaryEnum).re
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DynamicPanelComponent {
+  constructor(private cdr: ChangeDetectorRef, private ngZone: NgZone) {}
+
   /** The Screen C form group, keyed by absolute Fields index (CF-017). */
   @Input() theForm: UntypedFormGroup;
 
@@ -165,6 +167,14 @@ export class DynamicPanelComponent {
     return itemKey.lookupDictionary ? DICTIONARY_KEY_BY_ID.get(String(itemKey.lookupDictionary)) ?? '' : '';
   }
 
+  /** gridCellLabel prefers the same human-readable name `gridSummaryHeaders` already gives this column
+   * (e.g. "Identifier" instead of the raw `OtherID`) over the raw key every other cell falls back to —
+   * so the expanded fields read consistently with the collapsed summary line above them. */
+  gridCellLabel(renderField: DictMaintRenderField, itemKey: StructuredItemKey): string {
+    const index = renderField.gridSummaryKeys?.indexOf(itemKey.key) ?? -1;
+    return index >= 0 ? renderField.gridSummaryHeaders?.[index] ?? itemKey.key : itemKey.key;
+  }
+
   /**
    * isFullRow decides whether a field spans its block or shares the row with the next one.
    *
@@ -180,6 +190,13 @@ export class DynamicPanelComponent {
     return this.theForm?.get(renderField.key) as UntypedFormArray;
   }
 
+  /** gridHeaderTitle is a `gridExpandable` field's own title, with its current row count — "CME (10)",
+   * matching the reference design's "Facility Restrictions (2)". `renderField.label` always carries the
+   * trailing colon `buildRenderFields` appends to every label, which this doesn't want. */
+  gridHeaderTitle(renderField: DictMaintRenderField): string {
+    return `${renderField.label.replace(/:\s*$/, '')} (${this.arrayFor(renderField)?.length ?? 0})`;
+  }
+
   /** gridCellControl resolves one `'grid'` row's own control for a given `gridItemKeys` entry. */
   gridCellControl(row: AbstractControl, key: string): UntypedFormControl {
     return row?.get(key) as UntypedFormControl;
@@ -193,9 +210,76 @@ export class DynamicPanelComponent {
 
   addGridRow(renderField: DictMaintRenderField): void {
     addGridRow(this.arrayFor(renderField), renderField);
+    if (renderField.gridExpandable) {
+      const newIndex = this.arrayFor(renderField).length - 1;
+      const indices = this.expandedGridIndices(renderField);
+      // Always expand newly added rows so users can immediately see/fill the input fields
+      this.expandedGridRows.set(renderField.key, [...indices, newIndex]);
+      // Force change detection and wait for DOM to update before signaling the accordion
+      this.cdr.markForCheck();
+      this.ngZone.runOutsideAngular(() => {
+        setTimeout(() => this.ngZone.run(() => this.cdr.markForCheck()), 50);
+      });
+    }
   }
 
   removeGridRow(renderField: DictMaintRenderField, index: number): void {
     this.arrayFor(renderField).removeAt(index);
+    if (renderField.gridExpandable) {
+      this.expandedGridRows.set(
+        renderField.key,
+        this.expandedGridIndices(renderField)
+          .filter((i) => i !== index)
+          .map((i) => (i > index ? i - 1 : i))
+      );
+    }
+  }
+
+  /**
+   * Which of a `gridExpandable` field's own rows are currently open — presentation-only state, not part
+   * of the form: `sympl-accordion`'s `expandedIndex` is the one thing the row-level markup below can't
+   * derive from the form value itself.
+   */
+  private readonly expandedGridRows = new Map<string, number[]>();
+
+  expandedGridIndices(renderField: DictMaintRenderField): number[] {
+    return this.expandedGridRows.get(renderField.key) ?? [];
+  }
+
+  onGridRowExpand(renderField: DictMaintRenderField, event: CustomEvent<number>): void {
+    const indices = this.expandedGridIndices(renderField);
+    if (!indices.includes(event.detail)) {
+      this.expandedGridRows.set(renderField.key, [...indices, event.detail]);
+    }
+  }
+
+  onGridRowCollapse(renderField: DictMaintRenderField, event: CustomEvent<number>): void {
+    this.expandedGridRows.set(
+      renderField.key,
+      this.expandedGridIndices(renderField).filter((i) => i !== event.detail)
+    );
+  }
+
+  /**
+   * gridSummaryValue is one column of a `gridExpandable` row's own collapsed summary line — the row
+   * still holds every column's control regardless of whether it's currently rendered (collapsed just
+   * means the body isn't in the DOM, not that the FormGroup lost its controls), so this reads live. A
+   * lookup column's control holds the whole term (see `StructuredItemKey.lookupDictionary`), so only
+   * `.Name` is read from it; every other column is read as typed.
+   */
+  gridSummaryValue(renderField: DictMaintRenderField, row: AbstractControl, key: string): string {
+    const itemKey = renderField.gridItemKeys?.find((k) => k.key === key);
+    const value = this.gridCellControl(row, key)?.value;
+    return itemKey?.lookupDictionary ? ((value as { Name?: string })?.Name ?? '') : String(value ?? '');
+  }
+
+  /** gridRowSummaryText is `sympl-accordion-item`'s own plain-string `header` fallback — used only if it
+   * turns out not to read a "header" slot at all (unconfirmed, see the template's own comment). No dash
+   * between columns this time, since that was flagged as unwanted on the joined-string version before. */
+  gridRowSummaryText(renderField: DictMaintRenderField, row: AbstractControl): string {
+    return (renderField.gridSummaryKeys ?? [])
+      .map((key) => this.gridSummaryValue(renderField, row, key))
+      .filter((part) => !!part)
+      .join('  ');
   }
 }
