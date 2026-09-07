@@ -1299,7 +1299,7 @@ export class CareManagementFunctions {
       ClickAction: 'openDefaultRouteFunction',
     },
     {
-      DisplayName: 'Data Scan',
+      DisplayName: 'Data Scans',
       FunctionCode: MidasFunctions.URMDS,
       ClickAction: 'openDefaultRouteFunction',
     },

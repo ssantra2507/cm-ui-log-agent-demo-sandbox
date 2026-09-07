@@ -4,3 +4,11 @@
 .scan-header {
   @include typography-content(headingsm, --alloy-alias-color-text-default);
 }
+
+.scan-content{
+  color: var(--Alias-Text-subtle, #627388);
+}
+
+.btn-margin-bottom{
+  margin-bottom:0.09375rem;
+}

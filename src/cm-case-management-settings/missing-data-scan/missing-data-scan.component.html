@@ -1,10 +1,10 @@
 <div class="container-fluid py-3">
-  <p class="text-[13px] text-[var(--alloy-alias-color-text-subtle)] mb-2">Scans for inpatients discharged within a specified number of days and emails any missing data results to the System Manager group.</p>
+  <p class="scan-content mb-2">Scans for inpatients discharged within a specified number of days and emails any missing data results to the System Manager group.</p>
 
   <form [formGroup]="theForm">
     <div class="row align-items-end">
       <div class="col-md-3">
-        <label class="form-label" for="numberOfDays">Days</label>
+        <label class="form-label" for="numberOfDays">Days prior to today</label>
         <cm-text
           id="numberOfDays"
           formControlName="numberOfDays"
@@ -22,7 +22,7 @@
           </div>
         }
       </div>
-      <div class="col-auto">
+      <div class="col-auto btn-margin-bottom">
         <sympl-primary-button
           type="button"
           text="Scan"
