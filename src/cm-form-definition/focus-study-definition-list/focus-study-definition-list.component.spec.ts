@@ -427,12 +427,14 @@ describe('FocusStudyDefinitionListComponent', () => {
     it('gates Export on FDE, never on FD or FDI', () => {
       init();
       expect(component.rowMenu().some((i) => i.id === 'export')).toBe(true);
+      // Last arg is moduleFunction=false — FDE is a button-level capability and is deliberately not in
+      // functionList, so passing true would AND in isFunctionSupported() and hide Export for everyone.
       expect(authService.hasFunctionOrWorklistFunctionSecurity).toHaveBeenCalledWith(
         MidasFunctions.FDE,
         true,
         false,
         false,
-        true
+        false
       );
       const codesAsked = authService.hasFunctionOrWorklistFunctionSecurity.calls
         .allArgs()
@@ -463,25 +465,33 @@ describe('FocusStudyDefinitionListComponent', () => {
       expect(component.toolbarActions().map((a) => a.id)).toEqual(['help']);
     });
 
-    it('keeps Import hidden while Q31 is unanswered, and never gates it on FD or FDI', () => {
-      grantedCodes = [MidasFunctions.FD, MidasFunctions.FDE, MidasFunctions.FDI];
-      init();
-      expect(component.toolbarActions().some((a) => a.id === 'import')).toBe(false);
+    // Q31: Import has no code of its own, so it rides on FDE exactly as legacy does — legacy gates the
+    // whole Utilities button on FDE and checks nothing inside the dialog. FD and FDI stay forbidden:
+    // FD is every definition writer, and FDI is the Inquiry (read-only) code.
+    it('never gates Import on FD or FDI', () => {
       expect(FOCUS_IMPORT_CODE).not.toBe(MidasFunctions.FD);
       expect(FOCUS_IMPORT_CODE).not.toBe(MidasFunctions.FDI);
+    });
+
+    it('hides Import for a user who has FD but not FDE', () => {
+      grantedCodes = [MidasFunctions.FD, MidasFunctions.FDI];
+      init();
+      expect(component.toolbarActions().map((a) => a.id)).toEqual(['create', 'help']);
+    });
+
+    it('shows Import once FDE is granted, and asks for it as a button-level code', () => {
+      grantedCodes = [MidasFunctions.FD, FOCUS_IMPORT_CODE];
+      init();
+      expect(component.toolbarActions().map((a) => a.id)).toEqual(['import', 'create', 'help']);
+      // moduleFunction=false: FDE is a capability, absent from functionList, so isFunctionSupported
+      // would otherwise veto it for everyone.
       expect(authService.hasFunctionOrWorklistFunctionSecurity).toHaveBeenCalledWith(
         FOCUS_IMPORT_CODE,
         true,
         false,
         false,
-        true
+        false
       );
-    });
-
-    it('shows Import once its code is granted', () => {
-      grantedCodes = [MidasFunctions.FD, FOCUS_IMPORT_CODE];
-      init();
-      expect(component.toolbarActions().map((a) => a.id)).toEqual(['import', 'create', 'help']);
     });
 
     it('disables Deactivate for a system focus, which is a data rule not a permission', () => {

@@ -89,109 +89,150 @@
 
   <!-- body -->
   <div class="listing-body position-relative">
-    <p-table
-      class="color-table listing-table"
-      [value]="displayRows()"
-      [dataKey]="rowKey()"
-      selectionMode="single"
-      [(selection)]="selected"
-      [paginator]="false"
-      [resizableColumns]="false"
+    <!--
+      Grid body is the DevExtreme DataGrid (`dx-data-grid`), the app's standard grid — already
+      shipped and globally themed via `dx.light.css` (`styles.scss:15`), with
+      `fields-tab-v2.component.html` as the reference implementation.
+
+      The grid is a *renderer only*, exactly as in that reference. Its own sorting, paging and
+      no-data panel are all switched off, because this component's contract (spec-01 §5) already
+      owns them: sorting is the custom two-state header toggle that emits `sortChange`, paging is
+      the external `sympl-paginator`, and the empty state must be able to host projected
+      `[empty]` content that a `noDataText` string cannot.
+    -->
+    <dx-data-grid
+      class="listing-table"
+      [dataSource]="displayRows()"
+      [keyExpr]="rowKey()"
+      [showBorders]="false"
+      [showRowLines]="true"
+      [showColumnLines]="false"
+      [hoverStateEnabled]="true"
+      [columnAutoWidth]="false"
+      [wordWrapEnabled]="false"
+      [noDataText]="''"
+      (onSelectionChanged)="onSelectionChanged($event)"
+      (onRowPrepared)="onRowPrepared($event)"
     >
-      <ng-template pTemplate="header">
-        <tr>
-          @for (column of columns(); track column.field) {
-          <th
-            [style.width]="column.width"
-            [class.sortable-header]="isSortable(column)"
-            [attr.aria-sort]="
-              activeSort()?.field === column.field ? (activeSort()?.order === 1 ? 'ascending' : 'descending') : null
-            "
-            [attr.data-testid]="'listing-header-' + column.field"
-            (click)="onSortClick(column)"
+      <dxo-selection mode="single"></dxo-selection>
+      <dxo-sorting mode="none"></dxo-sorting>
+      <dxo-paging [enabled]="false"></dxo-paging>
+      <dxo-pager [visible]="false"></dxo-pager>
+
+      @for (column of columns(); track column.field) {
+      <dxi-column
+        [dataField]="column.field"
+        [caption]="column.header"
+        [width]="column.width"
+        [allowSorting]="false"
+        [allowReordering]="false"
+        [allowResizing]="false"
+        headerCellTemplate="headerCell"
+        cellTemplate="bodyCell"
+      ></dxi-column>
+      }
+      @if (rowActionMode() !== 'none') {
+      <dxi-column
+        name="listingActions"
+        caption="Actions"
+        cssClass="actions-column"
+        [width]="48"
+        [allowSorting]="false"
+        [allowReordering]="false"
+        [allowResizing]="false"
+        cellTemplate="actionsCell"
+      ></dxi-column>
+      }
+
+      <!--
+        Header cell. The sort affordance stays hand-rolled rather than using DevExtreme's own
+        indicator so the tri-state icon set and two-state toggle from `focus-search` are preserved
+        byte-for-byte (spec-01 §5).
+      -->
+      <div *dxTemplate="let head of 'headerCell'">
+        @if (columnFor(head.column.dataField); as column) {
+        <div
+          class="listing-header-cell"
+          [class.sortable-header]="isSortable(column)"
+          [attr.aria-sort]="
+            activeSort()?.field === column.field ? (activeSort()?.order === 1 ? 'ascending' : 'descending') : null
+          "
+          [attr.data-testid]="'listing-header-' + column.field"
+          (click)="onSortClick(column)"
+        >
+          {{ column.header }}
+          @if (isSortable(column)) {
+          <i class="si-sm float-end" [ngClass]="sortIcon(column)"></i>
+          }
+        </div>
+        }
+      </div>
+
+      <div *dxTemplate="let cell of 'bodyCell'">
+        @if (columnFor(cell.column.dataField); as column) {
+        <div [attr.data-testid]="'listing-cell-' + column.field + '-' + cell.rowIndex">
+          @switch (column.type) { @case ('link') {
+          <button
+            type="button"
+            class="listing-link"
+            [attr.data-testid]="'listing-link-' + cell.rowIndex"
+            (click)="onRowActivate(cell.data)"
           >
-            {{ column.header }}
-            @if (isSortable(column)) {
-            <i class="si-sm float-end" [ngClass]="sortIcon(column)"></i>
+            {{ cellValue(cell.data, column) }}
+          </button>
+          } @case ('status-tag') {
+          <sympl-tag
+            size="md"
+            variant="default"
+            [text]="cellValue(cell.data, column)"
+            [severity]="tagSeverity(cell.data, column)"
+          ></sympl-tag>
+          } @case ('date') {
+          <span>{{
+            rawValue(cell.data, column.field) ? (rawValue(cell.data, column.field) | date: 'MM/dd/yyyy') : ''
+          }}</span>
+          } @default {
+          <span>
+            @if (column.icon) {
+            <i class="si-sm me-1" [ngClass]="column.icon"></i>
             }
-          </th>
-          }
-          @if (rowActionMode() !== 'none') {
-          <th class="actions-column">
-            <span class="visually-hidden">Actions</span>
-          </th>
-          }
-        </tr>
-      </ng-template>
+            {{ cellValue(cell.data, column) }}
+          </span>
+          } }
+        </div>
+        }
+      </div>
 
-      <ng-template pTemplate="body" let-row let-index="rowIndex">
-        <tr [attr.data-testid]="'listing-row-' + index">
-          @for (column of columns(); track column.field) {
-          <td class="p-2" [attr.data-testid]="'listing-cell-' + column.field + '-' + index">
-            @switch (column.type) { @case ('link') {
-            <button
-              type="button"
-              class="listing-link"
-              [attr.data-testid]="'listing-link-' + index"
-              (click)="onRowActivate(row)"
-            >
-              {{ cellValue(row, column) }}
-            </button>
-            } @case ('status-tag') {
-            <sympl-tag
-              size="md"
-              variant="default"
-              [text]="cellValue(row, column)"
-              [severity]="tagSeverity(row, column)"
-            ></sympl-tag>
-            } @case ('date') {
-            <span>{{ rawValue(row, column.field) ? (rawValue(row, column.field) | date: 'MM/dd/yyyy') : '' }}</span>
-            } @default {
-            <span>
-              @if (column.icon) {
-              <i class="si-sm me-1" [ngClass]="column.icon"></i>
-              }
-              {{ cellValue(row, column) }}
-            </span>
-            } }
-          </td>
-          }
-          @if (rowActionMode() === 'menu') {
-          <td class="actions-column p-2">
-            <sympl-quick-menu
-              size="md"
-              [id]="'listingRowMenu_' + index"
-              [items]="menuItems(row)"
-              [attr.data-testid]="'listing-row-menu-' + index"
-              (selected)="onRowMenuSelect($event.detail, row)"
-            ></sympl-quick-menu>
-          </td>
-          } @else if (rowActionMode() === 'button') {
-          <td class="actions-column p-2">
-            @for (item of menuItems(row); track item.key) {
-            <sympl-tertiary-button
-              [attr.icon]="item.icon"
-              [text]="item.text"
-              [disabled]="item.disabled"
-              [attr.data-testid]="'listing-row-action-' + item.key + '-' + index"
-              (click)="onRowMenuSelect(item.key, row)"
-            ></sympl-tertiary-button>
-            }
-          </td>
-          }
-        </tr>
-      </ng-template>
+      <div *dxTemplate="let cell of 'actionsCell'">
+        @if (rowActionMode() === 'menu') {
+        <sympl-quick-menu
+          size="md"
+          [id]="'listingRowMenu_' + cell.rowIndex"
+          [items]="menuItems(cell.data)"
+          [attr.data-testid]="'listing-row-menu-' + cell.rowIndex"
+          (selected)="onRowMenuSelect($event.detail, cell.data)"
+        ></sympl-quick-menu>
+        } @else if (rowActionMode() === 'button') {
+        @for (item of menuItems(cell.data); track item.key) {
+        <sympl-tertiary-button
+          [attr.icon]="item.icon"
+          [text]="item.text"
+          [disabled]="item.disabled"
+          [attr.data-testid]="'listing-row-action-' + item.key + '-' + cell.rowIndex"
+          (click)="onRowMenuSelect(item.key, cell.data)"
+        ></sympl-tertiary-button>
+        }
+        }
+      </div>
+    </dx-data-grid>
 
-      <ng-template pTemplate="emptymessage">
-        <tr>
-          <td [attr.colspan]="columns().length + (rowActionMode() === 'none' ? 0 : 1)" class="p-2">
-            <ng-content select="[empty]">
-              <span class="empty-message" data-testid="listing-empty">{{ emptyMessage() }}</span>
-            </ng-content>
-          </td>
-        </tr>
-      </ng-template>
-    </p-table>
+    @if (showEmpty()) {
+    <div class="listing-empty p-2">
+      <ng-content select="[empty]">
+        <span class="empty-message" data-testid="listing-empty">{{ emptyMessage() }}</span>
+      </ng-content>
+    </div>
+    }
 
     <ngx-spinner
       [name]="spinnerName"
