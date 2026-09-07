@@ -298,6 +298,14 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     this.megaMenuItems = this.menuService.getMegaMenuItems();
     this.megaMenuSMItems = this.menuService.getMegaMenuSMItems();
 
+    // Some menu items (e.g. Review Criteria Assignment) are filtered by site parameters that are
+    // fetched asynchronously, so the mega menus are rebuilt once that filtering finishes.
+    this.subSink.sink = this.menuService.menuUpdated$.subscribe(() => {
+      this.megaMenuItems = this.menuService.getMegaMenuItems();
+      this.megaMenuSMItems = this.menuService.getMegaMenuSMItems();
+      this.changeDetector.detectChanges();
+    });
+
     // Right HEADER Menu - Care Management
     this.menuItemsRight = [
       {
