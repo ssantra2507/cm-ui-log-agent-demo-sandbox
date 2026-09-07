@@ -1,5 +1,5 @@
-name: CI-Angular                                                                                                    
-   
+name: cm-ci-angular
+
 on:
   workflow_dispatch:
   push:

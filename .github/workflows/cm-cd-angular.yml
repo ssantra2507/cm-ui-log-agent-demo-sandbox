@@ -1,4 +1,4 @@
-name: CD-Angular
+name: cm-cd-angular
 
 on:
   workflow_dispatch:
