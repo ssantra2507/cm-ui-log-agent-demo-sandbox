@@ -212,6 +212,11 @@
     font-weight: var(--alloy-alias-type-headingmd-weight, 700);
     font-size: 1.125rem;
     color: var(--alloy-alias-color-text-strong);
+    // Takes the remaining row width and wraps within it — without this the
+    // badge sibling was being squeezed by the flex row and wrapping its own
+    // text ("0" / "linked" on separate lines) instead of the title wrapping.
+    flex: 1;
+    min-width: 0;
   }
 
   .panel-badge {
@@ -223,6 +228,8 @@
     font-size: 0.75rem;
     font-weight: 400;
     color: var(--alloy-alias-color-text-primary-strong);
+    flex-shrink: 0;
+    white-space: nowrap;
   }
 
   .panel-helper-text {

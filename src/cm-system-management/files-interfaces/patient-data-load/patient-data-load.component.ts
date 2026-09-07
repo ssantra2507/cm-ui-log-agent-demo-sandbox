@@ -85,9 +85,9 @@ export class PatientDataLoadComponent extends CleanUpComponent implements OnInit
    * Opens the load dialog for one interface. The OID goes in, not the name — the name is display
    * only, and every server call downstream keys off the OID.
    *
-   * The row's own `DateLastLoaded` is deliberately NOT passed as the duplicate-load input: the modal
-   * re-reads it from the server on open, so a load run by another web session or by the legacy
-   * WinForms client since this table was fetched still raises the D-5 warning.
+   * `DateLastLoaded` is NOT fetched for the grid: the modal re-reads it from the server on open,
+   * so a load run by another web session or by the legacy WinForms client since this table was
+   * fetched still raises the D-5 duplicate-load warning with the current date, not a stale one.
    */
   public upload(row: PatientDataInterface): void {
     if (!row?.OID) {

@@ -5,8 +5,9 @@ import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsDatepickerConfig } from 'ngx-bootstrap/datepicker';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
+import { saveAs } from 'file-saver';
 import { TableModule } from 'primeng/table';
-import { interval } from 'rxjs';
+import { forkJoin, interval } from 'rxjs';
 import { filter, switchMap, take } from 'rxjs/operators';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { updateFormValidity, Utilities } from 'src/cm-core/classes/utilities';
@@ -23,6 +24,27 @@ import {
   OutboundInterfaceItem,
   SystemManagerService,
 } from 'src/cm-services/system-manager/system-manager.service';
+
+/**
+ * Extended FileSystemDirectoryHandle that may include non-standard properties
+ * in Electron or desktop environments
+ */
+interface ExtendedFileSystemDirectoryHandle extends FileSystemDirectoryHandle {
+  path?: string;
+  filesystem?: {
+    name?: string;
+  };
+}
+
+/**
+ * Extended Window interface for File System Access API
+ */
+interface WindowWithFileSystem extends Window {
+  showDirectoryPicker(options?: {
+    mode?: 'read' | 'readwrite';
+    startIn?: string;
+  }): Promise<FileSystemDirectoryHandle>;
+}
 
 /**
  * "Case Include Type" — legacy `cboInclude`, a `DropDownList` whose three items are hard-coded in the
@@ -268,6 +290,12 @@ export class OutboundInterfaceExportComponent extends CleanUpComponent implement
   /** Set once an export completes with files. Legacy's `lblDirectory` + `wpFiles` (:121, :401-403). */
   public exportedFiles: string[] = [];
   public exportedDirectory: string = '';
+
+  /**
+   * Directory handle selected by the user via Browse button for saving downloaded export files.
+   * Uses the File System Access API. Null if user hasn't selected a directory.
+   */
+  private selectedDirectoryHandle: FileSystemDirectoryHandle | null = null;
 
   /**
    * Gates the `required` inline messages exactly as `Utilities.validationError` expects
@@ -599,12 +627,94 @@ export class OutboundInterfaceExportComponent extends CleanUpComponent implement
     this.selectedInterface = null;
     this.isExporting = false;
     this.submittedInvalid = false;
+    this.selectedDirectoryHandle = null;
     this.clearExportResult();
     // Reset form to initial state
     this.theForm.get('InterfaceName').setValue('');
     this.theForm.get('Directory').setValue('');
     this.theForm.get('IncludeType').setValue('');
     this.resetConditionalDates();
+  }
+
+  /**
+   * Opens a folder browser dialog for the user to select where to save downloaded export files.
+   * Uses the File System Access API to let users pick a local directory.
+   *
+   * Note: This triggers a permission dialog because we need write access to save the exported files.
+   * Files are created server-side, then downloaded and saved to the user's chosen directory.
+   * Legacy: FolderBrowserDialog (OutboundInterfaceExport.vb:533-540).
+   */
+  public async browseFolder(): Promise<void> {
+    try {
+      // Check if the File System Access API is available
+      if ('showDirectoryPicker' in window) {
+        // Request directory with write permission (we need to save files there)
+        const dirHandle = await (window as WindowWithFileSystem).showDirectoryPicker({
+          mode: 'readwrite',
+          startIn: 'documents'
+        });
+
+        if (dirHandle) {
+          // Store the directory handle for later use when saving files
+          this.selectedDirectoryHandle = dirHandle;
+
+          // Try to get the full path if available (Electron/desktop context)
+          // In standard web browsers, only the folder name is available for security reasons
+          let directoryPath = dirHandle.name;
+          let displayPath = dirHandle.name;
+          let showSecurityNote = false;
+
+          // Check if the full path is exposed (Electron or similar environments)
+          const extendedHandle = dirHandle as ExtendedFileSystemDirectoryHandle;
+          if (extendedHandle.path) {
+            directoryPath = extendedHandle.path;
+            displayPath = directoryPath;
+          } else if (extendedHandle.filesystem && extendedHandle.filesystem.name) {
+            // Some environments expose filesystem.name
+            directoryPath = extendedHandle.filesystem.name + '\\' + dirHandle.name;
+            displayPath = directoryPath;
+          } else {
+            // Web browser - only folder name available
+            displayPath = dirHandle.name;
+            showSecurityNote = true;
+          }
+
+          // Update the Directory field
+          this.theForm.get('Directory').setValue(directoryPath);
+
+          // Show confirmation message with safe HTML
+          // Escape the directory path but preserve HTML structure for formatting
+          const escapedPath = this.escapeHtmlOnly(displayPath);
+          let message = `<strong>Directory selected: ${escapedPath}</strong>`;
+
+          if (showSecurityNote) {
+            message += '<br/>(full path hidden by browser security)';
+          }
+
+          message += '<br/><br/>Export files will be downloaded to this folder after export completes.';
+
+          this.showMessageWithHtml(message, MessageIcon.info, 'Interface Export');
+        }
+      } else {
+        // Fallback: Browser doesn't support Directory Picker API
+        this.showMessage(
+          'Directory selection is not supported in this browser. Export files will be downloaded to your default Downloads folder.',
+          MessageIcon.info,
+          'Interface Export'
+        );
+      }
+    } catch (err: unknown) {
+      // User cancelled or error occurred
+      const error = err as Error;
+      if (error.name !== 'AbortError') {
+        console.error('Directory picker error:', err);
+        this.showMessage(
+          'Directory selection was cancelled or failed. Export files will be downloaded to your default Downloads folder.',
+          MessageIcon.warning,
+          'Interface Export'
+        );
+      }
+    }
   }
 
   // -----------------------------------------------------------------------------------------------
@@ -783,12 +893,76 @@ export class OutboundInterfaceExportComponent extends CleanUpComponent implement
 
     this.exportedFiles = files;
     // Legacy shows the CLIENT directory here, because that is where it just copied the bytes to
-    // (:294, :521). Nothing is copied here, so the panel names where the files actually are — the
-    // server directory, falling back to what was requested.
+    // (:294, :521). We now download the files to the user's local machine.
     this.exportedDirectory =
       status?.ServerDirectory || status?.ClientDirectory || ((this.theForm.get('Directory').value ?? '') as string);
 
+    // Download all exported files to user's machine
+    // Legacy: TransferFiles (OutboundExportStatus.vb:487-540)
+    this.downloadExportedFiles(files);
+
     this.stampLastExported();
+  }
+
+  /**
+   * Downloads all exported files from the server to the user's local machine.
+   * Legacy: TransferFiles (OutboundExportStatus.vb:487-540) which looped through files
+   * and saved them to the client directory.
+   */
+  private downloadExportedFiles(files: string[]): void {
+    if (!files || files.length === 0) {
+      return;
+    }
+
+    // Show progress message
+    this.statusMessage = 'Downloading exported files...';
+
+    // Download all files in parallel
+    const downloadRequests = files.map((filename) =>
+      this.systemManagerService.downloadOutboundExportFile(filename)
+    );
+
+    this.subSink.sink = forkJoin(downloadRequests).subscribe({
+      next: (blobs: Blob[]) => {
+        this.statusMessage = '';
+
+        // Save each file to user's chosen directory or default Downloads folder
+        files.forEach((filename, index) => {
+          this.saveDownloadedFile(blobs[index], filename);
+        });
+      },
+      error: (err) => {
+        this.statusMessage = '';
+        console.error('File download error:', err);
+        this.showMessage(
+          'Some files could not be downloaded. Please try exporting again.',
+          MessageIcon.error
+        );
+      },
+    });
+  }
+
+  /**
+   * Saves one downloaded file blob to user's machine.
+   * Uses File System Access API if user selected a directory, otherwise uses browser's default download.
+   */
+  private async saveDownloadedFile(blob: Blob, filename: string): Promise<void> {
+    try {
+      if (this.selectedDirectoryHandle) {
+        // User selected a specific directory - save file there using File System Access API
+        const fileHandle = await this.selectedDirectoryHandle.getFileHandle(filename, { create: true });
+        const writable = await fileHandle.createWritable();
+        await writable.write(blob);
+        await writable.close();
+      } else {
+        // No directory selected - use browser's default download (file-saver library)
+        saveAs(blob, filename);
+      }
+    } catch (err) {
+      console.error(`Error saving file ${filename}:`, err);
+      // Fallback to browser download if File System Access API fails
+      saveAs(blob, filename);
+    }
   }
 
   /**
@@ -906,11 +1080,31 @@ export class OutboundInterfaceExportComponent extends CleanUpComponent implement
   // -----------------------------------------------------------------------------------------------
 
   /** Single-button acknowledgement — legacy's `MessageBox.Show(..., OK, ...)`. */
-  private showMessage(message: string, icon: MessageIcon): void {
+  private showMessage(message: string, icon: MessageIcon, title: string = 'Midas'): void {
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
-        title: 'Midas',
+        title,
         message: this.escapeHtml(message),
+        icon,
+        responseButtons: [
+          { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close },
+        ],
+      },
+      'message-dialog'
+    );
+
+    this.modalService.show(MessageComponent, modalOptions);
+  }
+
+  /**
+   * Shows a message with pre-formatted HTML (not escaped).
+   * Use this only when you've already escaped user content separately.
+   */
+  private showMessageWithHtml(htmlMessage: string, icon: MessageIcon, title: string = 'Midas'): void {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title,
+        message: htmlMessage,
         icon,
         responseButtons: [
           { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close },
@@ -925,8 +1119,23 @@ export class OutboundInterfaceExportComponent extends CleanUpComponent implement
   /**
    * `MessageComponent` renders its message with `[innerHTML]`, and several of these messages embed a
    * directory or a date the user typed. Escaped rather than trusted.
+   * Also converts newlines to <br/> tags for proper formatting.
    */
   private escapeHtml(value: string): string {
+    return (value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;')
+      .replace(/\n/g, '<br/>');
+  }
+
+  /**
+   * Escapes HTML special characters but does NOT convert newlines.
+   * Use when building HTML strings manually where you control the structure.
+   */
+  private escapeHtmlOnly(value: string): string {
     return (value ?? '')
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')

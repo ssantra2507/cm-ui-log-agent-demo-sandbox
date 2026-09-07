@@ -147,6 +147,12 @@ export class FileLoadUploadModalComponent extends CleanUpComponent implements On
    */
   public loadFailed: boolean = false;
 
+  /** True while a file upload is in progress. */
+  public isUploading: boolean = false;
+
+  /** Server file path returned by upload, tracked for cleanup on cancel/close. */
+  private uploadedServerFilename: string = '';
+
   public theForm: UntypedFormGroup;
 
   constructor(
@@ -310,13 +316,71 @@ export class FileLoadUploadModalComponent extends CleanUpComponent implements On
         this.isBusy = false;
         const message = started ? FILE_LOAD_MESSAGES.processStarted : FILE_LOAD_MESSAGES.processProblem;
         this.showMessage('Midas', message, started ? MessageIcon.info : MessageIcon.warning);
+        // Clean up the uploaded temp file after processing
+        this.cleanupUploadedFile();
         // Legacy closes the form after starting the job, whether or not the start reported a
         // problem — the job is queued either way and the message queue is where status lives.
         this.modalRef.hide();
       });
   }
 
+  /**
+   * Handles file selection from the Browse button. Uploads the file to the server and populates
+   * the DiskFile field with the returned server path.
+   */
+  public onFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (!input.files || input.files.length === 0) {
+      return;
+    }
+
+    const file = input.files[0];
+    this.isUploading = true;
+
+    this.subSink.sink = this.systemManagerService.uploadFileLoad(file).subscribe({
+      next: (response) => {
+        this.isUploading = false;
+        if (response.OK && response.ServerFilename) {
+          // Store the server filename for later cleanup
+          this.uploadedServerFilename = response.ServerFilename;
+          // Populate the DiskFile field with the server path
+          this.theForm.get('DiskFile').setValue(response.ServerFilename);
+        } else {
+          this.showMessage('Midas', 'File upload failed. Please try again.', MessageIcon.error);
+        }
+        // Reset the input so the same file can be selected again if needed
+        input.value = '';
+      },
+      error: (err) => {
+        this.isUploading = false;
+        const errorMessage = err.error?.ErrorMessage || 'File upload failed. Please try again.';
+        this.showMessage('Midas', errorMessage, MessageIcon.error);
+        input.value = '';
+      },
+    });
+  }
+
+  /**
+   * Cleans up the uploaded temp file on the server. Called on cancel or after successful processing.
+   */
+  private cleanupUploadedFile(): void {
+    if (!this.uploadedServerFilename) {
+      return;
+    }
+
+    this.subSink.sink = this.systemManagerService.cleanupFileLoad(this.uploadedServerFilename).subscribe({
+        next: () => {
+          this.uploadedServerFilename = '';
+        },
+        error: () => {
+          // Cleanup failure is logged but doesn't affect user flow
+          this.uploadedServerFilename = '';
+        },
+      });
+  }
+
   public cancel(): void {
+    this.cleanupUploadedFile();
     this.modalRef.hide();
   }
 

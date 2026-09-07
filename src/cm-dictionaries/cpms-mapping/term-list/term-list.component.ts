@@ -1,27 +1,30 @@
 import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { DictTerm } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { TermListTestIds } from './term-list.testids';
 
 /**
  * Presentational right-pane list of the selected group's whole facility dictionary, with a per-row
  * link state. Clicking a row toggles the mapping; the parent owns the mutation on the loaded graph.
  *
- * Uses `p-table` (reached via CmCoreModule, the feature-module convention) and the ngx-bootstrap
- * tooltip for truncated Description cells (CF-022). The Description is bracket-stripped to its
- * synonym when the dictionary composes `Code Description {Synonym}` (CF-028).
+ * Uses `p-table` (reached via CmCoreModule, the feature-module convention). The Description cell
+ * truncates to one line at rest and wraps to up to two lines on row hover instead of showing a
+ * floating tooltip. The Description is bracket-stripped to its synonym when the dictionary
+ * composes `Code Description {Synonym}` (CF-028).
  */
 @Component({
   selector: 'cpms-term-list',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, CmCoreModule, TooltipModule],
+  imports: [CommonModule, CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './term-list.component.html',
   styleUrl: './term-list.component.scss',
 })
 export class TermListComponent {
+  readonly testIds: Readonly<Record<string, string>> = TermListTestIds;
+
   @Input() terms: DictTerm[] = [];
   /** OIDs of the terms currently mapped to the selected standard term. */
   @Input() linkedOIDs: Set<number> = new Set<number>();
