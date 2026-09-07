@@ -641,19 +641,11 @@ export class InfectionCtrlComponent
 
   /** onAssignedField patches the loaded data onto the form, sizing every form array first. */
   protected onAssignedField(fromStorage?: boolean): void {
-    const forcedReadOnly = this.functionCode !== 'II' && this.theData?.LockID === 0;
+    // setInquiryMode() already announces lock contention itself (base class
+    // showRecordLockedOnLoadMessage(), fired from its forceInquiry branch) — a second, hand-rolled
+    // announcement here stacked a plain "Midas" info box on top of that correct "Record is Locked"
+    // modal, hiding it (AB#1746352).
     this.setInquiryMode(this.theData, 'II', 'IE', this.theForm, 'Infection Control - Read-Only', this.gridData);
-    // setInquiryMode degrades to read-only silently when the episode is locked by another session (or by
-    // the legacy WinForms client over the same globref). Announce the contention rather than letting the
-    // user discover it by finding every field disabled.
-    if (forcedReadOnly && !fromStorage) {
-      this.openMessage(
-        'Midas',
-        (this.theData?.LockMessage || 'This infection record is in use by another user.') +
-          '\nThe record has been opened as read-only.',
-        MessageIcon.info
-      );
-    }
 
     this.buildFilesArray(this.theData?.Files);
     this.buildArray('General', 'Agency', this.theData?.Agency);
@@ -1022,7 +1014,9 @@ export class InfectionCtrlComponent
       for (let i = 0; i < arr.length; i++) {
         if (i !== index && ((arr.at(i) as UntypedFormGroup).get('Procedure')?.value?.OID ?? 0) === oid) {
           row.get('Procedure')?.setValue(EMPTY_DICT_ENTRY);
-          this.openMessage('Midas', 'Duplicate procedures are not allowed.', MessageIcon.warning);
+          this.openMessage('Midas', 'Duplicate procedures are not allowed.', MessageIcon.warning, [
+            { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close },
+          ]);
           break;
         }
       }
@@ -1275,7 +1269,8 @@ export class InfectionCtrlComponent
           this.openMessage(
             'Midas',
             surgery.LockMessage + '\nSurgery data may not be loaded at this time.',
-            MessageIcon.warning
+            MessageIcon.warning,
+            [{ text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close }]
           );
           return;
         }
@@ -1457,7 +1452,9 @@ export class InfectionCtrlComponent
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe(
         (response: number) => {
           if (response < 0 || response === null || response === undefined) {
-            this.openMessage('Midas', 'There was a problem with the save.  Data was not saved.', MessageIcon.error);
+            this.openMessage('Midas', 'There was a problem with the save.  Data was not saved.', MessageIcon.error, [
+              { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close },
+            ]);
             this.toastService.ErrorToast();
             this.documentGenerateSelected = null;
             return;
@@ -1481,8 +1478,17 @@ export class InfectionCtrlComponent
           // A brand-new episode was saved under OID 0 — re-key the document panel's session state off
           // the real OID so closing the pill purges it (and so the panel is not left on the OID 0 key).
           this.setDocumentStorageKey();
+          // `isDirty` is the RESTORE flag: initializePageTracking() seeds it from session storage so a pill
+          // the user left dirty comes back dirty (setFormStatus() re-applies it from onAssignedField()).
+          // It has to be cleared here as well as marking the form pristine — refreshCurrentResult() below
+          // re-runs onAssignedField(), and a stale `true` would immediately re-dirty the just-saved form,
+          // which ngDoCheck then writes straight back onto the pill. cancelForm() reads BOTH
+          // (`theForm.dirty || pill isDirty`), so the Unsaved Changes prompt would keep reappearing on
+          // every subsequent Cancel even though nothing is unsaved.
+          this.isDirty = false;
           this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
           this.theForm?.markAsPristine();
+          this.theForm?.markAsUntouched();
           this.child?.theForm?.markAsPristine();
 
           // Handle document generation (similar to microbiology pattern)
@@ -1700,12 +1706,32 @@ export class InfectionCtrlComponent
       for (let i = 0; i < (this.theData.Organisms?.length ?? 0); i++) {
         this.clearEmpty(this.theData.Organisms[i].Sensitivities);
       }
+      // Procedures/EncounterProcedures carry a boolean Attribution column that always reads as
+      // "non-empty" to the generic isEmpty() check (a boolean `false` isn't null/''), so clearEmpty()
+      // above never drops them — drop directly by Procedure alone, regardless of Attribution: a row
+      // with no procedure picked identifies nothing and must never reach the server even if the user
+      // left Attribution checked.
+      this.dropEmptyProcedureRows(this.theData.Procedures);
+      this.dropEmptyProcedureRows(this.theData.EncounterProcedures);
     }
 
     for (let i = 0; i < (this.theData.Organisms?.length ?? 0); i++) {
       this.stripGridControls(this.theData.Organisms[i].Sensitivities);
     }
     gridArrays.forEach((rows) => this.stripGridControls(rows));
+  }
+
+  /** dropEmptyProcedureRows removes a Procedures/EncounterProcedures row with no Procedure picked —
+   *  regardless of whether Attribution is checked, since Attribution alone identifies nothing. Mirrors
+   *  legacy `EmptyRowsIgnore = True`. */
+  private dropEmptyProcedureRows(rows: unknown[]): void {
+    for (let i = (rows?.length ?? 0) - 1; i >= 0; i--) {
+      const row = rows[i] as Record<string, unknown>;
+      const procedureOID = (row?.Procedure as { OID?: number })?.OID ?? 0;
+      if (!procedureOID) {
+        rows.splice(i, 1);
+      }
+    }
   }
 
   /** stripGridControls removes `FieldID`/`isNew` — grid-only controls absent from every row DTO. */
