@@ -85,9 +85,10 @@
                 <sympl-check-box
                   label="Default unmapped codes to Midas codes"
                   formControlName="DefaultUnmappedCodes"
-                  [disabled]="!pairLoaded || isSaving"
+                  [disabled]="!pairLoaded || isSaving || isInquiryMode"
                   [attr.data-testid]="'interface-mapping-default-unmapped'"
                 ></sympl-check-box>
+                @if (!isInquiryMode) {
                 <sympl-secondary-button
                   type="button"
                   text="Add Mapping"
@@ -96,6 +97,7 @@
                   [tooltip]="!canAddRow && pairLoaded && !midasCodeDictionaryMissing ? 'Correct the errors before adding a row.' : ''"
                   [attr.data-testid]="'interface-mapping-add-row-btn'"
                 ></sympl-secondary-button>
+                }
               </div>
             </div>
 
@@ -127,7 +129,7 @@
                             formControlName="HISCode"
                             maxlength="40"
                             (ngModelChange)="onHisCodeChanged()"
-                            [readonly]="!pairLoaded"
+                            [readonly]="!pairLoaded || isInquiryMode"
                             [cmclass]="rowError(row, 'HISCode', 'HIS Code') ? 'form-icon-field-invalid' : 'form-icon-field'"
                             [attr.data-testid]="'interface-mapping-his-code-' + rowIndex"
                           ></cm-text>
@@ -148,7 +150,7 @@
                             [displayFields]="['Code']"
                             [searchSelectors]="midasCodeSearchSelectors"
                             (ngModelChange)="onMidasTermChanged(row)"
-                            [readonly]="!pairLoaded || midasCodeDictionaryMissing || isMidasCodeLocked(row)"
+                            [readonly]="!pairLoaded || midasCodeDictionaryMissing || isMidasCodeLocked(row) || isInquiryMode"
                             [cmclass]="rowError(row, 'MidasTerm', 'Midas Code') ? 'form-icon-field-invalid' : 'form-icon-field'"
                             [attr.data-testid]="'interface-mapping-midas-code-' + rowIndex"
                             [tooltip]="isMidasCodeLocked(row) ? blockingRowErrorFacilityMessage : ''"
@@ -173,6 +175,7 @@
 
                       <!-- Actions — Delete button -->
                       <td class="text-center">
+                        @if (!isInquiryMode) {
                         <sympl-tertiary-button
                           type="button"
                           size="sm"
@@ -180,6 +183,7 @@
                           (click)="deleteRow(rowIndex)"
                           [attr.data-testid]="'interface-mapping-delete-' + rowIndex"
                         ></sympl-tertiary-button>
+                        }
                       </td>
                     </tr>
                   </ng-template>

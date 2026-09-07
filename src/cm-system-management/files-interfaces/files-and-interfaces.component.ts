@@ -102,11 +102,17 @@ export class FilesAndInterfacesComponent
 
   protected activeTab: string = '';
 
+  /** Tab active before the current one — where the Interface Mapping lock's Cancel returns to. */
+  private previousTab: string = '';
+
   /** Reference to Interface Mapping component for save actions. */
   @ViewChild(InterfaceMappingComponent) interfaceMappingComponent: InterfaceMappingComponent;
 
   /** Last dirty state pushed to the pill; OpenComponent has no auto dirty->pill propagation. */
   private interfaceMappingWasDirty = false;
+
+  /** Last read-only state pushed to the pill description. */
+  private interfaceMappingWasInquiryMode = false;
 
   /** True once a rejected Interface Mapping save; survives a pill switch (CF-031 tab icon). */
   protected interfaceMappingInvalid = false;
@@ -175,7 +181,7 @@ export class FilesAndInterfacesComponent
     }
 
     // Update the pill description to show the active tab name on the second line.
-    this.updateMyFooter({ description: this.activeTab || this.title });
+    this.updateMyFooter({ description: this.pillDescriptionForTab(this.activeTab) || this.title });
 
     // CF-005: subscribe on both the found-pill and new-pill paths. Closing the pill from the footer
     // has to tear this page down; wiring it inside the `if (foundPill)` branch leaves a freshly
@@ -247,9 +253,36 @@ export class FilesAndInterfacesComponent
     if (!tab || this.activeTab === tab || !this.tabToFunctionCode[tab]) {
       return;
     }
+    this.previousTab = this.activeTab;
     this.activeTab = tab;
-    this.updateMyFooter({ description: this.activeTab });
+    this.updateMyFooter({ description: this.pillDescriptionForTab(this.activeTab) });
     this.rewriteURL(this.tabToFunctionCode[tab]);
+  }
+
+  /** Interface Mapping lock's Cancel: switch back to the previous tab instead of closing the module.
+   * Falls back to the first other accessible tab if there's no previous tab or it's no longer accessible. */
+  protected onInterfaceMappingLockCancelled(): void {
+    const target = this.isTabAccessible(this.previousTab)
+      ? this.previousTab
+      : Object.keys(this.tabToFunctionCode).find(
+          (tab) => tab !== FILES_AND_INTERFACES_TABS.interfaceMapping && this.isTabAccessible(tab)
+        );
+
+    if (!target || target === this.activeTab) {
+      return;
+    }
+
+    this.activeTab = target;
+    this.updateMyFooter({ description: this.pillDescriptionForTab(this.activeTab) });
+    this.rewriteURL(this.tabToFunctionCode[target]);
+  }
+
+  /** Pill's second line for `tab` — suffixed "- Read-Only" while the Interface Mapping lock is held. */
+  private pillDescriptionForTab(tab: string): string {
+    if (tab === FILES_AND_INTERFACES_TABS.interfaceMapping && this.interfaceMappingComponent?.isInquiryMode) {
+      return `${tab} - Read-Only`;
+    }
+    return tab;
   }
 
   /**
@@ -280,11 +313,13 @@ export class FilesAndInterfacesComponent
   }
 
   /**
-   * Closes the page. There is no lock to release: none of the five legacy forms takes a record lock
-   * (FileLoad.vb serialises the load through the interface message queue instead), so nothing here
-   * calls lockRequest and nothing has to call cleanupPage. Navigation's pre-navigation check still
-   * runs, but FeatureLevel.System pins its lockCheckID to the constant 1 — see
+   * Closes the page. There is no module-level lock to release: none of the five legacy forms takes a
+   * record lock (FileLoad.vb serialises the load through the interface message queue instead), so
+   * nothing here calls lockRequest and nothing has to call cleanupPage. Navigation's pre-navigation
+   * check still runs, but FeatureLevel.System pins its lockCheckID to the constant 1 — see
    * CMFunctionsTree.FilesAndInterfaces.
+   *
+   * Interface Mapping's own web-only tab lock is released by its own `ngOnDestroy` — nothing to do here.
    */
   cancelForm(): void {
     // Real close (not a pill switch) — clear the facility selection instead of persisting it.
@@ -299,7 +334,7 @@ export class FilesAndInterfacesComponent
     this.helpService.loadHelpDocument(HELP_DOCUMENT_KEY_TODO);
   }
 
-  /** Mirrors Interface Mapping's dirty/invalid state onto this page's pill. */
+  /** Mirrors Interface Mapping's dirty/invalid/read-only state onto this page's pill. */
   ngDoCheck(): void {
     const childForm = this.interfaceMappingComponent?.theForm;
     const isDirty = childForm?.dirty ?? false;
@@ -313,6 +348,13 @@ export class FilesAndInterfacesComponent
     if (child && !child.isLoading) {
       this.interfaceMappingInvalid = child.isInvalidAfterSubmit;
     }
+
+    // Suffixes the pill's tab-name line "- Read-Only" while the Interface Mapping lock is held.
+    const isInquiryMode = child?.isInquiryMode ?? false;
+    if (isInquiryMode !== this.interfaceMappingWasInquiryMode) {
+      this.interfaceMappingWasInquiryMode = isInquiryMode;
+      this.updateMyFooter({ description: this.pillDescriptionForTab(this.activeTab) });
+    }
   }
 
   /** True when Interface Mapping tab is active (needs Save buttons in footer). */
@@ -320,7 +362,7 @@ export class FilesAndInterfacesComponent
     return this.activeTab === FILES_AND_INTERFACES_TABS.interfaceMapping;
   }
 
-  /** Calls save on Interface Mapping component. */
+  /** Calls save on Interface Mapping component. Button is hidden while read-only, so no guard needed here. */
   public saveInterfaceMapping(): void {
     this.interfaceMappingComponent?.saveForm();
   }

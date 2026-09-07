@@ -63,7 +63,10 @@
                 [selected]="activeTab === tabs.interfaceMapping"
                 [icon]="interfaceMappingInvalid ? 'si-alert-triangle' : ''"
               >
-                <cm-interface-mapping></cm-interface-mapping>
+                <cm-interface-mapping
+                  [active]="activeTab === tabs.interfaceMapping"
+                  (lockCancelled)="onInterfaceMappingLockCancelled()"
+                ></cm-interface-mapping>
               </sympl-tab>
               }
 
@@ -106,6 +109,7 @@
               (click)="cancelInterfaceMapping()"
               [attr.data-testid]="'files-interfaces-cancel-btn'"
             ></sympl-tertiary-button>
+            @if (!interfaceMappingComponent?.isInquiryMode) {
             <sympl-secondary-button
               type="button"
               text="Save"
@@ -118,6 +122,7 @@
               (click)="saveAndCloseInterfaceMapping()"
               [attr.data-testid]="'files-interfaces-save-close-btn'"
             ></sympl-primary-button>
+            }
             } @else {
             <!-- Default footer: Close only -->
             <sympl-tertiary-button
