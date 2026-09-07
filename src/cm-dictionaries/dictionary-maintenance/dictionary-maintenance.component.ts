@@ -7,6 +7,8 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { TableModule } from 'primeng/table';
 import {
+  AccessLog,
+  AccessLogAction,
   BaseField,
   DictDefn,
   DictDisplayFields,
@@ -30,7 +32,9 @@ import {
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
+import { GetDefaultAccessLog } from 'src/cm-model/accesslog';
 import { HelpService } from 'src/cm-help/service/help.service';
+import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { CoreService } from 'src/cm-services/core/core.service';
@@ -216,6 +220,10 @@ export class DictionaryMaintenanceComponent
   public title: string = PICKER_TITLE;
   public functionCode: MidasFunctions;
   public cptCopyright$ = inject(CommonPropertiesService).getModuleCPTCopyrightNotice();
+
+  /** Access logging service for audit trail */
+  private readonly accessLogService = inject(AccessLogService);
+  private accessLog: AccessLog = GetDefaultAccessLog();
 
   /**
    * Everything already fetched, plus every open pill's parked drawer. A root singleton rather than fields
@@ -751,6 +759,7 @@ export class DictionaryMaintenanceComponent
             return;
           }
 
+          this.logDictionaryAccess(definition, AccessLogAction.Access);
           this.openDictionaryPill(oid);
         },
         error: () => {
@@ -1617,6 +1626,12 @@ export class DictionaryMaintenanceComponent
 
       this.sidebarFields = state;
 
+      // Log term edit or add action
+      const termCode = state.payload?.Fields?.[CODE_FIELD_INDEX]?.Values?.[0]?.Name || 'N/A';
+      const termOID = state.payload?.OID ?? 0;
+      const isNewTerm = termOID === 0;
+      this.logTermAction(termCode, termOID, isNewTerm ? AccessLogAction.Create : AccessLogAction.Access);
+
       // Restore unsaved dynamic field values from a previous pill session.
       if (this.pendingSidebarFormValues) {
         state.form.patchValue(this.pendingSidebarFormValues, { emitEvent: false });
@@ -1964,6 +1979,10 @@ export class DictionaryMaintenanceComponent
       .subscribe({
         next: () => {
           this.isLoading = false;
+          // Log term save action
+          const termCode = marked.code;
+          const termOID = state.payload?.OID ?? 0;
+          this.logTermSave(termCode, termOID);
           // Spent, not unused: the code now belongs to the term that was just written, so it must not
           // be handed back by the `closeEditSidebar` on the next line.
           this.autoAssignedCode = '';
@@ -2565,5 +2584,45 @@ export class DictionaryMaintenanceComponent
     );
 
     this.modalService.show(MessageComponent, modalOptions);
+  }
+
+  /** Log dictionary access/open action */
+  private logDictionaryAccess(definition: DictDefn, action: AccessLogAction): void {
+    const dictNum = Number(definition?.DictNum) || 0;
+    const logData = this.accessLogService.setAccessLogAction(action, dictNum, this.accessLog);
+    logData.DictionaryOID = dictNum;
+    logData.FunctionCode = MidasFunctions.DE;
+    this.accessLogService.addAuditLog(logData).subscribe({
+      error: () => {
+        // Silent failure - logging should not break the user experience
+      },
+    });
+  }
+
+  /** Log term edit/add action */
+  private logTermAction(termName: string, termOID: number, action: AccessLogAction): void {
+    const logData = this.accessLogService.setAccessLogAction(action, termOID, this.accessLog);
+    logData.DictionaryOID = Number(this.dictDefn?.DictNum) ?? 0;
+    logData.GenericID = termName ?? '0';
+    logData.FunctionCode = MidasFunctions.DE;
+    this.accessLogService.addAuditLog(logData).subscribe({
+      error: () => {
+        // Silent failure - logging should not break the user experience
+      },
+    });
+  }
+
+  /** Log term save action */
+  private logTermSave(termName: string, termOID: number): void {
+    const logData = this.accessLogService.setAccessLogAction(AccessLogAction.Modify, termOID, this.accessLog);
+    logData.DictionaryOID = Number(this.dictDefn?.DictNum) ?? 0;
+    logData.GenericID = termName ?? '0';
+    logData.FunctionCode = MidasFunctions.DE;
+    logData.DataSaved = true;
+    this.accessLogService.addAuditLog(logData).subscribe({
+      error: () => {
+        // Silent failure - logging should not break the user experience
+      },
+    });
   }
 }
