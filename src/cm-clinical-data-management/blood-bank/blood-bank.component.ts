@@ -57,6 +57,7 @@ import {
 } from './blood-bank-row-builders';
 import { GeneralTabComponent } from './general-tab/general-tab.component';
 import { AbstractActionsTabComponent } from './abstract-actions-tab/abstract-actions-tab.component';
+import { BloodBankTestIds } from './blood-bank.testids';
 
 /** The three child FormArray keys on a Components row — everything else on the row is a leaf control. */
 const NESTED_GRID_KEYS = ['Reactions', 'Reviews', 'Tests'];
@@ -92,6 +93,9 @@ const NESTED_GRID_KEYS = ['Reactions', 'Reviews', 'Tests'];
 export class BloodBankComponent
   extends ModuleComponent<BloodBankEvent, BloodBankStorageEntity>
   implements OnInit, AfterViewInit, OnDestroy {
+  readonly testIds: Readonly<Record<string, string>> = BloodBankTestIds;
+
+
   /** Container for the episode user fields form */
   public extScreenData: UserFormForm = {};
   /** User Fields lazy-render gate — set true BEFORE assignFields() (see user-fields-pattern.md). */
