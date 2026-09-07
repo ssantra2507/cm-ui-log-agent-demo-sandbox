@@ -750,6 +750,34 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     }
   }
 
+  protected selectTabByName(tabName: string): boolean {
+    const headingText = this.tabHeader?.[tabName] ?? tabName;
+    const normalizeText = (text: string) => text?.replace(/\s+/g, '').toLowerCase();
+
+    // Try ngx-bootstrap tabs by heading match (normalized to tolerate whitespace differences)
+    if (this.formTabs?.tabs?.length) {
+      const index = this.formTabs.tabs.findIndex((tab) => normalizeText(tab.heading) === normalizeText(headingText));
+      if (index > -1) {
+        this.selectTab(index);
+        return true;
+      }
+    }
+
+    // Try Alloy tabs by partial text match (captions may vary, e.g., "Episode user fields" for "UserFields")
+    const alloyButtons = this.cmAlloyTabs?.nativeElement.querySelectorAll('li button');
+    if (alloyButtons?.length) {
+      const matchingButton = Array.from(alloyButtons).find((btn: HTMLElement) =>
+        normalizeText(btn.innerText).includes(normalizeText(headingText))
+      );
+      if (matchingButton) {
+        (matchingButton as HTMLElement).click();
+        return true;
+      }
+    }
+
+    return false;
+  }
+
   /** Open message box with info/warning/error message
    * @param titleText is the title for the message box
    * @param messageText is the text of the message in the box
@@ -1460,6 +1488,13 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         tap(() => {
           if (this.afterUserFieldsLoaded) {
             this.afterUserFieldsLoaded(fromStorage);
+          }
+          // Restore the previously-invalid tab now that real data has loaded, not before.
+          if (fromStorage) {
+            const firstInvalidTabName = Array.from(this.invalidTabAndFields?.keys() ?? [])[0];
+            if (firstInvalidTabName) {
+              this.selectTabByName(firstInvalidTabName);
+            }
           }
           this.spinner?.hide();
         })
