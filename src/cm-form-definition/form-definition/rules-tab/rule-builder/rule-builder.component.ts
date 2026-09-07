@@ -1,0 +1,240 @@
+import { CommonModule } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  EventEmitter,
+  Input,
+  OnChanges,
+  Output,
+  SimpleChanges,
+} from '@angular/core';
+import { FormArray, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { TooltipModule } from 'ngx-bootstrap/tooltip';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { SymplBindingModule, SymplFormBindingModule } from '@symplr-ux/alloy-ng';
+import { FocusCriteriaDefnCriteria, RuleOperator, UserFormDefnRule } from 'projects/cm-midas-api';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { showUnresolvedErrorsModal } from 'src/cm-core/classes/grid-messages';
+import { RulesTabService } from 'src/cm-services/core/rules-tab.service';
+import { LogicContainerComponent } from './logic-container/logic-container.component';
+
+/** The right pane's three states. */
+export type RuleBuilderMode = 'empty' | 'view' | 'edit';
+
+/**
+ * The Rules tab's **right pane** — the rule builder.
+ *
+ * Three states, because the pane has three genuinely different jobs and conflating them is what makes a
+ * builder feel unpredictable:
+ *  - `empty`  — no rule selected: a prompt, nothing else.
+ *  - `view`   — a rule selected, read-only: the `If/Then` logic as prose + pills.
+ *  - `edit`   — a rule being authored: the same logic as controls, plus Cancel / Done.
+ *
+ * `edit` is entered by `Add rule` (straight into edit, on a seeded rule) or by `Edit` from `view`. It is
+ * left only through **Done** (which runs legacy's row-change gate) or **Cancel** (which restores the
+ * snapshot taken on entry). That snapshot is the whole reason Cancel can be honest: the builder edits the
+ * live `FormGroup` in place, so without it "Cancel" would leave half the edits behind.
+ */
+@Component({
+  standalone: true,
+  selector: 'cm-fd-rule-builder',
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    TooltipModule,
+    CmCoreModule,
+    SymplBindingModule,
+    SymplFormBindingModule,
+    LogicContainerComponent,
+  ],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './rule-builder.component.html',
+  styleUrls: ['./rule-builder.component.scss'],
+})
+export class RuleBuilderComponent implements OnChanges {
+  /** The selected rule row, or `null` for the empty state. */
+  @Input() rule: FormGroup | null = null;
+  /** The definition's criteria — the field domain for conditions and actions. */
+  @Input() criteria: FocusCriteriaDefnCriteria[] = [];
+  /** Inquiry mode, or the D-3(b) system cascade — either forces the pane read-only. */
+  @Input() readOnly: boolean = false;
+  /** Tooltip text explaining *why* the rule is locked; empty when it isn't. */
+  @Input() readOnlyReason: string = '';
+  /** Owned by the parent so the grid's selection and the pane's state can never disagree. */
+  @Input() mode: RuleBuilderMode = 'empty';
+
+  @Output() modeChange = new EventEmitter<RuleBuilderMode>();
+  /** Emitted when Done passes the gate; the parent commits and re-runs tab validity. */
+  @Output() done = new EventEmitter<void>();
+  /** Emitted when Cancel discards; the parent decides whether that also removes a brand-new row. */
+  @Output() cancelled = new EventEmitter<void>();
+  @Output() treeChanged = new EventEmitter<void>();
+
+  /** The first blocking message from legacy's row-change gate, shown inline above the actions. */
+  public blockMessage: string = '';
+
+  /** Snapshot of the rule as it was when Edit was entered, for Cancel. */
+  private snapshot: unknown = null;
+
+  constructor(
+    public rulesTabService: RulesTabService,
+    private cdRef: ChangeDetectorRef,
+    private modalService: BsModalService
+  ) {}
+
+  public ngOnChanges(changes: SimpleChanges): void {
+    if (changes?.mode?.currentValue === 'edit' && changes?.mode?.previousValue !== 'edit') {
+      this.takeSnapshot();
+    }
+    if (changes?.rule) {
+      this.blockMessage = '';
+    }
+  }
+
+  public get ruleName(): string {
+    return (this.rule?.get('Name')?.value as string) || 'Untitled rule';
+  }
+
+  /** The root condition group whose children the builder-level Add condition / Add grouping act on. */
+  private get rootCondition(): FormGroup | null {
+    return (this.rule?.get('RootCondition') as FormGroup) ?? null;
+  }
+
+  private get rootConditions(): FormArray | null {
+    return (this.rootCondition?.get('Conditions') as FormArray) ?? null;
+  }
+
+  /** `Add grouping` / `Add condition` are hidden when the rule applies unconditionally (legacy evaluates
+   * no conditions then) — matching the `If` pane, which shows the always-applies note instead. */
+  public get applyAlways(): boolean {
+    return !!this.rule?.get('ApplyAlways')?.value;
+  }
+
+  public get showConditionAdders(): boolean {
+    return this.mode === 'edit' && !this.readOnly && !!this.rule && !this.applyAlways;
+  }
+
+  /** Confirmed UX: the "Unresolved errors" popup fires when adding a new condition or group while an
+   * existing condition is still invalid, and only then. Returns true (and pops) when blocked. */
+  private conditionsBlocked(): boolean {
+    if (!this.rule) {
+      return false;
+    }
+    const message = this.rulesTabService.getConditionsBlockMessage(this.rule);
+    if (message) {
+      this.rule.markAllAsTouched();
+      showUnresolvedErrorsModal(this.modalService);
+      this.cdRef.markForCheck();
+      return true;
+    }
+    return false;
+  }
+
+  /** Builder-level `Add condition` — appends an empty leaf to the root group. */
+  public onAddCondition(): void {
+    if (this.readOnly || this.conditionsBlocked()) {
+      return;
+    }
+    this.rootConditions?.push(this.rulesTabService.buildConditionGroup());
+    this.rootCondition?.markAsDirty();
+    this.treeChanged.emit();
+  }
+
+  /** Builder-level `Add grouping` — appends a new group (seeded with one empty condition) to the root. */
+  public onAddGrouping(): void {
+    if (this.readOnly || this.conditionsBlocked()) {
+      return;
+    }
+    const conditions = this.rootConditions;
+    if (!conditions) {
+      return;
+    }
+    const existingGroups = conditions.controls.filter(
+      (c) => (c as FormGroup)?.get('Operator')?.value === RuleOperator.Group
+    ).length;
+    const logicalOperator = (this.rootCondition?.get('LogicalOperator')?.value as string) || undefined;
+    const group = this.rulesTabService.buildGroupCondition(existingGroups, logicalOperator);
+    (group.get('Conditions') as FormArray).push(this.rulesTabService.buildConditionGroup());
+    conditions.push(group);
+    this.rootCondition?.markAsDirty();
+    this.treeChanged.emit();
+  }
+
+  public enterEdit(): void {
+    if (this.readOnly) {
+      return;
+    }
+    this.takeSnapshot();
+    this.blockMessage = '';
+    this.mode = 'edit';
+    this.modeChange.emit('edit');
+  }
+
+  /** Done — runs legacy's gate in legacy's order, and **stays in edit** if anything blocks.
+   *
+   * D-22: a blocked exit never opens a modal. The offending node is scrolled into view and the message
+   * is shown inline, because the user's next action is to fix that node — a modal they have to dismiss
+   * first only puts a step between them and the fix. */
+  public onDone(): void {
+    const responseTypes = this.rulesTabService.buildResponseTypeMap(this.criteria);
+    this.blockMessage = this.rulesTabService.getRowChangeBlockMessage(this.rule, responseTypes);
+    if (this.blockMessage) {
+      this.rule?.markAllAsTouched();
+      this.scrollFirstProblemIntoView();
+      this.cdRef.markForCheck();
+      return;
+    }
+    this.snapshot = null;
+    this.mode = 'view';
+    this.modeChange.emit('view');
+    this.done.emit();
+  }
+
+  /** Cancel — restore the entry snapshot and drop back to View. */
+  public onCancel(): void {
+    if (this.snapshot && this.rule) {
+      // `patchValue` rather than `setValue`: the tree's shape may have changed during the edit (added
+      // conditions/groups), and `setValue` would throw on the structural mismatch.
+      this.restoreSnapshot();
+    }
+    this.blockMessage = '';
+    this.mode = 'view';
+    this.modeChange.emit('view');
+    this.cancelled.emit();
+  }
+
+  private takeSnapshot(): void {
+    this.snapshot = this.rule ? JSON.parse(JSON.stringify(this.rule.getRawValue())) : null;
+  }
+
+  /** Rebuilds the rule's controls from the snapshot. Structural changes during the edit mean the
+   * shapes can differ, so the sub-trees are rebuilt rather than patched. */
+  private restoreSnapshot(): void {
+    const snap = this.snapshot as UserFormDefnRule;
+    const rebuilt = this.rulesTabService.buildRuleGroup(snap);
+    this.rule.setControl('RootCondition', rebuilt.get('RootCondition'));
+    this.rule.setControl('Actions', rebuilt.get('Actions'));
+    this.rule.patchValue({
+      Name: snap.Name,
+      EventType: snap.EventType,
+      Active: snap.Active,
+      ApplyAlways: snap.ApplyAlways,
+      SystemRule: snap.SystemRule,
+    });
+    this.snapshot = null;
+  }
+
+  /** D-22 — bring the first offending node into view. Prefers the specific `If`/`Then` section the
+   * blocking message came from, so the scroll actually lands somewhere useful. */
+  private scrollFirstProblemIntoView(): void {
+    const targetId = this.blockMessage?.toLowerCase().includes('action') ? 'cm-fd-then-section' : 'cm-fd-if-section';
+    // The invalid control may have only just been rendered (an error span appearing can shift layout),
+    // so defer one frame before measuring.
+    setTimeout(() => {
+      document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 0);
+  }
+}

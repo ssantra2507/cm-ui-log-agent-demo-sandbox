@@ -1,0 +1,161 @@
+<div class="cm-fd-logic">
+  <!-- ------------------------------------------------------------------ IF -->
+  <section class="cm-fd-logic-section" id="cm-fd-if-section">
+    <h3 class="cm-fd-subhead">If</h3>
+
+    @if (applyAlways) {
+      <!-- `Apply Always` means the rule fires unconditionally, so legacy skips the condition check
+           entirely. Saying so is better than showing an empty condition list that looks broken. -->
+      <p class="cm-fd-note">
+        This rule always applies, so no conditions are evaluated. Clear <strong>Always Apply</strong> to add
+        conditions.
+      </p>
+    } @else {
+      <cm-fd-logic-group
+        [group]="rootCondition"
+        [criteria]="criteria"
+        [eventType]="eventType"
+        [readOnly]="readOnly"
+        groupId="cm-fd-root"
+        (treeChanged)="treeChanged.emit()"
+      ></cm-fd-logic-group>
+    }
+  </section>
+
+  <!-- ---------------------------------------------------------------- THEN -->
+  <section class="cm-fd-logic-section" id="cm-fd-then-section">
+    <h3 class="cm-fd-subhead">Then</h3>
+
+    <div class="cm-fd-action-card" [formGroup]="actionGroup">
+      @if (readOnly) {
+        <div class="cm-fd-action-summary">
+          <cm-fd-logic-pill [text]="actionLabel" treatment="field"></cm-fd-logic-pill>
+
+          @if (isFieldListAction) {
+            @for (name of actionFieldPills; track $index) {
+              <cm-fd-logic-pill [text]="name" treatment="value"></cm-fd-logic-pill>
+            }
+          }
+          @if (isMessageAction && actionGroup?.get('Message')?.value) {
+            <cm-fd-logic-pill [text]="actionGroup?.get('Message')?.value" treatment="value"></cm-fd-logic-pill>
+          }
+          @if (isSetValueAction) {
+            <cm-fd-logic-pill
+              [text]="actionGroup?.get('FieldTerm')?.value?.Name || ''"
+              treatment="value"
+            ></cm-fd-logic-pill>
+            <span class="cm-fd-action-operator-text">to</span>
+            <cm-fd-logic-pill [text]="actionGroup?.get('Value')?.value || ''" treatment="value"></cm-fd-logic-pill>
+          }
+        </div>
+      } @else {
+        <div class="cm-fd-action-row">
+          <div class="cm-fd-action-type">
+            <label class="cm-fd-label" for="cm-fd-action-type">Action</label>
+            <cm-staticdropdown
+              Id="cm-fd-action-type"
+              [optionList]="actionOptions"
+              [value]="selectedAction"
+              [Isdisabled]="readOnly ? true : null"
+              [showClear]="false"
+              className="cm-fd-dropdown"
+              (dropdownValueChanged)="onActionChange($event)"
+            ></cm-staticdropdown>
+          </div>
+
+          @if (isFieldListAction) {
+            <div class="cm-fd-action-payload">
+              <label class="cm-fd-label" for="cm-fd-action-fields">Fields</label>
+              <!-- Dictionary control fed from a LOCAL data source (the definition's own criteria), not a
+                   dropdown — legacy `dicActionField.UseLocalDataSource = True`. Selecting appends a chip
+                   and clears the control for the next pick. -->
+              <cm-dictionarylocal
+                id="cm-fd-action-fields"
+                [dictdata]="actionFieldDict"
+                [forceLocalLookup]="true"
+                [displayFields]="['Name']"
+                fieldLabelText="Fields"
+                [value]="fieldToAdd"
+                [readonly]="readOnly"
+                (changed)="addActionField($event)"
+              ></cm-dictionarylocal>
+
+              <div class="cm-fd-action-chips">
+                @for (field of fieldIds?.value; track $index) {
+                  <span class="cm-fd-chip">
+                    <span class="cm-fd-chip-text" [tooltip]="field?.Name" container="body">{{ field?.Name }}</span>
+                    <button
+                      type="button"
+                      class="cm-fd-chip-remove"
+                      [attr.aria-label]="'Remove ' + field?.Name"
+                      (click)="removeActionField($index)"
+                    >
+                      <i class="si-close si-xs"></i>
+                    </button>
+                  </span>
+                }
+              </div>
+
+              @if (!fieldIds?.length && rule?.get('Actions')?.touched) {
+                <span class="d-block hasTexError text-invalid">A value is mandatory for Action {{ actionLabel }}.</span>
+              }
+            </div>
+          }
+
+          @if (isMessageAction) {
+            <div class="cm-fd-action-payload">
+              <label class="cm-fd-label" for="cm-fd-action-message">Message</label>
+              <!-- Plain bounded text, not `cm-comment` (D-14): this string is rule metadata shown to the
+                   end user at save time, not clinical narrative, so it carries no comment security. -->
+              <cm-text
+                type="text"
+                formControlName="Message"
+                [placeholder]="'Message'"
+                maxlength="240"
+                [showMaxLengthError]="false"
+                [setTooltip]="false"
+                class="inputstyle"
+                [Isdisabled]="readOnly ? true : null"
+                [cmclass]="actionGroup?.get('Message')?.invalid ? 'form-icon-field-invalid' : ''"
+              ></cm-text>
+              @if (!actionGroup?.get('Message')?.value && actionGroup?.get('Message')?.touched) {
+                <span class="d-block hasTexError text-invalid">A value is mandatory for Action {{ actionLabel }}.</span>
+              }
+            </div>
+          }
+
+          @if (isSetValueAction) {
+            <div class="cm-fd-action-payload">
+              <label class="cm-fd-label" for="cm-fd-action-setfield">Focus field</label>
+              <cm-dictionarylocal
+                id="cm-fd-action-setfield"
+                [dictdata]="actionFieldDict"
+                [forceLocalLookup]="true"
+                [displayFields]="['Name']"
+                fieldLabelText="Focus field"
+                [value]="setValueFieldTerm"
+                [readonly]="readOnly"
+                (changed)="onSetValueFieldChange($event)"
+              ></cm-dictionarylocal>
+              @if (!actionGroup?.get('FieldTerm')?.value?.OID && actionGroup?.get('Action')?.touched) {
+                <span class="d-block hasTexError text-invalid">A Focus field is mandatory for Action Set Value.</span>
+              }
+
+              <label class="cm-fd-label mt-2" for="cm-fd-action-setvalue">Value</label>
+              <cm-text
+                type="text"
+                formControlName="Value"
+                [placeholder]="'Value'"
+                maxlength="240"
+                [showMaxLengthError]="false"
+                [setTooltip]="false"
+                class="inputstyle"
+                [Isdisabled]="readOnly ? true : null"
+              ></cm-text>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </section>
+</div>

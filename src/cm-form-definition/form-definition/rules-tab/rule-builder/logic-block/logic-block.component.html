@@ -1,0 +1,174 @@
+<!-- Prototype parity: the card frame (drag-handle strip + kebab strip) is owned by the parent
+     `cm-fd-logic-group` so CDK's drag handle resolves within one component. This block renders only the
+     inner content — the read-only summary, or the edit fields. -->
+<div class="cm-fd-block-inner" [formGroup]="condition" [id]="blockId">
+  @if (readOnly) {
+    <!-- View pane: a prose summary. A disabled dropdown set would read as "temporarily unavailable",
+         which is the wrong message for a rule that can never be edited here. -->
+    <div class="cm-fd-block-summary">
+      <cm-fd-logic-pill [text]="fieldLabel" treatment="field"></cm-fd-logic-pill>
+      <span class="cm-fd-block-operator-text">{{ operatorLabel }}</span>
+      @for (pill of valuePills; track $index) {
+        <cm-fd-logic-pill [text]="pill.text" [treatment]="pill.treatment"></cm-fd-logic-pill>
+      }
+    </div>
+  } @else {
+    <div class="cm-fd-block-edit">
+      <div class="cm-fd-block-row">
+        <div class="cm-fd-block-field">
+          <label class="cm-fd-label" [attr.for]="blockId + '-field'">Field name</label>
+          <!-- Field name is a dictionary control fed from a LOCAL data source (the definition's own
+               criteria), not a plain dropdown — legacy `dicField.UseLocalDataSource = True` with the
+               criteria list as `DictDataSource`. `forceLocalLookup` keeps the magnifier search local too. -->
+          <cm-dictionarylocal
+            [id]="blockId + '-field'"
+            [dictdata]="fieldDict"
+            [forceLocalLookup]="true"
+            [displayFields]="['Name']"
+            fieldLabelText="Field name"
+            [value]="fieldTerm"
+            [readonly]="readOnly"
+            [cmclass]="!condition?.get('FieldID')?.value && condition?.get('FieldID')?.touched ? 'form-icon-field-invalid' : ''"
+            (changed)="onFieldChange($event)"
+          ></cm-dictionarylocal>
+          @if (!condition?.get('FieldID')?.value && condition?.get('FieldID')?.touched) {
+            <span class="d-block hasTexError text-invalid">A Field entry is mandatory for a Condition.</span>
+          }
+        </div>
+
+        <div class="cm-fd-block-condition">
+          <label class="cm-fd-label" [attr.for]="blockId + '-operator'">Condition</label>
+          <cm-staticdropdown
+            [Id]="blockId + '-operator'"
+            [optionList]="operatorOptions"
+            [value]="condition?.get('Operator')?.value"
+            [Isdisabled]="readOnly ? true : null"
+            [showClear]="false"
+            className="cm-fd-dropdown"
+            (dropdownValueChanged)="onOperatorChange($event)"
+          ></cm-staticdropdown>
+        </div>
+      </div>
+
+      @if (!needsNoValue) {
+        <div class="cm-fd-block-row">
+          @if (hasComparisonChoice) {
+            <!-- Legacy's rbValue/rbField pair. Only date-like response types offer it; for everything
+                 else `IsValue` stays at its default rather than exposing a choice legacy never had. The
+                 prototype's always-on Value/Field radio is directional only — legacy restriction wins. -->
+            <div class="cm-fd-block-comparison">
+              <sympl-radio-group
+                label="Comparison"
+                [options]="comparisonOptions"
+                [value]="condition?.get('IsValue')?.value === false ? 'field' : 'value'"
+                inline="true"
+                [attr.disabled]="readOnly ? true : null"
+                (symplvalue)="onComparisonChange($event.detail !== 'field')"
+              ></sympl-radio-group>
+            </div>
+          }
+
+          <div class="cm-fd-block-values" formArrayName="Values">
+            <label class="cm-fd-label">{{ takesList ? 'Values' : 'Value' }}</label>
+            @for (valueGroup of valuesArray?.controls; track $index) {
+              <div class="cm-fd-value-row" [formGroupName]="$index">
+                <!-- Polymorphic value editor (legacy `PositionConditionControls`): the field's response
+                     type + the comparison choice decide which control the value slot renders, and which
+                     model member it writes. A single text box silently dropped coded/temporal values. -->
+                @switch (valueKind) {
+                  @case ('field') {
+                    <!-- Comparison = Field: the value slot is another Focus field, not a literal. Same
+                         local-data-source dictionary control as the condition field picker. -->
+                    <cm-dictionarylocal
+                      [id]="blockId + '-valfield-' + $index"
+                      [dictdata]="fieldDict"
+                      [forceLocalLookup]="true"
+                      [displayFields]="['Name']"
+                      fieldLabelText="Field"
+                      [value]="valueFieldTerm($index)"
+                      [readonly]="readOnly"
+                      (changed)="onValueFieldChange($index, $event)"
+                    ></cm-dictionarylocal>
+                  }
+                  @case ('dictionary') {
+                    <!-- CATEGORICAL / RADIO GROUP / SELECT: a coded value from the field's own domain,
+                         written to `DictionaryTerm` (not `UserEntered`). -->
+                    <cm-staticdropdown
+                      [Id]="blockId + '-valdict-' + $index"
+                      [optionList]="categoricalValueOptions"
+                      [value]="dictionaryValueKey($index)"
+                      [Isdisabled]="readOnly ? true : null"
+                      [searchable]="true"
+                      [showClear]="false"
+                      className="cm-fd-dropdown"
+                      (dropdownValueChanged)="onDictionaryValueChange($index, $event)"
+                    ></cm-staticdropdown>
+                  }
+                  @case ('date') {
+                    <cm-date formControlName="UserEntered"></cm-date>
+                  }
+                  @case ('datetime') {
+                    <!-- COMBINED DATE/TIME: legacy shows re-texted `Date:` / `Time:` controls, but the
+                         value model (`UserFormDefnRuleConditionValue`) carries a single `UserEntered`
+                         string and the Cache-side serialization of the combined value is unverifiable
+                         from either repo. Rather than invent an unmapped time control that would silently
+                         drop on save, the combined date+time is captured in the one persisted slot; the
+                         time-of-day sub-editor is an open item (see the task's Open questions). -->
+                    <cm-date formControlName="UserEntered"></cm-date>
+                  }
+                  @case ('numeric') {
+                    <cm-text
+                      type="number"
+                      formControlName="UserEntered"
+                      [placeholder]="'Value'"
+                      maxlength="240"
+                      [showMaxLengthError]="false"
+                      [setTooltip]="false"
+                      class="inputstyle"
+                      [Isdisabled]="readOnly ? true : null"
+                      [cmclass]="valueGroup?.get('UserEntered')?.invalid ? 'form-icon-field-invalid' : ''"
+                    ></cm-text>
+                  }
+                  @default {
+                    <cm-text
+                      type="text"
+                      formControlName="UserEntered"
+                      [placeholder]="'Value'"
+                      maxlength="240"
+                      [showMaxLengthError]="false"
+                      [setTooltip]="false"
+                      class="inputstyle"
+                      [Isdisabled]="readOnly ? true : null"
+                      [cmclass]="valueGroup?.get('UserEntered')?.invalid ? 'form-icon-field-invalid' : ''"
+                    ></cm-text>
+                  }
+                }
+
+                @if (takesList && valuesArray?.length > 1 && !readOnly) {
+                  <button
+                    type="button"
+                    class="cm-fd-icon-btn"
+                    aria-label="Remove value"
+                    (click)="removeValue($index)"
+                  >
+                    <i class="si-trash-2 si-sm"></i>
+                  </button>
+                }
+              </div>
+            }
+
+            @if (takesList && !readOnly) {
+              <sympl-secondary-button
+                size="sm"
+                type="button"
+                text="Add value"
+                icon="si-plus-circle"
+                (click)="addValue()"
+              ></sympl-secondary-button>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>

@@ -1,0 +1,36 @@
+/* Figma: pill px-8 py-4, radius 8, gap 8 between pills. */
+.cm-fd-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 16px;
+  vertical-align: middle;
+}
+
+.cm-fd-pill-text {
+  /* CF-022 — truncate rather than blow out the 588px pane; the tooltip carries the full value. */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cm-fd-pill-icon {
+  flex: 0 0 auto;
+  font-size: 12px;
+}
+
+/* Field reference — teal. */
+.cm-fd-pill-field {
+  background-color: #e6f7fb;
+  color: #007b97;
+}
+
+/* Literal / dictionary / application-variable value — grey. */
+.cm-fd-pill-value {
+  background-color: #eaeaeb;
+  color: #5f6268;
+}

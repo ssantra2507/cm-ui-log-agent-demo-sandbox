@@ -628,7 +628,10 @@ export class FormDefinitionService {
       RDESaveLinkPtName: theForm?.getRawValue()?.rdeSaveOptions?.rdeSaveOptions?.RDESaveLinkPtName || false,
       RDESaveLinkUrl: theForm?.getRawValue()?.rdeSaveOptions?.rdeSaveOptions?.RDESaveLinkUrl || '',
       RDESaveText: theForm?.getRawValue()?.rdeSaveOptions?.rdeSaveOptions?.RDESaveText || '',
-      Rules: rulesTabData || '',
+      // D-10 — `|| ''` sent an empty *string* for a definition with no rules, which the server reads as a
+      // malformed list rather than an empty one. `Rules` is an array on the wire, so an empty array is the
+      // only correct "no rules" payload.
+      Rules: rulesTabData ?? [],
     };
     return SaveObject;
   }

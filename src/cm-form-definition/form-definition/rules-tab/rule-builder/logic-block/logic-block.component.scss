@@ -1,0 +1,86 @@
+/* The card frame (border, drag strip, kebab strip) is owned by the parent `cm-fd-logic-group`; this
+   component renders only the inner content, which fills the frame's centre column. */
+.cm-fd-block-inner {
+  min-width: 0;
+}
+
+.cm-fd-block-edit {
+  min-width: 0;
+}
+
+.cm-fd-block-row {
+  display: flex;
+  gap: 12px;
+
+  & + .cm-fd-block-row {
+    margin-top: 12px;
+  }
+}
+
+.cm-fd-block-field,
+.cm-fd-block-values {
+  flex: 1 1 50%;
+  min-width: 0;
+}
+
+.cm-fd-block-condition,
+.cm-fd-block-comparison {
+  flex: 0 0 176px;
+  min-width: 0;
+}
+
+.cm-fd-label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 12px;
+  line-height: 16px;
+  color: #5f6268;
+}
+
+.cm-fd-value-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+
+  & + .cm-fd-value-row {
+    margin-top: 4px;
+  }
+}
+
+.cm-fd-block-summary {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cm-fd-block-operator-text {
+  font-size: 12px;
+  line-height: 16px;
+  color: #2d4460;
+}
+
+.cm-fd-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 2px;
+  background: transparent;
+  color: #5f6268;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background-color: #eaeaeb;
+  }
+
+  &:disabled {
+    color: #c0c7cf;
+    cursor: default;
+  }
+}
