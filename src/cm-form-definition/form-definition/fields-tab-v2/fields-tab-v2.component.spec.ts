@@ -7,6 +7,8 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { BehaviorSubject, Subject, of } from 'rxjs';
 
 import { FieldsTabV2Component } from './fields-tab-v2.component';
+import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
+import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { RdeService } from 'src/cm-services/core/rde.service';
@@ -119,6 +121,13 @@ describe('FieldsTabV2Component', () => {
             isParentDeactivated: () => false,
             isResponseTypeDisabled: () => false,
             fieldFacilityCheckForRDE: () => false,
+            // Backs the row's sympl-quick-menu (rowMenuItemsFor); the real builder is exercised by
+            // field-tab.service.spec.ts, so a stub list is enough here.
+            setDefaultMenuItems: () => [
+              { text: 'Copy & paste row', icon: 'pi si-copy', key: 'CloneRow' },
+              { text: 'Customize row', icon: 'pi si-edit', key: 'Customize' },
+              { text: 'Delete row', icon: 'pi si-trash-2', key: 'Delete' },
+            ],
             tabvalid,
             selectMultiple: new BehaviorSubject<boolean>(false),
           },
@@ -135,6 +144,8 @@ describe('FieldsTabV2Component', () => {
             addtopRow$: addtopRow.asObservable(),
             addbottomRow$: addbottomRow.asObservable(),
             addaboveSelectedRow$: addaboveSelectedRow.asObservable(),
+            // Reads the definition chosen in the "Copy fields from" lookup; tests that care override it.
+            getRdeUserFormData: () => of({ Criteria: [] }),
           },
         },
         { provide: RdeService, useValue: { getRDEFormTypeMandatoryFields: () => [] } },
@@ -195,6 +206,127 @@ describe('FieldsTabV2Component', () => {
     });
   });
 
+  describe('empty state', () => {
+    it('shows for a definition with no fields', () => {
+      // A brand-new definition no longer opens with a pre-inserted blank row, so this is also what a
+      // new form looks like — the design asks for the "copy fields from / start fresh" prompt there.
+      expect(component.rows.length).toBe(0);
+      expect(component.hasNoFields).toBeTrue();
+    });
+
+    it('gives way as soon as a field exists', () => {
+      seedRows({ Criteria: 'A', FieldID: 1 });
+      expect(component.hasNoFields).toBeFalse();
+    });
+
+    it('shows when the only fields are deactivated ones the user has hidden', () => {
+      // Keyed off the rendered rows rather than the FormArray: the grid is empty even though the
+      // definition is not, and a table with a header and nothing under it needs the prompt too.
+      component.displayDeactivatedItems = false;
+      seedRows({ Criteria: 'Off', FieldID: 1, Active: false });
+      expect(component.fieldsTab.length).toBe(1);
+      expect(component.hasNoFields).toBeTrue();
+    });
+
+    it('adds the first row from its own Add Row action', () => {
+      component.addRow();
+      expect(component.fieldsTab.length).toBe(1);
+      expect(component.hasNoFields).toBeFalse();
+    });
+
+  });
+
+  describe('copy fields from another definition', () => {
+    let formDefinitionService: FormDefinitionService;
+
+    /** Stand in for the lookup modal, which reports its result by leaving it on the modal instance. */
+    const lookupReturning = (selectedData: unknown[]): void => {
+      modalService.show.and.returnValue({ content: { selectedData } } as never);
+    };
+
+    beforeEach(() => {
+      formDefinitionService = TestBed.inject(FormDefinitionService);
+    });
+
+    it('opens the focus-definition dictionary', () => {
+      // Dictionary 27 is the focus definition dictionary — the same one the focus login screen picks a
+      // study from. Asserted by value because a wrong dictionary still opens a working-looking modal.
+      lookupReturning([]);
+      component.openCopyFieldsLookup();
+      const [modalComponent, options] = modalService.show.calls.mostRecent().args as [
+        unknown,
+        { initialState: { dictionary: string; selectionMode: string } },
+      ];
+      expect(modalComponent).toBe(DictLookupComponent);
+      expect(options.initialState.dictionary).toBe(DictionaryEnum.FocusCriteriaDefn);
+      expect(options.initialState.selectionMode).toBe('single');
+    });
+
+    it('stays shut in inquiry mode', () => {
+      component.isInquiryMode = true;
+      component.openCopyFieldsLookup();
+      expect(modalService.show).not.toHaveBeenCalled();
+    });
+
+    it('copies the chosen definition’s fields in as new fields', () => {
+      spyOn(formDefinitionService, 'getRdeUserFormData').and.returnValue(
+        of({
+          Criteria: [
+            { Criteria: 'Source A', FieldID: 11, LocationToStore: 'UDF1' },
+            { Criteria: 'Source B', FieldID: 12, LocationToStore: 'UDF2' },
+          ],
+        }) as never,
+      );
+      lookupReturning([{ OID: 42 }]);
+
+      component.openCopyFieldsLookup();
+      onHide.next();
+
+      expect(formDefinitionService.getRdeUserFormData).toHaveBeenCalledWith(42);
+      expect(component.fieldsTab.getRawValue().map((row) => row.Criteria)).toEqual(['Source A', 'Source B']);
+      // Fresh IDs and no stored location: a copy is a new field, not a second reference to the
+      // source definition's storage — the same rule `duplicateRow` follows.
+      expect(component.fieldsTab.getRawValue().map((row) => row.LocationToStore)).toEqual(['', '']);
+      expect(component.fieldsTab.at(0).get('FieldID')?.value).not.toBe(11);
+      expect(component.fieldsTab.at(0).get('FieldID')?.value).not.toBe(
+        component.fieldsTab.at(1).get('FieldID')?.value,
+      );
+      expect(component.hasNoFields).toBeFalse();
+    });
+
+    it('repoints a copied member at its copied container, not at the source FieldID', () => {
+      // MemberOf.OID holds the container's FieldID, and reissuing the IDs would otherwise leave it
+      // pointing into the definition that was copied from.
+      spyOn(formDefinitionService, 'getRdeUserFormData').and.returnValue(
+        of({
+          Criteria: [
+            { Criteria: 'Container', FieldID: 11 },
+            { Criteria: 'Member', FieldID: 12, MemberOf: { Name: 'Container', OID: 11 } },
+          ],
+        }) as never,
+      );
+      lookupReturning([{ OID: 42 }]);
+
+      component.openCopyFieldsLookup();
+      onHide.next();
+
+      const containerId = component.fieldsTab.at(0).get('FieldID')?.value;
+      expect(component.fieldsTab.at(1).get('MemberOf')?.get('OID')?.value).toBe(containerId);
+      expect(component.fieldsTab.at(1).get('MemberOf')?.get('Name')?.value).toBe('Container');
+    });
+
+    it('copies nothing when the lookup is dismissed without a selection', () => {
+      spyOn(formDefinitionService, 'getRdeUserFormData').and.callThrough();
+      lookupReturning([]);
+
+      component.openCopyFieldsLookup();
+      onHide.next();
+
+      expect(formDefinitionService.getRdeUserFormData).not.toHaveBeenCalled();
+      expect(component.fieldsTab.length).toBe(0);
+    });
+  });
+
   describe('reorder', () => {
     it('applies a downward drag to the FormArray, since field order is array order', () => {
       seedRows({ Criteria: 'A', FieldID: 1 }, { Criteria: 'B', FieldID: 2 }, { Criteria: 'C', FieldID: 3 });
@@ -230,6 +362,15 @@ describe('FieldsTabV2Component', () => {
       expect(component.rowDragging.allowReordering).toBeTrue();
       expect(component.rowDragging.onReorder).toBe(component.onReorder);
       expect(component.rowDragging.onDragStart).toBe(component.onDragStart);
+    });
+
+    it('restricts dragging to the grip glyph', () => {
+      // Rows are click-to-edit, so the whole row must not be a drag surface — and the handle selector
+      // has to keep matching the class the template puts on the `si-grip-vertical` icon.
+      component.isInquiryMode = false;
+      component.ngOnInit();
+      expect(component.rowDragging.showDragIcons).toBeFalse();
+      expect(component.rowDragging.handle).toBe('.fields-tab-v2__drag-handle');
     });
 
     it('refuses to drag a system field', () => {
@@ -335,6 +476,48 @@ describe('FieldsTabV2Component', () => {
     });
   });
 
+  /**
+   * `isRowActive` is what decides whether a cell renders an editor or plain text — the design's
+   * display/edit split. If it ever returned true for everything, the grid would silently go back to
+   * being a wall of input boxes, which is exactly the look the redesign moved away from.
+   */
+  describe('display / edit mode', () => {
+    it('activates only the selected row', () => {
+      const [a, b] = seedRows({ Criteria: 'A', FieldID: 1 }, { Criteria: 'B', FieldID: 2 });
+
+      component.onSelectionChanged({ selectedRowsData: [b] });
+
+      expect(component.isRowActive(b)).toBeTrue();
+      expect(component.isRowActive(a)).toBeFalse();
+    });
+
+    it('leaves every row inactive when the selection is cleared', () => {
+      const [a, b] = seedRows({ Criteria: 'A', FieldID: 1 }, { Criteria: 'B', FieldID: 2 });
+
+      component.onSelectionChanged({ selectedRowsData: [] });
+
+      // `selectedIndex` is -1 here, which must not be read as "row at index -1" and match something.
+      expect(component.isRowActive(a)).toBeFalse();
+      expect(component.isRowActive(b)).toBeFalse();
+    });
+
+    it('keeps a row with its config panel open active even when another row is selected', () => {
+      const [a, b] = seedRows({ Criteria: 'A', FieldID: 1 }, { Criteria: 'B', FieldID: 2 });
+      component.onRowExpanded({ key: a });
+
+      component.onSelectionChanged({ selectedRowsData: [b] });
+
+      // Its response-type config is being edited, so its own cells have to stay editable.
+      expect(component.isRowActive(a)).toBeTrue();
+      expect(component.isRowActive(b)).toBeTrue();
+    });
+
+    it('is false for a row the grid no longer holds', () => {
+      expect(component.isRowActive(realRow({ Criteria: 'Detached' }))).toBeFalse();
+      expect(component.isRowActive(undefined as never)).toBeFalse();
+    });
+  });
+
   describe('config panel (master detail)', () => {
     it('mirrors the expanded row onto isCustomize and collapses the previous one', () => {
       const [a, b] = seedRows({ Criteria: 'A', FieldID: 1 }, { Criteria: 'B', FieldID: 2 });
@@ -434,21 +617,10 @@ describe('FieldsTabV2Component', () => {
     });
   });
 
-  describe('toolbar add row menu', () => {
-    it('offers exactly the two placements', () => {
-      expect(component.addRowOptions.map((option) => option.key)).toEqual(['top', 'bottom']);
-    });
-
-    it('adds to the top', () => {
+  describe('toolbar add row button', () => {
+    it('appends a blank row at the end', () => {
       seedRows({ Criteria: 'A', FieldID: 1 }, { Criteria: 'B', FieldID: 2 });
-      component.onAddRowOption({ itemData: { key: 'top' } });
-      expect(component.fieldsTab.at(0).get('Criteria')?.value).toBe('');
-      expect(component.fieldsTab.at(1).get('Criteria')?.value).toBe('A');
-    });
-
-    it('adds to the bottom', () => {
-      seedRows({ Criteria: 'A', FieldID: 1 }, { Criteria: 'B', FieldID: 2 });
-      component.onAddRowOption({ itemData: { key: 'bottom' } });
+      component.addRow();
       expect(component.fieldsTab.length).toBe(3);
       expect(component.fieldsTab.at(2).get('Criteria')?.value).toBe('');
     });

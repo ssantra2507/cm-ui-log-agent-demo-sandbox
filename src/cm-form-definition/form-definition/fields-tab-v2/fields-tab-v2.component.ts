@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { AbstractControl, FormArray, FormGroup } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
+import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
 import { DxDataGridComponent } from 'devextreme-angular';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -20,6 +21,9 @@ import { Subscription } from 'rxjs';
 
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
+import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
+import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { warningMessages } from 'src/cm-core/classes/constant';
 import { MemberOfTypes } from 'src/cm-model/form-definition';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
@@ -124,16 +128,6 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   public selectedIndex = -1;
 
   /**
-   * The two placements offered by the toolbar's Add row button. These mirror the shell's own
-   * contextual add-row menu (`addtopRow$` / `addbottomRow$`) so the tab and the shell can't disagree
-   * about where a new field goes.
-   */
-  public readonly addRowOptions: { key: 'top' | 'bottom'; text: string; icon: string }[] = [
-    { key: 'top', text: 'Add to top', icon: 'arrowup' },
-    { key: 'bottom', text: 'Add to bottom', icon: 'arrowdown' },
-  ];
-
-  /**
    * The grid's `rowDragging` option, passed as one object. See the template comment: its handlers
    * cannot be supplied as `[onDragStart]`/`[onReorder]` bindings because Angular blocks `[on…]`
    * property bindings (NG0306). Assembled in `ngOnInit`, once `isInquiryMode` has been bound.
@@ -141,9 +135,9 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   public rowDragging: Record<string, unknown> = {};
 
   /**
-   * Form OID from the route. `0` means an unsaved definition, which is the signal that there is no
-   * IndexedDB store yet and the tab should open with one blank row. The parent shell rewrites this
-   * after the first successful save (see `rewriteURL`).
+   * Form OID from the route. `0` means an unsaved definition and therefore no IndexedDB store yet. The
+   * parent shell rewrites it after the first successful save (see `rewriteURL`) and reads it back, so
+   * it stays public even though the hydration path no longer branches on it.
    */
   public formOID: number;
 
@@ -187,7 +181,11 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   ngOnInit(): void {
     this.rowDragging = {
       allowReordering: !this.isInquiryMode,
-      showDragIcons: true,
+      // Our own grip column supplies the handle (see the template), so DevExtreme's built-in icon is
+      // off and `handle` restricts the drag to that glyph — a row is otherwise click-to-edit, and a
+      // whole-row drag surface would fight with selecting a row to edit it.
+      showDragIcons: false,
+      handle: '.fields-tab-v2__drag-handle',
       dropFeedbackMode: 'push',
       onDragStart: this.onDragStart,
       onReorder: this.onReorder,
@@ -248,6 +246,17 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   /** The rows FormArray. Single source of truth for order, membership and validation. */
   public get fieldsTab(): FormArray {
     return this.theForm?.get('fieldsTab') as FormArray;
+  }
+
+  /**
+   * Whether to show the empty state instead of a list of fields. Keyed off `rows` — what the grid is
+   * actually rendering — rather than off the FormArray, so hiding the last deactivated field with the
+   * "display deactivated items" toggle shows it too.
+   *
+   * Not `isEmpty`: `MidasTabPushComponent` already owns that name for its `(obj) => boolean` helper.
+   */
+  public get hasNoFields(): boolean {
+    return this.rows.length === 0;
   }
 
   /** Window the DOM only once a definition is big enough to need it. */
@@ -330,6 +339,11 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    * Hydrate `fieldsTab` from the IndexedDB store the shell writes after `GetUserFormDefinition`.
    * `IndexDbService` exposes write and delete only, so the store is opened directly here.
    *
+   * Nothing is inserted when there is no stored field — not even for a brand-new definition (`formOID`
+   * 0, no store). An earlier version called `addRow(0)` in both of those cases; the design instead
+   * asks for the empty state ("copy fields from an existing focus study or start a new fresh one"), and
+   * a pre-inserted blank row would suppress it. So the first row is always one the user asks for.
+   *
    * Public because the shell calls it with `newForm = true` after a successful save: at that point
    * the controls already exist and only their values need refreshing from the saved payload.
    */
@@ -355,15 +369,14 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
             this.populateData(newForm);
             this.revealInvalidRows();
           } else {
-            this.addRow(0);
+            // Store exists but holds no field: the empty state, same as a new definition.
+            this.syncRows();
           }
           this.spinner?.hide();
         };
-      } else if (this.formOID === 0) {
-        // Brand-new definition: no store was ever written, so start the user off with one row.
-        this.addRow(0);
-        this.spinner?.hide();
       } else {
+        // No store was ever written — a brand-new definition. The empty state carries it from here.
+        this.syncRows();
         this.spinner?.hide();
       }
     };
@@ -527,6 +540,24 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   // Row state predicates (also drive the grid's button visibility)
   // ---------------------------------------------------------------------------------------------
 
+  /**
+   * Whether a row shows editors instead of plain text. Only one row does at a time — the design puts a
+   * single row "under edit" and leaves the rest as a readable list, the same split the legacy tab gets
+   * from `p-cellEditor`'s input/output templates.
+   *
+   * A row whose Customizations panel is open counts as active too: its response-type config is being
+   * worked on, so its own cells must stay editable.
+   *
+   * Cheap enough to call from a cell template — `indexOf` is an array scan over the FormArray, and it
+   * only runs for rendered rows.
+   */
+  public isRowActive(row: FormGroup): boolean {
+    if (!row) {
+      return false;
+    }
+    return !!row.get('isCustomize')?.value || (this.selectedIndex >= 0 && this.selectedIndex === this.indexOf(row));
+  }
+
   /** System fields are read-only: no rename, no reorder, no delete. */
   public isRowLocked(row: FormGroup): boolean {
     return this.isInquiryMode || !!row?.get('SystemField')?.value;
@@ -550,9 +581,14 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   // Grid events
   // ---------------------------------------------------------------------------------------------
 
-  /** Single-row selection is what "add above selected" and the row highlight are driven from. */
+  /**
+   * Single-row selection drives "add above selected", the row highlight *and* which row shows editors,
+   * so the cell templates have to be re-evaluated: the row being left goes back to plain text and the
+   * row being entered grows its editors.
+   */
   public onSelectionChanged(event: { selectedRowsData?: FormGroup[] }): void {
     this.selectedIndex = this.indexOf(event?.selectedRowsData?.[0]);
+    this.detectChanges();
   }
 
   /** Flag invalid rows so the shared `.invalid-row` styling applies. */
@@ -603,12 +639,23 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     this.grid?.instance?.collapseAll(-1);
   }
 
+  /**
+   * `isCustomize` feeds `isRowActive`, so both handlers re-run change detection to swap the row's cells
+   * between text and editors.
+   *
+   * Neither reaches into the row's DOM to mark it. An earlier version added a
+   * `fields-tab-v2__row--expanded` class to tint the row behind an open Customizations panel, but that
+   * tint is gone — an open panel is no longer highlighted — and expanding a row selects it anyway, so
+   * the ordinary selection treatment already covers it.
+   */
   public onRowExpanded(event: DxRowEvent): void {
     this.setCustomizeFlag(event?.key as FormGroup, true);
+    this.detectChanges();
   }
 
   public onRowCollapsed(event: DxRowEvent): void {
     this.setCustomizeFlag(event?.key as FormGroup, false);
+    this.detectChanges();
   }
 
   /**
@@ -654,18 +701,47 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     this.grid?.instance?.expandRow(row);
   }
 
+  /**
+   * Items for a row's `sympl-quick-menu` overflow ("...") button — the redesign's single row-action
+   * affordance, replacing the three standalone icon buttons the previous layout used. Delegated to
+   * `FieldTabService.setDefaultMenuItems`, the same builder the legacy Fields tab uses, so Copy /
+   * Customize / Delete text, icons and enablement rules stay identical between the two tabs.
+   */
+  public rowMenuItemsFor(row: FormGroup): ISymplContextualMenuItem[] {
+    return (
+      (this.fieldTabService?.setDefaultMenuItems(
+        row,
+        this.isInquiryMode,
+        this.isRdeForm,
+        this.rdeFormMandatoryFields,
+        this.fieldsTab,
+      ) as ISymplContextualMenuItem[]) ?? []
+    );
+  }
+
+  /** Dispatches a quick-menu selection to the same commands the legacy tab's context menu uses. */
+  public onRowMenuSelected(key: string | number, row: FormGroup): void {
+    const index = this.indexOf(row);
+    switch (key) {
+      case 'CloneRow':
+        this.duplicateRow(index);
+        return;
+      case 'Customize':
+        this.toggleConfig(row);
+        return;
+      case 'Delete':
+        this.deleteRow(index);
+        return;
+    }
+  }
+
   // ---------------------------------------------------------------------------------------------
   // Row commands
   // ---------------------------------------------------------------------------------------------
 
-  /** Toolbar Add row menu: place the new field at the top or the bottom of the field list. */
-  public onAddRowOption(event: { itemData?: { key?: 'top' | 'bottom' } }): void {
-    this.addRow(event?.itemData?.key === 'top' ? 0 : (this.fieldsTab?.length ?? 0));
-  }
-
   /**
-   * Insert a blank row. `at` defaults to the end; the toolbar menu and the shell's contextual menu
-   * both pass an explicit position (top / bottom / above selected).
+   * Insert a blank row. `at` defaults to the end; the toolbar's "+ Add Row" button and the shell's
+   * contextual menu both pass an explicit position (top / bottom / above selected).
    */
   public addRow(at: number = this.fieldsTab?.length ?? 0): void {
     if (this.isInquiryMode) {
@@ -709,6 +785,126 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     } finally {
       this.suppressRowEvents--;
     }
+    this.refreshMemberOfOptions();
+    this.publishTabValidity();
+    this.syncRows();
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Copy fields from another definition (the empty state's first action)
+  // ---------------------------------------------------------------------------------------------
+
+  /**
+   * Open the focus-definition dictionary so the user can pick the definition to copy fields from.
+   *
+   * This is dictionary 27 (`FocusCriteriaDefn`) — the same dictionary of focus definitions the focus
+   * login screen picks a study from — opened through `DictLookupComponent` directly rather than through
+   * a `cm-dictionary` control, because there is no field here to hold the choice: the definition is a
+   * one-shot argument to the copy, not part of the saved form. `certification.component.ts`'s
+   * `showDictLookup()` is the precedent for driving the lookup modal without a control.
+   */
+  public openCopyFieldsLookup(): void {
+    if (this.isInquiryMode) {
+      return;
+    }
+    const selectionMode: 'single' | 'multiple' = 'single';
+    const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
+      {
+        dictionary: DictionaryEnum.FocusCriteriaDefn,
+        lookuptitle: 'Focus Study Definition',
+        fieldLabelText: 'Copy fields from',
+        selectionMode,
+        searchSelectors: ['Code', 'Description'],
+        functionCode: this.functionCode,
+        showDeactivate: false,
+      },
+      'dictionary-lookup-modal',
+      false,
+    );
+    const modalRef = this.modalService?.show(DictLookupComponent, modalOptions);
+
+    // Same `onHide` handshake the dictionary control and `certification` use: the lookup reports its
+    // result by leaving it on the modal instance, not through an output.
+    const onHide = this.modalService?.onHide?.subscribe(() => {
+      onHide?.unsubscribe();
+      const selected = modalRef?.content?.selectedData?.[0];
+      const focusOID = Number(selected?.OID);
+      if (focusOID) {
+        this.copyFieldsFrom(focusOID);
+      }
+    });
+    this.subscriptions.add(onHide);
+  }
+
+  /**
+   * Fetch the chosen definition and copy its fields in. `getRdeUserFormData` is the read used for any
+   * definition (`FocusService.getUserFormDefinition`) despite the RDE-flavoured name, and its `Criteria`
+   * array is the same field shape this tab hydrates from IndexedDB — so the copied rows go through
+   * exactly the same builder as loaded ones.
+   */
+  private copyFieldsFrom(focusOID: number): void {
+    this.spinner?.show();
+    this.subscriptions.add(
+      this.formDefinitionService?.getRdeUserFormData(focusOID)?.subscribe({
+        next: (definition) => {
+          this.appendCopiedFields((definition?.Criteria ?? []) as unknown as Record<string, unknown>[]);
+          this.spinner?.hide();
+        },
+        error: () => this.spinner?.hide(),
+      }),
+    );
+  }
+
+  /**
+   * Append copied fields to this definition. Each row is reissued as a *new* field, the way
+   * `duplicateRow` does it: a fresh FieldID and a cleared `LocationToStore`, so the copy stores its own
+   * data instead of pointing at the source definition's storage.
+   *
+   * Reissuing the IDs breaks `MemberOf.OID`, which holds the container's FieldID — so the old-to-new ID
+   * map is kept and the references repointed afterwards. `MemberOf.Name` needs no such fixing: the
+   * whole set is copied together, so every container name still resolves.
+   */
+  private appendCopiedFields(fields: Record<string, unknown>[]): void {
+    if (!fields.length) {
+      return;
+    }
+    const newIdBySourceId = new Map<number, number>();
+    const copied: FormGroup[] = [];
+
+    this.suppressRowEvents++;
+    try {
+      fields.forEach((data) => {
+        const row = this.fieldTabService?.populateFieldTable(data);
+        if (!row) {
+          return;
+        }
+        row.patchValue(data);
+        const fieldId = this.nextFieldId();
+        this.fieldsTab?.push(row);
+        row.get('FieldID')?.setValue(fieldId);
+        row.get('LocationToStore')?.setValue('');
+        row.get('isCustomize')?.setValue(false);
+        // Copied fields have never been saved here, so they are all pending changes.
+        row.get('Edited')?.setValue(true);
+        row.markAsDirty();
+        newIdBySourceId.set(Number(data?.FieldID), fieldId);
+        copied.push(row);
+      });
+
+      copied.forEach((row) => {
+        const memberOfOID = row.get('MemberOf')?.get('OID');
+        const remapped = newIdBySourceId.get(Number(memberOfOID?.value));
+        if (remapped) {
+          memberOfOID.setValue(remapped);
+        }
+      });
+    } finally {
+      this.suppressRowEvents--;
+    }
+
+    this.fieldsTab?.markAsDirty();
+    copied.forEach((row) => this.applyActiveEnablement(row));
+    this.refreshMemberOfNames();
     this.refreshMemberOfOptions();
     this.publishTabValidity();
     this.syncRows();
