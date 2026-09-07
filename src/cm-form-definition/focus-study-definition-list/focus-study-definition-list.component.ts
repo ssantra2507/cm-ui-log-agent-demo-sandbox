@@ -53,17 +53,24 @@ export interface FocusStudyDefnListEntity extends PillEntity {
 }
 
 /**
- * ⚠ **PROVISIONAL — spec-02 Q31.** The AC gives Import its own security node
- * (*Focus Study → Utilities > Import*), but **no such function code exists** in either repo:
- * the whole `FD` family is `FD`, `FDE`, `FDI` (`projects/cm-midas-api/model/midasFunctions.ts:184-186`),
- * and legacy declares `mbFocusImport` without ever assigning it. So the code string is unknown.
+ * ⚠ **spec-02 Q31 — Import carries no code of its own; it rides on `FDE`, exactly as legacy does.**
  *
- * This placeholder is deliberately **not** a real code, which means `canImport()` is false for
- * everyone and the Import link stays hidden until Q31 is answered. That is the intended failure
- * mode: `FD` would widen the gate the AC just narrowed, and `FDI` is the **Inquiry** code — using
- * it would grant a destructive write to read-only users. Answering Q31 is a one-line change here.
+ * The AC describes Import as an independent security node (*Focus Study → Utilities > Import*), but
+ * no such function code exists anywhere: the whole family is `FD`, `FDE`, `FDI`
+ * (`projects/cm-midas-api/model/midasFunctions.ts:184-186`, mirrored in the WebAPI's
+ * `Security/Permissions.cs:179-183`).
+ *
+ * Legacy has **one** gate, not two. `Focus\UserFormDefinition.vb:9051-9057` reads `FDE` and uses it
+ * to show/hide the *entire* Utilities button; inside the dialog, `FocusExportImport.vb` has zero
+ * permission checks — `mbFocusImport` is declared at `:5713` and never assigned, and the `mSecurity`
+ * that `SetSecurity` writes is never read. So `FDE` in practice unlocks Export **and** Import.
+ *
+ * `FD` is wrong (it would show Import to anyone who can edit a definition) and `FDI` is the
+ * **Inquiry** code (it would hand a destructive write to read-only users). If Product does add a
+ * distinct Import node, only the Cache function dictionary knows its code — read it off the login
+ * response's `AuthFunctionsObj` for a role with the checkbox set, then change this one line.
  */
-export const FOCUS_IMPORT_CODE = 'FDIMPORT' as MidasFunctions;
+export const FOCUS_IMPORT_CODE = MidasFunctions.FDE;
 
 /**
  * Focus Study Definition listing (spec-02).
@@ -157,14 +164,23 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
     this.authService.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.FD, true, false, false, true)
   );
 
-  /** Export has its own AC node: Focus Study → Utilities > Export → `FDE` (legacy `:9051`). */
+  /**
+   * Export has its own AC node: Focus Study → Utilities > Export → `FDE` (legacy `:9051`).
+   *
+   * `moduleFunction` is **false**: `FDE` is a button-level capability, not a navigable function, so
+   * it is deliberately absent from `CareManagementFunctions.functionList` (adding it there would put
+   * "Export" in the mega menu). With `moduleFunction = true` the check ANDs in `isFunctionSupported`,
+   * which is `isInList('FDE')` → `false`, so the action stayed hidden even for a role that has the
+   * permission. Same shape as `DLDEL` (`document-list.component.ts:321`) and `ESCM`
+   * (`avoidable-denied.component.ts:692`).
+   */
   private readonly canExport = computed(() =>
-    this.authService.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.FDE, true, false, false, true)
+    this.authService.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.FDE, true, false, false, false)
   );
 
-  /** Import has its own node too — ⚠ Q31, see `FOCUS_IMPORT_CODE`. */
+  /** Import has its own node too — ⚠ Q31, see `FOCUS_IMPORT_CODE`. Button-level, so `moduleFunction = false`. */
   private readonly canImport = computed(() =>
-    this.authService.hasFunctionOrWorklistFunctionSecurity(FOCUS_IMPORT_CODE, true, false, false, true)
+    this.authService.hasFunctionOrWorklistFunctionSecurity(FOCUS_IMPORT_CODE, true, false, false, false)
   );
 
   public readonly columns: ListingColumn[] = [

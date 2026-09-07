@@ -1,15 +1,25 @@
 @use 'src/cm-app/commonmixins' as *;
 
 /*
- * Row hover / selected state is deliberately absent: the global rule at
- * src/cm-app/styles.scss:1772-1779 already styles `:hover` and `.p-highlight` for every
- * PrimeNG table (spec-01 §6a). Setting `dataKey` / `selectionMode` / `[(selection)]` is all
- * this component does.
+ * Row hover / selected state IS written here — a divergence from spec-01 §6a, which assumed a
+ * PrimeNG body. The global rule at src/cm-app/styles.scss:1772-1779 is keyed on
+ * `tbody.p-datatable-tbody` and `.p-highlight`, so it does not reach a `dx-data-grid`. The colour
+ * is unchanged: both states fill with --alloy-comp-color-table-background-light (#e6f7fb), the same
+ * single token that rule uses. No new token was invented, and Alloy's own separate hover-outline
+ * intent is still deliberately not followed — this matches the app.
  */
 
 :host {
   display: block;
+  height: 100%;
   background: var(--alloy-alias-color-background-default);
+}
+
+.listing-page {
+  height: 100%;
+  overflow-y: auto;
+  padding-left: 3.5rem;
+  padding-right: 3.5rem;
 }
 
 .page-title {
@@ -49,43 +59,149 @@
   @include typography-content('body1', --alloy-alias-color-text-default);
 }
 
-.actions-column {
-  width: 48px;
+/*
+ * The grid's own no-data panel is suppressed (`[noDataText]=""`) so the projected `[empty]` content
+ * can render instead; without a min-height the collapsed rows view would leave the message crowded
+ * against the header row.
+ */
+.listing-empty {
+  min-height: 58px;
 }
 
 .listing-footer {
-  margin-top: 12px;
+  margin-top: 16px;
+  margin-bottom: 16px;
 }
 
 :host ::ng-deep {
+  /*
+   * DevExtreme ships an opinionated theme (dx.light.css), so every rule below is an override of a
+   * value that theme already sets — hence the `!important`s on the colours it wins on specificity.
+   * The token values themselves are unchanged from the PrimeNG-bodied version of this stylesheet.
+   */
   .listing-table {
-    .p-datatable-thead > tr > th {
-      background: var(--alloy-comp-color-table-background-subtle);
-      color: var(--alloy-alias-color-text-strong);
+    &.dx-datagrid,
+    .dx-datagrid {
+      background: transparent;
       font-family: Lato, sans-serif;
-      font-size: 0.75rem;
-      font-weight: 700;
-      line-height: 1.25rem;
-      min-height: 30px;
-      padding: 8px;
+    }
+
+    .dx-datagrid-headers {
+      border-bottom: 0;
+
+      .dx-header-row > td {
+        background: var(--alloy-comp-color-table-background-subtle);
+        color: var(--alloy-alias-color-text-strong);
+        font-size: 0.75rem;
+        font-weight: 700;
+        line-height: 1.25rem;
+        min-height: 30px;
+        padding: 8px;
+        vertical-align: middle;
+      }
+    }
+
+    .listing-header-cell {
+      /* dx truncates its own header content with ellipsis; the sort icon must stay visible. */
+      overflow: visible;
+      text-overflow: clip;
+      white-space: nowrap;
     }
 
     .sortable-header {
       cursor: pointer;
     }
 
-    .p-datatable-tbody > tr {
+    .dx-data-row > td {
       background: var(--alloy-alias-color-background-light);
+      border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
+      height: 58px;
+      padding: 8px;
+      vertical-align: middle;
+    }
 
-      > td {
-        min-height: 58px;
-        border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
-        vertical-align: middle;
+    /*
+     * spec-01 §6a's global PrimeNG rule cannot reach this grid, so the same single token is applied
+     * to both states here. `.dx-selection` is dx's equivalent of `.p-highlight`.
+     */
+    .dx-data-row:hover > td,
+    .dx-data-row.dx-selection > td,
+    .dx-data-row.dx-selection:hover > td {
+      background-color: var(--alloy-comp-color-table-background-light) !important;
+      color: var(--alloy-alias-color-text-default) !important;
+    }
+
+    /* The external sympl-paginator owns paging; dx's own pager is off, this hides any remnant. */
+    .dx-datagrid-pager {
+      display: none;
+    }
+
+    .actions-column {
+      text-align: right;
+      width: 48px;
+      overflow: visible;
+      position: relative;
+      z-index: 1;
+
+      /*
+       * DevExtreme wraps every cell template's content in its own `.dx-template-wrapper` div and
+       * force-stretches it to `width: 100%; height: 100%` inline — unlike a plain PrimeNG `<td>`
+       * (e.g. avoidable-denied's grid), which has no such wrapper. That stretch is what let the
+       * column's width (wider than the button) drag the wrapper — and the floating-ui reference
+       * math riding on it — out with it. Sizing the wrapper back to its content keeps
+       * `sympl-quick-menu` auto/auto regardless of how wide the column ends up.
+       */
+      .dx-template-wrapper {
+        width: auto !important;
+        height: auto !important;
+      }
+
+      /*
+       * `sympl-contextual-menu` positions *itself* (its own host element carries the
+       * `sympl-contextual-menu` class) via floating-ui, which sets inline `left`/`top` on every
+       * reposition (componentDidRender -> createFloatingUI -> autoUpdate, running continuously —
+       * see SymplFloatingUIHelper.js:112-115). Its default `bottom-start` hint aligns the panel's
+       * *left* edge with the "..." button, which in this rightmost, fixed-width column pushes it
+       * off toward the row's other columns instead of hanging off the button. A stylesheet
+       * `!important` beats a plain (non-`!important`) inline style regardless of how often the JS
+       * re-sets it, so pinning `right` here (same override styles.scss:1579-1586's
+       * `.sym-context-menu-istab` uses, for the same reason) right-aligns the panel with the
+       * button that opened it, matching every other actions-menu in the app.
+       */
+      .sympl-contextual-menu {
+        left: auto !important;
+        /* Matches `.dx-data-row > td`'s 8px padding so the panel's right edge lines up with the
+           button's right edge, not the cell's outer (padding-included) border box. */
+        right: 8px !important;
       }
     }
 
-    .p-paginator {
-      display: none;
+    /*
+     * `sympl-quick-menu`'s popover (`sympl-contextual-menu`) is unstyled for stacking — no
+     * z-index of its own — and stays put in the row's cell rather than portaling to <body>
+     * (confirmed in @symplr-ux/alloy-components source). Every row's `.actions-column` shares the
+     * same z-index, so with no further help a later row in DOM order paints over an earlier row's
+     * open popover. `:has()` promotes just the row whose menu is open above its siblings; the
+     * open state is exposed via the host button's own `sympl-quick-menu--open` class.
+     */
+    .dx-data-row:has(.sympl-quick-menu--open) {
+      position: relative;
+      z-index: 2;
+    }
+
+    /*
+     * The grid isn't internally scrolled (no fixed height/virtual scroll here), so dx's own
+     * scroll-containment overflow is dead weight — but it still clips the row-action
+     * `sympl-quick-menu` popover, which is positioned relative to the row rather than portaled
+     * to <body>. Opening it up lets the popover render above the grid instead of being cut off
+     * at the rowsview/content boundary.
+     */
+    .dx-datagrid-rowsview,
+    .dx-datagrid-content,
+    .dx-datagrid-scroll-container,
+    .dx-scrollable-container,
+    .dx-scrollable-content {
+      overflow: visible !important;
     }
   }
 

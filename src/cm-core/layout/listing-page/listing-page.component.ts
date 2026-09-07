@@ -12,8 +12,8 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { DxDataGridModule } from 'devextreme-angular';
 import { NgxSpinnerModule } from 'ngx-spinner';
-import { TableModule } from 'primeng/table';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import {
@@ -35,6 +35,21 @@ interface QuickMenuItem {
 }
 
 /**
+ * The slice of DevExtreme's row/selection event payloads this component reads. Typed locally rather
+ * than imported so the template stays the only place that knows it is a `dx-data-grid` — matching
+ * `fields-tab-v2.component.ts:48-58`, the app's reference grid.
+ */
+interface DxRowPreparedEvent {
+  rowType?: string;
+  rowIndex?: number;
+  rowElement?: HTMLElement;
+}
+
+interface DxSelectionChangedEvent {
+  selectedRowsData?: unknown[];
+}
+
+/**
  * Shared "list the things, search, sort, page, act on a row" page shell (spec-01).
  *
  * Presentation + interaction only: it never calls an API, never owns a `FormGroup`, never reads
@@ -49,7 +64,7 @@ interface QuickMenuItem {
 @Component({
   selector: 'cm-listing-page',
   standalone: true,
-  imports: [CommonModule, TableModule, NgxSpinnerModule],
+  imports: [CommonModule, DxDataGridModule, NgxSpinnerModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './listing-page.component.html',
   styleUrl: './listing-page.component.scss',
@@ -90,7 +105,11 @@ export class ListingPageComponent {
    */
   public readonly activeSort = signal<ListingSort | null>(null);
 
-  /** Bound to the p-table's single-row selection so the global `.p-highlight` rule applies. */
+  /**
+   * The single selected row. Kept in sync with the grid's own `dxo-selection mode="single"` so the
+   * row-highlight rule in the stylesheet has something to key off, and so a host reading it after
+   * `rowActivate` sees the activated row.
+   */
   public selected: unknown = null;
 
   private readonly searchTerm$ = new Subject<string>();
@@ -107,6 +126,16 @@ export class ListingPageComponent {
   public readonly primaryField = computed(() => this.columns().find((c) => c.type === 'link')?.field ?? null);
 
   public readonly pageSizeOptions = computed(() => this.paging()?.pageSizeOptions ?? [10, 25, 50, 100]);
+
+  /**
+   * Whether to render the component's own empty block.
+   *
+   * DevExtreme's `noDataText` is a plain string, so it cannot host the projected `[empty]` content
+   * the contract promises (spec-01 §5). The grid's built-in panel is therefore suppressed
+   * (`[noDataText]=""`) and the empty state is rendered here instead — one place that serves both
+   * the default message and a host override.
+   */
+  public readonly showEmpty = computed(() => !this.loading() && this.displayRows().length === 0);
 
   /**
    * Rows in render order. Sorting is client-side and scoped to the rows currently bound (spec-01
@@ -176,6 +205,30 @@ export class ListingPageComponent {
   public onRowActivate(row: unknown): void {
     this.selected = row;
     this.rowActivate.emit(row);
+  }
+
+  /**
+   * Resolves the `ListingColumn` behind a DevExtreme column. The grid's own column objects carry
+   * only `dataField`/`caption`, so every cell and header template maps back through here rather than
+   * duplicating the host's column config.
+   */
+  public columnFor(dataField: string | undefined): ListingColumn | null {
+    return this.columns().find((c) => c.field === dataField) ?? null;
+  }
+
+  public onSelectionChanged(event: DxSelectionChangedEvent): void {
+    this.selected = event?.selectedRowsData?.[0] ?? null;
+  }
+
+  /**
+   * Row-level `data-testid`. DevExtreme builds its `<tr>` itself, so there is no template element to
+   * put an `[attr.data-testid]` on — the hook has to be stamped on the prepared row, the same way
+   * `fields-tab-v2` stamps its invalid-row class.
+   */
+  public onRowPrepared(event: DxRowPreparedEvent): void {
+    if (event?.rowType === 'data' && event.rowElement) {
+      event.rowElement.setAttribute('data-testid', `listing-row-${event.rowIndex}`);
+    }
   }
 
   public onAction(action: ListingAction): void {
