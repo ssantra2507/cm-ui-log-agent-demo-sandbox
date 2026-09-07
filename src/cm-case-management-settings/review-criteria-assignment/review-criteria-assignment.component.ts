@@ -102,6 +102,10 @@ export class ReviewCriteriaAssignmentComponent
 
   ngOnInit(): void {
     this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
+    // Mirrors ModuleComponent.setInquiryMode's `functionCode === inquirycode` check: Navigation
+    // retries "Open as Read-Only" by switching to CMFunctionsTree.ReviewCriteriaAssignment.IDView
+    // (CS), so arriving on that code means this pill should render read-only.
+    this.isInquiryMode = this.isInquiryMode || this.functionCode === MidasFunctions.CS;
 
     this.theForm = this.fb.group({
       Facilities: this.fb.array([]),
