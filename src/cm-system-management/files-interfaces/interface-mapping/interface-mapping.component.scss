@@ -55,11 +55,4 @@
   thead tr th {
     vertical-align: top !important;
   }
-
-  /* Make cm-dictionarylocal clear button visible */
-  cm-dictionarylocal {
-    .form-icon.fa-times {
-      display: inline-block !important;
-    }
-  }
 }

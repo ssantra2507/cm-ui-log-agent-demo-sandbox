@@ -1,5 +1,5 @@
 import { CommonModule, Location } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, DoCheck, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -21,6 +21,8 @@ import { PatientDataLoadComponent } from './patient-data-load/patient-data-load.
 export interface FilesAndInterfacesStorageEntity extends PillEntity {
   Title: string;
   ActiveTab: string;
+  /** See {@link FilesAndInterfacesComponent.interfaceMappingInvalid}. */
+  InterfaceMappingInvalid: boolean;
 }
 
 /**
@@ -82,7 +84,7 @@ const HELP_DOCUMENT_KEY_TODO = '';
 })
 export class FilesAndInterfacesComponent
   extends OpenComponent<FilesAndInterfacesStorageEntity>
-  implements OnInit, OnDestroy
+  implements OnInit, OnDestroy, DoCheck
 {
   title: string = 'Files and Interfaces';
 
@@ -102,6 +104,12 @@ export class FilesAndInterfacesComponent
 
   /** Reference to Interface Mapping component for save actions. */
   @ViewChild(InterfaceMappingComponent) interfaceMappingComponent: InterfaceMappingComponent;
+
+  /** Last dirty state pushed to the pill; OpenComponent has no auto dirty->pill propagation. */
+  private interfaceMappingWasDirty = false;
+
+  /** True once a rejected Interface Mapping save; survives a pill switch (CF-031 tab icon). */
+  protected interfaceMappingInvalid = false;
 
   /**
    * Tab label -> function code. Drives both the URL rewrite on tab change and which pill the user
@@ -155,8 +163,12 @@ export class FilesAndInterfacesComponent
       const storedData = this.getStoredData();
       if (storedData) {
         this.title = storedData.Title ?? this.title;
-        // Restoring a pill must land on the tab the user left, not on the first accessible one.
-        if (storedData.ActiveTab && this.isTabAccessible(storedData.ActiveTab)) {
+        this.interfaceMappingInvalid = storedData.InterfaceMappingInvalid === true;
+
+        // A rejected save takes priority over the last-active tab, so the user sees it on reopen.
+        if (this.interfaceMappingInvalid && this.isTabAccessible(FILES_AND_INTERFACES_TABS.interfaceMapping)) {
+          this.activeTab = FILES_AND_INTERFACES_TABS.interfaceMapping;
+        } else if (storedData.ActiveTab && this.isTabAccessible(storedData.ActiveTab)) {
           this.activeTab = storedData.ActiveTab;
         }
       }
@@ -275,6 +287,8 @@ export class FilesAndInterfacesComponent
    * CMFunctionsTree.FilesAndInterfaces.
    */
   cancelForm(): void {
+    // Real close (not a pill switch) — clear the facility selection instead of persisting it.
+    this.interfaceMappingComponent?.markPillClosing();
     this.purgeSelf();
     this.router.navigate([this.getReturnRoute()]);
   }
@@ -283,6 +297,22 @@ export class FilesAndInterfacesComponent
     // See HELP_DOCUMENT_KEY_TODO — an empty key opens the help root; a guessed topic name would
     // silently open the wrong document.
     this.helpService.loadHelpDocument(HELP_DOCUMENT_KEY_TODO);
+  }
+
+  /** Mirrors Interface Mapping's dirty/invalid state onto this page's pill. */
+  ngDoCheck(): void {
+    const childForm = this.interfaceMappingComponent?.theForm;
+    const isDirty = childForm?.dirty ?? false;
+    if (isDirty !== this.interfaceMappingWasDirty) {
+      this.interfaceMappingWasDirty = isDirty;
+      this.openItemsService.setItemIsDirty(this.footerItemIndex, isDirty);
+    }
+
+    // Gated on !isLoading to skip the brief window before a fresh instance's restore resolves.
+    const child = this.interfaceMappingComponent;
+    if (child && !child.isLoading) {
+      this.interfaceMappingInvalid = child.isInvalidAfterSubmit;
+    }
   }
 
   /** True when Interface Mapping tab is active (needs Save buttons in footer). */
@@ -303,10 +333,12 @@ export class FilesAndInterfacesComponent
   /** Calls cancel on Interface Mapping component. */
   public cancelInterfaceMapping(): void {
     this.interfaceMappingComponent?.cancelForm();
+    // Cancel abandons the rejected attempt outright — nothing left to flag.
+    this.interfaceMappingInvalid = false;
   }
 
   protected getDataToStore(): FilesAndInterfacesStorageEntity {
-    return { Title: this.title, ActiveTab: this.activeTab };
+    return { Title: this.title, ActiveTab: this.activeTab, InterfaceMappingInvalid: this.interfaceMappingInvalid };
   }
 
   override ngOnDestroy(): void {
