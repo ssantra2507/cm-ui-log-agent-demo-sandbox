@@ -17,6 +17,7 @@ jobs:
     runs-on: [self-hosted, cm-midas-cicd]
     steps:
       - name: Test WinRM connectivity
-        shell: pwsh
+        shell: powershell
         run: |
-          Test-NetConnection ${{ github.event.inputs.server }} -Port 5985
+          $server = if ("${{ github.event.inputs.server }}") { "${{ github.event.inputs.server }}" } else { "D97MDHIDBCM06.MIDASNET.LOCAL" }
+          Test-NetConnection $server -Port 5985
