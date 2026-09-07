@@ -72,6 +72,14 @@ export class SecureCommentsComponent extends MidasTabComponent<SecureCommentInfo
   /** The PrimeNG tree, rebuilt whenever the parent supplies a new `theModel`. */
   nodes: TreeNode<SecureCommentInfo>[] = [];
 
+  /**
+   * Set once the tree has been built for the first time. Guards the one-time full expand below:
+   * the prototype shows the whole tree open on first load, but a *later* rebuild (`theModel`
+   * replaced wholesale after a save, or on a lock-message refresh) must not snap every branch the
+   * user collapsed back open — that would undo their own navigation on every unrelated re-render.
+   */
+  private hasBuiltOnce = false;
+
   constructor(protected modalService: BsModalService) {
     super(modalService);
   }
@@ -157,6 +165,8 @@ export class SecureCommentsComponent extends MidasTabComponent<SecureCommentInfo
       return;
     }
 
+    const previousExpansion = this.captureExpandedState(this.nodes);
+
     const root: TreeNode<SecureCommentInfo> = {
       key: '0',
       label: SECURE_COMMENTS_ROOT_LABEL,
@@ -166,8 +176,42 @@ export class SecureCommentsComponent extends MidasTabComponent<SecureCommentInfo
     };
 
     this.nodes = [root];
+
+    if (!this.hasBuiltOnce) {
+      // First load: the prototype opens the whole tree, not just the root and product tiers.
+      this.setExpanded(this.nodes, true);
+      this.hasBuiltOnce = true;
+    } else {
+      // Every later rebuild keeps whatever the user had open/closed instead of reverting to the
+      // just-loaded default.
+      this.applyExpandedState(this.nodes, previousExpansion);
+    }
+
     const selection = this.deriveSelection(this.nodes);
     this.theForm?.get(this.controlName)?.setValue(selection, { emitEvent: false });
+  }
+
+  /** Snapshots `expanded` per node key, before a rebuild discards the current node objects. */
+  private captureExpandedState(nodes: TreeNode<SecureCommentInfo>[]): Map<string, boolean> {
+    const state = new Map<string, boolean>();
+    const visit = (node: TreeNode<SecureCommentInfo>): void => {
+      if (node.key) {
+        state.set(node.key, !!node.expanded);
+      }
+      (node.children ?? []).forEach(visit);
+    };
+    nodes.forEach(visit);
+    return state;
+  }
+
+  /** Re-applies a captured `expanded` snapshot onto the freshly rebuilt nodes, matched by key. */
+  private applyExpandedState(nodes: TreeNode<SecureCommentInfo>[], state: Map<string, boolean>): void {
+    nodes.forEach((node) => {
+      if (node.key) {
+        node.expanded = state.has(node.key) ? state.get(node.key) : true;
+      }
+      this.applyExpandedState(node.children ?? [], state);
+    });
   }
 
   /**
