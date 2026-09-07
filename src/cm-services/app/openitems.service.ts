@@ -47,8 +47,6 @@ export class OpenitemsService implements OnDestroy {
   private pLoadAction: 'C' | '' = '';
   /** stores state of objects with circular references */
   private objectState = {};
-  /** Emits function code when navigating to an already-open pill to signal tab switch */
-  public pillTabSwitch = new Subject<string>();
   /** Footer Pill Status */
   public pillStatus = new Subject<LockRelease>();
   /** lock ID subscription */

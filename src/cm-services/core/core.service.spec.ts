@@ -1,5 +1,10 @@
 import { TestBed } from '@angular/core/testing';
-import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import {
+  UntypedFormArray,
+  UntypedFormBuilder,
+  UntypedFormGroup,
+  Validators,
+} from '@angular/forms';
 import {
   CommentTemplateFunction,
   CoreService as ApiCoreService,
@@ -46,7 +51,10 @@ describe('CoreService', () => {
     ]);
 
     TestBed.configureTestingModule({
-      providers: [CoreService, { provide: ApiCoreService, useValue: apiMock }],
+      providers: [
+        CoreService,
+        { provide: ApiCoreService, useValue: apiMock },
+      ],
     });
 
     service = TestBed.inject(CoreService);
@@ -302,6 +310,14 @@ describe('CoreService', () => {
     });
   });
 
+  describe('doesFunctionEpisodeExist', () => {
+    it('should call dictionaryExists with the mapped dictionary key', () => {
+      apiMock.dictionaryExists.and.returnValue(of(null) as any);
+      service.doesFunctionEpisodeExist('RE' as MidasFunctions, 123);
+      expect(apiMock.dictionaryExists).toHaveBeenCalled();
+    });
+  });
+
   describe('userHasSecurityForPatient', () => {
     it('should delegate to apiCoreService.userHasSecurityForPatient', () => {
       apiMock.userHasSecurityForPatient.and.returnValue(of('OK') as any);
@@ -491,7 +507,10 @@ describe('CoreService', () => {
 
     it('should process multiple items, only stripping char(4) from those that have it', () => {
       const screenData = {
-        Data: [{ DisplayValue: '\u0004secured' }, { DisplayValue: 'unsecured' }],
+        Data: [
+          { DisplayValue: '\u0004secured' },
+          { DisplayValue: 'unsecured' },
+        ],
       } as any;
       service.cleanupSecureCommentsFrom(screenData);
       expect(screenData.Data[0].DisplayValue).toBe('secured');
@@ -509,7 +528,9 @@ describe('CoreService', () => {
         name: ['', Validators.required],
         age: ['', Validators.required],
       });
-      expect(service.getInvalidControlNames(form)).toEqual(jasmine.arrayContaining(['name', 'age']));
+      expect(service.getInvalidControlNames(form)).toEqual(
+        jasmine.arrayContaining(['name', 'age'])
+      );
     });
 
     it('should return empty array when all controls are valid', () => {
@@ -533,7 +554,9 @@ describe('CoreService', () => {
 
     it('should recurse into FormArray and collect invalid controls', () => {
       const form = fb.group({
-        items: fb.array([fb.group({ title: ['', Validators.required] })]),
+        items: fb.array([
+          fb.group({ title: ['', Validators.required] }),
+        ]),
       });
       const invalid = service.getInvalidControlNames(form);
       expect(invalid).toContain('title');
@@ -588,7 +611,9 @@ describe('CoreService', () => {
       const model = { isVisible: new Map() } as any;
       const extScreenData = {
         RootField: {
-          Fields: [{ FieldID: 'TXT1', Type: 'Text', Fields: [] }],
+          Fields: [
+            { FieldID: 'TXT1', Type: 'Text', Fields: [] },
+          ],
         },
         Data: [
           {
@@ -627,15 +652,7 @@ describe('CoreService', () => {
 
     // ── helpers ──────────────────────────────────────────────────────────────
     function mkData(fieldID: string): any {
-      return {
-        FieldID: fieldID,
-        DisplayValue: '',
-        LogicalValue: '',
-        RowID: 0,
-        ParentRowID: 0,
-        OID: 0,
-        ApplicationVariableOID: 0,
-      };
+      return { FieldID: fieldID, DisplayValue: '', LogicalValue: '', RowID: 0, ParentRowID: 0, OID: 0, ApplicationVariableOID: 0 };
     }
     function mkExt(fields: any[], data: any[]): any {
       return { RootField: { Fields: fields }, Data: data };
@@ -725,11 +742,7 @@ describe('CoreService', () => {
     it('should set DisplayValue/LogicalValue for RadioGroup with matching value (existing field)', () => {
       const form = fb.group({ RG: ['Yes'] });
       const model = { isVisible: new Map() } as any;
-      const fieldType = {
-        FieldID: 'RG',
-        Type: BaseFieldTypes.RadioGroup,
-        Fields: [{ RadioButtonValue: 'Yes' }, { RadioButtonValue: 'No' }],
-      };
+      const fieldType = { FieldID: 'RG', Type: BaseFieldTypes.RadioGroup, Fields: [{ RadioButtonValue: 'Yes' }, { RadioButtonValue: 'No' }] };
       const ext = mkExt([fieldType], [mkData('RG')]);
       service.buildExtScreenData(form, model, ext);
       const field = ext.Data.find((d: any) => d.FieldID === 'RG');
@@ -874,11 +887,7 @@ describe('CoreService', () => {
     it('should create RadioGroup item when value matches a RadioButtonValue (new field)', () => {
       const form = fb.group({ RG: ['No'] });
       const model = { isVisible: new Map() } as any;
-      const fieldType = {
-        FieldID: 'RG',
-        Type: BaseFieldTypes.RadioGroup,
-        Fields: [{ RadioButtonValue: 'Yes' }, { RadioButtonValue: 'No' }],
-      };
+      const fieldType = { FieldID: 'RG', Type: BaseFieldTypes.RadioGroup, Fields: [{ RadioButtonValue: 'Yes' }, { RadioButtonValue: 'No' }] };
       const ext = mkExt([fieldType], []);
       service.buildExtScreenData(form, model, ext);
       const item = ext.Data.find((d: any) => d.FieldID === 'RG');
@@ -973,7 +982,7 @@ describe('CoreService', () => {
           { FieldID: 'VISIBLE', Type: BaseFieldTypes.TextSingle, Fields: [] },
           { FieldID: 'INV', Type: BaseFieldTypes.TextSingle, Fields: [] },
         ],
-        [mkData('VISIBLE')] // INV not in data → newField=true
+        [mkData('VISIBLE')]  // INV not in data → newField=true
       );
       service.buildExtScreenData(form, model, ext);
       const invField = ext.Data.find((d: any) => d.FieldID === 'INV');
@@ -1018,10 +1027,13 @@ describe('CoreService', () => {
     it('should NOT call buildInvisibleField for visible fields (isVisible = true)', () => {
       const form = fb.group({ VISIBLE: ['v'] });
       const model = {
-        isVisible: new Map([['OTHER', true]]), // isVisible = true → skipped
+        isVisible: new Map([['OTHER', true]]),  // isVisible = true → skipped
         OTHER: 'should-not-change',
       } as any;
-      const ext = mkExt([{ FieldID: 'VISIBLE', Type: BaseFieldTypes.TextSingle, Fields: [] }], [mkData('VISIBLE')]);
+      const ext = mkExt(
+        [{ FieldID: 'VISIBLE', Type: BaseFieldTypes.TextSingle, Fields: [] }],
+        [mkData('VISIBLE')]
+      );
       service.buildExtScreenData(form, model, ext);
       // OTHER was not processed as invisible field
       expect(ext.Data.find((d: any) => d.FieldID === 'OTHER')).toBeUndefined();

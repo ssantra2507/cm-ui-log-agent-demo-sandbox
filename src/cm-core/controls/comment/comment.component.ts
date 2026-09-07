@@ -486,21 +486,14 @@ export class CommentComponent
           const iframe = this.elementRef?.nativeElement.querySelector('.new-comment > iframe');
           const iframeDoc = iframe?.contentDocument || iframe?.contentWindow?.document;
           const editable = iframeDoc?.body;
+          editable?.focus();
 
-          if (!editable || !iframeDoc) {
-            return;
-          }
-
-          editable.focus();
-
-          const selection = iframeDoc.getSelection();
-          const range = iframeDoc.createRange();
-          if (selection && range && editable) {
-            range.selectNodeContents(editable);
-            range.collapse(false);
-            selection.removeAllRanges();
-            selection.addRange(range);
-          }
+          const selection = iframeDoc?.getSelection();
+          const range = iframeDoc?.createRange();
+          range?.selectNodeContents(editable);
+          range?.collapse(false);
+          selection?.removeAllRanges();
+          selection?.addRange(range);
         });
       }
     }
@@ -634,8 +627,6 @@ export class CommentComponent
     }
     if (!fullText || fullText === '') {
       oldcommentref.clear();
-      // Also clear NewComment so InvisibleAndDelete leaves no residual comment text
-      this.commentForm.get('NewComment')?.setValue('', { emitEvent: false });
     }
     if (this.secure) {
       let newComment = '';

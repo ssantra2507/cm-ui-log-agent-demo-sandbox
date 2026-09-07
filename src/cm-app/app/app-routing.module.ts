@@ -11,7 +11,6 @@ import { ResetpasswordComponent } from './resetpassword/resetpassword/resetpassw
 import { PdfViewerComponent } from './ui/pdf-viewer/pdf-viewer.component';
 import { DocumentViewerComponent } from './ui/document-viewer/document-viewer.component';
 import { ReportCompileViewerComponent } from './ui/report-compile-viewer/report-compile-viewer.component';
-import { SchedReportDownloadComponent } from './ui/sched-report-download/sched-report-download.component';
 import { HomeComponent } from './home/home.component';
 import { AddReminderComponent } from './addreminder/addreminder.component';
 export const routes: Routes = [
@@ -52,13 +51,6 @@ export const routes: Routes = [
   {
     path: 'reporting',
     loadChildren: () => import('src/cm-reporting/cm-reporting.routes').then((m) => m.REPORTS_ROUTES),
-    canActivate: [AuthenticationGuard],
-    runGuardsAndResolvers: 'pathParamsChange',
-  },
-   {
-    path: 'hcm-maintenance',
-    loadChildren: () =>
-      import('src/cm-hcm-maintenance/cm-hcm-maintenance-routing.module').then((m) => m.hcmMaintainenceRoutes),
     canActivate: [AuthenticationGuard],
     runGuardsAndResolvers: 'pathParamsChange',
   },
@@ -159,15 +151,6 @@ export const routes: Routes = [
   {
     path: 'report-compile-viewer',
     component: ReportCompileViewerComponent,
-  },
-  {
-    path: 'crystal-viewer',
-    loadComponent: () =>
-      import('src/cm-reporting/crystal/crystal-viewer.component').then((m) => m.CrystalViewerComponent),
-  },
-  {
-    path: 'sched-report-download',
-    component: SchedReportDownloadComponent,
   },
   {
     path: 'casemanagement/concurrentreview/mcgexit',

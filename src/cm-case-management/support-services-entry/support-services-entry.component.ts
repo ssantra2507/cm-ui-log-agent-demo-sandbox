@@ -695,8 +695,8 @@ export class SupportServicesEntryComponent
 
     if (
       this.theForm?.valid &&
-      (!this.child || this.child?.theModel?.invalidGrids?.length === 0) &&
-      (!this.seriesUserFields || this.seriesUserFields?.theModel?.invalidGrids?.length === 0) &&
+      this.child?.theModel?.invalidGrids?.length === 0 &&
+      this.seriesUserFields?.theModel?.invalidGrids?.length === 0 &&
       !this.validateMultiplUserFields() &&
       !hasDocumentCommentError &&
       (await this.chkAgencyFilterValidation())
@@ -723,7 +723,7 @@ export class SupportServicesEntryComponent
     });
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.multipleUserfields?._results?.some((fileds) => {
-      if (fileds?.theForm?.status === 'INVALID') {
+      if (fileds.theForm?.status === 'INVALID') {
         return true;
       }
     });

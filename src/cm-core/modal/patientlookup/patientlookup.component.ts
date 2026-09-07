@@ -307,14 +307,11 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     this.inquiryFunctionCode = accessRights.inquiryFunctionCode;
     this.hasEntryAccess = accessRights.hasEntryAccess;
     this.hasInquiryAccess = accessRights.hasInquiryAccess;
-    const defnFunctionCode = this.hasEntryAccess ? this.entryFunctionCode : this.inquiryFunctionCode;
-    if (defnFunctionCode) {
-      this.subSink.sink = this.coreService
-        .getFunctionDefn(defnFunctionCode)
-        .subscribe((response) => {
-          this.functionDefn = response;
-        });
-    }
+    this.subSink.sink = this.coreService
+      .getFunctionDefn(this.hasEntryAccess ? this.entryFunctionCode : this.inquiryFunctionCode)
+      .subscribe((response) => {
+        this.functionDefn = response;
+      });
     this.title = 'Patient lookup - ';
     if (this.enteringPatientOID) {
       this.selectCurrentPatient();

@@ -114,7 +114,6 @@ export interface FieldData {
   isComputed?: boolean;
   parentFieldID?: string;
   onChange?;
-  onBlur?;
   promptWidth?: string;
   rulesDisplayData?;
   fieldID: string;
@@ -131,7 +130,7 @@ export interface FieldData {
 export type gridFieldVisibility = {
   gridId: string;
   fieldId: string;
-  action: 'hidden' | 'mandatory' | 'gridVisible';
+  action: 'hidden' | 'mandatory';
   value: boolean;
 };
 /** Injectable declarator */
@@ -182,10 +181,6 @@ export class RulesService {
 
   /** Grid Current Row Index*/
   private gridCurentRowIndex: number = -1;
-
-  private readonly enableInvisibleDeleteFix = true;
-
-  private readonly enableContainerMemberRecursion = true;
 
   /** Grid Type Form Group */
   private gridRows: UntypedFormGroup[] = null;
@@ -2016,69 +2011,12 @@ export class RulesService {
   actionInvisibleAndDelete(action: UserFormRuleAction, conditionMet: boolean, rule: UserFormRule, index: number) {
     if (action?.FieldIDs) {
       action?.FieldIDs.forEach((fieldID) => {
-        const fieldType = this.context.userFields.get(fieldID)?.Type;
-        const control = this.context.theForm.get(fieldID);
-
-        const shouldDeleteContainer =
-          this.enableInvisibleDeleteFix && (fieldType === BaseFieldTypes.Group || fieldType === BaseFieldTypes.Tab);
-        if (conditionMet && (control || shouldDeleteContainer)) {
-          try {
-            this.deleteElementItems(control, fieldID);
-          } catch (error) {
-            console.error('[actionInvisibleAndDelete] Error clearing field', fieldID, error);
-          }
-        }
-
-        // Track visibility state transition to prevent duplicate event emissions
-        const wasVisible = this.context.theModel.isVisible.get(fieldID);
-        const isBecomingVisible = wasVisible !== true && !conditionMet;
-
         this.context.theModel.isVisible.set(fieldID, !conditionMet);
         this.fieldVisibilityChange.next(fieldID);
         this.visibilityTabCheck(fieldID, !conditionMet);
-
-        // Emit gridVisible only on the invisible->visible transition, not on every rule pass
-        if (this.enableInvisibleDeleteFix && isBecomingVisible && this.isGridFieldVisibilityChange) {
-          if (fieldType === BaseFieldTypes.Grid) {
-            if (!this.context.theModel[fieldID]) {
-              this.context.theModel[fieldID] = [];
-            }
-            try {
-              this.isGridFieldVisibilityChange.next({
-                gridId: fieldID,
-                fieldId: fieldID,
-                action: 'gridVisible',
-                value: true
-              });
-            } catch {
-              // Silent catch - event emission is non-critical
-            }
-          } else if (fieldType === BaseFieldTypes.Tab || fieldType === BaseFieldTypes.Group) {
-            // A container becoming visible must re-render any Grids nested inside it
-            const containerField = this.context.userFields.get(fieldID);
-            if (containerField?.Fields) {
-              containerField.Fields.forEach((nestedField) => {
-                const nestedFieldType = this.context.userFields.get(nestedField.FieldID)?.Type;
-                if (nestedFieldType === BaseFieldTypes.Grid) {
-                  if (!this.context.theModel[nestedField.FieldID]) {
-                    this.context.theModel[nestedField.FieldID] = [];
-                  }
-                  try {
-                    this.isGridFieldVisibilityChange.next({
-                      gridId: nestedField.FieldID,
-                      fieldId: nestedField.FieldID,
-                      action: 'gridVisible',
-                      value: true,
-                    });
-                  } catch {
-                    // Silent catch - event emission is non-critical
-                  }
-                }
-              });
-            }
-          }
+        if (conditionMet && this.context.theForm.get(fieldID)) {
+          this.deleteElementItems(this.context.theForm.get(fieldID), fieldID);
         }
-
         this.actionOnTab(fieldID, action?.Action, conditionMet);
         if (this.isMemberOfGrid(fieldID)) {
           this.actionOnGrid(fieldID, conditionMet, action?.Action, rule, index, true);
@@ -2153,108 +2091,11 @@ export class RulesService {
     }
   }
 
-  private clearFromFormRawDataCache(fieldID: string): void {
-    try {
-      if (!this.context?.formRawData?.Data) {
-        return;
-      }
-
-      const existsInCache = this.context.formRawData.Data.some(data => data?.FieldID === fieldID);
-      if (!existsInCache) {
-        return;
-      }
-
-      this.context.formRawData.Data = this.context.formRawData.Data.filter(
-        data => data?.FieldID !== fieldID
-      );
-    } catch {
-      // Silent catch - cache clearing is non-critical
-    }
-  }
-
   /** Delete items from control on action */
-  private deleteElementItems(abstractControl: AbstractControl, fieldId: string, depth: number = 0): void {
-    const fieldType = this.context.userFields.get(fieldId)?.Type;
-
-    const maxRecursionDepth = 10;
-    if (depth > maxRecursionDepth) {
-      return;
-    }
-
-    if (fieldType === BaseFieldTypes.Tab || fieldType === BaseFieldTypes.Group) {
-      const containerField = this.context.userFields.get(fieldId);
-      if (containerField?.Fields) {
-        containerField.Fields.forEach((nestedField) => {
-          const nestedFieldType = this.context.userFields.get(nestedField.FieldID)?.Type;
-          const nestedControl = this.context.theForm.get(nestedField.FieldID);
-
-          // Recurse only for nested TAB/GROUP containers; clear leaf fields inline
-          if (nestedFieldType === BaseFieldTypes.Tab || nestedFieldType === BaseFieldTypes.Group) {
-            this.deleteElementItems(nestedControl, nestedField.FieldID, depth + 1);
-          } else {
-            if (
-              nestedFieldType === BaseFieldTypes.Grid ||
-              nestedFieldType === BaseFieldTypes.TextMultiple
-            ) {
-              this.context.theModel[nestedField.FieldID] = [];
-            } else if (nestedFieldType !== BaseFieldTypes.SelectMultipleFromLookup) {
-              // SelectMultipleFromLookup keeps its model so the splice guard below stays reachable
-              this.context.theModel[nestedField.FieldID] = null;
-            }
-
-            if (this.enableInvisibleDeleteFix) {
-              this.clearFromFormRawDataCache(nestedField.FieldID);
-            }
-
-            if (nestedControl) {
-              if (nestedFieldType === BaseFieldTypes.Grid) {
-                const formArray = nestedControl as UntypedFormArray;
-                while (formArray.length > 0) {
-                  formArray.removeAt(0);
-                }
-              } else if (nestedFieldType === BaseFieldTypes.TextMultiple) {
-                // Keep 1 empty row with cleared contents
-                const formArray = nestedControl as UntypedFormArray;
-                while (formArray.length > 1) {
-                  formArray.removeAt(0);
-                }
-                const control = formArray.at(0);
-                if (control) {
-                  const emptyItem = {};
-                  Object.keys(control.value).forEach((key) => {
-                    control.get(key)?.setValue('');
-                    emptyItem[key] = '';
-                  });
-                  this.context.theModel[nestedField.FieldID] = [emptyItem];
-                }
-              } else if (nestedFieldType === BaseFieldTypes.SelectMultipleFromLookup) {
-                // Keep 1 empty row
-                const formArray = nestedControl as UntypedFormArray;
-                while (formArray.length > 1) {
-                  formArray.removeAt(0);
-                  if (this.context.theModel[nestedField.FieldID]?.length > 1) {
-                    this.context.theModel[nestedField.FieldID]?.splice(0, 1);
-                  }
-                }
-              } else if (nestedControl instanceof UntypedFormArray) {
-                while (nestedControl.length > 0) {
-                  nestedControl.removeAt(0);
-                }
-              } else {
-                try {
-                  nestedControl.reset(null, { emitEvent: false });
-                } catch {
-                  (nestedControl as { value: unknown }).value = null;
-                }
-              }
-            }
-          }
-        });
-      }
-      return;
-    }
-
+  private deleteElementItems(abstractControl: AbstractControl, fieldId: string): void {
     if (abstractControl instanceof UntypedFormArray) {
+      const fieldType = this.context.userFields.get(fieldId)?.Type;
+
       if (fieldType === BaseFieldTypes.Grid && abstractControl?.length > 0) {
         //in case of grid removed the last line also as last row control can have values
         while (abstractControl?.length !== 0 && this.context.theModel[fieldId]?.length !== 0) {
@@ -2285,7 +2126,7 @@ export class RulesService {
           }
         }
       }
-    } else if (abstractControl && !(abstractControl instanceof UntypedFormArray)) {
+    } else if (!(abstractControl instanceof UntypedFormArray)) {
       abstractControl.setValue(null);
     }
   }
@@ -2748,11 +2589,7 @@ export class RulesService {
       .filter((field) => field?.MemberOf === parentFieldID)
       .forEach((field) => {
         //for tab inside tab recursive condition
-        const isNestedTab = this.context.theModel.tabList.indexOf(field?.FieldID) > -1;
-        const isContainer =
-          this.enableContainerMemberRecursion &&
-          (field?.Type === BaseFieldTypes.Group || field?.Type === BaseFieldTypes.Grid);
-        if (isNestedTab || isContainer) {
+        if (this.context.theModel.tabList.indexOf(field?.FieldID) > -1) {
           memberFieldsID = [...memberFieldsID, ...this.getMemberFields(field?.FieldID)];
         } else {
           memberFieldsID.push(field?.FieldID);
@@ -2806,8 +2643,6 @@ export class RulesService {
           case RuleAction.InvisibleAndDelete:
             if (conditionMet && this.context.theForm.get(memberFieldID)) {
               this.deleteElementItems(this.context.theForm.get(memberFieldID), memberFieldID);
-              this.context.theModel.isVisible.set(memberFieldID, !conditionMet);
-            } else {
               this.context.theModel.isVisible.set(memberFieldID, !conditionMet);
             }
             break;

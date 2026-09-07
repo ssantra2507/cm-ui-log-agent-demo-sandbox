@@ -21,8 +21,6 @@ import { GetReportRequest } from '../model/getReportRequest';
 import { GetTabularReportRequest } from '../model/getTabularReportRequest';
 import { ReporTrackDataSourceField } from '../model/reporTrackDataSourceField';
 import { ReporTrackReport } from '../model/reporTrackReport';
-import { ReportList } from '../model/reportList';
-import { StdReport } from '../model/stdReport';
 import { UserReportDefn } from '../model/userReportDefn';
 import { UserReportProc } from '../model/userReportProc';
 
@@ -508,107 +506,6 @@ export class ReporTrackService {
         ];
 
         return this.httpClient.request<any>('get',`${this.basePath}/api/ReporTrack/compilereportresult/${encodeURIComponent(String(userId))}/${encodeURIComponent(String(jobId))}`,
-            {
-                withCredentials: this.configuration.withCredentials,
-                headers: headers,
-                observe: observe,
-                reportProgress: reportProgress
-            }
-        );
-    }
-
-    /**
-     * 
-     * 
-     * @param functionCode 
-     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
-     * @param reportProgress flag to report request and response progress.
-     */
-    public getReportsList(functionCode: string, observe?: 'body', reportProgress?: boolean): Observable<ReportList>;
-    public getReportsList(functionCode: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<ReportList>>;
-    public getReportsList(functionCode: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<ReportList>>;
-    public getReportsList(functionCode: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
-
-        if (functionCode === null || functionCode === undefined) {
-            throw new Error('Required parameter functionCode was null or undefined when calling getReportsList.');
-        }
-
-        let headers = this.defaultHeaders;
-
-        // authentication (Bearer) required
-        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
-            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
-        }
-
-        // to determine the Accept header
-        let httpHeaderAccepts: string[] = [
-            'text/plain',
-            'application/json',
-            'text/json'
-        ];
-        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
-        if (httpHeaderAcceptSelected != undefined) {
-            headers = headers.set('Accept', httpHeaderAcceptSelected);
-        }
-
-        // to determine the Content-Type header
-        const consumes: string[] = [
-        ];
-
-        return this.httpClient.request<ReportList>('get',`${this.basePath}/api/ReporTrack/report/list/${encodeURIComponent(String(functionCode))}`,
-            {
-                withCredentials: this.configuration.withCredentials,
-                headers: headers,
-                observe: observe,
-                reportProgress: reportProgress
-            }
-        );
-    }
-
-    /**
-     * 
-     * 
-     * @param reportOID 
-     * @param subReportOID 
-     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
-     * @param reportProgress flag to report request and response progress.
-     */
-    public getStandardReport(reportOID: number, subReportOID: number, observe?: 'body', reportProgress?: boolean): Observable<StdReport>;
-    public getStandardReport(reportOID: number, subReportOID: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<StdReport>>;
-    public getStandardReport(reportOID: number, subReportOID: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<StdReport>>;
-    public getStandardReport(reportOID: number, subReportOID: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
-
-        if (reportOID === null || reportOID === undefined) {
-            throw new Error('Required parameter reportOID was null or undefined when calling getStandardReport.');
-        }
-
-        if (subReportOID === null || subReportOID === undefined) {
-            throw new Error('Required parameter subReportOID was null or undefined when calling getStandardReport.');
-        }
-
-        let headers = this.defaultHeaders;
-
-        // authentication (Bearer) required
-        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
-            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
-        }
-
-        // to determine the Accept header
-        let httpHeaderAccepts: string[] = [
-            'text/plain',
-            'application/json',
-            'text/json'
-        ];
-        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
-        if (httpHeaderAcceptSelected != undefined) {
-            headers = headers.set('Accept', httpHeaderAcceptSelected);
-        }
-
-        // to determine the Content-Type header
-        const consumes: string[] = [
-        ];
-
-        return this.httpClient.request<StdReport>('get',`${this.basePath}/api/ReporTrack/report/standard/${encodeURIComponent(String(reportOID))}/${encodeURIComponent(String(subReportOID))}`,
             {
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,

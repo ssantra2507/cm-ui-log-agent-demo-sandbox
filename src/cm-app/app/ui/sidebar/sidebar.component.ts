@@ -216,7 +216,16 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
    * @return boolean indicating whether item has subfields
    */
   functionItemHasSubFields(functionItem: FunctionListItem): boolean {
-    return !!functionItem.Focus?.Name?.includes('~');
+    // Needs to be expanded
+    switch (functionItem.FunctionCode) {
+      case 'SR': {
+        /* Note: We may remove this function altogether. Assess during Reporting build */
+        return true;
+      }
+      default: {
+        return false;
+      }
+    }
   }
 
   /** Get the name of a favorite item

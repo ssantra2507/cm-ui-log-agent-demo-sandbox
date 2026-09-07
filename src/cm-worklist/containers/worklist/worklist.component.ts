@@ -19,7 +19,6 @@ import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { SelectItem } from 'primeng/api';
 import { Table } from 'primeng/table';
-import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { Navigation } from 'src/cm-core/classes/navigation';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -1569,22 +1568,12 @@ export class WorklistComponent
               case 'EMHE':
               case 'EMHI':
               case 'WKCPE':
-              case 'WKCPI': {
-                // (SD 1569173)
-                // Set the dictionary enum directly - this is only necessary for non-patient worklists.
-                //  OIDs are not unique across both dictionaries and data modules (e.g. '36' is for 'Patient Relation' module and 'Risk Outcomes' dictionary)
-                //  so we don't want to rely on the order the enums are defined in the DictionaryEnum
-                const dictionary =
-                  rule === 'PRE' || rule === 'PRI'
-                    ? DictionaryEnum.PatientRelations
-                    : rule === 'RE' || rule === 'RI'
-                    ? DictionaryEnum.RiskManagement
-                    : rule === 'CME' || rule === 'CMI'
-                    ? DictionaryEnum.CommunityCaseMgmt
-                    : rule === 'EMHE' || rule === 'EMHI'
-                    ? DictionaryEnum.EmployeeHealth
-                    : DictionaryEnum.WorkersCompensation;
-                this.subSink.sink = this.coreService.doesDictionaryOIDExist(dictionary, nonPatientOID).subscribe(
+              case 'WKCPI':
+              case 'QAE':
+              case 'QAI':
+              case 'QAR':
+              case 'QARI':
+                this.subSink.sink = this.coreService.doesFunctionEpisodeExist(rule, nonPatientOID).subscribe(
                   (response) => {
                     if (!response) {
                       // Error!
@@ -1610,7 +1599,6 @@ export class WorklistComponent
                   }
                 );
                 break;
-              }
               default:
                 this.openMessage(
                   'Cannot Open Item',

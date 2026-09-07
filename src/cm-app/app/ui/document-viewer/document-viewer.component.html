@@ -1,6 +1,6 @@
-@if (documentList || schedOid) {
+@if (documentList) {
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
-} @if (loading && !schedOid) {
+} @if (loading) {
 <app-loader
   title="Compiling document"
   subtitle="This may take some time. Please wait a while."
@@ -65,7 +65,7 @@
                 </div>
               </div>
               <div class="download-group document-viewer-dropdown-group" (click)="stopEventPropagation($event)">
-                @if (isDocTypeWordDocument && type !== 'scheduled') {<sympl-tertiary-button
+                @if (isDocTypeWordDocument ) {<sympl-tertiary-button
                   icon="si-folder-open"
                   text="Add documents to the document list"
                   class="mirror-sympl-tools-menu"
