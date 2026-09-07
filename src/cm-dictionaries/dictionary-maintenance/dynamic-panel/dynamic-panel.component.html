@@ -363,6 +363,11 @@
                 [formControl]="gridCellControl(row, itemKey.key)"
                 [readonly]="isInquiry || renderField.field?.ReadOnly"
                 container="body"></cm-dictionary>
+              } @else if (itemKey.kind === 'date') {
+              <cm-date [id]="renderField.key + '-' + i + '-' + itemKey.key"
+                [formControl]="gridCellControl(row, itemKey.key)"
+                [readonly]="isInquiry || renderField.field?.ReadOnly" cmclass="form-icon-field"
+                class="w-100"></cm-date>
               } @else {
               <cm-text [id]="renderField.key + '-' + i + '-' + itemKey.key"
                 [formControl]="gridCellControl(row, itemKey.key)"

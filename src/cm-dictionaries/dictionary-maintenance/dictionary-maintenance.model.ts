@@ -1545,6 +1545,8 @@ export interface StructuredItemKey {
   key: string;
   isTerm: boolean;
   lookupDictionary?: Dictionary;
+  /** Field kind for non-lookup columns (e.g. 'date' for date fields). Default: 'text'. */
+  kind?: 'text' | 'date' | 'numeric' | 'checkbox';
 }
 
 /**
@@ -1555,15 +1557,23 @@ export interface StructuredItemKey {
 const isTermLike = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value) && ('Name' in value || 'OID' in value);
 
+const isDateFieldName = (key: string): boolean =>
+  /date|time/i.test(key);
+
 const describeItemKeys = (
   sample: Record<string, unknown>,
   columnDictionaries?: Partial<Record<string, Dictionary>>
 ): StructuredItemKey[] =>
-  Object.keys(sample).map((key) => ({
-    key,
-    isTerm: isTermLike(sample[key]),
-    lookupDictionary: columnDictionaries?.[key],
-  }));
+  Object.keys(sample).map((key) => {
+    const isTerm = isTermLike(sample[key]);
+    const kind = !columnDictionaries?.[key] && isDateFieldName(key) ? 'date' : undefined;
+    return {
+      key,
+      isTerm,
+      lookupDictionary: columnDictionaries?.[key],
+      kind,
+    };
+  });
 
 /** buildGridRowGroup builds one grid row's FormGroup — a lookup column with no configured dictionary
  * edits only `.Name`; one with a dictionary holds the whole term, for `cm-dictionary` to bind to. */
