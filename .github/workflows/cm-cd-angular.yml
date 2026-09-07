@@ -106,10 +106,9 @@ jobs:
           WINRM_USERNAME: ${{ secrets.WINRM_USERNAME }}
           WINRM_PASSWORD: ${{ secrets.WINRM_PASSWORD }}
         run: |
-          $server     = "$env:DEPLOY_SERVER"
-          $appPool    = "$env:APP_POOL"
-          $iisSite    = "$env:IIS_SITE"
-          $sourceUNC  = "\\D97MDHBLDSRV01\d`$\Builds\GHActions\${{ github.run_id }}\CMAngular"
+          $server    = "$env:DEPLOY_SERVER"
+          $iisSite   = "$env:IIS_SITE"
+          $sourceUNC = "\\D97MDHBLDSRV01.midasnet.local\d`$\Builds\GHActions\${{ github.run_id }}\CMAngular"
 
           $password    = ConvertTo-SecureString $env:WINRM_PASSWORD -AsPlainText -Force
           $credential  = New-Object PSCredential($env:WINRM_USERNAME, $password)
@@ -120,38 +119,28 @@ jobs:
 
           try {
             Invoke-Command -Session $session -ScriptBlock {
-              param($pool, $site, $src)
+              param($site, $src)
 
               $msdeploy = "C:\Program Files\IIS\Microsoft Web Deploy V3\msdeploy.exe"
               if (-not (Test-Path $msdeploy)) {
                 throw "msdeploy.exe not found at: $msdeploy"
               }
 
-              Import-Module WebAdministration
+              Write-Host "Running msdeploy sync: $src => $site"
+              & $msdeploy `
+                -verb:sync `
+                "-source:iisApp=$src" `
+                "-dest:iisApp=$site" `
+                "-skip:objectName=filePath,absolutePath=.*\\distribution\.production\.js" `
+                -retryAttempts:3 `
+                -retryInterval:3000
 
-              Write-Host "Stopping app pool: $pool"
-              Stop-WebAppPool -Name $pool
-              Start-Sleep -Seconds 3
-
-              try {
-                Write-Host "Running msdeploy sync: $src => $site"
-                & $msdeploy `
-                  -verb:sync `
-                  "-source:contentPath=$src" `
-                  "-dest:contentPath=$site" `
-                  '-skip:objectName=filePath,absolutePath=.*\\distribution\.production\.js'
-
-                if ($LASTEXITCODE -ne 0) {
-                  throw "msdeploy failed with exit code $LASTEXITCODE"
-                }
-                Write-Host "msdeploy sync completed successfully"
+              if ($LASTEXITCODE -ne 0) {
+                throw "msdeploy failed with exit code $LASTEXITCODE"
               }
-              finally {
-                Write-Host "Starting app pool: $pool"
-                Start-WebAppPool -Name $pool
-              }
+              Write-Host "msdeploy sync completed successfully"
 
-            } -ArgumentList $appPool, $iisSite, $sourceUNC
+            } -ArgumentList $iisSite, $sourceUNC
           }
           finally {
             Remove-PSSession $session

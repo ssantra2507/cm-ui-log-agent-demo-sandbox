@@ -87,7 +87,7 @@ jobs:
         - name: Copy Files - CMAngular to Artifacts Directory
           shell: pwsh
           run: |
-            $source = "dist\caremanagement"
+            $source = "dist\caremanagement\browser"
             $target = "artifact\CMAngular"
             New-Item -ItemType Directory -Path $target -Force | Out-Null
 
