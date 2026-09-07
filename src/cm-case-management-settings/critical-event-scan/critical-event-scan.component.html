@@ -8,12 +8,13 @@
   <form [formGroup]="theForm" autocomplete="off" class="mt-3 mb-3 w-100">
     <div class="row mb-2 scan-field-row">
       <div class="col-lg-3 col-md-12 scan-field-col">
-        <label for="inpStartDate">Start Date</label>
+        <label for="inpStartDate" class="required">Start Date</label>
         <div class="form-icon-wrapper">
           <cm-date
             formControlName="StartDate"
             [cmclass]="hasError(theForm.get('StartDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
             [currentDateError]="validationError(theForm.get('StartDate'), 'Start Date')"
+            (changed)="revalidateDateTimeRange()"
           ></cm-date>
         </div>
         @if (hasError(theForm.get('StartDate'))) {
@@ -21,12 +22,13 @@
         }
       </div>
       <div class="col-lg-3 col-md-12 scan-field-col">
-        <label for="inpStartTime">Start Time</label>
+        <label for="inpStartTime" class="required">Start Time</label>
         <div class="form-icon-wrapper">
           <cm-time
             type="text"
             formControlName="StartTime"
             [cmclass]="hasError(theForm.get('StartTime')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            (changed)="revalidateDateTimeRange()"
           ></cm-time>
         </div>
         @if (hasError(theForm.get('StartTime'))) {
@@ -34,12 +36,13 @@
         }
       </div>
       <div class="col-lg-3 col-md-12 scan-field-col">
-        <label for="inpEndDate">End Date</label>
+        <label for="inpEndDate" class="required">End Date</label>
         <div class="form-icon-wrapper">
           <cm-date
             formControlName="EndDate"
             [cmclass]="hasError(theForm.get('EndDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
             [currentDateError]="validationError(theForm.get('EndDate'), 'End Date')"
+            (changed)="revalidateDateTimeRange()"
           ></cm-date>
         </div>
         @if (hasError(theForm.get('EndDate'))) {
@@ -47,12 +50,13 @@
         }
       </div>
       <div class="col-lg-3 col-md-12 scan-field-col">
-        <label for="inpEndTime">End Time</label>
+        <label for="inpEndTime" class="required">End Time</label>
         <div class="form-icon-wrapper">
           <cm-time
             type="text"
             formControlName="EndTime"
             [cmclass]="hasError(theForm.get('EndTime')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            (changed)="revalidateDateTimeRange()"
           ></cm-time>
         </div>
         @if (hasError(theForm.get('EndTime'))) {
@@ -60,6 +64,7 @@
         }
       </div>
       <div class="col-lg-auto col-md-12 scan-button-col">
+        <label class="invisible d-none d-lg-block" aria-hidden="true">Scan</label>
         <sympl-primary-button
           type="button"
           text="Scan"
