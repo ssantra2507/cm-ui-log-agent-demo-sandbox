@@ -1,27 +1,54 @@
 /*
  * Page frame — the same flex chain as files-and-interfaces (page -> content -> padding-content), so
- * the tab body scrolls while the title bar and the footer strip stay put. No viewport calc(), so it
- * holds at any browser zoom.
+ * the whole area between the app header and the footer strip scrolls as one and the scrollbar sits at
+ * the page edge, outside the tabs. No viewport calc(), so it holds at any browser zoom.
  *
  * Everything is scoped under `.system-security-page` on purpose: this component uses
  * ViewEncapsulation.None (required to reach inside Alloy's <sympl-tabs> shadow-less internals the way
  * claims-mgmt does), so an unscoped rule here would leak to every screen in the app.
  */
+/*
+ * The routed host element. Angular leaves custom elements `display: inline`, so without a rule here
+ * the page's own flex chain has no sized parent to hang off. Styling the element selector rather than
+ * `:host` because this component is ViewEncapsulation.None; it stays scoped to this screen either way.
+ */
+cm-system-security {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  /*
+   * Bounded height, and bounded without trusting the ancestor chain. `height: 100%` alone is only as
+   * good as the layout above it: the app's `.content-wrapper` is `calc(100dvh - 85px)` (header +
+   * pill bar) at >= 576px, but any ancestor that resolves to `auto` turns this into a content-sized
+   * box — the page then grows past the viewport, the flex chain below has nothing definite to shrink
+   * against, and the footer strip ends up below the fold with no scrollbar to reach it. The
+   * max-height restates the same bound so a definite height is guaranteed either way, matching the
+   * dvh-based heights the other module pages use (styles.scss `.patientdetails-*`).
+   */
+  height: 100%;
+  max-height: calc(100dvh - 85px);
+}
+
 .system-security-page {
   display: flex;
   flex-direction: column;
-  height: 100%;
+  flex: 1 1 auto;
   min-height: 0;
 
+  /* The single scroll container for the screen. Everything below it grows to its natural height so
+     the only scrollbar is this one, at the page edge. */
   .system-security-content {
     flex: 1 1 auto;
     min-height: 0;
     display: flex;
     flex-direction: column;
+    scrollbar-gutter: stable;
+    overflow-x: hidden;
+    overflow-y: auto;
 
     .padding-content {
-      flex: 1 1 auto;
-      min-height: 0;
+      flex: 1 0 auto;
       display: flex;
       flex-direction: column;
     }
@@ -32,14 +59,12 @@
   }
 
   .form-background {
-    flex: 1 1 auto;
-    min-height: 0;
+    flex: 1 0 auto;
     display: flex;
     flex-direction: column;
 
     .form-area {
-      flex: 1 1 auto;
-      min-height: 0;
+      flex: 1 0 auto;
       display: flex;
       flex-direction: column;
     }
@@ -51,15 +76,17 @@
 
   // cm-form-footer's template positions its action band with Bootstrap's bare `.position-absolute`
   // (no offsets), which only renders correctly in a static-flow page. This page's shell is a flex
-  // column, so without this override the footer is pulled out of flow and clipped by the scrollable
-  // tab content instead of pinned at the bottom — same fix as cpms-mapping.component.scss.
-  ::ng-deep cm-form-footer {
+  // column, so the band is put back in flow: that gives the footer host real height, the scroll
+  // container above it gets the rest, and the strip stays visible. Same fix as
+  // cpms-mapping.component.scss — but deliberately WITHOUT its `::ng-deep` prefix. cpms-mapping is an
+  // Emulated-encapsulation component, where Angular strips `::ng-deep` while shimming; this component
+  // is ViewEncapsulation.None (see the .ts), so its CSS is emitted verbatim and a surviving
+  // `::ng-deep` makes the selector invalid, which drops the whole rule. None needs no piercing
+  // combinator anyway: these styles are already global, so they reach into the footer's template.
+  cm-form-footer {
     flex: 0 0 auto;
 
-    .position-absolute {
-      position: static !important;
-    }
-
+    .position-absolute,
     .global-actions {
       position: static !important;
     }
@@ -67,8 +94,7 @@
 
   .tabs-container {
     padding: 1rem 1rem 0 1.5rem;
-    flex: 1 1 auto;
-    min-height: 0;
+    flex: 1 0 auto;
     display: flex;
     flex-direction: column;
   }
@@ -78,20 +104,18 @@
   sympl-tabs {
     display: flex;
     flex-direction: column;
-    flex: 1 1 auto;
-    min-height: 0;
-    max-height: 100%;
+    flex: 1 0 auto;
 
     .sympl-tabs__header__container {
       padding-left: 1rem;
       flex: 0 0 auto;
     }
 
+    /* No scroll here — the page-level container owns the scrollbar, so the tab body just takes its
+       natural height and pushes the page taller. */
     .sympl-tabs__content {
-      flex: 1 1 auto;
-      min-height: 0;
-      overflow-y: auto;
-      max-height: 100%;
+      flex: 1 0 auto;
+      overflow: visible;
     }
 
     button.sympl-tab__header {
