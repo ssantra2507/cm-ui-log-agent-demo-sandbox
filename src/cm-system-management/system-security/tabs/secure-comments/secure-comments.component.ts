@@ -207,8 +207,8 @@ export class SecureCommentsComponent extends MidasTabComponent<SecureCommentInfo
   /** Re-applies a captured `expanded` snapshot onto the freshly rebuilt nodes, matched by key. */
   private applyExpandedState(nodes: TreeNode<SecureCommentInfo>[], state: Map<string, boolean>): void {
     nodes.forEach((node) => {
-      if (node.key && state.has(node.key)) {
-        node.expanded = state.get(node.key);
+      if (node.key) {
+        node.expanded = state.has(node.key) ? state.get(node.key) : true;
       }
       this.applyExpandedState(node.children ?? [], state);
     });
