@@ -297,7 +297,9 @@ export class SystemSecurityComponent
 
     return this.fb.group(
       {
-        [c.minNumberChars]: ['', nonNegative()],
+        // Business requirement (not a legacy rule): 0 is rejected outright here, distinctly from V1's
+        // cross-field min/max comparison, which still treats 0 as "unset" and skips the comparison.
+        [c.minNumberChars]: ['', [...nonNegative(), Validators.min(1)]],
         [c.maxNumberChars]: ['', nonNegative()],
         [c.daysUntilPasswordCanChange]: ['', nonNegative()],
         [c.daysUntilPasswordExpires]: ['', [Validators.required, this.customValidators.integer()]],
@@ -790,6 +792,12 @@ export class SystemSecurityComponent
       return;
     }
 
+    // Set as soon as a save attempt begins, not only once `persist()` is reached: the multi-tab
+    // confirm modal sits between this point and `persist()`, and without this the footer's Save
+    // button stayed enabled (and a second click could reopen the confirm modal) while it was open.
+    // Every exit below resets it, so it can never stay stuck at `true`.
+    this.saveClicked = true;
+
     this.beforeSave();
 
     if (!this.validateBeforeSave()) {
@@ -1142,15 +1150,22 @@ export class SystemSecurityComponent
     }
 
     this.theData = stored.theData ?? this.theData;
-    (stored.loadedTabIds ?? []).forEach((id) => this.loadedTabs.add(id));
-    (stored.readOnlyTabIds ?? []).forEach((id) => this.readOnlyTabs.add(id));
-    (stored.lockMessageShownTabIds ?? []).forEach((id) => this.lockMessageShownTabs.add(id));
-    Object.entries(stored.lockMessages ?? {}).forEach(([id, message]) =>
-      this.lockMessages.set(id as SystemSecurityTabId, message)
-    );
-    Object.entries(stored.lockIds ?? {}).forEach(([id, lockId]) =>
-      this.lockIds.set(id as SystemSecurityTabId, lockId)
-    );
+    // Session storage is client-writable, so every tab id coming out of it is untrusted input: a
+    // tampered entry naming a bogus id, or one of the real ids but for a tab this user has no
+    // function-code access to, must not be able to inject a fabricated lock id / read-only state /
+    // payload onto this screen. Restrict everything below to ids the user is actually entitled to.
+    const isAccessibleTabId = (id: unknown): id is SystemSecurityTabId =>
+      this.accessibleTabs.some((tab) => tab.id === id);
+
+    (stored.loadedTabIds ?? []).filter(isAccessibleTabId).forEach((id) => this.loadedTabs.add(id));
+    (stored.readOnlyTabIds ?? []).filter(isAccessibleTabId).forEach((id) => this.readOnlyTabs.add(id));
+    (stored.lockMessageShownTabIds ?? []).filter(isAccessibleTabId).forEach((id) => this.lockMessageShownTabs.add(id));
+    Object.entries(stored.lockMessages ?? {})
+      .filter(([id]) => isAccessibleTabId(id))
+      .forEach(([id, message]) => this.lockMessages.set(id as SystemSecurityTabId, `${message ?? ''}`));
+    Object.entries(stored.lockIds ?? {})
+      .filter(([id, lockId]) => isAccessibleTabId(id) && Number.isInteger(lockId) && lockId > 0)
+      .forEach(([id, lockId]) => this.lockIds.set(id as SystemSecurityTabId, lockId));
 
     // Re-hydrate each loaded tab's controls from the stored payload and re-enable it, so a restored
     // tab is immediately editable again without a fetch.
@@ -1178,10 +1193,19 @@ export class SystemSecurityComponent
 
     this.refreshInquiryMode();
 
-    // The user left this form dirty; the base's setFormStatus() restores the flag, and the group has
-    // to be marked too or the per-tab dirty evaluation would see a clean form.
+    // The user left this form dirty; the base's setFormStatus() restores the flag on the root group,
+    // but `dirtyTabs()` (and therefore the whole save fan-out) reads each *child* group's own dirty
+    // flag, which `markAsDirty()` on the root does not touch. The storage entity only carries one
+    // dirty bit for the whole screen, not per tab, so every loaded, editable tab has to be marked —
+    // otherwise a restored pill's edits look clean to `dirtyTabs()` and Save silently saves nothing.
     if (stored.isDirty) {
       this.theForm.markAsDirty();
+      this.accessibleTabs.forEach((tab) => {
+        const group = this.tabForm(tab.id);
+        if (group && this.loadedTabs.has(tab.id) && !this.readOnlyTabs.has(tab.id)) {
+          group.markAsDirty();
+        }
+      });
     }
   }
 
