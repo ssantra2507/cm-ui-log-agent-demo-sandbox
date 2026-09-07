@@ -1003,6 +1003,49 @@ describe('InfectionCtrlComponent', () => {
 
       expect(component.saveOnly).toBe(1);
     }));
+
+    it('should block the save and raise the onset/surgery mismatch message when onset date is before surgery date, even though the form itself is otherwise valid', fakeAsync(() => {
+      // Reproduces the reported bug: a Save click landing before the (onblur)/(surgeryDateChanged)
+      // handlers run must not slip through just because theForm.valid doesn't encode this cross-field rule.
+      const closeEmitter = new EventEmitter<void>();
+      spyOn(component, 'openMessage').and.returnValue(closeEmitter);
+      spyOn(component, 'finishSave');
+
+      component.theForm.get('DateOfOnset')?.setValue('2026-01-05');
+      component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('2026-01-08');
+      component.theForm.get('General')?.get('InfectionType')?.setValue({ OID: 1, Name: 'Type1' });
+      component.theForm.get('General')?.get('Location')?.setValue({ OID: 1, Name: 'Loc1' });
+
+      component.saveForm(true);
+      tick(50);
+
+      expect(component.openMessage).toHaveBeenCalled();
+      expect(component.finishSave).not.toHaveBeenCalled();
+      expect(component.theForm.get('DateOfOnset')?.value).toBe('2026-01-05');
+
+      closeEmitter.emit();
+
+      expect(component.theForm.get('DateOfOnset')?.value).toBe('2026-01-08');
+    }));
+
+    it('should proceed to finishSave when onset date is on or after surgery date', fakeAsync(() => {
+      spyOn(component, 'openMessage');
+      spyOn(component, 'finishSave');
+
+      // dateSyntaxValidator only accepts the legacy MM/DD/YYYY-style shapes (see the 'should call
+      // finishSave when form is valid' test above) — an ISO string here would fail form validity
+      // for an unrelated reason and mask what this test is actually checking.
+      component.theForm.get('DateOfOnset')?.setValue('01/10/2026');
+      component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('01/08/2026');
+      component.theForm.get('General')?.get('InfectionType')?.setValue({ OID: 1, Name: 'Type1' });
+      component.theForm.get('General')?.get('Location')?.setValue({ OID: 1, Name: 'Loc1' });
+
+      component.saveForm(true);
+      tick(50);
+
+      expect(component.openMessage).not.toHaveBeenCalled();
+      expect(component.finishSave).toHaveBeenCalledWith(true);
+    }));
   });
 
   describe('finishSave', () => {
