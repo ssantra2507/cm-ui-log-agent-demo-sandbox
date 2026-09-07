@@ -586,6 +586,7 @@
         <sympl-secondary-button
           type="button"
           text="Add rule"
+          [disabled]="assignmentRulesDetails?.isReadOnly"
           (click)="addAssignmentRule()"
         ></sympl-secondary-button>
       </div>
@@ -601,7 +602,7 @@
               [class.rule-card--drag-over]="dragOverRuleIndex === i && dragRuleIndex !== i"
               [class.rule-card--inactive]="!ruleCtrl.get('Active')?.value"
               [formGroupName]="i"
-              draggable="true"
+              [attr.draggable]="!assignmentRulesDetails?.isReadOnly"
               (dragstart)="onRuleDragStart(i)"
               (dragover)="onRuleDragOver($event, i)"
               (drop)="onRuleDrop($event, i)"
@@ -627,6 +628,7 @@
                 <sympl-toggle
                   lang="en"
                   aria-label="Active"
+                  [disabled]="assignmentRulesDetails?.isReadOnly"
                   [value]="ruleCtrl.get('Active')?.value"
                   (symplvalue)="onRuleActiveChanged(i, $event)"
                 ></sympl-toggle>
@@ -664,6 +666,7 @@
                     type="button"
                     class="rule-card__remove"
                     aria-label="Delete rule"
+                    [disabled]="assignmentRulesDetails?.isReadOnly"
                     (click)="deleteAssignmentRule(i)"
                     tooltip="Delete this rule"
                     container="body"
