@@ -155,5 +155,66 @@ describe('CriticalEventScanComponent', () => {
 
       expect(component.scanResultMessage).toBe('');
     });
+
+    it('should mark the form pristine once the scan completes', () => {
+      hcmService.hCMCriticalEventScanSet.and.returnValue(of({} as HCMCriticalEventScan) as never);
+      setValidCriteria();
+      expect(component.theForm.dirty).toBeTrue();
+
+      component.runScan();
+
+      expect(component.theForm.dirty).toBeFalse();
+    });
+  });
+
+  describe('state persistence', () => {
+    it('should report isDirty as false before any edit', () => {
+      expect(component.isDirty).toBeFalse();
+    });
+
+    it('should report isDirty as true once the form is edited', () => {
+      setValidCriteria();
+
+      expect(component.isDirty).toBeTrue();
+    });
+
+    it('should snapshot the form values and scan result via getDataToStore', () => {
+      setValidCriteria();
+      component.scanResultMessage = 'Critical events found.';
+
+      expect(component.getDataToStore()).toEqual({
+        StartDate: '01/01/2026',
+        StartTime: '08:00 AM',
+        EndDate: '01/31/2026',
+        EndTime: '05:00 PM',
+        scanResultMessage: 'Critical events found.',
+      });
+    });
+
+    it('should restore the form values and scan result via assignDataFromStorage', () => {
+      component.assignDataFromStorage({
+        StartDate: '02/01/2026',
+        StartTime: '09:00 AM',
+        EndDate: '02/28/2026',
+        EndTime: '06:00 PM',
+        scanResultMessage: 'Restored message',
+      });
+
+      expect(component.theForm.value).toEqual({
+        StartDate: '02/01/2026',
+        StartTime: '09:00 AM',
+        EndDate: '02/28/2026',
+        EndTime: '06:00 PM',
+      });
+      expect(component.scanResultMessage).toBe('Restored message');
+    });
+
+    it('should do nothing when assignDataFromStorage is called with no state', () => {
+      setValidCriteria();
+
+      component.assignDataFromStorage(null);
+
+      expect(component.theForm.get('StartDate').value).toBe('01/01/2026');
+    });
   });
 });

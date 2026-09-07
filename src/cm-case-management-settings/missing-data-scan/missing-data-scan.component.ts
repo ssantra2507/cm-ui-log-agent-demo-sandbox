@@ -6,6 +6,10 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { Observable } from 'rxjs';
 
+export interface MissingDataScanStorageEntity {
+  numberOfDays: number | null;
+}
+
 @Component({
   selector: 'cm-missing-data-scan',
   templateUrl: './missing-data-scan.component.html',
@@ -26,8 +30,27 @@ export class MissingDataScanComponent implements OnInit {
 
   ngOnInit(): void {
     this.theForm = this.fb.group({
-      numberOfDays: [null, [Validators.required, Validators.min(1), Validators.max(999)]],
+      numberOfDays: [
+        null,
+        [Validators.required, Validators.pattern(/^[1-9]\d*$/), Validators.min(1), Validators.max(999)],
+      ],
     });
+  }
+
+  /** isDirty - whether the entered criteria would be lost if the pill were closed now. */
+  get isDirty(): boolean {
+    return this.theForm?.dirty ?? false;
+  }
+
+  getDataToStore(): MissingDataScanStorageEntity {
+    return { numberOfDays: this.theForm?.value?.numberOfDays ?? null };
+  }
+
+  assignDataFromStorage(state: MissingDataScanStorageEntity): void {
+    if (!state) {
+      return;
+    }
+    this.theForm.patchValue({ numberOfDays: state.numberOfDays ?? null });
   }
 
   runScan(): Observable<HCMMissingDataScan> {
@@ -47,6 +70,7 @@ export class MissingDataScanComponent implements OnInit {
     scan$.subscribe({
       next: (response) => {
         this.isScanning = false;
+        this.theForm.markAsPristine();
         const message = response?.ScanMessage ?? null;
         if (message) {
           this.toastService.genericToast('Scan Complete', message, 'success');

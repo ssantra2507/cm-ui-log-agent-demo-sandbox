@@ -1,4 +1,13 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit } from '@angular/core';
+import {
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  DoCheck,
+  inject,
+  OnDestroy,
+  OnInit,
+  ViewChild,
+  HostListener,
+} from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -7,15 +16,25 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
+import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { OpenitemsService } from 'src/cm-services/public-api';
 import { PillEntity } from 'src/cm-model/core';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
-import { CriticalEventScanComponent } from '../critical-event-scan/critical-event-scan.component';
-import { MissingDataScanComponent } from '../missing-data-scan/missing-data-scan.component';
+import { HelpService } from 'src/cm-help/service/help.service';
+import {
+  CriticalEventScanComponent,
+  CriticalEventScanStorageEntity,
+} from '../critical-event-scan/critical-event-scan.component';
+import {
+  MissingDataScanComponent,
+  MissingDataScanStorageEntity,
+} from '../missing-data-scan/missing-data-scan.component';
 
 export interface DataScanStorageEntity extends PillEntity {
   Title: string;
   activeTab: string;
+  missingDataScan?: MissingDataScanStorageEntity;
+  criticalEventScan?: CriticalEventScanStorageEntity;
 }
 
 const TAB_FUNCTION_CODES: Record<string, MidasFunctions> = {
@@ -38,11 +57,30 @@ const TAB_FUNCTION_CODES: Record<string, MidasFunctions> = {
 })
 export class DataScanComponent
   extends OpenComponent<DataScanStorageEntity>
-  implements OnInit, OnDestroy
+  implements OnInit, OnDestroy, DoCheck
 {
   title: string = 'Data Scan';
   functionCode: MidasFunctions;
   activeTab = 'Critical Events';
+
+  private readonly helpService = inject(HelpService);
+
+  @ViewChild(MissingDataScanComponent) missingDataScan?: MissingDataScanComponent;
+  @ViewChild(CriticalEventScanComponent) criticalEventScan?: CriticalEventScanComponent;
+
+  /** Missing Data state read back from session storage, kept so it is written out again even if that tab is never touched this visit. */
+  private cachedMissingDataScan?: MissingDataScanStorageEntity;
+  /** Critical Events state read back from session storage, kept so it is written out again even if that tab is never touched this visit. */
+  private cachedCriticalEventScan?: CriticalEventScanStorageEntity;
+
+  /** Handle for the deferred hand-off of stored state to the tabs, cleared if the pill closes first. */
+  private restoreTimerId: ReturnType<typeof setTimeout> | null = null;
+
+  /** Last dirty state pushed to the pill, so the flag is only written when it actually changes. */
+  private pillIsDirty = false;
+
+  /** Set once the pill is on its way out, so the destroy-time save does not write the pill back after it was purged. */
+  private isClosing = false;
 
   constructor(
     openItemsService: OpenitemsService,
@@ -51,7 +89,8 @@ export class DataScanComponent
     fieldRulesService: FieldRulesService,
     sessionStorage: SessionStorageService,
     private route: ActivatedRoute,
-    private location: Location
+    private location: Location,
+    private authenticationService: AuthenticationService
   ) {
     super(openItemsService, modalService, router, fieldRulesService, sessionStorage);
   }
@@ -73,10 +112,7 @@ export class DataScanComponent
     if (foundPill) {
       const storedData = this.getStoredData();
       if (storedData) {
-        this.title = storedData.Title;
-        if (storedData.activeTab) {
-          this.activeTab = storedData.activeTab;
-        }
+        this.assignDataFromStorage(storedData);
       }
     }
 
@@ -85,6 +121,57 @@ export class DataScanComponent
         this.cancelForm();
       }
     });
+  }
+
+  /**
+   * assignDataFromStorage - restores the pill from its stored entity, handing each tab back the state
+   * it saved. Mirrors the pattern used by ConcurrentReviewStaffAssignmentComponent.
+   */
+  private assignDataFromStorage(storedData: DataScanStorageEntity): void {
+    if (!storedData) {
+      return;
+    }
+    this.title = storedData.Title ?? this.title;
+    if (storedData.activeTab) {
+      this.activeTab = storedData.activeTab;
+    }
+    this.cachedMissingDataScan = storedData.missingDataScan;
+    this.cachedCriticalEventScan = storedData.criticalEventScan;
+    if (this.cachedMissingDataScan || this.cachedCriticalEventScan) {
+      // The tabs are view children that do not exist yet, so hand their state over on the next tick.
+      this.restoreTimerId = setTimeout(() => {
+        this.restoreTimerId = null;
+        this.missingDataScan?.assignDataFromStorage(this.cachedMissingDataScan);
+        this.criticalEventScan?.assignDataFromStorage(this.cachedCriticalEventScan);
+      });
+    }
+  }
+
+  /**
+   * Keeps the pill's unsaved-changes icon in step with the tabs' forms.
+   */
+  ngDoCheck(): void {
+    const dirty = (this.missingDataScan?.isDirty ?? false) || (this.criticalEventScan?.isDirty ?? false);
+    if (dirty !== this.pillIsDirty) {
+      this.pillIsDirty = dirty;
+      this.openItemsService.setItemIsDirty(this.footerItemIndex, dirty);
+    }
+  }
+
+  /**
+   * persistState - writes the pill's state to session storage. Skipped once the pill is closing (the
+   * state has already been purged) and when the user is logging out.
+   */
+  private persistState(): void {
+    if (this.isClosing || !this.authenticationService.isUserLoggedIn()) {
+      return;
+    }
+    this.saveDataToSessionStorage();
+  }
+
+  /** A browser refresh destroys the component without a navigation, so state is flushed here too. */
+  @HostListener('window:pagehide') pagehideHandler(): void {
+    this.persistState();
   }
 
   onTabSelect(tab: string): void {
@@ -113,15 +200,30 @@ export class DataScanComponent
   }
 
   cancelForm(): void {
+    this.isClosing = true;
     this.purgeSelf();
     this.router.navigate([this.getReturnRoute()]);
   }
 
+  loadHelpDocument(): void {
+    this.helpService.loadHelpDocument('');
+  }
+
   protected getDataToStore(): DataScanStorageEntity {
-    return { Title: this.title, activeTab: this.activeTab };
+    return {
+      Title: this.title,
+      activeTab: this.activeTab,
+      missingDataScan: this.missingDataScan?.getDataToStore() ?? this.cachedMissingDataScan,
+      criticalEventScan: this.criticalEventScan?.getDataToStore() ?? this.cachedCriticalEventScan,
+    };
   }
 
   override ngOnDestroy(): void {
+    if (this.restoreTimerId !== null) {
+      clearTimeout(this.restoreTimerId);
+      this.restoreTimerId = null;
+    }
+    this.persistState();
     super.ngOnDestroy();
   }
 }

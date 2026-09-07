@@ -2,7 +2,30 @@
   <p class="scan-content mb-2">Scans for inpatients discharged within a specified number of days and emails any missing data results to the System Manager group.</p>
 
   <form [formGroup]="theForm">
-    <div class="row align-items-end">
+    <div class="row">
+      <div class="col-12 d-flex align-items-end gap-3">
+        <div class="col-md-3">
+          <label class="form-label required" for="numberOfDays">Days</label>
+          <cm-text
+            id="numberOfDays"
+            formControlName="numberOfDays"
+            maxlength="3"
+            [cmclass]="
+              theForm.get('numberOfDays').invalid && theForm.get('numberOfDays').touched
+                ? 'form-control form-icon-field-invalid'
+                : 'form-control form-icon-field'
+            "
+          ></cm-text>
+        </div>
+        <div class="col-auto">
+          <sympl-primary-button
+            type="button"
+            text="Scan"
+            class="text-nowrap"
+            (click)="runScan()"
+          ></sympl-primary-button>
+        </div>
+      </div>
       <div class="col-md-3">
         <label class="form-label" for="numberOfDays">Days prior to today</label>
         <cm-text
@@ -13,9 +36,11 @@
           (keypress)="$event.charCode >= 48 && $event.charCode <= 57 || $event.preventDefault()"
         ></cm-text>
         @if (theForm.get('numberOfDays').invalid && theForm.get('numberOfDays').touched) {
-          <div class="text-danger small mt-1">
+          <div class="text-invalid mt-1">
             @if (theForm.get('numberOfDays').hasError('required')) {
               Days is required.
+            } @else if (theForm.get('numberOfDays').hasError('pattern')) {
+              Enter a positive integer
             } @else if (theForm.get('numberOfDays').hasError('min') || theForm.get('numberOfDays').hasError('max')) {
               Days must be between 1 and 999.
             }
