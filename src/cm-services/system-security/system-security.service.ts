@@ -59,7 +59,7 @@ export class SystemSecurityService {
    * uses -1 and 0 as sentinels (never expires / expire at end of day), which an
    * int-with-default-0 round-trip would destroy.
    *
-   * @returns the server return code; 0 is success, as legacy treats it.
+   * @returns the server return code; 1 is success, any other value (including 0) is a failure.
    */
   saveSecurityDefinition(securityDefn: SecurityDefn): Observable<number> {
     return this.api.saveSecurityDefinition(securityDefn);
@@ -108,7 +108,7 @@ export class SystemSecurityService {
    * GET — `ConfidentialityStatementSet` takes no session id, so the lock rides on the object and the
    * server cannot release the lock it took without it.
    *
-   * @returns the server return code; 0 is success.
+   * @returns the server return code; 1 is success, any other value (including 0) is a failure.
    */
   saveConfidentialityStatement(
     confidentialityStatement: ConfidentialityStatement,

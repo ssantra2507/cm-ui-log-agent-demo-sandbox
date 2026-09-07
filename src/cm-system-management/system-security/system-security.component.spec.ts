@@ -109,13 +109,15 @@ describe('SystemSecurityComponent', () => {
       'releaseLock',
     ]);
     systemSecurity.getSecurityDefinition.and.returnValue(of({ ...securityDefn }));
-    systemSecurity.saveSecurityDefinition.and.returnValue(of(0));
+    // SecurityDefnSet / ConfidentialityStatementSet: 1 is success, any other value (including 0) is
+    // a failure — the opposite of the more common "0 is success" convention used elsewhere.
+    systemSecurity.saveSecurityDefinition.and.returnValue(of(1));
     systemSecurity.getSecureComments.and.returnValue(of(JSON.parse(JSON.stringify(secureCommentTree))));
     systemSecurity.saveSecureComments.and.returnValue(of(true));
     systemSecurity.getConfidentialityStatement.and.returnValue(
       of(JSON.parse(JSON.stringify(confidentialityStatement)))
     );
-    systemSecurity.saveConfidentialityStatement.and.returnValue(of(0));
+    systemSecurity.saveConfidentialityStatement.and.returnValue(of(1));
     systemSecurity.releaseLock.and.returnValue(of(true));
 
     authenticationService = jasmine.createSpyObj(
@@ -600,8 +602,11 @@ describe('SystemSecurityComponent', () => {
       expect(group(SystemSecurityTabId.SecurityDefinition).pristine).toBeTrue();
     });
 
-    it('treats a non-zero setter result as a failure rather than a success', () => {
-      systemSecurity.saveSecurityDefinition.and.returnValue(of(3));
+    it('treats any result other than 1 as a failure — 0 is not success on this setter', () => {
+      // The one convention worth its own regression test: SecurityDefnSet / ConfidentialityStatementSet
+      // report success as 1, not 0, unlike most other setters in this app. A `=== 0` success check here
+      // would silently swallow every real failure and toast success for it.
+      systemSecurity.saveSecurityDefinition.and.returnValue(of(0));
       group(SystemSecurityTabId.SecurityDefinition).markAsDirty();
 
       component.saveForm(false);
