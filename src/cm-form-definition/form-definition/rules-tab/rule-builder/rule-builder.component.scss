@@ -1,0 +1,76 @@
+/* Figma: pane 588px wide, 70px header, 16px body padding, 1px #C0C7CF border, radius 2. */
+.cm-fd-builder {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  border: 1px solid #c0c7cf;
+  border-radius: 2px;
+  background-color: #fff;
+}
+
+.cm-fd-builder-header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 70px;
+  padding: 0 16px;
+  border-bottom: 1px solid #c0c7cf;
+}
+
+.cm-fd-builder-title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  color: #2d4460;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cm-fd-builder-header-spacer {
+  flex: 1 1 auto;
+}
+
+.cm-fd-lock {
+  flex: 0 0 auto;
+  color: #5f6268;
+}
+
+.cm-fd-builder-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 16px;
+  overflow-y: auto;
+}
+
+.cm-fd-empty {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: #5f6268;
+}
+
+.cm-fd-builder-error {
+  margin-bottom: 8px;
+  font-size: 12px;
+  line-height: 16px;
+  color: #b3261e;
+}
+
+/* Cancel -> primary, left to right. Sits at the right of the header in edit mode. */
+.cm-fd-builder-buttons {
+  display: flex;
+  flex: 0 0 auto;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* Top-right of the builder body: Add grouping / Add condition. */
+.cm-fd-builder-adders {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-bottom: 12px;
+}

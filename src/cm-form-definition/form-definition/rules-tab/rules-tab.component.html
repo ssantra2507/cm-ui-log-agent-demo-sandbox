@@ -1,74 +1,191 @@
-<div class="focus-container">
-  <div class="container-fluid pt-3 container-width over-flow-x-auto">
-    <p-table
-      [id]="'tblRulesTab'"
-      [value]="rulesData"
-      [columns]="columns"
-      [(selection)]="selectedRule"
-      selectionMode="single"
-      [scrollable]="true"
-      [scrollHeight]="getTableHeight()"
-      [columnResizeMode]="'expand'"
-      [resizableColumns]="true"
-    >
-      <ng-template pTemplate="header" let-columns>
-        <tr>
-          @for (col of columns; track col) {
-          <th [ngClass]="{ 'required-table-header': col === 'Apply Rule' || col === 'Rule Name' }" pResizableColumn>
-            {{ col }}
-          </th>
-          }
-        </tr>
-      </ng-template>
-      <ng-template pTemplate="body" let-ruleGridData>
-        <tr [pSelectableRow]="ruleGridData">
-          <td>{{ ruleGridData.EventType }}</td>
-          <td>{{ ruleGridData.Name }}</td>
-          <td>
-            <label class="checkboxinput">
-              <input
-                class="form-check-input"
-                type="checkbox"
-                ng-true-value="true"
-                ng-false-value="false"
-                [checked]="ruleGridData.Active"
-              />
-              <span class="ml-2 checkbox"></span>
-            </label>
-          </td>
-          <td>
-            <label class="checkboxinput">
-              <input
-                class="ml-3 form-check-input"
-                type="checkbox"
-                ng-true-value="true"
-                ng-false-value="false"
-                [checked]="ruleGridData.ApplyAlways"
-              />
-              <span class="ml-3 checkbox"></span>
-            </label>
-          </td>
-        </tr>
-      </ng-template>
-      <ng-template pTemplate="emptymessage">
-        <tr>
-          <td></td>
-          <td></td>
-          <td>
-            <label class="checkboxinput">
-              <input class="form-check-input" type="checkbox" ng-true-value="true" ng-false-value="false" />
-              <span class="ml-2 checkbox"></span>
-            </label>
-          </td>
-          <td>
-            <label class="checkboxinput">
-              <input class="form-check-input" type="checkbox" ng-true-value="true" ng-false-value="false" />
-              <span class="ml-3 checkbox"></span>
-            </label>
-          </td>
-        </tr>
-        <br />
-      </ng-template>
-    </p-table>
+<form [formGroup]="theForm">
+  <div class="focus-container pb-1 pt-2">
+    <div class="container-width rules-tab-wrapper" [ngClass]="parentDisabled ? 'readonly' : ''">
+      <div class="rules-tab-split">
+        <!-- ================================================================= LEFT: rule list -->
+        <div class="rules-tab-list">
+          <div class="mb-2 d-flex align-items-center justify-content-end rules-add-bar">
+            <!-- `Add rule` is a menu, not a direct action: the two ends of the list are different
+                 evaluation positions, so the choice has to be made before the row exists (D-23).
+                 It sits above the table, top-right, so the primary "create" affordance is the first
+                 thing in the pane rather than buried under a scrolling grid. -->
+            <sympl-quick-menu
+              id="addRuleMenu"
+              [items]="addRuleMenuItems"
+              directional-hint="bottom-end"
+              [disabled]="parentDisabled ? true : false"
+              (selected)="onAddRuleMenu($event.detail)"
+            >
+              <sympl-secondary-button
+                size="sm"
+                type="button"
+                text="Add rule"
+                icon="si-plus-circle"
+                [attr.disabled]="parentDisabled ? true : null"
+              ></sympl-secondary-button>
+            </sympl-quick-menu>
+          </div>
+
+          <p-table
+            #rules
+            class="color-table"
+            [id]="'tblRulesTab'"
+            [value]="rulesArray?.controls"
+            [lazy]="true"
+            [scrollHeight]="'flex'"
+            [columnResizeMode]="'expand'"
+            responsiveLayout="scroll"
+            [scrollable]="true"
+            selectionMode="single"
+            compareSelectionBy="equals"
+            dataKey="value.Name"
+            (onRowReorder)="onRowReorder($event)"
+            [editMode]="parentDisabled ? '' : 'row'"
+          >
+            <ng-template pTemplate="header">
+              <tr>
+                <th class="re-order-icon-column"></th>
+                <th class="required-table-header-col border-left-color col-rule-name-width">Rule Name</th>
+                <th class="required-table-header-col col-apply-rule-width">Apply Rule</th>
+                <th class="col-active-width">Active</th>
+                <th class="col-always-apply-width">Always Apply</th>
+                <th class="icon-column"></th>
+              </tr>
+            </ng-template>
+
+            <ng-template pTemplate="body" let-rowData let-index="rowIndex">
+              <ng-container formArrayName="rulesTab">
+                <tr
+                  [formGroupName]="index"
+                  [id]="'cm_ruleRowId' + index"
+                  class="grid-row-width"
+                  [pReorderableRow]="!parentDisabled && !isRowReadOnly(index) ? index : ''"
+                  [pSelectableRow]="rowData"
+                  [pSelectableRowIndex]="index"
+                  [ngClass]="{ 'selected-row': index === selectedIndex }"
+                  (click)="onRowSelect(index)"
+                >
+                  <!-- Reorder handle. Order is evaluation order, so the handle stays available whenever the
+                       row itself is editable (confirmed UX: "always show handles" — rows stay reorderable
+                       even while a rule is open in the builder). Only a whole-definition lock or a per-row
+                       system lock removes it. -->
+                  <td class="re-order-icon-column">
+                    @if (!parentDisabled && !isRowReadOnly(index)) {
+                      <span pReorderableRowHandle class="reorderHandler pt-2 pb-2 pl-0 pr-0">
+                        <i pReorderableRowHandle class="icon-example si-grip-vertical si-sm"></i>
+                      </span>
+                    }
+                  </td>
+
+                  <!-- Rule Name -->
+                  <td class="col-rule-name-width">
+                    <div class="rule-name-cell">
+                      <cm-text
+                        type="text"
+                        formControlName="Name"
+                        [placeholder]="'Rule name'"
+                        maxlength="100"
+                        minlength="1"
+                        required="true"
+                        [showMaxLengthError]="false"
+                        [setTooltip]="false"
+                        class="inputstyle"
+                        [Isdisabled]="isRowReadOnly(index) ? true : null"
+                        [cmclass]="hasError(rulesArray?.at(index)?.get('Name')) ? 'form-icon-field-invalid' : ''"
+                        (blur)="onNameBlur(index)"
+                      ></cm-text>
+
+                      @if (isRowReadOnly(index)) {
+                        <!-- D-3(b): legacy just repaints the row and says nothing, so a locked rule looks
+                             broken rather than protected. The lock names its own reason. -->
+                        <i
+                          class="si-lock si-sm rule-lock"
+                          [tooltip]="rowReadOnlyReason(index)"
+                          container="body"
+                          aria-hidden="true"
+                        ></i>
+                        <span class="visually-hidden">{{ rowReadOnlyReason(index) }}</span>
+                      }
+                    </div>
+                    @if (hasError(rulesArray?.at(index)?.get('Name'))) {
+                      <span class="d-block hasTexError text-invalid">
+                        {{ validationError(rulesArray?.at(index)?.get('Name'), 'Rule Name') }}
+                      </span>
+                    }
+                  </td>
+
+                  <!-- Apply Rule (EventType) -->
+                  <td class="col-apply-rule-width">
+                    <cm-staticdropdown
+                      [Id]="'ruleEventType' + index"
+                      [optionList]="eventOptions"
+                      [value]="rulesArray?.at(index)?.get('EventType')?.value"
+                      [Isdisabled]="isRowReadOnly(index) ? true : null"
+                      [showClear]="false"
+                      className="cm-fd-dropdown"
+                      (dropdownValueChanged)="onEventTypeChange(index, $event)"
+                    ></cm-staticdropdown>
+                  </td>
+
+                  <!-- Active. `sympl-check-box` + formControlName rather than the sibling Fields tab's raw
+                       <input type="checkbox">: a raw input bypasses the control's own disabled handling,
+                       which is CF-014's second mechanism. -->
+                  <td class="col-active-width">
+                    <sympl-check-box
+                      formControlName="Active"
+                      [disabled]="isRowReadOnly(index)"
+                      aria-label="Active"
+                    ></sympl-check-box>
+                  </td>
+
+                  <!-- Always Apply. Not bound with formControlName: this change has to be *vetoed* when it
+                       conflicts with Prevent Save, and a CVA write has already landed by the time we hear
+                       about it. -->
+                  <td class="col-always-apply-width">
+                    <sympl-check-box
+                      [attr.checked]="rulesArray?.at(index)?.get('ApplyAlways')?.value ? true : null"
+                      [disabled]="isRowReadOnly(index)"
+                      aria-label="Always Apply"
+                      (symplvalue)="onApplyAlwaysChange(index, $event.detail)"
+                    ></sympl-check-box>
+                  </td>
+
+                  <!-- Row kebab -->
+                  <td class="icon-column">
+                    <sympl-quick-menu
+                      [items]="rowMenuItems(index)"
+                      directional-hint="bottom-end"
+                      [disabled]="parentDisabled ? true : false"
+                      (selected)="onRowMenu($event.detail, index)"
+                    ></sympl-quick-menu>
+                  </td>
+                </tr>
+              </ng-container>
+            </ng-template>
+
+            <ng-template pTemplate="emptymessage">
+              <tr>
+                <td colspan="6" class="text-center rules-empty">No rules defined.</td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </div>
+
+        <!-- ============================================================== RIGHT: rule builder -->
+        <div class="rules-tab-builder">
+          <cm-fd-rule-builder
+            [rule]="selectedRule"
+            [criteria]="criteria"
+            [readOnly]="selectedReadOnly"
+            [readOnlyReason]="selectedReadOnlyReason"
+            [mode]="builderMode"
+            (modeChange)="onBuilderModeChange($event)"
+            (done)="onBuilderDone()"
+            (cancelled)="onBuilderCancelled()"
+            (treeChanged)="onTreeChanged()"
+          ></cm-fd-rule-builder>
+        </div>
+      </div>
+    </div>
   </div>
-</div>
+</form>

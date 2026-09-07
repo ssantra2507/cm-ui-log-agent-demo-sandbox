@@ -1,0 +1,152 @@
+/* Figma: block gap 16, group card bg #F2F6FA, border #C0C7CF, radius 2. */
+.cm-fd-group-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* One draggable unit — the connective/When label above and the card below. */
+.cm-fd-node {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Prototype: the AND/OR segmented control sits above each non-first sibling, left-aligned. */
+.cm-fd-operator-col {
+  display: flex;
+  align-items: center;
+}
+
+/* Prototype's Focus Study "When" label above the first condition. */
+.cm-fd-when-label {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  color: #2d4460;
+}
+
+/* ------------------------------------------------------------------ leaf condition card frame ---- */
+/* Prototype `EditConditionRow`: 32px drag-handle strip | fields | 32px kebab strip. The frame lives
+   here (not in `cm-fd-logic-block`) so CDK's `cdkDragHandle` resolves within this one component. */
+.cm-fd-block {
+  display: flex;
+  align-items: stretch;
+  border: 1px solid #c0c7cf;
+  border-radius: 2px;
+  background-color: #fff;
+}
+
+.cm-fd-drag-strip,
+.cm-fd-menu-strip {
+  display: flex;
+  flex: 0 0 32px;
+  align-items: center;
+  justify-content: center;
+  color: #5f6268;
+}
+
+.cm-fd-drag-strip {
+  border-right: 1px solid #c0c7cf;
+  cursor: grab;
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+.cm-fd-menu-strip {
+  border-left: 1px solid #c0c7cf;
+}
+
+.cm-fd-block-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 12px;
+}
+
+/* CDK drag affordances. */
+.cm-fd-node.cdk-drag-preview {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.cm-fd-node.cdk-drag-placeholder {
+  opacity: 0.4;
+}
+
+.cdk-drop-list-dragging .cm-fd-node:not(.cdk-drag-placeholder) {
+  transition: transform 150ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+.cm-fd-group-drag {
+  display: inline-flex;
+  align-items: center;
+  color: #5f6268;
+  cursor: grab;
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+.cm-fd-group-card {
+  padding: 12px;
+  border: 1px solid #c0c7cf;
+  border-radius: 2px;
+  background-color: #f2f6fa;
+}
+
+.cm-fd-group-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.cm-fd-group-name {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  color: #2d4460;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cm-fd-group-name-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 240px;
+}
+
+.cm-fd-group-header-spacer {
+  flex: 1 1 auto;
+}
+
+.cm-fd-group-add {
+  display: flex;
+  gap: 8px;
+}
+
+.cm-fd-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 2px;
+  background: transparent;
+  color: #5f6268;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background-color: #eaeaeb;
+  }
+
+  &:disabled {
+    color: #c0c7cf;
+    cursor: default;
+  }
+}

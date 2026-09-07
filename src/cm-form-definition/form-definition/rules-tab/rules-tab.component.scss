@@ -1,23 +1,115 @@
-.normalField {
-  font-weight: lighter;
+.rules-tab-wrapper {
+  min-height: 0;
+}
+
+/* Master/detail: the list takes the remaining width, the builder is the Figma-specified 588px. */
+.rules-tab-split {
+  display: flex;
+  gap: 16px;
+  align-items: stretch;
+  min-height: 0;
+}
+
+.rules-tab-list {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.rules-tab-builder {
+  flex: 0 0 588px;
+  min-width: 0;
+}
+
+@media screen and (max-width: 1280px) {
+  /* Below the two-pane threshold the builder would squeeze the grid's five columns into unreadable
+     slivers, so the panes stack instead. */
+  .rules-tab-split {
+    flex-direction: column;
+  }
+
+  .rules-tab-builder {
+    flex: 1 1 auto;
+    width: 100%;
+  }
+}
+
+/* Column widths, per the Figma spec (drag handle 24 · name 232 · apply 160 · active 48 · always 96 · kebab 32). */
+.re-order-icon-column {
+  width: 24px;
+  min-width: 24px;
+}
+
+.col-rule-name-width {
+  width: 232px;
+  min-width: 160px;
+}
+
+.col-apply-rule-width {
+  width: 160px;
+  min-width: 128px;
+}
+
+.col-active-width {
+  width: 48px;
+  min-width: 48px;
+}
+
+.col-always-apply-width {
+  width: 96px;
+  min-width: 96px;
+}
+
+.icon-column {
+  width: 32px;
+  min-width: 32px;
+}
+
+.rule-name-cell {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+
+  cm-text {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}
+
+.rule-lock {
+  flex: 0 0 auto;
+  color: #5f6268;
+}
+
+.selected-row {
+  background-color: #e6f7fb;
+}
+
+.rules-empty,
+.rules-containment-note {
+  font-size: 12px;
+  line-height: 16px;
+  color: #5f6268;
+}
+
+.rules-containment-note {
+  margin-top: 4px;
+  text-align: right;
 }
 
 :host ::ng-deep .p-datatable .p-datatable-tbody > tr > td {
   padding: 5px !important;
   font-size: 12px !important;
-  width: max-content !important;
 }
-.checkboxinput {
-  padding: 0;
-  margin: 0;
-}
+
 @media screen and (max-width: 960px) {
   :host ::ng-deep #tblRulesTab .p-datatable-thead > tr > th {
     display: table-cell !important;
   }
   :host ::ng-deep #tblRulesTab .p-datatable-tbody > tr > td {
     display: table-cell !important;
-    width: max-content !important;
     align-items: center;
     justify-content: space-between;
   }

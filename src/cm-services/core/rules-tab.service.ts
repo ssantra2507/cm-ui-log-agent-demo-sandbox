@@ -1,0 +1,923 @@
+import { Injectable } from '@angular/core';
+import { FormArray, FormControl, FormGroup, Validators } from '@angular/forms';
+import {
+  DictTerm,
+  FocusCriteriaDefnCriteria,
+  RuleAction,
+  RuleOperator,
+  UserFormDefnRule,
+  UserFormDefnRuleAction,
+  UserFormDefnRuleCondition,
+  UserFormDefnRuleConditionValue,
+} from 'projects/cm-midas-api';
+import { CMValidators } from 'src/cm-core/classes/validators';
+import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
+
+/** Option shape consumed by `cm-staticdropdown` (`[optionList]`). */
+export interface RuleOption {
+  key: string;
+  text: string;
+}
+
+/** The two `EventType` strings the legacy resx value list stores — NOT the `RuleEvent` enum names.
+ * `UserFormDefinition.vb` writes these literal strings into `UserFormDefnRule.EventType`, so the
+ * round-trip depends on them being byte-identical (see the task's legacy round-trip contract).
+ *
+ * KNOWN UNRESOLVED PARITY RISK — `UserFormDefinition.vb:15637` reads
+ * `Rule.EventType = grdRules.CellText(APPLYRULE_COLIDX, nRow).Replace("/", "")`, i.e. legacy hands the
+ * *slashless* `On LoadChange` to `UserFormDefnSet`, whereas this tab sends `On Load/Change` verbatim.
+ * Which form is canonical on the wire cannot be settled from either repo: the display↔storage translation
+ * lives in `TranslateEnum^mmUserFormDefnRules`, Cache-side (legacy's own comment at
+ * `UserFormDefinition.vb:8713-8718` says exactly that), and neither the WebAPI setter nor
+ * `FocusController.SetUserFormDefinition` touches the value. The literal here follows the task's closed
+ * divergence decision (D-row: persist the resx strings). It needs **one live round-trip** — save a rule
+ * here, reopen it in the WinForms client — to confirm the `Apply Rule` cell repopulates; a mismatch shows
+ * up as a rule that saves cleanly and then never fires. */
+export const RULE_EVENT_ON_LOAD_CHANGE = 'On Load/Change';
+export const RULE_EVENT_ON_SAVE = 'On Save';
+
+/** `Apply Rule` column domain. */
+export const RULE_EVENT_OPTIONS: RuleOption[] = [
+  { key: RULE_EVENT_ON_LOAD_CHANGE, text: RULE_EVENT_ON_LOAD_CHANGE },
+  { key: RULE_EVENT_ON_SAVE, text: RULE_EVENT_ON_SAVE },
+];
+
+/** Legacy's `msRootLogicalOperator` domain — the strings stored on `LogicalOperator`. */
+export const LOGICAL_AND = 'And';
+export const LOGICAL_OR = 'Or';
+
+/** Verbatim legacy mandatory messages (`MandatoryActionValues`:14615, `MandatoryCondValues`:14695,
+ * `grdRules_BeforeRowColChange`:20502, `grdRules_BeforeColUpdate`:20819). These are the user-visible
+ * contract — reuse the strings rather than re-wording them. */
+export const RuleMessages = {
+  actionMandatory: (ruleName: string) => `An Action is mandatory for Rule ${ruleName}.`,
+  setValueFieldMandatory: 'A Focus Field is mandatory for Action Set Value.',
+  actionValueMandatory: (field: string) => `An Action value is mandatory for Focus Field ${field}.`,
+  valueMandatoryForAction: (actionType: string) => `A value is mandatory for Action ${actionType}.`,
+  condFieldMandatory: 'A Field entry is mandatory for a Condition.',
+  condFieldMandatoryDelete:
+    'A Field entry is mandatory for a Condition.  If you want to delete it use the Delete Condition button.',
+  condMandatoryForField: (field: string) => `A Condition is mandatory for Field ${field}.`,
+  condValueMandatoryForField: (kind: 'value' | 'field', field: string) =>
+    `A Condition ${kind} is mandatory for Field ${field}.`,
+  atLeastOneCondition: (ruleName: string) => `At least one Condition is required for Rule ${ruleName}.`,
+  applyAlwaysVsPreventSave: 'Apply Always cannot be selected when the Action is Prevent Save.',
+};
+
+/** The six ordered comparisons legacy offers as a block. */
+const SIX_COMPARISONS: RuleOperator[] = [
+  RuleOperator.Equal,
+  RuleOperator.NotEqual,
+  RuleOperator.GreaterThan,
+  RuleOperator.GreaterThanOrEqual,
+  RuleOperator.LessThan,
+  RuleOperator.LessThanOrEqual,
+];
+const EQUALITY_ONLY: RuleOperator[] = [RuleOperator.Equal, RuleOperator.NotEqual];
+const HAS_VALUE: RuleOperator[] = [RuleOperator.HasAnyValue, RuleOperator.HasNoValue];
+const IN_LIST: RuleOperator[] = [RuleOperator.InList, RuleOperator.NotInList];
+
+/** Display labels for `RuleOperator`, matching legacy's `cboCondType` item text (D-17: legacy's
+ * labels and domain win over the UX prototype's flat 10-item list). */
+const OPERATOR_LABELS: Partial<Record<RuleOperator, string>> = {
+  Equal: 'Equal',
+  NotEqual: 'Not Equal',
+  GreaterThan: 'Greater Than',
+  GreaterThanOrEqual: 'Greater Than Or Equal',
+  LessThan: 'Less Than',
+  LessThanOrEqual: 'Less Than Or Equal',
+  HasAnyValue: 'Has Any Value',
+  HasNoValue: 'Has No Value',
+  InList: 'In List',
+  NotInList: 'Not In List',
+};
+
+/** Display labels for `RuleAction`, verbatim from legacy `UpdatecboActionTypes` (:13586) — D-18
+ * closed this in legacy's favour, so `Invisible` stays `Invisible` and `Read only` is never offered. */
+const ACTION_LABELS: Partial<Record<RuleAction, string>> = {
+  Disable: 'Disable',
+  DisableAndDelete: 'Disable And Delete',
+  Enable: 'Enable',
+  Invisible: 'Invisible',
+  InvisibleAndDelete: 'Invisible And Delete',
+  Visible: 'Visible',
+  Mandatory: 'Mandatory',
+  NotMandatory: 'Not Mandatory',
+  SetValue: 'Set Value',
+  Warning: 'Warning',
+  PreventSave: 'Prevent Save',
+};
+
+/** `ON LOAD/CHANGE` action domain, in legacy's order. */
+const ON_LOAD_CHANGE_ACTIONS: RuleAction[] = [
+  RuleAction.Disable,
+  RuleAction.DisableAndDelete,
+  RuleAction.Enable,
+  RuleAction.Invisible,
+  RuleAction.InvisibleAndDelete,
+  RuleAction.Visible,
+  RuleAction.Mandatory,
+  RuleAction.NotMandatory,
+  RuleAction.SetValue,
+  RuleAction.Warning,
+];
+
+/** `ON SAVE` action domain. `Prevent Save` is offered only when `Apply Always` is off. */
+const ON_SAVE_ACTIONS: RuleAction[] = [RuleAction.PreventSave, RuleAction.Warning];
+
+/** The eight field-list actions — those whose payload is `FieldIDs[]` rather than a message or a value. */
+const FIELD_LIST_ACTIONS: RuleAction[] = [
+  RuleAction.Invisible,
+  RuleAction.InvisibleAndDelete,
+  RuleAction.Visible,
+  RuleAction.Enable,
+  RuleAction.Disable,
+  RuleAction.DisableAndDelete,
+  RuleAction.Mandatory,
+  RuleAction.NotMandatory,
+];
+
+/** Actions whose payload is the free-text `Message` (`wpActionMessage`, MaxLength 240). */
+const MESSAGE_ACTIONS: RuleAction[] = [RuleAction.PreventSave, RuleAction.Warning];
+
+/** Legacy's action-field response-type exclusion filters, transcribed from
+ * `UserFormDefinition.vb:5820-5867`. A field whose response type appears in the filter is **excluded**
+ * from that action's field list. */
+const FILTER_HIDE_VIS = ['HTML CODE'];
+const FILTER_DELETE = [
+  ...FILTER_HIDE_VIS,
+  'IMAGE',
+  'LINE',
+  'LABEL',
+  'SPACE',
+  'CATEGORICAL',
+  'COMPUTED',
+  'ELAPSED DAYS',
+  'ELAPSED TIME',
+  'ELAPSED COMBINED DAYS/TIME',
+];
+const FILTER_ENABLE_DISABLE = FILTER_DELETE;
+const FILTER_SET_VALUE = [
+  ...FILTER_ENABLE_DISABLE,
+  'COMMENTS',
+  'COMBINED DATE/TIME',
+  'DATE',
+  'GRID',
+  'GROUP',
+  'MULTI-TEXT',
+  'TAB',
+  'TEXT',
+  'TIME',
+  'WORD PROCESSING',
+];
+const FILTER_MAND_NOT_MAND = [...FILTER_ENABLE_DISABLE, 'CHECKBOX', 'GROUP', 'TAB'];
+
+/** Response types for which legacy exempts `Set Value` from the mandatory-value check
+ * (`msAllowBlankSetValue`, `UserFormDefinition.vb:5867`). */
+const ALLOW_BLANK_SET_VALUE = [
+  'NUMERIC',
+  'SELECT SINGLE',
+  'DROP DOWN SINGLE SELECT',
+  'SELECT MULTIPLE',
+  'RADIO GROUP',
+];
+
+/** Response types whose condition value slot is a **date** (legacy `PositionConditionControls`:13771
+ * shows `lblComparison` + the `rbField`/`rbValue` pair for exactly these). */
+const DATE_LIKE_RESPONSE_TYPES = ['DATE', 'COMBINED DATE/TIME'];
+
+/** Response types that carry a **dictionary/coded** value domain — legacy fills the condition value slot
+ * from the field's own value list (`CondObj.DictDataValueSource`, `PositionConditionControls`:13771)
+ * rather than a free-text box. A value here is a coded `DictionaryTerm`, not a typed string. */
+const CATEGORICAL_RESPONSE_TYPES = [
+  'CATEGORICAL',
+  'RADIO GROUP',
+  'SELECT SINGLE',
+  'DROP DOWN SINGLE SELECT',
+  'SELECT MULTIPLE',
+  'SET',
+];
+
+/** The kind of editor the condition value slot must render, resolved from the field's response type and
+ * the chosen comparison. Legacy's `PositionConditionControls` swaps between these; the target renders
+ * one control per kind rather than a single text box (the "date/categorical value saves blank" gap). */
+export type ConditionValueKind = 'none' | 'field' | 'dictionary' | 'numeric' | 'date' | 'datetime' | 'text';
+
+/** Empty `DictTerm`, matching `MidasTabComponent.emptyDictEntry`. */
+const EMPTY_DICT: DictTerm = { OID: 0, Code: '', Name: '' };
+
+/**
+ * Form model + legacy business-logic owner for the Form Definition **Rules** tab.
+ *
+ * Everything about the shape of a rule lives here rather than in the components, for the same reason
+ * `FieldTabService` owns the Fields tab's row builder: the grid, the rule builder and the parent's
+ * save path all have to agree on it, and three copies would drift.
+ *
+ * The one rule that governs every mapping here: **round-trip everything**. `UserFormDefnRule` carries
+ * server-supplied metadata the builder only reads (`FieldType`, `SetItems`, `Dictionary`) and flags the
+ * UI renders read-only (`SystemRule`) — dropping any of them is the CF-018 / CF-027 silent-data-loss
+ * shape, and for `SystemRule` specifically it would silently demote CDSS content into a customer rule.
+ */
+@Injectable({ providedIn: 'root' })
+export class RulesTabService {
+  private customValidators = new CMValidators();
+
+  // ---------------------------------------------------------------------------------------------
+  // Form model
+  // ---------------------------------------------------------------------------------------------
+
+  /** Builds the grid row + full rule payload `FormGroup` for one `UserFormDefnRule`. */
+  public buildRuleGroup(rule: UserFormDefnRule = {}): FormGroup {
+    return new FormGroup({
+      Name: new FormControl(rule?.Name ?? '', {
+        validators: [
+          Validators.required,
+          Validators.maxLength(100),
+          this.customValidators.noInvalidCacheCharacters(),
+        ],
+      }),
+      EventType: new FormControl(this.normalizeEventType(rule?.EventType), {
+        validators: [Validators.required],
+      }),
+      Active: new FormControl(rule?.Active ?? false),
+      ApplyAlways: new FormControl(rule?.ApplyAlways ?? false),
+      // Read-only in the UI, but MUST round-trip (D-3, CF-027). Never a disabled control: a disabled
+      // control is excluded from `form.value`, which is exactly how the flag gets dropped.
+      SystemRule: new FormControl(rule?.SystemRule ?? false),
+      RootCondition: this.buildConditionGroup(rule?.RootCondition, true),
+      Actions: new FormArray(
+        (rule?.Actions?.length ? rule.Actions : [{}]).map((action) => this.buildActionGroup(action))
+      ),
+      /** Grid-only state for the row kebab; stripped before the save payload is built. */
+      contextVisible: new FormControl(false),
+    });
+  }
+
+  /** Builds a recursive condition `FormGroup`. `isRoot` applies legacy's root defaults
+   * (`Operator = Group`, `IsValue = True`, `LogicalOperator = "And"`; `:15643-15645`). */
+  public buildConditionGroup(condition?: UserFormDefnRuleCondition, isRoot: boolean = false): FormGroup {
+    return new FormGroup({
+      FieldID: new FormControl(condition?.FieldID ?? 0),
+      /** `cm-dictionary` / `cm-staticdropdown` bind through this; `FieldID` is kept in step with its OID. */
+      FieldTerm: new FormControl(condition?.FieldTerm ?? { ...EMPTY_DICT }),
+      /** Server-supplied metadata that chooses the value editor — echoed back unchanged. */
+      FieldType: new FormControl(condition?.FieldType ?? null),
+      Operator: new FormControl(
+        condition?.Operator ?? (isRoot ? RuleOperator.Group : RuleOperator.Equal)
+      ),
+      IsValue: new FormControl(condition?.IsValue ?? true),
+      LogicalOperator: new FormControl(condition?.LogicalOperator || LOGICAL_AND),
+      GroupName: new FormControl(condition?.GroupName ?? ''),
+      // D-13: group expand state is a *persisted* field. Top-level groups default true to match
+      // legacy's `LoadRules` override (:16953); nested groups honour what was saved.
+      ExpandNode: new FormControl(condition?.ExpandNode ?? true),
+      Dictionary: new FormControl(condition?.Dictionary ?? null),
+      ApplicationVariable: new FormControl(condition?.ApplicationVariable ?? null),
+      SetItems: new FormControl(condition?.SetItems ?? null),
+      Values: new FormArray(
+        (condition?.Values?.length ? condition.Values : [{}]).map((v) => this.buildConditionValueGroup(v))
+      ),
+      Conditions: new FormArray((condition?.Conditions ?? []).map((c) => this.buildConditionGroup(c))),
+    });
+  }
+
+  /** Builds one entry of a condition's `Values[]`. */
+  public buildConditionValueGroup(value: UserFormDefnRuleConditionValue = {}): FormGroup {
+    return new FormGroup({
+      UserEntered: new FormControl(value?.UserEntered ?? ''),
+      DictionaryTerm: new FormControl(value?.DictionaryTerm ?? null),
+      FieldTerm: new FormControl(value?.FieldTerm ?? null),
+      FieldID: new FormControl(value?.FieldID ?? 0),
+      ApplicationVariable: new FormControl(value?.ApplicationVariable ?? null),
+    });
+  }
+
+  /** Builds the single `Actions[0]` group (D-9 — legacy `ReDim Rule.Actions(0)` fixes the length at 1). */
+  public buildActionGroup(action: UserFormDefnRuleAction = {}): FormGroup {
+    return new FormGroup({
+      Action: new FormControl(action?.Action ?? RuleAction.Visible, { validators: [Validators.required] }),
+      Message: new FormControl(action?.Message ?? '', { validators: [Validators.maxLength(240)] }),
+      Value: new FormControl(action?.Value ?? ''),
+      FieldTerm: new FormControl(action?.FieldTerm ?? null),
+      DictionaryTerm: new FormControl(action?.DictionaryTerm ?? null),
+      Dictionary: new FormControl(action?.Dictionary ?? null),
+      FieldIDs: new FormArray((action?.FieldIDs ?? []).map((f) => new FormControl<DictTerm>(f))),
+    });
+  }
+
+  /** A brand-new rule, seeded for the confirmed `Add rule` flow: `Active` on, **`Always Apply` off**, one
+   * empty condition (`Equal`, `Comparison = Value`), and a `Then` card defaulted to `Visible`.
+   *
+   * `Always Apply` starts **off** so the `If`/condition card is visible the moment the rule is added
+   * (confirmed UX). Turning it on still hides the condition pane (legacy semantics — an always-applied
+   * rule evaluates no conditions), and `applyAlwaysConflictsWithAction` still vetoes the `Prevent Save`
+   * pairing when either changes. */
+  public buildNewRuleGroup(): FormGroup {
+    const group = this.buildRuleGroup({
+      Name: '',
+      EventType: RULE_EVENT_ON_LOAD_CHANGE,
+      Active: true,
+      ApplyAlways: false,
+      SystemRule: false,
+    });
+    (group.get('RootCondition.Conditions') as FormArray).push(this.buildConditionGroup());
+    return group;
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // DTO <-> form
+  // ---------------------------------------------------------------------------------------------
+
+  /** Hydrates the grid `FormArray` from the GET payload's `Rules`. */
+  /** Maps whatever `EventType` the server returns onto one of the two dropdown options.
+   *
+   * The reverse-direction guard (legacy-roundtrip §5a comparison 5): a rule authored in the WinForms
+   * client can arrive as the slashless `On LoadChange` (see the note on `RULE_EVENT_ON_LOAD_CHANGE`), and
+   * an unrecognised value would leave the mandatory `Apply Rule` dropdown blank — a validation error on a
+   * field the user never edited, blocking save on a record they only opened to read. Matching
+   * case-insensitively on the slash-stripped form accepts both spellings; a genuinely unknown value falls
+   * back to the legacy default rather than to empty. */
+  private normalizeEventType(eventType?: string): string {
+    const key = (eventType ?? '').replace(/\//g, '').replace(/\s+/g, '').toUpperCase();
+    if (key === RULE_EVENT_ON_SAVE.replace(/\s+/g, '').toUpperCase()) {
+      return RULE_EVENT_ON_SAVE;
+    }
+    return RULE_EVENT_ON_LOAD_CHANGE;
+  }
+
+  public populateRules(rulesArray: FormArray, rules: UserFormDefnRule[] = []): void {
+    rulesArray.clear();
+    (rules ?? []).forEach((rule) => rulesArray.push(this.buildRuleGroup(rule)));
+  }
+
+  /** Rebuilds the wire payload from the grid `FormArray`.
+   *
+   * Uses `getRawValue()` deliberately: read-only surfaces on this tab are implemented with `disable()`,
+   * and `form.value` excludes disabled controls — the precise mechanism by which `SystemRule` and a
+   * system rule's whole condition tree would otherwise vanish on save (D-3, CF-018). */
+  public toRulesPayload(rulesArray: FormArray): UserFormDefnRule[] {
+    return (rulesArray?.controls ?? [])
+      .map((row) => (row as FormGroup).getRawValue() as UserFormDefnRule)
+      .filter((row) => !!row?.Name?.trim() || this.hasAnyCondition(row?.RootCondition))
+      .map((row) => this.toRuleDto(row));
+  }
+
+  private hasAnyCondition(root): boolean {
+    return !!(root?.Conditions ?? []).length;
+  }
+
+  private toRuleDto(row): UserFormDefnRule {
+    return {
+      Name: row?.Name,
+      EventType: row?.EventType,
+      Active: !!row?.Active,
+      ApplyAlways: !!row?.ApplyAlways,
+      SystemRule: !!row?.SystemRule,
+      RootCondition: this.toConditionDto(row?.RootCondition),
+      // Exactly one action on the wire, as legacy enforces.
+      Actions: [this.toActionDto(row?.Actions?.[0])],
+    };
+  }
+
+  private toConditionDto(condition): UserFormDefnRuleCondition {
+    if (!condition) {
+      return undefined;
+    }
+    return {
+      FieldID: condition?.FieldID || 0,
+      FieldTerm: condition?.FieldTerm ?? undefined,
+      FieldType: condition?.FieldType ?? undefined,
+      Operator: condition?.Operator ?? undefined,
+      IsValue: condition?.IsValue ?? undefined,
+      LogicalOperator: condition?.LogicalOperator ?? LOGICAL_AND,
+      GroupName: condition?.GroupName ?? '',
+      ExpandNode: condition?.ExpandNode ?? undefined,
+      Dictionary: condition?.Dictionary ?? undefined,
+      ApplicationVariable: condition?.ApplicationVariable ?? undefined,
+      SetItems: condition?.SetItems ?? undefined,
+      Values: (condition?.Values ?? []).map((v) => this.toConditionValueDto(v)),
+      Conditions: (condition?.Conditions ?? []).map((c) => this.toConditionDto(c)),
+    };
+  }
+
+  private toConditionValueDto(value): UserFormDefnRuleConditionValue {
+    return {
+      UserEntered: value?.UserEntered ?? '',
+      DictionaryTerm: value?.DictionaryTerm ?? undefined,
+      FieldTerm: value?.FieldTerm ?? undefined,
+      FieldID: value?.FieldID || 0,
+      ApplicationVariable: value?.ApplicationVariable ?? undefined,
+    };
+  }
+
+  private toActionDto(action): UserFormDefnRuleAction {
+    return {
+      Action: action?.Action ?? undefined,
+      Message: action?.Message ?? '',
+      Value: action?.Value ?? '',
+      FieldTerm: action?.FieldTerm ?? undefined,
+      DictionaryTerm: action?.DictionaryTerm ?? undefined,
+      Dictionary: action?.Dictionary ?? undefined,
+      FieldIDs: (action?.FieldIDs ?? []).filter((f) => !!f?.OID),
+    };
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Legacy business logic — domains
+  // ---------------------------------------------------------------------------------------------
+
+  /** Response-type → field-id lookup, built once per load from the Fields tab's criteria. */
+  public buildResponseTypeMap(criteria: FocusCriteriaDefnCriteria[] = []): Map<number, string> {
+    const map = new Map<number, string>();
+    (criteria ?? []).forEach((c) => {
+      map.set(c?.FieldID, (c?.ResponseValidation?.Name ?? '').toUpperCase());
+    });
+    return map;
+  }
+
+  /** The set of `FieldID`s flagged `SystemField` (D-3(b) cascade input). */
+  public buildSystemFieldIdSet(criteria: FocusCriteriaDefnCriteria[] = []): Set<number> {
+    return new Set((criteria ?? []).filter((c) => c?.SystemField).map((c) => c?.FieldID));
+  }
+
+  /** Legacy's `UpdatecboConditionTypes` (:13670) operator domain, keyed on the selected field's
+   * response type. This table is the only thing preventing a nonsensical condition, so it is
+   * reproduced exactly — the UX prototype's flat list is deliberately ignored (D-17). */
+  public getOperatorsForResponseType(responseType: string): RuleOption[] {
+    const rt = (responseType ?? '').toUpperCase();
+    let operators: RuleOperator[];
+    switch (rt) {
+      case 'CATEGORICAL':
+      case 'COMPUTED':
+      case 'DATE':
+      case 'NUMERIC':
+        operators = [...SIX_COMPARISONS, ...HAS_VALUE, ...IN_LIST];
+        break;
+      case 'COMMENTS':
+      case 'WORD PROCESSING':
+        operators = [...HAS_VALUE];
+        break;
+      case 'ELAPSED DAYS':
+      case 'ELAPSED TIME':
+      case 'ELAPSED COMBINED DAYS/TIME':
+      case 'COMBINED DATE/TIME':
+      case 'TIME':
+        operators = [...SIX_COMPARISONS, ...HAS_VALUE];
+        break;
+      case 'RADIO GROUP':
+        operators = [...EQUALITY_ONLY, ...IN_LIST];
+        break;
+      case 'SELECT SINGLE':
+      case 'DROP DOWN SINGLE SELECT':
+      case 'SELECT MULTIPLE':
+      case 'TEXT':
+      case 'MULTI-TEXT':
+        operators = [...EQUALITY_ONLY, ...HAS_VALUE, ...IN_LIST];
+        break;
+      case 'SET':
+        operators = [...EQUALITY_ONLY, ...HAS_VALUE];
+        break;
+      case 'YES/NO/NA/BLANK':
+      case 'YES/NO':
+      case 'YES/NO/BLANK':
+      case 'CHECKBOX':
+      case 'YES/NO/UNKNOWN/BLANK':
+      case 'YES/NO/UNKNOWN':
+        operators = [...EQUALITY_ONLY];
+        break;
+      default:
+        // No field picked yet (or an unmapped response type): offer the full domain rather than an
+        // empty dropdown, so the seeded `Equal` default is always selectable.
+        operators = [...SIX_COMPARISONS, ...HAS_VALUE, ...IN_LIST];
+    }
+    return operators.map((op) => ({ key: op, text: OPERATOR_LABELS[op] ?? op }));
+  }
+
+  /** Legacy's `UpdatecboActionTypes` (:13586) action domain, keyed on the rule's event type.
+   * `Prevent Save` is withheld while `Apply Always` is on, exactly as legacy withholds it. */
+  public getActionsForEventType(eventType: string, applyAlways: boolean): RuleOption[] {
+    const actions =
+      eventType === RULE_EVENT_ON_SAVE
+        ? ON_SAVE_ACTIONS.filter((a) => a !== RuleAction.PreventSave || !applyAlways)
+        : ON_LOAD_CHANGE_ACTIONS;
+    return actions.map((a) => ({ key: a, text: ACTION_LABELS[a] ?? a }));
+  }
+
+  /** Display label for an action, for the read-only View pane's action pill. */
+  public getActionLabel(action: RuleAction): string {
+    return ACTION_LABELS[action] ?? (action as string) ?? '';
+  }
+
+  /** Display label for an operator, for the read-only View pane's condition pill. */
+  public getOperatorLabel(operator: RuleOperator): string {
+    return OPERATOR_LABELS[operator] ?? (operator as string) ?? '';
+  }
+
+  /** The `Field name` options for an action's payload, filtered by legacy's per-action response-type
+   * exclusion lists (`UserFormDefinition.vb:5820-5867`).
+   *
+   * This is a **locally built list**, not a dictionary lookup — legacy sets
+   * `dicActionField.UseLocalDataSource = True` / `DictDataSource = mActionHideVisList` (:11442-11443),
+   * so the domain is the definition's own criteria rather than a Cache dictionary. Building it from
+   * `theModel.Criteria` also guarantees the `FieldID` join the D-3(b) cascade depends on. */
+  public getActionFieldOptions(
+    action: RuleAction,
+    criteria: FocusCriteriaDefnCriteria[] = [],
+    systemFocus: boolean = false
+  ): RuleOption[] {
+    const filter = this.getActionFieldFilter(action);
+    return (criteria ?? [])
+      .filter((c) => !!c?.FieldID && !!c?.Criteria)
+      // Legacy's `AddActionToFieldsLists` excludes system fields when the whole focus is a system focus.
+      .filter((c) => !(systemFocus && c?.SystemField))
+      .filter((c) => !filter.includes((c?.ResponseValidation?.Name ?? '').toUpperCase()))
+      .map((c) => ({ key: String(c.FieldID), text: c.Criteria }));
+  }
+
+  /** The `Field name` options for a condition. Legacy uses the `FocusDefnConditions` dictionary with a
+   * `DictFilter` switch, but the same criteria list is the authoritative domain and keeps `FieldID`
+   * exact; the `FocusDefnNotMemberOfGrid` restriction for `On Save` is applied by
+   * `RuleConditionsAreGridMembers`-equivalent filtering on `MemberOf`. */
+  public getConditionFieldOptions(
+    criteria: FocusCriteriaDefnCriteria[] = [],
+    eventType: string = RULE_EVENT_ON_LOAD_CHANGE
+  ): RuleOption[] {
+    return (criteria ?? [])
+      .filter((c) => !!c?.FieldID && !!c?.Criteria)
+      .filter((c) => eventType !== RULE_EVENT_ON_SAVE || !this.isGridMember(c, criteria))
+      .map((c) => ({ key: String(c.FieldID), text: c.Criteria }));
+  }
+
+  /** True when the criteria row is a member of a GRID field — the population legacy's
+   * `FocusDefnNotMemberOfGrid` filter removes for `On Save` rules. */
+  public isGridMember(row: FocusCriteriaDefnCriteria, criteria: FocusCriteriaDefnCriteria[] = []): boolean {
+    const memberOf = row?.MemberOf?.Name;
+    if (!memberOf) {
+      return false;
+    }
+    const parent = (criteria ?? []).find((c) => c?.Criteria === memberOf);
+    return (parent?.ResponseValidation?.Name ?? '').toUpperCase() === 'GRID';
+  }
+
+  private getActionFieldFilter(action: RuleAction): string[] {
+    switch (action) {
+      case RuleAction.Visible:
+      case RuleAction.Invisible:
+        return FILTER_HIDE_VIS;
+      case RuleAction.InvisibleAndDelete:
+      case RuleAction.DisableAndDelete:
+        return FILTER_DELETE;
+      case RuleAction.Enable:
+      case RuleAction.Disable:
+        return FILTER_ENABLE_DISABLE;
+      case RuleAction.Mandatory:
+      case RuleAction.NotMandatory:
+        return FILTER_MAND_NOT_MAND;
+      case RuleAction.SetValue:
+        return FILTER_SET_VALUE;
+      default:
+        return FILTER_HIDE_VIS;
+    }
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Legacy business logic — predicates
+  // ---------------------------------------------------------------------------------------------
+
+  /** True when the action's payload is a list of fields (`FieldIDs[]`). */
+  public isFieldListAction(action: RuleAction): boolean {
+    return FIELD_LIST_ACTIONS.includes(action);
+  }
+
+  /** True when the action's payload is the free-text `Message`. */
+  public isMessageAction(action: RuleAction): boolean {
+    return MESSAGE_ACTIONS.includes(action);
+  }
+
+  /** True when the action's payload is `Set Value`'s field + value pair. */
+  public isSetValueAction(action: RuleAction): boolean {
+    return action === RuleAction.SetValue;
+  }
+
+  /** Legacy `grdRules_BeforeColUpdate`:20819 — `Apply Always` and `Prevent Save` are mutually exclusive. */
+  public applyAlwaysConflictsWithAction(applyAlways: boolean, action: RuleAction): boolean {
+    return !!applyAlways && action === RuleAction.PreventSave;
+  }
+
+  /** True when the operator needs no value at all (`Has Any Value` / `Has No Value`). */
+  public operatorNeedsNoValue(operator: RuleOperator): boolean {
+    return operator === RuleOperator.HasAnyValue || operator === RuleOperator.HasNoValue;
+  }
+
+  /** True when the operator takes a **list** of values (`In List` / `Not In List`). */
+  public operatorTakesList(operator: RuleOperator): boolean {
+    return operator === RuleOperator.InList || operator === RuleOperator.NotInList;
+  }
+
+  /** True for the response types whose value slot offers legacy's `rbValue`/`rbField` comparison
+   * choice (and therefore writes `IsValue`). */
+  public responseTypeHasComparisonChoice(responseType: string): boolean {
+    return DATE_LIKE_RESPONSE_TYPES.includes((responseType ?? '').toUpperCase());
+  }
+
+  /** True when legacy exempts a `Set Value` action on this response type from needing a value
+   * (`msAllowBlankSetValue`). */
+  public allowsBlankSetValue(responseType: string): boolean {
+    return ALLOW_BLANK_SET_VALUE.includes((responseType ?? '').toUpperCase());
+  }
+
+  /** True for the response types whose value is coded (a `DictionaryTerm`), not typed free text. */
+  public responseTypeIsCategorical(responseType: string): boolean {
+    return CATEGORICAL_RESPONSE_TYPES.includes((responseType ?? '').toUpperCase());
+  }
+
+  /** Which editor the condition value slot must render, given the field's response type, the chosen
+   * operator, and the `IsValue` comparison choice. This is the target's `PositionConditionControls`:
+   * legacy shows a date picker for a DATE field, a coded dropdown for a CATEGORICAL, a numeric box for a
+   * COMPUTED, and a plain text box otherwise — a single text control (the previous behaviour) silently
+   * dropped the coded/temporal value on save.
+   *
+   * `isValue === false` is legacy's `rbField` — the value is another Focus field regardless of type. */
+  public conditionValueKind(
+    responseType: string,
+    operator: RuleOperator,
+    isValue: boolean
+  ): ConditionValueKind {
+    if (this.operatorNeedsNoValue(operator)) {
+      return 'none';
+    }
+    if (isValue === false) {
+      return 'field';
+    }
+    const rt = (responseType ?? '').toUpperCase();
+    if (this.responseTypeIsCategorical(rt)) {
+      return 'dictionary';
+    }
+    if (rt === 'COMBINED DATE/TIME') {
+      return 'datetime';
+    }
+    if (rt === 'DATE') {
+      return 'date';
+    }
+    if (rt === 'COMPUTED' || rt === 'NUMERIC') {
+      return 'numeric';
+    }
+    return 'text';
+  }
+
+  /** The coded value options for a CATEGORICAL / RADIO-GROUP / SELECT field, read from the criteria row's
+   * own value list — legacy's `CondObj.DictDataValueSource`. Built locally from `theModel.Criteria` (the
+   * same list the field dropdown uses) so the `DictionaryTerm` written back is a member of the field's
+   * real domain and its `OID`/`Code`/`Name` join the way the evaluator expects. */
+  public getCategoricalValueOptions(
+    fieldId: number,
+    criteria: FocusCriteriaDefnCriteria[] = []
+  ): RuleOption[] {
+    const row = (criteria ?? []).find((c) => c?.FieldID === fieldId);
+    if (!row) {
+      return [];
+    }
+    // CATEGORICAL fields carry `CategoricalFields[]` (coded/display pairs); RADIO GROUP fields carry
+    // `RadioGroups[]` (button value/label). Both collapse to the same {key,text} option shape.
+    const categorical = (row?.CategoricalFields ?? [])
+      .filter((c) => (c?.CodedValue ?? c?.DisplayValue) != null)
+      .map((c) => ({
+        key: (c?.CodedValue ?? c?.DisplayValue ?? '').toString(),
+        text: (c?.DisplayValue ?? c?.CodedValue ?? '').toString(),
+      }));
+    if (categorical.length) {
+      return categorical;
+    }
+    return (row?.RadioGroups ?? [])
+      .filter((r) => r?.RadioButtonActive !== false && (r?.RadioButtonValue ?? r?.RadioButtonLabel) != null)
+      .map((r) => ({
+        key: (r?.RadioButtonValue ?? r?.RadioButtonLabel ?? '').toString(),
+        text: (r?.RadioButtonLabel ?? r?.RadioButtonValue ?? '').toString(),
+      }));
+  }
+
+  /** D-3(b) — the single read-only predicate for a rule. Any of the three system flags locks it.
+   *
+   * Deliberately stricter than legacy in two ways, both recorded as intended divergences:
+   * `SystemRule` locks the row even in a non-system definition (legacy leaves the name and `Active`
+   * editable), and the `SystemField` cascade covers **every** system field rather than legacy's
+   * hardcoded `If i = 1` (`:8932`), which fires on the second criteria row only. */
+  public isRuleReadOnly(rule: UserFormDefnRule, systemFieldIds: Set<number>, parentDisabled: boolean): boolean {
+    return parentDisabled || !!rule?.SystemRule || this.touchesSystemField(rule, systemFieldIds);
+  }
+
+  /** True when the rule references a `SystemField` anywhere — recursively through the condition tree
+   * and across the action's `FieldIDs[]` (joined on `DictTerm.OID`, never `Name`/`Code`). */
+  public touchesSystemField(rule: UserFormDefnRule, systemFieldIds: Set<number>): boolean {
+    if (!systemFieldIds?.size) {
+      return false;
+    }
+    const walk = (c?: UserFormDefnRuleCondition): boolean =>
+      !!c && (systemFieldIds.has(c.FieldID) || (c.Conditions ?? []).some(walk));
+    return (
+      walk(rule?.RootCondition) ||
+      (rule?.Actions ?? []).some((a) => (a?.FieldIDs ?? []).some((f) => systemFieldIds.has(f?.OID)))
+    );
+  }
+
+  /** The reason a rule is locked, for the `si-lock` tooltip. Legacy surfaces nothing at all — it
+   * repaints the row its existing background colour (`:8957`) — so an unexplained dead row would be a
+   * support call. Returns `''` when the rule is editable. */
+  public getReadOnlyReason(
+    rule: UserFormDefnRule,
+    systemFieldIds: Set<number>,
+    parentDisabled: boolean
+  ): string {
+    if (parentDisabled) {
+      return 'This definition is a system definition and cannot be changed.';
+    }
+    if (rule?.SystemRule) {
+      return 'This is a system rule and cannot be changed.';
+    }
+    if (this.touchesSystemField(rule, systemFieldIds)) {
+      return 'This rule references a system field and cannot be changed.';
+    }
+    return '';
+  }
+
+  /** Legacy's row-change gate (`grdRules_BeforeRowColChange`:20502), in legacy's order:
+   * (1) at-least-one-condition, (2) mandatory condition values, (3) group conditions have children,
+   * (4) mandatory action values. Returns the first failing message, or `''` when the row may be left.
+   *
+   * @param row the rule row `FormGroup` being left
+   * @param responseTypes FieldID → response type, for the value-presence checks
+   */
+  public getRowChangeBlockMessage(row: FormGroup, responseTypes: Map<number, string>): string {
+    const rule = row?.getRawValue();
+    const name = rule?.Name || '';
+    const conditions = rule?.RootCondition?.Conditions ?? [];
+
+    // (1) At least one condition, unless Apply Always short-circuits the condition pane entirely.
+    if (!rule?.ApplyAlways && !conditions.length) {
+      return RuleMessages.atLeastOneCondition(name);
+    }
+
+    // (2) + (3) walk the tree.
+    const condMessage = this.checkConditions(conditions);
+    if (condMessage) {
+      return condMessage;
+    }
+
+    // (4) action.
+    return this.checkAction(rule, responseTypes);
+  }
+
+  /** The condition-only slice of the row-change gate, for the add-condition / add-group guard: legacy
+   * re-validates the current condition before letting a new one be started, but the action section is
+   * irrelevant to that decision, so this deliberately stops short of `checkAction`. Returns the first
+   * blocking message, or `''` when a new condition/group may be added. */
+  public getConditionsBlockMessage(row: FormGroup): string {
+    const rule = row?.getRawValue();
+    return this.checkConditions(rule?.RootCondition?.Conditions ?? []);
+  }
+
+  private checkConditions(conditions: UserFormDefnRuleCondition[]): string {
+    for (const condition of conditions ?? []) {
+      if (condition?.Operator === RuleOperator.Group) {
+        // (3) GroupCondHasChildren
+        if (!(condition?.Conditions ?? []).length) {
+          return RuleMessages.condFieldMandatoryDelete;
+        }
+        const nested = this.checkConditions(condition.Conditions);
+        if (nested) {
+          return nested;
+        }
+        continue;
+      }
+      // (2) MandatoryCondValues
+      if (!condition?.FieldID) {
+        return RuleMessages.condFieldMandatory;
+      }
+      const fieldName = condition?.FieldTerm?.Name || String(condition.FieldID);
+      if (!condition?.Operator || condition.Operator === RuleOperator.None) {
+        return RuleMessages.condMandatoryForField(fieldName);
+      }
+      if (!this.operatorNeedsNoValue(condition.Operator) && !this.conditionHasValue(condition)) {
+        return RuleMessages.condValueMandatoryForField(condition?.IsValue === false ? 'field' : 'value', fieldName);
+      }
+    }
+    return '';
+  }
+
+  private conditionHasValue(condition: UserFormDefnRuleCondition): boolean {
+    return (condition?.Values ?? []).some(
+      (v) =>
+        !!v?.UserEntered?.toString().trim() ||
+        // A coded value may carry a string `Code`/`Name` rather than a numeric `OID` (categorical codes
+        // are strings), so presence can't be judged on `OID` alone.
+        !!v?.DictionaryTerm?.OID ||
+        !!v?.DictionaryTerm?.Code?.toString().trim() ||
+        !!v?.DictionaryTerm?.Name?.toString().trim() ||
+        !!v?.FieldTerm?.OID
+    );
+  }
+
+  private checkAction(rule: UserFormDefnRule, responseTypes: Map<number, string>): string {
+    const action = rule?.Actions?.[0];
+    if (!action?.Action) {
+      return RuleMessages.actionMandatory(rule?.Name || '');
+    }
+    if (this.isMessageAction(action.Action) && !action?.Message?.trim()) {
+      return RuleMessages.valueMandatoryForAction(this.getActionLabel(action.Action));
+    }
+    if (this.isFieldListAction(action.Action) && !(action?.FieldIDs ?? []).length) {
+      return RuleMessages.valueMandatoryForAction(this.getActionLabel(action.Action));
+    }
+    if (this.isSetValueAction(action.Action)) {
+      if (!action?.FieldTerm?.OID) {
+        return RuleMessages.setValueFieldMandatory;
+      }
+      const responseType = responseTypes?.get(action.FieldTerm.OID);
+      const hasValue = !!action?.Value?.trim() || !!action?.DictionaryTerm?.OID;
+      if (!hasValue && !this.allowsBlankSetValue(responseType)) {
+        return RuleMessages.actionValueMandatory(action.FieldTerm.Name || '');
+      }
+    }
+    return '';
+  }
+
+  /** The row kebab's two items (D-7). `Delete row` is **never** disabled — it is the CF-021 escape
+   * hatch out of an invalid row; the read-only cascade is the one thing that does suppress it, because
+   * a system rule must not be deletable either. */
+  public getRowMenuItems(isInquiry: boolean, isReadOnly: boolean): Array<{}> {
+    return [
+      {
+        text: 'Copy & paste row',
+        icon: 'pi si-copy',
+        key: 'CloneRow',
+        disabled: isInquiry || isReadOnly,
+      },
+      {
+        text: 'Delete row',
+        icon: 'pi si-trash-2',
+        key: 'Delete',
+        disabled: isInquiry || isReadOnly,
+      },
+    ];
+  }
+
+  /** The `Add rule` menu (D-23) — the button is a menu trigger, not a direct action, and the chosen
+   * position decides array index, which *is* evaluation order (`Rules` is positional end-to-end).
+   *
+   * `Add below selected` needs a row to be relative to: it is disabled when nothing is selected, so the
+   * menu never offers an insert point it can't resolve (it would otherwise have to silently fall back to
+   * top or bottom, which is exactly the kind of invisible reinterpretation the position choice exists to
+   * avoid). */
+  public getAddRuleMenuItems(disabled: boolean, hasSelection: boolean = false): Array<{}> {
+    return [
+      { text: 'Add to top', icon: 'pi si-arrow-up', key: 'AddTop', disabled },
+      { text: 'Add to bottom', icon: 'pi si-arrow-down', key: 'AddBottom', disabled },
+      { text: 'Add below selected', icon: 'pi si-arrow-down-right', key: 'AddBelow', disabled: disabled || !hasSelection },
+    ];
+  }
+
+  /** Wraps a locally-built `RuleOption[]` in the `DictLookupAndLookupResults` shape `cm-dictionarylocal`
+   * consumes, so the field pickers render as a **dictionary control fed from a local data source** —
+   * legacy's `UseLocalDataSource = True` / `DictDataSource = mActionHideVisList` (`UserFormDefinition.vb`
+   * :11442-11443), where the "dictionary" is the definition's own criteria rather than a Cache
+   * dictionary. `OID` carries the `FieldID` the D-3(b) system-field cascade and the server join on;
+   * `Name` is the display text; `Code` is left blank because a criteria row has no coded value here.
+   * `ColumnHeaders = ['Name']` keeps `parseDictionary` to the single visible column. */
+  public toLocalFieldDict(options: RuleOption[] = []): DictLookupAndLookupResults {
+    return {
+      Results: {
+        Title: '',
+        ColumnHeaders: ['Name'],
+        NumResults: options.length,
+        Results: options.map((o) => ({ OID: Number(o.key) || 0, Name: o.text, Code: '' })),
+      },
+    };
+  }
+
+  /** The `DictTerm` a field picker should show for a given `FieldID`, resolved against its option list —
+   * so a hydrated rule (or one whose field was picked elsewhere) displays its name rather than a blank
+   * box. Returns an empty term when nothing matches. */
+  public fieldTermForId(fieldId: number, options: RuleOption[] = []): DictTerm {
+    const option = options.find((o) => o.key === String(fieldId));
+    return fieldId && option ? { OID: fieldId, Code: '', Name: option.text } : { ...EMPTY_DICT };
+  }
+
+  /** Default name for a newly grouped condition — legacy never leaves `GroupName` empty. */
+  public nextGroupName(existingCount: number): string {
+    return `New Group Condition ${existingCount + 1}`;
+  }
+
+  /** Builds a new **group** node (`Operator = Group`) for a parent condition, named from how many groups
+   * the parent already has and inheriting the parent's connective. Deliberately **unseeded** — callers
+   * that start a fresh group push an empty condition into it (so it can't be born failing the
+   * "a group must have children" check), while `groupChildAt` wraps an existing child instead. Shared by
+   * `logic-group` and the builder-level `Add grouping` button so a group is built one way everywhere. */
+  public buildGroupCondition(existingGroupCount: number, logicalOperator: string = LOGICAL_AND): FormGroup {
+    return this.buildConditionGroup({
+      Operator: RuleOperator.Group,
+      LogicalOperator: logicalOperator,
+      GroupName: this.nextGroupName(existingGroupCount),
+      ExpandNode: true,
+    });
+  }
+}

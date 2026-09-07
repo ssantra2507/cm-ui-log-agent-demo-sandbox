@@ -1,0 +1,106 @@
+.cm-fd-logic {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cm-fd-logic-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Figma: subhead colour #2D4460. */
+.cm-fd-subhead {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  color: #2d4460;
+}
+
+.cm-fd-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: #5f6268;
+}
+
+.cm-fd-action-card {
+  padding: 12px;
+  border: 1px solid #c0c7cf;
+  border-radius: 2px;
+  background-color: #fff;
+}
+
+.cm-fd-action-row {
+  display: flex;
+  gap: 12px;
+}
+
+.cm-fd-action-type {
+  flex: 0 0 200px;
+  min-width: 0;
+}
+
+.cm-fd-action-payload {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.cm-fd-action-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.cm-fd-action-operator-text {
+  font-size: 12px;
+  line-height: 16px;
+  color: #2d4460;
+}
+
+.cm-fd-label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 12px;
+  line-height: 16px;
+  color: #5f6268;
+}
+
+.cm-fd-action-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.cm-fd-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background-color: #e6f7fb;
+  color: #007b97;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.cm-fd-chip-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cm-fd-chip-remove {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}

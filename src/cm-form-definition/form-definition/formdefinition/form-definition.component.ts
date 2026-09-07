@@ -17,7 +17,15 @@ import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { FocusCriteriaDefn, MidasFunctions, AccessLogAction, FocusDefnType, FocusService } from 'projects/cm-midas-api';
+import {
+  FocusCriteriaDefn,
+  MidasFunctions,
+  AccessLogAction,
+  FocusDefnType,
+  FocusService,
+  UserFormDefnRule,
+} from 'projects/cm-midas-api';
+import { RulesTabService } from 'src/cm-services/core/rules-tab.service';
 import {
   constantRDE,
   placeHolderText,
@@ -67,6 +75,7 @@ import { FocusService as coreFocusService } from 'src/cm-services/core/focus.ser
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { FieldsTabComponent } from '../fields-tab/fields-tab.component';
+import { RulesTabComponent } from '../rules-tab/rules-tab.component';
 import { QualifyingCreteriaModalComponent } from '../qualifying-creteria-modal/qualifying-creteria-modal.component';
 import { IndexDbService } from './service/index-db.service';
 @Component({
@@ -110,7 +119,9 @@ export class FormDefinitionComponent
   public deftype: string = null;
   /**type will find the form type eg: encounter,patient */
   public type: string;
-  public rulesTabData;
+  public rulesTabData: UserFormDefnRule[];
+  /** `SystemFocus` off the definition — a system-owned definition is read-only wholesale (D-3(a)). */
+  public systemFocus: boolean = false;
   /** isEsd is used to check form type is user definition */
   public isEsd: boolean = false;
   public isRDE: boolean = false;
@@ -145,6 +156,7 @@ export class FormDefinitionComponent
   maxcount: number = 35;
   @ViewChild('headerheight', { static: true }) myElementRef: ElementRef;
   @ViewChild(FieldsTabComponent) fieldsTabComponent: FieldsTabComponent;
+  @ViewChild(RulesTabComponent) rulesTab: RulesTabComponent;
   entryCode: MidasFunctions;
   inquiryCode: MidasFunctions;
   public disableFocusDefnTypeList: boolean = true;
@@ -203,6 +215,7 @@ export class FormDefinitionComponent
     public cdRef: ChangeDetectorRef,
     public elementRef: ElementRef,
     public fieldTabService: FieldTabService,
+    public rulesTabService: RulesTabService,
     protected toastService: ToastNotificationService,
     private indexDbService: IndexDbService,
     private location: Location
@@ -571,11 +584,44 @@ export class FormDefinitionComponent
     }
   }
   /**
+   * D-12 — reinstates the Rules tab from a restored pill. `rulesTabData` is the tab's `theModel` input, so
+   * assigning it is what re-hydrates the FormArray (via the tab's `ngOnChanges`); the selected row is then
+   * pushed back so the user returns to the rule they were reading rather than to row 0.
+   *
+   * The selection is applied a frame later because the tab is created by an `@if (isDataLoaded)` branch —
+   * the `@ViewChild` is still undefined at the moment the stored data lands.
+   */
+  private restoreRulesFromStorage(storedData): void {
+    this.rulesTabData = storedData?.Rules ?? [];
+    const index = storedData?.selectedRuleIndex ?? -1;
+    setTimeout(() => {
+      this.rulesTab?.restoreSelection(index);
+      this.cdRef.detectChanges();
+    }, 0);
+  }
+
+  /**
+   * The rules to persist, read out of the Rules tab's own FormArray rather than the `rulesTabData` array
+   * the GET populated. Reading the load-time array would silently discard every rule edit made in the
+   * session — a save that "succeeds" while dropping the user's work (CF-018/CF-027).
+   *
+   * Falls back to `rulesTabData` only when the tab was never instantiated (the FormArray is then empty and
+   * indistinguishable from "the user deleted all the rules", so the loaded set is the safe answer).
+   */
+  private getRulesPayload(): UserFormDefnRule[] {
+    const rulesArray = this.theForm?.get('rulesTab') as FormArray;
+    if (!rulesArray) {
+      return this.rulesTabData ?? [];
+    }
+    return this.rulesTabService.toRulesPayload(rulesArray);
+  }
+
+  /**
    * This method is for saving for-definition after all validations
    */
   public saveDefinition() {
     this.theForm.addControl('SaveValidation', new FormControl(this.theData?.SaveValidation || ''));
-    this.theData = this.formDefinitionService?.saveFocusDefinition(this.theData, this.theForm, this.rulesTabData);
+    this.theData = this.formDefinitionService?.saveFocusDefinition(this.theData, this.theForm, this.getRulesPayload());
     if (this.saveAnCancelStatus === true) {
       this.subSink.sink = this.formDefinitionService?.GetSaveddata(this.theData).subscribe(
         (response: FocusCriteriaDefn) => {
@@ -616,6 +662,9 @@ export class FormDefinitionComponent
     this.fieldTabService.formType = this.type;
     this.fieldTabService.workId = response?.WorkID;
     this.rulesTabData = response?.Rules;
+    // System-owned definitions are read-only wholesale; the Rules tab needs the flag to lock every rule
+    // (D-3(a)). It is not carried on `theData`, which `buildTheData` deliberately trims.
+    this.systemFocus = !!response?.SystemFocus;
     this.theForm?.get('OID')?.setValue(response?.OID);
     this.theForm.get('name')?.setValue(response?.Name);
     this.NotDuplicateFormName = response?.Name;
@@ -855,6 +904,10 @@ export class FormDefinitionComponent
         reviewDate: ['', [this.customValidators.dateSyntaxValidator()]],
       }),
       fieldsTab: new FormArray([]),
+      // The Rules tab's editable copy of `Rules`. It lives on `theForm` (rather than only on the tab
+      // component) so the tab can be destroyed and recreated by the tabset without losing edits, and so
+      // `saveDefinition()` can read the rules out of the same place it reads every other tab.
+      rulesTab: new FormArray([]),
       rdeSaveOptions: new FormGroup({}),
       qualifyingTab: this.fb.group({
         qualifyingCriteria: ['', [this.customValidators.noInvalidCacheCharacters(), Validators.maxLength(32500)]],
@@ -988,6 +1041,7 @@ export class FormDefinitionComponent
               this.formDefinitionService.formNameRef = storedData?.existingName;
               this.openItemsService.newPageStatus = storedData?.newFormStatus;
               this.formDefinitionService.fieldActiveStatusChanged = storedData?.fieldActiveStatusChanged;
+              this.restoreRulesFromStorage(storedData);
               if (this.theData) {
                 this.finishLoading();
                 this.assignFields(storedData);
@@ -1060,6 +1114,7 @@ export class FormDefinitionComponent
       this.formDefinitionService.formNameRef = storedData?.existingName;
       this.openItemsService.newPageStatus = storedData?.newFormStatus;
       this.formDefinitionService.fieldActiveStatusChanged = storedData?.fieldActiveStatusChanged;
+      this.restoreRulesFromStorage(storedData);
       if (this.theData) {
         this.finishLoading();
         this.assignFields(fromStorage);
@@ -1491,6 +1546,10 @@ export class FormDefinitionComponent
       previewScreenDate: this.theForm.getRawValue()?.previewScreen?.reviewDate,
       theData: this.buildTheData(this.theData),
       Criteria: this.theForm?.getRawValue()?.fieldsTab,
+      // D-12 — `getRawValue()`, not `value`: a disabled control (a read-only system rule) is omitted from
+      // `value`, so restoring from it would drop those rows entirely.
+      Rules: (this.theForm?.get('rulesTab') as FormArray)?.getRawValue(),
+      selectedRuleIndex: this.rulesTab?.selectedIndex ?? -1,
       defType: this.theForm?.getRawValue()?.focusDefnType ? this.theForm?.getRawValue()?.focusDefnType : this.deftype,
       existingName: this.formDefinitionService?.formNameRef,
       fieldActiveStatusChanged: this.formDefinitionService?.fieldActiveStatusChanged,
