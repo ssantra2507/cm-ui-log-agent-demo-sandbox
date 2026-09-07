@@ -3,27 +3,26 @@
     <div class="container-width rules-tab-wrapper" [ngClass]="parentDisabled ? 'readonly' : ''">
       <div class="rules-tab-split">
         <!-- ================================================================= LEFT: rule list -->
-        <div class="rules-tab-list">
+        <div class="rules-tab-list" [class.cm-fd-menu-open]="openRowMenuIndex !== -1">
           <div class="mb-2 d-flex align-items-center justify-content-end rules-add-bar">
-            <!-- `Add rule` is a menu, not a direct action: the two ends of the list are different
-                 evaluation positions, so the choice has to be made before the row exists (D-23).
-                 It sits above the table, top-right, so the primary "create" affordance is the first
-                 thing in the pane rather than buried under a scrolling grid. -->
-            <sympl-quick-menu
-              id="addRuleMenu"
+            <sympl-secondary-button
+              id="addRuleBtn"
+              size="sm"
+              type="button"
+              text="Add rule"
+              icon="si-plus-circle"
+              [attr.disabled]="parentDisabled ? true : null"
+              (click)="onAddRuleClick()"
+            ></sympl-secondary-button>
+            <sympl-contextual-menu
               [items]="addRuleMenuItems"
               directional-hint="bottom-end"
-              [disabled]="parentDisabled ? true : false"
-              (selected)="onAddRuleMenu($event.detail)"
-            >
-              <sympl-secondary-button
-                size="sm"
-                type="button"
-                text="Add rule"
-                icon="si-plus-circle"
-                [attr.disabled]="parentDisabled ? true : null"
-              ></sympl-secondary-button>
-            </sympl-quick-menu>
+              target="#addRuleBtn"
+              aria-label="Add rule options"
+              [visible]="addRuleMenuVisible"
+              (selected)="onAddRuleMenu($event.detail); addRuleMenuVisible = false"
+              (menuClose)="addRuleMenuVisible = false"
+            ></sympl-contextual-menu>
           </div>
 
           <p-table
@@ -32,7 +31,6 @@
             [id]="'tblRulesTab'"
             [value]="rulesArray?.controls"
             [lazy]="true"
-            [scrollHeight]="'flex'"
             [columnResizeMode]="'expand'"
             responsiveLayout="scroll"
             [scrollable]="true"
@@ -62,7 +60,7 @@
                   [pReorderableRow]="!parentDisabled && !isRowReadOnly(index) ? index : ''"
                   [pSelectableRow]="rowData"
                   [pSelectableRowIndex]="index"
-                  [ngClass]="{ 'selected-row': index === selectedIndex }"
+                  [ngClass]="{ 'selected-row': index === selectedIndex, 'cm-fd-row-menu-open': openRowMenuIndex === index }"
                   (click)="onRowSelect(index)"
                 >
                   <!-- Reorder handle. Order is evaluation order, so the handle stays available whenever the
@@ -71,9 +69,9 @@
                        system lock removes it. -->
                   <td class="re-order-icon-column">
                     @if (!parentDisabled && !isRowReadOnly(index)) {
-                      <span pReorderableRowHandle class="reorderHandler pt-2 pb-2 pl-0 pr-0">
-                        <i pReorderableRowHandle class="icon-example si-grip-vertical si-sm"></i>
-                      </span>
+                    <span pReorderableRowHandle class="reorderHandler pt-2 pb-2 pl-0 pr-0">
+                      <i pReorderableRowHandle class="icon-example si-grip-vertical si-sm"></i>
+                    </span>
                     }
                   </td>
 
@@ -96,21 +94,21 @@
                       ></cm-text>
 
                       @if (isRowReadOnly(index)) {
-                        <!-- D-3(b): legacy just repaints the row and says nothing, so a locked rule looks
+                      <!-- D-3(b): legacy just repaints the row and says nothing, so a locked rule looks
                              broken rather than protected. The lock names its own reason. -->
-                        <i
-                          class="si-lock si-sm rule-lock"
-                          [tooltip]="rowReadOnlyReason(index)"
-                          container="body"
-                          aria-hidden="true"
-                        ></i>
-                        <span class="visually-hidden">{{ rowReadOnlyReason(index) }}</span>
+                      <i
+                        class="si-lock si-sm rule-lock"
+                        [tooltip]="rowReadOnlyReason(index)"
+                        container="body"
+                        aria-hidden="true"
+                      ></i>
+                      <span class="visually-hidden">{{ rowReadOnlyReason(index) }}</span>
                       }
                     </div>
                     @if (hasError(rulesArray?.at(index)?.get('Name'))) {
-                      <span class="d-block hasTexError text-invalid">
-                        {{ validationError(rulesArray?.at(index)?.get('Name'), 'Rule Name') }}
-                      </span>
+                    <span class="d-block hasTexError text-invalid">
+                      {{ validationError(rulesArray?.at(index)?.get('Name'), 'Rule Name') }}
+                    </span>
                     }
                   </td>
 
@@ -150,14 +148,32 @@
                     ></sympl-check-box>
                   </td>
 
-                  <!-- Row kebab -->
-                  <td class="icon-column">
-                    <sympl-quick-menu
+                  <!-- Row kebab. A `sympl-contextual-menu` anchored to its own trigger button, NOT a
+                       `sympl-quick-menu`: only the contextual menu exposes `directional-hint-fixed`, and
+                       without it the menu auto-flips upward into the sticky header (clipping its items).
+                       `directional-hint-fixed` pins it below the button. -->
+                  <td class="icon-column" (click)="$event.stopPropagation()">
+                    <button
+                      type="button"
+                      class="cm-fd-row-menu-btn"
+                      [id]="'ruleRowMenuBtn' + index"
+                      [disabled]="parentDisabled"
+                      aria-label="Row actions"
+                      aria-haspopup="menu"
+                      (click)="onRowMenuToggle(index)"
+                    >
+                      <i class="si-more-horizontal si-sm" aria-hidden="true"></i>
+                    </button>
+                    <sympl-contextual-menu
                       [items]="rowMenuItems(index)"
                       directional-hint="bottom-end"
-                      [disabled]="parentDisabled ? true : false"
-                      (selected)="onRowMenu($event.detail, index)"
-                    ></sympl-quick-menu>
+                      directional-hint-fixed="true"
+                      [target]="'#ruleRowMenuBtn' + index"
+                      aria-label="Row actions"
+                      [visible]="openRowMenuIndex === index"
+                      (selected)="onRowMenu($event.detail, index); openRowMenuIndex = -1"
+                      (menuClose)="openRowMenuIndex = -1"
+                    ></sympl-contextual-menu>
                   </td>
                 </tr>
               </ng-container>
