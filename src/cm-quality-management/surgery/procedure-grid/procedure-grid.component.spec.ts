@@ -190,7 +190,7 @@ describe('ProcedureGridComponent', () => {
       component.ngOnInit();
 
       expect(component.pTableParam.addText).toBe('Add Procedure');
-      expect(component.pTableParam.editText).toBe('Procedure');
+      expect(component.pTableParam.editText).toBe('Edit Procedure');
       expect(component.pTableParam.deleteText).toBe('procedure');
       expect(component.pTableParam.deleteTitle).toBe('procedure?');
     });

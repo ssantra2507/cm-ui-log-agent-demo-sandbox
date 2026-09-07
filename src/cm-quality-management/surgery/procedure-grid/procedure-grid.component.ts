@@ -86,7 +86,7 @@ export class ProcedureGridComponent extends MidasTabComponent<Surgery> {
       actionsRowFrozen: false,
       actionsButton: false,
       addText: 'Add Procedure',
-      editText: 'Procedure',
+      editText: 'Edit Procedure',
       deleteText: 'procedure',
       deleteTitle: 'procedure?',
       tableHeight: '228px',

@@ -81,7 +81,7 @@ export class StaffGridComponent extends MidasTabComponent<Surgery> {
       actionsRowFrozen: false,
       actionsButton: false,
       addText: 'Add Staff',
-      editText: 'Staff Member',
+      editText: 'Edit Staff',
       deleteText: 'staff member',
       deleteTitle: 'staff member?',
       tableHeight: '228px',

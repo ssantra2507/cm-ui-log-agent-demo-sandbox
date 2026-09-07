@@ -47,12 +47,16 @@ export class InfectionCtrlRowBuilders {
     });
   }
 
-  /** Tab 2 — Surgery Procedure grid (rows arrive from the linked surgery, or via the grid's own Add button) */
+  /** Tab 2 — Surgery Procedure grid (rows arrive from the linked surgery, or via the grid's own Add button).
+   *  `Procedure` carries no required validator — legacy `grdProcedures` ships `EmptyRowsIgnore = True`, and a
+   *  row with no procedure picked is never meaningful data (Attribution alone identifies nothing), so it must
+   *  never block Save either way; `cleanUpForm()`'s `dropEmptyProcedureRows()` drops it before it is posted,
+   *  regardless of whether Attribution was left checked. */
   public Procedures(data?, index?: number): UntypedFormGroup {
     return this.fb.group({
       FieldID: [index ?? ''],
       isNew: [data?.isNew ?? ''],
-      Procedure: [data?.Procedure || EMPTY_DICT_ENTRY, [this.cv?.dictionaryRequiredValidator()]],
+      Procedure: [data?.Procedure || EMPTY_DICT_ENTRY],
       NnisRiskFactor: [data?.NnisRiskFactor ?? ''],
       // Boolean, not '' — sympl-check-box binds `checked` as an HTML attribute, so an empty-string
       // control value still leaves the attribute PRESENT and renders the box checked (a boolean attr
@@ -62,12 +66,13 @@ export class InfectionCtrlRowBuilders {
     });
   }
 
-  /** Tab 2 — Encounter Procedure grid */
+  /** Tab 2 — Encounter Procedure grid. Same `EmptyRowsIgnore` shape as Procedures above — legacy
+   *  `grdEncounterProcedures` carries the identical grid properties. */
   public EncounterProcedures(data?, index?: number): UntypedFormGroup {
     return this.fb.group({
       FieldID: [index ?? ''],
       isNew: [data?.isNew ?? ''],
-      Procedure: [data?.Procedure || EMPTY_DICT_ENTRY, [this.cv?.dictionaryRequiredValidator()]],
+      Procedure: [data?.Procedure || EMPTY_DICT_ENTRY],
       NhsnScore: [data?.NhsnScore ?? ''],
       // See InfectionAttribution above — must be a real boolean, not ''.
       ProcedureAttribution: [data?.ProcedureAttribution ?? false],

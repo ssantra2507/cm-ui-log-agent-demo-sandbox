@@ -34,7 +34,7 @@ import { CmCaseManagementService } from 'src/cm-case-management/cm-case-manageme
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-checker';
-import { MessageIcon } from 'src/cm-core/modal/message/message.component';
+import { MessageIcon, MessageButtonType, MessageAction } from 'src/cm-core/modal/message/message.component';
 import { ChangeDetectorRef } from '@angular/core';
 import { InfectionControlTabHeaders } from 'src/cm-model/infection-control';
 import {
@@ -734,7 +734,9 @@ describe('InfectionCtrlComponent', () => {
       component.enforceNoDuplicateProcedure('Procedures', 1);
 
       expect((procedures.at(1) as UntypedFormGroup).get('Procedure')?.value).toEqual(EMPTY_DICT_ENTRY);
-      expect(component.openMessage).toHaveBeenCalled();
+      expect(component.openMessage).toHaveBeenCalledWith('Midas', 'Duplicate procedures are not allowed.', MessageIcon.warning, [
+        { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close },
+      ]);
     });
 
     it('should allow unique procedures', () => {
@@ -822,7 +824,12 @@ describe('InfectionCtrlComponent', () => {
 
       component.linkSurgery(789);
 
-      expect(component.openMessage).toHaveBeenCalled();
+      expect(component.openMessage).toHaveBeenCalledWith(
+        'Midas',
+        'Surgery is locked by another user\nSurgery data may not be loaded at this time.',
+        MessageIcon.warning,
+        [{ text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close }]
+      );
     });
 
     it('should show warning when episodeOID is 0', () => {
@@ -1369,31 +1376,38 @@ describe('InfectionCtrlComponent', () => {
       expect(mockSpinner.hide).toHaveBeenCalled();
     });
 
-    it('should show lock message when record is locked by another user', () => {
+    it('should not raise its own lock notice when record is locked by another user (AB#1746352)', () => {
+      // The hand-rolled 'Midas' info box here was deleted — it stacked on top of setInquiryMode's own
+      // 'Record is Locked' modal (base ModuleComponent.showRecordLockedOnLoadMessage), hiding it.
       component.functionCode = 'IE';
       component.theData = { ...mockInfectionData, LockID: 0, LockMessage: 'Locked by User123' };
       spyOn(component, 'openMessage');
 
       component['onAssignedField'](false);
 
-      expect(component.openMessage).toHaveBeenCalledWith(
+      expect(component.openMessage).not.toHaveBeenCalledWith(
         'Midas',
         jasmine.stringMatching('read-only'),
         MessageIcon.info
       );
+      // setInquiryMode's own notice still fires — the module no longer needs to raise a second one.
+      expect(component.openMessage).toHaveBeenCalledWith(
+        'Record is Locked',
+        'Locked by User123',
+        MessageIcon.warning,
+        jasmine.any(Array)
+      );
     });
 
-    it('should not show lock message when restoring from storage', () => {
+    it('should not raise its own lock notice when restoring from storage', () => {
+      // fromStorage no longer gates anything in onAssignedField — the whole forcedReadOnly branch it
+      // guarded was removed, so both true and false take the same path through setInquiryMode.
       component.functionCode = 'IE';
       component.theData = { ...mockInfectionData, LockID: 0, LockMessage: 'Locked' };
       spyOn(component, 'openMessage');
 
       component['onAssignedField'](true);
 
-      // Asserted against this module's own notice, not any openMessage: setInquiryMode in the base
-      // ModuleComponent independently prompts 'Record is Locked' for a load that came back locked,
-      // and it has no fromStorage flag to gate on. What the guard here suppresses is the duplicate
-      // read-only notice this module raises.
       expect(component.openMessage).not.toHaveBeenCalledWith(
         'Midas',
         jasmine.stringMatching('read-only'),
@@ -1968,6 +1982,76 @@ describe('InfectionCtrlComponent', () => {
 
       expect((component.theData.Procedures[0] as any).FieldID).toBeUndefined();
       expect((component.theData.Procedures[0] as any).isNew).toBeUndefined();
+    });
+
+    // dropEmptyProcedureRows — Attribution alone never keeps a row: clearEmpty() treats the boolean
+    // Attribution column as always "non-empty", so cleanUpForm() drops empty Procedure rows separately.
+    it('should drop Procedures rows with no Procedure picked regardless of Attribution', () => {
+      component.theData.Procedures = [
+        { Procedure: { OID: 1, Name: 'Kept' }, InfectionAttribution: false } as any,
+        { Procedure: { OID: 0, Name: '' }, InfectionAttribution: true } as any,
+        { Procedure: undefined, InfectionAttribution: true } as any,
+        { InfectionAttribution: true } as any,
+      ];
+
+      (component as any).cleanUpForm();
+
+      expect(component.theData.Procedures.length).toBe(1);
+      expect((component.theData.Procedures[0] as any).Procedure.OID).toBe(1);
+    });
+
+    it('should drop EncounterProcedures rows with no Procedure picked regardless of Attribution', () => {
+      component.theData.EncounterProcedures = [
+        { Procedure: { OID: 2, Name: 'Kept' }, ProcedureAttribution: false } as any,
+        { Procedure: { OID: 0, Name: '' }, ProcedureAttribution: true } as any,
+        { Procedure: undefined, ProcedureAttribution: true } as any,
+        { ProcedureAttribution: true } as any,
+      ];
+
+      (component as any).cleanUpForm();
+
+      expect(component.theData.EncounterProcedures.length).toBe(1);
+      expect((component.theData.EncounterProcedures[0] as any).Procedure.OID).toBe(2);
+    });
+
+    it('should keep every Procedures/EncounterProcedures row with a valid Procedure OID', () => {
+      component.theData.Procedures = [
+        { Procedure: { OID: 1, Name: 'One' } } as any,
+        { Procedure: { OID: 2, Name: 'Two' } } as any,
+      ];
+      component.theData.EncounterProcedures = [{ Procedure: { OID: 3, Name: 'Three' } } as any];
+
+      (component as any).cleanUpForm();
+
+      expect(component.theData.Procedures.length).toBe(2);
+      expect(component.theData.EncounterProcedures.length).toBe(1);
+    });
+
+    it('should not drop Procedures/EncounterProcedures rows when preserveEmptyRows is true', () => {
+      component.theData.Procedures = [{ Procedure: { OID: 0, Name: '' } } as any];
+      component.theData.EncounterProcedures = [{ Procedure: { OID: 0, Name: '' } } as any];
+
+      (component as any).cleanUpForm(true);
+
+      expect(component.theData.Procedures.length).toBe(1);
+      expect(component.theData.EncounterProcedures.length).toBe(1);
+    });
+
+    it('should tolerate undefined Procedures/EncounterProcedures arrays', () => {
+      component.theData.Procedures = undefined;
+      component.theData.EncounterProcedures = undefined;
+
+      expect(() => (component as any).cleanUpForm()).not.toThrow();
+    });
+
+    it('should tolerate empty Procedures/EncounterProcedures arrays', () => {
+      component.theData.Procedures = [];
+      component.theData.EncounterProcedures = [];
+
+      (component as any).cleanUpForm();
+
+      expect(component.theData.Procedures.length).toBe(0);
+      expect(component.theData.EncounterProcedures.length).toBe(0);
     });
   });
 
@@ -2604,7 +2688,12 @@ describe('InfectionCtrlComponent', () => {
       component.finishSave(false);
       tick();
 
-      expect(component.openMessage).toHaveBeenCalled();
+      expect(component.openMessage).toHaveBeenCalledWith(
+        'Midas',
+        'There was a problem with the save.  Data was not saved.',
+        MessageIcon.error,
+        [{ text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close }]
+      );
       expect(mockToastService.ErrorToast).toHaveBeenCalled();
       expect(mockToastService.successToast).not.toHaveBeenCalled();
     }));
@@ -2638,7 +2727,12 @@ describe('InfectionCtrlComponent', () => {
       component.finishSave(false);
       tick();
 
-      expect(component.openMessage).toHaveBeenCalled();
+      expect(component.openMessage).toHaveBeenCalledWith(
+        'Midas',
+        'There was a problem with the save.  Data was not saved.',
+        MessageIcon.error,
+        [{ text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close }]
+      );
       expect(mockToastService.ErrorToast).toHaveBeenCalled();
     }));
 
