@@ -38,10 +38,11 @@ jobs:
             default   { Write-Error "Unknown environment: $env_input"; exit 1 }
           }
 
-          echo "PACKAGE_NAME=$packageName" >> $env:GITHUB_ENV
-          echo "DEPLOY_SERVER=$server"     >> $env:GITHUB_ENV
-          echo "DEPLOY_AREA=$area"         >> $env:GITHUB_ENV
-          echo "APP_POOL=${area}CMAngular" >> $env:GITHUB_ENV
+          echo "PACKAGE_NAME=$packageName"           >> $env:GITHUB_ENV
+          echo "DEPLOY_SERVER=$server"               >> $env:GITHUB_ENV
+          echo "DEPLOY_AREA=$area"                   >> $env:GITHUB_ENV
+          echo "APP_POOL=${area}CMAngular"            >> $env:GITHUB_ENV
+          echo "IIS_SITE=Default Web Site/MidasWeb/$server/$area/CMAngular" >> $env:GITHUB_ENV
           Write-Host "Package: $packageName | Server: $server | Area: $area"
 
       - name: Resolve package version
@@ -96,28 +97,19 @@ jobs:
           if (Test-Path $stagePath) { Remove-Item $stagePath -Recurse -Force }
           New-Item -ItemType Directory -Path $stagePath -Force | Out-Null
 
-          Get-ChildItem $sourcePath -Recurse -File | Where-Object {
-            $_.Name -ne "distribution.production.js"
-          } | ForEach-Object {
-            $relative = $_.FullName.Substring($sourcePath.Length).TrimStart('\')
-            $dest     = Join-Path $stagePath $relative
-            $destDir  = Split-Path $dest
-            if (-not (Test-Path $destDir)) { New-Item -ItemType Directory -Path $destDir -Force | Out-Null }
-            Copy-Item $_.FullName $dest -Force
-          }
+          Copy-Item "$sourcePath\*" $stagePath -Recurse -Force
+          Write-Host "Staged $((Get-ChildItem $stagePath -Recurse -File).Count) files to $stagePath"
 
-          Write-Host "Staged $((Get-ChildItem $stagePath -Recurse -File).Count) files"
-
-      - name: Deploy via WinRM
+      - name: Deploy via WinRM (MSDeploy)
         shell: powershell
         env:
           WINRM_USERNAME: ${{ secrets.WINRM_USERNAME }}
           WINRM_PASSWORD: ${{ secrets.WINRM_PASSWORD }}
         run: |
-          $server       = "$env:DEPLOY_SERVER"
-          $appPool      = "$env:APP_POOL"
-          $physicalPath = "D:\midas\MidasWeb\$env:DEPLOY_SERVER\$env:DEPLOY_AREA\CMAngular"
-          $sourceUNC    = "\\D97MDHBLDSRV01\d`$\Builds\GHActions\${{ github.run_id }}\CMAngular"
+          $server     = "$env:DEPLOY_SERVER"
+          $appPool    = "$env:APP_POOL"
+          $iisSite    = "$env:IIS_SITE"
+          $sourceUNC  = "\\D97MDHBLDSRV01\d`$\Builds\GHActions\${{ github.run_id }}\CMAngular"
 
           $password    = ConvertTo-SecureString $env:WINRM_PASSWORD -AsPlainText -Force
           $credential  = New-Object PSCredential($env:WINRM_USERNAME, $password)
@@ -128,23 +120,38 @@ jobs:
 
           try {
             Invoke-Command -Session $session -ScriptBlock {
-              param($pool, $dest, $src)
+              param($pool, $site, $src)
+
+              $msdeploy = "C:\Program Files\IIS\Microsoft Web Deploy V3\msdeploy.exe"
+              if (-not (Test-Path $msdeploy)) {
+                throw "msdeploy.exe not found at: $msdeploy"
+              }
+
               Import-Module WebAdministration
 
               Write-Host "Stopping app pool: $pool"
               Stop-WebAppPool -Name $pool
               Start-Sleep -Seconds 3
 
-              Write-Host "Syncing files from $src to $dest"
-              robocopy $src $dest /MIR /XF distribution.production.js /NJH /NJS
-              $rc = $LASTEXITCODE
-              if ($rc -ge 8) { throw "robocopy failed with exit code $rc" }
+              try {
+                Write-Host "Running msdeploy sync: $src => $site"
+                & $msdeploy `
+                  -verb:sync `
+                  "-source:contentPath=$src" `
+                  "-dest:contentPath=$site" `
+                  '-skip:objectName=filePath,absolutePath=.*\\distribution\.production\.js'
 
-              Write-Host "Starting app pool: $pool"
-              Start-WebAppPool -Name $pool
+                if ($LASTEXITCODE -ne 0) {
+                  throw "msdeploy failed with exit code $LASTEXITCODE"
+                }
+                Write-Host "msdeploy sync completed successfully"
+              }
+              finally {
+                Write-Host "Starting app pool: $pool"
+                Start-WebAppPool -Name $pool
+              }
 
-              Write-Host "Deployment to $dest completed successfully"
-            } -ArgumentList $appPool, $physicalPath, $sourceUNC
+            } -ArgumentList $appPool, $iisSite, $sourceUNC
           }
           finally {
             Remove-PSSession $session
