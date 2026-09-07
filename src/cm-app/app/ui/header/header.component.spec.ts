@@ -80,10 +80,13 @@ describe('HeaderComponent', () => {
     navigate: jasmine.createSpy('navigate'),
   };
 
+  const menuUpdatedSubject = new Subject<void>();
+
   const menuServiceMock = {
     securityFilterMenus: jasmine.createSpy('securityFilterMenus'),
     getMegaMenuItems: jasmine.createSpy('getMegaMenuItems').and.returnValue([]),
     getMegaMenuSMItems: jasmine.createSpy('getMegaMenuSMItems').and.returnValue([]),
+    menuUpdated$: menuUpdatedSubject.asObservable(),
   };
 
   const commonPropertiesMock = {
