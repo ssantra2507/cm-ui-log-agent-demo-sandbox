@@ -244,11 +244,15 @@ export class ConcurrentReviewStaffAssignmentComponent
     if (this.activeTab === 'Work Assignment') {
       return this.workAssignment?.saveDisabled ?? true;
     }
-    // Per-facility rules track their dirty state in the rules sidebar, which is flushed on save, so
-    // that mode keeps Save enabled. The assignment-field screens know their own dirty state and can be
-    // gated on it.
-    if (this.activeTab === 'Assignment Definition' && this.assignmentFieldModeActive) {
-      return this.definitionComponent?.saveDisabled ?? true;
+    if (this.activeTab === 'Assignment Definition') {
+      // The assignment-field screens know their own dirty state and can be gated on it.
+      if (this.assignmentFieldModeActive) {
+        return this.definitionComponent?.saveDisabled ?? true;
+      }
+      // Per-facility rules track their dirty state in the rules sidebar, which is flushed on save, so
+      // that mode otherwise keeps Save enabled — except while the record is locked by another user and
+      // forced read-only, when there is nothing this tab may write.
+      return this.definitionComponent?.isInquiryMode ?? false;
     }
     return false;
   }
@@ -421,6 +425,9 @@ export class ConcurrentReviewStaffAssignmentComponent
 
   activeTab = 'Pending Reviews';
 
+  /** Tab the user was on before the current one, so a locked Assignment Definition can send them back. */
+  private previousTab = this.activeTab;
+
   /**
    * Mirrors the Assignment Definition tab's mode, which the `HCM - PRIORITY RULE ASSIGNMENT` site
    * parameter decides, so `saveDisabled` can tell the two apart. Kept as its own field rather than read
@@ -452,8 +459,23 @@ export class ConcurrentReviewStaffAssignmentComponent
         // every visit rather than only when the screen first opens.
         this.definitionComponent?.onTabActivated();
       }
+      this.previousTab = this.activeTab;
       this.activeTab = tabName;
       this.updateMyFooter({ description: tabName });
+    }
+  }
+
+  /**
+   * The Assignment Definition tab's Record-is-Locked prompt answered "Cancel" — sends the user back to
+   * the tab they were on rather than leaving them sitting on the one they declined to open.
+   */
+  onDefinitionLockCancelled(): void {
+    const target =
+      this.previousTab !== 'Assignment Definition' && this.isTabAccessible(this.previousTab)
+        ? this.previousTab
+        : this.tabOrder.find((tab) => this.tabAccess[tab.access])?.name;
+    if (target) {
+      this.onTabSelect(target);
     }
   }
 }

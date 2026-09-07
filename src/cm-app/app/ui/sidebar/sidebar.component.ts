@@ -1065,6 +1065,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   }
 
   addAssignmentRule(): void {
+    if (this.assignmentRulesDetails?.isReadOnly) return;
     const ignoreList = this.getRulesControls()
       .map(ctrl => (ctrl.get('Rule')?.value as import('projects/cm-midas-api').DictTerm)?.OID)
       .filter((oid): oid is number => oid != null);
@@ -1093,6 +1094,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   }
 
   deleteAssignmentRule(index: number): void {
+    if (this.assignmentRulesDetails?.isReadOnly) return;
     this.activeRuleMenuIndex = null;
     this.sidebarCommentStatus.requestAssignmentRuleDelete(index);
   }
@@ -1117,15 +1119,18 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   }
 
   onRuleDragStart(index: number): void {
+    if (this.assignmentRulesDetails?.isReadOnly) return;
     this.dragRuleIndex = index;
   }
 
   onRuleDragOver(event: DragEvent, index: number): void {
+    if (this.assignmentRulesDetails?.isReadOnly) return;
     event.preventDefault();
     this.dragOverRuleIndex = index;
   }
 
   onRuleDrop(event: DragEvent, targetIndex: number): void {
+    if (this.assignmentRulesDetails?.isReadOnly) return;
     event.preventDefault();
     const from = this.dragRuleIndex;
     this.dragRuleIndex = null;
@@ -1214,6 +1219,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   }
 
   onRuleActiveChanged(index: number, value: unknown): void {
+    if (this.assignmentRulesDetails?.isReadOnly) return;
     const group = this.rulesFormArray.at(index) as FormGroup;
     let parsed: boolean;
     if (typeof value === 'boolean') {
@@ -1266,10 +1272,16 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   }
 
   closeAssignmentRules() {
+    // When popped out, closing should collapse the popout and retain the docked sidebar.
     const popOutElem = this.document.body?.querySelector('.side-bar-popout');
     if (popOutElem) {
       this.renderer?.removeClass(popOutElem, 'side-bar-popout');
       this.sidebarState = false;
+      setTimeout(() => {
+        this.elemDetails = this.sidebarCommentStatus.adjustCommentSectionHeight(this.elementRef?.nativeElement);
+        this.adjustCommentHeight();
+      }, 100);
+      return;
     }
     this.sidebarCommentStatus.setAssignmentRulesSidebarStatus(false);
   }
@@ -1417,10 +1429,16 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   }
 
   closeFacilityAssignment(): void {
+    // When popped out, closing should collapse the popout and retain the docked sidebar.
     const popOutElem = this.document.body?.querySelector('.side-bar-popout');
     if (popOutElem) {
       this.renderer?.removeClass(popOutElem, 'side-bar-popout');
       this.sidebarState = false;
+      setTimeout(() => {
+        this.elemDetails = this.sidebarCommentStatus.adjustCommentSectionHeight(this.elementRef?.nativeElement);
+        this.adjustCommentHeight();
+      }, 100);
+      return;
     }
     this.sidebarCommentStatus.setFacilityAssignmentSidebarStatus(false);
   }
@@ -1706,10 +1724,16 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   }
 
   closeWorkAssignment(): void {
+    // When popped out, closing should collapse the popout and retain the docked sidebar.
     const popOutElem = this.document.body?.querySelector('.side-bar-popout');
     if (popOutElem) {
       this.renderer?.removeClass(popOutElem, 'side-bar-popout');
       this.sidebarState = false;
+      setTimeout(() => {
+        this.elemDetails = this.sidebarCommentStatus.adjustCommentSectionHeight(this.elementRef?.nativeElement);
+        this.adjustCommentHeight();
+      }, 100);
+      return;
     }
     this.sidebarCommentStatus.setWorkAssignmentSidebarStatus(false);
   }
@@ -1796,10 +1820,16 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   }
 
   closeCommentTemplate(): void {
+    // When popped out, closing should collapse the popout and retain the docked sidebar.
     const popOutElem = this.document.body?.querySelector('.side-bar-popout');
     if (popOutElem) {
       this.renderer?.removeClass(popOutElem, 'side-bar-popout');
       this.sidebarState = false;
+      setTimeout(() => {
+        this.elemDetails = this.sidebarCommentStatus.adjustCommentSectionHeight(this.elementRef?.nativeElement);
+        this.adjustCommentHeight();
+      }, 100);
+      return;
     }
     this.sidebarCommentStatus.setCommentTemplateSidebarStatus(false);
   }

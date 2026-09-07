@@ -204,9 +204,11 @@ body.no-fixed-header-padding {
 // below the content and the bar is full width again.
 //
 // The Review Criteria Assignment and Work Assignment drawers (assignment-rules-template-section /
-// work-assignment-template-section, both on the Assignment Definition / Work Assignment tabs) are
-// excluded from this mirroring: their footer is meant to stay put at the viewport width when the
-// drawer opens rather than shift with the shrunken content column.
+// work-assignment-template-section, both on the Assignment Definition / Work Assignment tabs) narrow
+// `.left-container` further still (65% / 60% above), so the footer needs to mirror those narrower
+// widths too instead of snapping back to the full viewport - otherwise Cancel / Save / Save & close
+// drift past the Assignment Definition table's right edge exactly the way they did against the 25%
+// Favourites panel before the 75% rule above.
 @media (min-width: 1025px) {
   .sidebar-is-open {
     .left-container:has(cm-concurrent-review-staff-assignment) .bottom-buttons.global-actions {
@@ -214,13 +216,25 @@ body.no-fixed-header-padding {
     }
     .sidebar-section-visible:has(.assignment-rules-template-section) {
       .left-container:has(cm-concurrent-review-staff-assignment) .bottom-buttons.global-actions {
-        width: 100%;
+        width: 65%;
       }
     }
     .sidebar-section-visible:has(.work-assignment-template-section) {
       .left-container:has(cm-concurrent-review-staff-assignment) .bottom-buttons.global-actions {
-        width: 100%;
+        width: 60%;
       }
+    }
+  }
+}
+// Review Criteria Assignment pins its action bar to the viewport (see `.rca-action-bar` in that
+// component), the same way Concurrent Review Staff Assignment's `.bottom-buttons` does, so opening the
+// Favourites sidebar left the bar at full viewport width with the Cancel / Save / Save & close buttons
+// running out under the panel. Mirror the same content-column width so the bar stops where the content
+// stops, matching Concurrent Review Staff Assignment's behavior above.
+@media (min-width: 1025px) {
+  .sidebar-is-open {
+    .left-container:has(cm-review-criteria-assignment) .rca-action-bar {
+      width: 75%;
     }
   }
 }

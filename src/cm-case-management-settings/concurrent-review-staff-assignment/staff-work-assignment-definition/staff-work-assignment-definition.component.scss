@@ -136,8 +136,22 @@
   color: var(--alloy-alias-color-text-subtle);
 }
 
-// ── Empty state ──
+// ── Empty state ── (matches review-criteria-assignment's .rca-empty-state)
 .facility-empty-state {
+  border: 1px dashed var(--alloy-comp-color-table-border-default);
+  border-radius: 8px;
+  padding: 3.5rem 1rem;
+  text-align: center;
+}
+
+.facility-empty-state-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--alloy-alias-color-text-default);
+  margin-bottom: 0.25rem;
+}
+
+.facility-empty-state-subtitle {
   font-size: 13px;
   color: var(--alloy-alias-color-text-subtle);
 }
