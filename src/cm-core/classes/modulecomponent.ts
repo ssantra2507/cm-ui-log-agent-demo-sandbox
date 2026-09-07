@@ -1261,6 +1261,22 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         accessLog.Action = action;
         accessLog.FunctionCode = functionCode;
         break;
+      case MidasFunctions.SD:
+      case MidasFunctions.SCM:
+      case MidasFunctions.CS:
+        // System Security (Security Definition / Secure Comment Maintenance / Confidentiality
+        // Statement Definition). System-wide singletons: no patient, no encounter, no employee and no
+        // record OID, so every default above has to be zeroed — the generic
+        // `theData?.EncounterOID || theData?.OID` would otherwise log the screen's placeholder OID as
+        // an encounter. GenericID carries the function code so the three tabs are distinguishable in
+        // the audit trail: they share one screen and one pill but are three separate legacy records.
+        accessLog.GenericID = functionCode;
+        accessLog.EncounterOID = 0;
+        accessLog.PatientOID = 0;
+        accessLog.EmployeeOID = 0;
+        accessLog.IncorrectPatientOID = 0;
+        accessLog.NonPatientName = null;
+        break;
     }
 
     // When user logged out automatically, its happening before page leave, so we cannot add a log
