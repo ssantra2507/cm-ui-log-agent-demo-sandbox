@@ -440,6 +440,8 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
 
     // Wait for the build to settle, then re-emit save-clicked so select fields (FormlySelectComponent) refresh invalidMultiDictControls before it's checked below.
     await this.waitWhileLoading();
+    // Still loading after the timeout - don't validate/save against a possibly incomplete form.
+    if (this.isLoading) return false;
     this.rulesService.setclikedsaveformStatus(true);
 
     if (this.theModel?.invalidMultiDictControls?.length) return false;

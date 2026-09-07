@@ -752,7 +752,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
 
   protected selectTabByName(tabName: string): boolean {
     const headingText = this.tabHeader?.[tabName] ?? tabName;
-    const normalizeText = (text: string) => text?.replace(/\s+/g, '').toLowerCase();
+    const normalizeText = (text: string) => (text ?? '').replace(/\s+/g, '').toLowerCase();
 
     // Try ngx-bootstrap tabs by heading match (normalized to tolerate whitespace differences)
     if (this.formTabs?.tabs?.length) {
