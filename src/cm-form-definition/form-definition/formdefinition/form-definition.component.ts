@@ -793,7 +793,7 @@ export class FormDefinitionComponent
   private updateParentEvent(identifier): void {
     if (identifier === 'Save & close') {
       this.saveForm(false);
-    } else if (identifier === 'Save & continue') {
+    } else if (identifier === 'Save') {
       this.saveForm(true);
     } else if (identifier === 'Apply') {
       this.applyChange();

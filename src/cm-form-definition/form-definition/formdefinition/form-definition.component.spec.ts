@@ -1593,7 +1593,7 @@ describe('FormDefinitionComponent', () => {
       spyOn(formDefinitionService, 'setRdeUserFormData').and.returnValue(of(1));
       spyOn(component as any, 'saveAndContinueMessage');
       component.saveDefinition();
-      expect(formDefinitionService.setRdeUserFormData).toHaveBeenCalledWith(component['theData'], 0);
+      expect(formDefinitionService.setRdeUserFormData).toHaveBeenCalledWith(component['theData']);
       expect(component['saveAndContinueMessage']).toHaveBeenCalledWith(1);
     });
 
