@@ -74,8 +74,18 @@
         <tbody>
           @if (totalCount === 0) {
             <tr>
-              <td colspan="3" class="text-center py-4 facility-empty-state">
-                {{ getFacilitiesControls().length ? 'No facilities match your filter.' : 'No facilities are available.' }}
+              <td colspan="3" class="p-0">
+                @if (getFacilitiesControls().length === 0) {
+                  <div class="facility-empty-state">
+                    <div class="facility-empty-state-title">No facilities available</div>
+                    <div class="facility-empty-state-subtitle">Facilities will appear here once loaded.</div>
+                  </div>
+                } @else {
+                  <div class="facility-empty-state">
+                    <div class="facility-empty-state-title">No facilities match your filter</div>
+                    <div class="facility-empty-state-subtitle">Try a different name.</div>
+                  </div>
+                }
               </td>
             </tr>
           } @else {
