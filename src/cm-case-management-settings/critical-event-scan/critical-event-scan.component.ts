@@ -6,6 +6,15 @@ import { tap } from 'rxjs/operators';
 import { HCMCriticalEventScan, HCMService } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { CMValidators } from 'src/cm-core/classes/validators';
+
+export interface CriticalEventScanStorageEntity {
+  StartDate: string | null;
+  StartTime: string | null;
+  EndDate: string | null;
+  EndTime: string | null;
+  scanResultMessage: string;
+}
 
 @Component({
   selector: 'cm-critical-event-scan',
@@ -14,6 +23,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, CmCoreModule],
+  providers: [CMValidators],
 })
 export class CriticalEventScanComponent implements OnInit {
   currentDateTime = new Date();
@@ -24,15 +34,93 @@ export class CriticalEventScanComponent implements OnInit {
 
   private destroyRef = inject(DestroyRef);
 
-  constructor(private fb: FormBuilder, private hcmApiService: HCMService) {}
+  constructor(
+    private fb: FormBuilder,
+    private hcmApiService: HCMService,
+    private customValidators: CMValidators
+  ) {}
 
   ngOnInit(): void {
     this.theForm = this.fb.group({
-      StartDate: [null, Validators.required],
-      StartTime: [null, Validators.required],
-      EndDate: [null, Validators.required],
-      EndTime: [null, Validators.required],
+      StartDate: [
+        null,
+        [
+          Validators.required,
+          this.customValidators.dateSyntaxValidator(),
+          this.customValidators.notAfterOtherDateValidator('EndDate', 'End date'),
+        ],
+      ],
+      StartTime: [
+        null,
+        [
+          Validators.required,
+          this.customValidators.validateTime(),
+          this.customValidators.notBeforeTimeValidater(
+            'StartDate',
+            'EndTime',
+            'EndDate',
+            'Start time cannot be later than end time'
+          ),
+        ],
+      ],
+      EndDate: [
+        null,
+        [
+          Validators.required,
+          this.customValidators.dateSyntaxValidator(),
+          this.customValidators.notBeforeOtherDateValidator('StartDate', 'Start date'),
+        ],
+      ],
+      EndTime: [
+        null,
+        [
+          Validators.required,
+          this.customValidators.validateTime(),
+          this.customValidators.notAfterTimeValidater(
+            'EndDate',
+            'StartTime',
+            'StartDate',
+            'End time cannot be earlier than start time'
+          ),
+        ],
+      ],
     });
+  }
+
+  /** isDirty - whether the entered criteria would be lost if the pill were closed now. */
+  get isDirty(): boolean {
+    return this.theForm?.dirty ?? false;
+  }
+
+  getDataToStore(): CriticalEventScanStorageEntity {
+    return {
+      StartDate: this.theForm?.value?.StartDate ?? null,
+      StartTime: this.theForm?.value?.StartTime ?? null,
+      EndDate: this.theForm?.value?.EndDate ?? null,
+      EndTime: this.theForm?.value?.EndTime ?? null,
+      scanResultMessage: this.scanResultMessage,
+    };
+  }
+
+  assignDataFromStorage(state: CriticalEventScanStorageEntity): void {
+    if (!state) {
+      return;
+    }
+    this.theForm.patchValue({
+      StartDate: state.StartDate ?? null,
+      StartTime: state.StartTime ?? null,
+      EndDate: state.EndDate ?? null,
+      EndTime: state.EndTime ?? null,
+    });
+    this.scanResultMessage = state.scanResultMessage ?? '';
+  }
+
+  /** revalidateDateTimeRange re-runs the cross-field date/time validators when any of the four fields change,
+   * since Angular only re-validates a control when its own value changes. */
+  revalidateDateTimeRange(): void {
+    ['StartDate', 'StartTime', 'EndDate', 'EndTime'].forEach((name) =>
+      this.theForm.get(name)?.updateValueAndValidity({ onlySelf: true })
+    );
   }
 
   /** hasError determines if the field has an error. */
@@ -71,6 +159,7 @@ export class CriticalEventScanComponent implements OnInit {
       .pipe(
         tap((result) => {
           this.scanResultMessage = result?.ScanMessage ?? '';
+          this.theForm.markAsPristine();
         }),
         takeUntilDestroyed(this.destroyRef)
       )

@@ -62,15 +62,9 @@
     }
   }
 
-  // The button lines up with the inputs, so it clears the field label above it
-  .scan-button-col {
-    display: flex;
-    align-items: flex-start;
-
-    @media (min-width: 992px) {
-      padding-top: 1.375rem;
-    }
-  }
+  // The button lines up with the inputs: a hidden label matching the real field labels'
+  // height (via the `label` rule below) pushes it down by the same amount, instead of a
+  // hardcoded padding guess
 
   label {
     display: block;
