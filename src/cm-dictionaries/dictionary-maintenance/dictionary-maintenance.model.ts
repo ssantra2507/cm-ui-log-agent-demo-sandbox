@@ -817,10 +817,10 @@ const DICT_GRID_FIELD_MAP: Partial<Record<Dictionary, GridFieldSpec[]>> = {
     // guess here only means a blank collapsed summary line, not broken data.
     {
       label: 'Office Addresses',
-      labelPattern: /office.?address/i,
+      labelPattern: /office.?address|^addresses?$/i,
       structuredKey: 'Addresses',
       expandable: true,
-      summaryKeys: ['OfficeAddress1', 'City'],
+      summaryKeys: ['ProviderAddress1', 'ProviderCity'],
       summaryHeaders: ['Address', 'City'],
     },
     // Never configured before this — legacy's own Payers tab (`SPECIAL_DICT_SECTION_PATTERNS`'
@@ -955,9 +955,9 @@ const DICT_GRID_FIELD_MAP: Partial<Record<Dictionary, GridFieldSpec[]>> = {
     {
       label: 'Requirements',
       labelPattern: /requirements?/i,
-      structuredKey: 'Requirements',
+      structuredKey: 'ContractRequirements',
       lookupDictionary: 'CredContractRequirement_760' as Dictionary,
-      lookupItemKey: 'Requirements',
+      lookupItemKey: 'ContractRequirement',
     },
   ],
   // Confirmed from a real `maintIndividualPrivilegeGet` response: `ExcludedOrganizations` is genuinely
@@ -987,14 +987,32 @@ const DICT_GRID_FIELD_MAP: Partial<Record<Dictionary, GridFieldSpec[]>> = {
 interface MissingFieldSpec {
   label: string;
   structuredKey: string;
-  kind: 'text' | 'checkbox';
+  kind: 'text' | 'checkbox' | 'dropdown' | 'lookup' | 'date';
   /** The structured value is a lookup reference (`{OID, Name, Code}`) — only `.Name` is shown/edited. */
   isTerm?: boolean;
+  /** Dropdown options: `{ key: string; text: string }[]` for `kind: 'dropdown'`. */
+  options?: Array<{ key: string; text: string }>;
+  /** Dictionary ID for `kind: 'lookup'` fields — e.g., `'CredContractRequirement_760' as Dictionary`. */
+  dictionaryId?: Dictionary;
 }
 
 const MISSING_FIELD_TAG = '__missing__';
 
 const DICT_MISSING_FIELD_MAP: Partial<Record<Dictionary, MissingFieldSpec[]>> = {
+  // Agency_513: [
+  //   { label: 'External Code', structuredKey: 'ExternalCode', kind: 'text' },
+  //   { label: 'Address Line 1', structuredKey: 'Adr1', kind: 'text' },
+  //   { label: 'Address Line 2', structuredKey: 'Adr2', kind: 'text' },
+  //   { label: 'Address Line 3', structuredKey: 'Adr3', kind: 'text' },
+  //   { label: 'Phone', structuredKey: 'Phone', kind: 'text' },
+  //   { label: 'Fax', structuredKey: 'Fax', kind: 'text' },
+  //   { label: 'Last Visit By', structuredKey: 'LastVisitBy', kind: 'text' },
+  //   { label: 'Date', structuredKey: 'DateLastVisit', kind: 'text' },
+  //   { label: 'Total Beds', structuredKey: 'TotalBeds', kind: 'text' },
+  //   { label: 'Medicare Beds', structuredKey: 'MedicareBeds', kind: 'text' },
+  //   { label: 'Private Beds', structuredKey: 'PrivateBeds', kind: 'text' },
+  //   { label: 'Indigent Beds', structuredKey: 'IndigentBeds', kind: 'text' },
+  // ],
   Facility_501: [
     { label: 'Address Line 1', structuredKey: 'Address1', kind: 'text' },
     { label: 'Address Line 2', structuredKey: 'Address2', kind: 'text' },
@@ -1008,16 +1026,19 @@ const DICT_MISSING_FIELD_MAP: Partial<Record<Dictionary, MissingFieldSpec[]>> = 
     { label: 'Website/URL', structuredKey: 'Website', kind: 'text' },
     { label: 'Standard UTC Offset Hours', structuredKey: 'StandardUtcOffsetHours', kind: 'text', isTerm: true },
     { label: 'Daylight Savings Time Observed', structuredKey: 'DaylightTime', kind: 'checkbox' },
+    { label: 'Start Date', structuredKey: 'StartDate', kind: 'date' },
+    { label: 'End Date', structuredKey: 'EndDate', kind: 'date' },
   ],
   // Confirmed absent from dictMaintGet's own 10 fields. Property names below are a best-effort guess at
   // `maintProviderGet`'s own keys (its real shape wasn't available when this was written) — pending
   // verification: if a field renders blank here despite legacy showing a value (as it does for this
   // provider's own Pager No./National Provider ID), its `structuredKey` needs correcting.
   Providers_1: [
-    { label: 'Pager No.', structuredKey: 'PagerNo', kind: 'text' },
-    { label: 'National Provider ID', structuredKey: 'NationalProviderID', kind: 'text' },
     { label: 'Professional Suffix', structuredKey: 'ProfessionalSuffix', kind: 'text' },
     { label: 'Provider Email', structuredKey: 'ProviderEmail', kind: 'text' },
+    { label: 'Pager No.', structuredKey: 'PagerNumber', kind: 'text' },
+    { label: 'National Provider ID', structuredKey: 'Npi', kind: 'text' },
+    { label: 'SSN', structuredKey: 'SSN', kind: 'text' },
   ],
   // Confirmed from a real `maintPrivacyProfileGet` response: dictMaintGet supplies nothing at all for
   // this dictionary. Only the two non-boolean numeric pairs are listed here — the "Block the following:"
@@ -1050,7 +1071,16 @@ const DICT_MISSING_FIELD_MAP: Partial<Record<Dictionary, MissingFieldSpec[]>> = 
     { label: 'Cell Phone', structuredKey: 'Cellphone', kind: 'text' },
     { label: 'Fax', structuredKey: 'Fax', kind: 'text' },
     { label: 'E-Mail', structuredKey: 'EMail', kind: 'text' },
-    { label: 'Send Format', structuredKey: 'SendFormat', kind: 'text' },
+    {
+      label: 'Send Format',
+      structuredKey: 'SendFormat',
+      kind: 'dropdown',
+      options: [
+        { key: 'Letter', text: 'Letter' },
+        { key: 'Email', text: 'Email' },
+        { key: 'Fax', text: 'Fax' },
+      ],
+    },
     { label: 'Non-Physician Attendee', structuredKey: 'NonPhysicianAttendees', kind: 'checkbox' },
   ],
   // Confirmed from a real `maintContractTypeGet` response: dictMaintGet supplies nothing at all for this
@@ -1060,6 +1090,7 @@ const DICT_MISSING_FIELD_MAP: Partial<Record<Dictionary, MissingFieldSpec[]>> = 
   // plain string — the two dictionaries genuinely disagree). `CredContactPhoneExt` (not
   // `CredentialingContactPhoneExt`) and `TaxIDNo` (not `TaxID`) are the response's own key spelling.
   CredContractType_651: [
+    // { label: 'Tax ID No.', structuredKey: 'TaxIDNo', kind: 'text' },
     { label: 'Address Line 1', structuredKey: 'AddressLine1', kind: 'text' },
     { label: 'Address Line 2', structuredKey: 'AddressLine2', kind: 'text' },
     { label: 'City', structuredKey: 'City', kind: 'text' },
@@ -1082,17 +1113,42 @@ const DICT_MISSING_FIELD_MAP: Partial<Record<Dictionary, MissingFieldSpec[]>> = 
     { label: 'Credentialing Contact Phone Ext.', structuredKey: 'CredContactPhoneExt', kind: 'text' },
     { label: 'Credentialing Contact Fax', structuredKey: 'CredentialingContactFax', kind: 'text' },
     { label: 'Credentialing Contact E-Mail', structuredKey: 'CredentialingContactEMail', kind: 'text' },
-    { label: 'Send Format', structuredKey: 'SendFormat', kind: 'text' },
+    // { label: 'Secondary Contact', structuredKey: 'SecondaryContact', kind: 'text' },
+    // { label: 'Secondary Phone', structuredKey: 'SecondaryPhone', kind: 'text' },
+    // { label: 'Secondary Phone Ext.', structuredKey: 'SecondaryPhoneExt', kind: 'text' },
+    // { label: 'Secondary Fax', structuredKey: 'SecondaryFax', kind: 'text' },
+    // { label: 'Secondary E-Mail', structuredKey: 'SecondaryEMail', kind: 'text' },
+    // { label: 'Support Contact', structuredKey: 'SupportContact', kind: 'text', isTerm: true },
+    // { label: 'Turnaround', structuredKey: 'Turnaround', kind: 'text', isTerm: true },
+    {
+      label: 'Send Format',
+      structuredKey: 'SendFormat',
+      kind: 'dropdown',
+      options: [
+        { key: 'Letter', text: 'Letter' },
+        { key: 'Email', text: 'Email' },
+        { key: 'Fax', text: 'Fax' },
+      ],
+    },
     { label: 'Secondary Contact', structuredKey: 'SecondaryContact', kind: 'text' },
     { label: 'Secondary Phone', structuredKey: 'SecondaryPhone', kind: 'text' },
     { label: 'Secondary Phone Ext.', structuredKey: 'SecondaryPhoneExt', kind: 'text' },
     { label: 'Secondary E-Mail', structuredKey: 'SecondaryEMail', kind: 'text' },
     { label: 'Secondary Fax', structuredKey: 'SecondaryFax', kind: 'text' },
-    { label: 'Secondary Send Format', structuredKey: 'SecondarySendFormat', kind: 'text' },
-    { label: 'Support Contact', structuredKey: 'SupportContact', kind: 'text', isTerm: true },
+    {
+      label: 'Secondary Send Format',
+      structuredKey: 'SecondarySendFormat',
+      kind: 'dropdown',
+      options: [
+        { key: 'Letter', text: 'Letter' },
+        { key: 'Email', text: 'Email' },
+        { key: 'Fax', text: 'Fax' },
+      ],
+    },
+    { label: 'Support Contact', structuredKey: 'SupportContact', kind: 'lookup', dictionaryId: 'CredContractRequirement_760' as Dictionary },
 
     { label: 'Tax ID', structuredKey: 'TaxIDNo', kind: 'text' },
-    { label: 'Turnaround', structuredKey: 'Turnaround', kind: 'text', isTerm: true },
+    { label: 'Turnaround', structuredKey: 'Turnaround', kind: 'lookup', dictionaryId: 'CredContractRequirement_760' as Dictionary },
   ],
 };
 
@@ -1314,13 +1370,38 @@ export const buildMissingStructuredFields = (
 
   const scalarFields = (DICT_MISSING_FIELD_MAP[dictNum] ?? [])
     .filter((spec) => !existingLabels.has(normalizeLabel(spec.label)))
-    .map((spec) => ({
-      FieldType: (spec.kind === 'checkbox' ? 'CheckBox' : 'TextSingle') as BaseFieldTypes,
-      Label: spec.label,
-      Tag: MISSING_FIELD_TAG,
-      SQLColumn: spec.structuredKey,
-      Values: [{ Name: extractMissingFieldValue(spec, structuredResponse) }],
-    }));
+    .map((spec) => {
+      // For lookup fields, the value is a full term object {OID, Name, Code}, not just a string
+      const fieldValue = spec.kind === 'lookup'
+        ? (structuredResponse[spec.structuredKey] as DictTerm | null) ?? { OID: 0, Name: '', Code: '' }
+        : extractMissingFieldValue(spec, structuredResponse);
+
+      const base = {
+        FieldType: (spec.kind === 'checkbox' ? 'CheckBox' : spec.kind === 'dropdown' ? 'Categorical' : spec.kind === 'lookup' ? 'SelectSingleFromLookup' : spec.kind === 'date' ? 'DateField' : 'TextSingle') as BaseFieldTypes,
+        Label: spec.label,
+        Tag: MISSING_FIELD_TAG,
+        SQLColumn: spec.structuredKey,
+        Values: spec.kind === 'lookup' ? [fieldValue] : [{ Name: fieldValue }],
+      };
+      // For dropdown fields, add SelectItems array so optionsFor() can extract and render them
+      if (spec.kind === 'dropdown' && spec.options) {
+        return {
+          ...base,
+          SelectItems: spec.options.map((opt) => ({
+            InternalValue: opt.key,
+            ExternalValue: opt.text,
+          })),
+        };
+      }
+      // For lookup fields, add Dictionary so the field renders as a searchable dictionary picker
+      if (spec.kind === 'lookup' && spec.dictionaryId) {
+        return {
+          ...base,
+          Dictionary: spec.dictionaryId,
+        };
+      }
+      return base;
+    });
 
   // No `Array.isArray(structuredResponse[spec.structuredKey])` requirement here — confirmed live that
   // Agency's own `Contacts` key isn't just empty but omitted entirely for a term with zero rows,
@@ -1768,6 +1849,9 @@ export const collectStructuredPayload = (
       result[renderField.structuredKey] = { ...originalTerm, Name: formValue };
     } else if (renderField.kind === 'checkbox') {
       result[renderField.structuredKey] = !!formValue;
+    } else if (renderField.kind === 'staticlist') {
+      // Dropdown (staticlist) values are plain strings (e.g., "Letter", "Email", "Fax")
+      result[renderField.structuredKey] = formValue ?? '';
     } else {
       result[renderField.structuredKey] = formValue;
     }
