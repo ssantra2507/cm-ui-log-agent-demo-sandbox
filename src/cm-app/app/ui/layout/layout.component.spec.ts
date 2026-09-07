@@ -18,7 +18,6 @@ describe('LayoutComponent', () => {
   const commentSidebar$ = new BehaviorSubject<boolean>(false);
   const documentSidebar$ = new BehaviorSubject<boolean>(false);
   const crossTabSidebar$ = new BehaviorSubject<boolean>(false);
-  const scheduleSidebar$ = new BehaviorSubject<boolean>(false);
 
   const authServiceMock: any = {
     isAuthenticated: jasmine.createSpy('isAuthenticated').and.returnValue(true),
@@ -54,9 +53,6 @@ describe('LayoutComponent', () => {
     getCrossTabSidebarStatus: jasmine.createSpy('getCrossTabSidebarStatus').and.returnValue(crossTabSidebar$.asObservable()),
     setCrossTabSidebarStatus: jasmine.createSpy('setCrossTabSidebarStatus'),
     requestCloseCrossTabSidebar: jasmine.createSpy('requestCloseCrossTabSidebar'),
-    getScheduleSidebarStatus: jasmine.createSpy('getScheduleSidebarStatus').and.returnValue(scheduleSidebar$.asObservable()),
-    setScheduleSidebarStatus: jasmine.createSpy('setScheduleSidebarStatus'),
-    requestCloseScheduleSidebar: jasmine.createSpy('requestCloseScheduleSidebar'),
   };
 
   const coreServiceMock = {};
@@ -87,15 +83,12 @@ describe('LayoutComponent', () => {
     sidebarCommentServiceMock.setDocumentSidebarStatus.calls.reset();
     sidebarCommentServiceMock.setCrossTabSidebarStatus.calls.reset();
     sidebarCommentServiceMock.requestCloseCrossTabSidebar.calls.reset();
-    sidebarCommentServiceMock.setScheduleSidebarStatus.calls.reset();
-    sidebarCommentServiceMock.requestCloseScheduleSidebar.calls.reset();
     routerMock.url = '/home';
 
     // Reset BehaviorSubjects
     commentSidebar$.next(false);
     documentSidebar$.next(false);
     crossTabSidebar$.next(false);
-    scheduleSidebar$.next(false);
 
     await TestBed.configureTestingModule({
       declarations: [LayoutComponent],

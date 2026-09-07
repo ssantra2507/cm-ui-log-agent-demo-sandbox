@@ -16,21 +16,13 @@ import { FormlyBaseComponent } from '../formly-base.component';
       #dictControl
       [formControl]="formControl"
       [dictionary]="props.dictionary || to.dictionary"
-      [fieldLabelText]="props.label ?? to.label ?? ''"
-      [filter]="props.filter || to.filter"
-      [filterParameter]="props.filterParameter || to.filterParameter"
-      [dictUserOID]="props.dictUserOID || to.dictUserOID"
+      [fieldLabelText]="props.label || to.label"
       [displayFields]="props.displayFields || to.displayFields || ['Name']"
-      [requestDisplayFields]="props.requestDisplayFields || to.requestDisplayFields"
-      [dictLookupID]="props.dictLookupID || to.dictLookupID"
-      [functionCode]="props.functionCode || to.functionCode"
-      [searchIndices]="props.searchIndices || to.searchIndices"
-      [sortColumnDirection]="props.sortColumnDirection || to.sortColumnDirection"
     ></cm-dictionary>
     @if (props.description || to.description) {
-    <small class="form-text text-muted">{{ props.description || to.description }}</small>
+      <small class="form-text text-muted">{{ props.description || to.description }}</small>
     }
-  `,
+  `
 })
 export class FormlyDictionaryComponent extends FormlyBaseComponent implements AfterViewInit {
   @ViewChild('dictControl') dictControl: DictionaryComponent;
@@ -62,16 +54,6 @@ export class FormlyDictionaryComponent extends FormlyBaseComponent implements Af
     const dictionary = this.props?.dictionary || this.to?.dictionary;
     const fieldLabel = this.props?.label || this.to?.label;
 
-    // Additional parameters for the modal, including display fields and filters
-    const requestDisplayFields = this.props?.requestDisplayFields || this.to?.requestDisplayFields;
-    const addlParams = requestDisplayFields
-      ? {
-          DisplayFields: requestDisplayFields,
-          Filter: this.props?.filter || this.to?.filter,
-          FilterParameter: this.props?.filterParameter || this.to?.filterParameter,
-        }
-      : {};
-
     const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
       {
         dictionary: this.dictionaryList[dictionary],
@@ -81,7 +63,7 @@ export class FormlyDictionaryComponent extends FormlyBaseComponent implements Af
         selectionMode: 'multiple',
         searchSelectors: ['Code', 'Description'],
         ignoreList: [],
-        addlParams,
+        addlParams: {},
       },
       'dictionary-lookup-modal',
       false

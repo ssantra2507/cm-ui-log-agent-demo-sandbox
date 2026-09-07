@@ -323,8 +323,6 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
       this.fieldLabelText = Utilities.getFieldLabelText(elementSelector$);
     }
 
-    const CODE_FIRST_INDICES = new Set(['Code', 'CodeName', 'CodeOtherNosName']);
-    const initialSearchBy = CODE_FIRST_INDICES.has(this.searchIndices as string) ? 'Code' : 'Description';
     const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
       {
         dictionary: this.dictionaryList[this.dictionary],
@@ -333,7 +331,6 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
         seedValue: mySeed,
         selectionMode,
         searchSelectors: ['Code', 'Description'],
-        dictSearchBy: initialSearchBy,
         ignoreList,
         addlParams: this.addPayerAndContext(this.elementTODisaplay),
         filter,

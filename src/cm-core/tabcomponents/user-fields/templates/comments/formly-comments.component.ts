@@ -78,16 +78,6 @@ export class FormlyCommentsComponent extends FormlyBaseComponent implements OnIn
               ? this.formControl.value.split('---')[2]
               : this.formControl.value;
         }
-
-        this.subSink.sink = this.formControl.valueChanges.subscribe(value => {
-          if (value) {
-            this.secureCommentsDisplay = value.indexOf('---') !== -1
-              ? value.split('---')[2]
-              : value;
-          } else {
-            this.secureCommentsDisplay = '';
-          }
-        });
       }
     }
     this.subSink.sink = this.rulesService?.formsaveclickedStatus

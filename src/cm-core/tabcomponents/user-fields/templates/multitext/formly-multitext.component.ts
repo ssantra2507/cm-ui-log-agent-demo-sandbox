@@ -57,9 +57,6 @@ import { FormlyBaseComponent } from '../formly-base.component';
           </div>
           }
         </div>
-        <div *ngIf="!fieldData.inGrid && !to.hideIcons" class="col-3 ps-3">
-          <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
-        </div>
       </div>
     </div>
   `,

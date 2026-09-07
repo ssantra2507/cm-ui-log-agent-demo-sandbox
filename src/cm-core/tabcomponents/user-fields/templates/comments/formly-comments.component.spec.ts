@@ -149,26 +149,6 @@ describe('FormlyCommentsComponent', () => {
       expect(component.secureCommentsDisplay).toBe('');
     });
 
-    it('should clear secureCommentsDisplay when value later becomes empty (InvisibleAndDelete)', () => {
-      (component.field as any).data.isSecureComments = true;
-      component.formControl.setValue('header---meta---initial display');
-      component.ngOnInit();
-      expect(component.secureCommentsDisplay).toBe('initial display');
-
-      // Simulate InvisibleAndDelete clearing the control after init
-      component.formControl.setValue('');
-      expect(component.secureCommentsDisplay).toBe('');
-    });
-
-    it('should update secureCommentsDisplay via valueChanges when a new secure value arrives', () => {
-      (component.field as any).data.isSecureComments = true;
-      component.formControl.setValue('');
-      component.ngOnInit();
-
-      component.formControl.setValue('header---meta---updated display');
-      expect(component.secureCommentsDisplay).toBe('updated display');
-    });
-
     it('should set commentCss on formsaveclickedStatus when formControl is invalid', () => {
       component.formControl.setErrors({ required: true });
       component.ngOnInit();

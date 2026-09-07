@@ -937,8 +937,8 @@ export class ConcurrentReviewEntryComponent
 
     if (
       this.theForm?.valid &&
-      (!this.child || this.child?.theModel?.invalidGrids?.length === 0) &&
-      (!this.seriesUserFields || this.seriesUserFields?.theModel?.invalidGrids?.length === 0) &&
+      this.child?.theModel?.invalidGrids?.length === 0 &&
+      this.seriesUserFields?.theModel?.invalidGrids?.length === 0 &&
       !this.validateMultiplUserFields() &&
       !hasDocumentCommentError
     ) {
@@ -956,9 +956,7 @@ export class ConcurrentReviewEntryComponent
       this.subTabValidation(subTabs, true);
       if (this.seriesUserFields?.theModel?.invalidGrids?.length !== 0) {
         const tab: HTMLElement =
-          this.accordionOrSubTab?._results[subTabs[1].accordionParentOrderID].nativeElement?.children[
-            subTabs[1]?.tabOrder
-          ];
+        this.accordionOrSubTab?._results[subTabs[1].accordionParentOrderID].nativeElement?.children[subTabs[1].tabOrder];
         tab.classList?.add('midastab-invalid');
         this.addInvalidTab(subTabs[1]?.tabName);
       }
@@ -977,8 +975,7 @@ export class ConcurrentReviewEntryComponent
       }
       this.focusInvalidInEntry = true;
       this.documentGenerateSelectied = null; // reset document generation selection to null
-      this.symplrAccordionState =
-        this.seriesUserFields?.theModel?.invalidGrids?.length !== 0 ? [1] : this.symplrAccordionState;
+      this.symplrAccordionState = this.seriesUserFields?.theModel?.invalidGrids?.length !== 0 ? [1] : this.symplrAccordionState;
     }
   }
   private ErrorAccordionSettings() {

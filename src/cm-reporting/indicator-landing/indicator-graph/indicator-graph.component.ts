@@ -117,7 +117,7 @@ export class IndicatorGraphComponent implements OnInit, OnChanges {
 
   onSelectAllChange(event: Event): void {
     const target = event.target as HTMLInputElement;
-    const isChecked = !!target?.checked;
+    const isChecked = target.checked;
 
     const facilitiesCtrl = this.graphForm.get('facilities');
     if (isChecked) {

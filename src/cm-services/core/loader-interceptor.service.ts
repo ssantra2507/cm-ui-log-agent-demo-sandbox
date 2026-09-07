@@ -6,9 +6,6 @@ import { LoaderService } from './loader.service';
 import { ToastNotificationService } from './toast-notification.service';
 
 
-/** Endpoints whose callers show their own error dialog - suppress the generic server-error toast. */
-const SILENT_ERROR_URLS = ['SchedReportOpen', 'DownloadDocumentViewer', 'GetFileByOID'];
-
 /** injectable declaration for loader-interceptor service */
 @Injectable()
 
@@ -63,7 +60,7 @@ export class LoaderInterceptor implements HttpInterceptor {
           this.removeRequest(req);
           observer.error();
           /**for interceptor error handling */
-          if ((err?.statusText || err?.url) && !SILENT_ERROR_URLS.some((u) => req.url.includes(u))) {
+          if (err?.statusText || err?.url) {
             this.ToastNotification.genericToast(
               'Server Error',
               `${err?.statusText} ${err?.url}`,

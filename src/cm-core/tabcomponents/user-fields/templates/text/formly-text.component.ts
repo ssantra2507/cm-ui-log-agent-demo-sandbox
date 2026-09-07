@@ -25,14 +25,14 @@ import { FormlyBaseComponent } from '../formly-base.component';
             [attr.grid-name]="gridName"
             [type]="to.type"
             [placeholder]="to.placeholder"
-            (onblur)="onChange(); onBlurField()"
+            (onblur)="onChange()"
             (cleared)="onChange()"
             (changed)="onChange()"
             [maxlength]="
-              this.fieldData?.field?.MaxLength > 0
-                ? this.fieldData?.field?.MaxLength
-                : gridName.length > 0 || this.fieldData?.fieldType === 'TextSingle'
+              gridName.length > 0 || this.fieldData?.fieldType === 'TextSingle'
                 ? 60
+                : this.fieldData?.field?.MaxLength > 0
+                ? this.fieldData?.field?.MaxLength
                 : ''
             "
             [disabled]="to.disabled"
@@ -112,14 +112,6 @@ export class FormlyTextComponent extends FormlyBaseComponent implements OnInit {
   onChange() {
     if (this.fieldData?.onChange) {
       this.fieldData.onChange(this.field.key, this.gridName);
-    }
-  }
-
-  /** triggers an optional field-specific blur callback, distinct from onChange which also
-   *  fires on every keystroke — use this for behavior that must only run when the field loses focus. */
-  onBlurField() {
-    if (this.fieldData?.onBlur) {
-      this.fieldData.onBlur(this.field.key, this.gridName);
     }
   }
 
