@@ -28,6 +28,7 @@
           (getExpandedRowIndexFromStore)="onComponentExpandedRowChanged($event)"
           (selectedRowIndex)="onComponentRowSelected($event)"
           (collapseAttempted)="onComponentsCollapseAttempted()"
+          [attr.data-testid]="testIds.cmAppGrid"
         >
           <span class="modal-title align-middle">Components</span>
           @if (hasError(components)) {
@@ -75,25 +76,26 @@
           <div class="row pt-2">
             <div class="col-md-4 form-icon-wrapper">
               <label class="pb-1">Units</label>
-              <cm-text formControlName="UnitsOrdered" [readonly]="isInquiry" [maxlength]="6" [cmclass]="hasError(currentComponent?.get('UnitsOrdered')) ? 'form-icon-field-invalid' : ''"></cm-text>
+              <cm-text formControlName="UnitsOrdered" [readonly]="isInquiry" [maxlength]="6" [cmclass]="hasError(currentComponent?.get('UnitsOrdered')) ? 'form-icon-field-invalid' : ''" [attr.data-testid]="testIds.unitsOrdered"></cm-text>
               @if (hasError(currentComponent?.get('UnitsOrdered'))) {
               <span class="d-block text-invalid">{{ validationError(currentComponent?.get('UnitsOrdered')) }}</span>
               }
             </div>
             <div class="col-md-4 form-icon-wrapper">
               <label class="pb-1">Wasted</label>
-              <cm-text formControlName="UnitsWasted" [readonly]="isInquiry" [maxlength]="6" [cmclass]="hasError(currentComponent?.get('UnitsWasted')) ? 'form-icon-field-invalid' : ''"></cm-text>
+              <cm-text formControlName="UnitsWasted" [readonly]="isInquiry" [maxlength]="6" [cmclass]="hasError(currentComponent?.get('UnitsWasted')) ? 'form-icon-field-invalid' : ''" [attr.data-testid]="testIds.unitsWasted"></cm-text>
               @if (hasError(currentComponent?.get('UnitsWasted'))) {
               <span class="d-block text-invalid">{{ validationError(currentComponent?.get('UnitsWasted')) }}</span>
               }
             </div>
             <div class="col-md-4 d-flex align-items-end checkbox-cell">
-              <sympl-check-box label="Autologous" formControlName="Autologous" [disabled]="isInquiry"></sympl-check-box>
+              <sympl-check-box label="Autologous" formControlName="Autologous" [disabled]="isInquiry" [attr.data-testid]="testIds.autologous"></sympl-check-box>
               <sympl-check-box
                 label="Cell Saver"
                 formControlName="CellSaver"
                 [disabled]="isInquiry"
                 class="checkbox-gap"
+                [attr.data-testid]="testIds.cellSaver"
               ></sympl-check-box>
             </div>
           </div>
@@ -112,10 +114,11 @@
                 [showClear]="true"
                 [value]="currentComponent?.get('Justified')?.value"
                 (dropdownValueChanged)="onJustifiedChanged($event)"
+                [attr.data-testid]="testIds.cmStaticdropdown"
               ></cm-staticdropdown>
             </div>
             <div class="col-md-4 d-flex align-items-end checkbox-cell">
-              <sympl-check-box label="STAT Order" formControlName="StatOrder" [disabled]="isInquiry"></sympl-check-box>
+              <sympl-check-box label="STAT Order" formControlName="StatOrder" [disabled]="isInquiry" [attr.data-testid]="testIds.statOrder"></sympl-check-box>
             </div>
             <div class="col-md-4"></div>
           </div>
@@ -133,6 +136,7 @@
                 fieldLabelText="Physician"
                 container="body"
                 [readonly]="isInquiry"
+                [attr.data-testid]="testIds.physician"
               ></cm-dictionary>
             </div>
             <div class="col-md-4 form-icon-wrapper">
@@ -143,6 +147,7 @@
                 fieldLabelText="Transfusion Criteria 1"
                 container="body"
                 [readonly]="isInquiry"
+                [attr.data-testid]="testIds.transfusionCriteria1"
               ></cm-dictionary>
             </div>
             <div class="col-md-4 form-icon-wrapper">
@@ -153,6 +158,7 @@
                 fieldLabelText="Transfusion Criteria 2"
                 container="body"
                 [readonly]="isInquiry"
+                [attr.data-testid]="testIds.transfusionCriteria2"
               ></cm-dictionary>
             </div>
           </div>
@@ -172,6 +178,7 @@
               (getExpandedRowIndexFromStore)="onReactionExpandedRowChanged($event)"
               (selectedRowIndex)="onReactionRowSelected($event)"
               (collapseAttempted)="onChildCollapseAttempted(reactions?.at(selectedReactionIndex))"
+              [attr.data-testid]="testIds.cmAppGrid2"
             >
               <label class="heading-xsmall align-middle">Transfusion Reaction Details</label>
             </cm-app-grid>
@@ -190,6 +197,7 @@
                 [viewonly]="isInquiry"
                 [showNewCommentLabel]="true"
                 [templateText]="'Comments'"
+                [attr.data-testid]="testIds.componentComments"
               ></cm-comment>
             </div>
           </div>
@@ -230,6 +238,7 @@
               (getExpandedRowIndexFromStore)="onTestExpandedRowChanged($event)"
               (selectedRowIndex)="onTestRowSelected($event)"
               (collapseAttempted)="onChildCollapseAttempted(tests?.at(selectedTestIndex))"
+              [attr.data-testid]="testIds.cmAppGrid3"
             >
               <label class="heading-xsmall align-middle">Blood bank test results and findings</label>
             </cm-app-grid>
@@ -271,6 +280,7 @@
               (getExpandedRowIndexFromStore)="onReviewExpandedRowChanged($event)"
               (selectedRowIndex)="onReviewRowSelected($event)"
               (collapseAttempted)="onChildCollapseAttempted(reviews?.at(selectedReviewIndex))"
+              [attr.data-testid]="testIds.cmAppGrid4"
             >
               <label class="heading-xsmall align-middle">Review outcomes and disposition details</label>
             </cm-app-grid>
@@ -289,6 +299,7 @@
                 [viewonly]="isInquiry"
                 [showNewCommentLabel]="true"
                 [templateText]="selectedReviewDate ? 'Details Comments for ' + selectedReviewDate : 'Details Comments'"
+                [attr.data-testid]="testIds.reviewComments"
               ></cm-comment>
             </div>
           </div>
@@ -316,6 +327,7 @@
           fieldLabelText="Final Disposition"
           container="body"
           [readonly]="isInquiry"
+          [attr.data-testid]="testIds.finalDisposition"
         ></cm-dictionary>
       </div>
       }
@@ -328,6 +340,7 @@
           [readonly]="isInquiry"
           [maxlength]="100"
           [cmclass]="hasError(theForm?.get('Tracer')) ? 'form-icon-field-invalid' : ''"
+          [attr.data-testid]="testIds.tracer"
         ></cm-text>
         @if (hasError(theForm?.get('Tracer'))) {
         <span class="d-block hasTexError text-invalid">{{ validationError(theForm?.get('Tracer')) }}</span>
@@ -356,6 +369,7 @@
             [readonly]="isInquiry"
             [id]="'cm_Component' + index"
             [cmclass]="hasError(grid?.get('Component')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.component"
           ></cm-dictionary>
           @if (hasError(grid?.get('Component'))) {
           <span class="d-block text-invalid">{{ validationError(grid?.get('Component')) }}</span>
@@ -369,11 +383,12 @@
             fieldLabelText="Order Type"
             container="body"
             [readonly]="isInquiry"
+            [attr.data-testid]="testIds.orderType"
           ></cm-dictionary>
         </div>
         <div class="form-group col-md-4 form-icon-wrapper">
           <label>No. Transfusion</label>
-          <cm-text formControlName="UnitsTransfused" [readonly]="isInquiry" [maxlength]="6" [cmclass]="hasError(grid?.get('UnitsTransfused')) ? 'form-icon-field-invalid' : ''"></cm-text>
+          <cm-text formControlName="UnitsTransfused" [readonly]="isInquiry" [maxlength]="6" [cmclass]="hasError(grid?.get('UnitsTransfused')) ? 'form-icon-field-invalid' : ''" [attr.data-testid]="testIds.unitsTransfused"></cm-text>
           @if (hasError(grid?.get('UnitsTransfused'))) {
           <span class="d-block text-invalid">{{ validationError(grid?.get('UnitsTransfused')) }}</span>
           }
@@ -386,6 +401,7 @@
             formControlName="DateOfTransfusion"
             [readonly]="isInquiry"
             [cmclass]="hasError(grid?.get('DateOfTransfusion')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.dateOfTransfusion"
           ></cm-date>
           @if (hasError(grid?.get('DateOfTransfusion'))) {
           <span class="d-block text-invalid">{{ validationError(grid?.get('DateOfTransfusion')) }}</span>
@@ -397,6 +413,7 @@
             formControlName="TimeOfTransfusion"
             [readonly]="isInquiry"
             [cmclass]="hasError(grid?.get('TimeOfTransfusion')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.timeOfTransfusion"
           ></cm-time>
           @if (hasError(grid?.get('TimeOfTransfusion'))) {
           <span class="d-block text-invalid">{{ validationError(grid?.get('TimeOfTransfusion')) }}</span>
@@ -418,6 +435,7 @@
     text="Component Criteria"
     [disabled]="!grid?.get('Component')?.value?.OID"
     (click)="$event.stopPropagation(); openComponentCriteria(grid)"
+    [attr.data-testid]="testIds.componentCriteriaBtn"
   ></sympl-tertiary-button>
 </ng-template>
 
@@ -437,6 +455,7 @@
             [readonly]="isInquiry"
             [id]="'cm_Reaction' + index"
             [cmclass]="hasError(grid?.get('Reaction')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.reaction"
           ></cm-dictionary>
           @if (hasError(grid?.get('Reaction'))) {
           <span class="d-block text-invalid">{{ validationError(grid?.get('Reaction')) }}</span>
@@ -444,13 +463,13 @@
         </div>
         <div class="form-group col-md-4 form-icon-wrapper">
           <label>Unit ID Number</label>
-          <cm-text formControlName="IDNumber" [readonly]="isInquiry" [maxlength]="34" [cmclass]="hasError(grid?.get('IDNumber')) ? 'form-icon-field-invalid' : ''"></cm-text>
+          <cm-text formControlName="IDNumber" [readonly]="isInquiry" [maxlength]="34" [cmclass]="hasError(grid?.get('IDNumber')) ? 'form-icon-field-invalid' : ''" [attr.data-testid]="testIds.idNumber"></cm-text>
           @if (hasError(grid?.get('IDNumber'))) {
           <span class="d-block text-invalid">{{ validationError(grid?.get('IDNumber')) }}</span>
           }
         </div>
         <div class="col-md-4 d-flex align-items-end checkbox-cell">
-          <sympl-check-box label="Confirmed" formControlName="Confirmed" [disabled]="isInquiry"></sympl-check-box>
+          <sympl-check-box label="Confirmed" formControlName="Confirmed" [disabled]="isInquiry" [attr.data-testid]="testIds.confirmed"></sympl-check-box>
         </div>
       </div>
     </div>
@@ -471,6 +490,7 @@
             [readonly]="isInquiry"
             [id]="'cm_DateOfTest' + index"
             [cmclass]="hasError(grid?.get('DateOfTest')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.dateOfTest"
           ></cm-date>
           @if (hasError(grid?.get('DateOfTest'))) {
           <span class="d-block text-invalid">{{ validationError(grid?.get('DateOfTest')) }}</span>
@@ -485,6 +505,7 @@
             container="body"
             [readonly]="isInquiry"
             [cmclass]="hasError(grid?.get('Test')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.test"
           ></cm-dictionary>
           @if (hasError(grid?.get('Test'))) {
           <span class="d-block text-invalid">{{ validationError(grid?.get('Test')) }}</span>
@@ -492,7 +513,7 @@
         </div>
         <div class="form-group col-md-4 form-icon-wrapper">
           <label>Result</label>
-          <cm-text formControlName="Result" [readonly]="isInquiry" [maxlength]="30" [cmclass]="hasError(grid?.get('Result')) ? 'form-icon-field-invalid' : ''"></cm-text>
+          <cm-text formControlName="Result" [readonly]="isInquiry" [maxlength]="30" [cmclass]="hasError(grid?.get('Result')) ? 'form-icon-field-invalid' : ''" [attr.data-testid]="testIds.result"></cm-text>
           @if (hasError(grid?.get('Result'))) {
           <span class="d-block text-invalid">{{ validationError(grid?.get('Result')) }}</span>
           }
@@ -516,6 +537,7 @@
             [readonly]="isInquiry"
             [id]="'cm_DateOfReview' + index"
             [cmclass]="hasError(grid?.get('DateOfReview')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.dateOfReview"
           ></cm-date>
           @if (hasError(grid?.get('DateOfReview'))) {
           <span class="d-block text-invalid">{{ validationError(grid?.get('DateOfReview')) }}</span>
@@ -529,6 +551,7 @@
             fieldLabelText="Reviewed By"
             container="body"
             [readonly]="isInquiry"
+            [attr.data-testid]="testIds.reviewer"
           ></cm-dictionary>
         </div>
         <div class="form-group col-md-4 form-icon-wrapper">
@@ -539,6 +562,7 @@
             fieldLabelText="Provider Review"
             container="body"
             [readonly]="isInquiry"
+            [attr.data-testid]="testIds.providerReview"
           ></cm-dictionary>
         </div>
       </div>
@@ -551,6 +575,7 @@
             fieldLabelText="Review Disposition"
             container="body"
             [readonly]="isInquiry"
+            [attr.data-testid]="testIds.reviewDisposition"
           ></cm-dictionary>
         </div>
         <div class="form-group col-md-4 form-icon-wrapper">
@@ -561,6 +586,7 @@
             fieldLabelText="Service/Committee"
             container="body"
             [readonly]="isInquiry"
+            [attr.data-testid]="testIds.committee"
           ></cm-dictionary>
         </div>
       </div>
