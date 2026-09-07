@@ -49,6 +49,22 @@
     flex: 0 0 auto;
   }
 
+  // cm-form-footer's template positions its action band with Bootstrap's bare `.position-absolute`
+  // (no offsets), which only renders correctly in a static-flow page. This page's shell is a flex
+  // column, so without this override the footer is pulled out of flow and clipped by the scrollable
+  // tab content instead of pinned at the bottom — same fix as cpms-mapping.component.scss.
+  ::ng-deep cm-form-footer {
+    flex: 0 0 auto;
+
+    .position-absolute {
+      position: static !important;
+    }
+
+    .global-actions {
+      position: static !important;
+    }
+  }
+
   .tabs-container {
     padding: 1rem 1rem 0 1.5rem;
     flex: 1 1 auto;

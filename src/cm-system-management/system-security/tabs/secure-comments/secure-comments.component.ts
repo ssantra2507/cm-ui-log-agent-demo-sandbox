@@ -158,10 +158,11 @@ export class SecureCommentsComponent extends MidasTabComponent<SecureCommentInfo
     }
 
     const root: TreeNode<SecureCommentInfo> = {
+      key: '0',
       label: SECURE_COMMENTS_ROOT_LABEL,
       expanded: true,
       selectable: !this.isInquiry,
-      children: children.map((child) => this.buildNode(child, true)),
+      children: children.map((child, index) => this.buildNode(child, '0', index, true)),
     };
 
     this.nodes = [root];
@@ -169,14 +170,24 @@ export class SecureCommentsComponent extends MidasTabComponent<SecureCommentInfo
     this.theForm?.get(this.controlName)?.setValue(selection, { emitEvent: false });
   }
 
-  private buildNode(info: SecureCommentInfo, isProductTier = false): TreeNode<SecureCommentInfo> {
+  /**
+   * `key` is required for PrimeNG's checkbox propagation to work at all: when
+   * `propagateSelectionDown` adds a node to the selection it pushes a *shallow clone*
+   * (`primeng/tree`'s `filterUnselectableChildren`), not the node reference itself, so PrimeNG's own
+   * `findIndexInSelection` falls back to matching by `key`. Without one, a freshly checked node's
+   * clone never matches the real node — the checkbox silently fails to show as checked (unchecking
+   * still works because those nodes reach `selection` by real reference via `deriveSelection`).
+   */
+  private buildNode(info: SecureCommentInfo, parentKey: string, index: number, isProductTier = false): TreeNode<SecureCommentInfo> {
+    const key = `${parentKey}-${index}`;
     const children = info?.ChildComments ?? [];
     return {
+      key,
       label: this.nodeLabel(info, isProductTier),
       data: info,
       expanded: isProductTier,
       selectable: !this.isInquiry,
-      children: children.map((child) => this.buildNode(child)),
+      children: children.map((child, childIndex) => this.buildNode(child, key, childIndex)),
     };
   }
 
@@ -227,13 +238,15 @@ export class SecureCommentsComponent extends MidasTabComponent<SecureCommentInfo
    */
   private writeSecuredFromTree(nodes: TreeNode<SecureCommentInfo>[]): void {
     const selection: TreeNode<SecureCommentInfo>[] = this.theForm?.get(this.controlName)?.value ?? [];
-    const selectedSet = new Set<TreeNode<SecureCommentInfo>>(selection);
+    // Matched by `key`, not object identity: PrimeNG's checkbox propagation pushes a shallow clone
+    // of a freshly checked node into `selection`, not the node reference itself (see `buildNode`).
+    const selectedKeys = new Set<string>(selection.map((node) => node.key).filter((key): key is string => !!key));
 
     const visit = (node: TreeNode<SecureCommentInfo>): void => {
       const info = node.data;
       // Only Code-bearing nodes are persisted; a grouping tier's Secured is echoed back untouched.
       if (info?.Code) {
-        if (selectedSet.has(node)) {
+        if (node.key && selectedKeys.has(node.key)) {
           info.Secured = true;
         } else if (!node.partialSelected) {
           info.Secured = false;

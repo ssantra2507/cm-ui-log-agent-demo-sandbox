@@ -123,6 +123,8 @@ export class SecurityDefinitionComponent extends MidasTabComponent<SecurityDefn>
         if (this.submittedInvalid) {
           return `You must make an entry in the ${label} field before data can be saved.`;
         }
+      } else if (control.hasError('min')) {
+        return `${label} must be at least 1.`;
       } else if (control.hasError('invalidNonNegativeInteger')) {
         return 'Enter a valid non-negative integer.';
       } else if (control.hasError('integer')) {
