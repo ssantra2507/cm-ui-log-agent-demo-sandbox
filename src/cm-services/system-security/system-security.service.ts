@@ -1,8 +1,7 @@
-import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { ConfidentialityStatement, SecureCommentInfo, SecurityDefn } from 'projects/cm-midas-api';
+import { SystemSecurityService as ApiSystemSecurityService } from 'projects/cm-midas-api/api/systemSecurity.service';
 import { Observable } from 'rxjs';
-import { EnvironmentService } from 'src/cm-services/core/environment.service';
 
 /**
  * Data-access for the System Management "System Security" screen — the three legacy WinForms
@@ -10,13 +9,15 @@ import { EnvironmentService } from 'src/cm-services/core/environment.service';
  * Confidentiality Statement Definition (CS). Server side is
  * `Midas.WebAPI/Controllers/SystemSecurityController.cs`.
  *
- * Uses `HttpClient` directly rather than a generated `SystemSecurityService`, following
- * `src/cm-services/reporting/file-structure-explorer.service.ts`: the generated client under
- * `projects/cm-midas-api` is produced by `build.bat` (swagger-codegen against a running WebAPI) and
- * must never be hand-edited, so a new controller has no generated service until that regeneration
- * happens. The request/response *models* are already generated, so they are imported rather than
- * redeclared; only the calls are hand-rolled. Swapping to the generated
- * `SystemSecurityService` later does not change this service's public surface.
+ * Delegates to the generated `SystemSecurityService` (`projects/cm-midas-api/api/systemSecurity.service.ts`,
+ * registered app-wide via `ApiModule`) rather than calling `HttpClient` directly. An earlier version
+ * of this file hand-rolled the calls because the generated client had no `SystemSecurityService` yet
+ * (the same gap `file-structure-explorer.service.ts` still has) — `build.bat` has since been re-run
+ * against the live WebAPI and the generated service now exists, so that justification no longer
+ * applies. This wrapper is kept, rather than having callers import the generated service directly,
+ * so `system-security.component.ts` keeps one stable import and one method surface (matching
+ * `dashboard.service.ts`'s `ApiDashboardService` wrapping pattern) regardless of what the next
+ * `build.bat` regeneration renames or reshapes.
  *
  * Errors are deliberately **not** swallowed here (no `catchError(of(...))`): the screen saves one to
  * three tabs in a single action and must tell the user exactly which tab failed, so the caller owns
@@ -39,12 +40,7 @@ export class SystemSecurityService {
    */
   static readonly ServerStatementType = 'SERVER';
 
-  private environmentService = inject(EnvironmentService);
-  private http = inject(HttpClient);
-
-  private get baseUrl(): string {
-    return `${this.environmentService?.Config?.ApiUrl ?? ''}/api/SystemSecurity`;
-  }
+  private api = inject(ApiSystemSecurityService);
 
   // ------------------------------------------------------------------
   // Tab 1 — Security Definition (SD). No lock: legacy SecurityDefn.vb has no HandleLockInfo call
@@ -53,7 +49,7 @@ export class SystemSecurityService {
 
   /** GET the system-wide password/security parameters (singleton — no OID, no create path). */
   getSecurityDefinition(): Observable<SecurityDefn> {
-    return this.http.get<SecurityDefn>(`${this.baseUrl}/securitydefinition`);
+    return this.api.getSecurityDefinition();
   }
 
   /**
@@ -66,7 +62,7 @@ export class SystemSecurityService {
    * @returns the server return code; 0 is success, as legacy treats it.
    */
   saveSecurityDefinition(securityDefn: SecurityDefn): Observable<number> {
-    return this.http.post<number>(`${this.baseUrl}/securitydefinition`, securityDefn);
+    return this.api.saveSecurityDefinition(securityDefn);
   }
 
   // ------------------------------------------------------------------
@@ -79,9 +75,7 @@ export class SystemSecurityService {
    * `LockMessage` on the response is what read-only for *this tab only* is gated on.
    */
   getSecureComments(product: string = SystemSecurityService.CareManagementProduct): Observable<SecureCommentInfo> {
-    return this.http.get<SecureCommentInfo>(`${this.baseUrl}/securecomments`, {
-      params: { product: product || SystemSecurityService.CareManagementProduct },
-    });
+    return this.api.getSecureComments(product || SystemSecurityService.CareManagementProduct);
   }
 
   /**
@@ -90,7 +84,7 @@ export class SystemSecurityService {
    * cache, which is why the save is a command handler rather than a bare CacheFactory call.
    */
   saveSecureComments(secureCommentInfo: SecureCommentInfo): Observable<boolean> {
-    return this.http.post<boolean>(`${this.baseUrl}/securecomments`, secureCommentInfo);
+    return this.api.saveSecureComments(secureCommentInfo);
   }
 
   // ------------------------------------------------------------------
@@ -106,9 +100,7 @@ export class SystemSecurityService {
   getConfidentialityStatement(
     type: string = SystemSecurityService.ServerStatementType
   ): Observable<ConfidentialityStatement> {
-    return this.http.get<ConfidentialityStatement>(`${this.baseUrl}/confidentialitystatement`, {
-      params: { type: type || SystemSecurityService.ServerStatementType },
-    });
+    return this.api.getConfidentialityStatement(type || SystemSecurityService.ServerStatementType);
   }
 
   /**
@@ -122,9 +114,10 @@ export class SystemSecurityService {
     confidentialityStatement: ConfidentialityStatement,
     type: string = SystemSecurityService.ServerStatementType
   ): Observable<number> {
-    return this.http.post<number>(`${this.baseUrl}/confidentialitystatement`, confidentialityStatement, {
-      params: { type: type || SystemSecurityService.ServerStatementType },
-    });
+    return this.api.saveConfidentialityStatement(
+      confidentialityStatement,
+      type || SystemSecurityService.ServerStatementType
+    );
   }
 
   // ------------------------------------------------------------------
@@ -141,6 +134,6 @@ export class SystemSecurityService {
    * or zero lock is a no-op, so this is safe to call from every exit path.
    */
   releaseLock(lockId: number): Observable<boolean> {
-    return this.http.post<boolean>(`${this.baseUrl}/releaselock/${lockId}`, {});
+    return this.api.releaseSystemSecurityLock(lockId);
   }
 }
