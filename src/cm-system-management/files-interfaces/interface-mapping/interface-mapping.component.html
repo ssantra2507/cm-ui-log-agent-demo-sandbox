@@ -12,12 +12,16 @@
         <div class="px-3 py-2 border-bottom">
           <span class="heading-small">Facilities</span>
         </div>
-        <div class="facility-list" style="max-height: 600px; overflow-y: auto;">
+        <div class="facility-list">
           @for (facility of facilities; track facility.OID) {
             <div
-              class="facility-item px-3 py-2 cursor-pointer"
+              class="facility-item px-3 py-2"
               [class.selected]="facility.OID === selectedFacilityOID"
+              [class.cursor-pointer]="!(hasBlockingRowError && facility.OID !== selectedFacilityOID)"
+              [class.disabled]="hasBlockingRowError && facility.OID !== selectedFacilityOID"
               (click)="selectFacility(facility)"
+              [tooltip]="hasBlockingRowError && facility.OID !== selectedFacilityOID ? blockingRowErrorFacilityMessage : ''"
+              container="body"
               [attr.data-testid]="'interface-mapping-facility-' + facility.OID"
             >
               <div class="facility-name">{{ facility.Name }}</div>
@@ -56,10 +60,10 @@
                   container="body"
                   fieldLabelText="Dictionary"
                   formControlName="Directory"
-                  [readonly]="isLoading"
-                  (ngModelChange)="onDirectoryChanged()"
+                  [readonly]="isLoading || hasBlockingRowError"
                   [cmclass]="fieldError('Directory', 'Dictionary') ? 'form-icon-field-invalid' : 'form-icon-field'"
                   [attr.data-testid]="'interface-mapping-directory'"
+                  [tooltip]="hasBlockingRowError ? blockingRowErrorDictionaryMessage : ''"
                 ></cm-dictionary>
                 @if (fieldError('Directory', 'Dictionary')) {
                 <span class="text-invalid pt-0 ps-0 prompt-required-error">{{ fieldError('Directory', 'Dictionary') }}</span>
@@ -105,10 +109,10 @@
                 >
                   <ng-template pTemplate="header">
                     <tr>
-                      <th style="width: 180px"><span class="required-table-header">HIS Code</span></th>
-                      <th style="width: 220px"><span class="required-table-header">Midas Code</span></th>
+                      <th class="col-his-code"><span class="required-table-header">HIS Code</span></th>
+                      <th class="col-midas-code"><span class="required-table-header">Midas Code</span></th>
                       <th>Description</th>
-                      <th style="width: 70px" class="text-center">Actions</th>
+                      <th class="col-actions text-center">Actions</th>
                     </tr>
                   </ng-template>
                   <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
@@ -123,7 +127,7 @@
                             formControlName="HISCode"
                             maxlength="40"
                             (ngModelChange)="onHisCodeChanged()"
-                            [readonly]="!pairLoaded || isSaving"
+                            [readonly]="!pairLoaded"
                             [cmclass]="rowError(row, 'HISCode', 'HIS Code') ? 'form-icon-field-invalid' : 'form-icon-field'"
                             [attr.data-testid]="'interface-mapping-his-code-' + rowIndex"
                           ></cm-text>
@@ -144,9 +148,10 @@
                             [displayFields]="['Code']"
                             [searchSelectors]="midasCodeSearchSelectors"
                             (ngModelChange)="onMidasTermChanged(row)"
-                            [readonly]="!pairLoaded || isSaving || midasCodeDictionaryMissing"
+                            [readonly]="!pairLoaded || midasCodeDictionaryMissing || isMidasCodeLocked(row)"
                             [cmclass]="rowError(row, 'MidasTerm', 'Midas Code') ? 'form-icon-field-invalid' : 'form-icon-field'"
                             [attr.data-testid]="'interface-mapping-midas-code-' + rowIndex"
+                            [tooltip]="isMidasCodeLocked(row) ? blockingRowErrorFacilityMessage : ''"
                           ></cm-dictionarylocal>
                           @if (rowError(row, 'MidasTerm', 'Midas Code')) {
                           <span class="text-invalid pt-0 ps-0 prompt-required-error">{{ rowError(row, 'MidasTerm', 'Midas Code') }}</span>
@@ -154,11 +159,14 @@
                         </div>
                       </td>
 
-                      <!-- Description — read-only, populated by onMidasTermChanged. -->
+                      <!-- Description — read-only, populated by onMidasTermChanged. Truncates with an
+                           ellipsis when it overflows the column; tooltip on hover shows the full text. -->
                       <td>
                         <sympl-text-field
                           formControlName="MidasDescription"
                           [readOnly]="true"
+                          [tooltip]="row.get('MidasDescription')?.value"
+                          container="body"
                           [attr.data-testid]="'interface-mapping-description-' + rowIndex"
                         ></sympl-text-field>
                       </td>
@@ -169,7 +177,6 @@
                           type="button"
                           size="sm"
                           text="Delete"
-                          [disabled]="isSaving"
                           (click)="deleteRow(rowIndex)"
                           [attr.data-testid]="'interface-mapping-delete-' + rowIndex"
                         ></sympl-tertiary-button>

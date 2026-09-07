@@ -61,6 +61,9 @@ const LAST_PAIR_STORAGE_KEY = 'InterfaceMapping.LastPair';
 /** sessionStorage key for the serialized {@link FacilityMappingSnapshot} cache (stored as Map entries). */
 const FACILITY_STATE_CACHE_STORAGE_KEY = 'InterfaceMapping.FacilityStateCache';
 
+/** sessionStorage key for the serialized facility -> last-visited-directory lookup (Map entries). */
+const FACILITY_LAST_DIRECTORY_STORAGE_KEY = 'InterfaceMapping.FacilityLastDirectory';
+
 /**
  * The value a `cm-dictionary` / `cm-dictionarylocal` control holds when nothing is selected. Matches
  * what those controls themselves normalise an empty value to (`dictionarylocal.component.ts:307`), and
@@ -98,6 +101,10 @@ const INTERFACE_MAPPING_MESSAGES = {
     'No MIDAS dictionary is configured for this dictionary number, so codes cannot be mapped to it.',
   loadFailed: 'The mappings could not be loaded.',
   saveFailed: 'The mappings could not be saved.',
+  /** Blocks a facility switch — see {@link InterfaceMappingComponent.hasBlockingRowError}. */
+  blockingRowErrorFacility: 'Fix mapping issues for {0} before switching facilities.',
+  /** Same guard, worded for the Directory picker. */
+  blockingRowErrorDictionary: 'Fix mapping issues for {0} before switching dictionaries.',
 } as const;
 
 /**
@@ -278,8 +285,25 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
   /** The MIDICNum the loaded set is keyed by — the value that must go back out on save. */
   private loadedMidicNum: number = 0;
 
-  /** Per-facility snapshots, keyed by Facility OID — see {@link FacilityMappingSnapshot}. */
-  private facilityStateCache = new Map<number, FacilityMappingSnapshot>();
+  /** Directory OID of the currently-loaded pair — the outgoing pair, once `Directory` holds the new pick. */
+  private loadedDirectoryOID: number = 0;
+
+  /** Directory dictionary object for the currently-loaded pair — companion to {@link loadedDirectoryOID}. */
+  private loadedDirectoryValue: DictTermItem | null = null;
+
+  /** Snapshots keyed by Facility+Directory pair, so switching dictionaries is protected too, not just facilities. */
+  private facilityStateCache = new Map<string, FacilityMappingSnapshot>();
+
+  /** Most-recently-loaded Directory OID per Facility OID, to find the right {@link facilityStateCache} entry. */
+  private facilityLastDirectory = new Map<number, number>();
+
+  /** Composite key for {@link facilityStateCache}. */
+  private snapshotKey(facilityOID: number, directoryOID: number): string {
+    return `${facilityOID}:${directoryOID}`;
+  }
+
+  /** True while replaying a snapshot, so {@link onDirectoryChanged} doesn't treat it as a real pair change. */
+  private restoringSnapshot = false;
 
   constructor(
     private systemManagerService: SystemManagerService,
@@ -293,6 +317,11 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
 
   ngOnInit(): void {
     this.buildForm();
+
+    // `cm-dictionary` has no reliable `ngModelChange` — `valueChanges` is the one path every pick
+    // mechanism funnels through.
+    this.subSink.sink = this.theForm.get('Directory').valueChanges.subscribe(() => this.onDirectoryChanged());
+
     this.restoreFacilityStateCache();
     this.loadFacilities();
   }
@@ -310,6 +339,7 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
     if (this.pillClosing) {
       this.sessionStorage.removeItem(LAST_PAIR_STORAGE_KEY);
       this.sessionStorage.removeItem(FACILITY_STATE_CACHE_STORAGE_KEY);
+      this.sessionStorage.removeItem(FACILITY_LAST_DIRECTORY_STORAGE_KEY);
     } else {
       this.persistFacilityStateCache();
     }
@@ -321,6 +351,7 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
   onPageHide(): void {
     this.sessionStorage.removeItem(LAST_PAIR_STORAGE_KEY);
     this.sessionStorage.removeItem(FACILITY_STATE_CACHE_STORAGE_KEY);
+    this.sessionStorage.removeItem(FACILITY_LAST_DIRECTORY_STORAGE_KEY);
   }
 
   /** All facilities from Facility_501 dictionary, for the left-panel list. */
@@ -446,14 +477,18 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
     this.theForm.get('FacilityCode').setValue(matchedFacility.Code ?? '');
 
     // Restores unsaved edits from a cached snapshot instead of an edits-discarding server reload.
-    const cachedSnapshot = this.facilityStateCache.get(matchedFacility.OID);
+    const lastDirectoryOID = this.facilityLastDirectory.get(matchedFacility.OID);
+    const cachedSnapshot =
+      lastDirectoryOID != null
+        ? this.facilityStateCache.get(this.snapshotKey(matchedFacility.OID, lastDirectoryOID))
+        : undefined;
     if (cachedSnapshot) {
       this.restoreFacilitySnapshot(cachedSnapshot);
       return;
     }
 
+    // The valueChanges subscription (ngOnInit) picks this up — no explicit call needed.
     this.theForm.get('Directory').setValue(lastPair.Directory);
-    this.onDirectoryChanged();
   }
 
   /** Records the currently loaded pair as the one to restore next time — see {@link selectInitialFacility}. */
@@ -464,53 +499,114 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
     });
   }
 
-  /** Loads per-facility snapshots that survived the previous instance — see storage key above. */
+  /** Loads per-pair snapshots that survived the previous instance — see storage key above. */
   private restoreFacilityStateCache(): void {
-    const stored = this.sessionStorage.getItemAsValue<Array<[number, FacilityMappingSnapshot]>>(
+    const stored = this.sessionStorage.getItemAsValue<Array<[string, FacilityMappingSnapshot]>>(
       FACILITY_STATE_CACHE_STORAGE_KEY
     );
 
     if (Array.isArray(stored)) {
       this.facilityStateCache = new Map(stored);
     }
+
+    const storedLastDirectory = this.sessionStorage.getItemAsValue<Array<[number, number]>>(
+      FACILITY_LAST_DIRECTORY_STORAGE_KEY
+    );
+
+    if (Array.isArray(storedLastDirectory)) {
+      this.facilityLastDirectory = new Map(storedLastDirectory);
+    }
   }
 
   /** Snapshots the current screen into {@link facilityStateCache} and writes it to sessionStorage. */
   private persistFacilityStateCache(): void {
     if (this.selectedFacilityOID) {
-      this.captureFacilitySnapshot(this.selectedFacilityOID);
+      this.captureFacilitySnapshot(this.selectedFacilityOID, this.loadedDirectoryOID);
     }
 
     if (this.facilityStateCache.size === 0) {
       this.sessionStorage.removeItem(FACILITY_STATE_CACHE_STORAGE_KEY);
-      return;
+    } else {
+      this.sessionStorage.setItem<Array<[string, FacilityMappingSnapshot]>>(
+        FACILITY_STATE_CACHE_STORAGE_KEY,
+        Array.from(this.facilityStateCache.entries())
+      );
     }
 
-    this.sessionStorage.setItem<Array<[number, FacilityMappingSnapshot]>>(
-      FACILITY_STATE_CACHE_STORAGE_KEY,
-      Array.from(this.facilityStateCache.entries())
-    );
+    if (this.facilityLastDirectory.size === 0) {
+      this.sessionStorage.removeItem(FACILITY_LAST_DIRECTORY_STORAGE_KEY);
+    } else {
+      this.sessionStorage.setItem<Array<[number, number]>>(
+        FACILITY_LAST_DIRECTORY_STORAGE_KEY,
+        Array.from(this.facilityLastDirectory.entries())
+      );
+    }
+  }
+
+  /** True for a real HIS Code error (not the merely-empty `required`). Backs {@link hasBlockingRowError}. */
+  private rowHasHisCodeError(row: AbstractControl): boolean {
+    const hisCodeErrors = row?.get('HISCode')?.errors;
+    return !!hisCodeErrors && Object.keys(hisCodeErrors).some((key) => key !== 'required');
+  }
+
+  private rowMidasCodeMissing(row: AbstractControl): boolean {
+    const hisCode = (row?.get('HISCode')?.value ?? '') as string;
+    const midasTerm = row?.get('MidasTerm')?.value as DictTermItem;
+    return hisCode !== '' && !midasTerm?.OID;
+  }
+
+  public rowHasBlockingError(row: AbstractControl): boolean {
+    return this.rowHasHisCodeError(row) || this.rowMidasCodeMissing(row);
+  }
+
+  /** True when any grid row is blocking, per {@link rowHasBlockingError} — gates facility/dictionary switching. */
+  public get hasBlockingRowError(): boolean {
+    return this.mappings.controls.some((row) => this.rowHasBlockingError(row));
+  }
+
+  /** Locks every row's Midas Code on a real HIS Code error; otherwise locks all but the row that's missing one. */
+  public isMidasCodeLocked(row: AbstractControl): boolean {
+    if (this.mappings.controls.some((otherRow) => this.rowHasHisCodeError(otherRow))) {
+      return true;
+    }
+    return this.hasBlockingRowError && !this.rowMidasCodeMissing(row);
+  }
+
+  /** The currently loaded facility's name, for the `{0}` in the blocking-row-error messages. */
+  private get loadedFacilityName(): string {
+    return (this.theForm?.get('Facility')?.value?.Name ?? '') as string;
+  }
+
+  /** Message for the facility list / Midas Code field — see {@link hasBlockingRowError}. */
+  public get blockingRowErrorFacilityMessage(): string {
+    return INTERFACE_MAPPING_MESSAGES.blockingRowErrorFacility.replace('{0}', this.loadedFacilityName);
+  }
+
+  /** Message for the Directory picker — see {@link hasBlockingRowError}. */
+  public get blockingRowErrorDictionaryMessage(): string {
+    return INTERFACE_MAPPING_MESSAGES.blockingRowErrorDictionary.replace('{0}', this.loadedFacilityName);
   }
 
   /**
-   * Handle facility selection from the left panel. The outgoing facility's state is snapshotted
-   * first — see {@link FacilityMappingSnapshot} — so switching back to it restores the grid instead
-   * of forcing a reload (and losing any unsaved edits) the way a plain reset would.
+   * Handle facility selection from the left panel; snapshots the outgoing facility first.
+   * Blocked while {@link hasBlockingRowError} is true.
    */
   public selectFacility(facility: DictTermItem): void {
-    if (!facility?.OID || facility.OID === this.selectedFacilityOID) {
+    if (!facility?.OID || facility.OID === this.selectedFacilityOID || this.hasBlockingRowError) {
       return;
     }
 
     if (this.selectedFacilityOID) {
-      this.captureFacilitySnapshot(this.selectedFacilityOID);
+      this.captureFacilitySnapshot(this.selectedFacilityOID, this.loadedDirectoryOID);
     }
 
     this.selectedFacilityOID = facility.OID;
     this.theForm.get('Facility').setValue(facility);
     this.theForm.get('FacilityCode').setValue(facility.Code ?? '');
 
-    const snapshot = this.facilityStateCache.get(facility.OID);
+    const lastDirectoryOID = this.facilityLastDirectory.get(facility.OID);
+    const snapshot =
+      lastDirectoryOID != null ? this.facilityStateCache.get(this.snapshotKey(facility.OID, lastDirectoryOID)) : undefined;
     if (snapshot) {
       this.restoreFacilitySnapshot(snapshot);
       return;
@@ -525,19 +621,23 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
     this.midasCodeDictData = null;
     this.midasCodeDictionaryMissing = false;
     this.loadedMidicNum = 0;
+    this.loadedDirectoryOID = 0;
+    this.loadedDirectoryValue = null;
     // Otherwise the outgoing facility's Save-rejected flag re-reddens this facility's empty Directory.
     this.submittedInvalid = false;
   }
 
-  /** Saves the outgoing facility's pair state into {@link facilityStateCache}, if a pair is loaded. */
-  private captureFacilitySnapshot(facilityOID: number): void {
+  /** Saves the outgoing pair's state into {@link facilityStateCache}; `directoryOID` is the pair being left. */
+  private captureFacilitySnapshot(facilityOID: number, directoryOID: number): void {
+    const key = this.snapshotKey(facilityOID, directoryOID);
+
     if (!this.pairLoaded) {
-      this.facilityStateCache.delete(facilityOID);
+      this.facilityStateCache.delete(key);
       return;
     }
 
-    this.facilityStateCache.set(facilityOID, {
-      Directory: this.theForm.get('Directory').value,
+    this.facilityStateCache.set(key, {
+      Directory: this.loadedDirectoryValue,
       DictionaryNumber: this.theForm.get('DictionaryNumber').value,
       DefaultUnmappedCodes: this.theForm.get('DefaultUnmappedCodes').value === true,
       Rows: this.collectAllRows(),
@@ -546,16 +646,21 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
       LoadedMidicNum: this.loadedMidicNum,
       SubmittedInvalid: this.submittedInvalid,
     });
+    this.facilityLastDirectory.set(facilityOID, directoryOID);
   }
 
   /** Rebuilds the grid and pair state from a previously captured snapshot, without a server call. */
   private restoreFacilitySnapshot(snapshot: FacilityMappingSnapshot): void {
-    // Set before touching Directory, or onDirectoryChanged's guard would fire a real server reload.
+    // See {@link restoringSnapshot} — else the Directory setValue below triggers a real reload.
+    this.restoringSnapshot = true;
+
     this.pairLoaded = true;
 
     this.theForm.get('Directory').setValue(snapshot.Directory);
     this.theForm.get('DictionaryNumber').setValue(snapshot.DictionaryNumber);
     this.theForm.get('DefaultUnmappedCodes').setValue(snapshot.DefaultUnmappedCodes);
+    this.loadedDirectoryOID = +(snapshot.Directory?.OID ?? 0);
+    this.loadedDirectoryValue = snapshot.Directory ?? null;
 
     const rows = this.mappings;
     rows.clear();
@@ -567,6 +672,8 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
     // Carried over rather than reset, so a previously-rejected pair shows its errors immediately.
     this.submittedInvalid = snapshot.SubmittedInvalid;
     this.persistLastPair();
+
+    this.restoringSnapshot = false;
   }
 
   // -----------------------------------------------------------------------------------------------
@@ -585,17 +692,40 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
     this.readCodes();
   }
 
-  /** Unlike legacy, the Directory picker stays editable; switching snapshots the outgoing pair first. */
+  /**
+   * Directory picker stays editable; snapshots the outgoing pair first and restores the incoming
+   * pair's snapshot if one exists. Blocked while {@link hasBlockingRowError} is true, same as {@link selectFacility}.
+   */
   public onDirectoryChanged(): void {
-    if (!this.directoryOID) {
+    if (this.restoringSnapshot || !this.directoryOID) {
       return;
     }
 
+    if (this.hasBlockingRowError) {
+      // Revert the picker to the pair still loaded — the switch itself must not go through.
+      this.restoringSnapshot = true;
+      this.theForm.get('Directory').setValue(this.loadedDirectoryValue);
+      this.restoringSnapshot = false;
+      return;
+    }
+
+    const facilityOID = this.facilityOID;
+    const newDirectoryOID = this.directoryOID;
+
     if (this.pairLoaded) {
-      if (this.selectedFacilityOID) {
-        this.captureFacilitySnapshot(this.selectedFacilityOID);
+      if (facilityOID) {
+        this.captureFacilitySnapshot(facilityOID, this.loadedDirectoryOID);
       }
       this.pairLoaded = false;
+    }
+
+    const snapshot = facilityOID
+      ? this.facilityStateCache.get(this.snapshotKey(facilityOID, newDirectoryOID))
+      : undefined;
+
+    if (snapshot) {
+      this.restoreFacilitySnapshot(snapshot);
+      return;
     }
 
     this.readCodes();
@@ -610,9 +740,9 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
   }
 
   /**
-   * Fills the two read-only code boxes. Legacy reads one code per handler and then loads the mappings
-   * only once both OIDs are non-zero (:637, :654); this makes the same two decisions in one call
-   * because both codes come back together.
+   * Fills the two read-only code boxes, then loads mappings once both OIDs are non-zero (:637, :654).
+   * `facilityOID`/`directoryOID` are re-checked against the live pickers on response, so a superseded
+   * in-flight request can't overwrite a newer pick's result.
    */
   private readCodes(): void {
     const facilityOID = this.facilityOID;
@@ -623,6 +753,11 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
     this.subSink.sink = this.systemManagerService.getInterfaceMappingCodes(facilityOID, directoryOID).subscribe({
       next: (codes) => {
         this.isLoading = false;
+
+        if (facilityOID !== this.facilityOID || directoryOID !== this.directoryOID) {
+          return;
+        }
+
         this.theForm.get('FacilityCode').setValue(codes?.FacilityCode ?? '');
         this.theForm.get('DictionaryNumber').setValue(codes?.DictionaryNumber ?? '');
 
@@ -637,7 +772,7 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
           return;
         }
 
-        this.loadMappings(facilityOID, codes.MIDICNum);
+        this.loadMappings(facilityOID, directoryOID, codes.MIDICNum);
       },
       error: () => {
         this.isLoading = false;
@@ -646,24 +781,41 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
     });
   }
 
-  /** Legacy's `LoadFormData` (:578-619). */
-  private loadMappings(facilityOID: number, midicNum: number): void {
-    this.isLoading = true;
+  /**
+   * Legacy's `LoadFormData` (:578-619). Same staleness guard as {@link readCodes}.
+   * `silent` skips the `isLoading` toggle, so a background re-read doesn't flash the picker readonly.
+   */
+  private loadMappings(facilityOID: number, directoryOID: number, midicNum: number, silent = false): void {
+    if (!silent) {
+      this.isLoading = true;
+    }
 
     this.subSink.sink = this.systemManagerService.getInterfaceDictMappings(facilityOID, midicNum).subscribe({
       next: (list) => {
-        this.isLoading = false;
-        this.applyLoadedSet(list, midicNum);
+        if (!silent) {
+          this.isLoading = false;
+        }
+
+        if (facilityOID !== this.facilityOID || directoryOID !== this.directoryOID) {
+          return;
+        }
+
+        this.applyLoadedSet(list, directoryOID, midicNum);
       },
       error: () => {
-        this.isLoading = false;
+        if (!silent) {
+          this.isLoading = false;
+        }
         this.showMessage(INTERFACE_MAPPING_MESSAGES.loadFailed, MessageIcon.error);
       },
     });
   }
 
-  private applyLoadedSet(list: InterfaceDictMappingList, midicNum: number): void {
+  private applyLoadedSet(list: InterfaceDictMappingList, directoryOID: number, midicNum: number): void {
     this.loadedMidicNum = midicNum;
+    // The directory requested, not necessarily `this.directoryOID` now — see {@link readCodes}.
+    this.loadedDirectoryOID = directoryOID;
+    this.loadedDirectoryValue = this.theForm.get('Directory').value ?? null;
 
     const rows = this.mappings;
     rows.clear();
@@ -737,7 +889,7 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
   }
 
   public get canAddRow(): boolean {
-    return this.pairLoaded && !this.midasCodeDictionaryMissing && !this.isSaving && !this.theForm?.invalid;
+    return this.pairLoaded && !this.midasCodeDictionaryMissing && !this.theForm?.invalid;
   }
 
   /**
@@ -851,10 +1003,9 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
           this.theForm.markAsPristine();
           this.toastService.successToast();
 
-          // Re-read rather than trusting the local rows: the save is whole-set and the server may have
-          // materialised rows of its own when `DefaultUnmappedCodes` is on — that mapping-in is
-          // MUMPS-side, so the only way to see its result is to load it back.
-          this.loadMappings(this.facilityOID, this.loadedMidicNum);
+          // Re-read: the server may have materialised its own rows via `DefaultUnmappedCodes`.
+          // `silent` — background refresh, not a user pick.
+          this.loadMappings(this.facilityOID, this.directoryOID, this.loadedMidicNum, true);
         },
         error: () => {
           this.isSaving = false;
@@ -863,10 +1014,8 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
       });
   }
 
-  /**
-   * Save and Close — saves the form and then returns to the unselected state.
-   */
-  public saveAndClose(): void {
+  /** Save and Close — saves the form, then calls the shell's real close (not this component's own {@link cancelForm}). */
+  public saveAndClose(onClosed: () => void): void {
     if (this.isSaving) {
       return;
     }
@@ -904,8 +1053,8 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
 
           this.toastService.successToast();
 
-          // Close after successful save - return to unselected state
-          this.cancelForm();
+          // Close the module itself, not this component's own cancelForm.
+          onClosed();
         },
         error: () => {
           this.isSaving = false;
@@ -924,12 +1073,16 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
     this.pairLoaded = false;
     this.submittedInvalid = false;
     this.loadedMidicNum = 0;
+    this.loadedDirectoryOID = 0;
+    this.loadedDirectoryValue = null;
     this.midasCodeDictData = null;
     this.midasCodeDictionaryMissing = false;
     this.selectedFacilityOID = 0;
     this.facilityStateCache.clear();
+    this.facilityLastDirectory.clear();
     this.sessionStorage.removeItem(LAST_PAIR_STORAGE_KEY);
     this.sessionStorage.removeItem(FACILITY_STATE_CACHE_STORAGE_KEY);
+    this.sessionStorage.removeItem(FACILITY_LAST_DIRECTORY_STORAGE_KEY);
     this.mappings.clear();
     this.theForm.reset({
       DefaultUnmappedCodes: false,

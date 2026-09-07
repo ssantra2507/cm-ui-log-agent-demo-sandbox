@@ -22,6 +22,9 @@
 
 /* Facility list */
 .facility-list {
+  max-height: 600px;
+  overflow-y: auto;
+
   .facility-item {
     border-bottom: 1px solid #e9ecef;
     transition: background-color 0.15s ease;
@@ -32,6 +35,15 @@
 
     &.selected {
       background-color: #8ceabd;
+    }
+
+    &.disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+
+      &:hover {
+        background-color: transparent;
+      }
     }
 
     .facility-name {
@@ -54,5 +66,17 @@
 
   thead tr th {
     vertical-align: top !important;
+  }
+
+  .col-his-code {
+    width: 180px;
+  }
+
+  .col-midas-code {
+    width: 220px;
+  }
+
+  .col-actions {
+    width: 70px;
   }
 }

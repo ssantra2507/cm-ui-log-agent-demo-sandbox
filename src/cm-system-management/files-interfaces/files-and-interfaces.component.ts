@@ -325,9 +325,9 @@ export class FilesAndInterfacesComponent
     this.interfaceMappingComponent?.saveForm();
   }
 
-  /** Calls saveAndClose on Interface Mapping component. */
+  /** Calls saveAndClose on Interface Mapping component, closing the module on success. */
   public saveAndCloseInterfaceMapping(): void {
-    this.interfaceMappingComponent?.saveAndClose();
+    this.interfaceMappingComponent?.saveAndClose(() => this.cancelForm());
   }
 
   /** Calls cancel on Interface Mapping component. */
