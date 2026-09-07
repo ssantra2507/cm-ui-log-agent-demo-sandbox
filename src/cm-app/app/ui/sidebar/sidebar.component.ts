@@ -1266,10 +1266,16 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   }
 
   closeAssignmentRules() {
+    // When popped out, closing should collapse the popout and retain the docked sidebar.
     const popOutElem = this.document.body?.querySelector('.side-bar-popout');
     if (popOutElem) {
       this.renderer?.removeClass(popOutElem, 'side-bar-popout');
       this.sidebarState = false;
+      setTimeout(() => {
+        this.elemDetails = this.sidebarCommentStatus.adjustCommentSectionHeight(this.elementRef?.nativeElement);
+        this.adjustCommentHeight();
+      }, 100);
+      return;
     }
     this.sidebarCommentStatus.setAssignmentRulesSidebarStatus(false);
   }
