@@ -17,9 +17,14 @@
       <div class="cm-fd-block-row">
         <div class="cm-fd-block-field">
           <label class="cm-fd-label" [attr.for]="blockId + '-field'">Field name</label>
-          <!-- Field name is a dictionary control fed from a LOCAL data source (the definition's own
-               criteria), not a plain dropdown — legacy `dicField.UseLocalDataSource = True` with the
-               criteria list as `DictDataSource`. `forceLocalLookup` keeps the magnifier search local too. -->
+          <!-- Field name is a LOCAL dictionary lookup, fed by `fieldDict` (the definition's own criteria,
+               built by `getConditionFieldOptions` with legacy's `FocusDefnNotMemberOfGrid` "On Save"
+               filter). Legacy's `dicCondField` is nominally a *server* `FocusDefnConditions` lookup, but
+               that lookup only returns rows after the client stages `^TPO(...,"COND")` via
+               `UserFormDefnBuildCondDict` — and no WebAPI endpoint exposes that staging, so the server
+               lookup is empty. The local list is the same population legacy stages *from*, so it yields the
+               identical fields. Matches the action Fields picker (`dicActionField.UseLocalDataSource`). The
+               picked term is reconciled back to the local criteria `FieldID` in `onFieldChange`. -->
           <cm-dictionarylocal
             [id]="blockId + '-field'"
             [dictdata]="fieldDict"
@@ -70,7 +75,7 @@
 
           <div class="cm-fd-block-values" formArrayName="Values">
             <label class="cm-fd-label">{{ takesList ? 'Values' : 'Value' }}</label>
-            @for (valueGroup of valuesArray?.controls; track $index) {
+            @for (valueGroup of valuesArray?.controls; track valueGroup) {
               <div class="cm-fd-value-row" [formGroupName]="$index">
                 <!-- Polymorphic value editor (legacy `PositionConditionControls`): the field's response
                      type + the comparison choice decide which control the value slot renders, and which
@@ -78,7 +83,8 @@
                 @switch (valueKind) {
                   @case ('field') {
                     <!-- Comparison = Field: the value slot is another Focus field, not a literal. Same
-                         local-data-source dictionary control as the condition field picker. -->
+                         LOCAL `fieldDict` as the condition field picker, reconciled back to the local
+                         criteria `FieldID` in `onValueFieldChange`. -->
                     <cm-dictionarylocal
                       [id]="blockId + '-valfield-' + $index"
                       [dictdata]="fieldDict"

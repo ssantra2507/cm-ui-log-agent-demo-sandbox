@@ -31,8 +31,10 @@
               (operatorChange)="setLogicalOperator(node, $event)"
             ></cm-fd-logic-operator>
           </div>
-        } @else if (depth === 0 && !readOnly) {
-          <!-- First condition of the whole rule reads "When", matching the Focus Study prototype. -->
+        } @else if (depth === 0) {
+          <!-- First condition of the whole rule reads "When", matching the Focus Study prototype. This is
+               the sole header for the condition section (the old "If" subhead was removed as redundant), so
+               it renders in the read-only summary too — not just in edit mode. -->
           <div class="cm-fd-when-label">When</div>
         }
 

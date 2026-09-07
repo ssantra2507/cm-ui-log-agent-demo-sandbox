@@ -24,6 +24,11 @@ export interface FormDefinitionStorageEntity extends PillEntity {
   authentication?: boolean;
   preview?: boolean;
   theData?: {};
+  /** The definition's work-copy handle (`^TPO("SESSION")`) returned by the definition GET. Persisted so a
+   * pill/tab restore (which skips `loadData`) can re-seat `FieldTabService.workId` — the Rules-tab field
+   * lookup keys its `FocusDefnConditions` `LookupID` on `SessionID.WorkID`, and without it the server
+   * returns an empty list (500 in the typeahead branch). */
+  workId?: number;
   defType?: string;
   existingName?: string;
   newFormStatus?: boolean;

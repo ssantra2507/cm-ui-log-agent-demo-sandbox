@@ -99,9 +99,97 @@
   text-align: right;
 }
 
+// Figma row heights (file "Menu Structure - Form Designer", node 17639:130760 header /
+// 17639:130780 Rule Row default): the header row is 32px and a default rule row is 48px, growing
+// to 56px (node 17639:130790, "Rule Row / edit") when the row shows its edit input / validation
+// message. `height` on a table cell behaves as a min-height, so the row grows past 48px as needed.
+:host ::ng-deep .p-datatable .p-datatable-thead > tr > th {
+  height: 32px !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+
 :host ::ng-deep .p-datatable .p-datatable-tbody > tr > td {
+  height: 48px;
   padding: 5px !important;
   font-size: 12px !important;
+  // Anchor every cell to the top of the row. Middle-alignment (the td default) centres the checkboxes,
+  // kebab and handle on the *whole* row height, so when the Rule Name cell grows to show its validation
+  // message the controls drift below the input. Top-anchoring keeps them level with the input.
+  vertical-align: top !important;
+}
+
+// The single-control cells (checkboxes / kebab) sit ~one line high; nudge them down so they line up with
+// the vertical centre of the Rule Name input rather than its top edge (input ≈ 32px, base cell pad 5px).
+td.col-active-width,
+td.col-always-apply-width,
+td.icon-column {
+  padding-top: 9px !important;
+}
+
+// Row kebab trigger — a borderless icon button matching the grid's compact affordances.
+.cm-fd-row-menu-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--alloy-alias-color-text-default, #292e35);
+  cursor: pointer;
+  line-height: 0;
+
+  &:hover:not(:disabled) {
+    background-color: var(--alloy-comp-color-table-background-light, #f2f4f7);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+// Row-kebab popup: the `sympl-contextual-menu` container is `position: absolute` with *no* z-index, while
+// the p-table's sticky header sits at `z-index: 2` in the table's stacking context — so the menu would open
+// *behind* the header. Lift it above. Scoped to this component's list so no other menu is affected.
+:host ::ng-deep .rules-tab-list .sympl-contextual-menu {
+  z-index: 1000 !important;
+}
+
+// Size the grid to its content like the document list (cm-app/.../document-list.component.scss): a short
+// rule list shows in full with no scrollbar, and the wrapper only scrolls once the list would run past the
+// view. Without this, `[scrollable]` pins the wrapper to a small height and a single row already scrolls.
+// The cap is the Figma data-table height (file "Menu Structure - Form Designer", node 17639:130759 = 583px).
+:host ::ng-deep #tblRulesTab .p-datatable-wrapper {
+  height: auto !important;
+  max-height: 583px;
+  overflow-y: auto;
+}
+
+// A row's action menu is a `position: absolute` popup rendered *inside* the row, so PrimeNG's scrollable
+// `.p-datatable-wrapper` (which carries `overflow: auto` for the sticky header even when the grid is only
+// as tall as its content) clips the part of the menu that extends below the last row. While a row menu is
+// open the user isn't scrolling, so lift the wrapper's clipping for exactly that window — the menu escapes
+// downward into the free space below the table (no fixed heights, and internal scroll is untouched once the
+// menu closes). Toggled by `cm-fd-menu-open` on `.rules-tab-list` (bound to `openRowMenuIndex !== -1`).
+:host ::ng-deep .rules-tab-list.cm-fd-menu-open .p-datatable-wrapper {
+  overflow: visible !important;
+}
+
+// The open row's menu paints *inside* the rows below it (later siblings paint on top at the default
+// auto z-index). Give the open row its own stacking context above its siblings so the menu — and the
+// row's raised z-index — sit over the following rows. Only the row whose menu is open is lifted.
+:host ::ng-deep .rules-tab-list tr.cm-fd-row-menu-open {
+  position: relative;
+  z-index: 3;
+
+  td {
+    position: relative;
+    z-index: 3;
+  }
 }
 
 @media screen and (max-width: 960px) {

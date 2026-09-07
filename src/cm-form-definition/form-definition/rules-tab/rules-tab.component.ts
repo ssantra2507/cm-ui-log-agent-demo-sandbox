@@ -50,6 +50,16 @@ export class RulesTabComponent extends MidasTabPushComponent<UserFormDefnRule[]>
   public selectedIndex: number = -1;
   public builderMode: RuleBuilderMode = 'empty';
 
+  /** Visibility of the `Add rule` dropdown. The button is its own trigger (no ellipsis), so opening
+   * the menu is a toggle on this flag rather than a control owned by a `sympl-quick-menu`. */
+  public addRuleMenuVisible: boolean = false;
+
+  /** Which row's action menu is open (`-1` = none). The row kebab is a `sympl-contextual-menu` anchored to
+   * a per-row trigger button rather than a `sympl-quick-menu`, because only the contextual menu exposes
+   * `directional-hint-fixed` — `sympl-quick-menu` hard-codes auto-flip, which opened the menu *upward* into
+   * the sticky table header where its items were clipped. Only one row menu is open at a time. */
+  public openRowMenuIndex: number = -1;
+
   /** The field domain the rule builder picks from — a snapshot of the *Fields* tab's FormArray. */
   public criteria: FocusCriteriaDefnCriteria[] = [];
 
@@ -166,6 +176,15 @@ export class RulesTabComponent extends MidasTabPushComponent<UserFormDefnRule[]>
     return this.rulesTabService.getRowMenuItems(this.addDisabled, this.isRowReadOnly(index));
   }
 
+  /** Row kebab click — toggles this row's action menu (and closes any other). Selecting the row is left to
+   * the cell's own `(click)`; the kebab only owns the menu. */
+  public onRowMenuToggle(index: number): void {
+    if (this.parentDisabled) {
+      return;
+    }
+    this.openRowMenuIndex = this.openRowMenuIndex === index ? -1 : index;
+  }
+
   // -------------------------------------------------------------------------------------------
   // Selection
   // -------------------------------------------------------------------------------------------
@@ -204,6 +223,15 @@ export class RulesTabComponent extends MidasTabPushComponent<UserFormDefnRule[]>
   // -------------------------------------------------------------------------------------------
   // Add / duplicate / delete / reorder
   // -------------------------------------------------------------------------------------------
+
+  /** `Add rule` button click — opens (or closes) the position dropdown anchored to the button. The
+   * whole-definition lock removes the menu entirely, matching the disabled button state. */
+  public onAddRuleClick(): void {
+    if (this.parentDisabled) {
+      return;
+    }
+    this.addRuleMenuVisible = !this.addRuleMenuVisible;
+  }
 
   /** `Add rule` menu → `Add to top` / `Add to bottom` / `Add below selected`. The position matters:
    * `Rules` is evaluated in array order, so where a rule lands changes when it fires relative to its

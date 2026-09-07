@@ -27,6 +27,10 @@ export class FieldTabService {
   public selectTerm = new BehaviorSubject(false);
   public formType;
   public workId;
+  /** The screen's MIDAS function code (FD / ESD / RDEDP …) — the "type of definition", passed on the
+   * `FocusDefnConditions` field-name lookup so the server scopes it to this definition type (legacy sends
+   * `FunctionCode` on that DictLookup). Set from the route in `form-definition.component.loadData`. */
+  public functionCode: MidasFunctions;
   public elapsStatus: boolean = false;
 
   public populateFieldTable(rowData): FormGroup {

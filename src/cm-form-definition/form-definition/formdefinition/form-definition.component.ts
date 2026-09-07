@@ -661,6 +661,9 @@ export class FormDefinitionComponent
     this.type = response.Type;
     this.fieldTabService.formType = this.type;
     this.fieldTabService.workId = response?.WorkID;
+    // The definition's function code (FD / ESD / RDE…) — the Rules-tab condition field lookup passes it as
+    // `FunctionCode` so the server returns the type-appropriate `FocusDefnConditions` field list (legacy).
+    this.fieldTabService.functionCode = this.functionCode;
     this.rulesTabData = response?.Rules;
     // System-owned definitions are read-only wholesale; the Rules tab needs the flag to lock every rule
     // (D-3(a)). It is not carried on `theData`, which `buildTheData` deliberately trims.
@@ -858,6 +861,12 @@ export class FormDefinitionComponent
       if (!storedData) {
         this.getFormValue(this.formOID);
       } else {
+        // Restore-from-cache skips `loadData`, so re-seat the shared service state the Rules-tab
+        // `FocusDefnConditions` lookup depends on: the work-copy handle (persisted on the entity) and the
+        // function code (route-derived, so read from the component). Without these the lookup's `LookupID`
+        // loses its `.WorkID` and the server returns an empty list (500).
+        this.fieldTabService.workId = storedData?.workId;
+        this.fieldTabService.functionCode = this.functionCode;
         this.setFormFromSession();
         this.cdRef.detectChanges();
       }
@@ -1080,6 +1089,9 @@ export class FormDefinitionComponent
     const storedData = this.getStoredData();
     if (storedData) {
       this.functionCode = storedData?.functionCode;
+      // Re-seat the Rules-tab lookup's shared state — this path also skips `loadData` (see `assignFormValue`).
+      this.fieldTabService.workId = storedData?.workId;
+      this.fieldTabService.functionCode = storedData?.functionCode;
       this.encounterOID = storedData?.encounterOID;
       this.patientOID = storedData?.patientOID;
       this.episodeOID = storedData?.episodeOID;
@@ -1221,6 +1233,9 @@ export class FormDefinitionComponent
       authentication: this.authentication,
       preview: this.preview,
       theData: this.buildTheData(this.theData),
+      // Carry the work-copy handle so a restore path (which skips `loadData`) can re-seat
+      // `FieldTabService.workId` for the Rules-tab `FocusDefnConditions` lookup.
+      workId: this.fieldTabService?.workId,
       defType: this.deftype,
       existingName: this.formDefinitionService?.formNameRef,
       fieldActiveStatusChanged: this.formDefinitionService?.fieldActiveStatusChanged,
@@ -1544,6 +1559,9 @@ export class FormDefinitionComponent
         : this.authentication,
       preview: this.theForm?.getRawValue()?.preview ? this.theForm?.getRawValue()?.preview : this.preview,
       previewScreenDate: this.theForm.getRawValue()?.previewScreen?.reviewDate,
+      // Carry the work-copy handle so a restore path (which skips `loadData`) can re-seat
+      // `FieldTabService.workId` for the Rules-tab `FocusDefnConditions` lookup.
+      workId: this.fieldTabService?.workId,
       theData: this.buildTheData(this.theData),
       Criteria: this.theForm?.getRawValue()?.fieldsTab,
       // D-12 — `getRawValue()`, not `value`: a disabled control (a read-only system rule) is omitted from

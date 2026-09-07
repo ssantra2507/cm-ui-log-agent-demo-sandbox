@@ -16,9 +16,9 @@ import {
   UserFormDefnRuleConditionValue,
 } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { SymplBindingModule, SymplFormBindingModule } from '@symplr-ux/alloy-ng';
 import { ConditionValueKind, RuleOption, RulesTabService } from 'src/cm-services/core/rules-tab.service';
-import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { LogicPillComponent } from '../logic-pill/logic-pill.component';
 
 /**
@@ -72,8 +72,14 @@ export class LogicBlockComponent implements OnChanges {
   ];
 
   public fieldOptions: RuleOption[] = [];
-  /** The same field domain wrapped for `cm-dictionarylocal` — the field pickers are dictionary controls
-   * fed from a local data source (legacy `UseLocalDataSource = True`), not plain dropdowns. */
+  /** The condition/value Field pickers' domain, wrapped for `cm-dictionarylocal`. Legacy's `dicCondField`
+   * is a *server* `FocusDefnConditions` lookup, but that lookup is only ever populated after the client
+   * stages the `^TPO(...,"COND")` node via `UserFormDefnBuildCondDict` — and no WebAPI endpoint exposes
+   * that staging call, so the server lookup returns empty. The definition's own criteria list is the same
+   * source legacy stages *from* (its `CreateConditionObj` walks `grdFocus`), and `getConditionFieldOptions`
+   * already reproduces legacy's `FocusDefnNotMemberOfGrid` "On Save" filter — so a local dictionary yields
+   * the identical field list without the missing round-trip. Mirrors the action Fields picker
+   * (`dicActionField.UseLocalDataSource = True`, `logic-container.component.html`). */
   public fieldDict: DictLookupAndLookupResults = { Results: { Results: [], ColumnHeaders: ['Name'] } };
   public operatorOptions: RuleOption[] = [];
   /** Coded value domain for a CATEGORICAL / RADIO-GROUP / SELECT field (empty for other types). */
@@ -84,6 +90,8 @@ export class LogicBlockComponent implements OnChanges {
 
   public ngOnChanges(changes: SimpleChanges): void {
     if (changes?.criteria || changes?.eventType || changes?.condition) {
+      // The criteria list is still the authoritative domain — it drives the response-type / operator /
+      // value chain and the D-3(b) cascade, and it is what a server-picked term is reconciled against.
       this.fieldOptions = this.rulesTabService.getConditionFieldOptions(this.criteria, this.eventType);
       this.fieldDict = this.rulesTabService.toLocalFieldDict(this.fieldOptions);
       this.refreshOperators();
@@ -144,10 +152,13 @@ export class LogicBlockComponent implements OnChanges {
    * join on, `FieldTerm` is what renders — writing only one is how a rule ends up locked-looking with a
    * blank field name, or editable while pointing at a system field. */
   public onFieldChange(term: DictTerm): void {
-    const fieldId = Number(term?.OID) || 0;
-    // `cm-dictionarylocal` emits `changed` when its `[value]` is first bound, so a hydrated condition
-    // entering edit mode would otherwise re-run the full field-change cascade against the field it
-    // already holds — and `resetValues()` would wipe the values the user is trying to edit. Bail when the
+    // Reconcile the server `FocusDefnConditions` term back to the definition's own `FieldID` (OID match
+    // first, then Criteria name) — the operator/value chain and the D-3(b) cascade join on the local
+    // FieldID, not the dictionary OID, so a picked term is stored as its reconciled definition FieldID.
+    const fieldId = this.resolveCriteriaFieldId(term);
+    // `cm-dictionary` emits `changed` when its `[value]` is first bound, so a hydrated condition entering
+    // edit mode would otherwise re-run the full field-change cascade against the field it already holds —
+    // and `resetValues()` would wipe the values the user is trying to edit. Bail when the (reconciled)
     // field id is unchanged; only a genuine re-pick should reset the operator and value slots.
     if (fieldId === (Number(this.condition.get('FieldID')?.value) || 0)) {
       return;
@@ -172,7 +183,7 @@ export class LogicBlockComponent implements OnChanges {
   /** `Comparison = Field` value pick — the value slot is another Focus field, so keep `FieldID` and
    * `FieldTerm` in step exactly as the condition field does. */
   public onValueFieldChange(index: number, term: DictTerm): void {
-    const fieldId = Number(term?.OID) || 0;
+    const fieldId = this.resolveCriteriaFieldId(term);
     const group = this.valuesArray?.at(index) as FormGroup;
     // Ignore the initial `[value]`-bind echo (see `onFieldChange`).
     if (fieldId === (Number(group?.get('FieldID')?.value) || 0)) {
@@ -181,6 +192,20 @@ export class LogicBlockComponent implements OnChanges {
     group?.get('FieldID')?.setValue(fieldId);
     group?.get('FieldTerm')?.setValue({ OID: fieldId, Code: '', Name: term?.Name ?? '' });
     this.condition.markAsDirty();
+  }
+
+  /** Maps a picked `FocusDefnConditions` term to the definition's own criteria `FieldID`. The server
+   * dictionary is the *source* of the picklist; every downstream join (response type, operators,
+   * categorical values, the D-3(b) system-field cascade, the save payload) keys on the definition
+   * `FieldID`, so a term is resolved by matching its OID to a criteria `FieldID` first, then its Name to
+   * a criteria `Criteria`, and only falls back to the raw server OID when neither matches. */
+  private resolveCriteriaFieldId(term: DictTerm): number {
+    const serverId = Number(term?.OID) || 0;
+    const name = (term?.Name ?? '').trim().toUpperCase();
+    const match =
+      (!!serverId && (this.criteria ?? []).find((c) => Number(c?.FieldID) === serverId)) ||
+      (!!name && (this.criteria ?? []).find((c) => (c?.Criteria ?? '').trim().toUpperCase() === name));
+    return Number((match as FocusCriteriaDefnCriteria)?.FieldID) || serverId;
   }
 
   /** A coded value pick (CATEGORICAL / RADIO GROUP / SELECT) — writes the `DictionaryTerm` legacy stores,
@@ -217,6 +242,14 @@ export class LogicBlockComponent implements OnChanges {
 
   /** `Comparison` — legacy's `rbValue` / `rbField` pair, persisted as `IsValue`. */
   public onComparisonChange(isValue: boolean): void {
+    // `sympl-radio-group` emits `symplvalue` when its `[value]` is first bound — the same initial echo the
+    // field pickers guard against in `onFieldChange` / `onSetValueFieldChange`. Without this bail that echo
+    // runs `resetValues()` immediately after the value editor rendered, replacing the value group the editor
+    // is bound to. With the `@for`'s stable tracking the editor rebinds, but a bail here also stops the
+    // spurious dirty/reset — only a genuine Value↔Field switch should clear the value slot.
+    if (isValue === (this.condition.get('IsValue')?.value !== false)) {
+      return;
+    }
     this.condition.get('IsValue')?.setValue(isValue);
     this.resetValues();
     this.condition.markAsDirty();

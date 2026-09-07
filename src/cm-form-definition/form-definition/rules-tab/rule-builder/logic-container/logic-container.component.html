@@ -1,8 +1,9 @@
 <div class="cm-fd-logic">
-  <!-- ------------------------------------------------------------------ IF -->
+  <!-- ---------------------------------------------------------------- WHEN -->
+  <!-- No "If" heading: the condition section is headed by the first condition's "When" label (rendered by
+       cm-fd-logic-group, matching the Focus Study prototype). A separate "If" subhead read as a second,
+       redundant header stacked above "When" — the rule reads "When … Then", not "If / When … Then". -->
   <section class="cm-fd-logic-section" id="cm-fd-if-section">
-    <h3 class="cm-fd-subhead">If</h3>
-
     @if (applyAlways) {
       <!-- `Apply Always` means the rule fires unconditionally, so legacy skips the condition check
            entirely. Saying so is better than showing an empty condition list that looks broken. -->
