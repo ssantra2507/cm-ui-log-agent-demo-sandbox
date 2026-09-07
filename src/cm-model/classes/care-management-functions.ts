@@ -543,6 +543,7 @@ export class CMFunctionsTree {
   // System Management Functions
   public static ReviewCriteriaAssignment: CMModuleFunction = {
     IDEdit: MidasFunctions.CSA,
+    IDView: MidasFunctions.CS,
     FeatureLevel: FeatureLevel.System,
     DefaultRoute: 'case-management-settings/reviewCriteriaAssignment',
     // Cache specific nodes (hardcoded)
@@ -1268,6 +1269,14 @@ export class CareManagementFunctions {
     {
       DisplayName: 'Review Criteria Assignment',
       FunctionCode: MidasFunctions.CSA,
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    {
+      // Read-only counterpart of CSA (see CMFunctionsTree.ReviewCriteriaAssignment.IDView) - not
+      // a separate menu entry, just needed here so isFunctionSupported(CS) returns true when
+      // Navigation retries "Open as Read-Only" into this code.
+      DisplayName: 'Review Criteria Assignment',
+      FunctionCode: MidasFunctions.CS,
       ClickAction: 'openDefaultRouteFunction',
     },
     {
