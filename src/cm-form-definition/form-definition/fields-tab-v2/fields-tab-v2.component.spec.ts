@@ -404,6 +404,43 @@ describe('FieldsTabV2Component', () => {
       component.duplicateRow(component.indexOf(second));
       expect(component.fieldsTab.at(2).get('Criteria')?.value).toBe('Beta');
     });
+
+    /*
+     * CF-021 — cloning an invalid row turns one failing row into two, and since `Criteria` validates for
+     * uniqueness the clone's likeliest defect is the one the clone itself creates.
+     */
+    it('refuses to clone an invalid row', () => {
+      const [source] = seedRows({ Criteria: '' });
+      source.get('Criteria')?.setErrors({ required: true });
+
+      component.duplicateRow(0);
+
+      expect(component.fieldsTab.length).toBe(1);
+    });
+
+    it('surfaces the source row errors when it refuses, so the refusal is not silent', () => {
+      // The inline messages are gated on `touched`. Without markAllAsTouched the user sees the menu item
+      // do nothing at all, which is the failure mode this assertion exists to prevent.
+      const [source] = seedRows({ Criteria: '' });
+      source.get('Criteria')?.setErrors({ required: true });
+
+      component.duplicateRow(0);
+
+      expect(source.get('Criteria')?.touched).toBeTrue();
+      expect(component.selectedIndex).toBe(0);
+    });
+
+    it('still clones a valid row after an invalid one has been refused', () => {
+      const [first, second] = seedRows({ Criteria: '', FieldID: 1 }, { Criteria: 'Beta', FieldID: 2 });
+      first.get('Criteria')?.setErrors({ required: true });
+
+      component.duplicateRow(0);
+      expect(component.fieldsTab.length).toBe(2);
+
+      component.duplicateRow(component.indexOf(second));
+      expect(component.fieldsTab.length).toBe(3);
+      expect(component.fieldsTab.at(2).get('Criteria')?.value).toBe('Beta');
+    });
   });
 
   describe('delete row', () => {
