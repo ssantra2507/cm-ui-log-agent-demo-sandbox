@@ -153,6 +153,12 @@ export class FileLoadUploadModalComponent extends CleanUpComponent implements On
   /** Server file path returned by upload, tracked for cleanup on cancel/close. */
   private uploadedServerFilename: string = '';
 
+  /** File selected from Browse button, pending upload when Preview is clicked. */
+  private pendingFileToUpload: File | null = null;
+
+  /** Message showing where file was uploaded on server (displayed permanently after upload). */
+  public uploadedFileMessage: string = '';
+
   public theForm: UntypedFormGroup;
 
   constructor(
@@ -270,15 +276,68 @@ export class FileLoadUploadModalComponent extends CleanUpComponent implements On
   /**
    * The dry run. One call, on the path the user gave — the same single call legacy makes
    * (`FileLoadProcessFile(msPath, ...)`, FileLoad.vb:429).
+   * If a file was selected via Browse, upload it first before previewing.
    */
   private runPreview(): void {
+    // If user selected a file via Browse, upload it first
+    if (this.pendingFileToUpload) {
+      this.uploadFileAndThenPreview();
+      return;
+    }
+
+    // Otherwise proceed directly with preview using the typed path
+    this.executePreview();
+  }
+
+  /**
+   * Uploads the pending file to server, then continues with preview.
+   */
+  private uploadFileAndThenPreview(): void {
+    this.isBusy = true;
+    this.isUploading = true;
+    this.noteText = 'Uploading file to server...';
+
+    this.subSink.sink = this.systemManagerService.uploadFileLoad(this.pendingFileToUpload!).subscribe({
+      next: (response) => {
+        this.isUploading = false;
+        if (response.OK && response.ServerFilename) {
+          // Store the server filename for later cleanup and to pass to preview
+          this.uploadedServerFilename = response.ServerFilename;
+          // Show permanent message with server path (but don't update the File field)
+          this.uploadedFileMessage = `File uploaded to: ${response.ServerFilename}`;
+          // Clear the pending file
+          this.pendingFileToUpload = null;
+          // Now proceed with preview using the server path
+          this.executePreview(response.ServerFilename);
+        } else {
+          this.isBusy = false;
+          this.noteText = '';
+          this.showMessage('Midas', 'File upload failed. Please try again.', MessageIcon.error);
+        }
+      },
+      error: (err) => {
+        this.isBusy = false;
+        this.isUploading = false;
+        this.noteText = '';
+        const errorMessage = err.error?.ErrorMessage || 'File upload failed. Please try again.';
+        this.showMessage('Midas', errorMessage, MessageIcon.error);
+      },
+    });
+  }
+
+  /**
+   * Executes the actual preview call to the server.
+   * @param serverPath Optional server path to use (when file was uploaded); otherwise uses the form value
+   */
+  private executePreview(serverPath?: string): void {
     this.isBusy = true;
     this.noteText = FILE_LOAD_MESSAGES.previewing;
 
+    const diskFile = serverPath || this.diskFile;
     const versionOID = this.versionRequired ? Number(this.theForm.get('Version')?.value?.OID ?? 0) : 0;
 
     this.subSink.sink = this.systemManagerService
-      .previewFileLoad(this.diskFile, this.dictionaryOID, versionOID)
+      .previewFileLoad(diskFile, this.dictionaryOID, versionOID)
       .subscribe((result) => {
         this.isBusy = false;
         if (result.OK) {
@@ -335,29 +394,14 @@ export class FileLoadUploadModalComponent extends CleanUpComponent implements On
     }
 
     const file = input.files[0];
-    this.isUploading = true;
-
-    this.subSink.sink = this.systemManagerService.uploadFileLoad(file).subscribe({
-      next: (response) => {
-        this.isUploading = false;
-        if (response.OK && response.ServerFilename) {
-          // Store the server filename for later cleanup
-          this.uploadedServerFilename = response.ServerFilename;
-          // Populate the DiskFile field with the server path
-          this.theForm.get('DiskFile').setValue(response.ServerFilename);
-        } else {
-          this.showMessage('Midas', 'File upload failed. Please try again.', MessageIcon.error);
-        }
-        // Reset the input so the same file can be selected again if needed
-        input.value = '';
-      },
-      error: (err) => {
-        this.isUploading = false;
-        const errorMessage = err.error?.ErrorMessage || 'File upload failed. Please try again.';
-        this.showMessage('Midas', errorMessage, MessageIcon.error);
-        input.value = '';
-      },
-    });
+    // Store the file for upload when Preview is clicked
+    this.pendingFileToUpload = file;
+    // Show the local filename in the DiskFile field
+    this.theForm.get('DiskFile').setValue(file.name);
+    // Clear any previous upload message
+    this.uploadedFileMessage = '';
+    // Reset the input so the same file can be selected again if needed
+    input.value = '';
   }
 
   /**

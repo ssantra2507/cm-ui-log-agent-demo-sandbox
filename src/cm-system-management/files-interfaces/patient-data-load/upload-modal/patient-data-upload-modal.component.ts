@@ -73,6 +73,8 @@ export const PATIENT_DATA_LOAD_MESSAGES = {
   processing: 'Previewing the file.',
   /** :546 — PatLoadProcessFile came back not-OK, or threw. */
   processFailed: 'Invalid file cannot be processed.',
+  /** File not found error - matches Dictionary Data Load error message. */
+  fileNotFound: 'File not found or cannot be opened.',
   /** Web-only: the pre-read that gates the duplicate-load warning could not be completed. */
   prerequisitesFailed:
     'The last-loaded date for this interface could not be read, so the file cannot be loaded. ' +
@@ -169,6 +171,12 @@ export class PatientDataUploadModalComponent extends CleanUpComponent implements
 
   /** Server filename of uploaded file, stored for cleanup. */
   private uploadedServerFilename: string = '';
+
+  /** File selected from Browse button, pending upload when Process is clicked. */
+  private pendingFileToUpload: File | null = null;
+
+  /** Message showing where file was uploaded on server (displayed permanently after upload). */
+  public uploadedFileMessage: string = '';
 
   constructor(
     public modalRef: BsModalRef,
@@ -276,23 +284,80 @@ export class PatientDataUploadModalComponent extends CleanUpComponent implements
     });
   }
 
-  /** The load. One call, on the path the user gave — the same single call legacy makes (:334). */
+  /**
+   * The load. One call, on the path the user gave — the same single call legacy makes (:334).
+   * If a file was selected via Browse, upload it first before processing.
+   */
   private runLoad(): void {
+    // If user selected a file via Browse, upload it first
+    if (this.pendingFileToUpload) {
+      this.uploadFileAndThenProcess();
+      return;
+    }
+
+    // Otherwise proceed directly with process using the typed path
+    this.executeProcess();
+  }
+
+  /**
+   * Uploads the pending file to server, then continues with process.
+   */
+  private uploadFileAndThenProcess(): void {
+    this.isBusy = true;
+    this.isUploading = true;
+    this.noteText = 'Uploading file to server...';
+
+    this.subSink.sink = this.systemManagerService.uploadPatientDataFile(this.pendingFileToUpload!).subscribe({
+      next: (response) => {
+        this.isUploading = false;
+        if (response.OK && response.ServerFilename) {
+          // Store the server filename for later cleanup and to pass to process
+          this.uploadedServerFilename = response.ServerFilename;
+          // Show permanent message with server path (but don't update the File field)
+          this.uploadedFileMessage = `File uploaded to: ${response.ServerFilename}`;
+          // Clear the pending file
+          this.pendingFileToUpload = null;
+          // Now proceed with process using the server path
+          this.executeProcess(response.ServerFilename);
+        } else {
+          this.isBusy = false;
+          this.noteText = '';
+          this.showMessage('File upload failed. Please try again.', MessageIcon.error);
+        }
+      },
+      error: (err) => {
+        this.isBusy = false;
+        this.isUploading = false;
+        this.noteText = '';
+        const errorMessage = err.error?.ErrorMessage || 'File upload failed. Please try again.';
+        this.showMessage(errorMessage, MessageIcon.error);
+      },
+    });
+  }
+
+  /**
+   * Executes the actual process call to the server.
+   * @param serverPath Optional server path to use (when file was uploaded); otherwise uses the form value
+   */
+  private executeProcess(serverPath?: string): void {
     this.isBusy = true;
     this.noteText = PATIENT_DATA_LOAD_MESSAGES.processing;
 
+    const diskFile = serverPath || this.diskFile;
+
     this.subSink.sink = this.systemManagerService
-      .processPatientDataLoad(this.diskFile, this.interfaceTypeOID)
+      .processPatientDataLoad(diskFile, this.interfaceTypeOID)
       .subscribe((result) => {
         this.isBusy = false;
 
         if (!result.OK) {
-          // Legacy's own refusal wording, and the note is left holding whatever the server said so
-          // support can read it. `||` chain because the WebAPI serialises with
-          // NullValueHandling.Ignore (Startup.cs:102): a null string is *absent* from the JSON and
-          // arrives as undefined, so an omitted message must not leave the note bound to undefined.
-          this.noteText = result.EndMessage || result.Message || PATIENT_DATA_LOAD_MESSAGES.processFailed;
-          this.showMessage(PATIENT_DATA_LOAD_MESSAGES.processFailed, MessageIcon.error);
+          // Match Dictionary Data Load: show "File not found or cannot be opened" in BOTH the modal
+          // popup AND the Load results pane. Don't show the raw server error message.
+          const error = PATIENT_DATA_LOAD_MESSAGES.fileNotFound;
+          this.noteText = error; // Show error in Load results pane, matching Dictionary Data Load
+          this.showMessage(error, MessageIcon.error);
+          // Clean up the uploaded temp file after failed processing
+          this.cleanupUploadedFile();
           return;
         }
 
@@ -302,7 +367,7 @@ export class PatientDataUploadModalComponent extends CleanUpComponent implements
         this.noteText = result.EndMessage || result.Message || '';
         this.processCompleted = true;
         this.loadCompleted = true;
-        // Clean up the uploaded temp file after processing
+        // Clean up the uploaded temp file after successful processing
         this.cleanupUploadedFile();
       });
   }
@@ -367,29 +432,14 @@ export class PatientDataUploadModalComponent extends CleanUpComponent implements
     }
 
     const file = input.files[0];
-    this.isUploading = true;
-
-    this.subSink.sink = this.systemManagerService.uploadPatientDataFile(file).subscribe({
-      next: (response) => {
-        this.isUploading = false;
-        if (response.OK && response.ServerFilename) {
-          // Store the server filename for later cleanup
-          this.uploadedServerFilename = response.ServerFilename;
-          // Populate the DiskFile field with the server path
-          this.theForm.get('DiskFile').setValue(response.ServerFilename);
-        } else {
-          this.showMessage('File upload failed. Please try again.', MessageIcon.error);
-        }
-        // Reset the input so the same file can be selected again if needed
-        input.value = '';
-      },
-      error: (err) => {
-        this.isUploading = false;
-        const errorMessage = err.error?.ErrorMessage || 'File upload failed. Please try again.';
-        this.showMessage(errorMessage, MessageIcon.error);
-        input.value = '';
-      },
-    });
+    // Store the file for upload when Process Now is clicked
+    this.pendingFileToUpload = file;
+    // Show the local filename in the DiskFile field
+    this.theForm.get('DiskFile').setValue(file.name);
+    // Clear any previous upload message
+    this.uploadedFileMessage = '';
+    // Reset the input so the same file can be selected again if needed
+    input.value = '';
   }
 
   /**

@@ -354,8 +354,8 @@ export class OutboundInterfaceExportComponent extends CleanUpComponent implement
       {
         // The interface NAME, not an OID — see the class comment.
         InterfaceName: new UntypedFormControl('', [Validators.required]),
+        // Directory is optional in web version - if not selected, files download to default Downloads folder
         Directory: new UntypedFormControl('', [
-          Validators.required,
           directoryInvalidCharactersValidator(),
         ]),
         // Held as the string the dropdown emits ('' = legacy's SelectedIndex = -1).
@@ -456,15 +456,8 @@ export class OutboundInterfaceExportComponent extends CleanUpComponent implement
       },
     });
 
-    this.subSink.sink = this.systemManagerService.getOutboundExportDefaultDirectory(name).subscribe({
-      next: (result) => {
-        if (this.interfaceName !== name) {
-          return;
-        }
-
-        this.theForm.get('Directory').setValue(result?.Directory ?? '');
-      },
-    });
+    // Web version: Don't pre-populate Directory field. User must use Browse button to select
+    // a folder and grant write permission (File System Access API requirement).
   }
 
   // -----------------------------------------------------------------------------------------------
@@ -738,6 +731,14 @@ export class OutboundInterfaceExportComponent extends CleanUpComponent implement
       return '';
     }
 
+    // Only show the error after the end date has been touched or after submit attempt
+    const endName = this.showAdmitDates ? 'AdmitThroughDate' : 'DischargeThroughDate';
+    const endControl = this.theForm.get(endName);
+
+    if (!this.submittedInvalid && !endControl?.touched) {
+      return '';
+    }
+
     const startName = this.showAdmitDates ? 'AdmitFromDate' : 'DischargeFromDate';
     const start = (this.theForm.get(startName)?.value ?? '') as string;
 
@@ -884,10 +885,37 @@ export class OutboundInterfaceExportComponent extends CleanUpComponent implement
     this.isExporting = false;
     this.statusMessage = '';
 
-    const files = status?.Files ?? [];
+    const rawFiles = status?.Files ?? [];
+    console.log('Export complete - raw files from server:', rawFiles);
 
-    if (!files.length) {
+    if (!rawFiles.length) {
       this.showMessage(OUTBOUND_EXPORT_MESSAGES.noFiles, MessageIcon.info);
+      return;
+    }
+
+    // Files come back as objects with FileName property - normalize to strings
+    const files = rawFiles.map((f) => {
+      if (typeof f === 'string') {
+        return f;
+      }
+      // Extract FileName from the object
+      if (typeof f === 'object' && f !== null) {
+        console.log('File object:', f);
+        const filename = (f as any).FileName || '';
+        return filename;
+      }
+      return '';
+    }).filter(f => f !== '');
+
+    console.log('Extracted filenames:', files);
+
+    // Check if we have valid filenames
+    if (files.length === 0) {
+      this.showMessage(
+        'Export completed, but no files were generated or filenames could not be retrieved.',
+        MessageIcon.warning
+      );
+      this.stampLastExported();
       return;
     }
 
@@ -977,10 +1005,15 @@ export class OutboundInterfaceExportComponent extends CleanUpComponent implement
   private stampLastExported(): void {
     const name = this.interfaceName;
 
+    // Format today's date as M/d/yyyy (legacy format)
+    const today = new Date();
+    const dateLastCreated = `${today.getMonth() + 1}/${today.getDate()}/${today.getFullYear()}`;
+
     this.subSink.sink = this.systemManagerService
-      .setOutboundExportLastDate({ InterfaceName: name })
+      .setOutboundExportLastDate({ InterfaceName: name, DateLastCreated: dateLastCreated })
       .subscribe({
         next: (result) => {
+          console.log('setLast result:', result);
           if (!result?.OK) {
             this.showMessage(
               result?.ErrorMessage || 'The export completed, but the last-exported date could not be updated.',
@@ -989,7 +1022,8 @@ export class OutboundInterfaceExportComponent extends CleanUpComponent implement
             return;
           }
 
-          this.lastExportedDate = result?.DateLastCreated ?? '';
+          // Update the UI with the date we just set
+          this.lastExportedDate = dateLastCreated;
           this.theForm.get('LastExportedDate').setValue(this.lastExportedDate);
         },
       });
