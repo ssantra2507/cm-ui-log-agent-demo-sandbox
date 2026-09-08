@@ -1,7 +1,7 @@
 <form
   [formGroup]="theForm"
   autocomplete="off"
-  class="container-fluid form-section text-wrap pt-1 over-flow-x-hidden confidentiality-statement-info"
+  class="container-fluid confidentiality-statement-info"
   [attr.data-testid]="testIds.form"
 >
   <!-- Lock contention for THIS tab only (D-7, CF-024). -->
@@ -23,7 +23,7 @@
 
   <div class="row">
     <div class="col-md-12 basic-info-helper">
-      Edits are not saved until you either 'Save' or 'Save &amp; close'.
+      This statement will be displayed on all printed documents and reports throughout the system.
     </div>
   </div>
 
@@ -33,17 +33,20 @@
     to choose between. The label carries no required marker — the statement is not mandatory in
     Default mode.
 
-    `showCounter` is off deliberately: cm-comment's built-in counter reports its own internal cap
-    (32,500, or 240 for a WordProcessing field) and has no maxlength input to narrow it, so it would
-    advertise a limit 65x larger than the 500 characters this field actually stores. The real limit is
-    stated in the hint below and enforced by a maxLength validator on the control.
+    The 500-character limit is stated by cm-comment's own `x/500 characters` counter rather than by a
+    static hint: `[selectedModule]` narrows the control's internal ceiling (32,500 by default) to the
+    500 this field actually stores, so the counter, the textarea's `maxlength` and the overflow message
+    all report the real limit. `maxlength` on the textarea also restores legacy's behaviour of simply
+    refusing the 501st keystroke (`MaxLength = 500` on `wpConfidentStatement`); the parent's maxLength
+    validator stays as the net for over-long text arriving from the server.
   -->
-  <div class="row">
+  <div class="row statement-row">
     <div class="col-md-12">
       <label [attr.for]="controlName" class="pb-1">Confidentiality Statement</label>
       <cm-comment
         [formControlName]="controlName"
-        [showCounter]="false"
+        [showCounter]="true"
+        [placeHolder]="'Enter your confidentiality statement...'"
         [commentRows]="8"
         [secure]="secureComments"
         [override]="secureOverride"
@@ -53,10 +56,6 @@
         commentsCSS="text-break"
         [attr.data-testid]="testIds.statement"
       ></cm-comment>
-      <span class="field-hint">Maximum {{ maxlength }} characters.</span>
-      @if (statementError) {
-      <span class="text-invalid">{{ statementError }}</span>
-      }
     </div>
   </div>
 </form>

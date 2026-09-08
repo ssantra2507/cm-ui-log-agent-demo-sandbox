@@ -31,7 +31,7 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
 import { SystemSecurityService } from 'src/cm-services/system-security/system-security.service';
 
 import { SystemSecurityComponent } from './system-security.component';
-import { SystemSecurityTabId } from './models/system-security-tab';
+import { SYSTEM_SECURITY_TABS, SystemSecurityTabId } from './models/system-security-tab';
 import { SECURITY_DEFINITION_CONTROLS } from './tabs/security-definition/security-definition.validators';
 import { SECURE_COMMENTS_CONTROL } from './tabs/secure-comments/secure-comments.component';
 import { CONFIDENTIALITY_STATEMENT_CONTROL } from './tabs/confidentiality-statement/confidentiality-statement.component';
@@ -82,8 +82,22 @@ describe('SystemSecurityComponent', () => {
     Facilities: [{ Facility: { OID: 0, Code: '', Name: 'SERVER' }, ConfidentialityStatement: 'Existing text' }],
   };
 
-  /** Drives the Alloy tab event shape the component listens for. */
-  const selectTab = (label: string) => component.onTabSelect({ detail: { name: label, index: 0 } });
+  /**
+   * Drives the Alloy tab event shape the component listens for, addressing the tab by **id**.
+   *
+   * `onTabSelect` resolves the tab by its *visible label* and silently returns when no accessible tab
+   * matches, so a hard-coded label string here degrades into a no-op the moment a label is reworded —
+   * every downstream assertion then fails as "the GET was never called" with nothing pointing at the
+   * cause. Reading the label off the descriptor makes a rename a compile-checked move, and the throw
+   * below turns a missing descriptor into an immediate, self-describing failure.
+   */
+  const selectTab = (tabId: SystemSecurityTabId) => {
+    const index = SYSTEM_SECURITY_TABS.findIndex((candidate) => candidate.id === tabId);
+    if (index < 0) {
+      throw new Error(`No tab descriptor for id "${tabId}" in SYSTEM_SECURITY_TABS.`);
+    }
+    component.onTabSelect({ detail: { name: SYSTEM_SECURITY_TABS[index].label, index } });
+  };
 
   /** Resolves the currently open message modal with the given button value. */
   const resolveModal = (value: string) => {
@@ -361,6 +375,23 @@ describe('SystemSecurityComponent', () => {
       expect(group(SystemSecurityTabId.ConfidentialityStatement)).toBeFalsy();
     });
 
+    // `onTabSelect` matches on the visible label and silently returns on a miss, so the label is a
+    // load-bearing contract, not cosmetic text: reword one without updating the tab event source and
+    // that tab simply stops opening — no error anywhere. This pins every accessible tab as reachable
+    // through its own descriptor label in one place.
+    it('activates every accessible tab through the label its descriptor advertises', () => {
+      create();
+      component.ngOnInit();
+
+      component.accessibleTabs.forEach((tab) => {
+        component.onTabSelect({ detail: { name: tab.label, index: 0 } });
+
+        expect(component.activeTabId())
+          .withContext(`selecting by label "${tab.label}" did not activate ${tab.id}`)
+          .toBe(tab.id);
+      });
+    });
+
     it('reports no accessible tab when the user holds none of the three codes', () => {
       authenticationService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
       create();
@@ -383,11 +414,11 @@ describe('SystemSecurityComponent', () => {
     });
 
     it('fetches a tab on its first activation only — re-activating never re-GETs or re-locks', () => {
-      selectTab('Secure Comment Maintenance');
+      selectTab(SystemSecurityTabId.SecureComments);
       expect(systemSecurity.getSecureComments).toHaveBeenCalledTimes(1);
 
-      selectTab('Security Definition');
-      selectTab('Secure Comment Maintenance');
+      selectTab(SystemSecurityTabId.SecurityDefinition);
+      selectTab(SystemSecurityTabId.SecureComments);
       expect(systemSecurity.getSecureComments).toHaveBeenCalledTimes(1);
     });
 
@@ -395,21 +426,21 @@ describe('SystemSecurityComponent', () => {
       expect(group(SystemSecurityTabId.SecurityDefinition).enabled).toBeTrue();
       expect(group(SystemSecurityTabId.ConfidentialityStatement).disabled).toBeTrue();
 
-      selectTab('Confidentiality Statement Definition');
+      selectTab(SystemSecurityTabId.ConfidentialityStatement);
       expect(group(SystemSecurityTabId.ConfidentialityStatement).enabled).toBeTrue();
     });
 
     it('leaves a tab disabled and unloaded when its GET fails, so defaults cannot be saved over the record', () => {
       systemSecurity.getConfidentialityStatement.and.returnValue(throwError(() => new Error('boom')));
 
-      selectTab('Confidentiality Statement Definition');
+      selectTab(SystemSecurityTabId.ConfidentialityStatement);
 
       expect(group(SystemSecurityTabId.ConfidentialityStatement).disabled).toBeTrue();
       expect(toastService.ErrorToast).toHaveBeenCalled();
     });
 
     it('patches the statement from Facilities[0] onto the control the save payload reads', () => {
-      selectTab('Confidentiality Statement Definition');
+      selectTab(SystemSecurityTabId.ConfidentialityStatement);
 
       expect(group(SystemSecurityTabId.ConfidentialityStatement).get(CONFIDENTIALITY_STATEMENT_CONTROL).value).toBe(
         'Existing text'
@@ -419,7 +450,7 @@ describe('SystemSecurityComponent', () => {
     it('switching tabs never saves', () => {
       group(SystemSecurityTabId.SecurityDefinition).markAsDirty();
 
-      selectTab('Secure Comment Maintenance');
+      selectTab(SystemSecurityTabId.SecureComments);
 
       expect(systemSecurity.saveSecurityDefinition).not.toHaveBeenCalled();
     });
@@ -435,7 +466,7 @@ describe('SystemSecurityComponent', () => {
     });
 
     it('makes only the locked tab read-only, leaving the others editable', () => {
-      selectTab('Secure Comment Maintenance');
+      selectTab(SystemSecurityTabId.SecureComments);
 
       expect(component.isTabInquiry(SystemSecurityTabId.SecureComments)).toBeTrue();
       expect(component.isTabInquiry(SystemSecurityTabId.SecurityDefinition)).toBeFalse();
@@ -443,18 +474,18 @@ describe('SystemSecurityComponent', () => {
     });
 
     it('shows the lock modal once per session per tab and keeps the message bar afterwards', () => {
-      selectTab('Secure Comment Maintenance');
+      selectTab(SystemSecurityTabId.SecureComments);
       expect(modalService.show).toHaveBeenCalledTimes(1);
 
-      selectTab('Security Definition');
-      selectTab('Secure Comment Maintenance');
+      selectTab(SystemSecurityTabId.SecurityDefinition);
+      selectTab(SystemSecurityTabId.SecureComments);
 
       expect(modalService.show).toHaveBeenCalledTimes(1);
       expect(component.lockMessageFor(SystemSecurityTabId.SecureComments)).toContain('Locked by SMITH.');
     });
 
     it('never counts a read-only tab as dirty-saveable', () => {
-      selectTab('Secure Comment Maintenance');
+      selectTab(SystemSecurityTabId.SecureComments);
       group(SystemSecurityTabId.SecureComments)?.markAsDirty();
 
       component.saveForm(false);
@@ -488,7 +519,7 @@ describe('SystemSecurityComponent', () => {
     });
 
     it('confirms first, then saves both, when two tabs are dirty', () => {
-      selectTab('Confidentiality Statement Definition');
+      selectTab(SystemSecurityTabId.ConfidentialityStatement);
       group(SystemSecurityTabId.SecurityDefinition).markAsDirty();
       group(SystemSecurityTabId.ConfidentialityStatement).markAsDirty();
 
@@ -512,7 +543,7 @@ describe('SystemSecurityComponent', () => {
     });
 
     it('saves nothing when the multi-tab confirmation is cancelled', () => {
-      selectTab('Confidentiality Statement Definition');
+      selectTab(SystemSecurityTabId.ConfidentialityStatement);
       group(SystemSecurityTabId.SecurityDefinition).markAsDirty();
       group(SystemSecurityTabId.ConfidentialityStatement).markAsDirty();
 
@@ -563,7 +594,7 @@ describe('SystemSecurityComponent', () => {
     beforeEach(() => {
       create();
       component.ngOnInit();
-      selectTab('Confidentiality Statement Definition');
+      selectTab(SystemSecurityTabId.ConfidentialityStatement);
     });
 
     it('marks the saved tab pristine and toasts once on full success', () => {
@@ -623,7 +654,7 @@ describe('SystemSecurityComponent', () => {
     beforeEach(() => {
       create();
       component.ngOnInit();
-      selectTab('Confidentiality Statement Definition');
+      selectTab(SystemSecurityTabId.ConfidentialityStatement);
     });
 
     it('sends the seven numerics as untouched strings, keeping the -1 and 0 sentinels intact', () => {
@@ -677,7 +708,7 @@ describe('SystemSecurityComponent', () => {
     });
 
     it('sends the whole secure-comment tree as loaded, so untouched nodes keep their Code and flag', () => {
-      selectTab('Secure Comment Maintenance');
+      selectTab(SystemSecurityTabId.SecureComments);
       group(SystemSecurityTabId.SecureComments).get(SECURE_COMMENTS_CONTROL).markAsDirty();
 
       component.saveForm(false);
@@ -692,8 +723,8 @@ describe('SystemSecurityComponent', () => {
     beforeEach(() => {
       create();
       component.ngOnInit();
-      selectTab('Secure Comment Maintenance');
-      selectTab('Confidentiality Statement Definition');
+      selectTab(SystemSecurityTabId.SecureComments);
+      selectTab(SystemSecurityTabId.ConfidentialityStatement);
     });
 
     it('releases every lock the screen holds, not just theData.LockID', () => {
@@ -720,7 +751,7 @@ describe('SystemSecurityComponent', () => {
     it('stores the loaded, read-only and lock state so a restore does not re-GET or re-lock', () => {
       create();
       component.ngOnInit();
-      selectTab('Secure Comment Maintenance');
+      selectTab(SystemSecurityTabId.SecureComments);
 
       const stored = (component as any).getDataToStore();
 
@@ -733,7 +764,7 @@ describe('SystemSecurityComponent', () => {
     it('re-hydrates a restored tab without calling its GET again', () => {
       create();
       component.ngOnInit();
-      selectTab('Confidentiality Statement Definition');
+      selectTab(SystemSecurityTabId.ConfidentialityStatement);
       const stored = (component as any).getDataToStore();
 
       // A fresh instance standing in for the pill round trip.
@@ -746,8 +777,10 @@ describe('SystemSecurityComponent', () => {
       expect(restored.tabForm(SystemSecurityTabId.ConfidentialityStatement).get(CONFIDENTIALITY_STATEMENT_CONTROL).value).toBe(
         'Existing text'
       );
-      // Re-activating the restored tab still does not re-GET.
-      restored.onTabSelect({ detail: { name: 'Confidentiality Statement Definition', index: 2 } });
+      // Re-activating the restored tab still does not re-GET. `create()` rebound `component` to
+      // `restored`, so the helper drives the instance under test here.
+      expect(component).toBe(restored);
+      selectTab(SystemSecurityTabId.ConfidentialityStatement);
       expect(systemSecurity.getConfidentialityStatement).not.toHaveBeenCalled();
     });
   });
@@ -759,7 +792,7 @@ describe('SystemSecurityComponent', () => {
     });
 
     it('lets a clean form leave and releases its locks', () => {
-      selectTab('Secure Comment Maintenance');
+      selectTab(SystemSecurityTabId.SecureComments);
 
       expect(component.canDeactivate()).toBeTrue();
       expect(systemSecurity.releaseLock).toHaveBeenCalledWith(55);
@@ -778,7 +811,7 @@ describe('SystemSecurityComponent', () => {
     });
 
     it('allows navigation and releases locks when the user discards', (done) => {
-      selectTab('Secure Comment Maintenance');
+      selectTab(SystemSecurityTabId.SecureComments);
       group(SystemSecurityTabId.SecurityDefinition).markAsDirty();
 
       const result = component.canDeactivate();
@@ -811,7 +844,7 @@ describe('SystemSecurityComponent', () => {
       component.ngOnInit();
 
       const first = component.activeTabHelpKey();
-      selectTab('Secure Comment Maintenance');
+      selectTab(SystemSecurityTabId.SecureComments);
 
       expect(component.activeTabHelpKey()).toBe(component.allTabs[1].helpDocumentKey);
       expect(first).toBe(component.allTabs[0].helpDocumentKey);

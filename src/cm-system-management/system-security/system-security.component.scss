@@ -74,35 +74,25 @@ cm-system-security {
     flex: 0 0 auto;
   }
 
-  // The footer band. cm-form-footer's own height is not trusted on its own — its template positions
-  // the action band with Bootstrap's bare `.position-absolute` (no offsets), which only renders
-  // correctly in a static-flow page, and inside this flex column that was still not enough to keep
-  // it visible. This wrapper gives the band its own guaranteed, content-independent height via
-  // padding, exactly as cpms-mapping.component.scss's `.two-panel-footer` does for the same
-  // component.
-  .system-security-footer {
+  // cm-form-footer's template positions its action band with Bootstrap's bare `.position-absolute`
+  // (no offsets), which only renders correctly in a static-flow page. This page's shell is a flex
+  // column, so the band is put back in flow: that gives the footer host real height, the scroll
+  // container above it gets the rest, and the strip stays visible. Same fix as
+  // cpms-mapping.component.scss — but deliberately WITHOUT its `::ng-deep` prefix. cpms-mapping is an
+  // Emulated-encapsulation component, where Angular strips `::ng-deep` while shimming; this component
+  // is ViewEncapsulation.None (see the .ts), so its CSS is emitted verbatim and a surviving
+  // `::ng-deep` makes the selector invalid, which drops the whole rule. None needs no piercing
+  // combinator anyway: these styles are already global, so they reach into the footer's template.
+  cm-form-footer {
     flex: 0 0 auto;
-    padding: 1rem 3.5rem;
-    background-color: var(--alloy-alias-color-background-default, #fff);
-    border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
 
-    ::ng-deep cm-form-footer {
-      display: block;
-
-      .position-absolute {
-        position: static !important;
-      }
-
-      .global-actions {
-        position: static !important;
-        border-top: none;
-        padding: 0 !important;
-      }
+    .position-absolute,
+    .global-actions {
+      position: static !important;
     }
   }
 
   .tabs-container {
-    padding: 1rem 1rem 0 1.5rem;
     flex: 1 0 auto;
     display: flex;
     flex-direction: column;
