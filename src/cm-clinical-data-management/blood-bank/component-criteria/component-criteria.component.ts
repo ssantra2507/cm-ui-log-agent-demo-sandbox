@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { ComponentCriteriaTestIds } from './component-criteria.testids';
 
 /**
  * Blood Bank — Component Criteria (read-only modal).
@@ -23,6 +24,9 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class ComponentCriteriaComponent {
+  readonly testIds: Readonly<Record<string, string>> = ComponentCriteriaTestIds;
+
+
   /** Component name shown in the modal heading (from the selected grid row). */
   public componentName = '';
   /** Criteria text resolved server-side; may be empty. */

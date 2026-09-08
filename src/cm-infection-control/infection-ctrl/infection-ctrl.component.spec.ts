@@ -4,6 +4,7 @@ import {
   ReactiveFormsModule,
   UntypedFormArray,
   UntypedFormBuilder,
+  UntypedFormControl,
   UntypedFormGroup,
   Validators,
 } from '@angular/forms';
@@ -33,8 +34,9 @@ import { CmCaseManagementService } from 'src/cm-case-management/cm-case-manageme
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-checker';
-import { MessageIcon } from 'src/cm-core/modal/message/message.component';
+import { MessageIcon, MessageButtonType, MessageAction } from 'src/cm-core/modal/message/message.component';
 import { ChangeDetectorRef } from '@angular/core';
+import { InfectionControlTabHeaders } from 'src/cm-model/infection-control';
 import {
   InfectionControl,
   Surgery,
@@ -77,6 +79,8 @@ describe('InfectionCtrlComponent', () => {
     Info: {
       Name: 'Doe, John',
       SSN: '123-45-6789',
+      EncStartDate: '2026-01-15',
+      EncType: 'Inpatient',
     },
     OID: 123,
   };
@@ -126,10 +130,15 @@ describe('InfectionCtrlComponent', () => {
       }
     );
     mockPatientService = jasmine.createSpyObj('PatientService', ['getPatDemo', 'setPatient', 'clearPatient']);
-    mockRouter = jasmine.createSpyObj('Router', ['navigate'], {
+    mockRouter = jasmine.createSpyObj('Router', ['navigate', 'parseUrl', 'serializeUrl'], {
       routeReuseStrategy: { shouldReuseRoute: () => false },
       events: new Subject(),
+      url: '',
     });
+    // Default shape rewriteURL() reads (an empty-but-valid UrlTree) — tests that care about the
+    // rewritten segments/URL override these two per-case.
+    mockRouter.parseUrl.and.returnValue({ root: { children: { primary: { segments: [{ path: '0' }] } } } } as any);
+    mockRouter.serializeUrl.and.returnValue('');
     mockModalService = jasmine.createSpyObj('BsModalService', ['show', 'hide'], {
       onHidden: new Subject(),
     });
@@ -174,6 +183,9 @@ describe('InfectionCtrlComponent', () => {
         pillCloseEvent: new Subject<closePillEventData>(),
         accessArray: [],
         loadAction: '',
+        // rewriteURL() indexes into this by footerItemIndex — a generously-sized default of empty
+        // pill entries covers every footerItemIndex a test sets without each one having to stub it.
+        cmItemList: { OpenItems: Array.from({ length: 50 }, () => ({ route: '', componentKey: '' })) },
       }
     );
     // A non-empty list keeps OpenComponent from running its "no pills yet, bootstrap the Home pill"
@@ -191,10 +203,23 @@ describe('InfectionCtrlComponent', () => {
     const countOfDocumentSignal = Object.assign(jasmine.createSpy('countOfDocument').and.returnValue(false), {
       set: jasmine.createSpy('set'),
     });
-    mockCoreService = jasmine.createSpyObj('CoreService', ['setCommonCodes', 'getSecureComment', 'getEpisodes', 'cleanupSecureCommentsFrom'], {
-      countOfDocument: countOfDocumentSignal,
-      listOfDocument: { set: jasmine.createSpy('set') },
-    });
+    mockCoreService = jasmine.createSpyObj(
+      'CoreService',
+      [
+        'setCommonCodes',
+        'getSecureComment',
+        'getEpisodes',
+        'cleanupSecureCommentsFrom',
+        // finishSave persists the document list rows through this (sharedProcessSessionStorageData /
+        // sharedDocumentListSave on the base class) — the CM document list is its own store.
+        'documentCMDocListSet',
+      ],
+      {
+        countOfDocument: countOfDocumentSignal,
+        listOfDocument: { set: jasmine.createSpy('set') },
+      }
+    );
+    mockCoreService.documentCMDocListSet.and.returnValue(of(true));
     mockAccessLogService = jasmine.createSpyObj('AccessLogService', ['add', 'setAccessLogAction', 'addAuditLog']);
     mockLoaderService = jasmine.createSpyObj('LoaderService', ['show', 'hide'], {
       isLoading: new Subject<boolean>(),
@@ -207,6 +232,7 @@ describe('InfectionCtrlComponent', () => {
       'setclikedsaveformStatus',
       'setclickedcancelformStatus',
       'hasMandatoryField',
+      'processSetValueRules',
     ]);
     mockRulesService.getInterQualValue.and.returnValue(new Subject());
     mockRulesService.hasMandatoryField.and.returnValue(false);
@@ -456,6 +482,29 @@ describe('InfectionCtrlComponent', () => {
       expect(priorConditions.get('Implants')).toBeDefined();
     });
 
+    it('should apply validateTime validator to SurgStartTime and SurgEndTime', () => {
+      const form = component.getDefaultForm();
+      const physician = form.get('Physician') as UntypedFormGroup;
+      const startTime = physician.get('SurgStartTime');
+      const endTime = physician.get('SurgEndTime');
+
+      startTime?.setValue('asd');
+      endTime?.setValue('sadas');
+      startTime?.updateValueAndValidity();
+      endTime?.updateValueAndValidity();
+
+      expect(startTime?.hasError('invalidTime')).toBeTrue();
+      expect(endTime?.hasError('invalidTime')).toBeTrue();
+
+      startTime?.setValue('10:30 AM');
+      endTime?.setValue('11:45 AM');
+      startTime?.updateValueAndValidity();
+      endTime?.updateValueAndValidity();
+
+      expect(startTime?.hasError('invalidTime')).toBeFalse();
+      expect(endTime?.hasError('invalidTime')).toBeFalse();
+    });
+
     it('should set DateOfOnset as required', () => {
       const form = component.getDefaultForm();
       const onsetDate = form.get('DateOfOnset');
@@ -587,12 +636,35 @@ describe('InfectionCtrlComponent', () => {
     beforeEach(() => {
       component.theForm = component.getDefaultForm();
       closeEmitter = new EventEmitter<void>();
-      spyOn(component, 'openMessage').and.returnValue(closeEmitter);
+      // The real openMessage() sets this.messageRef (a BsModalRef scoped to THAT modal instance)
+      // before returning; validateOnsetDate/validateSurgeryDate now subscribe to
+      // this.messageRef.onHidden instead of openMessage's returned emitter (fixes the shared,
+      // app-wide modalService.onHide cross-firing between the Onset and Surgery Date warnings) —
+      // so the mock has to set messageRef itself, not just stub the return value.
+      spyOn(component, 'openMessage').and.callFake(() => {
+        // `hide` is a no-op stub only so ModuleComponent's ngOnDestroy (`this.messageRef?.hide()`,
+        // modulecomponent.ts:886) doesn't throw on fixture teardown — a real BsModalRef has it, this
+        // mock otherwise wouldn't.
+        (component as unknown as { messageRef: { onHidden: EventEmitter<void>; hide: () => void } }).messageRef = {
+          onHidden: closeEmitter,
+          hide: () => {},
+        };
+        return closeEmitter;
+      });
     });
 
-    it('should raise onset date to surgery date once the message closes, if onset is before surgery date', () => {
-      component.theForm.get('DateOfOnset')?.setValue('2026-01-05');
+    it('should revert onset date to its own last-valid (pre-edit) value once the message closes, if onset is before surgery date', () => {
+      // Legacy datOnset_Validating (InfectionCtrl.vb:3818-3830) reverts Onset to msOnsetDate — its
+      // OWN last-valid value — never to the Surgery Date. The snapshot is NOT captured on
+      // (onfocus): cm-date's calendar-picker button can fire focus/blur out of step with the
+      // actual edit (date.component.html:36-38,51-60), so a focus-based capture could silently
+      // record the already-invalid value. Instead it's seeded on load and refreshed on every
+      // valid blur — simulate the latter here via a first, valid call to validateOnsetDate().
+      component.theForm.get('DateOfOnset')?.setValue('2026-01-10'); // on/after surgery — valid
       component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('2026-01-08');
+      component.validateOnsetDate(); // valid pair — snapshots '2026-01-10' as last-valid
+
+      component.theForm.get('DateOfOnset')?.setValue('2026-01-05'); // now before surgery — invalid
 
       component.validateOnsetDate();
       expect(component.openMessage).toHaveBeenCalled();
@@ -600,7 +672,8 @@ describe('InfectionCtrlComponent', () => {
 
       closeEmitter.emit();
 
-      expect(component.theForm.get('DateOfOnset')?.value).toBe('2026-01-08');
+      expect(component.theForm.get('DateOfOnset')?.value).toBe('2026-01-10');
+      expect(component.theForm.get('Physician')?.get('DateOfSurgery')?.value).toBe('2026-01-08');
     });
 
     it('should not open a message if onset date is after or equal to surgery date', () => {
@@ -621,6 +694,61 @@ describe('InfectionCtrlComponent', () => {
 
       expect(component.openMessage).not.toHaveBeenCalled();
     });
+
+    it('should not react to a spurious blur where onset is transiently null/undefined, and must not clobber the last-valid snapshot', () => {
+      // A transient blur (e.g. one stolen by the Surgery Date warning modal opening) can read
+      // onset's value as null/undefined before it stabilizes. Bailing out here must happen BEFORE
+      // any comparison/write, or `?? ''` coercion could wrongly overwrite a good last-valid snapshot.
+      component.theForm.get('DateOfOnset')?.setValue('2026-01-10'); // on/after surgery — valid
+      component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('2026-01-08');
+      component.validateOnsetDate(); // snapshots '2026-01-10' as last-valid
+
+      component.theForm.get('DateOfOnset')?.setValue(undefined);
+      component.validateOnsetDate();
+
+      expect(component.openMessage).not.toHaveBeenCalled();
+
+      // Prove the snapshot survived the transient undefined read: a genuinely invalid edit right
+      // after must still revert to the ORIGINAL '2026-01-10', not to '' or the corrupted value.
+      component.theForm.get('DateOfOnset')?.setValue('2026-01-05');
+      component.validateOnsetDate();
+      expect(component.openMessage).toHaveBeenCalled();
+
+      closeEmitter.emit();
+
+      expect(component.theForm.get('DateOfOnset')?.value).toBe('2026-01-10');
+    });
+
+    it('should not re-open the message for a spurious blur when onset has not actually changed since last-valid', () => {
+      component.theForm.get('DateOfOnset')?.setValue('2026-01-10'); // on/after surgery — valid
+      component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('2026-01-08');
+      component.validateOnsetDate(); // snapshots '2026-01-10' as last-valid
+
+      // A second blur firing on the SAME, already-current value (e.g. the sibling Surgery Date
+      // warning modal stealing focus) must not re-trigger anything.
+      component.validateOnsetDate();
+
+      expect(component.openMessage).not.toHaveBeenCalled();
+    });
+
+    it('should revert onset synchronously when the modal ref is unavailable, rather than silently leaving the invalid value on screen', () => {
+      // If messageRef/onHidden is ever unavailable (e.g. the modal failed to open), `ref?.onHidden?.subscribe(...)`
+      // would otherwise short-circuit to undefined and never revert anything.
+      (component.openMessage as jasmine.Spy).and.callFake(() => {
+        (component as unknown as { messageRef: undefined }).messageRef = undefined;
+        return closeEmitter;
+      });
+
+      component.theForm.get('DateOfOnset')?.setValue('2026-01-10'); // on/after surgery — valid
+      component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('2026-01-08');
+      component.validateOnsetDate(); // snapshots '2026-01-10' as last-valid
+
+      component.theForm.get('DateOfOnset')?.setValue('2026-01-05'); // now before surgery — invalid
+      component.validateOnsetDate();
+
+      expect(component.openMessage).toHaveBeenCalled();
+      expect(component.theForm.get('DateOfOnset')?.value).toBe('2026-01-10');
+    });
   });
 
   describe('validateSurgeryDate', () => {
@@ -629,20 +757,36 @@ describe('InfectionCtrlComponent', () => {
     beforeEach(() => {
       component.theForm = component.getDefaultForm();
       closeEmitter = new EventEmitter<void>();
-      spyOn(component, 'openMessage').and.returnValue(closeEmitter);
+      // See validateOnsetDate's spec above for why the mock must also set messageRef.
+      spyOn(component, 'openMessage').and.callFake(() => {
+        // `hide` is a no-op stub only so ModuleComponent's ngOnDestroy (`this.messageRef?.hide()`,
+        // modulecomponent.ts:886) doesn't throw on fixture teardown — a real BsModalRef has it, this
+        // mock otherwise wouldn't.
+        (component as unknown as { messageRef: { onHidden: EventEmitter<void>; hide: () => void } }).messageRef = {
+          onHidden: closeEmitter,
+          hide: () => {},
+        };
+        return closeEmitter;
+      });
     });
 
-    it('should raise onset date to surgery date once the message closes, if surgery is after onset date', () => {
-      component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('2026-01-12');
+    it('should revert surgery date to its own last-valid (pre-edit) value once the message closes, if surgery is after onset date', () => {
+      // Legacy datSurg_Validating (InfectionCtrl.vb:3798-3810) reverts Surgery Date to msSurgDate —
+      // its OWN last-valid value, symmetric with validateOnsetDate — never coerced to Onset. See
+      // validateOnsetDate's spec above for why the snapshot isn't captured on (onfocus).
+      component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('2026-01-09');
       component.theForm.get('DateOfOnset')?.setValue('2026-01-10');
+      component.validateSurgeryDate(); // valid pair — snapshots '2026-01-09' as last-valid
+
+      component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('2026-01-12');
 
       component.validateSurgeryDate();
       expect(component.openMessage).toHaveBeenCalled();
 
       closeEmitter.emit();
 
-      expect(component.theForm.get('Physician')?.get('DateOfSurgery')?.value).toBe('2026-01-12');
-      expect(component.theForm.get('DateOfOnset')?.value).toBe('2026-01-12');
+      expect(component.theForm.get('Physician')?.get('DateOfSurgery')?.value).toBe('2026-01-09');
+      expect(component.theForm.get('DateOfOnset')?.value).toBe('2026-01-10');
     });
 
     it('should not open a message if surgery date is before or equal to onset date', () => {
@@ -653,6 +797,54 @@ describe('InfectionCtrlComponent', () => {
 
       expect(component.openMessage).not.toHaveBeenCalled();
       expect(component.theForm.get('Physician')?.get('DateOfSurgery')?.value).toBe('2026-01-08');
+    });
+
+    it('should not react to a spurious blur where surgery date is transiently null/undefined, and must not clobber the last-valid snapshot', () => {
+      // Symmetric to validateOnsetDate's matching spec above.
+      component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('2026-01-09');
+      component.theForm.get('DateOfOnset')?.setValue('2026-01-10');
+      component.validateSurgeryDate(); // snapshots '2026-01-09' as last-valid
+
+      component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue(undefined);
+      component.validateSurgeryDate();
+
+      expect(component.openMessage).not.toHaveBeenCalled();
+
+      component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('2026-01-12');
+      component.validateSurgeryDate();
+      expect(component.openMessage).toHaveBeenCalled();
+
+      closeEmitter.emit();
+
+      expect(component.theForm.get('Physician')?.get('DateOfSurgery')?.value).toBe('2026-01-09');
+    });
+
+    it('should not re-open the message for a spurious blur when surgery date has not actually changed since last-valid', () => {
+      component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('2026-01-09');
+      component.theForm.get('DateOfOnset')?.setValue('2026-01-10');
+      component.validateSurgeryDate(); // snapshots '2026-01-09' as last-valid
+
+      component.validateSurgeryDate();
+
+      expect(component.openMessage).not.toHaveBeenCalled();
+    });
+
+    it('should revert surgery date synchronously when the modal ref is unavailable, rather than silently leaving the invalid value on screen', () => {
+      // See validateOnsetDate's matching spec above.
+      (component.openMessage as jasmine.Spy).and.callFake(() => {
+        (component as unknown as { messageRef: undefined }).messageRef = undefined;
+        return closeEmitter;
+      });
+
+      component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('2026-01-09');
+      component.theForm.get('DateOfOnset')?.setValue('2026-01-10');
+      component.validateSurgeryDate(); // snapshots '2026-01-09' as last-valid
+
+      component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('2026-01-12'); // now after onset — invalid
+      component.validateSurgeryDate();
+
+      expect(component.openMessage).toHaveBeenCalled();
+      expect(component.theForm.get('Physician')?.get('DateOfSurgery')?.value).toBe('2026-01-09');
     });
   });
 
@@ -717,7 +909,9 @@ describe('InfectionCtrlComponent', () => {
       component.enforceNoDuplicateProcedure('Procedures', 1);
 
       expect((procedures.at(1) as UntypedFormGroup).get('Procedure')?.value).toEqual(EMPTY_DICT_ENTRY);
-      expect(component.openMessage).toHaveBeenCalled();
+      expect(component.openMessage).toHaveBeenCalledWith('Midas', 'Duplicate procedures are not allowed.', MessageIcon.warning, [
+        { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close },
+      ]);
     });
 
     it('should allow unique procedures', () => {
@@ -805,7 +999,12 @@ describe('InfectionCtrlComponent', () => {
 
       component.linkSurgery(789);
 
-      expect(component.openMessage).toHaveBeenCalled();
+      expect(component.openMessage).toHaveBeenCalledWith(
+        'Midas',
+        'Surgery is locked by another user\nSurgery data may not be loaded at this time.',
+        MessageIcon.warning,
+        [{ text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close }]
+      );
     });
 
     it('should show warning when episodeOID is 0', () => {
@@ -979,6 +1178,65 @@ describe('InfectionCtrlComponent', () => {
 
       expect(component.saveOnly).toBe(1);
     }));
+
+    it('should block the save and raise the onset/surgery mismatch message when onset date is before surgery date, even though the form itself is otherwise valid', fakeAsync(() => {
+      // Reproduces the reported bug: a Save click landing before the (onblur)/(surgeryDateChanged)
+      // handlers run must not slip through just because theForm.valid doesn't encode this cross-field rule.
+      const closeEmitter = new EventEmitter<void>();
+      // See the validateOnsetDate describe block above for why the mock must also set messageRef —
+      // validateOnsetDate/validateSurgeryDate subscribe to it directly now, not openMessage's return.
+      spyOn(component, 'openMessage').and.callFake(() => {
+        // `hide` is a no-op stub only so ModuleComponent's ngOnDestroy (`this.messageRef?.hide()`,
+        // modulecomponent.ts:886) doesn't throw on fixture teardown — a real BsModalRef has it, this
+        // mock otherwise wouldn't.
+        (component as unknown as { messageRef: { onHidden: EventEmitter<void>; hide: () => void } }).messageRef = {
+          onHidden: closeEmitter,
+          hide: () => {},
+        };
+        return closeEmitter;
+      });
+      spyOn(component, 'finishSave');
+
+      component.theForm.get('DateOfOnset')?.setValue('2026-01-10'); // on/after surgery — valid
+      component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('2026-01-08');
+      component.theForm.get('General')?.get('InfectionType')?.setValue({ OID: 1, Name: 'Type1' });
+      component.theForm.get('General')?.get('Location')?.setValue({ OID: 1, Name: 'Loc1' });
+      component.validateOnsetDate(); // valid pair — snapshots '2026-01-10' as last-valid
+
+      component.theForm.get('DateOfOnset')?.setValue('2026-01-05'); // now before surgery — invalid
+
+      component.saveForm(true);
+      tick(50);
+
+      expect(component.openMessage).toHaveBeenCalled();
+      expect(component.finishSave).not.toHaveBeenCalled();
+      expect(component.theForm.get('DateOfOnset')?.value).toBe('2026-01-05');
+
+      closeEmitter.emit();
+
+      // Reverts to Onset's OWN last-valid value — not to the Surgery Date.
+      expect(component.theForm.get('DateOfOnset')?.value).toBe('2026-01-10');
+      expect(component.theForm.get('Physician')?.get('DateOfSurgery')?.value).toBe('2026-01-08');
+    }));
+
+    it('should proceed to finishSave when onset date is on or after surgery date', fakeAsync(() => {
+      spyOn(component, 'openMessage');
+      spyOn(component, 'finishSave');
+
+      // dateSyntaxValidator only accepts the legacy MM/DD/YYYY-style shapes (see the 'should call
+      // finishSave when form is valid' test above) — an ISO string here would fail form validity
+      // for an unrelated reason and mask what this test is actually checking.
+      component.theForm.get('DateOfOnset')?.setValue('01/10/2026');
+      component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('01/08/2026');
+      component.theForm.get('General')?.get('InfectionType')?.setValue({ OID: 1, Name: 'Type1' });
+      component.theForm.get('General')?.get('Location')?.setValue({ OID: 1, Name: 'Loc1' });
+
+      component.saveForm(true);
+      tick(50);
+
+      expect(component.openMessage).not.toHaveBeenCalled();
+      expect(component.finishSave).toHaveBeenCalledWith(true);
+    }));
   });
 
   describe('finishSave', () => {
@@ -1035,6 +1293,101 @@ describe('InfectionCtrlComponent', () => {
 
       expect(mockInfectionService.removeLock).toHaveBeenCalledWith(200);
     }));
+
+    it('should re-key the pill/URL on a save-only submit (product decision: reopening a record already '
+      + 'open in this browser must redirect to the open pill, not a fresh one)', fakeAsync(() => {
+      mockInfectionService.saveInfectionControl.and.returnValue(of(999));
+      spyOn<any>(component, 'rewriteURL');
+      spyOn<any>(component, 'refreshCurrentResult');
+
+      component.finishSave(false);
+      tick();
+
+      expect(component['rewriteURL']).toHaveBeenCalled();
+    }));
+
+    it('should call rewriteURL before refreshCurrentResult so the pill is re-keyed before the reload', fakeAsync(() => {
+      mockInfectionService.saveInfectionControl.and.returnValue(of(999));
+      const calls: string[] = [];
+      spyOn<any>(component, 'rewriteURL').and.callFake(() => calls.push('rewriteURL'));
+      spyOn<any>(component, 'refreshCurrentResult').and.callFake(() => calls.push('refreshCurrentResult'));
+
+      component.finishSave(false);
+      tick();
+
+      expect(calls).toEqual(['rewriteURL', 'refreshCurrentResult']);
+    }));
+
+    it('should NOT re-key the pill/URL on save and close (the pill closes instead)', fakeAsync(() => {
+      mockInfectionService.saveInfectionControl.and.returnValue(of(999));
+      component.theData.LockID = 100;
+      spyOn<any>(component, 'rewriteURL');
+
+      component.finishSave(true);
+      tick();
+
+      expect(component['rewriteURL']).not.toHaveBeenCalled();
+    }));
+
+    /** The CM document list is a separate store — `ServerClasses.InfectionControl` has no documentList
+     *  member, so posting it was silently dropped and the episode GET could never return it. */
+    describe('document list persistence', () => {
+      /** Builds the row shape cm-app-document-list binds into theForm's documentList array. */
+      const addDocumentRow = (documentOID: number, comment: string): UntypedFormGroup => {
+        const row = new UntypedFormGroup({
+          DocumentOID: new UntypedFormControl(documentOID),
+          DocumentComment: new UntypedFormControl(comment),
+          Files: new UntypedFormArray([]),
+        });
+        (component.theForm.get('documentList') as UntypedFormArray).push(row);
+        return row;
+      };
+
+      beforeEach(() => {
+        component.theForm.addControl('documentList', new UntypedFormArray([]));
+        mockInfectionService.saveInfectionControl.and.returnValue(of(999));
+      });
+
+      afterEach(() => {
+        sessionStorage.clear();
+      });
+
+      it('should persist a dirty document comment through the document list store', () => {
+        addDocumentRow(668, 'a comment').get('DocumentComment').markAsDirty();
+
+        component.finishSave(false);
+
+        expect(mockCoreService.documentCMDocListSet).toHaveBeenCalledWith(
+          jasmine.objectContaining({ DocumentOID: 668, OID: 668, Comment: 'a comment' })
+        );
+      });
+
+      it('should leave an untouched document row alone', () => {
+        addDocumentRow(668, 'a comment');
+
+        component.finishSave(false);
+
+        expect(mockCoreService.documentCMDocListSet).not.toHaveBeenCalled();
+      });
+
+      it('should persist rows the panel parked in session storage', () => {
+        component.storageKey = 'docList_123_456_789';
+        sessionStorage.setItem(
+          component.storageKey,
+          JSON.stringify({
+            expandedDocumentOID: [-1, -1],
+            667: { DocumentComment: 'stored comment', DocumentName: 'Letter', Files: [] },
+          })
+        );
+
+        component.finishSave(false);
+
+        expect(mockCoreService.documentCMDocListSet).toHaveBeenCalledWith(
+          jasmine.objectContaining({ Comment: 'stored comment' })
+        );
+      });
+
+    });
   });
 
   describe('buildData', () => {
@@ -1045,6 +1398,28 @@ describe('InfectionCtrlComponent', () => {
       component.encounterOID = 456;
       component.surgeryOID = 789;
       component.surgeryLockID = 200;
+    });
+
+    /** documentList is the side panel's UI-only FormArray and has no member on the server class, so the
+     *  `...this.theForm.value` spread must not leave it on theData — it would be dropped by the save and
+     *  duplicated into the pill snapshot (getDataToStore also calls buildData). The rows are persisted
+     *  separately via sharedProcessSessionStorageData/sharedDocumentListSave. */
+    it('should not leave documentList on theData', () => {
+      component.theData = { ...mockInfectionData } as InfectionControl;
+      const documentList = new UntypedFormArray([
+        new UntypedFormGroup({
+          DocumentOID: new UntypedFormControl(668),
+          DocumentComment: new UntypedFormControl('a comment'),
+          Files: new UntypedFormArray([]),
+        }),
+      ]);
+      component.theForm.addControl('documentList', documentList);
+      // Guard the premise: the spread really does sweep it in, so this test can't pass vacuously.
+      expect(component.theForm.value.documentList).toBeTruthy();
+
+      component.buildData();
+
+      expect('documentList' in component.theData).toBeFalse();
     });
 
     it('should merge all tab data into theData', () => {
@@ -1270,31 +1645,38 @@ describe('InfectionCtrlComponent', () => {
       expect(mockSpinner.hide).toHaveBeenCalled();
     });
 
-    it('should show lock message when record is locked by another user', () => {
+    it('should not raise its own lock notice when record is locked by another user (AB#1746352)', () => {
+      // The hand-rolled 'Midas' info box here was deleted — it stacked on top of setInquiryMode's own
+      // 'Record is Locked' modal (base ModuleComponent.showRecordLockedOnLoadMessage), hiding it.
       component.functionCode = 'IE';
       component.theData = { ...mockInfectionData, LockID: 0, LockMessage: 'Locked by User123' };
       spyOn(component, 'openMessage');
 
       component['onAssignedField'](false);
 
-      expect(component.openMessage).toHaveBeenCalledWith(
+      expect(component.openMessage).not.toHaveBeenCalledWith(
         'Midas',
         jasmine.stringMatching('read-only'),
         MessageIcon.info
       );
+      // setInquiryMode's own notice still fires — the module no longer needs to raise a second one.
+      expect(component.openMessage).toHaveBeenCalledWith(
+        'Record is Locked',
+        'Locked by User123',
+        MessageIcon.warning,
+        jasmine.any(Array)
+      );
     });
 
-    it('should not show lock message when restoring from storage', () => {
+    it('should not raise its own lock notice when restoring from storage', () => {
+      // fromStorage no longer gates anything in onAssignedField — the whole forcedReadOnly branch it
+      // guarded was removed, so both true and false take the same path through setInquiryMode.
       component.functionCode = 'IE';
       component.theData = { ...mockInfectionData, LockID: 0, LockMessage: 'Locked' };
       spyOn(component, 'openMessage');
 
       component['onAssignedField'](true);
 
-      // Asserted against this module's own notice, not any openMessage: setInquiryMode in the base
-      // ModuleComponent independently prompts 'Record is Locked' for a load that came back locked,
-      // and it has no fromStorage flag to gate on. What the guard here suppresses is the duplicate
-      // read-only notice this module raises.
       expect(component.openMessage).not.toHaveBeenCalledWith(
         'Midas',
         jasmine.stringMatching('read-only'),
@@ -1719,24 +2101,42 @@ describe('InfectionCtrlComponent', () => {
   });
 
   describe('loadUFOnSelect', () => {
-    it('should set renderedUF to true when tab is selected', () => {
+    it('should set renderedUF to true when tab is selected (first load)', () => {
       component.renderedUF = false;
+      component.storedRenderedUf = false;
+      spyOn(component, 'buildData');
 
       component.loadUFOnSelect(true);
 
       expect(component.renderedUF).toBeTrue();
     });
 
-    it('should trigger deferred rendering signal', () => {
+    it('should call buildData before triggering deferred rendering signal (first load)', () => {
       component.renderedUF = false;
+      component.storedRenderedUf = false;
+      const buildDataSpy = spyOn(component, 'buildData');
       spyOn(mockUIControlService.saveOrTabDeferGeneric, 'next');
 
       component.loadUFOnSelect(true);
 
+      expect(buildDataSpy).toHaveBeenCalledWith(true);
       expect(mockUIControlService.saveOrTabDeferGeneric.next).toHaveBeenCalledWith(false);
     });
 
-    it('should handle stored rendered state', () => {
+    it('should skip buildData and signal true on pill restore (renderedUF false, storedRenderedUf true)', () => {
+      component.renderedUF = false;
+      component.storedRenderedUf = true;
+      const buildDataSpy = spyOn(component, 'buildData');
+      spyOn(mockUIControlService.saveOrTabDeferGeneric, 'next');
+
+      component.loadUFOnSelect(true);
+
+      expect(buildDataSpy).not.toHaveBeenCalled();
+      expect(mockUIControlService.saveOrTabDeferGeneric.next).toHaveBeenCalledWith(true);
+      expect(component.renderedUF).toBeTrue();
+    });
+
+    it('should re-signal true when returning to UF tab after pill restore', () => {
       component.renderedUF = true;
       component.storedRenderedUf = true;
       spyOn(mockUIControlService.saveOrTabDeferGeneric, 'next');
@@ -1869,6 +2269,76 @@ describe('InfectionCtrlComponent', () => {
 
       expect((component.theData.Procedures[0] as any).FieldID).toBeUndefined();
       expect((component.theData.Procedures[0] as any).isNew).toBeUndefined();
+    });
+
+    // dropEmptyProcedureRows — Attribution alone never keeps a row: clearEmpty() treats the boolean
+    // Attribution column as always "non-empty", so cleanUpForm() drops empty Procedure rows separately.
+    it('should drop Procedures rows with no Procedure picked regardless of Attribution', () => {
+      component.theData.Procedures = [
+        { Procedure: { OID: 1, Name: 'Kept' }, InfectionAttribution: false } as any,
+        { Procedure: { OID: 0, Name: '' }, InfectionAttribution: true } as any,
+        { Procedure: undefined, InfectionAttribution: true } as any,
+        { InfectionAttribution: true } as any,
+      ];
+
+      (component as any).cleanUpForm();
+
+      expect(component.theData.Procedures.length).toBe(1);
+      expect((component.theData.Procedures[0] as any).Procedure.OID).toBe(1);
+    });
+
+    it('should drop EncounterProcedures rows with no Procedure picked regardless of Attribution', () => {
+      component.theData.EncounterProcedures = [
+        { Procedure: { OID: 2, Name: 'Kept' }, ProcedureAttribution: false } as any,
+        { Procedure: { OID: 0, Name: '' }, ProcedureAttribution: true } as any,
+        { Procedure: undefined, ProcedureAttribution: true } as any,
+        { ProcedureAttribution: true } as any,
+      ];
+
+      (component as any).cleanUpForm();
+
+      expect(component.theData.EncounterProcedures.length).toBe(1);
+      expect((component.theData.EncounterProcedures[0] as any).Procedure.OID).toBe(2);
+    });
+
+    it('should keep every Procedures/EncounterProcedures row with a valid Procedure OID', () => {
+      component.theData.Procedures = [
+        { Procedure: { OID: 1, Name: 'One' } } as any,
+        { Procedure: { OID: 2, Name: 'Two' } } as any,
+      ];
+      component.theData.EncounterProcedures = [{ Procedure: { OID: 3, Name: 'Three' } } as any];
+
+      (component as any).cleanUpForm();
+
+      expect(component.theData.Procedures.length).toBe(2);
+      expect(component.theData.EncounterProcedures.length).toBe(1);
+    });
+
+    it('should not drop Procedures/EncounterProcedures rows when preserveEmptyRows is true', () => {
+      component.theData.Procedures = [{ Procedure: { OID: 0, Name: '' } } as any];
+      component.theData.EncounterProcedures = [{ Procedure: { OID: 0, Name: '' } } as any];
+
+      (component as any).cleanUpForm(true);
+
+      expect(component.theData.Procedures.length).toBe(1);
+      expect(component.theData.EncounterProcedures.length).toBe(1);
+    });
+
+    it('should tolerate undefined Procedures/EncounterProcedures arrays', () => {
+      component.theData.Procedures = undefined;
+      component.theData.EncounterProcedures = undefined;
+
+      expect(() => (component as any).cleanUpForm()).not.toThrow();
+    });
+
+    it('should tolerate empty Procedures/EncounterProcedures arrays', () => {
+      component.theData.Procedures = [];
+      component.theData.EncounterProcedures = [];
+
+      (component as any).cleanUpForm();
+
+      expect(component.theData.Procedures.length).toBe(0);
+      expect(component.theData.EncounterProcedures.length).toBe(0);
     });
   });
 
@@ -2505,7 +2975,12 @@ describe('InfectionCtrlComponent', () => {
       component.finishSave(false);
       tick();
 
-      expect(component.openMessage).toHaveBeenCalled();
+      expect(component.openMessage).toHaveBeenCalledWith(
+        'Midas',
+        'There was a problem with the save.  Data was not saved.',
+        MessageIcon.error,
+        [{ text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close }]
+      );
       expect(mockToastService.ErrorToast).toHaveBeenCalled();
       expect(mockToastService.successToast).not.toHaveBeenCalled();
     }));
@@ -2539,7 +3014,12 @@ describe('InfectionCtrlComponent', () => {
       component.finishSave(false);
       tick();
 
-      expect(component.openMessage).toHaveBeenCalled();
+      expect(component.openMessage).toHaveBeenCalledWith(
+        'Midas',
+        'There was a problem with the save.  Data was not saved.',
+        MessageIcon.error,
+        [{ text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close }]
+      );
       expect(mockToastService.ErrorToast).toHaveBeenCalled();
     }));
 
@@ -2550,6 +3030,29 @@ describe('InfectionCtrlComponent', () => {
       tick();
 
       expect(mockToastService.ErrorToast).toHaveBeenCalled();
+    }));
+
+    // Regression: a pill restored dirty (Home -> back via the pill) keeps `isDirty` true, and
+    // setFormStatus() re-applies it from onAssignedField() on the post-save refresh. Leaving it set made
+    // cancelForm() re-open "Unsaved Changes" on every Cancel after a successful save.
+    it('should clear the restore dirty flag and the pill dirty state after a successful save', fakeAsync(() => {
+      mockInfectionService.saveInfectionControl.and.returnValue(of(999));
+      spyOn<any>(component, 'refreshCurrentResult');
+      component.isDirty = true;
+      component.theForm.markAsDirty();
+      component.theForm.markAsTouched();
+
+      component.finishSave(false);
+      tick();
+
+      expect(component.isDirty).toBeFalse();
+      expect(mockOpenItemsService.setItemIsDirty).toHaveBeenCalledWith(0, false);
+      expect(component.theForm.dirty).toBeFalse();
+      expect(component.theForm.touched).toBeFalse();
+      // setFormStatus() is what re-dirties the form on the refresh pass; with the flag cleared it must not.
+      component.setFormStatus();
+      expect(component.theForm.dirty).toBeFalse();
+      expect(component.hasUnsavedChanges()).toBeFalse();
     }));
   });
 
@@ -2851,16 +3354,16 @@ describe('InfectionCtrlComponent', () => {
   describe('getInitialActiveTabIndex', () => {
     it('should prefer a tab already flagged invalid over the last-viewed tab', () => {
       component.invalidTabAndFields = new Map([['Physician', new Set(['SurgDate'])]]);
-      component.selectedTab = 'General';
+      component.selectedTab = InfectionControlTabHeaders.General;
 
       expect(component['getInitialActiveTabIndex']()).toBe(1);
       // It also re-points selectedTab, so the heading tracking agrees with the mounted tab.
-      expect(component.selectedTab).toBe('Physician/Surgery');
+      expect(component.selectedTab).toBe(InfectionControlTabHeaders.Physician);
     });
 
     it('should return the last-viewed tab when nothing is invalid', () => {
       component.invalidTabAndFields = new Map();
-      component.selectedTab = 'Organisms / Antimicrobial';
+      component.selectedTab = InfectionControlTabHeaders.Organisms;
 
       expect(component['getInitialActiveTabIndex']()).toBe(2);
     });
@@ -2881,7 +3384,7 @@ describe('InfectionCtrlComponent', () => {
 
     it('should tolerate a missing invalid-tab map', () => {
       component.invalidTabAndFields = undefined;
-      component.selectedTab = 'User Fields';
+      component.selectedTab = InfectionControlTabHeaders.UserFields;
 
       expect(component['getInitialActiveTabIndex']()).toBe(5);
     });
@@ -3372,10 +3875,79 @@ describe('InfectionCtrlComponent', () => {
     });
   });
 
+  describe('rewriteURL', () => {
+    let mockSegments: { path: string }[];
+    let mockUrlTree: any;
+
+    beforeEach(() => {
+      component.functionCode = 'IE' as MidasFunctions;
+      component.patientOID = 123;
+      component.encounterOID = 456;
+      component.episodeOID = 999;
+      component.footerItemIndex = 2;
+
+      // Route shape: /infection-control/infection/:FunctionCode/:PatientOID/:EncounterOID/:EpisodeOID
+      // (initializePageTracking) — EpisodeOID is the LAST segment, still 0 from the pre-save route.
+      mockSegments = [
+        { path: 'infection-control' },
+        { path: 'infection' },
+        { path: 'IE' },
+        { path: '123' },
+        { path: '456' },
+        { path: '0' },
+      ];
+      mockUrlTree = { root: { children: { primary: { segments: mockSegments } } } };
+      mockRouter.parseUrl.and.returnValue(mockUrlTree);
+      mockRouter.serializeUrl.and.returnValue('/infection-control/infection/IE/123/456/999');
+      Object.defineProperty(mockRouter, 'url', {
+        value: '/infection-control/infection/IE/123/456/0',
+        configurable: true,
+      });
+      (mockOpenItemsService as any).cmItemList = { OpenItems: [{}, {}, { route: '', componentKey: '' }] };
+      spyOn(component, 'updateMyFooter');
+      spyOn(component['location'], 'go');
+    });
+
+    it('should replace the last URL segment with the real episode OID', () => {
+      component['rewriteURL']();
+
+      expect(mockSegments[mockSegments.length - 1].path).toBe('999');
+    });
+
+    it('should re-key the pill route and componentKey to the real OID', () => {
+      component['rewriteURL']();
+
+      const rewrittenItem = (mockOpenItemsService as any).cmItemList.OpenItems[2];
+      expect(rewrittenItem.componentKey).toBe('IE|123|456|999');
+      expect(rewrittenItem.route).toBe('/infection-control/infection/IE/123/456/999');
+    });
+
+    it('should update the footer with the re-keyed componentKey', () => {
+      component['rewriteURL']();
+
+      expect(component.updateMyFooter).toHaveBeenCalledWith({ componentKey: 'IE|123|456|999' });
+    });
+
+    it('should push the rewritten URL onto the browser location without a full navigation', () => {
+      component['rewriteURL']();
+
+      expect(component['location'].go).toHaveBeenCalledWith('/infection-control/infection/IE/123/456/999');
+    });
+
+    it('should do nothing when the current URL tree has no segments', () => {
+      mockRouter.parseUrl.and.returnValue({ root: { children: { primary: null } } } as any);
+
+      expect(() => component['rewriteURL']()).not.toThrow();
+      expect(component.updateMyFooter).not.toHaveBeenCalled();
+      expect(component['location'].go).not.toHaveBeenCalled();
+    });
+  });
+
   describe('refreshCurrentResult', () => {
     beforeEach(() => {
       component.theForm = component.getDefaultForm();
       component.theData = { ...mockInfectionData, LockID: 100 };
+      component.functionCode = 'IE' as MidasFunctions;
       component.encounterOID = 456;
       component.episodeOID = 789;
       spyOn(component, 'assignFields');
@@ -3390,21 +3962,43 @@ describe('InfectionCtrlComponent', () => {
       expect(mockInfectionService.getInfectionControl).not.toHaveBeenCalled();
     });
 
-    it('should re-fetch in inquiry mode so the held lock is not re-acquired', () => {
+    it('should re-fetch in ENTRY mode (not inquiry) so the server retains/re-acquires the lock', () => {
       component['refreshCurrentResult']();
 
-      expect(mockInfectionService.getInfectionControl).toHaveBeenCalledWith(456, 789, 'II');
+      expect(mockInfectionService.getInfectionControl).toHaveBeenCalledWith(456, 789, 'IE');
     });
 
-    it('should restore the lock the inquiry fetch does not return', () => {
+    it('should trust a non-zero LockID the server returns, ignoring the previously-held value', () => {
+      mockInfectionService.getInfectionControl.and.returnValue(
+        of({ Data: { ...mockInfectionData, LockID: 42, SurgeryOID: 0 }, ExtScreenData: null })
+      );
+
+      component['refreshCurrentResult']();
+
+      expect(component.theData.LockID).toBe(42);
+    });
+
+    it('should fall back to the previously-held lock only when the server returns zero', () => {
       mockInfectionService.getInfectionControl.and.returnValue(
         of({ Data: { ...mockInfectionData, LockID: 0, SurgeryOID: 0 }, ExtScreenData: null })
       );
 
       component['refreshCurrentResult']();
 
-      // The server kept our lock alive (SaveOnly = 1); dropping it here would make the next save fail.
+      // Server returned 0 for this entry-mode re-fetch — fall back to the lock we already held so
+      // cleanupPage() still has a valid LockID to release on exit.
       expect(component.theData.LockID).toBe(100);
+    });
+
+    it('should leave LockID at zero when neither the server nor the prior state has one', () => {
+      component.theData = { ...mockInfectionData, LockID: 0 };
+      mockInfectionService.getInfectionControl.and.returnValue(
+        of({ Data: { ...mockInfectionData, LockID: 0, SurgeryOID: 0 }, ExtScreenData: null })
+      );
+
+      component['refreshCurrentResult']();
+
+      expect(component.theData.LockID).toBe(0);
     });
 
     it('should reload the procedure lookup when a surgery is linked', () => {
@@ -3422,14 +4016,18 @@ describe('InfectionCtrlComponent', () => {
       expect(component.assignFields).toHaveBeenCalledWith(true);
     });
 
-    it('should assign directly when no surgery is linked', () => {
+    it('should still resolve the procedure lookup when no surgery is linked', () => {
+      // Legacy calls SurgBuildProcedureDictLU unconditionally, passing SurgeryOID even when it's 0
+      // (InfectionCtrl.vb:3129) — bHasProcs reflects the encounter's own recorded procedures, not
+      // whether a surgery is linked, so this must not be gated on surgeryOID.
       mockInfectionService.getInfectionControl.and.returnValue(
         of({ Data: { ...mockInfectionData, SurgeryOID: 0 }, ExtScreenData: null })
       );
+      mockInfectionService.buildProcedureLookup.and.returnValue(of(false));
 
       component['refreshCurrentResult']();
 
-      expect(mockInfectionService.buildProcedureLookup).not.toHaveBeenCalled();
+      expect(mockInfectionService.buildProcedureLookup).toHaveBeenCalledWith(456, 0);
       expect(component.assignFields).toHaveBeenCalledWith(true);
     });
 
@@ -3598,15 +4196,15 @@ describe('InfectionCtrlComponent', () => {
     it('should forward the emitted heading to the base tab tracking', () => {
       const tabSpy = spyOn(component, 'onTabSelect');
 
-      component.selectedTabWithInfo({ detail: { name: 'Physician/Surgery' } } as CustomEvent<{ name: string }>);
+      component.selectedTabWithInfo({ detail: { name: InfectionControlTabHeaders.Physician } } as CustomEvent<{ name: string }>);
 
-      expect(tabSpy).toHaveBeenCalledWith({ heading: 'Physician/Surgery' });
+      expect(tabSpy).toHaveBeenCalledWith({ heading: InfectionControlTabHeaders.Physician });
     });
 
     it('should render the user fields only for the User Fields tab', () => {
       const ufSpy = spyOn(component, 'loadUFOnSelect');
 
-      component.selectedTabWithInfo({ detail: { name: 'User Fields' } } as CustomEvent<{ name: string }>);
+      component.selectedTabWithInfo({ detail: { name: InfectionControlTabHeaders.UserFields } } as CustomEvent<{ name: string }>);
 
       expect(ufSpy).toHaveBeenCalledWith(true);
     });
@@ -3614,7 +4212,7 @@ describe('InfectionCtrlComponent', () => {
     it('should not render the user fields for another tab', () => {
       const ufSpy = spyOn(component, 'loadUFOnSelect');
 
-      component.selectedTabWithInfo({ detail: { name: 'General' } } as CustomEvent<{ name: string }>);
+      component.selectedTabWithInfo({ detail: { name: InfectionControlTabHeaders.General } } as CustomEvent<{ name: string }>);
 
       expect(ufSpy).toHaveBeenCalledWith(false);
     });

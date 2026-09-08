@@ -136,9 +136,9 @@ export class SurgeryComponent
 
   /** save-click flag for the async validation pass. */
   private saveAndCloseRequested = false;
+  /** set after a successful save so the next grid-collapse event from gridSelection$ clears isNew. */
+  private pendingClearIsNew = false;
 
-  /** AccessLog id returned by the last addAuditLog() posted from this form. */
-  public surgeryaccesslogID: number;
   /** snapshot of the document sidebar open/closed state taken in ngOnDestroy, before the service
    *  call zeroes out sidebarEnabled via the registerForSidebarDocument subscription. */
   private lastDocumentStatus = false;
@@ -257,6 +257,10 @@ export class SurgeryComponent
           ...this.customTableSelection,
           [data.gridname as keyof surgeryGridStateManagement]: data.event as expandRowDetail,
         };
+        if (this.pendingClearIsNew) {
+          this.clearIsNewOnAllRows();
+          this.pendingClearIsNew = false;
+        }
         this.cd.markForCheck();
       }
     });
@@ -431,10 +435,13 @@ export class SurgeryComponent
     this.buildArray('HospSupport', this.surgery?.HospSupport, fromStorage);
 
     this.surgeryForm.patchValue(this.surgery ?? {});
-    // A NEW case (SurgeryGet returns a zeroed Data) keeps [0] defaults, so seed the keys SurgerySet needs.
+    if (this.surgery) {
+      this.surgery.EncounterOID = this.encounterOID || this.surgery.EncounterOID;
+      this.surgery.PatientOID = this.patientOID || this.surgery.PatientOID;
+    }
     this.surgeryForm.patchValue({
-      EncounterOID: this.encounterOID || this.surgery?.EncounterOID,
-      PatientOID: this.patientOID || this.surgery?.PatientOID,
+      EncounterOID: this.surgery?.EncounterOID,
+      PatientOID: this.surgery?.PatientOID,
     });
 
     // Elapsed values on load (legacy RecalcAllHiddenDateTime fires on load), then NNIS.
@@ -458,6 +465,7 @@ export class SurgeryComponent
     }
 
     if (this.isInquiryMode) {
+      this.updateMyFooter({ name: 'Surgery - Read-Only' });
       this.surgeryForm.disable({ emitEvent: false });
       this.disableUserFieldsForm = true;
       if (this.theData?.LockID) {
@@ -466,7 +474,7 @@ export class SurgeryComponent
     }
 
     this.setFormStatus();
-    if (!fromStorage && this.surgeryOID !== 0) {
+    if (!fromStorage) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.surgery);
     }
   }
@@ -1080,7 +1088,7 @@ export class SurgeryComponent
     // Post the audit row BEFORE the request: accessLogAdd registers its POST on subSink
     // (modulecomponent.ts:1195), which ngOnDestroy tears down (:857), and the Save & close branch below
     // navigates away inside the response handler — so a row posted there is cancelled in flight.
-    const loggedAction = this.logUpdates();
+    this.logUpdates();
 
     this.subSink.sink = this.surgeryService
       .saveSurgery(this.surgery, this.extScreenData as UserFormForm, this.saveOnly)
@@ -1106,17 +1114,15 @@ export class SurgeryComponent
             this.toastService.successToast();
           }
           this.surgeryForm.markAsPristine();
+          this.child?.theForm?.markAsPristine();
+          this.pendingClearIsNew = true;
+          this.collapseAllGridRows();
           this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
           if (saveAndClose && this.documentGenerateSelected === null) {
             this.cleanupPage(this.theData?.LockID);
             this.router.navigate([this.getReturnRoute()]);
           }
           if (this.documentGenerateSelected !== null) {
-            // Only a Create pre-save entry still needs a Modify here, to stamp the OID the server just
-            // assigned. A Modify pre-save entry already covers this save - posting again would duplicate it.
-            if (loggedAction === AccessLogAction.Create) {
-              this.accessLogApi(AccessLogAction.Modify, oid);
-            }
             if (this.documentGenerateSelected === 'singleDocument') {
               this.generateDocumentsComponent?.loadSingleDocument();
             } else if (this.documentGenerateSelected === 'groupDocument') {
@@ -1132,34 +1138,16 @@ export class SurgeryComponent
       );
   }
 
-  /** Posts the audit entry for a save. A first save on a new record is a Create through the base
-   * accessLogAdd() (which does the function-specific AccessLog shaping from theData); every subsequent
-   * save is a Modify through accessLogApi(), closing the loop on the existing AccessLogID rather than
-   * opening a new entry. formState is the once-only guard.
-   *
-   * @returns the action actually posted, so the document-generation branch can tell whether the save
-   * still needs a Modify to stamp the new record OID (Create) or is already covered (Modify).
-   */
-  public logUpdates(): AccessLogAction {
-    if ((this.surgeryOID ?? 0) === 0 && this.formState === undefined) {
-      this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.surgery);
-      this.formState = 'Modify';
-      return AccessLogAction.Create;
-    }
-    this.accessLogApi(AccessLogAction.Modify);
-    return AccessLogAction.Modify;
-  }
-
-  /** Posts an audit entry directly, keeping the returned id so a follow-up entry closes the same loop.
-   * @param action the AccessLogAction to record
-   * @param oid optional record OID to stamp onto the entry (used after a document-generating save)
-   */
-  private accessLogApi(action: AccessLogAction, oid: number = null): void {
-    this.accessLog.Action = action;
-    this.accessLog.OID = oid;
-    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {
-      this.surgeryaccesslogID = response;
-    });
+  public logUpdates(): void {
+    const isNew = (this.surgeryOID ?? 0) === 0;
+    this.accessLogAdd(
+      isNew ? AccessLogAction.Create : AccessLogAction.Modify,
+      this.accessLog,
+      this.functionCode,
+      this.surgery,
+      undefined,
+      !isNew    // postAsNewEntry: false for Create (close the Access row), true for Modify (append)
+    );
   }
 
   private updateMandatoryFlags(): void {
@@ -1187,6 +1175,23 @@ export class SurgeryComponent
         }
       }
     }
+  }
+
+  private clearIsNewOnAllRows(): void {
+    for (const arrayName of ['Procedures', 'EncounterProcedures', 'SurgTeam', 'HospSupport']) {
+      const arr = this.surgeryForm.get(arrayName) as UntypedFormArray;
+      arr?.controls.forEach(ctrl => ctrl.get('isNew')?.setValue(false, { emitEvent: false }));
+    }
+  }
+
+  private collapseAllGridRows(): void {
+    this.customTableSelection = {
+      Procedures: { ID: this.customTableSelection?.Procedures?.ID ?? 0, Status: false },
+      EncounterProcedures: { ID: this.customTableSelection?.EncounterProcedures?.ID ?? 0, Status: false },
+      SurgTeam: { ID: this.customTableSelection?.SurgTeam?.ID ?? 0, Status: false },
+      HospSupport: { ID: this.customTableSelection?.HospSupport?.ID ?? 0, Status: false },
+    };
+    this.cd.markForCheck();
   }
 
   // --- ModuleComponent abstract members -----------------------------------------------------------

@@ -18,7 +18,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import _cloneDeep from 'lodash/cloneDeep';
 import moment from 'moment';
 import { CommonModule, Location } from '@angular/common';
-import { BsModalService } from 'ngx-bootstrap/modal';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { TypeaheadModule } from 'ngx-bootstrap/typeahead';
@@ -36,10 +36,11 @@ import {
   MicrobiologyResults,
   MicrobiologyResultsOrganisms,
   MidasFunctions,
+  PatLUResultsEncounter,
   ReporTrackDocumentListQuery,
   Surgery,
 } from 'projects/cm-midas-api';
-import { catchError, filter, firstValueFrom, map, of } from 'rxjs';
+import { catchError, filter, firstValueFrom, map, of, tap } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
@@ -66,6 +67,7 @@ import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents
 import { ModuleInfo } from 'src/cm-model/documen-generate';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { CoreService } from 'src/cm-services/core/core.service';
+import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
@@ -133,6 +135,17 @@ export class InfectionCtrlComponent
   public surgeryLockID: number = 0;
   /** patient status OID copied from the linked surgery — an NNIS input */
   public patientStatusOID: number = 0;
+  /** Last-known-valid DateOfOnset (legacy `msOnsetDate`, InfectionCtrl.vb:3843) — an invalid entry
+   *  reverts to THIS, not to the Surgery Date. Seeded from the loaded record in onAssignedField()
+   *  and refreshed on every subsequent valid edit (validateOnsetDate's `else` branch). Deliberately
+   *  NOT captured on `(onfocus)`: `cm-date`'s calendar-picker button drives `bsValue` directly
+   *  (date.component.html:51-60) and its `(focusout)` force-blurs the input (date.component.html:38),
+   *  so focus/blur can fire more than once per edit — an onfocus-based snapshot could capture the
+   *  already-invalid value moments before blur reads it, silently defeating the revert. */
+  private lastValidOnsetDate = '';
+  /** Last-known-valid Physician.DateOfSurgery (legacy `msSurgDate`, InfectionCtrl.vb:3853) —
+   *  symmetric with lastValidOnsetDate above. */
+  private lastValidSurgeryDate = '';
   /** comments side panel — `sidebarEnabled` itself lives on ModuleComponent (shared with the document
    *  side panel); re-declaring it here would shadow the base field. */
   public hasOldComments: boolean = false;
@@ -155,7 +168,6 @@ export class InfectionCtrlComponent
   /** Guards registerForSidebarComments against subscribing twice: a second subscription replays the
    *  current sidebar status/value and re-dirties Comments right after a save marks the form pristine. */
   private commentsSidebarRegistered: boolean = false;
-  public activeTabHeadingLocal: string;
   /** form-array reset guard */
   public resettingForm = false;
   /** Selected organism row handed DOWN to the Organisms / Antimicrobial tab. Written only while restoring
@@ -212,6 +224,7 @@ export class InfectionCtrlComponent
   public hasMandatory: boolean;
   public isInvalidUF: boolean = false;
   public hasMandatoryUserFields: boolean;
+  public handleInlineOnSave: boolean = false;
 
 /** Route/episode context the Generate documents tool passes to the document lookups. */
   public moduleInfo: ModuleInfo;
@@ -221,6 +234,9 @@ export class InfectionCtrlComponent
   public documentGenerateSelected: string = null;
   /** The Generate documents tool button — the lookup is opened on it AFTER the save completes. */
   private generateDocumentsComponent = viewChild(GenerateDocumentsComponent);
+
+  /** Expose the tab-headers enum for the template. */
+  readonly TabHeaders = InfectionControlTabHeaders;
 
   private readonly destroyRef = inject(DestroyRef);
   private readonly infectionService = inject(InfectionControlService);
@@ -253,7 +269,7 @@ export class InfectionCtrlComponent
       inject(ChangeDetectorRef),
       inject(CoreService),
       inject(AccessLogService),
-      null,
+      inject(FieldRulesService),
       inject(LoaderService),
       inject(RulesService),
       inject(NgxSpinnerService),
@@ -272,11 +288,14 @@ export class InfectionCtrlComponent
 
   /** ngOnInit — route params, form construction, pill tracking, data load. */
   ngOnInit(): void {
+    this.uiControlComponentService.GenericUF.next(true);
     this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
     this.patientOID = Number(this.route.snapshot.paramMap.get('PatientOID'));
     this.encounterOID = Number(this.route.snapshot.paramMap.get('EncounterOID'));
     this.episodeOID = Number(this.route.snapshot.paramMap.get('EpisodeOID'));
     this.coreService.setCommonCodes(this.functionCode, this.episodeOID, this.patientOID, this.encounterOID);
+    this.rulesService.setValidationDisplayStatus(false);
+    this.rulesService.setclikedsaveformStatus(false);
 
     // Carried from Microbiology's "Create Infection Episode" action (mirrors legacy's
     // `Traverse.MICEtoIE.Result`) — only meaningful for the brand-new episode (EpisodeOID 0) that
@@ -307,6 +326,16 @@ export class InfectionCtrlComponent
     this.buildModuleInfo();
     this.initDocumentList();
 
+    this.resetSubSink.sink = this.fieldRulesService?.userFieldLoaded$
+      .pipe(
+        tap(() => {
+          if ((this.hasMandatory || this.hasMandatoryUserFields) && this.handleInlineOnSave) {
+            this.rulesService.setValidationDisplayStatus(true);
+            this.rulesService.setclikedsaveformStatus(true);
+          }
+        })
+      )
+      .subscribe();
     if (!this.theData) {
       this.getInfectionFromDB();
     }
@@ -445,9 +474,9 @@ export class InfectionCtrlComponent
         ORRoom: [EMPTY_DICT_ENTRY],
         AnesType: [EMPTY_DICT_ENTRY],
         AnesRisk: [EMPTY_DICT_ENTRY],
-        SurgStartTime: [''],
+        SurgStartTime: ['', [this.customValidators.validateTime()]],
         SurgClass: [EMPTY_DICT_ENTRY],
-        SurgEndTime: [''],
+        SurgEndTime: ['', [this.customValidators.validateTime()]],
         DateOfSurgery: ['', [this.customValidators.dateSyntaxValidator('Surgery Date')]],
         SurgTime: [''],
         Procedures: this.fb.array([]),
@@ -508,6 +537,7 @@ export class InfectionCtrlComponent
         this.surgeryOID = storedData.surgeryOID ?? 0;
         this.surgeryLockID = storedData.surgeryLockID ?? 0;
         this.patientStatusOID = storedData.patientStatusOID ?? 0;
+        this.hasProcs = storedData.hasProcs ?? false;
         this.secureComments = storedData.secureComments;
         this.secureOverride = storedData.secureOverride;
         this.sidebarEnabled = storedData.commentSidebarState ?? false;
@@ -518,24 +548,18 @@ export class InfectionCtrlComponent
         this.submittedInvalid = storedData.submittedInvalid;
         this.invalidTabAndFields = storedData.invalidTabAndFields ?? this.invalidTabAndFields;
         this.selectedTab = storedData?.selectedTab;
+        this.activeTabHeading = this.selectedTab;
         // Seed BOTH: the tab may never be opened on this visit, and getDataToStore() must then still write
         // the selection back rather than clearing it.
         this.restoredOrganismIndex = storedData.selectedOrganismIndex ?? -1;
         this.currentOrganismIndex = this.restoredOrganismIndex;
         this.isDirty = storedData.isDirty;
         this.storedRenderedUf = storedData.userfieldsClicked;
-        this.loadedUserFields =
-          (storedData as InfectionControlStorageEntity & { loadedUserFields?: boolean }).loadedUserFields ?? false;
+        this.loadedUserFields = true;
         this.hasMandatory = storedData.hasMandatoryField;
         this.isInvalidUF = storedData.isInvalidUf;
         this.hasMandatoryUserFields = storedData.hasMandatoryUserFieldsRules;
-
-        // Same render-gate pattern as Drug Therapy: if ExtScreenData is already
-        // available during pill restore, allow User Fields to be created before
-        // the first Save.
-        if (this.extScreenData?.RootField) {
-          this.loadedUserFields = true;
-        }
+        this.handleInlineOnSave = storedData?.handleInlineOnSave;
 
         if (this.hasMandatoryUserFields) {
           this.isInvalidUF = true;
@@ -547,7 +571,7 @@ export class InfectionCtrlComponent
         if (this.patient?.Info?.SSN) {
           desc += ' ' + this.patient.Info.SSN;
         }
-        this.updateMyFooter({ description: desc });
+        this.updateMyFooter({ description: desc, descriptionMod: this.patient?.Info?.EncStartDate, descriptionType: this.patient?.Info?.EncType });
         setTimeout(() => {
           if (this.theData) {
             this.assignFields(fromStorage);
@@ -571,7 +595,7 @@ export class InfectionCtrlComponent
           if (this.patient?.Info?.Name) {
             desc += this.patient.Info.Name.replace(',', ', ');
           }
-          this.updateMyFooter({ description: desc });
+          this.updateMyFooter({ description: desc, descriptionMod: this.patient?.Info?.EncStartDate, descriptionType: this.patient?.Info?.EncType });
         });
       }
     }
@@ -617,19 +641,19 @@ export class InfectionCtrlComponent
             this.loadedUserFields = true;
           }
           this.cd.detectChanges();
-          // Legacy loads the procedure lookup BEFORE the procedure grids bind (FormDataLoad step 4).
-          if (this.surgeryOID) {
-            this.infectionService
-              .buildProcedureLookup(this.encounterOID, this.surgeryOID)
-              .pipe(takeUntilDestroyed(this.destroyRef)).subscribe((found: boolean) => {
-                this.hasProcs = !!found;
-                this.assignFields(false);
-                this.applyMicrobiologyPrefill();
-              });
-          } else {
-            this.assignFields(false);
-            this.applyMicrobiologyPrefill();
-          }
+          // Legacy loads the procedure lookup BEFORE the procedure grids bind (FormDataLoad step 4) —
+          // and does so UNCONDITIONALLY, passing SurgeryOID even when it's 0 (no surgery linked):
+          // `SurgBuildProcedureDictLU(SessionID, EncounterOID, miSurgeryOID)` — InfectionCtrl.vb:3129.
+          // bHasProcs reflects the encounter's own recorded procedures, not whether a surgery is
+          // linked; gating this call on `this.surgeryOID` left `hasProcs` stuck at its initial `false`
+          // (and the Encounter procedure grid's Add button permanently hidden) on every unlinked episode.
+          this.infectionService
+            .buildProcedureLookup(this.encounterOID, this.surgeryOID)
+            .pipe(takeUntilDestroyed(this.destroyRef)).subscribe((found: boolean) => {
+              this.hasProcs = !!found;
+              this.assignFields(false);
+              this.applyMicrobiologyPrefill();
+            });
         },
         () => {
           this.spinner.hide();
@@ -640,19 +664,11 @@ export class InfectionCtrlComponent
 
   /** onAssignedField patches the loaded data onto the form, sizing every form array first. */
   protected onAssignedField(fromStorage?: boolean): void {
-    const forcedReadOnly = this.functionCode !== 'II' && this.theData?.LockID === 0;
+    // setInquiryMode() already announces lock contention itself (base class
+    // showRecordLockedOnLoadMessage(), fired from its forceInquiry branch) — a second, hand-rolled
+    // announcement here stacked a plain "Midas" info box on top of that correct "Record is Locked"
+    // modal, hiding it (AB#1746352).
     this.setInquiryMode(this.theData, 'II', 'IE', this.theForm, 'Infection Control - Read-Only', this.gridData);
-    // setInquiryMode degrades to read-only silently when the episode is locked by another session (or by
-    // the legacy WinForms client over the same globref). Announce the contention rather than letting the
-    // user discover it by finding every field disabled.
-    if (forcedReadOnly && !fromStorage) {
-      this.openMessage(
-        'Midas',
-        (this.theData?.LockMessage || 'This infection record is in use by another user.') +
-          '\nThe record has been opened as read-only.',
-        MessageIcon.info
-      );
-    }
 
     this.buildFilesArray(this.theData?.Files);
     this.buildArray('General', 'Agency', this.theData?.Agency);
@@ -674,6 +690,12 @@ export class InfectionCtrlComponent
     this.theForm.get('Physician').patchValue(this.theData ?? {});
     this.theForm.get('Organisms').patchValue(this.theData ?? {});
     this.theForm.get('PriorConditions').patchValue(this.theData ?? {});
+
+    // Seed the Onset/Surgery "last valid" snapshots from the freshly-loaded record — see
+    // validateOnsetDate/validateSurgeryDate. Without this, the very first edit after load has
+    // nothing of its own to revert to.
+    this.lastValidOnsetDate = (this.theForm.get('DateOfOnset')?.value as string) ?? '';
+    this.lastValidSurgeryDate = (this.theForm.get('Physician').get('DateOfSurgery')?.value as string) ?? '';
 
     // `isExpandInError` (agencyParam/treatmentParam/preopParam) forbids collapsing a row while it's
     // invalid, but that guard only fires on a user's collapse click — it does nothing to RE-expand an
@@ -706,6 +728,12 @@ export class InfectionCtrlComponent
     }
     this.spinner.hide();
   }
+  protected afterUserFieldsLoaded(): void {
+    if (this.extScreenData?.RootField) {
+      this.uiControlComponentService.formPatchCompleted.set(true);
+    }
+  }
+
   protected override async setSecureCommentsSettings(): Promise<void> {
     // ESCM = Edit Secure Care Management — lets this user edit previously entered secure comments.
     this.secureOverride = this.authenticationService?.hasFunctionOrWorklistFunctionSecurity(
@@ -790,13 +818,41 @@ export class InfectionCtrlComponent
     if (this.siteParameter?.IsEntryAllowedByInfection !== false) {
       return grid === 'EncounterProcedures' ? !this.hasProcs : false;
     }
+    // Tier 2 (IsEntryAllowedByInfection === false) — both grids follow the same shape: read-only only
+    // when the grid has no rows; a populated grid keeps Attribution/delete editable (Add itself is
+    // gated separately by canAddProcedureRow, and the Procedure name column by procedureNameReadOnly)
+    // (InfectionCtrl.vb:3172-3191 Procedures, :4099-4112 EncounterProcedures — the latter recomputes
+    // its own bHasProcs from the SAVED record's row count, which the live form array mirrors here).
     const arr = this.theForm?.get('Physician')?.get(grid) as UntypedFormArray;
-    // Tier 2 — an empty grid is fully read-only; a populated grid keeps Attribution editable.
-    // For EncounterProcedures legacy additionally requires bHasProcs.
-    if (grid === 'EncounterProcedures' && !this.hasProcs) {
+    return !arr?.length;
+  }
+
+  /** procedureNameReadOnly locks the Procedure-picker cell itself, distinct from
+   *  `procedureGridReadOnly()` above: tier 2 additionally disables just the procedure name column
+   *  on the Surgery procedure grid while its Attribution/delete stay editable on existing rows
+   *  (InfectionCtrl.vb:3176) — everywhere else it simply mirrors the grid's own read-only state.
+   * @param grid the form-array name (`Procedures` or `EncounterProcedures`)
+   */
+  public procedureNameReadOnly(grid: string): boolean {
+    if (this.procedureGridReadOnly(grid)) {
       return true;
     }
-    return !arr?.length;
+    return this.siteParameter?.IsEntryAllowedByInfection === false;
+  }
+
+  /** canAddProcedureRow — whether the grid's Add button should render at all.
+   *  Legacy's `AllowAddNew` is True by default and is turned OFF specifically when
+   *  `IsEntryAllowedByInfection` is False (InfectionCtrl.vb:3175 Procedures, :3186 EncounterProcedures) —
+   *  even on a tier-2 grid with rows, where Attribution/delete stay editable via `procedureGridReadOnly()`
+   *  above. Add must therefore be gated on the site parameter directly, not reused from that read-only
+   *  check.
+   * @param grid the form-array name (`Procedures` or `EncounterProcedures`)
+   */
+  public canAddProcedureRow(grid: string): boolean {
+    if (this.isInquiryMode || this.siteParameter?.IsEntryAllowedByInfection === false) {
+      return false;
+    }
+    return grid === 'EncounterProcedures' ? this.hasProcs : true;
   }
 
   /** addNewEntry is the `cm-app-grid` add-row bridge: pTableParam.id === form-array name === builder name. */
@@ -906,45 +962,109 @@ export class InfectionCtrlComponent
 
   /** ---------------------------------------------------------------- cross-date validation */
 
-  /** validateOnsetDate — Onset may not be before the Surgery Date. The revert runs off the message
-   *  modal's close (any dismissal path — Ok, backdrop or Escape, since `openMessage` resolves on the
-   *  shared `modalService.onHide`), not synchronously before the user even sees the dialog. Per legacy
-   *  behavior confirmed against the running app: the correction is always to raise the Onset Date up
-   *  to the Surgery Date (not to revert whichever field the user just changed) — Surgery Date is left
-   *  as entered/linked either way. */
+  /** hasOnsetBeforeSurgeryDate — the shared, synchronous predicate behind validateOnsetDate /
+   *  validateSurgeryDate, also used by saveForm() as a save-time guard (see saveForm). */
+  private hasOnsetBeforeSurgeryDate(): boolean {
+    const onset = this.theForm.get('DateOfOnset')?.value as string;
+    const surg = this.theForm.get('Physician')?.get('DateOfSurgery')?.value as string;
+    return !!(onset && surg && new Date(onset) < new Date(surg));
+  }
+
+  /** validateOnsetDate — Onset may not be before the Surgery Date. The revert runs off THIS modal's
+   *  own `onHidden` (any dismissal path — Ok, backdrop or Escape), not `openMessage`'s returned
+   *  emitter: that emitter is `modulecomponent.ts`'s shared, app-wide `modalService.onHide`, which
+   *  fires for ANY modal closing anywhere and previously let an unrelated dismissal (or the sibling
+   *  Surgery Date warning) fire this revert with a stale `revertTo` — or fire the Surgery Date revert
+   *  off of THIS modal's own close. Grabbing `this.messageRef` right after `openMessage()` returns
+   *  works because that field is set synchronously inside it, before the shared emitter is returned;
+   *  see the identical fix already applied to the episode-select modal (selectSurgeryEpisode() below,
+   *  `episodeModal.onHidden`). Deliberately scoped here rather than in the shared base class. Per
+   *  legacy `datOnset_Validating` (InfectionCtrl.vb:3818-3830): on failure, Onset reverts to its OWN
+   *  last-valid value (`msOnsetDate`) — it is never coerced to match Surgery Date. */
   public validateOnsetDate(): void {
     const onset = this.theForm.get('DateOfOnset');
     const surg = this.theForm.get('Physician').get('DateOfSurgery')?.value as string;
-    if (onset?.value && surg && new Date(onset.value) < new Date(surg)) {
-      const closed = this.openMessage(
+    // A genuinely absent value (control not yet initialized, or a spurious blur firing before the
+    // value stabilizes) must bail out BEFORE the comparison below — coercing it to '' via `?? ''`
+    // would make it compare unequal to a real lastValidOnsetDate, fall through, and then the `else`
+    // branch's `onset?.value ?? ''` would clobber that good snapshot with ''. Bail on null/undefined
+    // first so a transient read can never corrupt state either read or write side.
+    if (onset?.value == null) {
+      return;
+    }
+    // Onset's own blur can fire from a side effect that never touched Onset itself — the Surgery
+    // Date warning modal opening steals focus from whatever field the user just tabbed INTO, which
+    // blurs Onset even though the user only edited Surgery. Without this guard that spurious blur
+    // opens a second, redundant "Onset" warning and can revert Onset even though it was never
+    // touched — see validateSurgeryDate's matching guard below.
+    if (onset.value === this.lastValidOnsetDate) {
+      return;
+    }
+    if (this.hasOnsetBeforeSurgeryDate()) {
+      const revertTo = this.lastValidOnsetDate;
+      this.openMessage(
         'Midas',
         'Infection Onset Date may not be before Surgery Date of ' + surg,
         MessageIcon.warning,
         [{ text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close }]
       );
-      const sub = closed?.subscribe(() => {
-        sub.unsubscribe();
-        onset.setValue(surg);
-      });
+      const ref: BsModalRef = this.messageRef;
+      if (ref?.onHidden) {
+        const sub = ref.onHidden.subscribe(() => {
+          sub.unsubscribe();
+          onset.setValue(revertTo);
+        });
+      } else {
+        // No modal ref to hang the revert off of — reverting silently (no dismissal to wait for)
+        // beats leaving the invalid value on screen with no correction at all.
+        onset.setValue(revertTo);
+      }
+    } else {
+      this.lastValidOnsetDate = onset.value;
     }
   }
 
-  /** validateSurgeryDate — Surgery Date may not be after the Onset Date. See validateOnsetDate: the
-   *  Onset Date is raised to match the Surgery Date rather than reverting the Surgery Date. */
+  /** validateSurgeryDate — Surgery Date may not be after the Onset Date. See validateOnsetDate above
+   *  for why this subscribes to THIS modal's own `messageRef.onHidden` rather than `openMessage`'s
+   *  shared-emitter return value. Per legacy `datSurg_Validating` (InfectionCtrl.vb:3798-3810): on
+   *  failure, Surgery Date reverts to its OWN last-valid value (`msSurgDate`), symmetric with
+   *  validateOnsetDate — never coerced to Onset. */
   public validateSurgeryDate(): void {
-    const onset = this.theForm.get('DateOfOnset');
-    const surg = this.theForm.get('Physician').get('DateOfSurgery')?.value as string;
-    if (surg && onset?.value && new Date(surg) > new Date(onset.value)) {
-      const closed = this.openMessage(
+    const onset = this.theForm.get('DateOfOnset')?.value as string;
+    const surg = this.theForm.get('Physician').get('DateOfSurgery');
+    // See validateOnsetDate's matching guard above for why null/undefined must bail out BEFORE the
+    // comparison, rather than being coerced to '' — a coerced compare can fall through and then the
+    // write side would clobber a good lastValidSurgeryDate with ''.
+    if (surg?.value == null) {
+      return;
+    }
+    // Symmetric guard to validateOnsetDate's above — a modal opened for the OTHER field can steal
+    // focus and spuriously blur Surgery Date even though the user never touched it; skip reacting
+    // when Surgery's own value hasn't actually moved since its last known-good snapshot.
+    if (surg.value === this.lastValidSurgeryDate) {
+      return;
+    }
+    if (onset && new Date(surg.value) > new Date(onset)) {
+      const revertTo = this.lastValidSurgeryDate;
+      this.openMessage(
         'Midas',
-        'Surgery Date may not be after infection Onset Date of ' + onset.value,
+        'Surgery Date may not be after infection Onset Date of ' + onset,
         MessageIcon.warning,
         [{ text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close }]
       );
-      const sub = closed?.subscribe(() => {
-        sub.unsubscribe();
-        onset.setValue(surg);
-      });
+      const ref: BsModalRef = this.messageRef;
+      if (ref?.onHidden) {
+        const sub = ref.onHidden.subscribe(() => {
+          sub.unsubscribe();
+          surg.setValue(revertTo);
+        });
+      } else {
+        // See validateOnsetDate's matching fallback above — no ref to hang the revert off of, so
+        // revert synchronously rather than silently leaving the invalid value on screen.
+        surg.setValue(revertTo);
+      }
+    } else {
+      this.lastValidSurgeryDate = surg.value;
     }
   }
 
@@ -978,21 +1098,29 @@ export class InfectionCtrlComponent
     }
   }
 
-  /** enforceNoDuplicateProcedure rejects a duplicate procedure in a grid (block and tell). */
+  /** enforceNoDuplicateProcedure rejects a duplicate procedure in a grid (block and tell), then
+   *  recomputes NNIS/NHSN — legacy's `grdProcedures_AfterColUpdate` (also wired to `AfterAddDictTerm`)
+   *  scores the row the instant a procedure is picked, whether that row just arrived from Add or had
+   *  its procedure changed (InfectionCtrl.vb:4146-4179); `calcNNIS()` here recomputes every row rather
+   *  than just this one, which is a superset of that per-row update and matches the pattern the rest of
+   *  this form already uses (`recalcSurgTime()` calls the same batch recompute after its own trigger).
+   */
   public enforceNoDuplicateProcedure(gridName: string, index: number): void {
     const arr = this.theForm.get('Physician').get(gridName) as UntypedFormArray;
     const row = arr.at(index) as UntypedFormGroup;
     const oid = row.get('Procedure')?.value?.OID ?? 0;
-    if (!oid) {
-      return;
-    }
-    for (let i = 0; i < arr.length; i++) {
-      if (i !== index && ((arr.at(i) as UntypedFormGroup).get('Procedure')?.value?.OID ?? 0) === oid) {
-        row.get('Procedure')?.setValue(EMPTY_DICT_ENTRY);
-        this.openMessage('Midas', 'Duplicate procedures are not allowed.', MessageIcon.warning);
-        return;
+    if (oid) {
+      for (let i = 0; i < arr.length; i++) {
+        if (i !== index && ((arr.at(i) as UntypedFormGroup).get('Procedure')?.value?.OID ?? 0) === oid) {
+          row.get('Procedure')?.setValue(EMPTY_DICT_ENTRY);
+          this.openMessage('Midas', 'Duplicate procedures are not allowed.', MessageIcon.warning, [
+            { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close },
+          ]);
+          break;
+        }
       }
     }
+    this.calcNNIS();
   }
 
   /** removeRowAssociation clears the hidden microbiology-result link on an organism row.
@@ -1173,6 +1301,16 @@ export class InfectionCtrlComponent
           {
             episoderesult: { ...result, Episodes: episodes },
             patient: { Name: this.patient?.Info?.Name, OID: this.patientOID },
+            // Encounter Start label on the picker — date AND time, matching legacy's title bar
+            // (e.g. "9/1/2026 3:04 PM"). this.patient.Info is already loaded by
+            // getInfectionFromDB/initializePageTracking; PatLUResultsEncounter itself carries no
+            // separate time field, so it's folded into the StartDate string the picker displays.
+            encounter: {
+              OID: this.encounterOID,
+              StartDate: [this.patient?.Info?.EncStartDate, this.patient?.Info?.EncStartTime]
+                .filter((part) => !!part)
+                .join(' '),
+            } as PatLUResultsEncounter,
             isInquiryMode: false,
           },
           'episode-search-form'
@@ -1230,7 +1368,8 @@ export class InfectionCtrlComponent
           this.openMessage(
             'Midas',
             surgery.LockMessage + '\nSurgery data may not be loaded at this time.',
-            MessageIcon.warning
+            MessageIcon.warning,
+            [{ text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close }]
           );
           return;
         }
@@ -1312,6 +1451,24 @@ export class InfectionCtrlComponent
 
   /** saveForm validates and saves. `saveOnly = 1` keeps the page (and the locks) open. */
   public async saveForm(saveAndClose: boolean = false): Promise<void> {
+    // Onset/Surgery date ordering is enforced only via the (onblur)/(surgeryDateChanged) handlers
+    // below, which show their modal asynchronously and never touch theForm's validity — so a Save
+    // click that lands before that modal resolves (or without either event firing first) sailed
+    // through with an invalid combination still on the form. Re-check synchronously here and block
+    // the save outright — routed to whichever field the user actually edited (`dirty`), since
+    // validateOnsetDate()/validateSurgeryDate() each only revert THEIR OWN control (see those
+    // methods); calling the wrong one would blank out the untouched, valid field instead.
+    if (this.hasOnsetBeforeSurgeryDate()) {
+      const surg = this.theForm.get('Physician').get('DateOfSurgery');
+      if (surg?.dirty && !this.theForm.get('DateOfOnset')?.dirty) {
+        this.validateSurgeryDate();
+      } else {
+        this.validateOnsetDate();
+      }
+      return;
+    }
+
+    this.handleInlineOnSave = true;
     this.saveAndClose = saveAndClose;
     this.saveOnly = saveAndClose ? null : 1;
     this.closeEvent = 'Save';
@@ -1331,6 +1488,26 @@ export class InfectionCtrlComponent
      */
     this.theForm.markAllAsTouched();
     updateFormValidity(this.theForm);
+    this.updateMandatoryFlags();
+    this.hasMandatory = this.hasMandatoryField(this.extScreenData?.RootField?.Fields || []);
+    if (
+      this.theForm.valid &&
+      (this.hasMandatory || this.hasMandatoryUserFields) &&
+      !this.renderedUF &&
+      this.loadedUserFields
+    ) {
+      const hasVisibleMandatory = this.hasVisibleMandatoryUserFields();
+      if (hasVisibleMandatory) {
+        await this.child?.processOnSaveRules();
+        this.isInvalidUF = true;
+        this.invalidTabAndFields.clear();
+        this.navigateToUserFieldsTab();
+        this.processInvalidSave(InfectionControlTabs, true, null, true);
+        this.documentGenerateSelected = null;
+        return;
+      }
+    }
+    this.isInvalidUF = false;
 
     let userFieldsValid = true;
 
@@ -1351,6 +1528,9 @@ export class InfectionCtrlComponent
       this.extScreenData?.RootField?.Fields || [],
       this.extScreenData
     );
+    if (this.extScreenData && !this.renderedUF) {
+      this.rulesService.processSetValueRules(this.extScreenData, this.theForm);
+    }
 
     if (this.theForm.valid && userFieldsValid && !this.isLoading) {
       this.invalidTabAndFields.clear();
@@ -1395,6 +1575,13 @@ export class InfectionCtrlComponent
     const saveData: InfectionControl = { ...this.theData };
     delete (saveData as Record<string, unknown>).Results;
 
+    // The CM document list is a separate store (DocumentCMDocListSet/Get), not part of the episode
+    // record — the side panel re-reads it with documentGenerateList every time it opens, so comments and
+    // file attachments only survive a reopen if they are pushed there. buildData() strips documentList
+    // from the payload; this is what actually persists it. Called as a pair immediately before the save,
+    this.sharedProcessSessionStorageData();
+    this.sharedDocumentListSave();
+
     // Cleanup secure comment markers from user fields before save
     if (this.secureComments && this.extScreenData) {
       this.coreService.cleanupSecureCommentsFrom(this.extScreenData);
@@ -1405,7 +1592,9 @@ export class InfectionCtrlComponent
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe(
         (response: number) => {
           if (response < 0 || response === null || response === undefined) {
-            this.openMessage('Midas', 'There was a problem with the save.  Data was not saved.', MessageIcon.error);
+            this.openMessage('Midas', 'There was a problem with the save.  Data was not saved.', MessageIcon.error, [
+              { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close },
+            ]);
             this.toastService.ErrorToast();
             this.documentGenerateSelected = null;
             return;
@@ -1429,8 +1618,17 @@ export class InfectionCtrlComponent
           // A brand-new episode was saved under OID 0 — re-key the document panel's session state off
           // the real OID so closing the pill purges it (and so the panel is not left on the OID 0 key).
           this.setDocumentStorageKey();
+          // `isDirty` is the RESTORE flag: initializePageTracking() seeds it from session storage so a pill
+          // the user left dirty comes back dirty (setFormStatus() re-applies it from onAssignedField()).
+          // It has to be cleared here as well as marking the form pristine — refreshCurrentResult() below
+          // re-runs onAssignedField(), and a stale `true` would immediately re-dirty the just-saved form,
+          // which ngDoCheck then writes straight back onto the pill. cancelForm() reads BOTH
+          // (`theForm.dirty || pill isDirty`), so the Unsaved Changes prompt would keep reappearing on
+          // every subsequent Cancel even though nothing is unsaved.
+          this.isDirty = false;
           this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
           this.theForm?.markAsPristine();
+          this.theForm?.markAsUntouched();
           this.child?.theForm?.markAsPristine();
 
           // Handle document generation (similar to microbiology pattern)
@@ -1456,7 +1654,14 @@ export class InfectionCtrlComponent
             this.cleanupPage(this.theData.LockID);
             this.router.navigate([this.getReturnRoute()]);
           } else {
-            // Save-only: Refresh the form data after save (similar to microbiology pattern)
+            // Save-only: a brand-new entry's first save just got its real, server-assigned OID.
+            // Per product decision (AB#1746690 comment thread): reopening a record already open in
+            // THIS browser must redirect back to that open pill — "Locked" is reserved for a genuinely
+            // different user/session holding it. Re-key the pill/URL to the real OID BEFORE refreshing
+            // (mirrors encounter.component.ts / support-services-entry.component.ts's rewriteURL()) so
+            // Navigation.renavigate()'s open-pill lookup can match this pill on a later launch instead
+            // of falling through to a fresh lock check against a pill nothing knows is already open.
+            this.rewriteURL();
             this.refreshCurrentResult();
           }
           // Normal save flow (no document generation)
@@ -1464,6 +1669,27 @@ export class InfectionCtrlComponent
         },
         () => this.toastService.ErrorToast()
       );
+  }
+
+  /** rewriteURL re-keys the pill and address bar to the record's real, server-assigned OID once a
+   *  brand-new entry has been saved for the first time — mirrors encounter.component.ts /
+   *  support-services-entry.component.ts's identical helper. Without this the pill stays registered
+   *  under the componentKey initializePageTracking() built from the pre-save route params
+   *  (EpisodeOID 0), so Navigation.renavigate()'s open-pill lookup (keyed on the REAL OID a later
+   *  launch resolves) can never match it, and the browser URL is left pointing at `/0`. */
+  private rewriteURL(): void {
+    const currentUrlTree = this.router?.parseUrl(this.router.url);
+    const segments = currentUrlTree?.root?.children?.primary?.segments;
+    if (!segments?.length) {
+      return;
+    }
+    segments[segments.length - 1].path = this.episodeOID?.toString();
+    const componentKey = this.functionCode + '|' + this.patientOID + '|' + this.encounterOID + '|' + this.episodeOID;
+    this.updateMyFooter({ componentKey });
+    const newUrl = this.router?.serializeUrl(currentUrlTree);
+    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].route = newUrl;
+    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].componentKey = componentKey;
+    this.location.go(newUrl);
   }
 
   /**
@@ -1475,13 +1701,18 @@ export class InfectionCtrlComponent
       return;
     }
 
-    // Preserve the current lock — we already hold it and the server retained it (SaveOnly = 1).
-    const currentLockID = this.theData?.LockID;
+    // Fallback only for a zero response — mirrors HCM's loadTheData() tempLockID pattern
+    // (encounter.component.ts / support-services-entry.component.ts): trust the server's own LockID
+    // when it comes back non-zero, and fall back to the lock we already believed we held only when
+    // it doesn't.
+    const tempLockID = this.theData?.LockID ?? 0;
 
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
-    // Use 'II' (inquiry mode) to fetch fresh data without attempting to re-lock.
+    // Re-fetch in ENTRY mode (this.functionCode), not inquiry ('II'): an inquiry-mode read never
+    // takes or refreshes a lock, so re-fetching as inquiry risks the server treating this as a
+    // release rather than a retention of the lock this save-only click is meant to keep.
     this.infectionService
-      .getInfectionControl(this.encounterOID, this.episodeOID, 'II' as MidasFunctions)
+      .getInfectionControl(this.encounterOID, this.episodeOID, this.functionCode)
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe(
         (response) => {
           if (!response) {
@@ -1489,9 +1720,9 @@ export class InfectionCtrlComponent
             return;
           }
           this.theData = response.Data ?? {};
-          // Restore the lock we already hold — the inquiry-mode fetch returns LockID 0
-          // but the server kept our lock alive because SaveOnly = 1.
-          this.theData.LockID = currentLockID;
+          if (!this.theData.LockID && tempLockID) {
+            this.theData.LockID = tempLockID;
+          }
           this.surgeryOID = this.theData.SurgeryOID ?? 0;
           this.surgeryLockID = this.theData.SurgeryLockID ?? 0;
           if (response.ExtScreenData?.RootField) {
@@ -1499,17 +1730,15 @@ export class InfectionCtrlComponent
           }
           this.cd.detectChanges();
 
-          // Legacy loads the procedure lookup BEFORE the procedure grids bind (FormDataLoad step 4).
-          if (this.surgeryOID) {
-            this.infectionService
-              .buildProcedureLookup(this.encounterOID, this.surgeryOID)
-              .pipe(takeUntilDestroyed(this.destroyRef)).subscribe((found: boolean) => {
-                this.hasProcs = !!found;
-                this.assignFields(true);
-              });
-          } else {
-            this.assignFields(true);
-          }
+          // Legacy loads the procedure lookup BEFORE the procedure grids bind (FormDataLoad step 4),
+          // unconditionally — see getInfectionFromDB() above for why this must not be gated on
+          // `this.surgeryOID`.
+          this.infectionService
+            .buildProcedureLookup(this.encounterOID, this.surgeryOID)
+            .pipe(takeUntilDestroyed(this.destroyRef)).subscribe((found: boolean) => {
+              this.hasProcs = !!found;
+              this.assignFields(true);
+            });
         },
         () => {
           this.spinner.hide();
@@ -1563,6 +1792,7 @@ export class InfectionCtrlComponent
     // back to the stale 0 it was created with, causing the next save to insert a duplicate record
     // instead of updating the one just created. Preserve the identity stamp across the rebuild.
     const savedOID = this.theData?.OID ?? value.OID;
+    const savedLockID = this.theData?.LockID;
     this.theData = {
       ...this.theData,
       ...value,
@@ -1572,12 +1802,18 @@ export class InfectionCtrlComponent
       ...value.PriorConditions,
     };
     this.theData.OID = savedOID;
+    this.theData.LockID = savedLockID;
     delete (this.theData as Record<string, unknown>).General;
     // NOT Physician: the Physician GROUP has its own field named "Physician" (the dictionary
     // picker), so `...value.Physician` above already overwrote the top-level `Physician` key with
     // the correct DictTerm via that natural name collision — deleting it here would strip the
     // selected physician from the payload right before save (silent data loss on reopen).
     delete (this.theData as Record<string, unknown>).PriorConditions;
+    // documentList is the UI-only FormArray initDocumentList() adds for the side panel to bind to, so the
+    // `...value` spread above sweeps it in. `ServerClasses.InfectionControl` has no such member: the save
+    // silently drops it (still returning an OID, which is why this looked like it worked) and the episode
+    // GET can never return it. The rows belong to a separate store, pushed there by finishSave()'s
+    delete (this.theData as Record<string, unknown>).documentList;
 
     if (wasDisabled) {
       surgTime.disable({ emitEvent: false });
@@ -1645,12 +1881,32 @@ export class InfectionCtrlComponent
       for (let i = 0; i < (this.theData.Organisms?.length ?? 0); i++) {
         this.clearEmpty(this.theData.Organisms[i].Sensitivities);
       }
+      // Procedures/EncounterProcedures carry a boolean Attribution column that always reads as
+      // "non-empty" to the generic isEmpty() check (a boolean `false` isn't null/''), so clearEmpty()
+      // above never drops them — drop directly by Procedure alone, regardless of Attribution: a row
+      // with no procedure picked identifies nothing and must never reach the server even if the user
+      // left Attribution checked.
+      this.dropEmptyProcedureRows(this.theData.Procedures);
+      this.dropEmptyProcedureRows(this.theData.EncounterProcedures);
     }
 
     for (let i = 0; i < (this.theData.Organisms?.length ?? 0); i++) {
       this.stripGridControls(this.theData.Organisms[i].Sensitivities);
     }
     gridArrays.forEach((rows) => this.stripGridControls(rows));
+  }
+
+  /** dropEmptyProcedureRows removes a Procedures/EncounterProcedures row with no Procedure picked —
+   *  regardless of whether Attribution is checked, since Attribution alone identifies nothing. Mirrors
+   *  legacy `EmptyRowsIgnore = True`. */
+  private dropEmptyProcedureRows(rows: unknown[]): void {
+    for (let i = (rows?.length ?? 0) - 1; i >= 0; i--) {
+      const row = rows[i] as Record<string, unknown>;
+      const procedureOID = (row?.Procedure as { OID?: number })?.OID ?? 0;
+      if (!procedureOID) {
+        rows.splice(i, 1);
+      }
+    }
   }
 
   /** stripGridControls removes `FieldID`/`isNew` — grid-only controls absent from every row DTO. */
@@ -1683,6 +1939,7 @@ export class InfectionCtrlComponent
       surgeryOID: this.surgeryOID,
       surgeryLockID: this.surgeryLockID,
       patientStatusOID: this.patientStatusOID,
+      hasProcs: this.hasProcs,
       secureComments: this.secureComments,
       secureOverride: this.secureOverride,
       accessLogID: this.AccessLogID,
@@ -1705,6 +1962,7 @@ export class InfectionCtrlComponent
       hasMandatoryField: this.hasMandatory,
       isInvalidUf: this.isInvalidUF,
       hasMandatoryUserFieldsRules: this.hasMandatoryUserFields,
+      handleInlineOnSave: this.handleInlineOnSave,
     } as unknown as InfectionControlStorageEntity;
   }
 
@@ -1923,6 +2181,9 @@ export class InfectionCtrlComponent
     if (!heading) {
       return;
     }
+    if (event?.detail?.index != null) {
+      this.initialActiveTabIndex.set(event.detail.index);
+    }
 
     // Close sidebars when switching between tabs
     if (this.sidebarEnabled) {
@@ -1938,9 +2199,12 @@ export class InfectionCtrlComponent
 
   /** ---------------------------------------------------------------- User Fields */
 
-  /** loadUFOnSelect defers rendering cm-tab-user-fields until the tab is actually clicked. */
   public loadUFOnSelect(e?: boolean): void {
-    if (e && !this.renderedUF) {
+    if (e && !this.renderedUF && this.storedRenderedUf) {
+      this.uiControlComponentService.saveOrTabDeferGeneric.next(true);
+      this.renderedUF = true;
+    } else if (e && !this.renderedUF && (this.renderedUF !== null || this.renderedUF !== undefined)) {
+      this.buildData(true);
       this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
       this.renderedUF = true;
     } else if (e && this.storedRenderedUf) {
@@ -1965,6 +2229,19 @@ export class InfectionCtrlComponent
       encounterProcedures.push(this.rowBuilders.EncounterProcedures(procedure, index));
     });
   }
+  private updateMandatoryFlags(): void {
+    if (this.extScreenData && this.child) {
+      const currentUserFieldData = this.child.userFieldsData();
+      this.hasMandatoryUserFields = MandatoryFieldChecker.checkMandatoryFromRawData(
+        currentUserFieldData,
+        this.theForm
+      );
+      // Reset invalid UF flag when mandatory fields are addressed
+      if (!this.hasMandatory && !this.hasMandatoryUserFields) {
+        this.isInvalidUF = false;
+      }
+    }
+  }
 
   /** hasVisibleMandatoryUserFields avoids navigating to the User Fields tab when its mandatory fields would be hidden by OnLoad rules. */
   private hasVisibleMandatoryUserFields(): boolean {
@@ -1973,6 +2250,19 @@ export class InfectionCtrlComponent
       return MandatoryFieldChecker.hasVisibleMandatoryFields(currentUserFieldData, this.theForm);
     }
     return false;
+  }
+  private navigateToUserFieldsTab(): void {
+    this.invalidTabAndFields.set('UserFields', new Set(['UserFields']));
+
+    const userFieldsIndex = InfectionControlTabs.UserFields;
+    this.initialActiveTabIndex.set(userFieldsIndex);
+
+    // Force the deferred cm-tab-user-fields to render (loadUFOnSelect only fires from a real click).
+    if (!this.renderedUF) {
+      this.activeTabHeading = InfectionControlTabHeaders.UserFields;
+      this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
+      this.renderedUF = true;
+    }
   }
 
   /** hasMandatoryField walks the extended-screen field tree looking for an unfilled mandatory field. */

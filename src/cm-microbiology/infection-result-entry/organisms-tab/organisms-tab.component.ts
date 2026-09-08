@@ -150,6 +150,10 @@ export class OrganismsTabComponent {
   /** Last index reported through `selectedOrganismIndexChanged` — see `selectOrganism()`. */
   private lastEmittedOrganismIndex: number = -1;
 
+  /** Row the grid has just pushed and is about to expand (`null` = no add in flight). */
+  private pendingAddedOrganismIndex: number | null = null;
+  private pendingAddedSusceptibilityIndex: number | null = null;
+
   /** Live FormArray reference — re-read whenever theForm() changes identity. */
   organismsArray = computed<UntypedFormArray>(() => this.theForm()?.get('Organisms') as UntypedFormArray);
 
@@ -383,9 +387,38 @@ export class OrganismsTabComponent {
    */
   getSelectedRowIndex(index: number): void {
     if (!(index >= 0)) return;
+    if (this.pendingAddedOrganismIndex === index) {
+      this.pendingAddedOrganismIndex = null;
+      this.expandedRowIndex.set({ ID: index, Status: true });
+    }
     this.susceptibilitiesLoading.set(true);
     this.selectOrganism(index);
     this.ngZone.onStable.pipe(take(1)).subscribe(() => this.susceptibilitiesLoading.set(false));
+  }
+
+  /**
+   * A brand-new row is always invalid, so `GridComponent.addNewRow()` expands it through
+   * `rowExpand()`'s `isExpandInError` branch — which never emits `getExpandedRowIndexFromStore`.
+   * Without adopting that index here, `expandedRowIndex` stays on the previously open row and the
+   * grid's next `ngOnChanges` restore pass re-opens it, collapsing the new row and reverting the
+   * selection. Keyed on the index, not a boolean: unrelated `selectedRowIndex` emissions land in
+   * between and would consume a flag first.
+   */
+  onOrganismRowAdded(): void {
+    this.pendingAddedOrganismIndex = (this.organismsArray()?.length ?? 0) - 1;
+  }
+
+  onSusceptibilityRowAdded(): void {
+    this.pendingAddedSusceptibilityIndex = (this.selectedSusceptibilitiesArray()?.length ?? 0) - 1;
+  }
+
+  /** Same adoption as `onOrganismRowAdded()`, for the Lab antimicrobial grid. A no-op otherwise — the
+   *  detail grid has no selection of its own, and expanding on every emission would fight the
+   *  validity-derived state `selectOrganism()` sets. */
+  getSelectedSusceptibilityRowIndex(index: number): void {
+    if (this.pendingAddedSusceptibilityIndex !== index) return;
+    this.pendingAddedSusceptibilityIndex = null;
+    this.susceptibilityExpandedRowIndex.set({ ID: index, Status: true });
   }
 
   setExpandedRow(selectedObject: expandRowDetail): void {

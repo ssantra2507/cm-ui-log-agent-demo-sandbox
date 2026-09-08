@@ -19,6 +19,7 @@
       (getDeletedRow)="getDeletedOrganism($event)"
       (selectedRowIndex)="getSelectedRowIndex($event)"
       [attr.data-testid]="testIds.organismsTable"
+      (newRowAdded)="onOrganismRowAdded()"
     ></cm-app-grid>
   </div>
 
@@ -71,6 +72,8 @@
       [enableAddBtn]="canAddLabAntimicrobial()"
       (getExpandedRowIndexFromStore)="setSensitivityExpandedRow($event)"
       (getDeletedRow)="getDeletedSensitivity()"
+      (selectedRowIndex)="getSelectedSensitivityRowIndex($event)"
+      (newRowAdded)="onSensitivityRowAdded()"
     ></cm-app-grid>
   </div>
 

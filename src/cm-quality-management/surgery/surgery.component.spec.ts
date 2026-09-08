@@ -578,6 +578,40 @@ describe('SurgeryComponent', () => {
       expect(component.customTableSelection).toEqual(before as any);
     });
 
+    // Verifies that when pendingClearIsNew is set (a save just succeeded) the next gridSelection$
+    // event clears isNew to false on every row in all four arrays and resets the flag — this is
+    // what makes a saved row show "Edit X" on re-expand instead of staying in "Add X" mode.
+    it('should clear isNew on all four arrays and reset pendingClearIsNew on the next grid event', () => {
+      initWithoutTracking();
+      // Seed one row per grid via the add-row bridge so each FormGroup gets isNew: true.
+      newRowSubject.next({ length: 0, pTableId: 'Procedures' });
+      newRowSubject.next({ length: 0, pTableId: 'EncounterProcedures' });
+      newRowSubject.next({ length: 0, pTableId: 'SurgTeam' });
+      newRowSubject.next({ length: 0, pTableId: 'HospSupport' });
+      expect(component.proceduresArray.at(0).get('isNew').value).toBeTrue();
+
+      (component as any).pendingClearIsNew = true;
+      gridSelectionSubject.next({ event: { ID: 0, Status: false }, gridname: 'Procedures' });
+
+      expect(component.proceduresArray.at(0).get('isNew').value).toBeFalse();
+      expect(component.encounterProceduresArray.at(0).get('isNew').value).toBeFalse();
+      expect(component.surgTeamArray.at(0).get('isNew').value).toBeFalse();
+      expect(component.hospSupportArray.at(0).get('isNew').value).toBeFalse();
+      expect((component as any).pendingClearIsNew).toBeFalse();
+    });
+
+    // Verifies a regular grid event (no pending save) does not clear isNew — user-driven
+    // expand/collapse must never silently flip a row out of Add mode.
+    it('should not clear isNew when pendingClearIsNew is false', () => {
+      initWithoutTracking();
+      newRowSubject.next({ length: 0, pTableId: 'Procedures' });
+
+      (component as any).pendingClearIsNew = false;
+      gridSelectionSubject.next({ event: { ID: 0, Status: true }, gridname: 'Procedures' });
+
+      expect(component.proceduresArray.at(0).get('isNew').value).toBeTrue();
+    });
+
     // Verifies the bulk close-all lock release (CF-024 / CF-027) — SurgerySet never releases the
     // ^MIDSURG lock server-side, so cleanupPage is the ONLY release mechanism.
     it('should release every lock id from the bulk lockIdEvent', () => {
@@ -963,7 +997,8 @@ describe('SurgeryComponent', () => {
       expect(mockLockingService.removeLock).toHaveBeenCalledWith(5);
     });
 
-    // Verifies an Access audit entry is written for an EXISTING record on a fresh load only.
+    // Verifies an Access audit entry is written on a fresh load for BOTH existing and new records
+    // (the OID gate was removed to fix Access Log matrix rows 1-2).
     it('should log an Access entry for an existing record on a fresh load', () => {
       (component as any).onAssignedField(false);
 
@@ -975,13 +1010,24 @@ describe('SurgeryComponent', () => {
       );
     });
 
-    // Verifies no Access entry on a restore (it would double-count) and none for a new record.
-    it('should not log Access on a restore or for a new record', () => {
-      (component as any).onAssignedField(true);
-      expect((component as any).accessLogAdd).not.toHaveBeenCalled();
-
+    // Verifies Access is also logged for a new record on a fresh load — the matrix expects it.
+    it('should log Access on a fresh load for a new record', () => {
       component.surgeryOID = 0;
+      (component as any).accessLogAdd.calls.reset();
+
       (component as any).onAssignedField(false);
+
+      expect((component as any).accessLogAdd).toHaveBeenCalledWith(
+        AccessLogAction.Access,
+        jasmine.anything(),
+        'SE' as any,
+        component.surgery
+      );
+    });
+
+    // Verifies no Access entry on a restore (it would double-count).
+    it('should not log Access on a restore', () => {
+      (component as any).onAssignedField(true);
       expect((component as any).accessLogAdd).not.toHaveBeenCalled();
     });
   });
@@ -1560,30 +1606,28 @@ describe('SurgeryComponent', () => {
       expect(component.moduleInfo.EpisodeOID).toBe('88');
     });
 
-    // Verifies an existing record logs Modify through accessLogApi — a direct addAuditLog post that
-    // closes the loop on the existing AccessLogID — not through accessLogAdd, which would open a
-    // second entry and can rewrite the action on a close event (modulecomponent.ts:1138-1140).
+    // Verifies an existing record logs Modify through accessLogAdd with postAsNewEntry=true, so
+    // each Modify appends its own row rather than closing the load-time Access row.
     it('should log Modify for an existing record', async () => {
       await save();
 
-      expect(mockAccessLogService.addAuditLog).toHaveBeenCalled();
-      expect(component.accessLog.Action).toBe(AccessLogAction.Modify);
-      expect((component as any).accessLogAdd).not.toHaveBeenCalledWith(
+      expect((component as any).accessLogAdd).toHaveBeenCalledWith(
         AccessLogAction.Modify,
         jasmine.anything(),
         'SE' as any,
-        jasmine.anything()
+        jasmine.anything(),
+        undefined,
+        true  // postAsNewEntry: true for Modify (append)
       );
     });
 
     // Verifies the audit row is posted BEFORE the save request: accessLogAdd registers its POST on
-    // subSink (modulecomponent.ts:1195), torn down by ngOnDestroy (:857), so a row posted from the
+    // subSink (modulecomponent.ts:1290), torn down by ngOnDestroy, so a row posted from the
     // response handler is cancelled in flight when Save & close navigates away.
     it('should post the audit row before the save request', async () => {
       const order: string[] = [];
-      mockAccessLogService.addAuditLog.and.callFake(() => {
+      (component as any).accessLogAdd.and.callFake(() => {
         order.push('audit');
-        return of(0);
       });
       mockSurgeryService.saveSurgery.and.callFake(() => {
         order.push('save');
@@ -1603,36 +1647,62 @@ describe('SurgeryComponent', () => {
       expect((component as any).AccessLogSaved).toBeTrue();
     });
 
-    // Verifies logUpdates reports the action it posted, which is what lets the document branch skip
-    // a duplicate Modify.
-    it('should return the action it posted', () => {
+    // Verifies logUpdates calls accessLogAdd with the correct action based on surgeryOID.
+    it('should call accessLogAdd with Create for a new record and Modify for an existing record', () => {
       component.surgeryOID = 0;
-      component.formState = undefined;
 
-      expect(component.logUpdates()).toBe(AccessLogAction.Create);
-      expect(component.logUpdates()).toBe(AccessLogAction.Modify);
+      component.logUpdates();
+      expect((component as any).accessLogAdd).toHaveBeenCalledWith(
+        AccessLogAction.Create,
+        jasmine.anything(),
+        'SE' as any,
+        jasmine.anything(),
+        undefined,
+        false  // postAsNewEntry: false for Create (close the Access row)
+      );
+
+      component.surgeryOID = 77;
+      component.logUpdates();
+      expect((component as any).accessLogAdd).toHaveBeenCalledWith(
+        AccessLogAction.Modify,
+        jasmine.anything(),
+        'SE' as any,
+        jasmine.anything(),
+        undefined,
+        true  // postAsNewEntry: true for Modify (append)
+      );
     });
 
-    // Verifies a document-generating save on an existing record posts exactly ONE Modify — the
-    // pre-save entry already covers it.
+    // Verifies a document-generating save on an existing record posts exactly ONE Modify through
+    // accessLogAdd — the pre-save entry already covers it.
     it('should post only one Modify for a document-generating save on an existing record', async () => {
-      component.formState = 'Modify';
+      component.surgeryOID = 77;  // existing record
       component.documentGenerateSelected = 'groupDocument';
       component.generateDocumentsComponent = {
         loadSingleDocument: jasmine.createSpy('s'),
         loadGroupDocument: jasmine.createSpy('g'),
       } as any;
 
+      // Reset the spy to ignore the Access log from onAssignedField in beforeEach
+      ((component as any).accessLogAdd as jasmine.Spy).calls.reset();
+
       await save();
 
-      expect(mockAccessLogService.addAuditLog).toHaveBeenCalledTimes(1);
+      expect((component as any).accessLogAdd).toHaveBeenCalledTimes(1);
+      expect((component as any).accessLogAdd).toHaveBeenCalledWith(
+        AccessLogAction.Modify,
+        jasmine.anything(),
+        'SE' as any,
+        jasmine.anything(),
+        undefined,
+        true
+      );
       expect(component.generateDocumentsComponent.loadGroupDocument).toHaveBeenCalled();
     });
 
-    // Verifies a new record's document branch still posts the Modify that stamps the server OID.
-    it('should post a Modify stamped with the new OID for a document-generating create', async () => {
+    // Verifies a new record's document branch posts a Create that closes the load-time Access row.
+    it('should post a Create with postAsNewEntry=false for a document-generating create', async () => {
       component.surgeryOID = 0;
-      component.formState = undefined;
       component.documentGenerateSelected = 'singleDocument';
       component.generateDocumentsComponent = {
         loadSingleDocument: jasmine.createSpy('s'),
@@ -1642,13 +1712,19 @@ describe('SurgeryComponent', () => {
 
       await save();
 
-      expect(mockAccessLogService.addAuditLog).toHaveBeenCalledTimes(1);
-      expect(component.accessLog.Action).toBe(AccessLogAction.Modify);
-      expect(component.accessLog.OID).toBe(99);
+      expect((component as any).accessLogAdd).toHaveBeenCalledWith(
+        AccessLogAction.Create,
+        jasmine.anything(),
+        'SE' as any,
+        jasmine.anything(),
+        undefined,
+        false  // postAsNewEntry: false for Create (close the Access row)
+      );
       expect(component.generateDocumentsComponent.loadSingleDocument).toHaveBeenCalled();
     });
 
-    // Verifies a first save logs Create — the distinction is made BEFORE the OID is adopted.
+    // Verifies a first save logs Create with postAsNewEntry=false, which closes the load-time Access
+    // row and upgrades it to Create with DataSaved=true — the distinction is made BEFORE the OID is adopted.
     it('should log Create for a new record', async () => {
       component.surgeryOID = 0;
 
@@ -1658,7 +1734,9 @@ describe('SurgeryComponent', () => {
         AccessLogAction.Create,
         jasmine.anything(),
         'SE' as any,
-        jasmine.anything()
+        jasmine.anything(),
+        undefined,
+        false  // postAsNewEntry: false for Create (close the Access row)
       );
     });
 

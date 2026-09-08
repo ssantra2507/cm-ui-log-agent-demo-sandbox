@@ -884,6 +884,63 @@ describe('OrganismsTabComponent', () => {
     });
   });
 
+  describe('add-row selection (newRowAdded)', () => {
+    // Verifies Add organism opens and selects the row it just created, not the one being edited before
+    it('should expand and select the newly added organism instead of the previously open one', () => {
+      fixture.componentRef.setInput('theModel', buildModel([buildOrganism('E coli'), buildOrganism('S aureus')]));
+      fixture.detectChanges();
+      component.setExpandedRow({ ID: 0, Status: true });
+      component.getSelectedRowIndex(0);
+
+      // The grid's Add organism sequence: push, emit newRowAdded, then report the expanded index.
+      const newIndex = organismsArray().length;
+      newRowSubject.next({ length: newIndex, pTableId: 'Organisms' });
+      component.onOrganismRowAdded();
+      component.getSelectedRowIndex(newIndex);
+
+      expect(component.expandedRowIndex()).toEqual({ ID: newIndex, Status: true });
+      expect(component.selectedOrganismIndex()).toBe(newIndex);
+    });
+
+    // Verifies a plain row click still leaves the expand state to the grid's own emissions
+    it('should leave expandedRowIndex alone for an organism row index that was not just added', () => {
+      fixture.componentRef.setInput('theModel', buildModel([buildOrganism('E coli'), buildOrganism('S aureus')]));
+      fixture.detectChanges();
+      component.setExpandedRow({ ID: 1, Status: true });
+
+      component.getSelectedRowIndex(0);
+
+      expect(component.expandedRowIndex()).toEqual({ ID: 1, Status: true });
+    });
+
+    // Verifies the same adoption on the Lab antimicrobial (detail) grid
+    it('should expand the newly added lab antimicrobial row instead of the previously open one', () => {
+      fixture.componentRef.setInput('theModel', buildModel([buildOrganism('E coli', ['Ampicillin'])]));
+      fixture.detectChanges();
+      component.getSelectedRowIndex(0);
+      component.setSusceptibilityExpandedRow({ ID: 0, Status: true });
+
+      const newIndex = component.selectedSusceptibilitiesArray().length;
+      newRowSubject.next({ length: newIndex, pTableId: 'Susceptibilities' });
+      component.onSusceptibilityRowAdded();
+      component.getSelectedSusceptibilityRowIndex(newIndex);
+
+      expect(component.susceptibilityExpandedRowIndex()).toEqual({ ID: newIndex, Status: true });
+    });
+
+    // Verifies the detail handler is inert for every emission that is not the row just added
+    it('should leave the lab antimicrobial expand state alone for a row index that was not just added', () => {
+      fixture.componentRef.setInput('theModel', buildModel([buildOrganism('E coli', ['Ampicillin'])]));
+      fixture.detectChanges();
+      component.getSelectedRowIndex(0);
+      component.setSusceptibilityExpandedRow({ ID: 1, Status: true });
+
+      component.getSelectedSusceptibilityRowIndex(0);
+
+      expect(component.susceptibilityExpandedRowIndex()).toEqual({ ID: 1, Status: true });
+    });
+  });
+
   // The grid removes the row from the FormArray BEFORE emitting getDeletedRow and moves its own
   // selection to the neighbouring row (removeRow() in grid.component.ts), which the tests below
   // reproduce with an explicit removeAt() ahead of the call.

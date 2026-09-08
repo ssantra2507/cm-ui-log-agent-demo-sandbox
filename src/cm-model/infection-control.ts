@@ -28,6 +28,9 @@ export interface InfectionControlStorageEntity extends PillEntity {
   /** Lock held on the linked surgery record (must be released on every exit path) */
   surgeryLockID?: number;
   patientStatusOID?: number;
+  /** Encounter-procedure lookup result (legacy `bHasProcs`) — must survive a pill restore or the
+   *  Encounter procedure grid's read-only/Add state silently reverts to its unfetched default. */
+  hasProcs?: boolean;
   /** Comment side-panel open state is `PillEntity.commentSidebarState`. The document list panel is
    *  tracked separately (`documentSidebarState`) because the two panels share one slot in the shell. */
   documentSidebarState?: boolean;
@@ -60,9 +63,9 @@ export enum InfectionControlTabs {
 /** String enum for the tab-headings used to find tab indices */
 export enum InfectionControlTabHeaders {
   General = 'General',
-  Physician = 'Physician/Surgery',
+  Physician = 'Physician / Surgery Data',
   Organisms = 'Organisms / Antimicrobial',
-  PriorConditions = 'Prior Conditions',
+  PriorConditions = 'Prior Conditions / Tests',
   Microbiology = 'Microbiology Results',
   UserFields = 'User Fields',
 }

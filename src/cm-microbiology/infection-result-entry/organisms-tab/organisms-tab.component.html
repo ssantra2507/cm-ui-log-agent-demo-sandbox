@@ -17,6 +17,7 @@
       (getExpandedRowIndexFromStore)="setExpandedRow($event)"
       (getDeletedRow)="getDeletedOrganism($event)"
       (selectedRowIndex)="getSelectedRowIndex($event)"
+      (newRowAdded)="onOrganismRowAdded()"
       [attr.data-testid]="testIds.organismsTable"
     ></cm-app-grid>
   </div>
@@ -94,6 +95,8 @@
         [enableAddBtn]="enableAddBtn"
         (getExpandedRowIndexFromStore)="setSusceptibilityExpandedRow($event)"
         (getDeletedRow)="getDeletedSusceptibility()"
+        (selectedRowIndex)="getSelectedSusceptibilityRowIndex($event)"
+        (newRowAdded)="onSusceptibilityRowAdded()"
       ></cm-app-grid>
     </ng-template>
   </div>

@@ -381,6 +381,57 @@ describe('InfectionOrganismsComponent', () => {
     }));
   });
 
+  describe('add-row selection (newRowAdded)', () => {
+    beforeEach(() => {
+      fixture.componentRef.setInput('theForm', buildOrganismsFormWithData());
+      fixture.detectChanges();
+    });
+
+    it('should expand and select the newly added organism instead of the previously open one', () => {
+      component.setExpandedRow({ ID: 0, Status: true });
+      component.getSelectedRowIndex(0);
+      expect(component.selectedOrganismIndex()).toBe(0);
+
+      // The grid's Add Organism sequence: push, emit newRowAdded, then report the expanded index.
+      const newIndex = component.organismsArray().length;
+      newRowSubject.next({ length: newIndex, pTableId: 'Organisms' });
+      component.onOrganismRowAdded();
+      component.getSelectedRowIndex(newIndex);
+
+      expect(component.expandedRowIndex()).toEqual({ ID: newIndex, Status: true });
+      expect(component.selectedOrganismIndex()).toBe(newIndex);
+    });
+
+    it('should leave expandedRowIndex alone for an organism row index that was not just added', () => {
+      component.setExpandedRow({ ID: 1, Status: true });
+
+      component.getSelectedRowIndex(0);
+
+      expect(component.expandedRowIndex()).toEqual({ ID: 1, Status: true });
+    });
+
+    it('should expand the newly added lab antimicrobial row instead of the previously open one', () => {
+      component.getSelectedRowIndex(0);
+      component.setSensitivityExpandedRow({ ID: 0, Status: true });
+
+      const newIndex = component.selectedSensitivitiesArray().length;
+      newRowSubject.next({ length: newIndex, pTableId: 'Sensitivities' });
+      component.onSensitivityRowAdded();
+      component.getSelectedSensitivityRowIndex(newIndex);
+
+      expect(component.sensitivitiesExpandedRowIndex()).toEqual({ ID: newIndex, Status: true });
+    });
+
+    it('should leave the lab antimicrobial expand state alone for a row index that was not just added', () => {
+      component.getSelectedRowIndex(0);
+      component.setSensitivityExpandedRow({ ID: 1, Status: true });
+
+      component.getSelectedSensitivityRowIndex(0);
+
+      expect(component.sensitivitiesExpandedRowIndex()).toEqual({ ID: 1, Status: true });
+    });
+  });
+
   describe('setExpandedRow', () => {
     it('should update expandedRowIndex', () => {
       const expandState = { ID: 2, Status: true };
