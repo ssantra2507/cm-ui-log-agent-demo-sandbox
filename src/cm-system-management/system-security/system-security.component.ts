@@ -15,7 +15,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { forkJoin, Observable, of, Subject } from 'rxjs';
+import { forkJoin, Observable, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 
 import {
@@ -33,7 +33,6 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
 import { FormFooterComponent, FormHeaderComponent } from 'src/cm-core/layout/public_api';
 import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
-import { CanComponentDeactivate } from 'src/cm-core/guards/canDeactivate.guard';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
@@ -131,7 +130,7 @@ interface TabSaveResult {
 })
 export class SystemSecurityComponent
   extends ModuleComponent<SystemSecurityEntity, SystemSecurityStorageEntity>
-  implements OnInit, AfterViewInit, OnDestroy, CanComponentDeactivate
+  implements OnInit, AfterViewInit, OnDestroy
 {
   readonly testIds = SystemSecurityTestIds;
   readonly TabId = SystemSecurityTabId;
@@ -177,9 +176,6 @@ export class SystemSecurityComponent
   private readonly lockMessages = new Map<SystemSecurityTabId, string>();
   /** Per-tab lock id, so every lock this screen holds can be released on every exit path. */
   private readonly lockIds = new Map<SystemSecurityTabId, number>();
-
-  /** Resolves the `canDeactivate` prompt. */
-  private deactivate$: Subject<boolean> | null = null;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -397,9 +393,16 @@ export class SystemSecurityComponent
    * user does have, in which case that one wins (a Favorite on CS must not land on Security
    * Definition).
    */
+  /**
+   * Per-tab access — deliberately bypasses `hasFunctionOrWorklistFunctionSecurity`'s own-code check and
+   * reads `AuthFunctionsObj` directly per tab, the same way `IndicatorLandingComponent.getIndicatorTabAccess`
+   * does for GIND/RIND/MIND/QIND. That shared method's `fc === 'SD'` OR-across-SCM/CS rule is correct for
+   * deciding whether the *consolidated screen* is reachable at all, but must not leak into which
+   * *individual tab* is shown — a user with only SCM/CS must still not see the Security Definition tab.
+   */
   private setTabAccess(): void {
-    this.accessibleTabs = this.allTabs.filter((tab) =>
-      this.authenticationService.hasFunctionOrWorklistFunctionSecurity(tab.functionCode, true, false, false, false)
+    this.accessibleTabs = this.allTabs.filter(
+      (tab) => this.authenticationService.getSubLevelSecurityLevelForFunction(tab.functionCode) >= 0
     );
 
     const requested = this.accessibleTabs.find((tab) => tab.functionCode === this.functionCode);
@@ -511,63 +514,6 @@ export class SystemSecurityComponent
       this.releaseHeldLocks();
     }
     super.ngOnDestroy();
-  }
-
-  /**
-   * Route-away guard (registered as `CanDeactivateGuard` on the route — deliberately **not**
-   * `pendingChangesDeactivate.guard.ts`, which is worklist-specific and silently auto-saves).
-   *
-   * A clean form releases its locks and lets navigation through. A dirty one gets the same
-   * three-button Unsaved Changes modal the Cancel path uses, so leaving by the mega menu cannot lose
-   * edits: Cancel stays, Discard Changes releases the locks and leaves, Save Changes saves and stays
-   * (the navigation is refused so the save's own result — including a partial failure — is visible).
-   */
-  canDeactivate(): Observable<boolean> | boolean {
-    if (this.pageCleanup || this.isInquiryMode || !this.theForm?.dirty) {
-      if (!this.pageCleanup) {
-        this.releaseHeldLocks();
-      }
-      return true;
-    }
-
-    this.deactivate$ = new Subject<boolean>();
-    const buttons: ModalResponseButton[] = [
-      { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.tertiary, action: MessageAction.close },
-      {
-        text: 'Discard Changes',
-        value: 'Discard',
-        buttonType: MessageButtonType.secondary,
-        action: MessageAction.save,
-      },
-      { text: 'Save Changes', value: 'Save', buttonType: MessageButtonType.primary, action: MessageAction.save },
-    ];
-
-    const sub = this.openMessage(
-      'Unsaved Changes',
-      // Same copy as the base's cancelForm modal (modulecomponent.ts:953), so route-away and Cancel
-      // read identically — the user should not have to notice which one they triggered.
-      'Would you like to save your changes before closing this page?',
-      MessageIcon.warning,
-      buttons
-    )?.subscribe(() => {
-      sub?.unsubscribe();
-      const choice = this.messageRef?.content?.value;
-      if (choice === 'Discard') {
-        this.theForm.markAsPristine();
-        this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
-        this.releaseHeldLocks();
-        this.deactivate$?.next(true);
-      } else {
-        if (choice === 'Save') {
-          this.saveForm(false);
-        }
-        this.deactivate$?.next(false);
-      }
-      this.deactivate$?.complete();
-      this.deactivate$ = null;
-    });
-
-    return this.deactivate$.asObservable();
   }
 
   // ---------------------------------------------------------------------------
@@ -1086,8 +1032,8 @@ export class SystemSecurityComponent
    * (`ModuleBaseForm.LockRelease:2340-2356`). `super.cleanupPage(0)` is called with an explicit 0 so
    * the base does the pill purge and patient clear but does *not* also call the wrong routine.
    *
-   * Reached from every exit path: Save & close (via `afterSuccessfulSave`), Cancel and pill close
-   * (via `cancelForm` -> `leavePage`), and route-away discard (`canDeactivate`).
+   * Reached from every exit path: Save & close (via `afterSuccessfulSave`) and Cancel/pill close
+   * (via `cancelForm` -> `leavePage`).
    */
   override cleanupPage(lockOID?: number): void {
     this.releaseHeldLocks(lockOID);

@@ -136,12 +136,13 @@ describe('SystemSecurityComponent', () => {
 
     authenticationService = jasmine.createSpyObj(
       'AuthenticationService',
-      ['isUserLoggedIn', 'getUser', 'hasFunctionOrWorklistFunctionSecurity'],
+      ['isUserLoggedIn', 'getUser', 'hasFunctionOrWorklistFunctionSecurity', 'getSubLevelSecurityLevelForFunction'],
       { loggedIn: true, loggingOut: false, cmFunctions: { getEditFromView: () => '' } }
     );
     authenticationService.isUserLoggedIn.and.returnValue(true);
     authenticationService.getUser.and.returnValue({ AuthFunctions: [], Preferences: {} } as any);
     authenticationService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
+    authenticationService.getSubLevelSecurityLevelForFunction.and.returnValue(0);
 
     coreService = jasmine.createSpyObj('CoreService', ['getSecureComment'], {
       countOfDocument: signal(false),
@@ -343,8 +344,8 @@ describe('SystemSecurityComponent', () => {
     });
 
     it('defaults to the first accessible tab in the fixed order, not the first alphabetically', () => {
-      authenticationService.hasFunctionOrWorklistFunctionSecurity.and.callFake(
-        (code: any) => code === 'SCM' || code === 'CS'
+      authenticationService.getSubLevelSecurityLevelForFunction.and.callFake((code: any) =>
+        code === 'SCM' || code === 'CS' ? 0 : -1
       );
       create();
       component.ngOnInit();
@@ -366,7 +367,7 @@ describe('SystemSecurityComponent', () => {
     });
 
     it('contributes no form group for a tab the user cannot see', () => {
-      authenticationService.hasFunctionOrWorklistFunctionSecurity.and.callFake((code: any) => code === 'SD');
+      authenticationService.getSubLevelSecurityLevelForFunction.and.callFake((code: any) => (code === 'SD' ? 0 : -1));
       create();
       component.ngOnInit();
 
@@ -393,7 +394,7 @@ describe('SystemSecurityComponent', () => {
     });
 
     it('reports no accessible tab when the user holds none of the three codes', () => {
-      authenticationService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+      authenticationService.getSubLevelSecurityLevelForFunction.and.returnValue(-1);
       create();
       component.ngOnInit();
 

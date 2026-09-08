@@ -1132,9 +1132,19 @@ export class CMFunctionsTree {
    * Definition (SD), Secure Comment Maintenance (SCM) and Confidentiality Statement Definition (CS).
    *
    * One entry for all three, named after the shell, because the shell resolves its route and pill key
-   * from it. `IDEdit` is SD only because a CMModuleFunction has one primary code; the other two reach
-   * the same screen through the FLOAD-style AlternateFunctionCodes on the functionList row, and each
-   * tab is then gated on its own code inside the component.
+   * from it. `IDEdit` is SD only because a CMModuleFunction has one primary code; each tab is then
+   * gated on its own code inside the component.
+   *
+   * SCM and CS **also need their own `CMModuleFunction` entries** (`SecureCommentMaintenance` /
+   * `ConfidentialityStatementDefinition`, below) so `traverseModuleFunctions` registers them into
+   * `dbValues` — exactly like `PatientDataLoad`/`FileManager`/`InterfaceDictMapping`/
+   * `OutboundInterfaceExport` do for FLOAD's own alternates. The functionList row's
+   * `AlternateFunctionCodes` only makes `MenuService.openDefaultRouteFunction` pick a code the user has
+   * and makes `isFunctionSupported` return true for it — `Navigation.renavigate()` then re-resolves
+   * *that* code via `getFunctionFromFunctionCode`/`dbValues` independently, and a code with no entry of
+   * its own resolves to `undefined`, `globref === null`, and the "Available in desktop application
+   * only" toast, even though the shell exists and the user has access. (Confirmed bug — see
+   * `engg-bugs-rca/18.21-SystemManager-SystemSecurity/`.)
    *
    * No `IDView`: none of the three legacy forms has an inquiry sibling, so `getViewFromEdit` must keep
    * returning '' and read-only must never be inferred from a second function code — here it comes from
@@ -1149,7 +1159,8 @@ export class CMFunctionsTree {
    * `GetPillKey` deliberately returns a **constant**, not the function code: all three codes open the
    * same screen holding the same locks, so keying per code would let a Favorite on CS open a second
    * pill that takes a second lock on a record this session already holds. This differs from
-   * FilesAndInterfaces above, whose five tabs take no locks at all.
+   * FilesAndInterfaces above, whose five tabs take no locks at all. `SecureCommentMaintenance` and
+   * `ConfidentialityStatementDefinition` below reuse the same constant for the same reason.
    */
   public static SystemSecurity: CMModuleFunction = {
     IDEdit: MidasFunctions.SD,
@@ -1157,6 +1168,34 @@ export class CMFunctionsTree {
     DefaultRoute: '/system-security/',
     MidFMNumber: 1,
     GlobalReference: [MidasFunctions.SD],
+    GetPillKey: () => {
+      return 'SystemSecurity';
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  public static SecureCommentMaintenance: CMModuleFunction = {
+    IDEdit: MidasFunctions.SCM,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/system-security/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.SCM],
+    GetPillKey: () => {
+      return 'SystemSecurity';
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  public static ConfidentialityStatementDefinition: CMModuleFunction = {
+    IDEdit: MidasFunctions.CS,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/system-security/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.CS],
     GetPillKey: () => {
       return 'SystemSecurity';
     },
@@ -1838,12 +1877,7 @@ export class CareManagementFunctions {
       DisplayName: 'Files and Interfaces',
       FunctionCode: MidasFunctions.FLOAD,
       ClickAction: 'openDefaultRouteFunction',
-      AlternateFunctionCodes: [
-        MidasFunctions.LOAD,
-        MidasFunctions.FM,
-        MidasFunctions.IFDM,
-        MidasFunctions.OUTB,
-      ],
+      AlternateFunctionCodes: [MidasFunctions.LOAD, MidasFunctions.FM, MidasFunctions.IFDM, MidasFunctions.OUTB],
     },
     {
       DisplayName: 'Patient Data Load',
@@ -2319,12 +2353,7 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.FLOAD,
-            AlternateFunctionCodes: [
-              MidasFunctions.LOAD,
-              MidasFunctions.FM,
-              MidasFunctions.IFDM,
-              MidasFunctions.OUTB,
-            ],
+            AlternateFunctionCodes: [MidasFunctions.LOAD, MidasFunctions.FM, MidasFunctions.IFDM, MidasFunctions.OUTB],
           },
         ],
       },
@@ -2339,7 +2368,7 @@ export class CareManagementFunctions {
       {
         FunctionCode: MidasFunctions.SD,
         DisplayName: 'System/User Securities',
-        icon: 'si-key-round',
+        icon: 'si-shield',
         AlternateFunctionCodes: [MidasFunctions.SCM, MidasFunctions.CS],
         SubMenus: [
           {
