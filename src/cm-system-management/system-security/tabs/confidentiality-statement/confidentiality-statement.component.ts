@@ -79,23 +79,4 @@ export class ConfidentialityStatementComponent extends MidasTabComponent<Confide
   get statement(): AbstractControl {
     return this.theForm.get(this.controlName) as AbstractControl;
   }
-
-  /**
-   * Inline error text for the statement.
-   *
-   * Two validators can fire here, both applied by the parent: `noInvalidCacheCharacters()` (legacy runs
-   * the identical `^ \ ~` check on this very field via `WordProcessTextBoxNew.Validating:884-897`) and
-   * `Validators.maxLength(500)`. The length cap has to live on the control because
-   * `cm-comment` cannot cap its own input: `maxlength` is declared on `TextComponent` only, and
-   * `CommentComponent` derives its ceiling from `fieldDataType` (240 for `WordProcessing`, else
-   * 32,500) with no input to narrow it. A `[maxlength]` binding on `<cm-comment>` is silently
-   * swallowed by `CUSTOM_ELEMENTS_SCHEMA` and does nothing — `textcharcount.component.html:6` already
-   * carries exactly that no-op. Legacy capped the field at the control (`MaxLength = 500`, so the
-   * 501st keystroke was simply refused); the target reports the overflow instead of preventing it,
-   * which is a reportable divergence from legacy's silent cap but is the only mechanism available
-   * without changing the shared control.
-   */
-  get statementError(): string {
-    return this.hasError(this.statement) ? `${this.validationError(this.statement, 'Confidentiality Statement')}` : '';
-  }
 }

@@ -1,5 +1,15 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, OnInit } from '@angular/core';
+import {
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  EventEmitter,
+  HostListener,
+  Input,
+  OnChanges,
+  OnInit,
+  Output,
+  SimpleChanges,
+} from '@angular/core';
 import {
   AbstractControl,
   ReactiveFormsModule,
@@ -10,28 +20,62 @@ import {
   Validators,
 } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
-import { BsModalService } from 'ngx-bootstrap/modal';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { TableModule } from 'primeng/table';
-import { Dictionary, MultipleDictLookupResults } from 'projects/cm-midas-api';
+import { Dictionary, MidasFunctions, MultipleDictLookupResults } from 'projects/cm-midas-api';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { DictLookupAndLookupResults, DictionaryEnum } from 'src/cm-core/classes/dictionaries';
-import { updateFormValidity, Utilities } from 'src/cm-core/classes/utilities';
+import { ModalResponseButton, updateFormValidity, Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { DictTermItem } from 'src/cm-core/controls/commondictionary.component';
+import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
 import {
   MessageAction,
   MessageButtonType,
   MessageComponent,
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
-import { DictionaryService } from 'src/cm-services/public-api';
+import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { DictionaryService, LockingService } from 'src/cm-services/public-api';
 import {
   InterfaceDictMappingList,
   InterfaceDictMappingRow,
   SystemManagerService,
 } from 'src/cm-services/system-manager/system-manager.service';
+
+/** One facility's loaded/edited pair state, snapshotted before switching facilities in the left panel. */
+interface FacilityMappingSnapshot {
+  Directory: DictTermItem;
+  DictionaryNumber: string;
+  DefaultUnmappedCodes: boolean;
+  Rows: InterfaceDictMappingRow[];
+  MidasCodeDictData: DictLookupAndLookupResults;
+  MidasCodeDictionaryMissing: boolean;
+  LoadedMidicNum: number;
+  /** Whether this pair's last Save attempt was rejected, so inline errors reappear on restore. */
+  SubmittedInvalid: boolean;
+}
+
+/** The Facility + Dictionary pair to restore on the next fresh instantiation of this component. */
+interface LastInterfaceMappingPair {
+  FacilityOID: number;
+  Directory: DictTermItem;
+}
+
+/** sessionStorage key for {@link LastInterfaceMappingPair}. */
+const LAST_PAIR_STORAGE_KEY = 'InterfaceMapping.LastPair';
+
+/** sessionStorage key for the serialized {@link FacilityMappingSnapshot} cache (stored as Map entries). */
+const FACILITY_STATE_CACHE_STORAGE_KEY = 'InterfaceMapping.FacilityStateCache';
+
+/** sessionStorage key for the serialized facility -> last-visited-directory lookup (Map entries). */
+const FACILITY_LAST_DIRECTORY_STORAGE_KEY = 'InterfaceMapping.FacilityLastDirectory';
+
+/** Made-up lock "file" — NOT the real `IFDM` globref, to avoid colliding with `Navigation`'s own lock check. */
+const TAB_LOCK_FILE = 'MidasPlus.FilesAndInterfaces.InterfaceMapping';
 
 /**
  * The value a `cm-dictionary` / `cm-dictionarylocal` control holds when nothing is selected. Matches
@@ -54,14 +98,8 @@ const EMPTY_DICT_TERM: DictTermItem = { OID: 0, Name: '', Code: '' } as DictTerm
  * enforce these gates, because legacy enforces the duplicate rule on cell edit rather than at save.
  */
 const INTERFACE_MAPPING_MESSAGES = {
-  /** MGrid/MGrid.vb:4323-4325, with the column's MappingName substituted. */
-  mandatoryColumn: 'You must make an entry in the {0} field before data can be saved.',
   /** Utilities/Utilities.vb:827, with the offending value substituted. */
   duplicateHisCode: 'You may only enter one {0} in the HIS Code column.',
-  /** Column 0's MappingName (InterfaceDictMapping.vb:265). */
-  hisCodeMappingName: 'HIS Code',
-  /** Column 1's MappingName (:286) — all caps, unlike the visible Caption "Midas Code" (:298). */
-  midasCodeMappingName: 'MIDAS Code',
   /** No pair selected yet. Legacy cannot reach its save at all in this state (:637, :654). */
   selectPair: 'Select a facility and a dictionary before saving.',
   /** The pair's Dictionary No. is missing or not numeric, so there is no key to load or save with. */
@@ -76,7 +114,10 @@ const INTERFACE_MAPPING_MESSAGES = {
     'No MIDAS dictionary is configured for this dictionary number, so codes cannot be mapped to it.',
   loadFailed: 'The mappings could not be loaded.',
   saveFailed: 'The mappings could not be saved.',
-  saved: 'The mappings were saved.',
+  /** Blocks a facility switch — see {@link InterfaceMappingComponent.hasBlockingRowError}. */
+  blockingRowErrorFacility: 'Fix mapping issues for {0} before switching facilities.',
+  /** Same guard, worded for the Directory picker. */
+  blockingRowErrorDictionary: 'Fix mapping issues for {0} before switching dictionaries.',
 } as const;
 
 /**
@@ -181,18 +222,30 @@ const duplicateHisCodeValidator = (): ((control: AbstractControl) => ValidationE
  *   `ExtScreenID` — and `ServerClasses.InterfaceDictMappings` has no `ExtScreen` member, so there is
  *   no extended screen to coordinate.
  * - **Secure comments.** The form has no comment field.
- * - **Record lock.** Legacy never calls `HandleLockInfo` and never sets `LockID`; its
- *   `Me.LockRelease()` at :544 is a no-op. The parent shell documents this for all five tabs.
+ *
+ * ## Tab-scoped record lock (web-only; no legacy equivalent)
+ *
+ * Legacy never locks this form; the web app adds one scoped to just this tab. Cancel returns the
+ * shell to the previous tab instead of closing the module; Read-Only disables the editable grid
+ * columns and hides Add/Delete, leaving the Facility list and Dictionary picker usable.
  */
 @Component({
   selector: 'cm-interface-mapping',
   templateUrl: './interface-mapping.component.html',
   styleUrls: ['./interface-mapping.component.scss'],
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, TableModule, TooltipModule, AlloyFormsModule, CmCoreModule],
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    TableModule,
+    TooltipModule,
+    AlloyFormsModule,
+    CmCoreModule,
+    SelectFirstInvalidDirective,
+  ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class InterfaceMappingComponent extends CleanUpComponent implements OnInit {
+export class InterfaceMappingComponent extends CleanUpComponent implements OnInit, OnChanges {
   /** Family convention: instantiated, not injected — `CMValidators` is `@Injectable()` but is used
    * directly wherever a component needs it (`tab-component.ts:70`, `referrals.component.ts:79`). */
   public customValidators = new CMValidators();
@@ -225,11 +278,7 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
   /** Terms for the Midas Code column, once the pair's dictionary is known. */
   public midasCodeDictData: DictLookupAndLookupResults = null;
 
-  /**
-   * True once a Facility + Dictionary pair has been loaded. Legacy's grid and checkbox start read-only
-   * (`Readonly = True`, :404) and are opened only at the end of `LoadFormData` (:604-605); the two
-   * pickers go the other way and become read-only there (:602-603).
-   */
+  /** True once a Facility + Dictionary pair has been loaded (legacy `LoadFormData`, :604-605). */
   public pairLoaded: boolean = false;
 
   /** Set when the pair resolved to `Dictionary.None`, i.e. nothing can be mapped (see :608). */
@@ -238,26 +287,168 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
   public isLoading: boolean = false;
   public isSaving: boolean = false;
 
+  /** Bound from the shell to `activeTab === tabs.interfaceMapping`; drives tab-lock acquire/release. */
+  @Input() active = false;
+
+  /** Emitted when the tab-lock modal's Cancel is chosen — the shell switches back to the previous tab. */
+  @Output() lockCancelled = new EventEmitter<void>();
+
+  /** True once contention forces this tab read-only — gates the editable grid columns, Add/Delete, and Save. */
+  public isInquiryMode: boolean = false;
+
+  /** This session's lock on the tab (IFDM globref), held only while {@link active} and unlocked. */
+  private lockId: number = 0;
+
+  /** The open "Record is Locked" modal, so its chosen button value can be read on hide. */
+  private lockedMessageRef: BsModalRef;
+
+  /** True when the last Save was rejected; drives the tab's `si-alert-triangle` icon (CF-031). */
+  public get isInvalidAfterSubmit(): boolean {
+    return this.submittedInvalid && (this.theForm?.invalid ?? false);
+  }
+
   /**
    * Gates the `required` inline messages, exactly as `Utilities.validationError` expects
    * (utilities.ts:225). False until a save is attempted, so an untouched new row is not pre-reddened.
    */
   public submittedInvalid: boolean = false;
+  public focusInvalidField: boolean = false;
 
   /** The MIDICNum the loaded set is keyed by — the value that must go back out on save. */
   private loadedMidicNum: number = 0;
 
+  /** Directory OID of the currently-loaded pair — the outgoing pair, once `Directory` holds the new pick. */
+  private loadedDirectoryOID: number = 0;
+
+  /** Directory dictionary object for the currently-loaded pair — companion to {@link loadedDirectoryOID}. */
+  private loadedDirectoryValue: DictTermItem | null = null;
+
+  /** Snapshots keyed by Facility+Directory pair, so switching dictionaries is protected too, not just facilities. */
+  private facilityStateCache = new Map<string, FacilityMappingSnapshot>();
+
+  /** Most-recently-loaded Directory OID per Facility OID, to find the right {@link facilityStateCache} entry. */
+  private facilityLastDirectory = new Map<number, number>();
+
+  /** Composite key for {@link facilityStateCache}. */
+  private snapshotKey(facilityOID: number, directoryOID: number): string {
+    return `${facilityOID}:${directoryOID}`;
+  }
+
+  /** True while replaying a snapshot, so {@link onDirectoryChanged} doesn't treat it as a real pair change. */
+  private restoringSnapshot = false;
+
   constructor(
     private systemManagerService: SystemManagerService,
     private dictionaryService: DictionaryService,
-    private modalService: BsModalService
+    private modalService: BsModalService,
+    private sessionStorage: SessionStorageService,
+    private toastService: ToastNotificationService,
+    private lockingService: LockingService
   ) {
     super();
   }
 
   ngOnInit(): void {
     this.buildForm();
+
+    // `cm-dictionary` has no reliable `ngModelChange` — `valueChanges` is the one path every pick
+    // mechanism funnels through.
+    this.subSink.sink = this.theForm.get('Directory').valueChanges.subscribe(() => this.onDirectoryChanged());
+
+    this.restoreFacilityStateCache();
     this.loadFacilities();
+  }
+
+  /** Drives tab-lock acquire/release off {@link active}. */
+  ngOnChanges(changes: SimpleChanges): void {
+    if (!changes?.active) {
+      return;
+    }
+    if (this.active) {
+      this.acquireTabLock();
+    } else {
+      this.releaseTabLock();
+    }
+  }
+
+  /** Takes this session's lock on the tab; `oid` is a constant `1` since the tab has no per-record identity. */
+  private acquireTabLock(): void {
+    if (this.lockId) {
+      return;
+    }
+    this.subSink.sink = this.lockingService
+      .setLock(TAB_LOCK_FILE, 1, MidasFunctions.IFDM as string)
+      .subscribe((result) => {
+        if (result?.LockID) {
+          this.lockId = result.LockID;
+          this.isInquiryMode = false;
+        } else {
+          this.isInquiryMode = true;
+          this.showTabLockedMessage(result?.LockMessage);
+        }
+      });
+  }
+
+  /** Releases this session's tab lock — tab deactivated, module closed, or pill switched away. */
+  private releaseTabLock(): void {
+    if (this.lockId) {
+      this.lockingService.removeLock(this.lockId);
+      this.lockId = 0;
+    }
+  }
+
+  /** "Record is Locked" — Cancel / Open as Read-Only, scoped to this tab (mirrors `modulecomponent.ts:702`). */
+  private showTabLockedMessage(lockMessage: string): void {
+    const message = `${lockMessage || 'Record currently being processed.'} Function will be converted to Inquiry Mode.`;
+    const buttons: ModalResponseButton[] = [
+      { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+      { text: 'Open as Read-Only', value: 'oaro', buttonType: MessageButtonType.primary, action: MessageAction.save },
+    ];
+
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      { title: 'Record is Locked', message, icon: MessageIcon.warning, responseButtons: buttons },
+      'message-dialog'
+    );
+    this.lockedMessageRef = this.modalService.show(MessageComponent, modalOptions);
+
+    const lockedSubscription = this.modalService.onHide.subscribe(() => {
+      lockedSubscription?.unsubscribe();
+      // 'oaro' stays on the tab, which isInquiryMode has already gated above; anything else (Cancel) leaves it.
+      if (this.lockedMessageRef?.content?.value !== 'oaro') {
+        this.lockCancelled.emit();
+      }
+    });
+  }
+
+  /** Set via {@link markPillClosing} — distinguishes a real pill close from a plain pill switch. */
+  private pillClosing = false;
+
+  /** See {@link pillClosing}. */
+  public markPillClosing(): void {
+    this.pillClosing = true;
+  }
+
+  /** Persists on-screen state for a pill switch to restore; clears it instead on a real close. */
+  override ngOnDestroy(): void {
+    // Not active either way — real close or a pill switch tearing this shell down.
+    this.releaseTabLock();
+
+    if (this.pillClosing) {
+      this.sessionStorage.removeItem(LAST_PAIR_STORAGE_KEY);
+      this.sessionStorage.removeItem(FACILITY_STATE_CACHE_STORAGE_KEY);
+      this.sessionStorage.removeItem(FACILITY_LAST_DIRECTORY_STORAGE_KEY);
+    } else {
+      this.persistFacilityStateCache();
+    }
+    super.ngOnDestroy();
+  }
+
+  /** `pagehide` (refresh/tab close) never runs `ngOnDestroy` — clear the selection here too. */
+  @HostListener('window:pagehide')
+  onPageHide(): void {
+    this.sessionStorage.removeItem(LAST_PAIR_STORAGE_KEY);
+    this.sessionStorage.removeItem(FACILITY_STATE_CACHE_STORAGE_KEY);
+    this.sessionStorage.removeItem(FACILITY_LAST_DIRECTORY_STORAGE_KEY);
   }
 
   /** All facilities from Facility_501 dictionary, for the left-panel list. */
@@ -348,14 +539,14 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
             ? dictResults
             : [];
         this.facilities = dictEntries.map((item: unknown) => ({
-          OID: (item as Record<string, unknown>)?.OID ?? 0,
+          // Coerced to number: facilityStateCache/selectedFacilityOID compare/key as numbers.
+          OID: +((item as Record<string, unknown>)?.OID ?? 0),
           Name: (item as Record<string, unknown>)?.Name ?? (item as Record<string, unknown>)?.Description ?? '',
           Code: (item as Record<string, unknown>)?.Code ?? '',
         } as DictTermItem));
 
-        // Pre-select the first facility
         if (this.facilities.length > 0) {
-          this.selectFacility(this.facilities[0]);
+          this.selectInitialFacility();
         }
       },
       error: () => {
@@ -365,23 +556,221 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
     });
   }
 
-  /** Handle facility selection from the left panel. */
-  public selectFacility(facility: DictTermItem): void {
-    if (!facility?.OID) {
+  /** Restores the last Facility + Dictionary pair on a fresh instantiation; else picks the first. */
+  private selectInitialFacility(): void {
+    const lastPair = this.sessionStorage.getItemAsValue<LastInterfaceMappingPair>(LAST_PAIR_STORAGE_KEY);
+    // `+` on both sides: an unrounded numeric-string OID would fail a strict `===` here.
+    const matchedFacility = lastPair?.FacilityOID
+      ? this.facilities.find((facility) => +facility.OID === +lastPair.FacilityOID)
+      : null;
+
+    if (!matchedFacility) {
+      this.selectFacility(this.facilities[0]);
       return;
+    }
+
+    this.selectedFacilityOID = matchedFacility.OID;
+    this.theForm.get('Facility').setValue(matchedFacility);
+    this.theForm.get('FacilityCode').setValue(matchedFacility.Code ?? '');
+
+    // Restores unsaved edits from a cached snapshot instead of an edits-discarding server reload.
+    const lastDirectoryOID = this.facilityLastDirectory.get(matchedFacility.OID);
+    const cachedSnapshot =
+      lastDirectoryOID != null
+        ? this.facilityStateCache.get(this.snapshotKey(matchedFacility.OID, lastDirectoryOID))
+        : undefined;
+    if (cachedSnapshot) {
+      this.restoreFacilitySnapshot(cachedSnapshot);
+      return;
+    }
+
+    // The valueChanges subscription (ngOnInit) picks this up — no explicit call needed.
+    this.theForm.get('Directory').setValue(lastPair.Directory);
+  }
+
+  /** Records the currently loaded pair as the one to restore next time — see {@link selectInitialFacility}. */
+  private persistLastPair(): void {
+    this.sessionStorage.setItem<LastInterfaceMappingPair>(LAST_PAIR_STORAGE_KEY, {
+      FacilityOID: this.facilityOID,
+      Directory: this.theForm.get('Directory').value as DictTermItem,
+    });
+  }
+
+  /** Loads per-pair snapshots that survived the previous instance — see storage key above. */
+  private restoreFacilityStateCache(): void {
+    const stored = this.sessionStorage.getItemAsValue<Array<[string, FacilityMappingSnapshot]>>(
+      FACILITY_STATE_CACHE_STORAGE_KEY
+    );
+
+    if (Array.isArray(stored)) {
+      this.facilityStateCache = new Map(stored);
+    }
+
+    const storedLastDirectory = this.sessionStorage.getItemAsValue<Array<[number, number]>>(
+      FACILITY_LAST_DIRECTORY_STORAGE_KEY
+    );
+
+    if (Array.isArray(storedLastDirectory)) {
+      this.facilityLastDirectory = new Map(storedLastDirectory);
+    }
+  }
+
+  /** Snapshots the current screen into {@link facilityStateCache} and writes it to sessionStorage. */
+  private persistFacilityStateCache(): void {
+    if (this.selectedFacilityOID) {
+      this.captureFacilitySnapshot(this.selectedFacilityOID, this.loadedDirectoryOID);
+    }
+
+    if (this.facilityStateCache.size === 0) {
+      this.sessionStorage.removeItem(FACILITY_STATE_CACHE_STORAGE_KEY);
+    } else {
+      this.sessionStorage.setItem<Array<[string, FacilityMappingSnapshot]>>(
+        FACILITY_STATE_CACHE_STORAGE_KEY,
+        Array.from(this.facilityStateCache.entries())
+      );
+    }
+
+    if (this.facilityLastDirectory.size === 0) {
+      this.sessionStorage.removeItem(FACILITY_LAST_DIRECTORY_STORAGE_KEY);
+    } else {
+      this.sessionStorage.setItem<Array<[number, number]>>(
+        FACILITY_LAST_DIRECTORY_STORAGE_KEY,
+        Array.from(this.facilityLastDirectory.entries())
+      );
+    }
+  }
+
+  /** True for a real HIS Code error (not the merely-empty `required`). Backs {@link hasBlockingRowError}. */
+  private rowHasHisCodeError(row: AbstractControl): boolean {
+    const hisCodeErrors = row?.get('HISCode')?.errors;
+    return !!hisCodeErrors && Object.keys(hisCodeErrors).some((key) => key !== 'required');
+  }
+
+  private rowMidasCodeMissing(row: AbstractControl): boolean {
+    const hisCode = (row?.get('HISCode')?.value ?? '') as string;
+    const midasTerm = row?.get('MidasTerm')?.value as DictTermItem;
+    return hisCode !== '' && !midasTerm?.OID;
+  }
+
+  public rowHasBlockingError(row: AbstractControl): boolean {
+    return this.rowHasHisCodeError(row) || this.rowMidasCodeMissing(row);
+  }
+
+  /** True when any grid row is blocking, per {@link rowHasBlockingError} — gates facility/dictionary switching. */
+  public get hasBlockingRowError(): boolean {
+    return this.mappings.controls.some((row) => this.rowHasBlockingError(row));
+  }
+
+  /** Locks every row's Midas Code on a real HIS Code error; otherwise locks all but the row that's missing one. */
+  public isMidasCodeLocked(row: AbstractControl): boolean {
+    if (this.mappings.controls.some((otherRow) => this.rowHasHisCodeError(otherRow))) {
+      return true;
+    }
+    return this.hasBlockingRowError && !this.rowMidasCodeMissing(row);
+  }
+
+  /** The currently loaded facility's name, for the `{0}` in the blocking-row-error messages. */
+  private get loadedFacilityName(): string {
+    return (this.theForm?.get('Facility')?.value?.Name ?? '') as string;
+  }
+
+  /** Message for the facility list / Midas Code field — see {@link hasBlockingRowError}. */
+  public get blockingRowErrorFacilityMessage(): string {
+    return INTERFACE_MAPPING_MESSAGES.blockingRowErrorFacility.replace('{0}', this.loadedFacilityName);
+  }
+
+  /** Message for the Directory picker — see {@link hasBlockingRowError}. */
+  public get blockingRowErrorDictionaryMessage(): string {
+    return INTERFACE_MAPPING_MESSAGES.blockingRowErrorDictionary.replace('{0}', this.loadedFacilityName);
+  }
+
+  /**
+   * Handle facility selection from the left panel; snapshots the outgoing facility first.
+   * Blocked while {@link hasBlockingRowError} is true.
+   */
+  public selectFacility(facility: DictTermItem): void {
+    if (!facility?.OID || facility.OID === this.selectedFacilityOID || this.hasBlockingRowError) {
+      return;
+    }
+
+    if (this.selectedFacilityOID) {
+      this.captureFacilitySnapshot(this.selectedFacilityOID, this.loadedDirectoryOID);
     }
 
     this.selectedFacilityOID = facility.OID;
     this.theForm.get('Facility').setValue(facility);
     this.theForm.get('FacilityCode').setValue(facility.Code ?? '');
 
-    // Reset the loaded state when switching facilities
-    if (this.pairLoaded) {
-      this.pairLoaded = false;
-      this.mappings.clear();
-      this.theForm.get('Directory').setValue(EMPTY_DICT_TERM);
-      this.theForm.get('DictionaryNumber').setValue('');
+    const lastDirectoryOID = this.facilityLastDirectory.get(facility.OID);
+    const snapshot =
+      lastDirectoryOID != null ? this.facilityStateCache.get(this.snapshotKey(facility.OID, lastDirectoryOID)) : undefined;
+    if (snapshot) {
+      this.restoreFacilitySnapshot(snapshot);
+      return;
     }
+
+    // No snapshot for this facility — back to the unselected-pair state.
+    this.pairLoaded = false;
+    this.mappings.clear();
+    this.theForm.get('Directory').setValue(EMPTY_DICT_TERM);
+    this.theForm.get('DictionaryNumber').setValue('');
+    this.theForm.get('DefaultUnmappedCodes').setValue(false);
+    this.midasCodeDictData = null;
+    this.midasCodeDictionaryMissing = false;
+    this.loadedMidicNum = 0;
+    this.loadedDirectoryOID = 0;
+    this.loadedDirectoryValue = null;
+    // Otherwise the outgoing facility's Save-rejected flag re-reddens this facility's empty Directory.
+    this.submittedInvalid = false;
+  }
+
+  /** Saves the outgoing pair's state into {@link facilityStateCache}; `directoryOID` is the pair being left. */
+  private captureFacilitySnapshot(facilityOID: number, directoryOID: number): void {
+    const key = this.snapshotKey(facilityOID, directoryOID);
+
+    if (!this.pairLoaded) {
+      this.facilityStateCache.delete(key);
+      return;
+    }
+
+    this.facilityStateCache.set(key, {
+      Directory: this.loadedDirectoryValue,
+      DictionaryNumber: this.theForm.get('DictionaryNumber').value,
+      DefaultUnmappedCodes: this.theForm.get('DefaultUnmappedCodes').value === true,
+      Rows: this.collectAllRows(),
+      MidasCodeDictData: this.midasCodeDictData,
+      MidasCodeDictionaryMissing: this.midasCodeDictionaryMissing,
+      LoadedMidicNum: this.loadedMidicNum,
+      SubmittedInvalid: this.submittedInvalid,
+    });
+    this.facilityLastDirectory.set(facilityOID, directoryOID);
+  }
+
+  /** Rebuilds the grid and pair state from a previously captured snapshot, without a server call. */
+  private restoreFacilitySnapshot(snapshot: FacilityMappingSnapshot): void {
+    // See {@link restoringSnapshot} — else the Directory setValue below triggers a real reload.
+    this.restoringSnapshot = true;
+
+    this.pairLoaded = true;
+
+    this.theForm.get('Directory').setValue(snapshot.Directory);
+    this.theForm.get('DictionaryNumber').setValue(snapshot.DictionaryNumber);
+    this.theForm.get('DefaultUnmappedCodes').setValue(snapshot.DefaultUnmappedCodes);
+    this.loadedDirectoryOID = +(snapshot.Directory?.OID ?? 0);
+    this.loadedDirectoryValue = snapshot.Directory ?? null;
+
+    const rows = this.mappings;
+    rows.clear();
+    snapshot.Rows.forEach((row) => rows.push(this.buildRow(row)));
+
+    this.midasCodeDictData = snapshot.MidasCodeDictData;
+    this.midasCodeDictionaryMissing = snapshot.MidasCodeDictionaryMissing;
+    this.loadedMidicNum = snapshot.LoadedMidicNum;
+    // Carried over rather than reset, so a previously-rejected pair shows its errors immediately.
+    this.submittedInvalid = snapshot.SubmittedInvalid;
+    this.persistLastPair();
+
+    this.restoringSnapshot = false;
   }
 
   // -----------------------------------------------------------------------------------------------
@@ -400,9 +789,39 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
     this.readCodes();
   }
 
-  /** Legacy's `dicDictionary_Validated` (:647), same shape. */
+  /**
+   * Directory picker stays editable; snapshots the outgoing pair first and restores the incoming
+   * pair's snapshot if one exists. Blocked while {@link hasBlockingRowError} is true, same as {@link selectFacility}.
+   */
   public onDirectoryChanged(): void {
-    if (this.pairLoaded || !this.directoryOID) {
+    if (this.restoringSnapshot || !this.directoryOID) {
+      return;
+    }
+
+    if (this.hasBlockingRowError) {
+      // Revert the picker to the pair still loaded — the switch itself must not go through.
+      this.restoringSnapshot = true;
+      this.theForm.get('Directory').setValue(this.loadedDirectoryValue);
+      this.restoringSnapshot = false;
+      return;
+    }
+
+    const facilityOID = this.facilityOID;
+    const newDirectoryOID = this.directoryOID;
+
+    if (this.pairLoaded) {
+      if (facilityOID) {
+        this.captureFacilitySnapshot(facilityOID, this.loadedDirectoryOID);
+      }
+      this.pairLoaded = false;
+    }
+
+    const snapshot = facilityOID
+      ? this.facilityStateCache.get(this.snapshotKey(facilityOID, newDirectoryOID))
+      : undefined;
+
+    if (snapshot) {
+      this.restoreFacilitySnapshot(snapshot);
       return;
     }
 
@@ -418,9 +837,9 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
   }
 
   /**
-   * Fills the two read-only code boxes. Legacy reads one code per handler and then loads the mappings
-   * only once both OIDs are non-zero (:637, :654); this makes the same two decisions in one call
-   * because both codes come back together.
+   * Fills the two read-only code boxes, then loads mappings once both OIDs are non-zero (:637, :654).
+   * `facilityOID`/`directoryOID` are re-checked against the live pickers on response, so a superseded
+   * in-flight request can't overwrite a newer pick's result.
    */
   private readCodes(): void {
     const facilityOID = this.facilityOID;
@@ -431,6 +850,11 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
     this.subSink.sink = this.systemManagerService.getInterfaceMappingCodes(facilityOID, directoryOID).subscribe({
       next: (codes) => {
         this.isLoading = false;
+
+        if (facilityOID !== this.facilityOID || directoryOID !== this.directoryOID) {
+          return;
+        }
+
         this.theForm.get('FacilityCode').setValue(codes?.FacilityCode ?? '');
         this.theForm.get('DictionaryNumber').setValue(codes?.DictionaryNumber ?? '');
 
@@ -445,7 +869,7 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
           return;
         }
 
-        this.loadMappings(facilityOID, codes.MIDICNum);
+        this.loadMappings(facilityOID, directoryOID, codes.MIDICNum);
       },
       error: () => {
         this.isLoading = false;
@@ -454,24 +878,41 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
     });
   }
 
-  /** Legacy's `LoadFormData` (:578-619). */
-  private loadMappings(facilityOID: number, midicNum: number): void {
-    this.isLoading = true;
+  /**
+   * Legacy's `LoadFormData` (:578-619). Same staleness guard as {@link readCodes}.
+   * `silent` skips the `isLoading` toggle, so a background re-read doesn't flash the picker readonly.
+   */
+  private loadMappings(facilityOID: number, directoryOID: number, midicNum: number, silent = false): void {
+    if (!silent) {
+      this.isLoading = true;
+    }
 
     this.subSink.sink = this.systemManagerService.getInterfaceDictMappings(facilityOID, midicNum).subscribe({
       next: (list) => {
-        this.isLoading = false;
-        this.applyLoadedSet(list, midicNum);
+        if (!silent) {
+          this.isLoading = false;
+        }
+
+        if (facilityOID !== this.facilityOID || directoryOID !== this.directoryOID) {
+          return;
+        }
+
+        this.applyLoadedSet(list, directoryOID, midicNum);
       },
       error: () => {
-        this.isLoading = false;
+        if (!silent) {
+          this.isLoading = false;
+        }
         this.showMessage(INTERFACE_MAPPING_MESSAGES.loadFailed, MessageIcon.error);
       },
     });
   }
 
-  private applyLoadedSet(list: InterfaceDictMappingList, midicNum: number): void {
+  private applyLoadedSet(list: InterfaceDictMappingList, directoryOID: number, midicNum: number): void {
     this.loadedMidicNum = midicNum;
+    // The directory requested, not necessarily `this.directoryOID` now — see {@link readCodes}.
+    this.loadedDirectoryOID = directoryOID;
+    this.loadedDirectoryValue = this.theForm.get('Directory').value ?? null;
 
     const rows = this.mappings;
     rows.clear();
@@ -487,6 +928,7 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
     this.pairLoaded = true;
     this.submittedInvalid = false;
     this.theForm.markAsPristine();
+    this.persistLastPair();
 
     this.loadMidasCodeDictionary(list?.MidasCodeDictionary ?? '');
   }
@@ -544,7 +986,7 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
   }
 
   public get canAddRow(): boolean {
-    return this.pairLoaded && !this.midasCodeDictionaryMissing && !this.isSaving && !this.theForm?.invalid;
+    return this.pairLoaded && !this.midasCodeDictionaryMissing && !this.theForm?.invalid;
   }
 
   /**
@@ -552,7 +994,7 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
    * deletion — removed rows are simply absent from the next save.
    */
   public deleteRow(index: number): void {
-    if (index < 0 || index >= this.mappings.length) {
+    if (index < 0 || index >= this.mappings.length || this.isInquiryMode) {
       return;
     }
     this.mappings.removeAt(index);
@@ -582,12 +1024,30 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
     this.mappings.controls.forEach((row) => row.get('HISCode')?.updateValueAndValidity({ emitEvent: false }));
   }
 
+  /** Suppresses the bare `required` fallback, which `Utilities.validationError` never gates on submit. */
+  private suppressUngatedRequired(field: AbstractControl | null | undefined): string | boolean {
+    if (!this.submittedInvalid && field?.hasError('required') && Object.keys(field.errors ?? {}).length === 1) {
+      return '';
+    }
+    return false;
+  }
+
   public rowError(row: AbstractControl, controlName: string, label: string): string | boolean {
-    return Utilities.validationError(row?.get(controlName), label, this.submittedInvalid);
+    const field = row?.get(controlName);
+    const suppressed = this.suppressUngatedRequired(field);
+    if (suppressed !== false) {
+      return suppressed;
+    }
+    return Utilities.validationError(field, label, this.submittedInvalid);
   }
 
   public fieldError(controlName: string, label: string): string | boolean {
-    return Utilities.validationError(this.theForm?.get(controlName), label, this.submittedInvalid);
+    const field = this.theForm?.get(controlName);
+    const suppressed = this.suppressUngatedRequired(field);
+    if (suppressed !== false) {
+      return suppressed;
+    }
+    return Utilities.validationError(field, label, this.submittedInvalid);
   }
 
   // -----------------------------------------------------------------------------------------------
@@ -601,22 +1061,20 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
    * Never a silent no-op (CF-021): every refusal below is announced with the wording legacy uses.
    */
   public saveForm(): void {
-    if (this.isSaving) {
+    if (this.isSaving || this.isInquiryMode) {
       return;
     }
 
-    if (!this.pairLoaded || !this.loadedMidicNum || !this.facilityOID) {
-      this.showMessage(INTERFACE_MAPPING_MESSAGES.selectPair, MessageIcon.warning);
+    if (this.guardMissingPair()) {
       return;
     }
 
-    // common-validator-pattern.md §4 — validity is refreshed before it is read, then the messages are
-    // un-gated so the inline `required` errors become visible.
+    // Refreshed again: un-gates every row's inline message instead of a modal with nothing to point at.
     updateFormValidity(this.theForm);
     this.submittedInvalid = true;
 
     if (this.theForm.invalid) {
-      this.showMessage(this.firstMandatoryMessage(), MessageIcon.warning);
+      this.focusInvalidField = true;
       return;
     }
 
@@ -640,12 +1098,11 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
 
           this.submittedInvalid = false;
           this.theForm.markAsPristine();
-          this.showMessage(INTERFACE_MAPPING_MESSAGES.saved, MessageIcon.success);
+          this.toastService.successToast();
 
-          // Re-read rather than trusting the local rows: the save is whole-set and the server may have
-          // materialised rows of its own when `DefaultUnmappedCodes` is on — that mapping-in is
-          // MUMPS-side, so the only way to see its result is to load it back.
-          this.loadMappings(this.facilityOID, this.loadedMidicNum);
+          // Re-read: the server may have materialised its own rows via `DefaultUnmappedCodes`.
+          // `silent` — background refresh, not a user pick.
+          this.loadMappings(this.facilityOID, this.directoryOID, this.loadedMidicNum, true);
         },
         error: () => {
           this.isSaving = false;
@@ -654,24 +1111,22 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
       });
   }
 
-  /**
-   * Save and Close — saves the form and then returns to the unselected state.
-   */
-  public saveAndClose(): void {
-    if (this.isSaving) {
+  /** Save and Close — saves the form, then calls the shell's real close (not this component's own {@link cancelForm}). */
+  public saveAndClose(onClosed: () => void): void {
+    if (this.isSaving || this.isInquiryMode) {
       return;
     }
 
-    if (!this.pairLoaded || !this.loadedMidicNum || !this.facilityOID) {
-      this.showMessage(INTERFACE_MAPPING_MESSAGES.selectPair, MessageIcon.warning);
+    if (this.guardMissingPair()) {
       return;
     }
 
+    // Refreshed again: un-gates every row's inline message instead of a modal with nothing to point at.
     updateFormValidity(this.theForm);
     this.submittedInvalid = true;
 
     if (this.theForm.invalid) {
-      this.showMessage(this.firstMandatoryMessage(), MessageIcon.warning);
+      this.focusInvalidField = true;
       return;
     }
 
@@ -693,10 +1148,10 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
             return;
           }
 
-          this.showMessage(INTERFACE_MAPPING_MESSAGES.saved, MessageIcon.success);
+          this.toastService.successToast();
 
-          // Close after successful save - return to unselected state
-          this.cancelForm();
+          // Close the module itself, not this component's own cancelForm.
+          onClosed();
         },
         error: () => {
           this.isSaving = false;
@@ -715,8 +1170,16 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
     this.pairLoaded = false;
     this.submittedInvalid = false;
     this.loadedMidicNum = 0;
+    this.loadedDirectoryOID = 0;
+    this.loadedDirectoryValue = null;
     this.midasCodeDictData = null;
     this.midasCodeDictionaryMissing = false;
+    this.selectedFacilityOID = 0;
+    this.facilityStateCache.clear();
+    this.facilityLastDirectory.clear();
+    this.sessionStorage.removeItem(LAST_PAIR_STORAGE_KEY);
+    this.sessionStorage.removeItem(FACILITY_STATE_CACHE_STORAGE_KEY);
+    this.sessionStorage.removeItem(FACILITY_LAST_DIRECTORY_STORAGE_KEY);
     this.mappings.clear();
     this.theForm.reset({
       DefaultUnmappedCodes: false,
@@ -732,51 +1195,36 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
    * `MidasTerm` is deliberately absent: it is the control, not a persisted member.
    */
   private collectRows(): InterfaceDictMappingRow[] {
-    return this.mappings.controls
-      .map((row) => ({
-        HISCode: (row.get('HISCode')?.value ?? '') as string,
-        MidasCode: (row.get('MidasCode')?.value ?? '') as string,
-        MidasDescription: (row.get('MidasDescription')?.value ?? '') as string,
-        MidasOID: +(row.get('MidasOID')?.value ?? 0),
-      }))
-      .filter((row) => row.HISCode !== '' || row.MidasCode !== '' || row.MidasDescription !== '' || row.MidasOID !== 0);
+    return this.collectAllRows().filter(
+      (row) => row.HISCode !== '' || row.MidasCode !== '' || row.MidasDescription !== '' || row.MidasOID !== 0
+    );
   }
 
-  /**
-   * MGrid reports the first offending mandatory column and stops (MGrid.vb:4314-4348), so the dialog
-   * names one field rather than listing all of them. Column order, HIS Code before MIDAS Code.
-   */
-  private firstMandatoryMessage(): string {
-    for (const row of this.mappings.controls) {
-      if (row.get('HISCode')?.hasError('duplicateHisCode')) {
-        return INTERFACE_MAPPING_MESSAGES.duplicateHisCode.replace(
-          '{0}',
-          (row.get('HISCode')?.value ?? '') as string
-        );
-      }
+  /** Every grid row, including empty ones — a snapshot must preserve an in-progress invalid row. */
+  private collectAllRows(): InterfaceDictMappingRow[] {
+    return this.mappings.controls.map((row) => ({
+      HISCode: (row.get('HISCode')?.value ?? '') as string,
+      MidasCode: (row.get('MidasCode')?.value ?? '') as string,
+      MidasDescription: (row.get('MidasDescription')?.value ?? '') as string,
+      MidasOID: +(row.get('MidasOID')?.value ?? 0),
+    }));
+  }
+
+  /** @returns true when the pair isn't loaded and the caller should stop (inline error or modal). */
+  private guardMissingPair(): boolean {
+    if (this.pairLoaded && this.loadedMidicNum && this.facilityOID) {
+      return false;
     }
 
-    for (const row of this.mappings.controls) {
-      if (row.get('HISCode')?.hasError('required')) {
-        return INTERFACE_MAPPING_MESSAGES.mandatoryColumn.replace(
-          '{0}',
-          INTERFACE_MAPPING_MESSAGES.hisCodeMappingName
-        );
-      }
+    updateFormValidity(this.theForm);
+    this.submittedInvalid = true;
+
+    if (this.theForm.get('Facility')?.invalid || this.theForm.get('Directory')?.invalid) {
+      return true;
     }
 
-    for (const row of this.mappings.controls) {
-      if (row.get('MidasTerm')?.hasError('required')) {
-        return INTERFACE_MAPPING_MESSAGES.mandatoryColumn.replace(
-          '{0}',
-          INTERFACE_MAPPING_MESSAGES.midasCodeMappingName
-        );
-      }
-    }
-
-    // Anything else — e.g. an invalid Cache character, which legacy has no message for. The inline
-    // error under the cell carries the specific text; the dialog only has to say a field is wrong.
-    return 'Correct the highlighted entries before saving.';
+    this.showMessage(INTERFACE_MAPPING_MESSAGES.selectPair, MessageIcon.warning);
+    return true;
   }
 
   // -----------------------------------------------------------------------------------------------
