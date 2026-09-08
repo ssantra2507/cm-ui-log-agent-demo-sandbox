@@ -72,6 +72,9 @@ export class DateComponent extends UIControlComponent<string> implements OnInit,
       ...this.baseDpConfig,
       ...this.dpConfig
     };
+    if (this.dpConfig.minDate) {
+      this.minDate = this.dpConfig.minDate;
+    }
   }
 
   /** Setup DatePicker placement to top if it is near to page bottom */

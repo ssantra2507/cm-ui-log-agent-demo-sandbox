@@ -297,6 +297,8 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
    *  Subject feedback loop that froze the main thread. */
   private rowValueChangeAttached = new WeakSet<AbstractControl>();
   invalidCharacters: string;
+  private gridVisibleTimeout: ReturnType<typeof setTimeout> | null = null;
+  private destroyed = false;
 
   /**
    * Display validatin message.
@@ -415,6 +417,24 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
           this.resetGridColumn(fieldId, value);
         } else if (action === 'mandatory') {
           this.processValidations();
+        } else if (action === 'gridVisible' && value) {
+          if (this.gridVisibleTimeout) {
+            clearTimeout(this.gridVisibleTimeout);
+            this.gridVisibleTimeout = null;
+          }
+
+          if (this.formControl?.controls?.length === 0) {
+            this.gridVisibleTimeout = setTimeout(() => {
+              if (this.formControl?.controls?.length === 0 && !this.destroyed) {
+                try {
+                  this.addGridRow();
+                } catch {
+                  // Silent catch - user can manually add row
+                }
+              }
+              this.gridVisibleTimeout = null;
+            }, 50);
+          }
         }
       });
   }
@@ -453,6 +473,13 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
 
   /** on destroy */
   ngOnDestroy() {
+    this.destroyed = true;
+
+    if (this.gridVisibleTimeout) {
+      clearTimeout(this.gridVisibleTimeout);
+      this.gridVisibleTimeout = null;
+    }
+
     this.subSink.unsubscribe();
     this.ruleService.canCheckGridValidations = false;
   }

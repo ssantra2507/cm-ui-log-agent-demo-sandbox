@@ -1,0 +1,119 @@
+<form [formGroup]="criteriaForm" autocomplete="off">
+
+  <!-- Report selection -->
+  <div class="row g-3">
+    <div class="col-lg-9 col-md-9">
+      @if (isLoading()) {
+        <div class="d-flex align-items-center gap-2">
+          <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+          <span>Loading reports...</span>
+        </div>
+      } @else {
+        <sympl-dropdown
+          #reportDropdown
+          lang="en"
+          [label]="'Choose a report'"
+          required
+          placeholder="Select a report"
+          [value]="selectedReport()"
+          [options]="standardReportList()"
+          (symplvalue)="onReportSelect($event.detail)"
+          (click)="scrollSelectedIntoView(reportDropdown)"
+          [class.field-error]="compileAttempted() && !selectedReport()"
+        >
+        </sympl-dropdown>
+        @if (compileAttempted() && !selectedReport()) {
+          <div class="invalid-feedback d-block">Required</div>
+        }
+      }
+    </div>
+    @if (reportType()) {
+      <div class="col-lg-3 col-md-3 d-flex align-items-end pb-1">
+        <span><b>Type: </b>{{ reportType() === 'Mumps' ? 'Text' : reportType() }}</span>
+      </div>
+    }
+  </div>
+
+  <!-- Sub report dropdown -->
+  @if (selectedReport() && subReportList().length > 0) {
+    <div class="row g-3 mt-1">
+      <div class="col-lg-9 col-md-9">
+        <sympl-dropdown
+          lang="en"
+          [label]="'Select a sub report'"
+          required
+          placeholder=""
+          [value]="selectedSubReport()"
+          [options]="subReportList()"
+          (symplvalue)="onSubReportSelect($event.detail)"
+          [class.field-error]="compileAttempted() && !selectedSubReport()"
+        >
+        </sympl-dropdown>
+        @if (compileAttempted() && !selectedSubReport()) {
+          <div class="invalid-feedback d-block">Required</div>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- Selection criteria -->
+  @if (selectionCriteriaFields().length > 0) {
+    <div class="col-lg-12 col-md-12 mt-3">
+      <hr class="form-separator" />
+    </div>
+    <sympl-card-header size="sm" class="pb-2">Selection criteria</sympl-card-header>
+    <formly-form
+      class="selection-criteria-form"
+      [form]="criteriaForm"
+      [fields]="selectionCriteriaFields()"
+      [model]="criteriaModel">
+    </formly-form>
+  }
+
+  <!-- Output section -->
+  @if (definitionLoaded()) {
+    <div class="col-lg-12 col-md-12 mt-3">
+      <hr class="form-separator" />
+    </div>
+    <sympl-card-header size="sm" class="pb-2">Output</sympl-card-header>
+    <div class="row g-3">
+      <div class="col-lg-12 col-md-12">
+        <sympl-dropdown
+          lang="en"
+          [label]="'Select the output'"
+          required
+          [value]="criteriaForm.get('output')?.value"
+          [options]="outputOptions()"
+          (symplvalue)="onOutputChange($event.detail)"
+          [class.field-error]="compileAttempted() && !criteriaForm.get('output')?.value"
+        >
+        </sympl-dropdown>
+        @if (compileAttempted() && !criteriaForm.get('output')?.value) {
+          <div class="invalid-feedback d-block">Required</div>
+        }
+      </div>
+    </div>
+  }
+
+
+</form>
+
+<!-- Schedule Sidebar — position:fixed so it renders outside the tab visually -->
+<div
+  class="standard-schedule-sidebar"
+  [class.sidebar-visible]="showScheduleSidebar()"
+>
+  @if (showScheduleSidebar()) {
+    <schedule-report
+      #stdScheduleReport
+      scheduleType="standard-report"
+      [initialReportName]="selectedReportName()"
+      [stdReportDefinition]="scheduleReportDefinition()"
+      [reportType]="reportType() || ''"
+      [crystalParams]="crystalSchedParams()"
+      [restoredState]="scheduleRestoredState"
+      (closeSidebarEvent)="closeScheduleSidebar()"
+      (scheduled)="closeScheduleSidebar()"
+    ></schedule-report>
+  }
+</div>

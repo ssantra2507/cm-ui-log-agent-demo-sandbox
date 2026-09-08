@@ -245,15 +245,18 @@ export class DictionaryService {
             if (item[label] === 'Quality Management') {
               item[label] = 'Quality Event';
             }
-            // Indicator Graphs / Indicator Profile -> Indicator
-            if (item[code] === MidasFunctions.GIND || item[code] === MidasFunctions.RIND) {
+            if (
+              item[code] === MidasFunctions.GIND ||
+              item[code] === MidasFunctions.RIND ||
+              item[code] === MidasFunctions.MIND
+            ) {
               item[label] = 'Indicators';
             }
           }
           // If ENTRY function, do not filter
           // If INQUIRY function - filter only if ENTRY function exists
           if (isEdit) {
-            if (item[code] === MidasFunctions.RIND) {
+            if (item[code] === MidasFunctions.RIND || item[code] === MidasFunctions.MIND) {
               if (data.find((i) => i[code] === MidasFunctions.GIND)) {
                 return false;
               }

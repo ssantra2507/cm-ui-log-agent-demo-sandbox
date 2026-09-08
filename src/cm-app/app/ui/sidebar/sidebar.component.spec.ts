@@ -390,11 +390,19 @@ describe('SidebarComponent', () => {
   // functionItemHasSubFields
   // ════════════════════════════════════════════
   describe('functionItemHasSubFields', () => {
-    it('should return true for FunctionCode SR', () => {
-      expect(component.functionItemHasSubFields({ FunctionCode: 'SR' })).toBeTrue();
+    it('should return false for SR (Standard Reports is a regular clickable favourite)', () => {
+      expect(component.functionItemHasSubFields({ FunctionCode: 'SR' })).toBeFalse();
     });
 
-    it('should return false for any other FunctionCode (default case)', () => {
+    it('should return true when Focus.Name contains ~ (multi-line focus item)', () => {
+      expect(component.functionItemHasSubFields({ FunctionCode: 'FPRE', Focus: { Name: 'Focus~SubField', OID: 1 } })).toBeTrue();
+    });
+
+    it('should return false when Focus.Name has no ~ separator', () => {
+      expect(component.functionItemHasSubFields({ FunctionCode: 'FPRE', Focus: { Name: 'FocusOnly', OID: 1 } })).toBeFalse();
+    });
+
+    it('should return false when there is no Focus', () => {
       expect(component.functionItemHasSubFields({ FunctionCode: 'REG' })).toBeFalse();
       expect(component.functionItemHasSubFields({ FunctionCode: 'FPRE' })).toBeFalse();
     });

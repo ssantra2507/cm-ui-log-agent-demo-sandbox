@@ -144,11 +144,9 @@ export class AuthenticationService {
         const userID = this.getUser()?.Code;
 
         if (nameId && userID) {
-          this.authService
-            .logout()
-            .subscribe(() => {
-              this.logoutOktaUser(LogoutReason.SessionExpired); // fires only once
-            });
+          this.authService.logout().subscribe(() => {
+            this.logoutOktaUser(LogoutReason.SessionExpired); // fires only once
+          });
         }
       }
     });
@@ -589,55 +587,59 @@ export class AuthenticationService {
     this.nameId = this.sessionStorage.getItemAsString('NameID');
     this.sessionIndex = this.sessionStorage.getItemAsString('SessionIndex');
     const SLO = this.sessionStorage.getItemAsString('SLO');
-      if (!this.nameId || SLO === '0' || !SLO) {
-        if (this.midasUser) {
-          this.authService.logout().subscribe(
-            () => {},
-            () => {} //we do not care if it fails or not. If user already logged out or session is invalid
-          );
-          // Stop idle
-          this.logoutEvent.emit();
-          // Log user out of web interface regardless of successful API Call, requiring new session to be established.
-          this.loggedIn = false;
-          // Remove user from memory
-          this.midasUser = null;
-          this.environmentService.ApiToken = null;
-          // Perform Care Management Cleanup
-          this.CMCleanup(true);
-          this.loggingOut = false;
-          // Redirect to appropriate login
-          const redirect = this.isAppModeRDE()
-            ? '/rde/login'
-            : this.isAppModeFOCUSRDE() &&
-              !this.isPrevieMode() &&
-              !this.unauthorizedCall &&
-              !this.timedOut &&
-              !this.sessionExpired
-            ? '/focus'
-            : '/login';
+    if (!this.nameId || SLO === '0' || !SLO) {
+      if (this.midasUser) {
+        this.authService.logout().subscribe(
+          () => {},
+          () => {} //we do not care if it fails or not. If user already logged out or session is invalid
+        );
+        // Stop idle
+        this.logoutEvent.emit();
 
-          if (!this.showSwitchSitesMenu) {
-            this.router.navigate([redirect], { queryParams: { menu: 0 }, state: { reason: logoutReason } });
-          } else {
-            this.router.navigate([redirect], { state: { reason: logoutReason } });
-          }
+        // Log user out of web interface regardless of successful API Call, requiring new session to be established.
+        this.loggedIn = false;
+
+        // Remove user from memory
+        this.midasUser = null;
+
+        this.environmentService.ApiToken = null;
+
+        // Perform Care Management Cleanup
+        this.CMCleanup(true);
+
+        this.loggingOut = false;
+
+        // Redirect to appropriate login
+        const redirect = this.isAppModeRDE()
+          ? '/rde/login'
+          : this.isAppModeFOCUSRDE() &&
+            !this.isPrevieMode() &&
+            !this.unauthorizedCall &&
+            !this.timedOut &&
+            !this.sessionExpired
+          ? '/focus'
+          : '/login';
+
+        if (!this.showSwitchSitesMenu) {
+          this.router.navigate([redirect], { queryParams: { menu: 0 }, state: { reason: logoutReason } });
+        } else {
+          this.router.navigate([redirect], { state: { reason: logoutReason } });
         }
-      } else {
-        const userID = this.getUser().Code;
-
-        this.authService.logout().subscribe(() => {
-
-          this.authService.getIsLoggedInFlag(userID).subscribe((data) => {
-            if (data) {
-              this.LogoutSSO();
-            } else {
-              const signonurl = this.sessionStorage.getItemAsString('signonurl');
-              window.location.href = signonurl;
-            }
-          });
-        });
       }
+    } else {
+      const userID = this.getUser().Code;
 
+      this.authService.logout().subscribe(() => {
+        this.authService.getIsLoggedInFlag(userID).subscribe((data) => {
+          if (data) {
+            this.LogoutSSO();
+          } else {
+            const signonurl = this.sessionStorage.getItemAsString('signonurl');
+            window.location.href = signonurl;
+          }
+        });
+      });
+    }
   }
   LogoutSSO() {
     this.nameId = this.sessionStorage.getItemAsString('NameID');
@@ -848,7 +850,9 @@ export class AuthenticationService {
           // if (fc === 'GIND' && ['GIND', 'RIND', 'MIND', 'STP', 'QIND'].
           if (
             fc === 'GIND' &&
-            ['GIND', 'RIND'].some((indicatorsSubMenu) => this.midasUser.AuthFunctionsObj[indicatorsSubMenu] >= 0)
+            ['GIND', 'RIND', 'MIND'].some(
+              (indicatorsSubMenu) => this.midasUser.AuthFunctionsObj[indicatorsSubMenu] >= 0
+            )
           ) {
             hasAccess = true;
           }
@@ -1122,8 +1126,8 @@ export class AuthenticationService {
       this.toastService.genericToast('Unsaved Changes', 'A page has unsaved changes.', 'warning');
     }
     if (dirtyItemsCount > 0) {
-       this.idleReset();
-     }
+      this.idleReset();
+    }
     if (dirtyItemsCount > 1) {
       return;
     } else if (dirtyItemsCount === 1) {

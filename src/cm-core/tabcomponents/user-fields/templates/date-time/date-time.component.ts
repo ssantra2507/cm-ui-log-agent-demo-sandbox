@@ -226,8 +226,6 @@ export class FormlyDateTimeComponent extends FormlyBaseComponent implements OnIn
       tempVal = `#${this.timeFC.value}`;
     }
     this.field?.formControl?.setValue(tempVal);
-    this.formParent.controls[this.formTimeID] = tempVal;
-    this.formParent.controls[this.formDateID] = tempVal;
   }
 
   /**
