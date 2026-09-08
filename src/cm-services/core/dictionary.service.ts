@@ -14,6 +14,7 @@ import {
   MultipleDictLookupResults,
   SortColumnDirection,
 } from 'projects/cm-midas-api';
+import { DictionaryService as ApiDictionaryService } from 'projects/cm-midas-api/api/dictionary.service';
 import { iif, map, Observable, of, Subject } from 'rxjs';
 import { CareManagementFunctions } from 'src/cm-model/classes/care-management-functions';
 import { FavoritesService } from 'src/cm-services/public-api';
@@ -21,9 +22,9 @@ import { AuthenticationService } from './authentication.service';
 import { EnvironmentService } from './environment.service';
 import { RdeFormStateParameters } from './rde.service';
 import {
+  PayerVersionsResponse,
   PayerVersionSaveRequest,
   PayerVersionSaveResponse,
-  PayerVersionsResponse,
   PrivacyProfTreeDefsResponse,
   StructuredDictResponse,
 } from './dictionary-structured.model';
@@ -48,7 +49,8 @@ export class DictionaryService {
   constructor(
     private apiCoreService: CoreService,
     private authenticationService: AuthenticationService,
-    public favoriteService: FavoritesService
+    public favoriteService: FavoritesService,
+    private apiDictionaryService: ApiDictionaryService
   ) {
     this.authenticationService?.logoutEvent?.subscribe(() => {
       DictionaryService.dictionaryCache.clear();
@@ -243,9 +245,7 @@ export class DictionaryService {
    * @param fileManNo DictDefn.FilemanNum, but only when DictNum is NotDefinedInEnum — otherwise 0
    */
   public dictMaintGet(dictionary: Dictionary, oid: number, fileManNo: number = 0): Observable<DictMaint> {
-    const url = `${this.baseUrl}/api/Core/dictionary/maintget/${encodeURIComponent(String(dictionary))}/${encodeURIComponent(String(oid))}`;
-
-    return this.http.get<DictMaint>(url, { params: { fileManNo: String(fileManNo) } });
+    return this.apiDictionaryService.dictMaintGet(dictionary, oid, fileManNo);
   }
 
   /** getDictionaryDefinitionByOID resolves a DictDefn from the OID the Dictionary Directory picker
@@ -254,9 +254,7 @@ export class DictionaryService {
    * @param oid the Dictionary Directory OID
    */
   public getDictionaryDefinitionByOID(oid: number): Observable<DictDefn> {
-    const url = `${this.baseUrl}/api/Core/dictionary/oid/${encodeURIComponent(String(oid))}`;
-
-    return this.http.get<DictDefn>(url);
+    return this.apiDictionaryService.getDictionaryDefinitionByOID(oid);
   }
 
   /** isDictionaryVersioned reports whether the dictionary keeps dated versions of its terms.
@@ -264,9 +262,7 @@ export class DictionaryService {
    * @param fileManNum DictDefn.FilemanNum
    */
   public isDictionaryVersioned(fileManNum: number): Observable<boolean> {
-    const url = `${this.baseUrl}/api/Core/dictionary/isversioned/${encodeURIComponent(String(fileManNum))}`;
-
-    return this.http.get<boolean>(url);
+    return this.apiDictionaryService.isDictionaryVersioned(fileManNum);
   }
 
   /** checkDuplicateCode is the **hard** duplicate check. Returns the description of the term already
@@ -286,9 +282,7 @@ export class DictionaryService {
     code: string,
     fileManNo: number = 0
   ): Observable<string> {
-    const url = `${this.baseUrl}/api/Core/dictionary/checkduplicatecode/${encodeURIComponent(String(dictionary))}/${encodeURIComponent(String(currentOID))}`;
-
-    return this.http.get<string>(url, { params: { code: code ?? '', fileManNo: String(fileManNo) } });
+    return this.apiDictionaryService.checkDuplicateDictionaryCode(dictionary, currentOID, code, fileManNo);
   }
 
   /** checkDuplicateName is the **soft** duplicate check. Returns the code of the term already using
@@ -305,9 +299,7 @@ export class DictionaryService {
     name: string,
     fileManNo: number = 0
   ): Observable<string> {
-    const url = `${this.baseUrl}/api/Core/dictionary/checkduplicatename/${encodeURIComponent(String(dictionary))}/${encodeURIComponent(String(currentOID))}`;
-
-    return this.http.get<string>(url, { params: { name: name ?? '', fileManNo: String(fileManNo) } });
+    return this.apiDictionaryService.checkDuplicateDictionaryName(dictionary, currentOID, name, fileManNo);
   }
 
   /** getEmployeeStatusActiveFlag returns 'Y' / 'N' / '' for an employee-status term.
@@ -328,31 +320,28 @@ export class DictionaryService {
    * @param oid the Agency term OID
    */
   public dictMaintAgencyGet(oid: number): Observable<StructuredDictResponse> {
-    const url = `${this.baseUrl}/api/Core/dictionary/maintAgencyGet`;
-    return this.http.post<StructuredDictResponse>(url, oid);
+    return this.apiDictionaryService.dictMaintAgencyGet(oid).pipe(map((agency) => agency as StructuredDictResponse));
   }
 
   /** saveDictMaintAgency writes the structured Agency payload back after an edit.
    * @param data the full agency payload as returned by dictMaintAgencyGet, with the user's edits applied
    */
   public saveDictMaintAgency(data: StructuredDictResponse): Observable<StructuredDictResponse> {
-    const url = `${this.baseUrl}/api/Core/dictionary/maintagencyset`;
-    return this.http.post<StructuredDictResponse>(url, data);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return this.apiDictionaryService.dictMaintAgencySet(data as any).pipe(map(() => data));
   }
 
   /** dictMaintProviderGet loads the structured maintenance payload for one Provider dictionary term.
-   * POST with { ProviderOID } — mirrors the Agency pattern.
    * @param oid the Provider term OID
    */
   public dictMaintProviderGet(oid: number): Observable<StructuredDictResponse> {
-    const url = `${this.baseUrl}/api/Core/dictionary/maintProviderGet`;
-    return this.http.post<StructuredDictResponse>(url, oid);
+    return this.apiDictionaryService.dictMaintProviderGet(oid).pipe(map((provider) => provider as StructuredDictResponse));
   }
 
   /** saveDictMaintProvider writes the structured Provider payload back after an edit. */
   public saveDictMaintProvider(data: StructuredDictResponse): Observable<StructuredDictResponse> {
-    const url = `${this.baseUrl}/api/Core/dictionary/maintProviderSet`;
-    return this.http.post<StructuredDictResponse>(url, data);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return this.apiDictionaryService.dictMaintProviderSet(data as any).pipe(map(() => data));
   }
 
   /*
@@ -368,135 +357,113 @@ export class DictionaryService {
    */
 
   public dictMaintPrivacyProfileGet(oid: number): Observable<StructuredDictResponse> {
-    const url = `${this.baseUrl}/api/Core/dictionary/maintPrivacyProfileGet`;
-    return this.http.post<StructuredDictResponse>(url, oid);
+    return this.apiDictionaryService.dictMaintPrivacyProfileGet(oid).pipe(map((resp) => resp as StructuredDictResponse));
   }
 
   public saveDictMaintPrivacyProfile(data: StructuredDictResponse): Observable<StructuredDictResponse> {
-    const url = `${this.baseUrl}/api/Core/dictionary/maintPrivacyProfileSet`;
-    return this.http.post<StructuredDictResponse>(url, data);
-  }
-
-  /** getPrivacyProfTreeDefs loads the "Block the following:" tree's own definition for one term —
-   * turns out to be term-specific after all, keyed by `DictOID` (the term's own OID). */
-  public getPrivacyProfTreeDefs(oid: number): Observable<PrivacyProfTreeDefsResponse> {
-    const url = `${this.baseUrl}/api/Core/dictionary/PrivacyProfTreeDefsGet`;
-    return this.http.post<PrivacyProfTreeDefsResponse>(url, oid);
-  }
-
-  /**
-   * getPrivacyProfSecurities — not yet wired into the sidebar's own fetch: its response shape wasn't
-   * available when this was written, and `maintPrivacyProfileGet`'s own `SystemSecurity` already supplies
-   * the term-specific checked state `buildPrivacyProfileTreeRows` needs. Added so the endpoint has a
-   * typed call site ready once its purpose relative to `SystemSecurity` is confirmed.
-   */
-  public getPrivacyProfSecurities(oid: number): Observable<unknown> {
-    const url = `${this.baseUrl}/api/Core/dictionary/PrivacyProfSecuritiesGet`;
-    return this.http.post<unknown>(url, { DictOID: oid });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return this.apiDictionaryService.dictMaintPrivacyProfileSet(data as any).pipe(map(() => data));
   }
 
   public dictMaintHCMRuleGet(oid: number): Observable<StructuredDictResponse> {
-    const url = `${this.baseUrl}/api/Core/dictionary/maintHCMRuleGet`;
-    return this.http.post<StructuredDictResponse>(url, oid);
+    return this.apiDictionaryService.dictMaintHCMRuleGet(oid).pipe(map((resp) => resp as StructuredDictResponse));
   }
 
   public saveDictMaintHCMRule(data: StructuredDictResponse): Observable<StructuredDictResponse> {
-    const url = `${this.baseUrl}/api/Core/dictionary/maintHCMRuleSet`;
-    return this.http.post<StructuredDictResponse>(url, data);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return this.apiDictionaryService.dictMaintHCMRuleSet(data as any).pipe(map(() => data));
   }
 
   public dictMaintAttendeesOthersGet(oid: number): Observable<StructuredDictResponse> {
-    const url = `${this.baseUrl}/api/Core/dictionary/maintAttendeesOthersGet`;
-    return this.http.post<StructuredDictResponse>(url, oid);
+    return this.apiDictionaryService.dictMaintAttendeesOthersGet(oid).pipe(map((resp) => resp as StructuredDictResponse));
   }
 
   public saveDictMaintAttendeesOthers(data: StructuredDictResponse): Observable<StructuredDictResponse> {
-    const url = `${this.baseUrl}/api/Core/dictionary/maintAttendeesOthersSet`;
-    return this.http.post<StructuredDictResponse>(url, data);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return this.apiDictionaryService.dictMaintAttendeesOthersSet(data as any).pipe(map(() => data));
   }
 
   public dictMaintPracticeGet(oid: number, inquiryMode = false): Observable<StructuredDictResponse> {
-    const url = `${this.baseUrl}/api/Core/dictionary/maintPracticeGet`;
-    return this.http.post<StructuredDictResponse>(url, oid, { params: { inquiryMode: String(inquiryMode) } });
+    return this.apiDictionaryService.dictMaintPracticeGet(oid, inquiryMode).pipe(map((resp) => resp as StructuredDictResponse));
   }
 
   public saveDictMaintPractice(data: StructuredDictResponse): Observable<StructuredDictResponse> {
-    const url = `${this.baseUrl}/api/Core/dictionary/maintPracticeSet`;
-    return this.http.post<StructuredDictResponse>(url, data);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return this.apiDictionaryService.dictMaintPracticeSet(data as any).pipe(map(() => data));
   }
 
   public dictMaintMajorPrivilegeGet(oid: number, inquiryMode = false): Observable<StructuredDictResponse> {
-    const url = `${this.baseUrl}/api/Core/dictionary/maintMajorPrivilegeGet`;
-    return this.http.post<StructuredDictResponse>(url, oid, { params: { inquiryMode: String(inquiryMode) } });
+    return this.apiDictionaryService.dictMaintMajorPrivilegeGet(oid, inquiryMode).pipe(map((resp) => resp as StructuredDictResponse));
   }
 
   public saveDictMaintMajorPrivilege(data: StructuredDictResponse): Observable<StructuredDictResponse> {
-    const url = `${this.baseUrl}/api/Core/dictionary/maintMajorPrivilegeSet`;
-    return this.http.post<StructuredDictResponse>(url, data);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return this.apiDictionaryService.dictMaintMajorPrivilegeSet(data as any).pipe(map(() => data));
   }
 
   public dictMaintIndividualPrivilegeGet(oid: number): Observable<StructuredDictResponse> {
-    const url = `${this.baseUrl}/api/Core/dictionary/maintIndividualPrivilegeGet`;
-    return this.http.post<StructuredDictResponse>(url, oid);
+    return this.apiDictionaryService.dictMaintIndividualPrivilegeGet(oid).pipe(map((resp) => resp as StructuredDictResponse));
   }
 
   public saveDictMaintIndividualPrivilege(data: StructuredDictResponse): Observable<StructuredDictResponse> {
-    const url = `${this.baseUrl}/api/Core/dictionary/maintIndividualPrivilegeSet`;
-    return this.http.post<StructuredDictResponse>(url, data);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return this.apiDictionaryService.dictMaintIndividualPrivilegeSet(data as any).pipe(map(() => data));
   }
 
   public dictMaintPayerGet(oid: number, inquiryMode = false): Observable<StructuredDictResponse> {
-    const url = `${this.baseUrl}/api/Core/dictionary/maintPayerGet`;
-    return this.http.post<StructuredDictResponse>(url, oid, { params: { inquiryMode: String(inquiryMode) } });
+    return this.apiDictionaryService.dictMaintPayerGet(oid, inquiryMode).pipe(map((resp) => resp as StructuredDictResponse));
   }
 
   public saveDictMaintPayer(data: StructuredDictResponse): Observable<StructuredDictResponse> {
-    const url = `${this.baseUrl}/api/Core/dictionary/maintPayerSet`;
-    return this.http.post<StructuredDictResponse>(url, data);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return this.apiDictionaryService.dictMaintPayerSet(data as any).pipe(map(() => data));
+  }
+
+  public dictMaintFacilityGet(oid: number): Observable<StructuredDictResponse> {
+    return this.apiDictionaryService.dictMaintFacilityObjGet(oid).pipe(map((resp) => resp as StructuredDictResponse));
+  }
+
+  public saveDictMaintFacility(data: StructuredDictResponse): Observable<StructuredDictResponse> {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return this.apiDictionaryService.dictMaintFacilityObjSet(data as any).pipe(map(() => data));
+  }
+
+  public dictMaintOrganizationGet(oid: number, inquiryMode = false): Observable<StructuredDictResponse> {
+    return this.apiDictionaryService.dictMaintOrganizationGet(oid, inquiryMode).pipe(map((resp) => resp as StructuredDictResponse));
+  }
+
+  public saveDictMaintOrganization(data: StructuredDictResponse): Observable<StructuredDictResponse> {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return this.apiDictionaryService.dictMaintOrganizationSet(data as any).pipe(map(() => data));
+  }
+
+  public dictMaintContractTypeGet(oid: number): Observable<StructuredDictResponse> {
+    return this.apiDictionaryService.dictMaintContractTypeGet(oid).pipe(map((resp) => resp as StructuredDictResponse));
+  }
+
+  public saveDictMaintContractType(data: StructuredDictResponse): Observable<StructuredDictResponse> {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return this.apiDictionaryService.dictMaintContractTypeSet(data as any).pipe(map(() => data));
   }
 
   /** getPayerVersions loads Payer's "Dictionary Versions" tab — a separate endpoint from
    * `dictMaintPayerGet`, paired with `savePayerVersions` below rather than `saveDictMaintPayer`. */
   public getPayerVersions(oid: number): Observable<PayerVersionsResponse> {
-    const url = `${this.baseUrl}/api/Core/dictionary/PayerVersionsGet`;
-    return this.http.post<PayerVersionsResponse>(url, { PayerOID: oid });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return this.apiDictionaryService.dictMaintPayerVersionsGet({ PayerOID: oid }).pipe(map((resp) => resp as PayerVersionsResponse));
   }
 
-  /** savePayerVersions writes Payer's "Dictionary Versions" tab back — `PayerVersionDataSet`, confirmed
-   * from a real request. */
+  /** savePayerVersions writes Payer's "Dictionary Versions" tab back — `payerVersionDataSet`. */
   public savePayerVersions(payload: PayerVersionSaveRequest): Observable<PayerVersionSaveResponse> {
-    const url = `${this.baseUrl}/api/Core/dictionary/PayerVersionDataSet`;
-    return this.http.post<PayerVersionSaveResponse>(url, payload);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return this.apiDictionaryService.payerVersionDataSet(payload as any).pipe(map((resp) => resp as any as PayerVersionSaveResponse));
   }
 
-  public dictMaintFacilityGet(oid: number): Observable<StructuredDictResponse> {
-    const url = `${this.baseUrl}/api/Core/dictionary/maintFacilityGet`;
-    return this.http.post<StructuredDictResponse>(url, oid);
-  }
-
-  public saveDictMaintFacility(data: StructuredDictResponse): Observable<StructuredDictResponse> {
-    const url = `${this.baseUrl}/api/Core/dictionary/maintFacilitySet`;
-    return this.http.post<StructuredDictResponse>(url, data);
-  }
-
-  public dictMaintOrganizationGet(oid: number, inquiryMode = false): Observable<StructuredDictResponse> {
-    const url = `${this.baseUrl}/api/Core/dictionary/maintOrganizationGet`;
-    return this.http.post<StructuredDictResponse>(url, oid, { params: { inquiryMode: String(inquiryMode) } });
-  }
-
-  public saveDictMaintOrganization(data: StructuredDictResponse): Observable<StructuredDictResponse> {
-    const url = `${this.baseUrl}/api/Core/dictionary/maintOrganizationSet`;
-    return this.http.post<StructuredDictResponse>(url, data);
-  }
-
-  public dictMaintContractTypeGet(oid: number): Observable<StructuredDictResponse> {
-    const url = `${this.baseUrl}/api/Core/dictionary/maintContractTypeGet`;
-    return this.http.post<StructuredDictResponse>(url, oid);
-  }
-
-  public saveDictMaintContractType(data: StructuredDictResponse): Observable<StructuredDictResponse> {
-    const url = `${this.baseUrl}/api/Core/dictionary/maintContractTypeSet`;
-    return this.http.post<StructuredDictResponse>(url, data);
+  /** getPrivacyProfTreeDefs loads the "Block the following:" tree's own definition for one term —
+   * turns out to be term-specific after all, keyed by `DictOID` (the term's own OID). */
+  public getPrivacyProfTreeDefs(oid: number): Observable<PrivacyProfTreeDefsResponse> {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return this.apiDictionaryService.privacyProfTreeDefsGet(oid).pipe(map((resp) => resp as any as PrivacyProfTreeDefsResponse));
   }
 
   public selectedValuePass(selectedValue) {

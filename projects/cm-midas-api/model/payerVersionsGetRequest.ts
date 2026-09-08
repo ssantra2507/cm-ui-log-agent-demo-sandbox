@@ -1,0 +1,2 @@
+export interface PayerVersionsGetRequest {
+}
