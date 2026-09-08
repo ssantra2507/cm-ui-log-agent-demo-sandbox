@@ -1,5 +1,5 @@
 import { ChangeDetectorRef, NO_ERRORS_SCHEMA, signal } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, fakeAsync, flush, TestBed, tick } from '@angular/core/testing';
 import { ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -168,6 +168,10 @@ describe('SystemSecurityComponent', () => {
         'setItemDescriptionType',
         'setItemKey',
         'cameFromWorklist',
+        // Both reached by `getReturnRoute` on the close path (`leavePage` -> `router.navigate`); with
+        // either one missing the close specs die inside the base rather than at their assertion.
+        'getTraversalIndex',
+        'getPreviousAvailablePill',
       ],
       { pillCloseEvent: new Subject(), accessArray: [], loadAction: null }
     );
@@ -177,6 +181,10 @@ describe('SystemSecurityComponent', () => {
     openItemsService.getItem.and.returnValue({ componentKey: 'SystemSecurity' } as any);
     openItemsService.getItemProp.and.returnValue(null);
     openItemsService.cameFromWorklist.and.returnValue(false);
+    // No traversal pill and no previous pill, so `getReturnRoute` falls through to the home route the
+    // pill-less launch (mega menu / Favorite) actually returns to.
+    openItemsService.getTraversalIndex.and.returnValue(-1);
+    openItemsService.getPreviousAvailablePill.and.returnValue(-1);
 
     modalService = jasmine.createSpyObj('BsModalService', ['show', 'getModalsCount', 'hide'], {
       onHide,
@@ -197,6 +205,10 @@ describe('SystemSecurityComponent', () => {
     const rulesService = jasmine.createSpyObj('RulesService', [
       'setValidationDisplayStatus',
       'setclikedsaveformStatus',
+      // Called by the base's `cancelForm` on both the Discard and the Cancel branch of the
+      // Unsaved-Changes modal; omitting it makes every close-with-changes spec die in the base
+      // rather than at its assertion.
+      'setclickedcancelformStatus',
       'getInterQualValue',
     ]);
     rulesService.getInterQualValue.and.returnValue(new Subject());
@@ -786,57 +798,111 @@ describe('SystemSecurityComponent', () => {
     });
   });
 
-  describe('route-away guard', () => {
+  /**
+   * Explicit form close — footer Cancel and pill close.
+   *
+   * This screen deliberately has **no `canDeactivate` guard** (stated in
+   * `system-security-routing.module.ts`): ordinary router navigation by mega menu or Favorite is never
+   * intercepted, matching every other `ModuleComponent` screen. The unsaved-changes prompt and the
+   * lock release therefore hang off `onCancel` -> the base's `cancelForm` -> `leavePage` ->
+   * `cleanupPage`, which is what these tests drive.
+   *
+   * The cancel flow uses `saveWarningRef` and keys off `content.formsaved` *and* `content.value`,
+   * which is a different modal contract from the multi-tab save confirmation's `messageRef` /
+   * `content.value` — hence its own resolver below rather than reusing `resolveModal`.
+   */
+  describe('explicit form close', () => {
     beforeEach(() => {
       create();
       component.ngOnInit();
     });
 
-    it('lets a clean form leave and releases its locks', () => {
-      selectTab(SystemSecurityTabId.SecureComments);
+    /**
+     * Resolves the open Unsaved-Changes modal.
+     * @param value the button's value — 'Save' or 'Discard'; ignored when `formsaved` is false.
+     * @param formsaved the base's own flag: false is how the modal reports the Cancel button, and it
+     *   short-circuits before `value` is ever read.
+     */
+    const resolveCancelModal = (value: string, formsaved = true) => {
+      component.saveWarningRef = {
+        content: { value, formsaved },
+        hide: () => undefined,
+      } as unknown as BsModalRef;
+      onHide.next();
+    };
 
-      expect(component.canDeactivate()).toBeTrue();
+    it('closes a clean form straight away, with no prompt, and releases every held lock', () => {
+      selectTab(SystemSecurityTabId.SecureComments);
+      selectTab(SystemSecurityTabId.ConfidentialityStatement);
+
+      component.onCancel();
+
+      expect(modalService.show).not.toHaveBeenCalled();
       expect(systemSecurity.releaseLock).toHaveBeenCalledWith(55);
+      expect(systemSecurity.releaseLock).toHaveBeenCalledWith(77);
     });
 
-    it('prompts on a dirty form and refuses navigation when the user cancels', (done) => {
-      group(SystemSecurityTabId.SecurityDefinition).markAsDirty();
-
-      const result = component.canDeactivate();
-      (result as any).subscribe((allowed: boolean) => {
-        expect(allowed).toBeFalse();
-        done();
-      });
-
-      resolveModal('Cancel');
-    });
-
-    it('allows navigation and releases locks when the user discards', (done) => {
+    // The root group is dirty whenever any child group is, so the base's modal spans all three tabs
+    // without any cm-core change — that is the claim in `onCancel`'s docblock, asserted here by
+    // dirtying one tab and closing from another.
+    it('prompts once with all three choices when any tab is dirty', () => {
       selectTab(SystemSecurityTabId.SecureComments);
       group(SystemSecurityTabId.SecurityDefinition).markAsDirty();
 
-      const result = component.canDeactivate();
-      (result as any).subscribe((allowed: boolean) => {
-        expect(allowed).toBeTrue();
-        expect(systemSecurity.releaseLock).toHaveBeenCalledWith(55);
-        done();
-      });
+      component.onCancel();
 
-      resolveModal('Discard');
+      expect(modalService.show).toHaveBeenCalledTimes(1);
+      const shown = modalService.show.calls.mostRecent().args[1]?.initialState as {
+        title: string;
+        responseButtons: { text: string }[];
+      };
+      expect(shown.title).toBe('Unsaved Changes');
+      expect(shown.responseButtons.map((button) => button.text)).toEqual([
+        'Cancel',
+        'Discard Changes',
+        'Save Changes',
+      ]);
     });
 
-    it('saves and stays when the user chooses Save Changes', (done) => {
+    it('releases every held lock when the user discards', () => {
+      selectTab(SystemSecurityTabId.SecureComments);
+      selectTab(SystemSecurityTabId.ConfidentialityStatement);
       group(SystemSecurityTabId.SecurityDefinition).markAsDirty();
 
-      const result = component.canDeactivate();
-      (result as any).subscribe((allowed: boolean) => {
-        expect(allowed).toBeFalse();
-        expect(systemSecurity.saveSecurityDefinition).toHaveBeenCalled();
-        done();
-      });
+      component.onCancel();
+      resolveCancelModal('Discard');
 
-      resolveModal('Save');
+      expect(systemSecurity.releaseLock).toHaveBeenCalledWith(55);
+      expect(systemSecurity.releaseLock).toHaveBeenCalledWith(77);
     });
+
+    // Backing out of the prompt must not be a partial exit: the locks the user still holds have to
+    // survive, or the record is unlocked underneath a screen that is still open and still editable.
+    it('keeps the locks and stays on the form when the user backs out', () => {
+      selectTab(SystemSecurityTabId.SecureComments);
+      group(SystemSecurityTabId.SecurityDefinition).markAsDirty();
+
+      component.onCancel();
+      resolveCancelModal('Cancel', false);
+
+      expect(systemSecurity.releaseLock).not.toHaveBeenCalled();
+      expect(component.closeEvent).toBeNull();
+    });
+
+    // Save Changes routes through the base's 10ms `delay` before `saveForm` runs, so the timer has to
+    // be wound forward before the save can be asserted; `flush` then drains the base's trailing
+    // `setTimeout(…, 0)` so no timer is left in the queue.
+    it('saves the dirty tab when the user chooses Save Changes', fakeAsync(() => {
+      group(SystemSecurityTabId.SecurityDefinition).markAsDirty();
+
+      component.onCancel();
+      resolveCancelModal('Save');
+      tick(10);
+
+      expect(systemSecurity.saveSecurityDefinition).toHaveBeenCalledTimes(1);
+
+      flush();
+    }));
   });
 
   describe('help', () => {
