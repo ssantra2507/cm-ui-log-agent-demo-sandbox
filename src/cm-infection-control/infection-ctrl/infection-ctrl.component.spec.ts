@@ -627,7 +627,21 @@ describe('InfectionCtrlComponent', () => {
     beforeEach(() => {
       component.theForm = component.getDefaultForm();
       closeEmitter = new EventEmitter<void>();
-      spyOn(component, 'openMessage').and.returnValue(closeEmitter);
+      // The real openMessage() sets this.messageRef (a BsModalRef scoped to THAT modal instance)
+      // before returning; validateOnsetDate/validateSurgeryDate now subscribe to
+      // this.messageRef.onHidden instead of openMessage's returned emitter (fixes the shared,
+      // app-wide modalService.onHide cross-firing between the Onset and Surgery Date warnings) —
+      // so the mock has to set messageRef itself, not just stub the return value.
+      spyOn(component, 'openMessage').and.callFake(() => {
+        // `hide` is a no-op stub only so ModuleComponent's ngOnDestroy (`this.messageRef?.hide()`,
+        // modulecomponent.ts:886) doesn't throw on fixture teardown — a real BsModalRef has it, this
+        // mock otherwise wouldn't.
+        (component as unknown as { messageRef: { onHidden: EventEmitter<void>; hide: () => void } }).messageRef = {
+          onHidden: closeEmitter,
+          hide: () => {},
+        };
+        return closeEmitter;
+      });
     });
 
     it('should revert onset date to its own last-valid (pre-edit) value once the message closes, if onset is before surgery date', () => {
@@ -671,6 +685,61 @@ describe('InfectionCtrlComponent', () => {
 
       expect(component.openMessage).not.toHaveBeenCalled();
     });
+
+    it('should not react to a spurious blur where onset is transiently null/undefined, and must not clobber the last-valid snapshot', () => {
+      // A transient blur (e.g. one stolen by the Surgery Date warning modal opening) can read
+      // onset's value as null/undefined before it stabilizes. Bailing out here must happen BEFORE
+      // any comparison/write, or `?? ''` coercion could wrongly overwrite a good last-valid snapshot.
+      component.theForm.get('DateOfOnset')?.setValue('2026-01-10'); // on/after surgery — valid
+      component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('2026-01-08');
+      component.validateOnsetDate(); // snapshots '2026-01-10' as last-valid
+
+      component.theForm.get('DateOfOnset')?.setValue(undefined);
+      component.validateOnsetDate();
+
+      expect(component.openMessage).not.toHaveBeenCalled();
+
+      // Prove the snapshot survived the transient undefined read: a genuinely invalid edit right
+      // after must still revert to the ORIGINAL '2026-01-10', not to '' or the corrupted value.
+      component.theForm.get('DateOfOnset')?.setValue('2026-01-05');
+      component.validateOnsetDate();
+      expect(component.openMessage).toHaveBeenCalled();
+
+      closeEmitter.emit();
+
+      expect(component.theForm.get('DateOfOnset')?.value).toBe('2026-01-10');
+    });
+
+    it('should not re-open the message for a spurious blur when onset has not actually changed since last-valid', () => {
+      component.theForm.get('DateOfOnset')?.setValue('2026-01-10'); // on/after surgery — valid
+      component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('2026-01-08');
+      component.validateOnsetDate(); // snapshots '2026-01-10' as last-valid
+
+      // A second blur firing on the SAME, already-current value (e.g. the sibling Surgery Date
+      // warning modal stealing focus) must not re-trigger anything.
+      component.validateOnsetDate();
+
+      expect(component.openMessage).not.toHaveBeenCalled();
+    });
+
+    it('should revert onset synchronously when the modal ref is unavailable, rather than silently leaving the invalid value on screen', () => {
+      // If messageRef/onHidden is ever unavailable (e.g. the modal failed to open), `ref?.onHidden?.subscribe(...)`
+      // would otherwise short-circuit to undefined and never revert anything.
+      (component.openMessage as jasmine.Spy).and.callFake(() => {
+        (component as unknown as { messageRef: undefined }).messageRef = undefined;
+        return closeEmitter;
+      });
+
+      component.theForm.get('DateOfOnset')?.setValue('2026-01-10'); // on/after surgery — valid
+      component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('2026-01-08');
+      component.validateOnsetDate(); // snapshots '2026-01-10' as last-valid
+
+      component.theForm.get('DateOfOnset')?.setValue('2026-01-05'); // now before surgery — invalid
+      component.validateOnsetDate();
+
+      expect(component.openMessage).toHaveBeenCalled();
+      expect(component.theForm.get('DateOfOnset')?.value).toBe('2026-01-10');
+    });
   });
 
   describe('validateSurgeryDate', () => {
@@ -679,7 +748,17 @@ describe('InfectionCtrlComponent', () => {
     beforeEach(() => {
       component.theForm = component.getDefaultForm();
       closeEmitter = new EventEmitter<void>();
-      spyOn(component, 'openMessage').and.returnValue(closeEmitter);
+      // See validateOnsetDate's spec above for why the mock must also set messageRef.
+      spyOn(component, 'openMessage').and.callFake(() => {
+        // `hide` is a no-op stub only so ModuleComponent's ngOnDestroy (`this.messageRef?.hide()`,
+        // modulecomponent.ts:886) doesn't throw on fixture teardown — a real BsModalRef has it, this
+        // mock otherwise wouldn't.
+        (component as unknown as { messageRef: { onHidden: EventEmitter<void>; hide: () => void } }).messageRef = {
+          onHidden: closeEmitter,
+          hide: () => {},
+        };
+        return closeEmitter;
+      });
     });
 
     it('should revert surgery date to its own last-valid (pre-edit) value once the message closes, if surgery is after onset date', () => {
@@ -709,6 +788,54 @@ describe('InfectionCtrlComponent', () => {
 
       expect(component.openMessage).not.toHaveBeenCalled();
       expect(component.theForm.get('Physician')?.get('DateOfSurgery')?.value).toBe('2026-01-08');
+    });
+
+    it('should not react to a spurious blur where surgery date is transiently null/undefined, and must not clobber the last-valid snapshot', () => {
+      // Symmetric to validateOnsetDate's matching spec above.
+      component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('2026-01-09');
+      component.theForm.get('DateOfOnset')?.setValue('2026-01-10');
+      component.validateSurgeryDate(); // snapshots '2026-01-09' as last-valid
+
+      component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue(undefined);
+      component.validateSurgeryDate();
+
+      expect(component.openMessage).not.toHaveBeenCalled();
+
+      component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('2026-01-12');
+      component.validateSurgeryDate();
+      expect(component.openMessage).toHaveBeenCalled();
+
+      closeEmitter.emit();
+
+      expect(component.theForm.get('Physician')?.get('DateOfSurgery')?.value).toBe('2026-01-09');
+    });
+
+    it('should not re-open the message for a spurious blur when surgery date has not actually changed since last-valid', () => {
+      component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('2026-01-09');
+      component.theForm.get('DateOfOnset')?.setValue('2026-01-10');
+      component.validateSurgeryDate(); // snapshots '2026-01-09' as last-valid
+
+      component.validateSurgeryDate();
+
+      expect(component.openMessage).not.toHaveBeenCalled();
+    });
+
+    it('should revert surgery date synchronously when the modal ref is unavailable, rather than silently leaving the invalid value on screen', () => {
+      // See validateOnsetDate's matching spec above.
+      (component.openMessage as jasmine.Spy).and.callFake(() => {
+        (component as unknown as { messageRef: undefined }).messageRef = undefined;
+        return closeEmitter;
+      });
+
+      component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('2026-01-09');
+      component.theForm.get('DateOfOnset')?.setValue('2026-01-10');
+      component.validateSurgeryDate(); // snapshots '2026-01-09' as last-valid
+
+      component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('2026-01-12'); // now after onset — invalid
+      component.validateSurgeryDate();
+
+      expect(component.openMessage).toHaveBeenCalled();
+      expect(component.theForm.get('Physician')?.get('DateOfSurgery')?.value).toBe('2026-01-09');
     });
   });
 
@@ -1047,7 +1174,18 @@ describe('InfectionCtrlComponent', () => {
       // Reproduces the reported bug: a Save click landing before the (onblur)/(surgeryDateChanged)
       // handlers run must not slip through just because theForm.valid doesn't encode this cross-field rule.
       const closeEmitter = new EventEmitter<void>();
-      spyOn(component, 'openMessage').and.returnValue(closeEmitter);
+      // See the validateOnsetDate describe block above for why the mock must also set messageRef —
+      // validateOnsetDate/validateSurgeryDate subscribe to it directly now, not openMessage's return.
+      spyOn(component, 'openMessage').and.callFake(() => {
+        // `hide` is a no-op stub only so ModuleComponent's ngOnDestroy (`this.messageRef?.hide()`,
+        // modulecomponent.ts:886) doesn't throw on fixture teardown — a real BsModalRef has it, this
+        // mock otherwise wouldn't.
+        (component as unknown as { messageRef: { onHidden: EventEmitter<void>; hide: () => void } }).messageRef = {
+          onHidden: closeEmitter,
+          hide: () => {},
+        };
+        return closeEmitter;
+      });
       spyOn(component, 'finishSave');
 
       component.theForm.get('DateOfOnset')?.setValue('2026-01-10'); // on/after surgery — valid

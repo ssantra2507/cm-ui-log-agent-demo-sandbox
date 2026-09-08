@@ -18,7 +18,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import _cloneDeep from 'lodash/cloneDeep';
 import moment from 'moment';
 import { CommonModule, Location } from '@angular/common';
-import { BsModalService } from 'ngx-bootstrap/modal';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { TypeaheadModule } from 'ngx-bootstrap/typeahead';
@@ -952,51 +952,101 @@ export class InfectionCtrlComponent
     return !!(onset && surg && new Date(onset) < new Date(surg));
   }
 
-  /** validateOnsetDate — Onset may not be before the Surgery Date. The revert runs off the message
-   *  modal's close (any dismissal path — Ok, backdrop or Escape, since `openMessage` resolves on the
-   *  shared `modalService.onHide`), not synchronously before the user even sees the dialog. Per
+  /** validateOnsetDate — Onset may not be before the Surgery Date. The revert runs off THIS modal's
+   *  own `onHidden` (any dismissal path — Ok, backdrop or Escape), not `openMessage`'s returned
+   *  emitter: that emitter is `modulecomponent.ts`'s shared, app-wide `modalService.onHide`, which
+   *  fires for ANY modal closing anywhere and previously let an unrelated dismissal (or the sibling
+   *  Surgery Date warning) fire this revert with a stale `revertTo` — or fire the Surgery Date revert
+   *  off of THIS modal's own close. Grabbing `this.messageRef` right after `openMessage()` returns
+   *  works because that field is set synchronously inside it, before the shared emitter is returned;
+   *  see the identical fix already applied to the episode-select modal (selectSurgeryEpisode() below,
+   *  `episodeModal.onHidden`). Deliberately scoped here rather than in the shared base class. Per
    *  legacy `datOnset_Validating` (InfectionCtrl.vb:3818-3830): on failure, Onset reverts to its OWN
    *  last-valid value (`msOnsetDate`) — it is never coerced to match Surgery Date. */
   public validateOnsetDate(): void {
     const onset = this.theForm.get('DateOfOnset');
     const surg = this.theForm.get('Physician').get('DateOfSurgery')?.value as string;
+    // A genuinely absent value (control not yet initialized, or a spurious blur firing before the
+    // value stabilizes) must bail out BEFORE the comparison below — coercing it to '' via `?? ''`
+    // would make it compare unequal to a real lastValidOnsetDate, fall through, and then the `else`
+    // branch's `onset?.value ?? ''` would clobber that good snapshot with ''. Bail on null/undefined
+    // first so a transient read can never corrupt state either read or write side.
+    if (onset?.value == null) {
+      return;
+    }
+    // Onset's own blur can fire from a side effect that never touched Onset itself — the Surgery
+    // Date warning modal opening steals focus from whatever field the user just tabbed INTO, which
+    // blurs Onset even though the user only edited Surgery. Without this guard that spurious blur
+    // opens a second, redundant "Onset" warning and can revert Onset even though it was never
+    // touched — see validateSurgeryDate's matching guard below.
+    if (onset.value === this.lastValidOnsetDate) {
+      return;
+    }
     if (this.hasOnsetBeforeSurgeryDate()) {
       const revertTo = this.lastValidOnsetDate;
-      const closed = this.openMessage(
+      this.openMessage(
         'Midas',
         'Infection Onset Date may not be before Surgery Date of ' + surg,
         MessageIcon.warning,
         [{ text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close }]
       );
-      const sub = closed?.subscribe(() => {
-        sub.unsubscribe();
+      const ref: BsModalRef = this.messageRef;
+      if (ref?.onHidden) {
+        const sub = ref.onHidden.subscribe(() => {
+          sub.unsubscribe();
+          onset.setValue(revertTo);
+        });
+      } else {
+        // No modal ref to hang the revert off of — reverting silently (no dismissal to wait for)
+        // beats leaving the invalid value on screen with no correction at all.
         onset.setValue(revertTo);
-      });
+      }
     } else {
-      this.lastValidOnsetDate = onset?.value ?? '';
+      this.lastValidOnsetDate = onset.value;
     }
   }
 
-  /** validateSurgeryDate — Surgery Date may not be after the Onset Date. Per legacy
-   *  `datSurg_Validating` (InfectionCtrl.vb:3798-3810): on failure, Surgery Date reverts to its OWN
-   *  last-valid value (`msSurgDate`), symmetric with validateOnsetDate — never coerced to Onset. */
+  /** validateSurgeryDate — Surgery Date may not be after the Onset Date. See validateOnsetDate above
+   *  for why this subscribes to THIS modal's own `messageRef.onHidden` rather than `openMessage`'s
+   *  shared-emitter return value. Per legacy `datSurg_Validating` (InfectionCtrl.vb:3798-3810): on
+   *  failure, Surgery Date reverts to its OWN last-valid value (`msSurgDate`), symmetric with
+   *  validateOnsetDate — never coerced to Onset. */
   public validateSurgeryDate(): void {
     const onset = this.theForm.get('DateOfOnset')?.value as string;
     const surg = this.theForm.get('Physician').get('DateOfSurgery');
-    if (surg?.value && onset && new Date(surg.value) > new Date(onset)) {
+    // See validateOnsetDate's matching guard above for why null/undefined must bail out BEFORE the
+    // comparison, rather than being coerced to '' — a coerced compare can fall through and then the
+    // write side would clobber a good lastValidSurgeryDate with ''.
+    if (surg?.value == null) {
+      return;
+    }
+    // Symmetric guard to validateOnsetDate's above — a modal opened for the OTHER field can steal
+    // focus and spuriously blur Surgery Date even though the user never touched it; skip reacting
+    // when Surgery's own value hasn't actually moved since its last known-good snapshot.
+    if (surg.value === this.lastValidSurgeryDate) {
+      return;
+    }
+    if (onset && new Date(surg.value) > new Date(onset)) {
       const revertTo = this.lastValidSurgeryDate;
-      const closed = this.openMessage(
+      this.openMessage(
         'Midas',
         'Surgery Date may not be after infection Onset Date of ' + onset,
         MessageIcon.warning,
         [{ text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close }]
       );
-      const sub = closed?.subscribe(() => {
-        sub.unsubscribe();
+      const ref: BsModalRef = this.messageRef;
+      if (ref?.onHidden) {
+        const sub = ref.onHidden.subscribe(() => {
+          sub.unsubscribe();
+          surg.setValue(revertTo);
+        });
+      } else {
+        // See validateOnsetDate's matching fallback above — no ref to hang the revert off of, so
+        // revert synchronously rather than silently leaving the invalid value on screen.
         surg.setValue(revertTo);
-      });
-    } else if (surg) {
-      this.lastValidSurgeryDate = surg.value ?? '';
+      }
+    } else {
+      this.lastValidSurgeryDate = surg.value;
     }
   }
 
