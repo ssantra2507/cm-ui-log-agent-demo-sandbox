@@ -1,0 +1,194 @@
+<div [formGroup]="theForm()" [attr.data-testid]="testId()">
+  <div formArrayName="Fields">
+    <p-table
+      [value]="fields()"
+      [scrollable]="true"
+      [scrollHeight]="scrollHeight()"
+      responsiveLayout="scroll"
+      styleClass="p-datatable-sm">
+      <!-- Header stays pinned while the criteria body scrolls (AC 3.2) — PrimeNG's own scrollable
+           body, not hand-rolled `position: sticky`. -->
+      <ng-template pTemplate="header">
+        <tr>
+          <th scope="col" class="criteria-col-criteria">Criteria</th>
+          <th scope="col" class="criteria-col-provider">Provider</th>
+          <th scope="col" class="criteria-col-response">Response</th>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="body" let-row let-index="rowIndex">
+        <!-- Positional binding: grid row i IS FormArray group i. Rows are never sorted or filtered. -->
+        <tr
+          formGroupName="{{ index }}"
+          class="criteria-row"
+          [class.criteria-literal-row]="responseKind(row?.Field) === 'literal'">
+          <!-- Criteria text is display-only (legacy renders it as a label, never an editor). The full
+               text is kept in the title attribute so a wrapped or clipped cell still reveals its
+               value (CF-022 — a clipped cell must not hide what it holds). -->
+          <td class="criteria-label" [title]="row?.Field?.Label">
+            <span [class.required]="isMandatory(row?.Field)">{{ row?.Field?.Label }}</span>
+            @if (row?.HelpText) {
+              <sympl-tertiary-button
+                icon="si-info"
+                type="button"
+                class="mirror-sympl-tools-menu criteria-help"
+                [attr.aria-label]="'Display instruction for ' + row?.Field?.Label"
+                (click)="instruction.emit(index)"></sympl-tertiary-button>
+            }
+          </td>
+
+          <!-- Provider is EDITABLE, not display-only: FieldProcessingBaseForm.vb:805-830 builds a
+               DictLookup on Providers_1 for every MedicalRecords criterion (TabStop = True), and
+               MedRecQA.vb:597-606 writes `mFoc.Fields(i).Provider = dic` on every save. -->
+          <td class="form-icon-wrapper">
+            @if (responseKind(row?.Field) !== 'literal') {
+              <cm-dictionary
+                formControlName="Provider"
+                [dictionary]="providerDictionary"
+                [filter]="defaultDictFilter"
+                fieldLabelText="Provider"
+                container="body"
+                [readonly]="isInquiry()"
+                [cmclass]="'form-icon-field'"></cm-dictionary>
+            }
+          </td>
+
+          <!-- Response editor, switched on the criterion's BaseFieldTypes. -->
+          <td class="form-icon-wrapper">
+            @switch (responseKind(row?.Field)) {
+              <!-- Literal / Space / HTMLCode carry no response at all. -->
+              @case ('literal') {
+                <span>&nbsp;</span>
+              }
+              @case ('comment') {
+                <cm-comment
+                  formControlName="Response"
+                  [id]="'criteriaComment' + index"
+                  [secure]="false"
+                  [override]="secureOverride()"
+                  commentsCSS="form-control"
+                  [viewonly]="isInquiry()"
+                  [showNewCommentLabel]="false"
+                  [commentRows]="2"
+                  (blur)="responseBlur.emit(index)"></cm-comment>
+              }
+              @case ('date') {
+                <cm-date
+                  formControlName="Response"
+                  [readonly]="isInquiry()"
+                  [disabled]="isInquiry()"
+                  [cmclass]="
+                    hasError(errorControl(index, row?.Field)) ? 'form-icon-field-invalid' : 'form-icon-field'
+                  "
+                  (changed)="responseBlur.emit(index)"
+                  ngDefaultControl></cm-date>
+              }
+              @case ('time') {
+                <cm-time
+                  formControlName="Response"
+                  [readonly]="isInquiry()"
+                  [disabled]="isInquiry()"
+                  [cmclass]="
+                    hasError(errorControl(index, row?.Field)) ? 'form-icon-field-invalid' : 'form-icon-field'
+                  "
+                  (changed)="responseBlur.emit(index)"
+                  ngDefaultControl></cm-time>
+              }
+              @case ('datetime') {
+                <!-- CombinedDateTime writes TWO Values elements: [0] date, [1] time. -->
+                <div class="d-flex gap-1">
+                  <cm-date
+                    formControlName="Response"
+                    [readonly]="isInquiry()"
+                    [disabled]="isInquiry()"
+                    [cmclass]="
+                      hasError(errorControl(index, row?.Field)) ? 'form-icon-field-invalid' : 'form-icon-field'
+                    "
+                    (changed)="responseBlur.emit(index)"
+                    ngDefaultControl></cm-date>
+                  <cm-time
+                    formControlName="Response2"
+                    [readonly]="isInquiry()"
+                    [disabled]="isInquiry()"
+                    [cmclass]="'form-icon-field'"
+                    ngDefaultControl></cm-time>
+                </div>
+              }
+              @case ('lookup') {
+                <cm-dictionary
+                  formControlName="ResponseTerm"
+                  [dictionary]="dictionaryKeyFor(row?.Field)"
+                  [filter]="row?.Field?.DictFilter ?? defaultDictFilter"
+                  [fieldLabelText]="row?.Field?.Label"
+                  container="body"
+                  [readonly]="isInquiry()"
+                  [cmclass]="
+                    hasError(errorControl(index, row?.Field)) ? 'form-icon-field-invalid' : 'form-icon-field'
+                  "></cm-dictionary>
+              }
+              @case ('list') {
+                <cm-staticdropdown
+                  [Id]="'criteriaList' + index"
+                  [optionList]="optionsFor(row?.Field)"
+                  [value]="rowGroup(index)?.get('Response')?.value"
+                  [Isdisabled]="isInquiry()"
+                  [readonly]="isInquiry()"
+                  [showClear]="true"
+                  (dropdownValueChanged)="onResponseDropdownChanged(index, $event)"></cm-staticdropdown>
+              }
+              @case ('yesno') {
+                <cm-staticdropdown
+                  [Id]="'criteriaYesNo' + index"
+                  [optionList]="optionsFor(row?.Field)"
+                  [value]="rowGroup(index)?.get('Response')?.value"
+                  [Isdisabled]="isInquiry()"
+                  [readonly]="isInquiry()"
+                  [showClear]="true"
+                  (dropdownValueChanged)="onResponseDropdownChanged(index, $event)"></cm-staticdropdown>
+              }
+              @case ('checkbox') {
+                <sympl-check-box
+                  [attr.name]="'criteriaCheck' + index"
+                  class="mirror-sympl-check-box"
+                  [value]="rowGroup(index)?.get('Response')?.value"
+                  [disabled]="isInquiry()"
+                  (symplvalue)="onResponseCheckChanged(index, $event)"></sympl-check-box>
+              }
+              @case ('unsupported') {
+                <!-- Grid-backed multi-value criteria have no inline editor here. Shown read-only so the
+                     value stays visible and round-trips untouched instead of being blanked. -->
+                <span class="text-muted" [title]="displayValueFor(row?.Field)">{{
+                  displayValueFor(row?.Field)
+                }}</span>
+              }
+              @default {
+                <cm-text
+                  formControlName="Response"
+                  [name]="'criteriaText' + index"
+                  [readonly]="isInquiry()"
+                  [disabled]="isInquiry()"
+                  [cmclass]="
+                    hasError(errorControl(index, row?.Field)) ? 'form-icon-field-invalid' : 'form-icon-field'
+                  "
+                  (blur)="responseBlur.emit(index)"
+                  ngDefaultControl></cm-text>
+              }
+            }
+            <!-- Named per criterion so "<criterion> is required" points at the offending row (AC 3.6). -->
+            @if (hasError(errorControl(index, row?.Field))) {
+              <span class="d-block text-invalid">{{
+                validationError(errorControl(index, row?.Field), row?.Field?.Label)
+              }}</span>
+            }
+          </td>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="emptymessage">
+        <tr class="criteria-empty-row">
+          <td colspan="3" class="text-center text-muted">No criteria has been added.</td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+</div>

@@ -1,0 +1,39 @@
+@use 'src/cm-app/commonmixins' as *;
+
+.criteria-col-criteria,
+.criteria-col-provider,
+.criteria-col-response {
+  width: 33.33%;
+}
+
+/* Boxed per row, not per cell: the design draws one outline around a criterion and no vertical rules
+   between its cells, which `border-collapse: collapse` gives from a border on the row. */
+.criteria-row,
+.criteria-empty-row {
+  border: 1px solid var(--alloy-comp-color-table-border-default, #c0c7cf);
+}
+
+.criteria-empty-row td {
+  height: 4.5rem;
+  vertical-align: middle;
+}
+
+/* Criterion text wraps rather than clipping — a truncated criterion is unanswerable (CF-022). The
+   full text is also carried in the title attribute for the narrow-viewport case. */
+.criteria-label {
+  overflow-wrap: break-word;
+  word-break: break-word;
+  vertical-align: middle;
+}
+
+.criteria-help {
+  vertical-align: middle;
+}
+
+/* Literal / Space / HTMLCode criteria are section headings inside the criteria list, not questions:
+   they carry no Response and no Provider, so they read as a divider rather than an empty row. */
+.criteria-literal-row td {
+  @include typography-content('bodymdbold', --alloy-alias-color-text-strong);
+
+  background-color: var(--alloy-alias-color-background-subtle, #f4f6f8);
+}

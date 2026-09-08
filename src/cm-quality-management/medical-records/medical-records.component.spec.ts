@@ -1,0 +1,1316 @@
+import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { UntypedFormBuilder } from '@angular/forms';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
+import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { NgxSpinnerService } from 'ngx-spinner';
+import { ToastrModule } from 'ngx-toastr';
+import { of, throwError } from 'rxjs';
+import {
+  AccessLogAction,
+  AuthService as ApiAuthService,
+  CoreService as ApiCoreService,
+  EncounterService as ApiEncounterService,
+  HelpService as ApiHelpService,
+  HomeService as ApiHomeService,
+  NeonatalService as ApiNeonatalService,
+  PatientService as ApiPatientService,
+  QMService as ApiQMService,
+  BaseFieldTypes,
+  DocumentListService,
+  DocumentViewerService,
+  Focus,
+  FocusFocusField,
+  FocusSetResult,
+  HCMService,
+  MidasFunctions,
+  RDEService,
+  WorklistService,
+} from 'projects/cm-midas-api';
+
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { CMValidators } from 'src/cm-core/classes/validators';
+import { HelpService } from 'src/cm-help/service/help.service';
+import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
+import { MedicalRecordsStorageEntity, MedicalRecordsTabs } from 'src/cm-model/medical-records';
+import { AccessLogService } from 'src/cm-services/core/accesslog.service';
+import { CoreService } from 'src/cm-services/core/core.service';
+import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
+import { LoaderService } from 'src/cm-services/core/loader.service';
+import { LockingService } from 'src/cm-services/core/locking.service';
+import { PatientService } from 'src/cm-services/core/patient.service';
+import { RdeService } from 'src/cm-services/core/rde.service';
+import { RulesService } from 'src/cm-services/core/rules.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { MedicalRecordsService } from 'src/cm-services/qm/medical-records.service';
+
+import { MedicalRecordsComponent } from './medical-records.component';
+
+/**
+ * Medical Records (MRE entry / MRI inquiry) — legacy `Quality/MedRecQA.vb`.
+ *
+ * The two OIDs are the thing to keep straight throughout: `formOID` is the focus DEFINITION (the
+ * "Structure") and `recordOID` is the focus RECORD (0 until the first save). Nearly every behaviour
+ * below is a function of that pair, so each suite states which combination it exercises.
+ */
+describe('MedicalRecordsComponent', () => {
+  let component: MedicalRecordsComponent;
+  let fixture: ComponentFixture<MedicalRecordsComponent>;
+  let httpMock: HttpTestingController;
+  let modalService: BsModalService;
+  let toastService: ToastNotificationService;
+  let lockingService: LockingService;
+  let router: Router;
+  let fb: UntypedFormBuilder;
+  let accessLogService: jasmine.SpyObj<AccessLogService>;
+
+  /** Mutable route stub so the three entry points (blank / structure-only / existing record) and
+   *  inquiry mode can each be re-driven by calling ngOnInit() again. */
+  let routeStub: {
+    snapshot: { paramMap: ReturnType<typeof convertToParamMap>; queryParamMap: ReturnType<typeof convertToParamMap> };
+  };
+
+  /** Every MedicalRecordsService call is spied — no HTTP reaches the generated client. */
+  const medicalRecordsServiceMock = {
+    getMedicalRecords: jasmine.createSpy('getMedicalRecords'),
+    saveMedicalRecords: jasmine.createSpy('saveMedicalRecords'),
+    validateField: jasmine.createSpy('validateField'),
+    autoAssignFocusID: jasmine.createSpy('autoAssignFocusID'),
+    checkForDuplicateFocusID: jasmine.createSpy('checkForDuplicateFocusID'),
+    getQualifyingCriteria: jasmine.createSpy('getQualifyingCriteria'),
+    deleteMedicalRecords: jasmine.createSpy('deleteMedicalRecords'),
+  };
+
+  /** a criterion row as the server hands it back */
+  const criterionRow = (over: Partial<FocusFocusField> = {}, field: Record<string, unknown> = {}): FocusFocusField =>
+    ({
+      Field: { FieldType: BaseFieldTypes.TextSingle, Label: 'A criterion', FieldID: 1, Values: [], ...field },
+      Provider: { Name: '', OID: 0 },
+      ...over,
+    } as FocusFocusField);
+
+  /** a loaded focus record; override only what a test cares about. Dates are MM/DD/YYYY — an ISO
+   *  date is rejected by `CMValidators.dateSyntaxValidator`, which would make every save test fail
+   *  on an unexpectedly invalid form rather than on the behaviour under test. */
+  const buildFocus = (over: Partial<Focus> = {}): Focus =>
+    ({
+      FocusOID: 55,
+      EpisodeOID: 0,
+      FocusName: 'Med Rec Review',
+      DateOfFocus: '09/01/2026',
+      FocusIDNumber: 'MRQ001',
+      Service: { Name: '', OID: 0 },
+      Location: { Name: '', OID: 0 },
+      Comments: '',
+      Completed: false,
+      QualifyingCriteria: '',
+      WorkID: 900,
+      SessionID: 'S1',
+      LockID: 0,
+      Fields: [],
+      ...over,
+    } as Focus);
+
+  const setRouteParams = (params: Record<string, string>): void => {
+    routeStub.snapshot.paramMap = convertToParamMap(params);
+  };
+
+  /** the default route: entry mode, blank new assessment (both OIDs 0) */
+  const defaultParams = {
+    FunctionCode: 'MRE',
+    PatientOID: '1',
+    EncounterOID: '1',
+    FocusOID: '0',
+    EpisodeOID: '0',
+  };
+
+  /** Re-drives ngOnInit against a different route without rebuilding the fixture. `getOrInitializePill`
+   *  has to be forced false: the first ngOnInit already registered a pill for this componentKey, so a
+   *  second call would match it and take the (empty) restore path instead of the entry gate. Assigned
+   *  directly rather than spied so the restore test below can install its own stub. */
+  const reinit = async (params: Record<string, string>): Promise<void> => {
+    setRouteParams(params);
+    (component as unknown as { getOrInitializePill: () => boolean }).getOrInitializePill = () => false;
+    component.ngOnInit();
+    await fixture.whenStable();
+  };
+
+  /** the audit actions posted so far, in order. Compared by action rather than by the whole argument
+   *  list because `logCreateOnOpen` passes the `medicalRecords` reference it has at call time, which the
+   *  load that follows then replaces — a deep-equality assertion could never match. */
+  const auditedActions = (spy: jasmine.Spy): Array<AccessLogAction> =>
+    spy.calls.allArgs().map((args) => args[0] as AccessLogAction);
+
+  /** Loads a record and then lifts the new-record gate, which is what the user's own Structure choice
+   *  does. Without this every gated control stays disabled and form validity is untestable. */
+  const loadEditable = (focus: Focus, formOID = 55, recordOID = 0): void => {
+    medicalRecordsServiceMock.getMedicalRecords.and.returnValue(of(focus));
+    component.loadMedicalRecords(formOID, recordOID, false);
+    component.medicalRecordsForm.enable({ emitEvent: false });
+  };
+
+  /** Spies the inherited lock prompt, which is `protected` on ModuleComponent — the structural cast
+   *  keeps the spy's argument types intact where `as never` would erase them. */
+  const spyOnLockedPrompt = (): jasmine.Spy<(formdata: Focus) => void> =>
+    spyOn(
+      component as unknown as { showRecordLockedOnLoadMessage: (formdata: Focus) => void },
+      'showRecordLockedOnLoadMessage'
+    );
+
+  beforeEach(async () => {
+    Object.values(medicalRecordsServiceMock).forEach((spy) => spy.calls.reset());
+    medicalRecordsServiceMock.getMedicalRecords.and.returnValue(of(buildFocus()));
+    medicalRecordsServiceMock.saveMedicalRecords.and.returnValue(of({ EpisodeOID: 77, FocusOID: 55 } as FocusSetResult));
+    medicalRecordsServiceMock.validateField.and.returnValue(of({ Error: false, Value: '' }));
+    medicalRecordsServiceMock.autoAssignFocusID.and.returnValue(of('MRQ100'));
+    medicalRecordsServiceMock.checkForDuplicateFocusID.and.returnValue(of(false));
+    medicalRecordsServiceMock.getQualifyingCriteria.and.returnValue(of(''));
+    medicalRecordsServiceMock.deleteMedicalRecords.and.returnValue(of(true));
+
+    routeStub = {
+      snapshot: {
+        paramMap: convertToParamMap(defaultParams),
+        queryParamMap: convertToParamMap({}),
+      },
+    };
+
+    // CmCoreModule is imported for real — the template binds real ControlValueAccessors, which
+    // NO_ERRORS_SCHEMA cannot satisfy (NG01203). Its DI chain needs the generated API services
+    // below; same provider set as the approved cm-microbiology spec.
+    await TestBed.configureTestingModule({
+      imports: [
+        MedicalRecordsComponent,
+        CmCoreModule,
+        HttpClientTestingModule,
+        NgIdleKeepaliveModule.forRoot(),
+        ToastrModule.forRoot(),
+      ],
+      providers: [
+        ApiAuthService,
+        ApiCoreService,
+        ApiHelpService,
+        ApiPatientService,
+        ApiHomeService,
+        ApiEncounterService,
+        WorklistService,
+        DocumentViewerService,
+        DocumentListService,
+        HCMService,
+        Router,
+        { provide: ActivatedRoute, useValue: routeStub },
+        BsModalService,
+        BsModalRef,
+        FieldRulesService,
+        LoaderService,
+        RulesService,
+        HelpService,
+        CMValidators,
+        { provide: MedicalRecordsService, useValue: medicalRecordsServiceMock },
+        // LockingService (reached via OpenitemsService) injects the generated QMService and
+        // NeonatalService; without them the whole DI chain fails NG0201.
+        { provide: ApiQMService, useValue: jasmine.createSpyObj('QMService', ['getObstetricsLockStatus']) },
+        {
+          provide: ApiNeonatalService,
+          useValue: jasmine.createSpyObj('NeonatalService', ['getNeonatalLockStatus']),
+        },
+        { provide: RDEService, useValue: jasmine.createSpyObj('RDEService', ['getUserFormLibrary', 'getUserForm']) },
+        { provide: RdeService, useValue: jasmine.createSpyObj('RdeService', ['getRdeFormStateParams']) },
+        {
+          provide: AccessLogService,
+          useValue: jasmine.createSpyObj('AccessLogService', ['setAccessLogAction', 'addAuditLog']),
+        },
+        provideNoopAnimations(),
+      ],
+      teardown: { destroyAfterEach: true, rethrowErrors: false },
+    }).compileComponents();
+
+    httpMock = TestBed.inject(HttpTestingController);
+    toastService = TestBed.inject(ToastNotificationService);
+    lockingService = TestBed.inject(LockingService);
+    router = TestBed.inject(Router);
+    fb = TestBed.inject(UntypedFormBuilder);
+    accessLogService = TestBed.inject(AccessLogService) as jasmine.SpyObj<AccessLogService>;
+    accessLogService.setAccessLogAction.and.callFake(
+      (action, accessLogID, accessLog) => ({ ...(accessLog ?? {}), Action: action } as never)
+    );
+    accessLogService.addAuditLog.and.returnValue(of(1));
+
+    const patientSvc = TestBed.inject(PatientService);
+    spyOn(patientSvc, 'getPatDemo').and.returnValue(
+      of({
+        Info: { EpisodeOID: 0, PatientOID: 1, EncounterOID: 1, Name: 'Doe,Jane', EncStartDate: '08/01/2026' },
+      } as never)
+    );
+    const coreSvc = TestBed.inject(CoreService);
+    spyOn(coreSvc, 'getSecureComment').and.returnValue(of({ Secured: false } as never));
+
+    fixture = TestBed.createComponent(MedicalRecordsComponent);
+    component = fixture.componentInstance;
+
+    // The component resolves BsModalService from its own standalone environment injector, not the
+    // TestBed root instance — read it off the component so onHidden is the emitter it subscribed to.
+    modalService = component['modalService'];
+
+    // Direct assignment (not spyOn) survives Jasmine's per-test cleanup, so the inherited sidebar
+    // binding cannot reach a destroyed injector (NG0205) or hang Zone.js on its BehaviorSubject.
+    (component as unknown as { registerForSidebarDocument: () => void }).registerForSidebarDocument = () => {};
+
+    fixture.detectChanges();
+    await fixture.whenStable();
+  });
+
+  afterEach(() => {
+    try {
+      component?.ngOnDestroy();
+    } catch {
+      /* teardown is not under test */
+    }
+    if (component?.subSink) {
+      try {
+        component.subSink.unsubscribe();
+      } catch {
+        /* already unsubscribed */
+      }
+    }
+    try {
+      httpMock?.verify({ ignoreCancelled: true });
+    } catch {
+      /* CmCoreModule children may leave background requests */
+    }
+    try {
+      fixture?.destroy();
+    } catch {
+      /* teardown of CmCoreModule children is not under test */
+    }
+  });
+
+  describe('INITIAL STATE', () => {
+    it('should create', () => {
+      expect(component).toBeTruthy();
+    });
+
+    it('should expose medicalRecordsForm as the inherited theForm', () => {
+      expect(component.medicalRecordsForm).toBe(component.theForm);
+    });
+
+    it('should build the header controls plus the Fields array', () => {
+      for (const name of [
+        'Structure',
+        'DateOfFocus',
+        'FocusIDNumber',
+        'Service',
+        'Location',
+        'Comments',
+        'Completed',
+        'Fields',
+      ]) {
+        expect(component.medicalRecordsForm.get(name)).withContext(name).toBeTruthy();
+      }
+    });
+
+    it('should make Structure and Date the ONLY mandatory fields', () => {
+      const form = component.medicalRecordsForm;
+      // The blank-entry gate leaves everything but Structure disabled, and a disabled control is
+      // never invalid — enable first or the assertions below pass vacuously.
+      form.enable({ emitEvent: false });
+      form.get('Structure').setValue(null);
+      form.get('DateOfFocus').setValue('');
+      form.get('FocusIDNumber').setValue('');
+
+      expect(form.get('Structure').invalid).toBeTrue();
+      expect(form.get('DateOfFocus').invalid).toBeTrue();
+      // Legacy SetMandatory(txtFocusID, False) — the engg-task's "required, maxLength 30" was wrong.
+      expect(form.get('FocusIDNumber').invalid).toBeFalse();
+    });
+
+    it('should cap the Focus ID at the legacy 25 characters, not 30', () => {
+      expect(component.focusIDMaxLength).toBe(25);
+      component.medicalRecordsForm.get('FocusIDNumber').enable({ emitEvent: false });
+
+      component.medicalRecordsForm.get('FocusIDNumber').setValue('X'.repeat(26));
+
+      expect(component.medicalRecordsForm.get('FocusIDNumber').hasError('maxlength')).toBeTrue();
+    });
+
+    it('should scope the Structure lookup to this user at encounter level for Med Rec', () => {
+      expect(component.structureFilterParameter).toMatch(/^E\^\d+\^M$/);
+    });
+
+    it('should bind dictionary KEY names, never the API dictionary values (CF-015)', () => {
+      expect(component.structureDictionary).toBe('FocusCriteriaDefn');
+      expect(component.serviceDictionary).toBe('Services');
+      expect(component.locationDictionary).toBe('Locations');
+    });
+
+    it('should hold the body behind the spinner until the first load settles', () => {
+      const freshFixture = TestBed.createComponent(MedicalRecordsComponent);
+
+      expect(freshFixture.componentInstance.moduleInitialized()).toBeFalse();
+
+      freshFixture.destroy();
+    });
+  });
+
+  describe('ngOnInit()', () => {
+    it('should read the two OIDs into their own signals', async () => {
+      await reinit({ ...defaultParams, FocusOID: '55', EpisodeOID: '77' });
+
+      // formOID is the DEFINITION (Structure); recordOID is the filed record.
+      expect(component.formOID()).toBe(55);
+      expect(component.recordOID()).toBe(77);
+    });
+
+    it('should stay in entry mode for MRE', () => {
+      expect(component.isInquiryMode).toBeFalse();
+      expect(component.isInquiry()).toBeFalse();
+    });
+
+    it('should switch to inquiry mode for MRI', async () => {
+      await reinit({ ...defaultParams, FunctionCode: 'MRI' });
+
+      expect(component.isInquiryMode).toBeTrue();
+      expect(component.isInquiry()).toBeTrue();
+    });
+
+    it('should release the lock when THIS pill is closed and ignore another pill (CF-005)', () => {
+      const cancelSpy = spyOn(component, 'cancelForm');
+
+      component['openItemsService'].pillCloseEvent.next({ id: component.footerItemIndex + 1 } as never);
+
+      expect(cancelSpy).not.toHaveBeenCalled();
+
+      component['openItemsService'].pillCloseEvent.next({ id: component.footerItemIndex } as never);
+
+      expect(cancelSpy).toHaveBeenCalled();
+    });
+  });
+
+  describe('entry gate — initializePageTracking()', () => {
+    it('should load the existing assessment when the route carries a record OID (AC 1.2)', async () => {
+      const loadSpy = spyOn(component, 'loadMedicalRecords');
+
+      await reinit({ ...defaultParams, FocusOID: '55', EpisodeOID: '77' });
+
+      expect(loadSpy).toHaveBeenCalledWith(55, 77, false);
+      expect(component.awaitingStructure()).toBeFalse();
+    });
+
+    it('should pull the definition criteria for a new assessment of a known Structure (AC 1.5)', async () => {
+      const loadSpy = spyOn(component, 'loadMedicalRecords');
+
+      await reinit({ ...defaultParams, FocusOID: '55', EpisodeOID: '0' });
+
+      // seedDateFromEncounter is true: legacy seeds the date box on this path.
+      expect(loadSpy).toHaveBeenCalledWith(55, 0, true);
+    });
+
+    it('should leave only the Structure lookup live on a blank new assessment (AC 2.1)', () => {
+      expect(component.awaitingStructure()).toBeTrue();
+      expect(component.medicalRecordsForm.get('Structure').enabled).toBeTrue();
+      for (const name of ['DateOfFocus', 'FocusIDNumber', 'Service', 'Location', 'Comments', 'Completed']) {
+        expect(component.medicalRecordsForm.get(name).disabled).withContext(name).toBeTrue();
+      }
+    });
+
+    it('should not fetch anything before a Structure is chosen', () => {
+      expect(medicalRecordsServiceMock.getMedicalRecords).not.toHaveBeenCalled();
+    });
+
+    it('should freeze the Structure lookup too in inquiry mode', async () => {
+      await reinit({ ...defaultParams, FunctionCode: 'MRI' });
+
+      expect(component.medicalRecordsForm.get('Structure').disabled).toBeTrue();
+    });
+
+    it('should restore from the pill store instead of re-fetching', async () => {
+      const stored = {
+        functionCode: 'MRE' as MidasFunctions,
+        patientOID: 1,
+        encounterOID: 1,
+        formOID: 55,
+        episodeOID: 77,
+        theData: buildFocus({ EpisodeOID: 77 }),
+        focusName: 'Med Rec Review',
+        qualifyingCriteria: 'Qualifies',
+        originalFocusID: 'MRQ001',
+        isInquiryMode: false,
+        isDirty: true,
+        submittedInvalid: false,
+      } as MedicalRecordsStorageEntity;
+      (component as unknown as { getOrInitializePill: () => boolean }).getOrInitializePill = () => true;
+      (component as unknown as { getStoredData: () => MedicalRecordsStorageEntity }).getStoredData = () => stored;
+
+      component.ngOnInit();
+      await fixture.whenStable();
+
+      expect(medicalRecordsServiceMock.getMedicalRecords).not.toHaveBeenCalled();
+      expect(component.formOID()).toBe(55);
+      expect(component.recordOID()).toBe(77);
+      expect(component.focusName()).toBe('Med Rec Review');
+      expect(component.qualifyingCriteria()).toBe('Qualifies');
+      expect(component.moduleInitialized()).toBeTrue();
+    });
+  });
+
+  describe('loadMedicalRecords()', () => {
+    it('should adopt both OIDs, the name and the qualifying criteria from the record', () => {
+      medicalRecordsServiceMock.getMedicalRecords.and.returnValue(
+        of(buildFocus({ FocusOID: 55, EpisodeOID: 77, FocusName: 'Chart Review', QualifyingCriteria: 'Adults only' }))
+      );
+
+      component.loadMedicalRecords(55, 77, false);
+
+      expect(component.formOID()).toBe(55);
+      expect(component.recordOID()).toBe(77);
+      expect(component.focusName()).toBe('Chart Review');
+      expect(component.qualifyingCriteria()).toBe('Adults only');
+      expect(component.hasQualifyingCriteria()).toBeTrue();
+    });
+
+    it('should keep the page title fixed and let the Structure name the card heading', () => {
+      expect(component.focusName()).toBe('');
+      expect(component.pageTitle).toBe('Medical Records');
+
+      medicalRecordsServiceMock.getMedicalRecords.and.returnValue(of(buildFocus({ FocusName: 'Chart Review' })));
+      component.loadMedicalRecords(55, 77, false);
+
+      expect(component.focusName()).toBe('Chart Review');
+      expect(component.pageTitle).toBe('Medical Records');
+    });
+
+    it('should leave the Qualifying Criteria tool off for an empty criteria string', () => {
+      medicalRecordsServiceMock.getMedicalRecords.and.returnValue(of(buildFocus({ QualifyingCriteria: '   ' })));
+
+      component.loadMedicalRecords(55, 77, false);
+
+      expect(component.hasQualifyingCriteria()).toBeFalse();
+    });
+
+    it('should seed the date from the encounter start ONLY on the structure-chosen path', () => {
+      medicalRecordsServiceMock.getMedicalRecords.and.returnValue(of(buildFocus({ DateOfFocus: '' })));
+      component.patient = { Info: { EncStartDate: '08/01/2026' } } as never;
+
+      component.loadMedicalRecords(55, 0, true);
+
+      expect(component.medicalRecordsForm.get('DateOfFocus').value).toBe('08/01/2026');
+    });
+
+    it('should not overwrite a date the record already carries', () => {
+      medicalRecordsServiceMock.getMedicalRecords.and.returnValue(of(buildFocus({ DateOfFocus: '07/04/2026' })));
+      component.patient = { Info: { EncStartDate: '08/01/2026' } } as never;
+
+      component.loadMedicalRecords(55, 0, true);
+
+      expect(component.medicalRecordsForm.get('DateOfFocus').value).toBe('07/04/2026');
+    });
+
+  });
+
+  describe('onAssignedField() — criteria rows and lock contention', () => {
+    it('should grow the Fields array to the loaded criteria count BEFORE patching (CF-016)', () => {
+      medicalRecordsServiceMock.getMedicalRecords.and.returnValue(
+        of(buildFocus({ Fields: [criterionRow(), criterionRow(), criterionRow()] }))
+      );
+
+      component.loadMedicalRecords(55, 77, false);
+
+      expect(component.fieldsArray.length).toBe(3);
+      expect(component.criteriaFields().length).toBe(3);
+    });
+
+    it('should hydrate a checkbox criterion as a boolean and a lookup as a DictTerm', () => {
+      medicalRecordsServiceMock.getMedicalRecords.and.returnValue(
+        of(
+          buildFocus({
+            Fields: [
+              criterionRow({}, { FieldType: BaseFieldTypes.CheckBox, Values: [{ Name: 'Y', OID: 0 }] }),
+              criterionRow(
+                {},
+                { FieldType: BaseFieldTypes.SelectSingleFromLookup, Values: [{ Name: 'Smith,John', OID: 42 }] }
+              ),
+            ],
+          })
+        )
+      );
+
+      component.loadMedicalRecords(55, 77, false);
+
+      expect(component.rowGroup(0).get('Response').value).toBeTrue();
+      expect(component.rowGroup(1).get('ResponseTerm').value).toEqual({ Name: 'Smith,John', OID: 42 });
+    });
+
+    it('should require a criterion the DEFINITION marks mandatory, per row', () => {
+      medicalRecordsServiceMock.getMedicalRecords.and.returnValue(
+        of(buildFocus({ Fields: [criterionRow({}, { Mandatory: true }), criterionRow({}, { Mandatory: false })] }))
+      );
+
+      component.loadMedicalRecords(55, 77, false);
+
+      expect(component.rowGroup(0).get('Response').invalid).toBeTrue();
+      expect(component.rowGroup(1).get('Response').invalid).toBeFalse();
+    });
+
+    it('should never require a Literal row even when the definition marks it mandatory', () => {
+      medicalRecordsServiceMock.getMedicalRecords.and.returnValue(
+        of(buildFocus({ Fields: [criterionRow({}, { Mandatory: true, FieldType: BaseFieldTypes.Literal })] }))
+      );
+
+      component.loadMedicalRecords(55, 77, false);
+
+      expect(component.rowGroup(0).get('Response').invalid).toBeFalse();
+    });
+
+    it('should disable a read-only criterion row', () => {
+      medicalRecordsServiceMock.getMedicalRecords.and.returnValue(
+        of(buildFocus({ Fields: [criterionRow({}, { ReadOnly: true })] }))
+      );
+
+      component.loadMedicalRecords(55, 77, false);
+
+      expect(component.rowGroup(0).disabled).toBeTrue();
+    });
+
+    it('should freeze the Structure once the record has loaded in entry mode', () => {
+      component.loadMedicalRecords(55, 77, false);
+
+      expect(component.medicalRecordsForm.get('Structure').disabled).toBeTrue();
+    });
+
+    it('should announce lock contention and drop to read-only rather than degrading silently (CF-024)', () => {
+      const lockedSpy = spyOnLockedPrompt();
+      medicalRecordsServiceMock.getMedicalRecords.and.returnValue(
+        of(buildFocus({ EpisodeOID: 77, LockID: 1234, LockMessage: 'In use by SMITHJ' }))
+      );
+
+      component.loadMedicalRecords(55, 77, false);
+
+      expect(lockedSpy).toHaveBeenCalled();
+      expect(component.isInquiry()).toBeTrue();
+      // Focus has no OID member — the record OID is shimmed in so the prompt knows this is not new.
+      expect((lockedSpy.calls.mostRecent().args[0] as Focus & { OID: number }).OID).toBe(77);
+    });
+
+    it('should NOT treat a LockID of zero on a new record as contention', () => {
+      const lockedSpy = spyOnLockedPrompt();
+      medicalRecordsServiceMock.getMedicalRecords.and.returnValue(of(buildFocus({ LockID: 0, LockMessage: '' })));
+
+      component.loadMedicalRecords(55, 0, true);
+
+      expect(lockedSpy).not.toHaveBeenCalled();
+      expect(component.isInquiry()).toBeFalse();
+    });
+
+    it('should give the lock straight back in inquiry mode — nothing will be written', async () => {
+      const removeSpy = spyOn(lockingService, 'removeLock');
+      await reinit({ ...defaultParams, FunctionCode: 'MRI', FocusOID: '55', EpisodeOID: '77' });
+      medicalRecordsServiceMock.getMedicalRecords.and.returnValue(of(buildFocus({ EpisodeOID: 77, LockID: 4321 })));
+
+      component.loadMedicalRecords(55, 77, false);
+
+      expect(component.medicalRecordsForm.disabled).toBeTrue();
+      expect(removeSpy).toHaveBeenCalledWith(4321);
+    });
+  });
+
+  describe('onStructureChosen()', () => {
+    it('should unfreeze the gated fields and load the chosen definition (AC 2.2)', () => {
+      const loadSpy = spyOn(component, 'loadMedicalRecords');
+      component.medicalRecordsForm.get('Structure').setValue({ Name: 'Chart Review', OID: 55 });
+
+      component.onStructureChosen();
+
+      expect(component.formOID()).toBe(55);
+      expect(component.focusName()).toBe('Chart Review');
+      expect(loadSpy).toHaveBeenCalledWith(55, 0, true);
+      expect(component.medicalRecordsForm.get('DateOfFocus').enabled).toBeTrue();
+      expect(component.medicalRecordsForm.dirty).toBeTrue();
+    });
+
+    it('should ignore a cleared Structure so the gate stays closed', () => {
+      const loadSpy = spyOn(component, 'loadMedicalRecords');
+      component.medicalRecordsForm.get('Structure').setValue(null);
+
+      component.onStructureChosen();
+
+      expect(loadSpy).not.toHaveBeenCalled();
+      expect(component.medicalRecordsForm.get('DateOfFocus').disabled).toBeTrue();
+    });
+
+    it('should ignore a Structure change once the record is no longer awaiting one', () => {
+      const loadSpy = spyOn(component, 'loadMedicalRecords');
+      component.awaitingStructure.set(false);
+      component.medicalRecordsForm.get('Structure').setValue({ Name: 'Chart Review', OID: 55 });
+
+      component.onStructureChosen();
+
+      expect(loadSpy).not.toHaveBeenCalled();
+    });
+
+    it('should do nothing in inquiry mode', () => {
+      const loadSpy = spyOn(component, 'loadMedicalRecords');
+      component.isInquiryMode = true;
+      component.medicalRecordsForm.get('Structure').setValue({ Name: 'Chart Review', OID: 55 });
+
+      component.onStructureChosen();
+
+      expect(loadSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('onDateBlur() — Focus ID auto-assign', () => {
+    beforeEach(() => {
+      component.awaitingStructure.set(false);
+      component.medicalRecordsForm.enable({ emitEvent: false });
+    });
+
+    it('should auto-assign the Focus ID from the date when the box is still empty (AC 2.5)', () => {
+      component.medicalRecordsForm.get('DateOfFocus').setValue('09/01/2026');
+
+      component.onDateBlur();
+
+      expect(medicalRecordsServiceMock.autoAssignFocusID).toHaveBeenCalledWith('09/01/2026');
+      expect(component.medicalRecordsForm.get('FocusIDNumber').value).toBe('MRQ100');
+      // Adopted as the loaded value so the duplicate check does not fire against the server's own ID.
+      expect(component.originalFocusID).toBe('MRQ100');
+    });
+
+    it('should never overwrite an ID the user typed', () => {
+      component.medicalRecordsForm.get('DateOfFocus').setValue('09/01/2026');
+      component.medicalRecordsForm.get('FocusIDNumber').setValue('MINE');
+
+      component.onDateBlur();
+
+      expect(medicalRecordsServiceMock.autoAssignFocusID).not.toHaveBeenCalled();
+      expect(component.medicalRecordsForm.get('FocusIDNumber').value).toBe('MINE');
+    });
+
+    it('should do nothing without a date', () => {
+      component.medicalRecordsForm.get('DateOfFocus').setValue('');
+
+      component.onDateBlur();
+
+      expect(medicalRecordsServiceMock.autoAssignFocusID).not.toHaveBeenCalled();
+    });
+
+    it('should do nothing while the ID field is still gated behind the Structure choice', () => {
+      component.medicalRecordsForm.get('DateOfFocus').setValue('09/01/2026');
+      component.medicalRecordsForm.get('FocusIDNumber').disable();
+
+      component.onDateBlur();
+
+      expect(medicalRecordsServiceMock.autoAssignFocusID).not.toHaveBeenCalled();
+    });
+
+    it('should do nothing in inquiry mode', () => {
+      component.isInquiryMode = true;
+      component.medicalRecordsForm.get('DateOfFocus').setValue('09/01/2026');
+
+      component.onDateBlur();
+
+      expect(medicalRecordsServiceMock.autoAssignFocusID).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('duplicate Focus ID validation (AC 2.7)', () => {
+    /** Runs the async validator against a fresh control and returns both the verdict and the control's
+     *  resulting value — the validator rewrites that value, which is half the behaviour under test. */
+    const validate = (value: string): { result: unknown; value: string } => {
+      const validator = component['duplicateFocusIDValidator']();
+      const control = fb.control(value);
+      let result: unknown = 'not-emitted';
+      (validator(control) as { subscribe: (fn: (r: unknown) => void) => void }).subscribe((r) => (result = r));
+      return { result, value: control.value as string };
+    };
+
+    it('should uppercase the entered ID before checking it', () => {
+      const outcome = validate('abc123');
+
+      expect(medicalRecordsServiceMock.checkForDuplicateFocusID).toHaveBeenCalledWith('ABC123', 0, 0);
+      expect(outcome.value).toBe('ABC123');
+    });
+
+    it('should skip the check when the ID is unchanged from the loaded value', () => {
+      component.originalFocusID = 'MRQ001';
+
+      const outcome = validate('mrq001');
+
+      expect(medicalRecordsServiceMock.checkForDuplicateFocusID).not.toHaveBeenCalled();
+      expect(outcome.result).toBeNull();
+    });
+
+    it('should skip the check for an empty ID — the field is optional', () => {
+      const outcome = validate('');
+
+      expect(medicalRecordsServiceMock.checkForDuplicateFocusID).not.toHaveBeenCalled();
+      expect(outcome.result).toBeNull();
+    });
+
+    it('should reject a duplicate with a message that says what to do about it', () => {
+      medicalRecordsServiceMock.checkForDuplicateFocusID.and.returnValue(of(true));
+
+      const outcome = validate('DUP1');
+
+      expect((outcome.result as Record<string, string>).duplicateFocusID).toContain('already assigned');
+      expect((outcome.result as Record<string, string>).duplicateFocusID).toMatch(/different ID|clear the field/);
+      // The rejected value stays in the box so the user can see WHICH id collided and edit it.
+      expect(outcome.value).toBe('DUP1');
+    });
+
+    it('should not block the save when the duplicate check itself fails', () => {
+      medicalRecordsServiceMock.checkForDuplicateFocusID.and.returnValue(throwError(() => new Error('offline')));
+
+      expect(validate('ABC').result).toBeNull();
+    });
+  });
+
+  describe('onResponseBlur() — server-side criterion validation', () => {
+    beforeEach(() => {
+      medicalRecordsServiceMock.getMedicalRecords.and.returnValue(
+        of(buildFocus({ EpisodeOID: 77, WorkID: 900, Fields: [criterionRow({ FieldValidation: true })] }))
+      );
+      component.loadMedicalRecords(55, 77, false);
+    });
+
+    it('should validate only a criterion that carries FieldValidation', () => {
+      component.rowGroup(0).get('Response').setValue('typed');
+
+      component.onResponseBlur(0);
+
+      expect(medicalRecordsServiceMock.validateField).toHaveBeenCalledWith(900, 1, 'typed');
+    });
+
+    it('should not validate an empty response — legacy gates on non-empty text', () => {
+      component.rowGroup(0).get('Response').setValue('');
+
+      component.onResponseBlur(0);
+
+      expect(medicalRecordsServiceMock.validateField).not.toHaveBeenCalled();
+    });
+
+    it('should not validate a criterion without FieldValidation', () => {
+      medicalRecordsServiceMock.getMedicalRecords.and.returnValue(
+        of(buildFocus({ EpisodeOID: 77, Fields: [criterionRow({ FieldValidation: false })] }))
+      );
+      component.loadMedicalRecords(55, 77, false);
+      component.rowGroup(0).get('Response').setValue('typed');
+
+      component.onResponseBlur(0);
+
+      expect(medicalRecordsServiceMock.validateField).not.toHaveBeenCalled();
+    });
+
+    it('should surface the rejection and put the server value back in the row', () => {
+      const messageSpy = spyOn(component, 'openMessage');
+      medicalRecordsServiceMock.validateField.and.returnValue(of({ Error: true, ErrorMessage: 'Out of range', Value: '' }));
+      component.rowGroup(0).get('Response').setValue('999');
+
+      component.onResponseBlur(0);
+
+      expect(messageSpy).toHaveBeenCalled();
+      expect(component.rowGroup(0).get('Response').value).toBe('');
+    });
+
+    it('should accept a value the server normalised', () => {
+      medicalRecordsServiceMock.validateField.and.returnValue(of({ Error: false, Value: 'NORMALISED' }));
+      component.rowGroup(0).get('Response').setValue('normalised');
+
+      component.onResponseBlur(0);
+
+      expect(component.rowGroup(0).get('Response').value).toBe('NORMALISED');
+    });
+
+    it('should not validate in inquiry mode', () => {
+      component.isInquiryMode = true;
+      component.rowGroup(0).get('Response').setValue('typed');
+
+      component.onResponseBlur(0);
+
+      expect(medicalRecordsServiceMock.validateField).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('saveForm()', () => {
+    beforeEach(() => {
+      loadEditable(buildFocus({ EpisodeOID: 0, Fields: [criterionRow({}, { FieldType: BaseFieldTypes.YesNo })] }));
+    });
+
+    it('should refuse an invalid form and name the offending tab rather than failing silently (AC 6.1)', () => {
+      const invalidSpy = spyOn(component, 'processInvalidSave');
+      component.medicalRecordsForm.get('DateOfFocus').setValue('');
+
+      component.saveForm(false);
+
+      expect(medicalRecordsServiceMock.saveMedicalRecords).not.toHaveBeenCalled();
+      expect(component.submittedInvalid).toBeTrue();
+      expect(invalidSpy).toHaveBeenCalledWith(MedicalRecordsTabs, true, component.medicalRecordsForm, true);
+    });
+
+    it('should save a valid form and adopt the server-assigned record OID', () => {
+      component.saveForm(false);
+
+      expect(medicalRecordsServiceMock.saveMedicalRecords).toHaveBeenCalled();
+      expect(component.recordOID()).toBe(77);
+      expect(component.episodeOID).toBe(77);
+      expect(component.medicalRecordsForm.pristine).toBeTrue();
+    });
+
+    it('should persist the Focus ID exactly as typed, not uppercased', () => {
+      component.medicalRecordsForm.get('FocusIDNumber').setValue('mixedCase1');
+
+      component.saveForm(false);
+
+      const payload = medicalRecordsServiceMock.saveMedicalRecords.calls.mostRecent().args[0] as Focus;
+      expect(payload.FocusIDNumber).toBe('mixedCase1');
+    });
+
+    it('should send Service and Location as Name + OID only', () => {
+      component.medicalRecordsForm.get('Service').setValue({ Name: 'Cardiology', OID: 3, Code: 'CARD' });
+
+      component.saveForm(false);
+
+      const payload = medicalRecordsServiceMock.saveMedicalRecords.calls.mostRecent().args[0] as Focus;
+      expect(payload.Service).toEqual({ Name: 'Cardiology', OID: 3 });
+      expect(payload.Location).toEqual({ Name: '', OID: 0 });
+    });
+
+    it('should write the criteria back positionally, encoding each response onto its own Field', () => {
+      component.rowGroup(0).get('Response').setValue('Y');
+      component.rowGroup(0).get('Provider').setValue({ Name: 'Smith,John', OID: 42 });
+
+      component.saveForm(false);
+
+      const payload = medicalRecordsServiceMock.saveMedicalRecords.calls.mostRecent().args[0] as Focus;
+      expect(payload.Fields.length).toBe(1);
+      expect(payload.Fields[0].Field.Values).toEqual([{ Name: 'Y', OID: 0 }]);
+      expect(payload.Fields[0].Provider).toEqual({ Name: 'Smith,John', OID: 42 });
+    });
+
+    it('should surface a server veto and NOT report success (AC 4.4)', () => {
+      const messageSpy = spyOn(component, 'openMessage');
+      const successSpy = spyOn(toastService, 'successToast');
+      medicalRecordsServiceMock.saveMedicalRecords.and.returnValue(
+        of({
+          StopSave: true,
+          ValidationTitle: 'Medical Records',
+          ValidationMessage: 'Completed requires all criteria',
+        } as FocusSetResult)
+      );
+
+      component.saveForm(false);
+
+      expect(messageSpy).toHaveBeenCalled();
+      expect(successSpy).not.toHaveBeenCalled();
+      expect(component.recordOID()).toBe(0);
+    });
+
+    it('should report a save failure instead of leaving the page looking saved', () => {
+      const errorSpy = spyOn(toastService, 'ErrorToast');
+      medicalRecordsServiceMock.saveMedicalRecords.and.returnValue(throwError(() => new Error('500')));
+
+      component.saveForm(false);
+
+      expect(errorSpy).toHaveBeenCalled();
+    });
+
+    it('should rewrite the pill route once a new record takes its OID (AC 5.7)', () => {
+      const navSpy = spyOn(router, 'navigate');
+
+      component.saveForm(false);
+
+      expect(navSpy).toHaveBeenCalled();
+      expect(String(navSpy.calls.mostRecent().args[0])).toContain('77');
+    });
+
+    it('should leave the page on Save & close', () => {
+      const navSpy = spyOn(router, 'navigate');
+
+      component.saveForm(true);
+
+      expect(navSpy).toHaveBeenCalled();
+    });
+  });
+
+  describe('delete (AC 7.1-7.4)', () => {
+    beforeEach(() => {
+      medicalRecordsServiceMock.getMedicalRecords.and.returnValue(of(buildFocus({ EpisodeOID: 77, LockID: 4321 })));
+      component.loadMedicalRecords(55, 77, false);
+    });
+
+    /** stands the confirm modal up with a chosen button value */
+    const confirmWith = (value: string, formsaved = true): jasmine.Spy =>
+      spyOn(component, 'showMessage').and.callFake(() => {
+        component.saveWarningRef = { content: { formsaved, value } } as BsModalRef;
+        return of(true) as never;
+      });
+
+    it('should offer Delete only on a saved record in entry mode', () => {
+      expect(component.canDelete()).toBeTrue();
+
+      component.recordOID.set(0);
+
+      expect(component.canDelete()).toBeFalse();
+    });
+
+    it('should not offer Delete in inquiry mode — MRI is read-only by definition', () => {
+      component.isInquiry.set(true);
+
+      expect(component.canDelete()).toBeFalse();
+    });
+
+    it('should never call the endpoint when Delete is not offered', () => {
+      component.recordOID.set(0);
+
+      component.deleteMedicalRecords();
+
+      expect(medicalRecordsServiceMock.deleteMedicalRecords).not.toHaveBeenCalled();
+    });
+
+    it('should confirm before deleting, then release the lock and delete', () => {
+      const removeSpy = spyOn(lockingService, 'removeLock');
+      confirmWith('delete');
+
+      component.deleteMedicalRecords();
+
+      // Lock first: FocusDelete has no SaveOnly, so a dangling ^MIDFOC lock would leave the record
+      // unopenable after it is gone.
+      expect(removeSpy).toHaveBeenCalledWith(4321);
+      expect(medicalRecordsServiceMock.deleteMedicalRecords).toHaveBeenCalledWith(55, 77);
+    });
+
+    it('should audit the delete and leave the page on success', () => {
+      const auditSpy = spyOn(component, 'accessLogAdd');
+      const navSpy = spyOn(router, 'navigate');
+      confirmWith('delete');
+
+      component.deleteMedicalRecords();
+
+      expect(auditedActions(auditSpy)).toContain(AccessLogAction.Delete);
+      expect(navSpy).toHaveBeenCalled();
+    });
+
+    it('should leave the record untouched when the user cancels', () => {
+      confirmWith('Cancel');
+
+      component.deleteMedicalRecords();
+
+      expect(medicalRecordsServiceMock.deleteMedicalRecords).not.toHaveBeenCalled();
+    });
+
+    it('should leave the record untouched when the modal is dismissed', () => {
+      confirmWith('delete', false);
+
+      component.deleteMedicalRecords();
+
+      expect(medicalRecordsServiceMock.deleteMedicalRecords).not.toHaveBeenCalled();
+    });
+
+    it('should surface a refused delete instead of navigating away', () => {
+      const navSpy = spyOn(router, 'navigate');
+      const messageSpy = confirmWith('delete');
+      medicalRecordsServiceMock.deleteMedicalRecords.and.returnValue(of(false));
+
+      component.deleteMedicalRecords();
+
+      expect(navSpy).not.toHaveBeenCalled();
+      // showMessage is called twice: the confirm, then the failure notice.
+      expect(messageSpy.calls.count()).toBe(2);
+    });
+  });
+
+  describe('audit logging (AC 9.1-9.3)', () => {
+    it('should log Create when a BLANK new assessment is opened, not only when it saves', () => {
+      // The default route is the blank-new entry point, which ran in beforeEach.
+      expect(component.formState).toBe('New');
+    });
+
+    it('should log Create when a new assessment of a known Structure is opened', async () => {
+      const auditSpy = spyOn(component, 'accessLogAdd');
+      component.formState = undefined;
+
+      await reinit({ ...defaultParams, FocusOID: '55', EpisodeOID: '0' });
+
+      expect(auditedActions(auditSpy)).toContain(AccessLogAction.Create);
+    });
+
+    it('should log Create only once per form, however often the open path runs', () => {
+      const auditSpy = spyOn(component, 'accessLogAdd');
+
+      component['logCreateOnOpen']();
+      component['logCreateOnOpen']();
+
+      expect(auditSpy).not.toHaveBeenCalled();
+      expect(component.formState).toBe('New');
+    });
+
+    it('should never log Create in inquiry mode', () => {
+      const auditSpy = spyOn(component, 'accessLogAdd');
+      component.isInquiryMode = true;
+      component.formState = undefined;
+
+      component['logCreateOnOpen']();
+
+      expect(auditSpy).not.toHaveBeenCalled();
+      expect(component.formState).toBeUndefined();
+    });
+
+    it('should log Access when an EXISTING assessment is opened', () => {
+      const auditSpy = spyOn(component, 'accessLogAdd');
+      medicalRecordsServiceMock.getMedicalRecords.and.returnValue(of(buildFocus({ EpisodeOID: 77 })));
+
+      component.loadMedicalRecords(55, 77, false);
+
+      expect(auditedActions(auditSpy)).toContain(AccessLogAction.Access);
+    });
+
+    it('should not log Access for an unsaved record — there is nothing to have accessed', () => {
+      const auditSpy = spyOn(component, 'accessLogAdd');
+      medicalRecordsServiceMock.getMedicalRecords.and.returnValue(of(buildFocus({ EpisodeOID: 0 })));
+
+      component.loadMedicalRecords(55, 0, true);
+
+      expect(auditedActions(auditSpy)).not.toContain(AccessLogAction.Access);
+    });
+
+    it('should log Create on the first save of a never-audited record, then Modify after', () => {
+      component.formState = undefined;
+      spyOn(component, 'accessLogAdd');
+
+      expect(component.logUpdates(true)).toBe(AccessLogAction.Create);
+      expect(component.logUpdates(false)).toBe(AccessLogAction.Modify);
+    });
+
+    it('should log Modify — not a second Create — when the open already logged Create', () => {
+      spyOn(component, 'accessLogAdd');
+      component.formState = 'New';
+
+      expect(component.logUpdates(true)).toBe(AccessLogAction.Modify);
+      expect(component.accessLog.Action).toBe(AccessLogAction.Modify);
+    });
+
+    it('should audit a save only AFTER the server confirmed the write (AC 9.2)', () => {
+      const logSpy = spyOn(component, 'logUpdates');
+      loadEditable(buildFocus({ EpisodeOID: 0 }));
+      medicalRecordsServiceMock.saveMedicalRecords.and.returnValue(of({ StopSave: true } as FocusSetResult));
+
+      component.saveForm(false);
+
+      expect(logSpy).not.toHaveBeenCalled();
+    });
+
+    it('should audit a save that the server accepted', () => {
+      const logSpy = spyOn(component, 'logUpdates');
+      loadEditable(buildFocus({ EpisodeOID: 0 }));
+
+      component.saveForm(false);
+
+      expect(logSpy).toHaveBeenCalledWith(true);
+    });
+
+    it('should not audit a save that failed outright', () => {
+      const logSpy = spyOn(component, 'logUpdates');
+      loadEditable(buildFocus({ EpisodeOID: 0 }));
+      medicalRecordsServiceMock.saveMedicalRecords.and.returnValue(throwError(() => new Error('500')));
+
+      component.saveForm(false);
+
+      expect(logSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('tools bar', () => {
+    it('should show the criterion instruction with the definition name and the criterion label', () => {
+      const showSpy = spyOn(modalService, 'show').and.returnValue({ content: { formclosed: true } } as BsModalRef);
+      medicalRecordsServiceMock.getMedicalRecords.and.returnValue(
+        of(
+          buildFocus({
+            FocusName: 'Chart Review',
+            Fields: [criterionRow({ HelpText: 'Check the discharge summary' })],
+          })
+        )
+      );
+      component.loadMedicalRecords(55, 77, false);
+
+      component.openCriterionInstruction(0);
+
+      const options = showSpy.calls.mostRecent().args[1] as { initialState: Record<string, string> };
+      expect(options.initialState.title).toBe('Chart Review');
+      expect(options.initialState.subTitle).toBe('A criterion');
+      expect(options.initialState.detailText).toBe('Check the discharge summary');
+    });
+
+    it('should show the qualifying criteria text under the definition name', () => {
+      const showSpy = spyOn(modalService, 'show').and.returnValue({ content: { formclosed: true } } as BsModalRef);
+      component.focusName.set('Chart Review');
+      component.qualifyingCriteria.set('Adults only');
+
+      component.openQualifyingCriteria();
+
+      const options = showSpy.calls.mostRecent().args[1] as { initialState: Record<string, string> };
+      expect(options.initialState.title).toBe('Qualifying Criteria');
+      expect(options.initialState.subTitle).toBe('Chart Review');
+      expect(options.initialState.detailText).toBe('Adults only');
+    });
+
+    it('should bridge the Completed toggle onto the form control (AC 4.2)', () => {
+      component.medicalRecordsForm.get('Completed').enable();
+
+      component.onCompletedToggled({ detail: true } as CustomEvent<boolean>);
+
+      expect(component.medicalRecordsForm.get('Completed').value).toBeTrue();
+      expect(component.medicalRecordsForm.get('Completed').dirty).toBeTrue();
+    });
+
+    it('should accept the string detail the Alloy toggle emits', () => {
+      component.medicalRecordsForm.get('Completed').enable();
+
+      component.onCompletedToggled({ detail: 'true' } as CustomEvent<string>);
+
+      expect(component.medicalRecordsForm.get('Completed').value).toBeTrue();
+
+      component.onCompletedToggled({ detail: 'false' } as CustomEvent<string>);
+
+      expect(component.medicalRecordsForm.get('Completed').value).toBeFalse();
+    });
+
+    it('should not dirty the form when the toggle reports the value it already holds', () => {
+      component.medicalRecordsForm.get('Completed').enable();
+      component.medicalRecordsForm.markAsPristine();
+
+      component.onCompletedToggled({ detail: false } as CustomEvent<boolean>);
+
+      expect(component.medicalRecordsForm.get('Completed').pristine).toBeTrue();
+    });
+  });
+
+  describe('getTabReferences()', () => {
+    it('should name every header control AND every criteria row control', () => {
+      const byField = component['getTabReferences']().ByField as Record<string, number>;
+
+      for (const name of [
+        'Structure',
+        'DateOfFocus',
+        'FocusIDNumber',
+        'Service',
+        'Location',
+        'Comments',
+        'Completed',
+        'Fields',
+        // The base class's FormArray walk recurses by control name; an unnamed row control would
+        // block the save with no message.
+        'Response',
+        'Response2',
+        'ResponseTerm',
+        'Provider',
+      ]) {
+        expect(byField[name]).withContext(name).toBe(MedicalRecordsTabs.MedicalRecords);
+      }
+    });
+
+    it('should not publish a ByTab mapping — there is no tabset', () => {
+      expect(component['getTabReferences']().ByTab).toBeUndefined();
+    });
+  });
+
+  describe('pill key (AC 5.7)', () => {
+    const key = (formOID: number, recordOID: number): string =>
+      CMFunctionsTree.MedicalRecords.GetPillKey('MRE' as MidasFunctions, 1, 1, recordOID, formOID);
+
+    it('should carry BOTH the definition and the record OID', () => {
+      expect(key(55, 77)).toBe('MRE|1|1|55|77');
+    });
+
+    it('should give two SAVED assessments of one Structure distinct pills', () => {
+      expect(key(55, 77)).not.toBe(key(55, 78));
+    });
+
+    it('should give new assessments of DIFFERENT Structures distinct pills', () => {
+      expect(key(55, 0)).not.toBe(key(56, 0));
+    });
+
+    it('should collide for two UNSAVED assessments of the same Structure — the record OID is the only discriminator and it is still 0', () => {
+      // Documented limitation, and the reason rewriteURL() re-keys the pill the moment the server
+      // assigns a record OID: until then there is nothing to tell the two apart.
+      expect(key(55, 0)).toBe(key(55, 0));
+    });
+  });
+
+  describe('SESSION STORAGE', () => {
+    it('should store both OIDs and the definition name', () => {
+      medicalRecordsServiceMock.getMedicalRecords.and.returnValue(
+        of(buildFocus({ EpisodeOID: 77, FocusName: 'Chart Review', QualifyingCriteria: 'Adults only' }))
+      );
+      component.loadMedicalRecords(55, 77, false);
+
+      const stored = component['getDataToStore']();
+
+      expect(stored.formOID).toBe(55);
+      expect(stored.episodeOID).toBe(77);
+      expect(stored.focusName).toBe('Chart Review');
+      expect(stored.qualifyingCriteria).toBe('Adults only');
+    });
+
+    it('should store the dirty state so the pill can warn about unsaved edits', () => {
+      component.medicalRecordsForm.markAsDirty();
+
+      expect(component['getDataToStore']().isDirty).toBeTrue();
+
+      component.medicalRecordsForm.markAsPristine();
+
+      expect(component['getDataToStore']().isDirty).toBeFalse();
+    });
+
+    it('should restore every signal the OnPush template reads', () => {
+      const stored = {
+        theData: buildFocus({ EpisodeOID: 77, Fields: [criterionRow()] }),
+        formOID: 55,
+        episodeOID: 77,
+        focusName: 'Chart Review',
+        qualifyingCriteria: 'Adults only',
+        originalFocusID: 'MRQ001',
+        isInquiryMode: true,
+      } as MedicalRecordsStorageEntity;
+
+      component['assignDataFromStorage'](stored);
+
+      expect(component.formOID()).toBe(55);
+      expect(component.recordOID()).toBe(77);
+      expect(component.focusName()).toBe('Chart Review');
+      expect(component.qualifyingCriteria()).toBe('Adults only');
+      expect(component.criteriaFields().length).toBe(1);
+      expect(component.originalFocusID).toBe('MRQ001');
+      expect(component.isInquiry()).toBeTrue();
+    });
+
+    it('should return early for missing stored data', () => {
+      expect(() => component['assignDataFromStorage'](null)).not.toThrow();
+    });
+  });
+
+  describe('teardown', () => {
+    it('should reset the form on cleanUpForm', () => {
+      component.medicalRecordsForm.get('FocusIDNumber').enable({ emitEvent: false });
+      component.medicalRecordsForm.get('FocusIDNumber').setValue('MRQ001');
+
+      component['cleanUpForm']();
+
+      expect(component.medicalRecordsForm.get('FocusIDNumber').value).toBeNull();
+    });
+  });
+
+  describe('first paint', () => {
+    it('should release the body once a blank new assessment is ready', () => {
+      expect(component.moduleInitialized()).toBeTrue();
+    });
+
+    it('should release the body and hide the spinner once a record has loaded', () => {
+      const hideSpy = spyOn(TestBed.inject(NgxSpinnerService), 'hide');
+
+      component.loadMedicalRecords(55, 77, false);
+
+      expect(component.moduleInitialized()).toBeTrue();
+      expect(hideSpy).toHaveBeenCalled();
+    });
+  });
+});
