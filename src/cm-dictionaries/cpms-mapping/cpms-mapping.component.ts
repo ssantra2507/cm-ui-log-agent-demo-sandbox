@@ -236,10 +236,31 @@ export class CpmsMappingComponent extends ModuleComponent<CPMSMapper, CpmsMappin
     // Nothing to reset — the graph is discarded with the component.
   }
 
+  /** Arrow function (not a method) so `this` is bound when passed directly to addEventListener/
+   * removeEventListener — a plain method reference would lose its `this` and removeEventListener
+   * would fail to find it (different function identity) even after the correct bind. Reuses the same
+   * cleanupPage the Cancel/Save & Close paths already call, rather than calling removeLock directly. */
+  private readonly releaseLockOnUnload = (): void => {
+    if (this.theData?.LockID > 0) {
+      this.cleanupPage(this.theData.LockID);
+    }
+  };
+
   ngOnInit(): void {
     this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
     // Clear any patient context carried over from a prior page so the patient banner doesn't appear.
     this.patientService.clearPatient();
+
+    // This screen's lock is FeatureLevel.System (care-management-functions.ts) — one global lock for
+    // the whole facility, held for as long as any session has this pill open. cleanupPage releases it
+    // on Cancel/Save & Close, but a browser refresh/tab-close runs no Angular cleanup at all, so the
+    // lock is never released and every later open (this user or another) sees a false "Locked" modal.
+    // beforeunload calls the same cleanupPage the Cancel/Save & Close paths already use — no new
+    // release logic. Best-effort only: browsers can drop an in-flight request on unload, so this fixes
+    // the common case (refresh, closing the tab normally) but not a hard crash — that gap needs a
+    // server-side lock TTL.
+    window.addEventListener('beforeunload', this.releaseLockOnUnload);
+    this.destroyRef.onDestroy(() => window.removeEventListener('beforeunload', this.releaseLockOnUnload));
 
     // Selection/search dictionary loads, switch-mapped so a late response can't overwrite a newer one.
     this.loadTerms$

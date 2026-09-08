@@ -307,9 +307,11 @@ export class SystemSecurityComponent
 
     return this.fb.group(
       {
-        // Business requirement (not a legacy rule): 0 is rejected outright here, distinctly from V1's
-        // cross-field min/max comparison, which still treats 0 as "unset" and skips the comparison.
-        [c.minNumberChars]: ['', [...nonNegative(), Validators.min(1)]],
+        // `0` is a valid entry, per legacy and per the engineering task's own `integer(0, 99)` range:
+        // the field type is `NonNegativeInteger` (`SecurityDefn.vb:244`) with no lower bound, and V1
+        // deliberately skips the min/max comparison when the minimum is `0` (`If iMinChar > 0 Then`,
+        // `:388`) — its message names `0` as the bottom of the range. No `Validators.min` here.
+        [c.minNumberChars]: ['', nonNegative()],
         [c.maxNumberChars]: ['', nonNegative()],
         [c.daysUntilPasswordCanChange]: ['', nonNegative()],
         [c.daysUntilPasswordExpires]: ['', [Validators.required, this.customValidators.integer()]],

@@ -9,9 +9,9 @@ import { TermListTestIds } from './term-list.testids';
  * link state. Clicking a row toggles the mapping; the parent owns the mutation on the loaded graph.
  *
  * Uses `p-table` (reached via CmCoreModule, the feature-module convention). The Description cell
- * truncates to one line at rest and wraps to up to two lines on row hover instead of showing a
- * floating tooltip. The Description is bracket-stripped to its synonym when the dictionary
- * composes `Code Description {Synonym}` (CF-028).
+ * always clamps to up to two lines (same in rest and hover state, so hovering never changes row
+ * height) instead of showing a floating tooltip. The Description is bracket-stripped to its
+ * synonym when the dictionary composes `Code Description {Synonym}` (CF-028).
  */
 @Component({
   selector: 'cpms-term-list',

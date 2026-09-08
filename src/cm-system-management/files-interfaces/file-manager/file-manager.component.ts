@@ -121,6 +121,7 @@ const FILE_MANAGER_MESSAGES = {
   deleteFailed: 'The file could not be deleted.',
   renameFailed: 'The file could not be renamed.',
   downloadFailed: 'The file could not be downloaded.',
+  foldersLoadFailed: 'The folders could not be loaded.',
 } as const;
 
 /**
@@ -211,6 +212,11 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit {
   public noticeMessage: string = '';
 
   public isLoading: boolean = false;
+
+  /** True from mount until the initial folder tree has loaded (or failed) — separate from
+   * {@link isLoading}, which tracks the file grid for a selected folder. Lets the shell's page-level
+   * spinner (files-and-interfaces.component.ts) know when this tab's own initial load is done. */
+  public foldersLoading: boolean = false;
 
   /** True while an import/delete/rename batch is running, so the actions cannot be re-entered. */
   public isBusy: boolean = false;
@@ -307,9 +313,17 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit {
   // ---------------------------------------------------------------------------------------------
 
   private loadFolders(): void {
-    this.subSink.sink = this.systemManagerService.getFileManagerFolders().subscribe((folders) => {
-      this.allNodes = this.buildNodes(folders ?? []);
-      this.rebuildVisibleNodes();
+    this.foldersLoading = true;
+    this.subSink.sink = this.systemManagerService.getFileManagerFolders().subscribe({
+      next: (folders) => {
+        this.allNodes = this.buildNodes(folders ?? []);
+        this.rebuildVisibleNodes();
+        this.foldersLoading = false;
+      },
+      error: () => {
+        this.showMessage(FILE_MANAGER_MESSAGES.foldersLoadFailed, MessageIcon.error);
+        this.foldersLoading = false;
+      },
     });
   }
 

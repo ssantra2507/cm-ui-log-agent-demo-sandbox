@@ -464,13 +464,22 @@ a.app-title:hover {
   border-left: none;
 }
 
-:host ::ng-deep .p-megamenu .p-megamenu-grid [class^='p-megamenu-col-'] {
-  padding: 0px;
-  padding-left: 10px;
-  padding-right: 10px;
-  width: 20%;
-  display: grid;
-  justify-content: space-evenly;
+:host ::ng-deep .p-megamenu .p-megamenu-grid div:nth-child(6) {
+  border-left: none;
+}
+
+:host ::ng-deep .p-megamenu .p-megamenu-grid {
+  flex-wrap: wrap;
+  [class^='p-megamenu-col-'] {
+    padding: 0px;
+    padding-left: 10px;
+    padding-right: 10px;
+    width: 20%;
+    display: grid;
+  }
+  ul.p-submenu-list {
+    padding: 0px;
+  }
 }
 
 :host ::ng-deep .p-megamenu .p-megamenu-submenu li:nth-child(2) {

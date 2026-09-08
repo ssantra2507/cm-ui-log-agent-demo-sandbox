@@ -1,5 +1,5 @@
 import { ChangeDetectorRef, NO_ERRORS_SCHEMA, signal } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, fakeAsync, flush, TestBed, tick } from '@angular/core/testing';
 import { ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -33,7 +33,7 @@ import { SystemSecurityService } from 'src/cm-services/system-security/system-se
 import { AccessLogAction } from 'projects/cm-midas-api';
 
 import { SystemSecurityComponent } from './system-security.component';
-import { SystemSecurityTabId } from './models/system-security-tab';
+import { SYSTEM_SECURITY_TABS, SystemSecurityTabId } from './models/system-security-tab';
 import { SECURITY_DEFINITION_CONTROLS } from './tabs/security-definition/security-definition.validators';
 import { SECURE_COMMENTS_CONTROL } from './tabs/secure-comments/secure-comments.component';
 import { CONFIDENTIALITY_STATEMENT_CONTROL } from './tabs/confidentiality-statement/confidentiality-statement.component';
@@ -85,8 +85,22 @@ describe('SystemSecurityComponent', () => {
     Facilities: [{ Facility: { OID: 0, Code: '', Name: 'SERVER' }, ConfidentialityStatement: 'Existing text' }],
   };
 
-  /** Drives the Alloy tab event shape the component listens for. */
-  const selectTab = (label: string) => component.onTabSelect({ detail: { name: label, index: 0 } });
+  /**
+   * Drives the Alloy tab event shape the component listens for, addressing the tab by **id**.
+   *
+   * `onTabSelect` resolves the tab by its *visible label* and silently returns when no accessible tab
+   * matches, so a hard-coded label string here degrades into a no-op the moment a label is reworded —
+   * every downstream assertion then fails as "the GET was never called" with nothing pointing at the
+   * cause. Reading the label off the descriptor makes a rename a compile-checked move, and the throw
+   * below turns a missing descriptor into an immediate, self-describing failure.
+   */
+  const selectTab = (tabId: SystemSecurityTabId) => {
+    const index = SYSTEM_SECURITY_TABS.findIndex((candidate) => candidate.id === tabId);
+    if (index < 0) {
+      throw new Error(`No tab descriptor for id "${tabId}" in SYSTEM_SECURITY_TABS.`);
+    }
+    component.onTabSelect({ detail: { name: SYSTEM_SECURITY_TABS[index].label, index } });
+  };
 
   /** Resolves the currently open message modal with the given button value. */
   const resolveModal = (value: string) => {
@@ -157,6 +171,8 @@ describe('SystemSecurityComponent', () => {
         'setItemDescriptionType',
         'setItemKey',
         'cameFromWorklist',
+        // Both reached by `getReturnRoute` on the close path (`leavePage` -> `router.navigate`); with
+        // either one missing the close specs die inside the base rather than at their assertion.
         'getTraversalIndex',
         'getPreviousAvailablePill',
       ],
@@ -173,6 +189,10 @@ describe('SystemSecurityComponent', () => {
     openItemsService.getItem.and.returnValue({ componentKey: 'SystemSecurity' } as any);
     openItemsService.getItemProp.and.returnValue(null);
     openItemsService.cameFromWorklist.and.returnValue(false);
+    // No traversal pill and no previous pill, so `getReturnRoute` falls through to the home route the
+    // pill-less launch (mega menu / Favorite) actually returns to.
+    openItemsService.getTraversalIndex.and.returnValue(-1);
+    openItemsService.getPreviousAvailablePill.and.returnValue(-1);
 
     modalService = jasmine.createSpyObj('BsModalService', ['show', 'getModalsCount', 'hide'], {
       onHide,
@@ -193,6 +213,10 @@ describe('SystemSecurityComponent', () => {
     const rulesService = jasmine.createSpyObj('RulesService', [
       'setValidationDisplayStatus',
       'setclikedsaveformStatus',
+      // Called by the base's `cancelForm` on both the Discard and the Cancel branch of the
+      // Unsaved-Changes modal; omitting it makes every close-with-changes spec die in the base
+      // rather than at its assertion.
+      'setclickedcancelformStatus',
       'getInterQualValue',
     ]);
     rulesService.getInterQualValue.and.returnValue(new Subject());
@@ -249,10 +273,7 @@ describe('SystemSecurityComponent', () => {
         {
           provide: DocumentService,
           useValue: (() => {
-            const documentService = jasmine.createSpyObj('DocumentService', [
-              'documentCount',
-              'documentGenerateList',
-            ]);
+            const documentService = jasmine.createSpyObj('DocumentService', ['documentCount', 'documentGenerateList']);
             documentService.documentCount.and.returnValue(of(0));
             documentService.documentGenerateList.and.returnValue(of({ Items: [] } as any));
             return documentService;
@@ -372,6 +393,23 @@ describe('SystemSecurityComponent', () => {
       expect(group(SystemSecurityTabId.ConfidentialityStatement)).toBeFalsy();
     });
 
+    // `onTabSelect` matches on the visible label and silently returns on a miss, so the label is a
+    // load-bearing contract, not cosmetic text: reword one without updating the tab event source and
+    // that tab simply stops opening — no error anywhere. This pins every accessible tab as reachable
+    // through its own descriptor label in one place.
+    it('activates every accessible tab through the label its descriptor advertises', () => {
+      create();
+      component.ngOnInit();
+
+      component.accessibleTabs.forEach((tab) => {
+        component.onTabSelect({ detail: { name: tab.label, index: 0 } });
+
+        expect(component.activeTabId())
+          .withContext(`selecting by label "${tab.label}" did not activate ${tab.id}`)
+          .toBe(tab.id);
+      });
+    });
+
     it('reports no accessible tab when the user holds none of the three codes', () => {
       authenticationService.getSubLevelSecurityLevelForFunction.and.returnValue(-1);
       create();
@@ -394,11 +432,11 @@ describe('SystemSecurityComponent', () => {
     });
 
     it('fetches a tab on its first activation only — re-activating never re-GETs or re-locks', () => {
-      selectTab('Secure Comment Maintenance');
+      selectTab(SystemSecurityTabId.SecureComments);
       expect(systemSecurity.getSecureComments).toHaveBeenCalledTimes(1);
 
-      selectTab('Security Definition');
-      selectTab('Secure Comment Maintenance');
+      selectTab(SystemSecurityTabId.SecurityDefinition);
+      selectTab(SystemSecurityTabId.SecureComments);
       expect(systemSecurity.getSecureComments).toHaveBeenCalledTimes(1);
     });
 
@@ -406,21 +444,21 @@ describe('SystemSecurityComponent', () => {
       expect(group(SystemSecurityTabId.SecurityDefinition).enabled).toBeTrue();
       expect(group(SystemSecurityTabId.ConfidentialityStatement).disabled).toBeTrue();
 
-      selectTab('Confidentiality Statement Definition');
+      selectTab(SystemSecurityTabId.ConfidentialityStatement);
       expect(group(SystemSecurityTabId.ConfidentialityStatement).enabled).toBeTrue();
     });
 
     it('leaves a tab disabled and unloaded when its GET fails, so defaults cannot be saved over the record', () => {
       systemSecurity.getConfidentialityStatement.and.returnValue(throwError(() => new Error('boom')));
 
-      selectTab('Confidentiality Statement Definition');
+      selectTab(SystemSecurityTabId.ConfidentialityStatement);
 
       expect(group(SystemSecurityTabId.ConfidentialityStatement).disabled).toBeTrue();
       expect(toastService.ErrorToast).toHaveBeenCalled();
     });
 
     it('patches the statement from Facilities[0] onto the control the save payload reads', () => {
-      selectTab('Confidentiality Statement Definition');
+      selectTab(SystemSecurityTabId.ConfidentialityStatement);
 
       expect(group(SystemSecurityTabId.ConfidentialityStatement).get(CONFIDENTIALITY_STATEMENT_CONTROL).value).toBe(
         'Existing text'
@@ -430,7 +468,7 @@ describe('SystemSecurityComponent', () => {
     it('switching tabs never saves', () => {
       group(SystemSecurityTabId.SecurityDefinition).markAsDirty();
 
-      selectTab('Secure Comment Maintenance');
+      selectTab(SystemSecurityTabId.SecureComments);
 
       expect(systemSecurity.saveSecurityDefinition).not.toHaveBeenCalled();
     });
@@ -469,22 +507,22 @@ describe('SystemSecurityComponent', () => {
       component.ngOnInit();
       accessLogService.addAuditLog.calls.reset();
 
-      selectTab('Secure Comment Maintenance');
+      selectTab(SystemSecurityTabId.SecureComments);
       expect(accessLogService.addAuditLog).toHaveBeenCalledTimes(1);
       expect(accessLogService.addAuditLog.calls.mostRecent().args[0].FunctionCode).toBe('SCM');
       expect(accessLogService.addAuditLog.calls.mostRecent().args[0].Action).toBe(AccessLogAction.Access);
 
       accessLogService.addAuditLog.calls.reset();
-      selectTab('Security Definition');
-      selectTab('Secure Comment Maintenance');
+      selectTab(SystemSecurityTabId.SecurityDefinition);
+      selectTab(SystemSecurityTabId.SecureComments);
 
       expect(accessLogService.addAuditLog).not.toHaveBeenCalled();
     });
 
-    it('logs Modify on save scoped to each dirty tab, against that tab\'s own AccessLogID', () => {
+    it("logs Modify on save scoped to each dirty tab, against that tab's own AccessLogID", () => {
       create('SD');
       component.ngOnInit();
-      selectTab('Secure Comment Maintenance');
+      selectTab(SystemSecurityTabId.SecureComments);
 
       // Deterministic given call order: the SD landing tab's Access is posted first (id 100), the
       // SCM tab's on first click second (id 101) — see the `nextLogId` fake above.
@@ -518,7 +556,7 @@ describe('SystemSecurityComponent', () => {
     it('does not post a false Modify entry for a tab whose plain Save failed', () => {
       create('SD');
       component.ngOnInit();
-      selectTab('Confidentiality Statement Definition');
+      selectTab(SystemSecurityTabId.ConfidentialityStatement);
       accessLogService.addAuditLog.calls.reset();
 
       systemSecurity.saveConfidentialityStatement.and.returnValue(throwError(() => new Error('nope')));
@@ -565,7 +603,7 @@ describe('SystemSecurityComponent', () => {
     it('does not log Access again for a tab restored from pill storage — a restore is not a new access', () => {
       create('SD');
       component.ngOnInit();
-      selectTab('Secure Comment Maintenance');
+      selectTab(SystemSecurityTabId.SecureComments);
       const stored = (component as any).getDataToStore();
 
       const restored = create('SD');
@@ -575,7 +613,8 @@ describe('SystemSecurityComponent', () => {
 
       // Re-activating a tab that was already loaded (and therefore already Access-logged) before
       // the restore must not log Access a second time.
-      restored.onTabSelect({ detail: { name: 'Secure Comment Maintenance', index: 1 } });
+      component = restored;
+      selectTab(SystemSecurityTabId.SecureComments);
 
       expect(accessLogService.addAuditLog).not.toHaveBeenCalled();
     });
@@ -591,7 +630,7 @@ describe('SystemSecurityComponent', () => {
     });
 
     it('makes only the locked tab read-only, leaving the others editable', () => {
-      selectTab('Secure Comment Maintenance');
+      selectTab(SystemSecurityTabId.SecureComments);
 
       expect(component.isTabInquiry(SystemSecurityTabId.SecureComments)).toBeTrue();
       expect(component.isTabInquiry(SystemSecurityTabId.SecurityDefinition)).toBeFalse();
@@ -599,18 +638,18 @@ describe('SystemSecurityComponent', () => {
     });
 
     it('shows the lock modal once per session per tab and keeps the message bar afterwards', () => {
-      selectTab('Secure Comment Maintenance');
+      selectTab(SystemSecurityTabId.SecureComments);
       expect(modalService.show).toHaveBeenCalledTimes(1);
 
-      selectTab('Security Definition');
-      selectTab('Secure Comment Maintenance');
+      selectTab(SystemSecurityTabId.SecurityDefinition);
+      selectTab(SystemSecurityTabId.SecureComments);
 
       expect(modalService.show).toHaveBeenCalledTimes(1);
       expect(component.lockMessageFor(SystemSecurityTabId.SecureComments)).toContain('Locked by SMITH.');
     });
 
     it('never counts a read-only tab as dirty-saveable', () => {
-      selectTab('Secure Comment Maintenance');
+      selectTab(SystemSecurityTabId.SecureComments);
       group(SystemSecurityTabId.SecureComments)?.markAsDirty();
 
       component.saveForm(false);
@@ -644,7 +683,7 @@ describe('SystemSecurityComponent', () => {
     });
 
     it('confirms first, then saves both, when two tabs are dirty', () => {
-      selectTab('Confidentiality Statement Definition');
+      selectTab(SystemSecurityTabId.ConfidentialityStatement);
       group(SystemSecurityTabId.SecurityDefinition).markAsDirty();
       group(SystemSecurityTabId.ConfidentialityStatement).markAsDirty();
 
@@ -668,7 +707,7 @@ describe('SystemSecurityComponent', () => {
     });
 
     it('saves nothing when the multi-tab confirmation is cancelled', () => {
-      selectTab('Confidentiality Statement Definition');
+      selectTab(SystemSecurityTabId.ConfidentialityStatement);
       group(SystemSecurityTabId.SecurityDefinition).markAsDirty();
       group(SystemSecurityTabId.ConfidentialityStatement).markAsDirty();
 
@@ -719,7 +758,7 @@ describe('SystemSecurityComponent', () => {
     beforeEach(() => {
       create();
       component.ngOnInit();
-      selectTab('Confidentiality Statement Definition');
+      selectTab(SystemSecurityTabId.ConfidentialityStatement);
     });
 
     it('marks the saved tab pristine and toasts once on full success', () => {
@@ -743,11 +782,7 @@ describe('SystemSecurityComponent', () => {
       component.saveForm(true);
       resolveModal('Continue');
 
-      expect(toastService.genericToast).toHaveBeenCalledWith(
-        'Changes saved',
-        'Saved: Security Definition.',
-        'success'
-      );
+      expect(toastService.genericToast).toHaveBeenCalledWith('Changes saved', 'Saved: Security Definition.', 'success');
       expect(toastService.genericToast).toHaveBeenCalledWith(
         'Some changes could not be saved',
         jasmine.stringMatching('Confidentiality Statement Definition'),
@@ -779,7 +814,7 @@ describe('SystemSecurityComponent', () => {
     beforeEach(() => {
       create();
       component.ngOnInit();
-      selectTab('Confidentiality Statement Definition');
+      selectTab(SystemSecurityTabId.ConfidentialityStatement);
     });
 
     it('sends the seven numerics as untouched strings, keeping the -1 and 0 sentinels intact', () => {
@@ -833,7 +868,7 @@ describe('SystemSecurityComponent', () => {
     });
 
     it('sends the whole secure-comment tree as loaded, so untouched nodes keep their Code and flag', () => {
-      selectTab('Secure Comment Maintenance');
+      selectTab(SystemSecurityTabId.SecureComments);
       group(SystemSecurityTabId.SecureComments).get(SECURE_COMMENTS_CONTROL).markAsDirty();
 
       component.saveForm(false);
@@ -848,8 +883,8 @@ describe('SystemSecurityComponent', () => {
     beforeEach(() => {
       create();
       component.ngOnInit();
-      selectTab('Secure Comment Maintenance');
-      selectTab('Confidentiality Statement Definition');
+      selectTab(SystemSecurityTabId.SecureComments);
+      selectTab(SystemSecurityTabId.ConfidentialityStatement);
     });
 
     it('releases every lock the screen holds, not just theData.LockID', () => {
@@ -876,7 +911,7 @@ describe('SystemSecurityComponent', () => {
     it('stores the loaded, read-only and lock state so a restore does not re-GET or re-lock', () => {
       create();
       component.ngOnInit();
-      selectTab('Secure Comment Maintenance');
+      selectTab(SystemSecurityTabId.SecureComments);
 
       const stored = (component as any).getDataToStore();
 
@@ -889,7 +924,7 @@ describe('SystemSecurityComponent', () => {
     it('re-hydrates a restored tab without calling its GET again', () => {
       create();
       component.ngOnInit();
-      selectTab('Confidentiality Statement Definition');
+      selectTab(SystemSecurityTabId.ConfidentialityStatement);
       const stored = (component as any).getDataToStore();
 
       // A fresh instance standing in for the pill round trip.
@@ -899,13 +934,118 @@ describe('SystemSecurityComponent', () => {
       (restored as any).assignDataFromStorage(stored);
 
       expect(systemSecurity.getConfidentialityStatement).not.toHaveBeenCalled();
-      expect(restored.tabForm(SystemSecurityTabId.ConfidentialityStatement).get(CONFIDENTIALITY_STATEMENT_CONTROL).value).toBe(
-        'Existing text'
-      );
-      // Re-activating the restored tab still does not re-GET.
-      restored.onTabSelect({ detail: { name: 'Confidentiality Statement Definition', index: 2 } });
+      expect(
+        restored.tabForm(SystemSecurityTabId.ConfidentialityStatement).get(CONFIDENTIALITY_STATEMENT_CONTROL).value
+      ).toBe('Existing text');
+      // Re-activating the restored tab still does not re-GET. `create()` rebound `component` to
+      // `restored`, so the helper drives the instance under test here.
+      expect(component).toBe(restored);
+      selectTab(SystemSecurityTabId.ConfidentialityStatement);
       expect(systemSecurity.getConfidentialityStatement).not.toHaveBeenCalled();
     });
+  });
+
+  /**
+   * Explicit form close — footer Cancel and pill close.
+   *
+   * This screen deliberately has **no `canDeactivate` guard** (stated in
+   * `system-security-routing.module.ts`): ordinary router navigation by mega menu or Favorite is never
+   * intercepted, matching every other `ModuleComponent` screen. The unsaved-changes prompt and the
+   * lock release therefore hang off `onCancel` -> the base's `cancelForm` -> `leavePage` ->
+   * `cleanupPage`, which is what these tests drive.
+   *
+   * The cancel flow uses `saveWarningRef` and keys off `content.formsaved` *and* `content.value`,
+   * which is a different modal contract from the multi-tab save confirmation's `messageRef` /
+   * `content.value` — hence its own resolver below rather than reusing `resolveModal`.
+   */
+  describe('explicit form close', () => {
+    beforeEach(() => {
+      create();
+      component.ngOnInit();
+    });
+
+    /**
+     * Resolves the open Unsaved-Changes modal.
+     * @param value the button's value — 'Save' or 'Discard'; ignored when `formsaved` is false.
+     * @param formsaved the base's own flag: false is how the modal reports the Cancel button, and it
+     *   short-circuits before `value` is ever read.
+     */
+    const resolveCancelModal = (value: string, formsaved = true) => {
+      component.saveWarningRef = {
+        content: { value, formsaved },
+        hide: () => undefined,
+      } as unknown as BsModalRef;
+      onHide.next();
+    };
+
+    it('closes a clean form straight away, with no prompt, and releases every held lock', () => {
+      selectTab(SystemSecurityTabId.SecureComments);
+      selectTab(SystemSecurityTabId.ConfidentialityStatement);
+
+      component.onCancel();
+
+      expect(modalService.show).not.toHaveBeenCalled();
+      expect(systemSecurity.releaseLock).toHaveBeenCalledWith(55);
+      expect(systemSecurity.releaseLock).toHaveBeenCalledWith(77);
+    });
+
+    // The root group is dirty whenever any child group is, so the base's modal spans all three tabs
+    // without any cm-core change — that is the claim in `onCancel`'s docblock, asserted here by
+    // dirtying one tab and closing from another.
+    it('prompts once with all three choices when any tab is dirty', () => {
+      selectTab(SystemSecurityTabId.SecureComments);
+      group(SystemSecurityTabId.SecurityDefinition).markAsDirty();
+
+      component.onCancel();
+
+      expect(modalService.show).toHaveBeenCalledTimes(1);
+      const shown = modalService.show.calls.mostRecent().args[1]?.initialState as {
+        title: string;
+        responseButtons: { text: string }[];
+      };
+      expect(shown.title).toBe('Unsaved Changes');
+      expect(shown.responseButtons.map((button) => button.text)).toEqual(['Cancel', 'Discard Changes', 'Save Changes']);
+    });
+
+    it('releases every held lock when the user discards', () => {
+      selectTab(SystemSecurityTabId.SecureComments);
+      selectTab(SystemSecurityTabId.ConfidentialityStatement);
+      group(SystemSecurityTabId.SecurityDefinition).markAsDirty();
+
+      component.onCancel();
+      resolveCancelModal('Discard');
+
+      expect(systemSecurity.releaseLock).toHaveBeenCalledWith(55);
+      expect(systemSecurity.releaseLock).toHaveBeenCalledWith(77);
+    });
+
+    // Backing out of the prompt must not be a partial exit: the locks the user still holds have to
+    // survive, or the record is unlocked underneath a screen that is still open and still editable.
+    it('keeps the locks and stays on the form when the user backs out', () => {
+      selectTab(SystemSecurityTabId.SecureComments);
+      group(SystemSecurityTabId.SecurityDefinition).markAsDirty();
+
+      component.onCancel();
+      resolveCancelModal('Cancel', false);
+
+      expect(systemSecurity.releaseLock).not.toHaveBeenCalled();
+      expect(component.closeEvent).toBeNull();
+    });
+
+    // Save Changes routes through the base's 10ms `delay` before `saveForm` runs, so the timer has to
+    // be wound forward before the save can be asserted; `flush` then drains the base's trailing
+    // `setTimeout(…, 0)` so no timer is left in the queue.
+    it('saves the dirty tab when the user chooses Save Changes', fakeAsync(() => {
+      group(SystemSecurityTabId.SecurityDefinition).markAsDirty();
+
+      component.onCancel();
+      resolveCancelModal('Save');
+      tick(10);
+
+      expect(systemSecurity.saveSecurityDefinition).toHaveBeenCalledTimes(1);
+
+      flush();
+    }));
   });
 
   describe('help', () => {
@@ -914,7 +1054,7 @@ describe('SystemSecurityComponent', () => {
       component.ngOnInit();
 
       const first = component.activeTabHelpKey();
-      selectTab('Secure Comment Maintenance');
+      selectTab(SystemSecurityTabId.SecureComments);
 
       expect(component.activeTabHelpKey()).toBe(component.allTabs[1].helpDocumentKey);
       expect(first).toBe(component.allTabs[0].helpDocumentKey);
