@@ -736,16 +736,19 @@ const DICT_GRID_FIELD_MAP: Partial<Record<Dictionary, GridFieldSpec[]>> = {
     },
     // Row shape confirmed live: `{ ContractID, Contracts: DictTermRef }` — the term column's own wrapper
     // key is literally "Contracts", the *same* word as the structuredKey, not "Contract" (singular) as
-    // guessed earlier. `label` is "Contract List", not "Contract" — legacy's own real, separate "Contract"
-    // lookupmulti field (same pattern as Services/Region, confirmed live) shares the exact label
-    // "Contract" this grid would otherwise use, which both broke the existing-field check (looked like the
-    // real grid already existed) and, once that was fixed, broke the hide pattern for that duplicate field
-    // (matched the synthesized grid too). A label no real field uses sidesteps both at once — same fix as
-    // "Agency Contacts" vs. plain "Contact" above.
+    // guessed earlier. `Contracts` is a searchable lookup (`Contract_32`), not a read-only term — so
+    // `columnDictionaries` must specify it, or `buildGridRowGroup` assumes only the `.Name` is editable,
+    // stripping OID/Code on reconstruction. `label` is "Contract List", not "Contract" — legacy's own
+    // real, separate "Contract" lookupmulti field (same pattern as Services/Region, confirmed live) shares
+    // the exact label "Contract" this grid would otherwise use, which both broke the existing-field check
+    // (looked like the real grid already existed) and, once that was fixed, broke the hide pattern for
+    // that duplicate field (matched the synthesized grid too). A label no real field uses sidesteps both
+    // at once — same fix as "Agency Contacts" vs. plain "Contact" above.
     {
       label: 'Contract List',
       labelPattern: /contracts?/i,
       structuredKey: 'Contracts',
+      columnDictionaries: { Contracts: 'Payer_31' as Dictionary },
       expandable: true,
       summaryKeys: ['Contracts', 'ContractID'],
       summaryHeaders: ['Contract', 'Contract ID'],
@@ -1599,10 +1602,17 @@ export const attachMissingFieldMetadata = (
     const existingSpec = existingFieldSpecs?.find((s) => normalizeLabel(s.label) === normalizeLabel(renderField.field?.Label));
     if (existingSpec) {
       const structuredValues = existingFieldStructuredValues(existingSpec, renderField.kind, structuredResponse);
+      // `gridItemKeys` needed for lookupmulti/textmulti only — a scalar lookup/text field has no wrapper.
+      // For lookupmulti, `isTerm: true` so the wrapper's value is read as a DictTerm; for textmulti, plain
+      // `isTerm: false` so it's treated as free text. Both are needed for `collectStructuredPayload`'s
+      // re-wrapping logic (line 1973 / 1987) to work correctly.
+      const gridItemKeys = existingSpec.wrapperKey
+        ? [{ key: existingSpec.wrapperKey, isTerm: renderField.kind === 'lookupmulti' }]
+        : renderField.gridItemKeys;
       return {
         ...renderField,
         structuredKey: existingSpec.structuredKey,
-        gridItemKeys: existingSpec.wrapperKey ? [{ key: existingSpec.wrapperKey, isTerm: true }] : renderField.gridItemKeys,
+        gridItemKeys,
         field: structuredValues ? { ...renderField.field, Values: structuredValues } : renderField.field,
       };
     }
