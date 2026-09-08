@@ -20,10 +20,6 @@
 
   // The tree is the tab's whole body, so it scrolls rather than pushing the screen footer down.
   ::ng-deep .secure-comments-tree {
-    border: 1px solid var(--alloy-alias-color-border-subtle, #dee2e6);
-    max-height: 26rem;
-    overflow: auto;
-
     // No PrimeNG theme is loaded app-wide (this project skins PrimeNG structural CSS itself), so the
     // checkbox box has no border/fill out of the box. Colors are the prototype's own checked-state
     // rule (`--alloy-alias-color-background/border-secondary-strong`, #1a846b) — confirmed against

@@ -71,7 +71,7 @@ export const SYSTEM_SECURITY_TABS: readonly SystemSecurityTabDescriptor[] = [
   },
   {
     id: SystemSecurityTabId.SecureComments,
-    label: 'Secure Comment Maintenance',
+    label: 'Comments Security Maintenance',
     functionCode: MidasFunctions.SCM,
     locks: true,
     helpDocumentKey: '',
