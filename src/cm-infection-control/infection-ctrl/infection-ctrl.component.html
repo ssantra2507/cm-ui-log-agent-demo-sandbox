@@ -255,7 +255,7 @@
             <sympl-tab
               [name]="TabHeaders.UserFields"
               disabled="false"
-              [icon]="isTabValid('UserFields') ? '' : 'si-alert-triangle'"
+              [icon]="(isTabValid('UserFields') && !isInvalidUF) ? '' : 'si-alert-triangle'"
               selected="false"
             >
               @if (extScreenData?.RootField) {
