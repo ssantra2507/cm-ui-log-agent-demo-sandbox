@@ -147,6 +147,13 @@ export class FilesAndInterfacesComponent
   ngOnInit(): void {
     this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
 
+    // This screen extends OpenComponent, not ModuleComponent, so it doesn't get
+    // ModuleComponent.beforeOnInit's routeReuseStrategy override for free. Without it, Angular reuses
+    // this instance when a Favorite/mega-menu link re-navigates here with a different FunctionCode
+    // (e.g. IFDM while already on FLOAD) — the URL updates but ngOnInit/setTabAccess never re-run, so
+    // the tabset stays on whatever tab was already showing.
+    this.router.routeReuseStrategy.shouldReuseRoute = () => false;
+
     // CF-030: a system-level function must drop any patient the previous pill left in the service,
     // or the header keeps showing a patient banner this form has no context for. First, before any
     // load, so an early return cannot skip it.
@@ -157,13 +164,39 @@ export class FilesAndInterfacesComponent
     const moduleFunction = CMFunctionsTree.FilesAndInterfaces;
     const pillKey = moduleFunction.GetPillKey(this.functionCode, 0);
     const routeParams = moduleFunction.GetRouteParams(moduleFunction.DefaultRoute, this.functionCode, 0);
+    const newRoute = routeParams.join('');
 
-    const foundPill = this.getOrInitializePill({
-      Name: this.title,
-      Description: this.activeTab || this.title,
-      Route: routeParams.join(''),
-      componentKey: pillKey,
-    });
+    // This shell's five tabs are five distinct function codes with distinct pill keys (kept in sync
+    // with whichever tab is active by rewriteURL below), so Navigation.renavigate's own pill-reuse
+    // lookup — keyed on the *launching* code — only ever matches when a user re-launches the exact
+    // tab that's already active. A Favorite/mega-menu click for a *different* tab of an already-open
+    // pill therefore looks like "nothing open" to Navigation, which correctly falls through to its
+    // normal routeToPage navigation using that tab's own function code — the URL lands right. Left
+    // alone, though, getOrInitializePill below would still register a *second*, duplicate footer pill
+    // for the same screen, since neither this route nor this componentKey matches the one already
+    // open. Detect that case ourselves — entirely local to this component, no shared navigation code
+    // touched — and adopt the sibling pill's slot instead of registering a new one.
+    const siblingCode = Object.values(this.tabToFunctionCode).find(
+      (code) => code !== this.functionCode && this.openItemsService.getItemIndexByProp('componentKey', code) > -1
+    );
+    const siblingIndex = siblingCode ? this.openItemsService.getItemIndexByProp('componentKey', siblingCode) : -1;
+
+    let foundPill: boolean;
+    if (siblingIndex > -1) {
+      this.footerItemIndex = siblingIndex;
+      this.openItemsService.selectItem(siblingIndex);
+      this.openItemsService.accessArray.push(this.footerItemIndex);
+      this.openItemsService.setItemKey(this.footerItemIndex, pillKey);
+      this.openItemsService.setItemRoute(this.footerItemIndex, newRoute);
+      foundPill = true;
+    } else {
+      foundPill = this.getOrInitializePill({
+        Name: this.title,
+        Description: this.activeTab || this.title,
+        Route: newRoute,
+        componentKey: pillKey,
+      });
+    }
 
     if (foundPill) {
       const storedData = this.getStoredData();
@@ -171,12 +204,17 @@ export class FilesAndInterfacesComponent
         this.title = storedData.Title ?? this.title;
         this.interfaceMappingInvalid = storedData.InterfaceMappingInvalid === true;
 
-        // A rejected save takes priority over the last-active tab, so the user sees it on reopen.
+        // A rejected save takes priority over whichever tab was actually requested, so the user sees
+        // it on reopen.
         if (this.interfaceMappingInvalid && this.isTabAccessible(FILES_AND_INTERFACES_TABS.interfaceMapping)) {
           this.activeTab = FILES_AND_INTERFACES_TABS.interfaceMapping;
-        } else if (storedData.ActiveTab && this.isTabAccessible(storedData.ActiveTab)) {
-          this.activeTab = storedData.ActiveTab;
         }
+        // Otherwise activeTab is left exactly as setTabAccess() resolved it above — the tab the
+        // launching function code actually named. Restoring storedData.ActiveTab here would undo a
+        // deliberate Favorite/mega-menu click on a *different* tab of an already-open pill by falling
+        // back to whatever tab was last active instead of the one just clicked (the sibling-adoption
+        // branch above is exactly that scenario, but this restore ran unconditionally regardless of
+        // which branch found the pill).
       }
     }
 
@@ -292,9 +330,11 @@ export class FilesAndInterfacesComponent
    *
    * The addition is needed because all five codes share one route here, where HCM Maintenance's
    * alternates each have their own DefaultRoute. GetPillKey returns the launching function code, and
-   * Navigation.renavigate looks an open pill up by componentKey first (navigation.ts:160). Without
-   * this line, opening the screen on FLOAD and then launching LOAD from the mega menu would register
-   * a *second* pill for the same screen.
+   * Navigation.renavigate looks an open pill up by componentKey first (navigation.ts:160) — this line
+   * is what makes a same-tab re-launch resolve as "already open" there. A *different*-tab
+   * Favorite/mega-menu click, by contrast, always misses that lookup (its code never matches whatever
+   * this pill's componentKey currently is) and is instead deduped by the sibling-adoption logic in
+   * ngOnInit, entirely local to this component.
    */
   private rewriteURL(newFunctionCode: MidasFunctions): void {
     this.functionCode = newFunctionCode;
