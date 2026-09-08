@@ -30,6 +30,8 @@ import { RulesService } from 'src/cm-services/core/rules.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { SystemSecurityService } from 'src/cm-services/system-security/system-security.service';
 
+import { AccessLogAction } from 'projects/cm-midas-api';
+
 import { SystemSecurityComponent } from './system-security.component';
 import { SYSTEM_SECURITY_TABS, SystemSecurityTabId } from './models/system-security-tab';
 import { SECURITY_DEFINITION_CONTROLS } from './tabs/security-definition/security-definition.validators';
@@ -53,6 +55,7 @@ describe('SystemSecurityComponent', () => {
   let modalService: jasmine.SpyObj<BsModalService>;
   let coreService: jasmine.SpyObj<CoreService>;
   let patientService: jasmine.SpyObj<PatientService>;
+  let accessLogService: jasmine.SpyObj<AccessLogService>;
   let onHide: Subject<void>;
   let functionCode = 'SD';
 
@@ -178,6 +181,11 @@ describe('SystemSecurityComponent', () => {
     openItemsService.getItemList.and.returnValue([]);
     openItemsService.registerItem.and.returnValue(0);
     openItemsService.getItemIndexByProp.and.returnValue(-1);
+    // Exercised by `getReturnRoute()` on a fully successful Save & close (`OpenComponent`,
+    // opencomponent.ts:127-144) — a -1 traversal index falls through to `GetLastAccessedRoute()`,
+    // which needs `getPreviousAvailablePill` stubbed too.
+    openItemsService.getTraversalIndex.and.returnValue(-1);
+    openItemsService.getPreviousAvailablePill.and.returnValue(-1);
     openItemsService.getItem.and.returnValue({ componentKey: 'SystemSecurity' } as any);
     openItemsService.getItemProp.and.returnValue(null);
     openItemsService.cameFromWorklist.and.returnValue(false);
@@ -195,7 +203,7 @@ describe('SystemSecurityComponent', () => {
 
     toastService = jasmine.createSpyObj('ToastNotificationService', ['successToast', 'ErrorToast', 'genericToast']);
 
-    const accessLogService = jasmine.createSpyObj('AccessLogService', ['setAccessLogAction', 'addAuditLog']);
+    accessLogService = jasmine.createSpyObj('AccessLogService', ['setAccessLogAction', 'addAuditLog']);
     accessLogService.setAccessLogAction.and.returnValue({ Action: null } as any);
     accessLogService.addAuditLog.and.returnValue(of(1));
 
@@ -265,10 +273,7 @@ describe('SystemSecurityComponent', () => {
         {
           provide: DocumentService,
           useValue: (() => {
-            const documentService = jasmine.createSpyObj('DocumentService', [
-              'documentCount',
-              'documentGenerateList',
-            ]);
+            const documentService = jasmine.createSpyObj('DocumentService', ['documentCount', 'documentGenerateList']);
             documentService.documentCount.and.returnValue(of(0));
             documentService.documentGenerateList.and.returnValue(of({ Items: [] } as any));
             return documentService;
@@ -469,6 +474,152 @@ describe('SystemSecurityComponent', () => {
     });
   });
 
+  describe('audit / access log', () => {
+    // The default beforeEach stubs setAccessLogAction to `{ Action: null }`, which every other
+    // describe block relies on to make addAuditLog a silent no-op. Here the fakes are made
+    // realistic instead, so the per-tab Access-on-load / Modify-on-save behaviour is actually
+    // observable.
+    let nextLogId: number;
+
+    beforeEach(() => {
+      nextLogId = 100;
+      accessLogService.setAccessLogAction.and.callFake(
+        (action: AccessLogAction, oid: number, log: any) => ({ ...log, Action: action, OID: oid } as any)
+      );
+      accessLogService.addAuditLog.and.callFake(() => of(nextLogId++));
+    });
+
+    it('logs Access once, scoped to the tab the user lands on', () => {
+      create('SD');
+      component.ngOnInit();
+
+      expect(accessLogService.addAuditLog).toHaveBeenCalledTimes(1);
+      const posted = accessLogService.addAuditLog.calls.mostRecent().args[0];
+      expect(posted.Action).toBe(AccessLogAction.Access);
+      expect(posted.FunctionCode).toBe('SD');
+      expect(posted.GenericID).toBe('SD');
+      expect(posted.PatientOID).toBe(0);
+      expect(posted.EncounterOID).toBe(0);
+    });
+
+    it('logs Access on first click to an unopened tab, scoped to that tab, but never again on re-activation', () => {
+      create('SD');
+      component.ngOnInit();
+      accessLogService.addAuditLog.calls.reset();
+
+      selectTab(SystemSecurityTabId.SecureComments);
+      expect(accessLogService.addAuditLog).toHaveBeenCalledTimes(1);
+      expect(accessLogService.addAuditLog.calls.mostRecent().args[0].FunctionCode).toBe('SCM');
+      expect(accessLogService.addAuditLog.calls.mostRecent().args[0].Action).toBe(AccessLogAction.Access);
+
+      accessLogService.addAuditLog.calls.reset();
+      selectTab(SystemSecurityTabId.SecurityDefinition);
+      selectTab(SystemSecurityTabId.SecureComments);
+
+      expect(accessLogService.addAuditLog).not.toHaveBeenCalled();
+    });
+
+    it("logs Modify on save scoped to each dirty tab, against that tab's own AccessLogID", () => {
+      create('SD');
+      component.ngOnInit();
+      selectTab(SystemSecurityTabId.SecureComments);
+
+      // Deterministic given call order: the SD landing tab's Access is posted first (id 100), the
+      // SCM tab's on first click second (id 101) — see the `nextLogId` fake above.
+      const sdAccessLogId = 100;
+      const scmAccessLogId = 101;
+      accessLogService.setAccessLogAction.calls.reset();
+      accessLogService.addAuditLog.calls.reset();
+
+      group(SystemSecurityTabId.SecurityDefinition).markAsDirty();
+      group(SystemSecurityTabId.SecureComments)?.markAsDirty();
+      component.saveForm(false);
+      resolveModal('Continue'); // two tabs dirty -> the multi-tab confirmation gate fires first
+
+      expect(accessLogService.addAuditLog).toHaveBeenCalledTimes(2);
+      // `persist()` builds its calls from `dirtyTabs`, filtered out of `accessibleTabs` in the
+      // fixed SD -> SCM -> CS order — so `setAccessLogAction`/`addAuditLog` fire SD, then SCM,
+      // regardless of the order the two groups above were marked dirty in.
+      const postedActions = accessLogService.addAuditLog.calls.all().map((call) => call.args[0]);
+      expect(postedActions[0].FunctionCode).toBe('SD');
+      expect(postedActions[0].Action).toBe(AccessLogAction.Modify);
+      expect(postedActions[1].FunctionCode).toBe('SCM');
+      expect(postedActions[1].Action).toBe(AccessLogAction.Modify);
+
+      // Each tab's Modify must resolve against *its own* earlier Access entry, not the other
+      // tab's — this is exactly the bug the per-tab AccessLogID map exists to prevent.
+      const postedOids = accessLogService.setAccessLogAction.calls.all().map((call) => call.args[1]);
+      expect(postedOids[0]).toBe(sdAccessLogId);
+      expect(postedOids[1]).toBe(scmAccessLogId);
+    });
+
+    it('does not post a false Modify entry for a tab whose plain Save failed', () => {
+      create('SD');
+      component.ngOnInit();
+      selectTab(SystemSecurityTabId.ConfidentialityStatement);
+      accessLogService.addAuditLog.calls.reset();
+
+      systemSecurity.saveConfidentialityStatement.and.returnValue(throwError(() => new Error('nope')));
+      group(SystemSecurityTabId.SecurityDefinition).markAsDirty();
+      group(SystemSecurityTabId.ConfidentialityStatement).markAsDirty();
+
+      component.saveForm(false); // plain Save never navigates, so it can wait for confirmed success
+      resolveModal('Continue');
+
+      // Only the tab that actually persisted gets a Modify entry; the failed tab gets none — not
+      // even a bogus one that would misrepresent an unsaved record as modified in the audit trail.
+      expect(accessLogService.addAuditLog).toHaveBeenCalledTimes(1);
+      const posted = accessLogService.addAuditLog.calls.mostRecent().args[0];
+      expect(posted.FunctionCode).toBe('SD');
+      expect(posted.Action).toBe(AccessLogAction.Modify);
+    });
+
+    it('logs Modify on Save & close too, but only after the save actually succeeds', () => {
+      create('SD');
+      component.ngOnInit();
+      accessLogService.addAuditLog.calls.reset();
+
+      group(SystemSecurityTabId.SecurityDefinition).markAsDirty();
+      component.saveForm(true);
+
+      expect(accessLogService.addAuditLog).toHaveBeenCalledTimes(1);
+      expect(accessLogService.addAuditLog.calls.mostRecent().args[0].Action).toBe(AccessLogAction.Modify);
+    });
+
+    it('does not post a false Modify entry for a tab whose Save & close failed', () => {
+      create('SD');
+      component.ngOnInit();
+      accessLogService.addAuditLog.calls.reset();
+
+      systemSecurity.saveSecurityDefinition.and.returnValue(throwError(() => new Error('nope')));
+      group(SystemSecurityTabId.SecurityDefinition).markAsDirty();
+      component.saveForm(true);
+
+      // A failed Save & close stays on the form (persist() never navigates on any failure) and must
+      // not log a Modify it never earned, exactly like the plain-Save case above.
+      expect(accessLogService.addAuditLog).not.toHaveBeenCalled();
+    });
+
+    it('does not log Access again for a tab restored from pill storage — a restore is not a new access', () => {
+      create('SD');
+      component.ngOnInit();
+      selectTab(SystemSecurityTabId.SecureComments);
+      const stored = (component as any).getDataToStore();
+
+      const restored = create('SD');
+      restored.ngOnInit();
+      accessLogService.addAuditLog.calls.reset();
+      (restored as any).assignDataFromStorage(stored);
+
+      // Re-activating a tab that was already loaded (and therefore already Access-logged) before
+      // the restore must not log Access a second time.
+      component = restored;
+      selectTab(SystemSecurityTabId.SecureComments);
+
+      expect(accessLogService.addAuditLog).not.toHaveBeenCalled();
+    });
+  });
+
   describe('per-tab read-only and the lock message', () => {
     beforeEach(() => {
       systemSecurity.getSecureComments.and.returnValue(
@@ -631,11 +782,7 @@ describe('SystemSecurityComponent', () => {
       component.saveForm(true);
       resolveModal('Continue');
 
-      expect(toastService.genericToast).toHaveBeenCalledWith(
-        'Changes saved',
-        'Saved: Security Definition.',
-        'success'
-      );
+      expect(toastService.genericToast).toHaveBeenCalledWith('Changes saved', 'Saved: Security Definition.', 'success');
       expect(toastService.genericToast).toHaveBeenCalledWith(
         'Some changes could not be saved',
         jasmine.stringMatching('Confidentiality Statement Definition'),
@@ -787,9 +934,9 @@ describe('SystemSecurityComponent', () => {
       (restored as any).assignDataFromStorage(stored);
 
       expect(systemSecurity.getConfidentialityStatement).not.toHaveBeenCalled();
-      expect(restored.tabForm(SystemSecurityTabId.ConfidentialityStatement).get(CONFIDENTIALITY_STATEMENT_CONTROL).value).toBe(
-        'Existing text'
-      );
+      expect(
+        restored.tabForm(SystemSecurityTabId.ConfidentialityStatement).get(CONFIDENTIALITY_STATEMENT_CONTROL).value
+      ).toBe('Existing text');
       // Re-activating the restored tab still does not re-GET. `create()` rebound `component` to
       // `restored`, so the helper drives the instance under test here.
       expect(component).toBe(restored);
@@ -857,11 +1004,7 @@ describe('SystemSecurityComponent', () => {
         responseButtons: { text: string }[];
       };
       expect(shown.title).toBe('Unsaved Changes');
-      expect(shown.responseButtons.map((button) => button.text)).toEqual([
-        'Cancel',
-        'Discard Changes',
-        'Save Changes',
-      ]);
+      expect(shown.responseButtons.map((button) => button.text)).toEqual(['Cancel', 'Discard Changes', 'Save Changes']);
     });
 
     it('releases every held lock when the user discards', () => {

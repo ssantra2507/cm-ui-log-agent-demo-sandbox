@@ -27,6 +27,7 @@ import {
   SecurityDefn,
 } from 'projects/cm-midas-api';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
+import { GetDefaultAccessLog } from 'src/cm-model/public-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { ModalResponseButton } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -176,6 +177,19 @@ export class SystemSecurityComponent
   private readonly lockMessages = new Map<SystemSecurityTabId, string>();
   /** Per-tab lock id, so every lock this screen holds can be released on every exit path. */
   private readonly lockIds = new Map<SystemSecurityTabId, number>();
+  /**
+   * Per-tab AccessLogID. This screen has three independent legacy records (SD/SCM/CS) sharing one
+   * pill, so the base class's single `this.AccessLogID` cannot be reused across tabs — doing so
+   * would fold tab 2/3's Access entry into tab 1's audit row instead of creating its own, and would
+   * later post tab 1's Modify against the wrong row. Keyed and persisted the same way as `lockIds`.
+   */
+  private readonly tabAccessLogIds = new Map<SystemSecurityTabId, number>();
+  /**
+   * Tabs an Access entry has already been posted for, set synchronously the moment the POST is
+   * fired (not when it resolves) so a fast double-load can never post twice while the first request
+   * is still in flight.
+   */
+  private readonly accessLoggedTabs = new Set<SystemSecurityTabId>();
 
   constructor(
     authenticationService: AuthenticationService,
@@ -476,8 +490,13 @@ export class SystemSecurityComponent
       }
     } else {
       // Access audit on first open only (D-16 / the Create-Modify-Access matrix): a pill restore is
-      // not a new access.
-      this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
+      // not a new access. Logged against the tab the user actually landed on (`activeTabId`), which
+      // can differ from the requested `functionCode` when that code turned out not to be accessible
+      // and `setTabAccess` fell back to the first tab the user does hold.
+      const landedTab = this.allTabs.find((tab) => tab.id === this.activeTabId());
+      if (landedTab) {
+        this.logTabAccessOnce(landedTab);
+      }
     }
 
     this.updateMyFooter({ componentKey, description: this.activeTabDescriptor?.label ?? '' });
@@ -656,6 +675,15 @@ export class SystemSecurityComponent
     this.loadedTabs.add(tabId);
     this.loadingTabs.delete(tabId);
 
+    // Access audit on this tab's own first successful load. Guarded by `accessLoggedTabs`, which
+    // `initializePageTracking` already populated for the tab the user landed on — so this only
+    // fires for tab 2/3 the first time the user clicks to a tab they haven't opened yet this
+    // session (D-16: a tab click is an access, but only the first one).
+    const tab = this.allTabs.find((candidate) => candidate.id === tabId);
+    if (tab) {
+      this.logTabAccessOnce(tab);
+    }
+
     const group = this.tabForm(tabId);
     if (group && !this.readOnlyTabs.has(tabId)) {
       group.enable({ emitEvent: false });
@@ -665,6 +693,73 @@ export class SystemSecurityComponent
     this.refreshInquiryMode();
     this.spinner?.hide();
     this.cd?.detectChanges();
+  }
+
+  /**
+   * Posts an Access entry for one tab, the first time only. Guards on `accessLoggedTabs` (set here,
+   * synchronously) rather than on `tabAccessLogIds` (only populated once the POST resolves), so a
+   * fast double-load can never fire the request twice while the first is still in flight.
+   */
+  private logTabAccessOnce(tab: SystemSecurityTabDescriptor): void {
+    if (this.accessLoggedTabs.has(tab.id)) {
+      return;
+    }
+    this.accessLoggedTabs.add(tab.id);
+    this.logTabAccessLog(tab, AccessLogAction.Access);
+  }
+
+  /**
+   * Posts an audit-log entry scoped to one tab's own function code, tracking that tab's own
+   * AccessLogID in `tabAccessLogIds` rather than the base class's single `this.AccessLogID`.
+   *
+   * Deliberately does not call the shared `ModuleComponent.accessLogAdd()` — that method is built
+   * around one AccessLogID per component instance, which is correct for the ~1-record-per-form
+   * shape every other caller has. This screen has three independent legacy records (SD/SCM/CS)
+   * sharing one pill: reusing the shared property across tabs would fold a later tab's Access entry
+   * into an earlier tab's row (or a save's Modify onto the wrong tab's row) instead of keeping three
+   * separate audit rows, one per tab, the way the three separate legacy MDI forms always did.
+   */
+  private logTabAccessLog(tab: SystemSecurityTabDescriptor, action: AccessLogAction): void {
+    if (!(this.authenticationService.isUserLoggedIn() || this.authenticationService.loggedIn)) {
+      return;
+    }
+
+    const existingId = this.tabAccessLogIds.get(tab.id);
+    const accessLog = this.accesslogService.setAccessLogAction(action, existingId, GetDefaultAccessLog());
+
+    // Mirrors the SD/SCM/CS case in `ModuleComponent.accessLogAdd` (modulecomponent.ts:1264-1279):
+    // system-wide singletons, no patient/encounter/employee/record OID. GenericID carries the
+    // function code so the three tabs are distinguishable in the audit trail.
+    accessLog.FunctionCode = tab.functionCode;
+    accessLog.GenericID = tab.functionCode;
+    accessLog.EncounterOID = 0;
+    accessLog.PatientOID = 0;
+    accessLog.EmployeeOID = 0;
+    accessLog.IncorrectPatientOID = 0;
+    accessLog.NonPatientName = null;
+    accessLog.EntryLog = true;
+    accessLog.OID = 0;
+
+    if (accessLog.Action === null) {
+      return;
+    }
+
+    // Deliberately NOT `this.subSink.sink = ...`: a Modify entry here is only ever posted after the
+    // save it belongs to has already succeeded (see `persist()`), and a successful Save & close
+    // navigates immediately afterward, which destroys this component and runs `subSink.unsubscribe()`
+    // synchronously. Tying this POST to subSink would let that teardown cancel an entry that has
+    // already been earned. `addAuditLog` is a one-shot HTTP call that completes on its own, so
+    // letting it run detached from the component's lifecycle here is safe — there is nothing left to
+    // leak once the response (or error) arrives.
+    this.accesslogService.addAuditLog(accessLog).subscribe({
+      next: (response) => {
+        if (!existingId) {
+          this.tabAccessLogIds.set(tab.id, response);
+        }
+      },
+      // Matches every other `accessLogAdd` caller in the codebase: console.error, no retry.
+      error: (err) => console.error('Error adding audit log', err),
+    });
   }
 
   /**
@@ -875,22 +970,25 @@ export class SystemSecurityComponent
    * user with no idea which of three records was written; mapping each result to a flag instead means
    * the join always completes and the outcome is known per tab.
    *
-   * The per-tab audit entry is posted **before** its save request (`logAccessOnSave`'s reasoning:
-   * Save & close destroys the component synchronously and would cancel an in-flight audit POST), and
-   * `afterSuccessfulSave` is therefore called with `noAccessLog = true` so nothing is logged twice
-   * (CF-034).
+   * Modify is posted **only after a tab's save has actually succeeded**, and only for that tab —
+   * never pre-emptively, so a failed save (on either plain Save or Save & close) can never produce a
+   * false "Modify" audit row. Save & close then navigates on full success; `logTabAccessLog`'s POST
+   * is deliberately not tied to `subSink` (see its own comment) so that navigation's synchronous
+   * `ngOnDestroy` cannot cancel an entry that has already been confirmed as earned.
+   *
+   * Posted via `logTabAccessLog`, not the shared `accessLogAdd`, so the Modify updates *that tab's
+   * own* AccessLogID rather than the base class's single shared one.
    */
   private persist(dirtyTabs: SystemSecurityTabDescriptor[], saveAndClose: boolean): void {
     this.saveClicked = true;
     this.spinner?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
 
-    const calls = dirtyTabs.map((tab) => {
-      this.accessLogAdd(AccessLogAction.Modify, this.accessLog, tab.functionCode, this.theData);
-      return this.saveCall(tab).pipe(
+    const calls = dirtyTabs.map((tab) =>
+      this.saveCall(tab).pipe(
         map((ok) => ({ tab, ok })),
         catchError(() => of({ tab, ok: false }))
-      );
-    });
+      )
+    );
 
     this.subSink.sink = forkJoin(calls).subscribe((results: TabSaveResult[]) => {
       this.saveClicked = false;
@@ -906,9 +1004,14 @@ export class SystemSecurityComponent
       }
       this.openItemsService.setItemIsDirty(this.footerItemIndex, this.theForm.dirty);
 
+      // Modify only for the tabs that actually persisted — a failed tab gets no entry at all.
+      for (const result of saved) {
+        this.logTabAccessLog(result.tab, AccessLogAction.Modify);
+      }
+
       if (failed.length === 0) {
         // All good: one generic success toaster, and Save & close cleans up (releasing every lock via
-        // the cleanupPage override) and navigates. noAccessLog because each tab was logged above.
+        // the cleanupPage override) and navigates. noAccessLog because every tab was logged above.
         this.afterSuccessfulSave(true, !saveAndClose, false, null);
         this.cd?.detectChanges();
         return;
@@ -1081,6 +1184,7 @@ export class SystemSecurityComponent
       lockMessageShownTabIds: Array.from(this.lockMessageShownTabs),
       lockMessages: Object.fromEntries(this.lockMessages),
       lockIds: Object.fromEntries(this.lockIds),
+      tabAccessLogIds: Object.fromEntries(this.tabAccessLogIds),
       selectedTab: this.selectedTab,
     };
   }
@@ -1092,6 +1196,12 @@ export class SystemSecurityComponent
    * nothing — which for tabs 2 and 3 also means it does not take a second lock on a record this
    * session already holds. The lock-message-shown set is restored for the same reason the modal is
    * once-per-session: coming back to a locked tab must not re-prompt.
+   *
+   * `tabAccessLogIds` is restored the same way, and `accessLoggedTabs` is derived from the restored
+   * `loadedTabs` rather than stored separately — a tab only ever reaches `loadedTabs` after
+   * `logTabAccessOnce` has already run for it, so the two are always in lockstep. This is what keeps
+   * "Access once per tab per session" true across a pill round-trip / module switch away and back,
+   * not just within one component instance.
    */
   protected assignDataFromStorage(stored: SystemSecurityStorageEntity): void {
     if (!stored) {
@@ -1106,7 +1216,12 @@ export class SystemSecurityComponent
     const isAccessibleTabId = (id: unknown): id is SystemSecurityTabId =>
       this.accessibleTabs.some((tab) => tab.id === id);
 
-    (stored.loadedTabIds ?? []).filter(isAccessibleTabId).forEach((id) => this.loadedTabs.add(id));
+    (stored.loadedTabIds ?? []).filter(isAccessibleTabId).forEach((id) => {
+      this.loadedTabs.add(id);
+      // A tab that was already loaded this session was already Access-logged — restoring the pill
+      // (module switch away and back) must not log it again.
+      this.accessLoggedTabs.add(id);
+    });
     (stored.readOnlyTabIds ?? []).filter(isAccessibleTabId).forEach((id) => this.readOnlyTabs.add(id));
     (stored.lockMessageShownTabIds ?? []).filter(isAccessibleTabId).forEach((id) => this.lockMessageShownTabs.add(id));
     Object.entries(stored.lockMessages ?? {})
@@ -1115,6 +1230,9 @@ export class SystemSecurityComponent
     Object.entries(stored.lockIds ?? {})
       .filter(([id, lockId]) => isAccessibleTabId(id) && Number.isInteger(lockId) && lockId > 0)
       .forEach(([id, lockId]) => this.lockIds.set(id as SystemSecurityTabId, lockId));
+    Object.entries(stored.tabAccessLogIds ?? {})
+      .filter(([id, logId]) => isAccessibleTabId(id) && Number.isInteger(logId) && logId > 0)
+      .forEach(([id, logId]) => this.tabAccessLogIds.set(id as SystemSecurityTabId, logId));
 
     // Re-hydrate each loaded tab's controls from the stored payload and re-enable it, so a restored
     // tab is immediately editable again without a fetch.

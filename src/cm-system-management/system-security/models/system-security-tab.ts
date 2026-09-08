@@ -131,4 +131,11 @@ export interface SystemSecurityStorageEntity extends PillEntity {
   lockMessages: Record<string, string>;
   /** Per-tab lock id, kept so every held lock can still be released after a restore. */
   lockIds: Record<string, number>;
+  /**
+   * Per-tab AccessLogID, keyed the same way as `lockIds`. Each tab is its own legacy record (SD /
+   * SCM / CS) sharing this one pill, so the audit trail needs one AccessLogID per tab rather than
+   * the base class's single `AccessLogID` — restoring it lets a Modify after a pill round-trip
+   * update that tab's own Access row instead of posting with no OID.
+   */
+  tabAccessLogIds: Record<string, number>;
 }
