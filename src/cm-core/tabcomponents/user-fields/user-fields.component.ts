@@ -28,7 +28,7 @@ import { CoreService } from 'src/cm-services/core/core.service';
 import { FieldRulesService, RuleDisplayData, RuleField } from 'src/cm-services/core/field-rules.service';
 import { ContextInterface, RulesService } from 'src/cm-services/core/rules.service';
 import { AuthenticationService } from 'src/cm-services/public-api';
-import { BehaviorSubject, combineLatest, filter, firstValueFrom, Subscription, timer } from 'rxjs';
+import { BehaviorSubject, combineLatest, filter, firstValueFrom, interval, Subscription, takeWhile, tap, timer } from 'rxjs';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { htmlStringToElement, isComputedField, Utilities } from '../../classes/utilities';
@@ -453,12 +453,18 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     return this.canSave && canSaveGrid;
   }
 
-  private async waitWhileLoading(maxAttempts: number = 40, intervalMs: number = 50): Promise<void> {
-    let attempts = 0;
-    while (this.isLoading && attempts < maxAttempts) {
-      await new Promise((resolve) => setTimeout(resolve, intervalMs));
-      attempts++;
-    }
+  private waitWhileLoading(maxAttempts: number = 40, intervalMs: number = 50): Promise<void> {
+    return new Promise((resolve) => {
+      let attempts = 0;
+      this.subSink.sink = interval(intervalMs)
+        .pipe(
+          takeWhile(() => this.isLoading && attempts < maxAttempts),
+          tap(() => attempts++)
+        )
+        .subscribe({
+          complete: () => resolve()
+        });
+    });
   }
 
   /**
