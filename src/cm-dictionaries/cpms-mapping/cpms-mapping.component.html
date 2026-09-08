@@ -83,7 +83,7 @@
 
                 <div class="panel-search">
                     <div class="search-box-wrapper">
-                        <sympl-search-box placeholder="Search facility terms…" (symplvalue)="onFacilitySearch($event)" [attr.data-testid]="testIds.searchFacilityTerms">
+                        <sympl-search-box placeholder="Search facility terms…" [value]="facilityFilter()" (symplvalue)="onFacilitySearch($event)" [attr.data-testid]="testIds.searchFacilityTerms">
                         </sympl-search-box>
                         <button type="button" class="fa fa-search" aria-label="Search" [attr.data-testid]="testIds.searchFacilityTermsBtn"></button>
                     </div>
