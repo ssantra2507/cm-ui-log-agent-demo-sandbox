@@ -93,7 +93,7 @@
             [id]="'cm_Support' + index"
             [readonly]="isInquiry"
             [cmclass]="hasError(grid?.get('Support')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-            [attr.data-testid]="testIds.support"
+            [attr.data-testid]="testIds.support + '-' + index"
           ></cm-dictionary>
           @if (hasError(grid?.get('Support'))) {
           <span class="d-block text-invalid">{{ validationError(grid?.get('Support')) }}</span>
@@ -108,7 +108,7 @@
             [readonly]="isInquiry"
             (changed)="onSupportDateChanged(asGroup(grid))"
             [cmclass]="hasError(grid?.get('SupportStartDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-            [attr.data-testid]="testIds.supportStartDate"
+            [attr.data-testid]="testIds.supportStartDate + '-' + index"
           ></cm-date>
           @if (hasError(grid?.get('SupportStartDate'))) {
           <span class="d-block text-invalid">{{ validationError(grid?.get('SupportStartDate')) }}</span>
@@ -124,7 +124,7 @@
             [readonly]="isInquiry"
             (changed)="onSupportDateChanged(asGroup(grid))"
             [cmclass]="hasError(grid?.get('SupportEndDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-            [attr.data-testid]="testIds.supportEndDate"
+            [attr.data-testid]="testIds.supportEndDate + '-' + index"
           ></cm-date>
           @if (hasError(grid?.get('SupportEndDate'))) {
           <span class="d-block text-invalid">{{ validationError(grid?.get('SupportEndDate')) }}</span>
@@ -137,7 +137,7 @@
              a disabled computed control is unsatisfiable by the user. -->
         <div class="form-group col-md-3">
           <label class="pb-1 required">Total Days</label>
-          <cm-text formControlName="SupportTotalDays" [readonly]="true" [maxlength]="5" [attr.data-testid]="testIds.supportTotalDays"></cm-text>
+          <cm-text formControlName="SupportTotalDays" [readonly]="true" [maxlength]="5" [attr.data-testid]="testIds.supportTotalDays + '-' + index"></cm-text>
         </div>
       </div>
     </div>
@@ -161,7 +161,7 @@
             [id]="'cm_Monitor' + index"
             [readonly]="isInquiry"
             [cmclass]="hasError(grid?.get('Monitor')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-            [attr.data-testid]="testIds.monitor"
+            [attr.data-testid]="testIds.monitor + '-' + index"
           ></cm-dictionary>
           @if (hasError(grid?.get('Monitor'))) {
           <span class="d-block text-invalid">{{ validationError(grid?.get('Monitor')) }}</span>
@@ -176,7 +176,7 @@
             [readonly]="isInquiry"
             (changed)="onMonitorDateChanged(asGroup(grid))"
             [cmclass]="hasError(grid?.get('MonitorStartDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-            [attr.data-testid]="testIds.monitorStartDate"
+            [attr.data-testid]="testIds.monitorStartDate + '-' + index"
           ></cm-date>
           @if (hasError(grid?.get('MonitorStartDate'))) {
           <span class="d-block text-invalid">{{ validationError(grid?.get('MonitorStartDate')) }}</span>
@@ -191,7 +191,7 @@
             [readonly]="isInquiry"
             (changed)="onMonitorDateChanged(asGroup(grid))"
             [cmclass]="hasError(grid?.get('MonitorEndDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-            [attr.data-testid]="testIds.monitorEndDate"
+            [attr.data-testid]="testIds.monitorEndDate + '-' + index"
           ></cm-date>
           @if (hasError(grid?.get('MonitorEndDate'))) {
           <span class="d-block text-invalid">{{ validationError(grid?.get('MonitorEndDate')) }}</span>
@@ -200,7 +200,7 @@
 
         <div class="form-group col-md-3">
           <label class="pb-1 required">Total Days</label>
-          <cm-text formControlName="MonitorTotalDays" [readonly]="true" [maxlength]="5" [attr.data-testid]="testIds.monitorTotalDays"></cm-text>
+          <cm-text formControlName="MonitorTotalDays" [readonly]="true" [maxlength]="5" [attr.data-testid]="testIds.monitorTotalDays + '-' + index"></cm-text>
         </div>
       </div>
     </div>

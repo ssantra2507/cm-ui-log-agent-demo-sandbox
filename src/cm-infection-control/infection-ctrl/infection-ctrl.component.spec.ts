@@ -473,6 +473,29 @@ describe('InfectionCtrlComponent', () => {
       expect(priorConditions.get('Implants')).toBeDefined();
     });
 
+    it('should apply validateTime validator to SurgStartTime and SurgEndTime', () => {
+      const form = component.getDefaultForm();
+      const physician = form.get('Physician') as UntypedFormGroup;
+      const startTime = physician.get('SurgStartTime');
+      const endTime = physician.get('SurgEndTime');
+
+      startTime?.setValue('asd');
+      endTime?.setValue('sadas');
+      startTime?.updateValueAndValidity();
+      endTime?.updateValueAndValidity();
+
+      expect(startTime?.hasError('invalidTime')).toBeTrue();
+      expect(endTime?.hasError('invalidTime')).toBeTrue();
+
+      startTime?.setValue('10:30 AM');
+      endTime?.setValue('11:45 AM');
+      startTime?.updateValueAndValidity();
+      endTime?.updateValueAndValidity();
+
+      expect(startTime?.hasError('invalidTime')).toBeFalse();
+      expect(endTime?.hasError('invalidTime')).toBeFalse();
+    });
+
     it('should set DateOfOnset as required', () => {
       const form = component.getDefaultForm();
       const onsetDate = form.get('DateOfOnset');
@@ -607,9 +630,18 @@ describe('InfectionCtrlComponent', () => {
       spyOn(component, 'openMessage').and.returnValue(closeEmitter);
     });
 
-    it('should raise onset date to surgery date once the message closes, if onset is before surgery date', () => {
-      component.theForm.get('DateOfOnset')?.setValue('2026-01-05');
+    it('should revert onset date to its own last-valid (pre-edit) value once the message closes, if onset is before surgery date', () => {
+      // Legacy datOnset_Validating (InfectionCtrl.vb:3818-3830) reverts Onset to msOnsetDate — its
+      // OWN last-valid value — never to the Surgery Date. The snapshot is NOT captured on
+      // (onfocus): cm-date's calendar-picker button can fire focus/blur out of step with the
+      // actual edit (date.component.html:36-38,51-60), so a focus-based capture could silently
+      // record the already-invalid value. Instead it's seeded on load and refreshed on every
+      // valid blur — simulate the latter here via a first, valid call to validateOnsetDate().
+      component.theForm.get('DateOfOnset')?.setValue('2026-01-10'); // on/after surgery — valid
       component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('2026-01-08');
+      component.validateOnsetDate(); // valid pair — snapshots '2026-01-10' as last-valid
+
+      component.theForm.get('DateOfOnset')?.setValue('2026-01-05'); // now before surgery — invalid
 
       component.validateOnsetDate();
       expect(component.openMessage).toHaveBeenCalled();
@@ -617,7 +649,8 @@ describe('InfectionCtrlComponent', () => {
 
       closeEmitter.emit();
 
-      expect(component.theForm.get('DateOfOnset')?.value).toBe('2026-01-08');
+      expect(component.theForm.get('DateOfOnset')?.value).toBe('2026-01-10');
+      expect(component.theForm.get('Physician')?.get('DateOfSurgery')?.value).toBe('2026-01-08');
     });
 
     it('should not open a message if onset date is after or equal to surgery date', () => {
@@ -649,17 +682,23 @@ describe('InfectionCtrlComponent', () => {
       spyOn(component, 'openMessage').and.returnValue(closeEmitter);
     });
 
-    it('should raise onset date to surgery date once the message closes, if surgery is after onset date', () => {
-      component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('2026-01-12');
+    it('should revert surgery date to its own last-valid (pre-edit) value once the message closes, if surgery is after onset date', () => {
+      // Legacy datSurg_Validating (InfectionCtrl.vb:3798-3810) reverts Surgery Date to msSurgDate —
+      // its OWN last-valid value, symmetric with validateOnsetDate — never coerced to Onset. See
+      // validateOnsetDate's spec above for why the snapshot isn't captured on (onfocus).
+      component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('2026-01-09');
       component.theForm.get('DateOfOnset')?.setValue('2026-01-10');
+      component.validateSurgeryDate(); // valid pair — snapshots '2026-01-09' as last-valid
+
+      component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('2026-01-12');
 
       component.validateSurgeryDate();
       expect(component.openMessage).toHaveBeenCalled();
 
       closeEmitter.emit();
 
-      expect(component.theForm.get('Physician')?.get('DateOfSurgery')?.value).toBe('2026-01-12');
-      expect(component.theForm.get('DateOfOnset')?.value).toBe('2026-01-12');
+      expect(component.theForm.get('Physician')?.get('DateOfSurgery')?.value).toBe('2026-01-09');
+      expect(component.theForm.get('DateOfOnset')?.value).toBe('2026-01-10');
     });
 
     it('should not open a message if surgery date is before or equal to onset date', () => {
@@ -1002,6 +1041,54 @@ describe('InfectionCtrlComponent', () => {
       tick(50);
 
       expect(component.saveOnly).toBe(1);
+    }));
+
+    it('should block the save and raise the onset/surgery mismatch message when onset date is before surgery date, even though the form itself is otherwise valid', fakeAsync(() => {
+      // Reproduces the reported bug: a Save click landing before the (onblur)/(surgeryDateChanged)
+      // handlers run must not slip through just because theForm.valid doesn't encode this cross-field rule.
+      const closeEmitter = new EventEmitter<void>();
+      spyOn(component, 'openMessage').and.returnValue(closeEmitter);
+      spyOn(component, 'finishSave');
+
+      component.theForm.get('DateOfOnset')?.setValue('2026-01-10'); // on/after surgery — valid
+      component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('2026-01-08');
+      component.theForm.get('General')?.get('InfectionType')?.setValue({ OID: 1, Name: 'Type1' });
+      component.theForm.get('General')?.get('Location')?.setValue({ OID: 1, Name: 'Loc1' });
+      component.validateOnsetDate(); // valid pair — snapshots '2026-01-10' as last-valid
+
+      component.theForm.get('DateOfOnset')?.setValue('2026-01-05'); // now before surgery — invalid
+
+      component.saveForm(true);
+      tick(50);
+
+      expect(component.openMessage).toHaveBeenCalled();
+      expect(component.finishSave).not.toHaveBeenCalled();
+      expect(component.theForm.get('DateOfOnset')?.value).toBe('2026-01-05');
+
+      closeEmitter.emit();
+
+      // Reverts to Onset's OWN last-valid value — not to the Surgery Date.
+      expect(component.theForm.get('DateOfOnset')?.value).toBe('2026-01-10');
+      expect(component.theForm.get('Physician')?.get('DateOfSurgery')?.value).toBe('2026-01-08');
+    }));
+
+    it('should proceed to finishSave when onset date is on or after surgery date', fakeAsync(() => {
+      spyOn(component, 'openMessage');
+      spyOn(component, 'finishSave');
+
+      // dateSyntaxValidator only accepts the legacy MM/DD/YYYY-style shapes (see the 'should call
+      // finishSave when form is valid' test above) — an ISO string here would fail form validity
+      // for an unrelated reason and mask what this test is actually checking.
+      component.theForm.get('DateOfOnset')?.setValue('01/10/2026');
+      component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('01/08/2026');
+      component.theForm.get('General')?.get('InfectionType')?.setValue({ OID: 1, Name: 'Type1' });
+      component.theForm.get('General')?.get('Location')?.setValue({ OID: 1, Name: 'Loc1' });
+
+      component.saveForm(true);
+      tick(50);
+
+      expect(component.openMessage).not.toHaveBeenCalled();
+      expect(component.finishSave).toHaveBeenCalledWith(true);
     }));
   });
 

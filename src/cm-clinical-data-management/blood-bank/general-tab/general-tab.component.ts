@@ -18,6 +18,7 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 import { BloodBankEvent } from 'src/cm-model/public-api';
 import { buildComponentRow, buildReactionRow, buildReviewRow, buildTestRow } from '../blood-bank-row-builders';
 import { ComponentCriteriaComponent } from '../component-criteria/component-criteria.component';
+import { GeneralTabTestIds } from './general-tab.testids';
 
 /**
  * Blood Bank — General tab (grid-heavy child, MidasTabPushComponent for the extra detectChanges).
@@ -39,6 +40,9 @@ import { ComponentCriteriaComponent } from '../component-criteria/component-crit
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class GeneralTabComponent extends MidasTabPushComponent<BloodBankEvent> implements OnInit, OnDestroy {
+  readonly testIds: Readonly<Record<string, string>> = GeneralTabTestIds;
+
+
   /** Index of the currently selected / expanded Components row (owned by the parent). */
   @Input() selectedRowIndex = 0;
   /**

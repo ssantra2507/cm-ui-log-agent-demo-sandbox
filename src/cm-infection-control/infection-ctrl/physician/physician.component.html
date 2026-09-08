@@ -259,6 +259,12 @@
                 [readonly]="surgeryReadOnly()"
                 (changed)="surgeryTimeChanged.emit()"
               ></cm-time>
+
+              @if (theForm?.get('SurgStartTime')?.invalid) {
+              <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">
+                {{ validationError(theForm?.get('SurgStartTime')) }}
+              </span>
+              }
             </div>
           </div>
 
@@ -289,6 +295,12 @@
                 [readonly]="surgeryReadOnly()"
                 (changed)="surgeryTimeChanged.emit()"
               ></cm-time>
+
+              @if (theForm?.get('SurgEndTime')?.invalid) {
+              <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">
+                {{ validationError(theForm?.get('SurgEndTime')) }}
+              </span>
+              }
             </div>
           </div>
 

@@ -6,6 +6,7 @@ import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { BloodBankEvent } from 'src/cm-model/public-api';
+import { AbstractActionsTabTestIds } from './abstract-actions-tab.testids';
 
 /**
  * Abstract / Actions tab (D-1 — legacy's separate Abstract fields folded next to Actions on one tab).
@@ -20,6 +21,9 @@ import { BloodBankEvent } from 'src/cm-model/public-api';
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class AbstractActionsTabComponent extends MidasTabComponent<BloodBankEvent> {
+  readonly testIds: Readonly<Record<string, string>> = AbstractActionsTabTestIds;
+
+
   /** Secured flag for the Episode Abstract comment (BLOODBANK.ABSTRACT). */
   @Input() secureAbstract = false;
   /** Secured flag for the Actions comment (BLOODBANK.ACTION). */
