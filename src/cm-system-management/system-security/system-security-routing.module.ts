@@ -1,5 +1,4 @@
 import { Routes } from '@angular/router';
-import { CanDeactivateGuard } from 'src/cm-core/guards/canDeactivate.guard';
 
 /**
  * System Security child routes.
@@ -15,15 +14,14 @@ import { CanDeactivateGuard } from 'src/cm-core/guards/canDeactivate.guard';
  * `:FunctionCode` catch-all owned by `dictionariesRoutes`, which would swallow SD/SCM/CS and render
  * the dictionaries screen instead — the same reason `files-interfaces` sits at the top level.
  *
- * `CanDeactivateGuard` (not `pendingChangesDeactivate.guard.ts`, which is worklist-specific and
- * silently auto-saves) calls the component's `canDeactivate()`, so navigating away by mega menu or
- * Favorite prompts for unsaved changes across all three tabs and releases the locks the screen holds.
+ * No `canDeactivate` guard: navigating away by mega menu or Favorite is never intercepted, matching
+ * every other `ModuleComponent` screen (e.g. Medical History) — the unsaved-changes prompt fires only
+ * on explicit form-close (`cancelForm`), not on ordinary router navigation.
  */
 export const systemSecurityRoutes: Routes = [
   {
     path: ':FunctionCode',
     loadComponent: () => import('./system-security.component').then((m) => m.SystemSecurityComponent),
-    canDeactivate: [CanDeactivateGuard],
   },
   { path: '**', redirectTo: '/home', pathMatch: 'full' },
 ];

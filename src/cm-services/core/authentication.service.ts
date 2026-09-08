@@ -856,6 +856,16 @@ export class AuthenticationService {
           ) {
             hasAccess = true;
           }
+          // Same shape as the GIND check above: System Security (SD) consolidates Security Definition,
+          // Secure Comment Maintenance (SCM) and Confidentiality Statement Definition (CS) into one
+          // screen/tab set, so the primary code SD must be treated as accessible whenever the user has
+          // any one of the three — not just SD itself.
+          if (
+            fc === 'SD' &&
+            ['SD', 'SCM', 'CS'].some((systemSecuritySubMenu) => this.midasUser.AuthFunctionsObj[systemSecuritySubMenu] >= 0)
+          ) {
+            hasAccess = true;
+          }
           if (this.midasUser.AuthFunctionsObj[fc] >= 0) {
             hasAccess = true;
           }
