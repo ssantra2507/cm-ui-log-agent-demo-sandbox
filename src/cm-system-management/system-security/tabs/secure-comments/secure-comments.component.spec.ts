@@ -86,7 +86,7 @@ describe('SecureCommentsComponent', () => {
   describe('first load', () => {
     it('opens the whole tree, not just the root and the product tier', () => {
       component.theModel = buildModel();
-      component.ngOnChanges({ theModel: {} as any });
+      component.ngDoCheck();
 
       expect(component.nodes[0].expanded).toBeTrue();
       expect(findByLabel(component.nodes, 'System')?.expanded).toBeTrue();
@@ -94,7 +94,7 @@ describe('SecureCommentsComponent', () => {
 
     it('gives every node a unique key, required for PrimeNG checkbox propagation to find it again', () => {
       component.theModel = buildModel();
-      component.ngOnChanges({ theModel: {} as any });
+      component.ngDoCheck();
 
       const keys: string[] = [];
       const collect = (nodes: TreeNode<SecureCommentInfo>[]) =>
@@ -111,7 +111,7 @@ describe('SecureCommentsComponent', () => {
 
     it('derives the initial checkbox selection bottom-up from Secured', () => {
       component.theModel = buildModel();
-      component.ngOnChanges({ theModel: {} as any });
+      component.ngDoCheck();
 
       const summary = findByLabel(component.nodes, 'Summary');
       const abstract = findByLabel(component.nodes, 'Abstract');
@@ -125,7 +125,7 @@ describe('SecureCommentsComponent', () => {
   describe('later rebuilds', () => {
     it('keeps a branch the user collapsed instead of re-expanding it on the next theModel change', () => {
       component.theModel = buildModel();
-      component.ngOnChanges({ theModel: {} as any });
+      component.ngDoCheck();
 
       const system = findByLabel(component.nodes, 'System');
       system.expanded = false;
@@ -133,14 +133,14 @@ describe('SecureCommentsComponent', () => {
       // A later rebuild — e.g. the parent replacing theData after an unrelated save — must not
       // silently re-open what the user closed.
       component.theModel = buildModel();
-      component.ngOnChanges({ theModel: {} as any });
+      component.ngDoCheck();
 
       expect(findByLabel(component.nodes, 'System')?.expanded).toBeFalse();
     });
 
     it('still fully expands new branches that did not exist on the previous build', () => {
       component.theModel = buildModel();
-      component.ngOnChanges({ theModel: {} as any });
+      component.ngDoCheck();
       findByLabel(component.nodes, 'System').expanded = false;
 
       const grown = buildModel();
@@ -153,7 +153,7 @@ describe('SecureCommentsComponent', () => {
         ChildComments: [],
       } as unknown as SecureCommentInfo);
       component.theModel = grown;
-      component.ngOnChanges({ theModel: {} as any });
+      component.ngDoCheck();
 
       // Unseen key ("Care Management" is new this build): no captured state to restore, so it keeps
       // buildNode's own default (expanded) rather than silently rendering collapsed with no
@@ -166,7 +166,7 @@ describe('SecureCommentsComponent', () => {
   describe('checkbox selection', () => {
     beforeEach(() => {
       component.theModel = buildModel();
-      component.ngOnChanges({ theModel: {} as any });
+      component.ngDoCheck();
     });
 
     it('marks the control dirty and writes Secured=true onto the model when a node is checked', () => {
@@ -216,7 +216,7 @@ describe('SecureCommentsComponent', () => {
   describe('expand all / collapse all', () => {
     it('expandAll opens every branch and collapseAll closes every branch', () => {
       component.theModel = buildModel();
-      component.ngOnChanges({ theModel: {} as any });
+      component.ngDoCheck();
 
       component.collapseAll();
       expect(findByLabel(component.nodes, 'System')?.expanded).toBeFalse();
@@ -224,12 +224,138 @@ describe('SecureCommentsComponent', () => {
       component.expandAll();
       expect(findByLabel(component.nodes, 'System')?.expanded).toBeTrue();
     });
+
+    it('emits the full snapshot on expandAll/collapseAll, keyed by node, for the parent to persist', () => {
+      component.theModel = buildModel();
+      component.ngDoCheck();
+      const systemKey = findByLabel(component.nodes, 'System')?.key as string;
+
+      const emitted: Record<string, boolean>[] = [];
+      component.expandedStateChange.subscribe((state) => emitted.push(state));
+
+      component.collapseAll();
+
+      expect(emitted[emitted.length - 1][systemKey]).toBeFalse();
+    });
+
+    it('emits the snapshot when a single node is toggled, not just on expand/collapse all', () => {
+      component.theModel = buildModel();
+      component.ngDoCheck();
+      const system = findByLabel(component.nodes, 'System');
+
+      const emitted: Record<string, boolean>[] = [];
+      component.expandedStateChange.subscribe((state) => emitted.push(state));
+
+      system.expanded = false;
+      component.onNodeToggle();
+
+      expect(emitted[emitted.length - 1][system.key as string]).toBeFalse();
+    });
+  });
+
+  describe('restoring a snapshot (pill round-trip)', () => {
+    it('opens only what the snapshot says on the very first build in a fresh instance, instead of expanding everything', () => {
+      component.theModel = buildModel();
+      component.ngDoCheck();
+      const systemKey = findByLabel(component.nodes, 'System')?.key as string;
+
+      // A pill round-trip destroys and recreates this component, so the snapshot the user left with
+      // arrives only via the `expandedState` Input — there is no live `nodes` to carry it forward.
+      const fresh = TestBed.createComponent(SecureCommentsComponent).componentInstance;
+      fresh.theForm = theForm;
+      fresh.isInquiry = false;
+      fresh.expandedState = { [systemKey]: false };
+      fresh.theModel = buildModel();
+      fresh.ngDoCheck();
+
+      expect(findByLabel(fresh.nodes, 'System')?.expanded).toBeFalse();
+      // The root is not in the snapshot (only "System" was collapsed) — an unseen key still defaults
+      // to expanded, exactly like a genuine first load.
+      expect(fresh.nodes[0].expanded).toBeTrue();
+    });
+
+    it('opens the whole tree on a true first load, when the snapshot is empty', () => {
+      const fresh = TestBed.createComponent(SecureCommentsComponent).componentInstance;
+      fresh.theForm = theForm;
+      fresh.isInquiry = false;
+      fresh.expandedState = {};
+      fresh.theModel = buildModel();
+      fresh.ngDoCheck();
+
+      expect(fresh.nodes[0].expanded).toBeTrue();
+      expect(findByLabel(fresh.nodes, 'System')?.expanded).toBeTrue();
+    });
+  });
+
+  describe('re-activation self-heal (sympl-tabs churn)', () => {
+    it('corrects a node the tab library reset asynchronously, without disturbing every other node the user had already set', () => {
+      component.theModel = buildModel();
+      component.ngDoCheck();
+      const root = component.nodes[0];
+      const system = findByLabel(component.nodes, 'System');
+
+      // Mirrors what the parent's `(expandedStateChange)="secureCommentsExpandedState = $event"`
+      // binding does in the real app — the parent's copy is what `ngDoCheck` reads back.
+      component.expandedStateChange.subscribe((state) => (component.expandedState = state));
+
+      system.expanded = false;
+      component.onNodeToggle();
+      expect(root.expanded).toBeTrue();
+      expect(system.expanded).toBeFalse();
+
+      // Simulates the third-party tab library's own churn resetting *only* the root's `expanded`
+      // flag — asynchronously, i.e. on some change-detection pass *after* any activation-instant
+      // check would already have run, which is exactly why the fix is a continuous `ngDoCheck`
+      // rather than a one-shot check on the `active` transition. Everything else the user set is
+      // untouched, matching the observed bug exactly.
+      component.active = true;
+      root.expanded = false;
+      component.ngDoCheck();
+
+      expect(component.nodes[0].expanded).toBeTrue();
+      expect(findByLabel(component.nodes, 'System')?.expanded).toBeFalse();
+    });
+
+    it('does not correct anything while the tab is inactive', () => {
+      component.theModel = buildModel();
+      component.ngDoCheck();
+      const root = component.nodes[0];
+
+      component.active = false;
+      root.expanded = false;
+      component.ngDoCheck();
+
+      // Deactivating (or staying inactive) must not itself fix anything — there is no reason to
+      // spend the work correcting a tab the user cannot currently see.
+      expect(root.expanded).toBeFalse();
+    });
+
+    it('does nothing before the tree has ever been built', () => {
+      const fresh = TestBed.createComponent(SecureCommentsComponent).componentInstance;
+      fresh.theForm = theForm;
+      fresh.isInquiry = false;
+      fresh.active = true;
+
+      expect(() => fresh.ngDoCheck()).not.toThrow();
+      expect(fresh.nodes).toEqual([]);
+    });
+
+    it('does not reassign nodes (and so does not force a re-render) when nothing has drifted', () => {
+      component.theModel = buildModel();
+      component.ngDoCheck();
+      component.active = true;
+      const nodesBefore = component.nodes;
+
+      component.ngDoCheck();
+
+      expect(component.nodes).toBe(nodesBefore);
+    });
   });
 
   describe('empty tree', () => {
     it('renders the explicit empty state when there are no child comments', () => {
       component.theModel = { ChildComments: [] } as unknown as SecureCommentInfo;
-      component.ngOnChanges({ theModel: {} as any });
+      component.ngDoCheck();
 
       expect(component.isEmptyTree).toBeTrue();
       expect(theForm.get(SECURE_COMMENTS_CONTROL).value).toEqual([]);

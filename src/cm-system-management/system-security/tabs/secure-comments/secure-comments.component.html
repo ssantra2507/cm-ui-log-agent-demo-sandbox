@@ -71,6 +71,8 @@
         [propagateSelectionUp]="true"
         [propagateSelectionDown]="true"
         emptyMessage=""
+        (onNodeExpand)="onNodeToggle()"
+        (onNodeCollapse)="onNodeToggle()"
         [attr.data-testid]="testIds.tree"
       ></p-tree>
       }
