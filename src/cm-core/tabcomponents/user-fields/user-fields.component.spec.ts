@@ -303,16 +303,21 @@ describe('UserFieldsComponent', () => {
       expect(result).toBeFalse();
     });
 
-    it('should return false when invalidMultiDictControls has entries', async () => {
+    it('should return false when invalidMultiDictControls has entries', fakeAsync(() => {
       component.initModel();
       component.theModel.invalidMultiDictControls = ['field1'];
       component.formRawData = { Name: 'testForm' } as any;
       component.theForm = new UntypedFormGroup({});
       (component as any).isLoading = false;
+      mockRulesService.canCheckGridValidations = true;
+      mockRulesService.gridTypeValidateAsync.and.returnValue(Promise.resolve(true));
+      mockRulesService.context.canSave = true;
 
-      const result = await component.processOnSaveRules();
+      let result: boolean;
+      component.processOnSaveRules().then(r => result = r);
+      tick(100);
       expect(result).toBeFalse();
-    });
+    }));
 
     it('should re-emit save-clicked status before checking invalidMultiDictControls, so select fields re-validate against current state', async () => {
       component.initModel();
@@ -379,17 +384,18 @@ describe('UserFieldsComponent', () => {
       expect(result).toBeTrue();
     });
 
-    it('should not force a rebuild when the form already has controls', async () => {
+    it('should not force a rebuild when the form already has controls', fakeAsync(() => {
       component.initModel();
       component.formRawData = { Name: 'testForm', RootField: { Fields: [{ FieldID: 'UF1' }] } } as any;
       component.theForm = new UntypedFormGroup({ UF1: new UntypedFormControl('value') });
       (component as any).isLoading = false;
       const finishInit = spyOn<any>(component, 'finishInit');
 
-      await component.processOnSaveRules();
+      component.processOnSaveRules();
+      tick();
 
       expect(finishInit).not.toHaveBeenCalled();
-    });
+    }));
 
     it('should not block save for a form without user field definitions', async () => {
       component.initModel();
