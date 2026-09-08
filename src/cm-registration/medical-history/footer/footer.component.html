@@ -1,0 +1,43 @@
+<div class="container-fluid bottom-buttons global-actions lower-button-bar py-0 p-0">
+  <div class="col-md-12 lower-btn-row d-flex align-items-center form-lower-button-row">
+    <!-- CPT/AMA copyright notice - divergence row 14: legacy licensing overrides the design's omission. -->
+    @if (cptCopyright) {
+    <div class="cpt-copyright me-auto" [innerHtml]="cptCopyright | sanitizeHtml"></div>
+    }
+    <div class="button-section ms-auto float-end lower-btn-section mh-padding-right">
+      @if (!isInquiry) {
+      <sympl-primary-button
+        type="button"
+        text="Save & close"
+        class="text-nowrap button-pad float-end"
+        (click)="saveForm(true)"
+        [disabled]="disabledStatus"
+        [attr.data-testid]="testIds.saveCloseBtn"
+      ></sympl-primary-button>
+      <sympl-secondary-button
+        type="button"
+        text="Save"
+        class="text-nowrap button-pad float-end"
+        (click)="saveForm(false)"
+        [disabled]="disabledStatus"
+        [attr.data-testid]="testIds.saveBtn"
+      ></sympl-secondary-button>
+      <sympl-tertiary-button
+        type="button"
+        text="Cancel"
+        class="text-nowrap button-pad float-end"
+        (click)="cancelForm()"
+        [attr.data-testid]="testIds.cancelBtn"
+      ></sympl-tertiary-button>
+      } @if (isInquiry) {
+      <sympl-secondary-button
+        type="button"
+        text="Close"
+        class="text-nowrap button-pad float-end"
+        (click)="cancelForm()"
+        [attr.data-testid]="testIds.closeBtn"
+      ></sympl-secondary-button>
+      }
+    </div>
+  </div>
+</div>

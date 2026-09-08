@@ -21,6 +21,7 @@ describe('AppComponent', () => {
   const mockRouter = {
     events: routerEvents$.asObservable(),
     navigate: jasmine.createSpy('navigate'),
+    url: '/home',
   };
 
   const mockAuthService = {
@@ -74,6 +75,7 @@ describe('AppComponent', () => {
     mockFieldRulesService.setHasRules.calls.reset();
     mockFieldRulesService.setShowRules.calls.reset();
     mockRulesService.clearWarnings.calls.reset();
+    mockRouter.url = '/home';
   });
 
   describe('INITIAL STATE', () => {
@@ -148,10 +150,7 @@ describe('AppComponent', () => {
 
       component.pageHideHandler();
 
-      expect(Utilities.sendBeacon).toHaveBeenCalledWith(
-        'http://test/api/Core/PurgeLock',
-        'test-token'
-      );
+      expect(Utilities.sendBeacon).toHaveBeenCalledWith('http://test/api/Core/PurgeLock', 'test-token');
     });
 
     it('should not call Utilities.sendBeacon when ApiToken is empty', () => {
@@ -170,6 +169,76 @@ describe('AppComponent', () => {
       component.pageHideHandler();
 
       expect(Utilities.sendBeacon).not.toHaveBeenCalled();
+    });
+
+    it('should not call Utilities.sendBeacon when the route is document-viewer', () => {
+      spyOn(Utilities, 'sendBeacon');
+      mockEnvironmentService.Config = { ApiToken: 'test-token' };
+      mockRouter.url = '/document-viewer';
+
+      component.pageHideHandler();
+
+      expect(Utilities.sendBeacon).not.toHaveBeenCalled();
+    });
+
+    it('should not call Utilities.sendBeacon when the route is pdf-viewer', () => {
+      spyOn(Utilities, 'sendBeacon');
+      mockEnvironmentService.Config = { ApiToken: 'test-token' };
+      mockRouter.url = '/pdf-viewer';
+
+      component.pageHideHandler();
+
+      expect(Utilities.sendBeacon).not.toHaveBeenCalled();
+    });
+
+    it('should not call Utilities.sendBeacon when the route is report-compile-viewer', () => {
+      spyOn(Utilities, 'sendBeacon');
+      mockEnvironmentService.Config = { ApiToken: 'test-token' };
+      mockRouter.url = '/report-compile-viewer';
+
+      component.pageHideHandler();
+
+      expect(Utilities.sendBeacon).not.toHaveBeenCalled();
+    });
+
+    it('should not call Utilities.sendBeacon when a viewer route is followed by a query string', () => {
+      spyOn(Utilities, 'sendBeacon');
+      mockEnvironmentService.Config = { ApiToken: 'test-token' };
+      mockRouter.url = '/document-viewer?sessionID=123&userId=456';
+
+      component.pageHideHandler();
+
+      expect(Utilities.sendBeacon).not.toHaveBeenCalled();
+    });
+
+    it('should call Utilities.sendBeacon when the route only contains a viewer name as a substring, not as its own segment', () => {
+      spyOn(Utilities, 'sendBeacon');
+      mockEnvironmentService.Config = { ApiToken: 'test-token' };
+      mockRouter.url = '/document-viewer-history';
+
+      component.pageHideHandler();
+
+      expect(Utilities.sendBeacon).toHaveBeenCalledWith('http://test/api/Core/PurgeLock', 'test-token');
+    });
+
+    it('should call Utilities.sendBeacon when a viewer name only appears inside a query-string value', () => {
+      spyOn(Utilities, 'sendBeacon');
+      mockEnvironmentService.Config = { ApiToken: 'test-token' };
+      mockRouter.url = '/home?returnUrl=/document-viewer';
+
+      component.pageHideHandler();
+
+      expect(Utilities.sendBeacon).toHaveBeenCalledWith('http://test/api/Core/PurgeLock', 'test-token');
+    });
+
+    it('should call Utilities.sendBeacon for a non-viewer route', () => {
+      spyOn(Utilities, 'sendBeacon');
+      mockEnvironmentService.Config = { ApiToken: 'test-token' };
+      mockRouter.url = '/member-relations';
+
+      component.pageHideHandler();
+
+      expect(Utilities.sendBeacon).toHaveBeenCalledWith('http://test/api/Core/PurgeLock', 'test-token');
     });
   });
 });

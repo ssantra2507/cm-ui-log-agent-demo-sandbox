@@ -1,4 +1,5 @@
-import { DictLookupResults, DictTerm } from 'projects/cm-midas-api';
+import { DictLookupResults } from 'projects/cm-midas-api';
+import { DictTerm_Ext } from '../modal/dictlookup/dictlookup.component';
 
 export interface DictLookupAndLookupResults {
   DictNum?: DictionaryEnum;
@@ -819,14 +820,21 @@ export class Dictionaries {
    * @param filterValue is an optional parameter for Account Number
    * @return parsed results of dictionary
    */
-  public static parseDictionary(dictionaryResponse: DictLookupResults, filterValue?: string): DictTerm[] {
-    let array: DictTerm[] = [];
+  public static parseDictionary(
+    dictionaryResponse: DictLookupResults,
+    filterValue?: string,
+    preferDisplayValue?: boolean
+  ): DictTerm_Ext[] {
+    let array: DictTerm_Ext[] = [];
 
     if (dictionaryResponse.Results) {
       for (const entry of dictionaryResponse.Results.Dict ?? dictionaryResponse.Results) {
-        const dict: DictTerm = {} as DictTerm;
+        const dict: DictTerm_Ext = {} as DictTerm_Ext;
         dict.OID = entry.OID;
         dict.Name = entry.Name ?? entry.Description ?? entry.DisplayValue;
+        if (preferDisplayValue && entry.DisplayValue) {
+          dict.DisplayValue = entry.DisplayValue;
+        }
         dict.Code = entry.Code ?? null;
         for (const column of dictionaryResponse.ColumnHeaders) {
           if (column !== 'Name' && column !== 'Description') {

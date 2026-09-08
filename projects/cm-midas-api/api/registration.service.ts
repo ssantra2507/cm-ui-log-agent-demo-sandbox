@@ -18,6 +18,9 @@ import { CustomHttpUrlEncodingCodec }                        from '../encoder';
 import { Observable }                                        from 'rxjs';
 
 import { EncounterEncounterIDNumbers } from '../model/encounterEncounterIDNumbers';
+import { MedicalHistoryExtendedScreenTuple } from '../model/medicalHistoryExtendedScreenTuple';
+import { MemberRelationsExtendedScreenTuple } from '../model/memberRelationsExtendedScreenTuple';
+import { MemberRelationsRequest } from '../model/memberRelationsRequest';
 import { PatientExtendedScreenTuple } from '../model/patientExtendedScreenTuple';
 import { PatientPatientIDNumbers } from '../model/patientPatientIDNumbers';
 import { UIUXPatRegIDTypes } from '../model/uIUXPatRegIDTypes';
@@ -155,10 +158,229 @@ export class RegistrationService {
     }
 
     /**
-     * 
-     * 
-     * @param patientId 
-     * @param inquiryMode 
+     *
+     *
+     * @param patientId
+     * @param inquiryMode
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getMedicalHistory(patientId: number, inquiryMode?: boolean, observe?: 'body', reportProgress?: boolean): Observable<MedicalHistoryExtendedScreenTuple>;
+    public getMedicalHistory(patientId: number, inquiryMode?: boolean, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<MedicalHistoryExtendedScreenTuple>>;
+    public getMedicalHistory(patientId: number, inquiryMode?: boolean, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<MedicalHistoryExtendedScreenTuple>>;
+    public getMedicalHistory(patientId: number, inquiryMode?: boolean, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (patientId === null || patientId === undefined) {
+            throw new Error('Required parameter patientId was null or undefined when calling getMedicalHistory.');
+        }
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (inquiryMode !== undefined && inquiryMode !== null) {
+            queryParameters = queryParameters.set('inquiryMode', <any>inquiryMode);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<MedicalHistoryExtendedScreenTuple>('get',`${this.basePath}/api/Registration/medicalhistory/${encodeURIComponent(String(patientId))}`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param patientOID
+     * @param episodeOID
+     * @param inquiryMode
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getMemberRelations(patientOID: number, episodeOID: number, inquiryMode?: boolean, observe?: 'body', reportProgress?: boolean): Observable<MemberRelationsExtendedScreenTuple>;
+    public getMemberRelations(patientOID: number, episodeOID: number, inquiryMode?: boolean, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<MemberRelationsExtendedScreenTuple>>;
+    public getMemberRelations(patientOID: number, episodeOID: number, inquiryMode?: boolean, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<MemberRelationsExtendedScreenTuple>>;
+    public getMemberRelations(patientOID: number, episodeOID: number, inquiryMode?: boolean, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (patientOID === null || patientOID === undefined) {
+            throw new Error('Required parameter patientOID was null or undefined when calling getMemberRelations.');
+        }
+
+        if (episodeOID === null || episodeOID === undefined) {
+            throw new Error('Required parameter episodeOID was null or undefined when calling getMemberRelations.');
+        }
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (inquiryMode !== undefined && inquiryMode !== null) {
+            queryParameters = queryParameters.set('inquiryMode', <any>inquiryMode);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<MemberRelationsExtendedScreenTuple>('get',`${this.basePath}/api/Registration/memberrelations/${encodeURIComponent(String(patientOID))}/${encodeURIComponent(String(episodeOID))}`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param body
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public saveMedicalHistory(body?: MedicalHistoryExtendedScreenTuple, observe?: 'body', reportProgress?: boolean): Observable<number>;
+    public saveMedicalHistory(body?: MedicalHistoryExtendedScreenTuple, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<number>>;
+    public saveMedicalHistory(body?: MedicalHistoryExtendedScreenTuple, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<number>>;
+    public saveMedicalHistory(body?: MedicalHistoryExtendedScreenTuple, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<number>('post',`${this.basePath}/api/Registration/medicalhistory`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param eventDate
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getMemberRelationsEventNumber(eventDate?: string, observe?: 'body', reportProgress?: boolean): Observable<string>;
+    public getMemberRelationsEventNumber(eventDate?: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<string>>;
+    public getMemberRelationsEventNumber(eventDate?: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<string>>;
+    public getMemberRelationsEventNumber(eventDate?: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+        if (eventDate !== undefined && eventDate !== null) {
+            headers = headers.set('eventDate', String(eventDate));
+        }
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<string>('post',`${this.basePath}/api/Registration/memberrelincident`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param patientId
+     * @param inquiryMode
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
@@ -211,9 +433,65 @@ export class RegistrationService {
     }
 
     /**
-     * 
-     * 
-     * @param body 
+     *
+     *
+     * @param episodeOID
+     * @param eventNumber
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public isMemberRelationsEventNumberUnique(episodeOID: number, eventNumber?: string, observe?: 'body', reportProgress?: boolean): Observable<boolean>;
+    public isMemberRelationsEventNumberUnique(episodeOID: number, eventNumber?: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<boolean>>;
+    public isMemberRelationsEventNumberUnique(episodeOID: number, eventNumber?: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<boolean>>;
+    public isMemberRelationsEventNumberUnique(episodeOID: number, eventNumber?: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (episodeOID === null || episodeOID === undefined) {
+            throw new Error('Required parameter episodeOID was null or undefined when calling isMemberRelationsEventNumberUnique.');
+        }
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (eventNumber !== undefined && eventNumber !== null) {
+            queryParameters = queryParameters.set('eventNumber', <any>eventNumber);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<boolean>('get',`${this.basePath}/api/Registration/memberrelincident/${encodeURIComponent(String(episodeOID))}`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param body
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
@@ -265,9 +543,63 @@ export class RegistrationService {
     }
 
     /**
-     * 
-     * 
-     * @param body 
+     *
+     *
+     * @param body
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public setMemberRelations(body?: MemberRelationsRequest, observe?: 'body', reportProgress?: boolean): Observable<number>;
+    public setMemberRelations(body?: MemberRelationsRequest, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<number>>;
+    public setMemberRelations(body?: MemberRelationsRequest, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<number>>;
+    public setMemberRelations(body?: MemberRelationsRequest, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<number>('post',`${this.basePath}/api/Registration/memberrelations`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param body
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
