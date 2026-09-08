@@ -15,6 +15,7 @@ import {
 import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
+import { TabsetComponent } from 'ngx-bootstrap/tabs';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { filter, map, skip, take } from 'rxjs/operators';
@@ -133,6 +134,10 @@ export class ObstetricsComponent
    * forces 1 so the lock survives the doc flow. */
   public saveOnly: number;
   @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
+  /** Reference to the ngx-bootstrap tabset for tab retention */
+  @ViewChild('formTabs') formTabs: TabsetComponent;
+  /** Flag to prevent overwriting selectedTab during programmatic tab activation */
+  private isRestoringTab = false;
 
   /** Document-list count wiring (CF-010). The edit-mode function code the document API keys on, the
    * signal-driven refresh effect, and the storage listener are all needed for the toolbar count. */
@@ -426,6 +431,9 @@ export class ObstetricsComponent
   }
 
   ngAfterViewInit(): void {
+    // Set flag to prevent onTabSelect from overwriting selectedTab during restoration
+    this.isRestoringTab = true;
+
     // Base ngAfterViewInit runs required post-view setup: setFormStatus(), selectTab(0), detectChanges(),
     // (re)assigns theForm/theData, and the invalid-save UF re-run. QM calls it the same way (:480).
     super.ngAfterViewInit(this.obstetricsForm, this.obstetrics);
@@ -438,6 +446,7 @@ export class ObstetricsComponent
     //      unsaved text of the prior pill is what the user sees (the reported bug).
     //   2. Register exactly ONCE (never also in ngOnInit) so setCommentDetails re-feeds the singleton
     //      with this record's data whenever the panel opens.
+    //   3. Restore the previously selected tab (must happen after super.ngAfterViewInit's selectTab(0)).
     setTimeout(() => {
       if (this.commentSidebarEnabled) {
         this.sidebarCommentService.setCommentSidebarStatus(true);
@@ -445,6 +454,39 @@ export class ObstetricsComponent
       }
       this.registerForSidebarComments();
     }, 100);
+
+    // Restore the previously selected tab in a separate timeout to ensure tabs are fully initialized
+    setTimeout(() => {
+      if (this.selectedTab) {
+        this.setActiveTab();
+      }
+      // Re-enable tab selection capture after restoration is complete
+      this.isRestoringTab = false;
+    }, 200);
+  }
+
+  /** Capture the selected tab when user clicks on a tab */
+  public onTabSelect(event: { heading?: string }): void {
+    if (event?.heading && !this.isRestoringTab) {
+      this.selectedTab = event.heading;
+    }
+  }
+
+  /** Override setActiveTab to work with ngx-bootstrap tabs instead of Alloy tabs */
+  protected override setActiveTab(): void {
+    if (this.selectedTab && this.formTabs?.tabs) {
+      // First, deactivate all tabs
+      this.formTabs.tabs.forEach(tab => {
+        tab.active = false;
+      });
+
+      const tabToActivate = this.formTabs.tabs.find(tab => tab.heading === this.selectedTab);
+      if (tabToActivate) {
+        tabToActivate.active = true;
+        this.activeTabHeading = tabToActivate.heading;
+        this.cd.detectChanges();
+      }
+    }
   }
 
   override updateTheFlagOnPage(): void {
@@ -483,6 +525,13 @@ export class ObstetricsComponent
     // Snapshot the panel's open state BEFORE we force it closed, so getDataToStore (invoked from
     // super.ngOnDestroy → saveDataToSessionStorage) persists the state the user left it in.
     this.lastCommentSidebarState = this.commentSidebarEnabled;
+    // Capture the currently selected tab for tab retention (ngx-bootstrap tabs)
+    if (this.formTabs?.tabs) {
+      const activeTab = this.formTabs.tabs.find(tab => tab.active);
+      if (activeTab) {
+        this.selectedTab = activeTab.heading;
+      }
+    }
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.sidebarCommentService.setDocumentSidebarStatus(false);
     this.commentSidebarEnabled = false;
@@ -1307,6 +1356,7 @@ export class ObstetricsComponent
       hasMandatoryField: this.hasMandatory,
       isInvalidUf: this.isInvalidUF,
       hasMandatoryUserFieldsRules: this.hasMandatoryUserFields,
+      selectedTab: this.selectedTab,
     };
   }
 
@@ -1338,6 +1388,8 @@ export class ObstetricsComponent
     }
     this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.theData?.ExtScreenID}`;
     this.registerForSidebarDocument({ formOID: null, extID: this.theData?.ExtScreenID });
+    // Restore the previously selected tab for tab retention
+    this.selectedTab = storedData.selectedTab;
     if (this.obstetrics) {
       this.applyStoredData();
     }

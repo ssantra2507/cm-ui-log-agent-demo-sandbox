@@ -287,6 +287,8 @@ export interface SurgeryStorageEntity extends PillEntity {
   hasMandatoryField: boolean;
   isInvalidUf: boolean;
   hasMandatoryUserFieldsRules: boolean;
+  /** previously active tab name for tab retention across pill navigation */
+  selectedTab?: string;
 }
 
 /** GetNeonatalTabReferences maps each validated Neonatal field to the tab it lives on, so an
@@ -364,6 +366,8 @@ export interface NeonatalStorageEntity extends PillEntity {
   formTouchedState?: boolean;
   isInvalidUf?: boolean;
   hasMandatoryUserFieldsRules?: boolean;
+  /** previously active tab name for tab retention across pill navigation */
+  selectedTab?: string;
 }
 /** Blood Bank Entry Interface — the root BloodBank record plus its extended (User Fields) screen. */
 export interface BloodBankEvent extends BloodBank {
