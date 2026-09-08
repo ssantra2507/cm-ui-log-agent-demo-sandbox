@@ -1,0 +1,344 @@
+<!--
+  Fields tab (v2) — built on the DevExtreme DataGrid (`dx-data-grid`), which the app already ships
+  and styles globally (`dx.light.css` in styles.scss).
+
+  The grid is a *renderer only*: it never owns the data. Every cell edits the row's FormGroup
+  directly through `formControlName`, so `fieldsTab` (the FormArray the shell saves) stays the single
+  source of truth. Grid editing (`dxo-editing`) is therefore deliberately not enabled — enabling it
+  would give DevExtreme its own row cache to diff against the form and the two would drift.
+
+  What the grid does provide, and why it was chosen over a hand-rolled table:
+   - `dxo-scrolling mode="virtual"` for large definitions, switched on only past a threshold;
+   - `dxo-row-dragging` for reordering, with per-row veto through `onDragStart`;
+   - `dxo-master-detail` for the per-field response-type configuration panel;
+   - `dxo-selection mode="single"` for the row highlight the "add above selected" action needs.
+
+  Cells come in two forms — plain text, or an editor — switched on `isRowActive()`. That is the same
+  display/edit split the legacy Fields tab gets from PrimeNG's `p-cellEditor` (`fields-tab.component.html`
+  pairs an `alloylink` output template with a `form-control` input template), reproduced here without
+  taking on `p-table`'s row-edit mode.
+-->
+<div class="fields-tab-v2" [class.fields-tab-v2--empty]="hasNoFields">
+  <!--
+    `height` is a binding rather than the literal `100%` because of the empty state. Filled, the grid
+    must own a definite height so its own scroller appears (see the stylesheet); empty, it must shrink
+    to just its header row so the empty-state block below sits directly under the column captions
+    instead of being pushed past the bottom of a full-height grid.
+
+    `noDataText` is blank for the same reason: the empty state is that block, not a line of grid text.
+    DevExtreme's DataGrid has no `noDataTemplate` — only `noDataText`, which it writes in with
+    `.text()` — so a message carrying two buttons cannot live inside the grid.
+  -->
+  <dx-data-grid
+    id="tblFieldsTabV2"
+    class="fields-tab-v2__grid"
+    [height]="hasNoFields ? 'auto' : '100%'"
+    [dataSource]="rows"
+    [showBorders]="true"
+    [showRowLines]="true"
+    [showColumnLines]="false"
+    [hoverStateEnabled]="true"
+    [columnAutoWidth]="false"
+    [wordWrapEnabled]="false"
+    [noDataText]="''"
+    [rowDragging]="rowDragging"
+    (onSelectionChanged)="onSelectionChanged($event)"
+    (onRowExpanding)="onRowExpanding()"
+    (onRowExpanded)="onRowExpanded($event)"
+    (onRowCollapsed)="onRowCollapsed($event)"
+    (onRowPrepared)="onRowPrepared($event)"
+  >
+    <!--
+      Virtual row rendering is safe here precisely because the cells are form-bound: a recycled row
+      re-renders from its FormGroup, so nothing is lost when it scrolls out of the window.
+    -->
+    <dxo-scrolling
+      [mode]="enableVirtualScroll ? 'virtual' : 'standard'"
+      [rowRenderingMode]="enableVirtualScroll ? 'virtual' : 'standard'"
+      [preloadEnabled]="true"
+    ></dxo-scrolling>
+    <dxo-selection mode="single"></dxo-selection>
+    <!--
+      Row dragging is configured as a single object (see `rowDragging`) rather than as a
+      `<dxo-row-dragging>` element, because its `onDragStart`/`onReorder` options would have to be
+      *property* bindings — and Angular rejects `[on…]` property bindings outright (NG0306) wherever
+      the element isn't resolved as a directive, which is exactly the situation under test.
+    -->
+    <dxo-master-detail [enabled]="true" template="fieldConfig"></dxo-master-detail>
+
+    <!--
+      NOTE: there is deliberately no `<dxi-column type="detailExpand" [visible]="false">` here. It looks
+      like the way to drop the master-detail chevron, but it does nothing: `masterDetail.enabled` makes
+      DevExtreme push its own `detailExpand` onto the *generated* expand columns, which never consults
+      the declared column list. The chevron is removed in the stylesheet instead (`.dx-command-expand`),
+      and `toggleConfig()` from the row's overflow menu drives expansion.
+    -->
+
+    <!--
+      The reorder grip is our own column rather than DevExtreme's built-in drag icon, so it can use the
+      same `si-grip-vertical` glyph the legacy Fields tab and `categorical-tab` already use. Dragging is
+      restricted to it through `rowDragging.handle` (see `rowDragging`), which is also why
+      `showDragIcons` is off — otherwise there would be two handles.
+    -->
+    <dxi-column caption="" cellTemplate="dragCell" [width]="32" [allowResizing]="false"></dxi-column>
+
+    <!--
+      Column proportions are taken from the design: the three text columns share the width roughly
+      equally (29 / 28 / 28 %) and the two checkboxes plus the overflow menu take only what their
+      contents need. The checkbox columns are wider than the design's ~40px because "Required" has to
+      fit its header at the design system's body-sm size rather than the prototype's smaller type.
+    -->
+    <dxi-column
+      caption="Field Name"
+      cellTemplate="nameCell"
+      headerCellTemplate="requiredHeader"
+      [minWidth]="180"
+      [width]="'29%'"
+    ></dxi-column>
+    <dxi-column
+      caption="Response Type"
+      cellTemplate="responseCell"
+      headerCellTemplate="requiredHeader"
+      [minWidth]="160"
+      [width]="'28%'"
+    ></dxi-column>
+    <dxi-column caption="Active" cellTemplate="activeCell" [width]="72" alignment="center"></dxi-column>
+    <!-- Legacy calls this Mandatory; the redesign labels it Required. Same persisted control. -->
+    <dxi-column caption="Required" cellTemplate="requiredCell" [width]="84" alignment="center"></dxi-column>
+    <dxi-column
+      caption="Member Of"
+      cellTemplate="memberCell"
+      headerCellTemplate="memberHeader"
+      [minWidth]="160"
+      [width]="'28%'"
+    ></dxi-column>
+    <!--
+      Row actions are a cell template rather than a `type="buttons"` column for the same NG0306
+      reason: `<dxi-button>` only takes its handler as `[onClick]`. `dx-button` exposes a real
+      `onClick` *output*, so `(onClick)` here is an event binding and is always legal.
+    -->
+    <dxi-column caption="" cellTemplate="actionsCell" [width]="56" alignment="right"></dxi-column>
+
+    <div *dxTemplate="let cell of 'dragCell'" class="fields-tab-v2__cell fields-tab-v2__drag">
+      <!--
+        A bare `<i>` carrying the icon class, as in `fields-tab`/`categorical-tab`/`response-radiogroup`.
+        Those three also pass `icon-example si-sm`; both are dead classes (neither is defined in
+        styles.scss or in alloy-icons' icons.css, where the only `.si-sm*` rule is
+        `.si-smartphone-charging`), so they are not carried over. Sizing and colour come from the icon's
+        own rule plus `__drag`.
+      -->
+      @if (!isRowLocked(cell.data)) {
+      <i class="si-grip-vertical fields-tab-v2__drag-handle" aria-hidden="true"></i>
+      }
+    </div>
+
+    <!--
+      Only the active row shows editors; every other row is plain text. This is the display/edit split
+      the design has, and the same one the legacy tab gets from PrimeNG's `p-cellEditor`
+      (`fields-tab.component.html` — an `alloylink` span for output, a `form-control` input for input).
+      Rendering it as two templates rather than as an always-present editor with its border hidden is
+      what makes a saved row read as a list entry: there is no input chrome in the DOM to reveal.
+    -->
+    <div *dxTemplate="let cell of 'nameCell'" [formGroup]="cell.data" class="fields-tab-v2__cell fields-tab-v2__cell--name">
+      @if (isRowActive(cell.data)) {
+      <dx-text-box
+        formControlName="Criteria"
+        [maxLength]="80"
+        [readOnly]="isFieldNameLocked(cell.data)"
+        [placeholder]="'Field name'"
+        [inputAttr]="{ id: 'fieldsV2Name' + cell.rowIndex, 'data-testid': 'fields-tab-v2-name-' + cell.rowIndex }"
+        (onFocusIn)="onFieldNameFocus(cell.data)"
+        (onFocusOut)="onFieldNameChange(cell.data)"
+      ></dx-text-box>
+      } @else {
+      <!--
+        `alloylink` is the app-wide link tier (styles.scss), the same class the legacy tab's output template uses.
+
+        The `[tooltip]` is not decoration: `__value` truncates with an ellipsis (see the stylesheet) so row
+        heights stay uniform, and truncation without a way to read the full value is a defect in its own right
+        (CF-022). Field names run well past this column's 29%. `container="body"` keeps the bubble out of the
+        grid's own clipping/scrolling context, which is what the reference implementation in
+        `avoidable-denied/grid` needs it for too.
+      -->
+      <span
+        class="fields-tab-v2__value"
+        [class.alloylink]="cell.data?.get('Criteria')?.valid"
+        [class.fields-tab-v2__value--invalid]="cell.data?.get('Criteria')?.invalid"
+        [attr.data-testid]="'fields-tab-v2-name-' + cell.rowIndex"
+        [tooltip]="cell.data?.get('Criteria')?.value"
+        container="body"
+        [adaptivePosition]="false"
+        triggers="mouseenter:mouseleave"
+        >{{ cell.data?.get('Criteria')?.value }}</span
+      >
+      }
+      @if (cell.data?.get('Criteria')?.errors?.['duplicateName']) {
+      <span class="fields-tab-v2__error">Field name must be unique.</span>
+      } @else if (cell.data?.get('Criteria')?.invalid && cell.data?.get('Criteria')?.touched) {
+      <span class="fields-tab-v2__error">Field name is required.</span>
+      }
+    </div>
+
+    <!-- The red asterisk is CSS rather than part of the caption, matching `.required-table-header-col`. -->
+    <div *dxTemplate="let info of 'requiredHeader'" class="fields-tab-v2__header-required">
+      {{ info.column.caption }}
+    </div>
+
+    <div *dxTemplate="let info of 'memberHeader'" class="fields-tab-v2__header-hint">
+      <span>Member Of</span>
+      <sympl-icon name="si-info-square" size="sm" class="clickable">
+        <sympl-tooltip
+          text="Fields whose response type can act as a container (e.g. Grid, Categorical) can be selected here to group this field under them."
+        ></sympl-tooltip>
+      </sympl-icon>
+    </div>
+
+    <div *dxTemplate="let cell of 'responseCell'" [formGroup]="cell.data" class="fields-tab-v2__cell fields-tab-v2__cell--select">
+      @if (isRowActive(cell.data)) {
+      <ng-container formGroupName="ResponseValidation">
+        <dx-select-box
+          formControlName="Name"
+          displayExpr="DisplayValue"
+          valueExpr="DisplayValue"
+          [items]="responseTypeOptionsFor(cell.data)"
+          [searchEnabled]="true"
+          [disabled]="isResponseTypeLocked(cell.data)"
+          [placeholder]="'Response type'"
+          [inputAttr]="{ 'data-testid': 'fields-tab-v2-response-' + cell.rowIndex }"
+          (onValueChanged)="onResponseTypeChange(cell.data)"
+        ></dx-select-box>
+      </ng-container>
+      } @else {
+      <!-- Truncated like the name cell, so it needs the same tooltip — "Combined Date/Time Picker" already
+           overflows at this width. See the name cell's note (CF-022). -->
+      <span
+        class="fields-tab-v2__value fields-tab-v2__value--text"
+        [attr.data-testid]="'fields-tab-v2-response-' + cell.rowIndex"
+        [tooltip]="cell.data?.get('ResponseValidation')?.get('Name')?.value"
+        container="body"
+        [adaptivePosition]="false"
+        triggers="mouseenter:mouseleave"
+        >{{ cell.data?.get('ResponseValidation')?.get('Name')?.value }}</span
+      >
+      }
+      @if (cell.data?.get('ResponseValidation')?.get('Name')?.invalid && cell.data?.touched) {
+      <span class="fields-tab-v2__error">Response type is required.</span>
+      }
+    </div>
+
+    <div *dxTemplate="let cell of 'activeCell'" [formGroup]="cell.data" class="fields-tab-v2__cell text-center">
+      <dx-check-box
+        formControlName="Active"
+        [disabled]="isRowLocked(cell.data)"
+        [elementAttr]="{ 'data-testid': 'fields-tab-v2-active-' + cell.rowIndex }"
+        (onValueChanged)="onActiveChange(cell.data)"
+      ></dx-check-box>
+    </div>
+
+    <div *dxTemplate="let cell of 'requiredCell'" [formGroup]="cell.data" class="fields-tab-v2__cell text-center">
+      <dx-check-box
+        formControlName="Mandatory"
+        [disabled]="isRowLocked(cell.data)"
+        [elementAttr]="{ 'data-testid': 'fields-tab-v2-required-' + cell.rowIndex }"
+        (onValueChanged)="markRowEdited(cell.data)"
+      ></dx-check-box>
+    </div>
+
+    <div *dxTemplate="let cell of 'memberCell'" [formGroup]="cell.data" class="fields-tab-v2__cell fields-tab-v2__cell--select">
+      @if (isRowActive(cell.data)) {
+      <ng-container formGroupName="MemberOf">
+        <!-- validateMemberOfList returns plain field names, so there is no displayExpr/valueExpr. -->
+        <dx-select-box
+          formControlName="Name"
+          [items]="memberOfOptionsFor(cell.data)"
+          [searchEnabled]="true"
+          [showClearButton]="true"
+          [disabled]="isRowLocked(cell.data) || cell.data?.get('MemberOfDisabled')?.value"
+          [placeholder]="'Member of'"
+          [inputAttr]="{ 'data-testid': 'fields-tab-v2-memberof-' + cell.rowIndex }"
+          (onValueChanged)="onMemberOfChange(cell.data)"
+        ></dx-select-box>
+      </ng-container>
+      } @else {
+      <!-- Same treatment again: a container's name is itself a user-typed field name, so it truncates for the
+           same reason and at the same width (CF-022). An empty MemberOf yields no tooltip — ngx-bootstrap
+           skips display for an empty string, so the common "not a member of anything" row is unaffected. -->
+      <span
+        class="fields-tab-v2__value fields-tab-v2__value--text"
+        [attr.data-testid]="'fields-tab-v2-memberof-' + cell.rowIndex"
+        [tooltip]="cell.data?.get('MemberOf')?.get('Name')?.value"
+        container="body"
+        [adaptivePosition]="false"
+        triggers="mouseenter:mouseleave"
+        >{{ cell.data?.get('MemberOf')?.get('Name')?.value }}</span
+      >
+      }
+    </div>
+
+    <!--
+      A single overflow menu — `sympl-quick-menu`, the Alloy row-action pattern already used by
+      `cm-eh-expandable-grid` and the legacy Fields tab — replaces the three standalone icon buttons.
+      Item text/keys/enablement come from `FieldTabService.setDefaultMenuItems`, the same builder the
+      legacy tab uses, so Copy/Customize/Delete availability rules stay identical between the two tabs.
+    -->
+    <div *dxTemplate="let cell of 'actionsCell'" class="fields-tab-v2__cell fields-tab-v2__actions">
+      <sympl-quick-menu
+        [id]="'fieldsV2RowMenu' + cell.rowIndex"
+        [items]="rowMenuItemsFor(cell.data)"
+        (selected)="onRowMenuSelected($event.detail, cell.data)"
+        [attr.data-testid]="'fields-tab-v2-menu-' + cell.rowIndex"
+      ></sympl-quick-menu>
+    </div>
+
+    <div *dxTemplate="let detail of 'fieldConfig'" class="fields-tab-v2__config">
+      <!-- Per-field configuration is the existing shared component; not reimplemented here. -->
+      <cm-app-response-type-subtab-config
+        [defGridRowData]="detail.data"
+        [isInquiryMode]="isInquiryMode"
+        [index]="indexOf(detail.data)"
+        [selectedResponse]="detail.data?.get('ResponseValidation')?.get('Name')?.value"
+      ></cm-app-response-type-subtab-config>
+    </div>
+  </dx-data-grid>
+
+  <!--
+    Empty state — shown for a definition with no fields, which now includes a brand-new one: the tab
+    used to open with a pre-inserted blank row, and no longer does (see `getFieldsData`), so the first
+    row is always something the user asks for.
+
+    Both actions are `sympl-secondary-button`s to match the "Add Row" control the shell puts on the tab
+    strip. This "Add Row" needs no contextual menu — with no rows there is no top / bottom / above-
+    selected distinction to make — so it calls `addRow()` directly. "Copy fields from" opens the
+    focus-definition dictionary to pick the definition to copy (see `openCopyFieldsLookup`).
+  -->
+  @if (hasNoFields) {
+  <div class="fields-tab-v2__empty" data-testid="fields-tab-v2-empty">
+    <p class="fields-tab-v2__empty-text">
+      No fields added yet. You can copy fields from an existing focus study or start a new fresh one.
+    </p>
+    <!-- Inquiry mode can read the message but has nothing to act on. -->
+    @if (!isInquiryMode) {
+    <div class="fields-tab-v2__empty-actions">
+      <sympl-secondary-button
+        id="fieldsV2CopyFields"
+        icon="si-copy"
+        text="Copy fields from"
+        size="sm"
+        type="button"
+        data-testid="fields-tab-v2-copy-fields"
+        (click)="openCopyFieldsLookup()"
+      ></sympl-secondary-button>
+      <sympl-secondary-button
+        id="fieldsV2AddFirstRow"
+        icon="si-plus"
+        text="Add Row"
+        size="sm"
+        type="button"
+        data-testid="fields-tab-v2-add-row"
+        (click)="addRow()"
+      ></sympl-secondary-button>
+    </div>
+    }
+  </div>
+  }
+</div>

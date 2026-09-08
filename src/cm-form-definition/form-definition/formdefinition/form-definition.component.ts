@@ -73,10 +73,11 @@ import { CareManagementFunctions } from 'src/cm-model/classes/care-management-fu
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { FocusService as coreFocusService } from 'src/cm-services/core/focus.service';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
+import { PatientService } from 'src/cm-services/core/patient.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
-import { FieldsTabComponent } from '../fields-tab/fields-tab.component';
-import { RulesTabComponent } from '../rules-tab/rules-tab.component';
+import { FieldsTabV2Component } from '../fields-tab-v2/fields-tab-v2.component';
 import { QualifyingCreteriaModalComponent } from '../qualifying-creteria-modal/qualifying-creteria-modal.component';
+import { RulesTabComponent } from '../rules-tab/rules-tab.component';
 import { IndexDbService } from './service/index-db.service';
 @Component({
   standalone: false,
@@ -138,7 +139,6 @@ export class FormDefinitionComponent
   focusRestrictionValue: string;
   items: ISymplContextualMenuItem[];
   contextVisible: boolean = false;
-  public fieldsTab: FieldsTabComponent;
   public disabledAddabove: boolean = true;
   screenMode: string = 'default';
   public isTabPanelMaximize: boolean = true;
@@ -155,8 +155,8 @@ export class FormDefinitionComponent
   cmFunctions;
   maxcount: number = 35;
   @ViewChild('headerheight', { static: true }) myElementRef: ElementRef;
-  @ViewChild(FieldsTabComponent) fieldsTabComponent: FieldsTabComponent;
   @ViewChild(RulesTabComponent) rulesTab: RulesTabComponent;
+  @ViewChild(FieldsTabV2Component) fieldsTabComponent: FieldsTabV2Component;
   entryCode: MidasFunctions;
   inquiryCode: MidasFunctions;
   public disableFocusDefnTypeList: boolean = true;
@@ -218,11 +218,21 @@ export class FormDefinitionComponent
     public rulesTabService: RulesTabService,
     protected toastService: ToastNotificationService,
     private indexDbService: IndexDbService,
-    private location: Location
+    private location: Location,
+    // `ModuleComponent`'s 2nd parameter. It used to be passed as `null` here, on the reasoning that the
+    // Form Designer is an administrative screen with no patient banner — but the base class *uses* it on
+    // paths this screen reaches (CF-030):
+    //   - `cleanupPage()` calls `this.patientService?.clearPatient()`, which the optional chain turned into
+    //     a silent no-op, so patient context carried in from a previously-visited patient form survived
+    //     leaving this screen;
+    //   - `handleCriticalError()` calls `this.patientService.clearPatient()` with **no** optional chain,
+    //     which threw a TypeError on null from inside the error handler — masking the original error.
+    // Having no patient banner is why the service must be *cleared*, not a reason to withhold it.
+    public patientService: PatientService
   ) {
     super(
       authenticationService,
-      null,
+      patientService,
       fb,
       router,
       route,
@@ -265,6 +275,11 @@ export class FormDefinitionComponent
     this.episodeOID = Number(this.route.snapshot.paramMap.get('EpisodeOID'));
     this.patientOID = Number(this.route.snapshot.paramMap.get('PatientOID'));
     this.encounterOID = Number(this.route.snapshot.paramMap.get('EncounterOID'));
+    // Purge any patient context carried over from a previously-visited patient-keyed form (CF-030). This
+    // screen renders no `<app-patheader>`, so stale context here has nothing to correct it and would show
+    // a patient banner on an administrative definition screen. Cleared up front, before the service calls
+    // below, rather than relying on `cleanupPage()` — which only runs on the way *out*.
+    this.patientService?.clearPatient();
     this.coreService.setCommonCodes(this.functionCode, this.episodeOID, this.patientOID, this.encounterOID);
     this.isDataLoaded = false;
     this.fieldTabService.formType = '';
@@ -778,7 +793,7 @@ export class FormDefinitionComponent
   private updateParentEvent(identifier): void {
     if (identifier === 'Save & close') {
       this.saveForm(false);
-    } else if (identifier === 'Save & continue') {
+    } else if (identifier === 'Save') {
       this.saveForm(true);
     } else if (identifier === 'Apply') {
       this.applyChange();

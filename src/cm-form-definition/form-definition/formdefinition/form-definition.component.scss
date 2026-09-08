@@ -273,10 +273,21 @@ body .p-dropdown {
 }
 .sympalloy-icon {
   display: flex;
+  align-items: center;
   position: absolute;
   top: 0.5rem !important;
   right: 0.625rem;
   column-gap: 0.25rem;
+}
+
+/**
+ * "Add Row" is an outlined button on the tab strip rather than an icon-rail entry, so it is centred
+ * against the tab captions instead of carrying the rail's `mt-2` top margin.
+ */
+.add-row-button {
+  display: flex;
+  align-items: center;
+  align-self: center;
 }
 .designer-preview-content {
   top: 3.3rem !important;
