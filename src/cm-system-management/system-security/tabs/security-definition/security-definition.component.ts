@@ -1,11 +1,14 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, ViewEncapsulation } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, ViewEncapsulation, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
-import { SecurityDefn } from 'projects/cm-midas-api';
+import { CoreService, FieldHelp, MidasPlusProduct, SecurityDefn } from 'projects/cm-midas-api';
 import { BsModalService } from 'ngx-bootstrap/modal';
+import { PopoverModule } from 'ngx-bootstrap/popover';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { HelpService } from 'src/cm-help/service/help.service';
 import {
   SECURITY_DEFINITION_CONTROLS,
   SECURITY_DEFINITION_GROUP_ERRORS,
@@ -30,7 +33,7 @@ import { SecurityDefinitionTestIds } from './security-definition.testids';
   styleUrls: ['./security-definition.component.scss'],
   // AlloyFormsModule provides BooleanValueAccessorDirective (selector: sympl-check-box) so
   // <sympl-check-box formControlName="..."> binds two-way and marks the control dirty (CF-003).
-  imports: [CommonModule, ReactiveFormsModule, AlloyFormsModule, CmCoreModule],
+  imports: [CommonModule, ReactiveFormsModule, AlloyFormsModule, CmCoreModule, PopoverModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class SecurityDefinitionComponent extends MidasTabComponent<SecurityDefn> {
@@ -38,6 +41,42 @@ export class SecurityDefinitionComponent extends MidasTabComponent<SecurityDefn>
 
   /** Control names, shared with the validators so one set of names serves both. */
   readonly controls = SECURITY_DEFINITION_CONTROLS;
+
+  /**
+   * Maps VB control names (as returned by FieldHelpGet) to Angular reactive-form control names.
+   * The VB class name is `SecurityDefn`, function code is `SD`.
+   */
+  private static readonly VB_TO_CONTROL: Readonly<Record<string, string>> = {
+    txtMinChar: SECURITY_DEFINITION_CONTROLS.minNumberChars,
+    txtMaxChar: SECURITY_DEFINITION_CONTROLS.maxNumberChars,
+    txtPasswordExpires: SECURITY_DEFINITION_CONTROLS.daysUntilPasswordExpires,
+    txtPasswordChange: SECURITY_DEFINITION_CONTROLS.daysUntilPasswordCanChange,
+    txtPasswordHistory: SECURITY_DEFINITION_CONTROLS.numberPasswordsInHistory,
+    txtGraceLogins: SECURITY_DEFINITION_CONTROLS.numberGraceLogins,
+    txtPasswordAttempts: SECURITY_DEFINITION_CONTROLS.numberPasswordAttempts,
+  };
+
+  /**
+   * Field-level help text. Seeded from the legacy System Management Manual (the server DB has no
+   * field-level entries for SD/SecurityDefn). If FieldHelpGet ever returns Fields data, those
+   * values override the defaults below at runtime.
+   */
+  fieldInfo: Record<string, string> = {
+    [SECURITY_DEFINITION_CONTROLS.minNumberChars]:
+      'The minimum number of characters allowed in a password. This must be a positive number that is less than the set value of the Maximum number of characters parameter. The system is installed with this parameter set at 8.',
+    [SECURITY_DEFINITION_CONTROLS.maxNumberChars]:
+      'The maximum number of characters allowed in a password. This must be a positive number that is more than the set value of the Minimum number of characters parameter. The system is installed with this parameter set at 12.',
+    [SECURITY_DEFINITION_CONTROLS.daysUntilPasswordExpires]:
+      'The maximum number of days a password can be in use before it expires. Special settings for this value are –1 and 0. If this value is set to –1, then passwords never expire. If this value is set to 0, then all stored passwords expire at the end of the day; those passwords created after you set the value to 0 never expire. The system is installed with this parameter set at 90.',
+    [SECURITY_DEFINITION_CONTROLS.daysUntilPasswordCanChange]:
+      'The minimum number of days that users must keep their current passwords. This setting does not pertain to expired passwords. Users are not permitted to change their passwords until the minimum number of days has passed. This value must be set to zero or a positive number. This parameter must be set to a value less than the Days until password expires value (unless Days until password expires is set to –1). The system is installed with this value set at 0.',
+    [SECURITY_DEFINITION_CONTROLS.numberPasswordsInHistory]:
+      'The password history is a listing of previous passwords a user has selected. If the new password matches an item in the password history, it will be rejected. The maximum number of passwords allowed in the password history is 25. Old passwords cannot be reused until they fall off the password history. The system is installed with this parameter set at 10.',
+    [SECURITY_DEFINITION_CONTROLS.numberGraceLogins]:
+      'Enter the number of grace logins you want to allow users after their passwords have expired. After their passwords expire, users are notified of how many grace logins they have remaining. If they do not change their password before their grace logins expire, the Change Password form opens, and they are not allowed to log in until they have selected a new password. The system is installed with this parameter set at 5.',
+    [SECURITY_DEFINITION_CONTROLS.numberPasswordAttempts]:
+      'The maximum number of times a person can unsuccessfully attempt to log in before being locked out. The range for this parameter is 0 to 99. A setting of 0 means that infinite password attempts are allowed. The system is installed with this parameter set at 5.',
+  };
 
   /**
    * The **target** labels. These are the strings interpolated into the mandatory message, per
@@ -49,29 +88,49 @@ export class SecurityDefinitionComponent extends MidasTabComponent<SecurityDefn>
    * stays verbatim.
    */
   readonly labels: Readonly<Record<string, string>> = {
-    [SECURITY_DEFINITION_CONTROLS.minNumberChars]: 'Minimum number of characters',
-    [SECURITY_DEFINITION_CONTROLS.maxNumberChars]: 'Maximum number of characters',
+    [SECURITY_DEFINITION_CONTROLS.minNumberChars]: 'Minimum number of characters in password',
+    [SECURITY_DEFINITION_CONTROLS.maxNumberChars]: 'Maximum number of characters in password',
     [SECURITY_DEFINITION_CONTROLS.daysUntilPasswordCanChange]: 'Days until password can change',
     [SECURITY_DEFINITION_CONTROLS.daysUntilPasswordExpires]: 'Days until password expires',
     [SECURITY_DEFINITION_CONTROLS.numberPasswordsInHistory]: 'Number of passwords in history',
     [SECURITY_DEFINITION_CONTROLS.numberGraceLogins]: 'Number of grace logins',
-    [SECURITY_DEFINITION_CONTROLS.numberPasswordAttempts]: 'Number of password attempts',
+    [SECURITY_DEFINITION_CONTROLS.numberPasswordAttempts]: 'Number of login failures allowed',
   };
-
-  /**
-   * Persistent hint text under *Days until password expires* — **mandatory, not polish**
-   * (divergence D-24). Legacy's protection against `0` was refusing to save it; once the target
-   * accepts `0`, the two sentinels' opposite meanings have to be visible at the point of entry, or a
-   * System Manager reading `0` as "expire immediately" silently disables expiry for every password
-   * created from then on. Wording is from the shipped manual
-   * (`Help/CareMgmt/System Management Manual/SysMgr_5_Sys-UserSecur.05.41.html`).
-   */
-  readonly daysUntilExpiresHint =
-    '-1 = passwords never expire. 0 = all stored passwords expire at the end of the day; ' +
-    'passwords created after this is set to 0 never expire.';
 
   constructor(protected modalService: BsModalService) {
     super(modalService);
+    const destroyRef = inject(DestroyRef);
+    // Legacy passes FuncDef.FunctionText (the display name, not the code) to FieldHelpGet.
+    // Resolve it first, then fetch field-level help with the correct name.
+    inject(CoreService)
+      .getFunctionDefn('SD')
+      .pipe(takeUntilDestroyed(destroyRef))
+      .subscribe({
+        next: funcDef => {
+          const functionText = funcDef?.FunctionText;
+          console.log('[SecurityDefinition] FunctionDefn FunctionText:', functionText);
+          if (!functionText) return;
+          inject(HelpService)
+            .getTopicMapIDMultiple(functionText, 'SecurityDefn', MidasPlusProduct.CareMgmt)
+            .pipe(takeUntilDestroyed(destroyRef))
+            .subscribe({
+              next: help => {
+                console.log('[SecurityDefinition] FieldHelpGet Fields count:', help?.Fields?.length ?? 0);
+                this.mergeFieldHelp(help);
+              },
+              error: err => console.error('[SecurityDefinition] FieldHelpGet error:', err),
+            });
+        },
+        error: err => console.error('[SecurityDefinition] FunctionDefnGet error:', err),
+      });
+  }
+
+  private mergeFieldHelp(help: FieldHelp): void {
+    if (!help?.Fields?.length) return;
+    for (const field of help.Fields) {
+      const controlName = field.Field ? SecurityDefinitionComponent.VB_TO_CONTROL[field.Field] : undefined;
+      if (controlName && field.HelpText) this.fieldInfo[controlName] = field.HelpText;
+    }
   }
 
   /**
@@ -123,8 +182,6 @@ export class SecurityDefinitionComponent extends MidasTabComponent<SecurityDefn>
         if (this.submittedInvalid) {
           return `You must make an entry in the ${label} field before data can be saved.`;
         }
-      } else if (control.hasError('min')) {
-        return `${label} must be at least 1.`;
       } else if (control.hasError('invalidNonNegativeInteger')) {
         return 'Enter a valid non-negative integer.';
       } else if (control.hasError('integer')) {
