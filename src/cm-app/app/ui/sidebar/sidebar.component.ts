@@ -1066,9 +1066,6 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   addAssignmentRule(): void {
     if (this.assignmentRulesDetails?.isReadOnly) return;
-    const ignoreList = this.getRulesControls()
-      .map(ctrl => (ctrl.get('Rule')?.value as import('projects/cm-midas-api').DictTerm)?.OID)
-      .filter((oid): oid is number => oid != null);
 
     const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
       {
@@ -1077,7 +1074,6 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
         fieldLabelText: 'Rule',
         selectionMode: 'multiple',
         searchSelectors: ['Code', 'Description'],
-        ignoreList,
       },
       'dictionary-lookup-modal',
       false
@@ -1090,6 +1086,10 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       if (selected.length) {
         this.sidebarCommentStatus.requestAssignmentRuleAddFromLookup(selected);
       }
+      // ngx-bootstrap restores focus to the triggering "Add rule" button after the modal
+      // hide animation, which shows the Alloy button's blue focus ring. Blur it once that
+      // focus restoration has run so the button returns to its resting (black border) state.
+      setTimeout(() => (document.activeElement as HTMLElement)?.blur());
     });
   }
 

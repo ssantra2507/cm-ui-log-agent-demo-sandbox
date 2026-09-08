@@ -43,7 +43,7 @@ export class CriticalEventScanComponent implements OnInit {
   ngOnInit(): void {
     this.theForm = this.fb.group({
       StartDate: [
-        null,
+        '',
         [
           Validators.required,
           this.customValidators.dateSyntaxValidator(),
@@ -64,7 +64,7 @@ export class CriticalEventScanComponent implements OnInit {
         ],
       ],
       EndDate: [
-        null,
+        '',
         [
           Validators.required,
           this.customValidators.dateSyntaxValidator(),
@@ -107,9 +107,9 @@ export class CriticalEventScanComponent implements OnInit {
       return;
     }
     this.theForm.patchValue({
-      StartDate: state.StartDate ?? null,
+      StartDate: state.StartDate ?? '',
       StartTime: state.StartTime ?? null,
-      EndDate: state.EndDate ?? null,
+      EndDate: state.EndDate ?? '',
       EndTime: state.EndTime ?? null,
     });
     this.scanResultMessage = state.scanResultMessage ?? '';

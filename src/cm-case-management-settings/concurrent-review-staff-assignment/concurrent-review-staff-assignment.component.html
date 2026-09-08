@@ -46,6 +46,7 @@
               @if (tabAccess.assignmentDefinition) {
                 <sympl-tab name="Assignment Definition" [selected]="activeTab === 'Assignment Definition'">
                   <cm-staff-work-assignment-definition
+                    [isActive]="activeTab === 'Assignment Definition'"
                     (saveComplete)="onTabSaveComplete($event)"
                     (assignmentModeChange)="onAssignmentModeChange($event)"
                     (lockCancelled)="onDefinitionLockCancelled()"
