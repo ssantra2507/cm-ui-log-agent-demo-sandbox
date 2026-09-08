@@ -138,7 +138,11 @@
                 Remove
               </button>
             </div>
-            @if (item.get('Comments').touched && item.get('Comments').invalid) {
+            @if (item.get('Comments').touched && item.get('Comments').hasError('invalidCacheCharacters')) {
+              <p class="ctd-panel-error">{{
+                'Remove invalid characters ' + item.get('Comments').errors['invalidCacheCharacters']
+              }}</p>
+            } @else if (item.get('Comments').touched && item.get('Comments').invalid) {
               <p class="ctd-panel-error">
                 Comment text is limited to {{ commentTemplateLimits.promptTextMaxLength }} characters
               </p>
