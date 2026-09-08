@@ -30,7 +30,7 @@
               }
               @if (tabAccess.rescheduleReviews) {
                 <sympl-tab name="Reschedule Reviews" [selected]="activeTab === 'Reschedule Reviews'">
-                  <cm-staff-worklist-reschedule-reviews></cm-staff-worklist-reschedule-reviews>
+                  <cm-staff-worklist-reschedule-reviews [isActive]="activeTab === 'Reschedule Reviews'"></cm-staff-worklist-reschedule-reviews>
                 </sympl-tab>
               }
               @if (tabAccess.workAssignment) {

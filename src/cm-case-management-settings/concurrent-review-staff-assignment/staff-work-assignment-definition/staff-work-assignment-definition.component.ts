@@ -193,9 +193,20 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
   }
 
   override ngOnDestroy(): void {
-    this.lockingService.removeLock(this.lockID);
+    this.releaseLock();
     this.sidebarCommentsService.setAssignmentRulesSidebarStatus(false);
     super.ngOnDestroy();
+  }
+
+  /**
+   * Gives back the lock this tab's last read took, if one is still held. Called from `ngOnDestroy`
+   * for the ordinary case (the tab itself is torn down), and exposed publicly so the shell can also
+   * call it straight away from `cancelForm` when the whole pill is closed, rather than waiting on
+   * this component's own destroy to run.
+   */
+  public releaseLock(): void {
+    this.lockingService.removeLock(this.lockID);
+    this.lockID = 0;
   }
 
   get facilitiesFormArray(): FormArray {

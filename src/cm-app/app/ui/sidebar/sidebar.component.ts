@@ -1585,7 +1585,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   /** Hands the ticked facilities to the tab, which adds them with their defined rules. */
   confirmWorkAssignmentAssign(): void {
-    if (!this.workAssignmentAssignSelection.size) {
+    if (this.workAssignmentDetails?.isReadOnly || !this.workAssignmentAssignSelection.size) {
       return;
     }
     this.sidebarCommentStatus.requestWorkAssignmentFacilityChange({
@@ -1601,6 +1601,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   }
 
   unassignWorkAssignmentFacility(facilityOID: number): void {
+    if (this.workAssignmentDetails?.isReadOnly) return;
     this.sidebarCommentStatus.requestWorkAssignmentFacilityChange({
       action: 'unassign',
       facilityOIDs: [facilityOID],
@@ -1636,6 +1637,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
    * level below the one being added is offered as a further step, so one pass can fill the whole chain.
    */
   addWorkAssignmentValues(parentPath: string | null): void {
+    if (this.workAssignmentDetails?.isReadOnly) return;
     const startLevel = parentPath === null ? 1 : parentPath.split('.').length + 1;
     const fields = this.workAssignmentDetails?.fields ?? [];
     const field = fields[startLevel - 1];
@@ -1714,6 +1716,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   /** Removes a value and everything chosen beneath it. */
   removeWorkAssignmentNode(path: string): void {
+    if (this.workAssignmentDetails?.isReadOnly) return;
     const nodes = this.cloneWorkAssignmentNodes(this.workAssignmentDetails?.nodes ?? []);
     const target = this.findWorkAssignmentNode(nodes, path);
     if (!target) {

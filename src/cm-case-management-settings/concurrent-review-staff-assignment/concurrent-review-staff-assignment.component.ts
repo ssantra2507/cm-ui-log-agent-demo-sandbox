@@ -348,6 +348,11 @@ export class ConcurrentReviewStaffAssignmentComponent
     this.sidebarCommentsService.setFacilityAssignmentSidebarStatus(false);
     this.sidebarCommentsService.setWorkAssignmentSidebarStatus(false);
     this.sidebarCommentsService.setRescheduleReviewSidebarStatus(false);
+    // Each tab also gives its lock back from its own ngOnDestroy, but that only runs once the router
+    // finishes navigating away below - releasing both here means the record is freed the moment the
+    // pill closes rather than lagging behind the navigation.
+    this.definitionComponent?.releaseLock();
+    this.workAssignment?.releaseLock();
     this.purgeSelf();
     this.router.navigate([this.getReturnRoute()]);
   }
@@ -458,6 +463,11 @@ export class ConcurrentReviewStaffAssignmentComponent
         // Which of the tab's assignment-field pages applies is stored server-side, so it is re-read on
         // every visit rather than only when the screen first opens.
         this.definitionComponent?.onTabActivated();
+      }
+      if (tabName === 'Reschedule Reviews') {
+        // Covers the pill opening on some other tab: the initial options/cases load was held back in
+        // ngOnInit until this tab is actually selected, so it is kicked off here on first visit.
+        this.rescheduleReviews?.onTabActivated();
       }
       this.previousTab = this.activeTab;
       this.activeTab = tabName;
