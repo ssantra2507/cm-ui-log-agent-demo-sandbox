@@ -157,12 +157,19 @@ describe('SystemSecurityComponent', () => {
         'setItemDescriptionType',
         'setItemKey',
         'cameFromWorklist',
+        'getTraversalIndex',
+        'getPreviousAvailablePill',
       ],
       { pillCloseEvent: new Subject(), accessArray: [], loadAction: null }
     );
     openItemsService.getItemList.and.returnValue([]);
     openItemsService.registerItem.and.returnValue(0);
     openItemsService.getItemIndexByProp.and.returnValue(-1);
+    // Exercised by `getReturnRoute()` on a fully successful Save & close (`OpenComponent`,
+    // opencomponent.ts:127-144) — a -1 traversal index falls through to `GetLastAccessedRoute()`,
+    // which needs `getPreviousAvailablePill` stubbed too.
+    openItemsService.getTraversalIndex.and.returnValue(-1);
+    openItemsService.getPreviousAvailablePill.and.returnValue(-1);
     openItemsService.getItem.and.returnValue({ componentKey: 'SystemSecurity' } as any);
     openItemsService.getItemProp.and.returnValue(null);
     openItemsService.cameFromWorklist.and.returnValue(false);
@@ -506,6 +513,53 @@ describe('SystemSecurityComponent', () => {
       const postedOids = accessLogService.setAccessLogAction.calls.all().map((call) => call.args[1]);
       expect(postedOids[0]).toBe(sdAccessLogId);
       expect(postedOids[1]).toBe(scmAccessLogId);
+    });
+
+    it('does not post a false Modify entry for a tab whose plain Save failed', () => {
+      create('SD');
+      component.ngOnInit();
+      selectTab('Confidentiality Statement Definition');
+      accessLogService.addAuditLog.calls.reset();
+
+      systemSecurity.saveConfidentialityStatement.and.returnValue(throwError(() => new Error('nope')));
+      group(SystemSecurityTabId.SecurityDefinition).markAsDirty();
+      group(SystemSecurityTabId.ConfidentialityStatement).markAsDirty();
+
+      component.saveForm(false); // plain Save never navigates, so it can wait for confirmed success
+      resolveModal('Continue');
+
+      // Only the tab that actually persisted gets a Modify entry; the failed tab gets none — not
+      // even a bogus one that would misrepresent an unsaved record as modified in the audit trail.
+      expect(accessLogService.addAuditLog).toHaveBeenCalledTimes(1);
+      const posted = accessLogService.addAuditLog.calls.mostRecent().args[0];
+      expect(posted.FunctionCode).toBe('SD');
+      expect(posted.Action).toBe(AccessLogAction.Modify);
+    });
+
+    it('logs Modify on Save & close too, but only after the save actually succeeds', () => {
+      create('SD');
+      component.ngOnInit();
+      accessLogService.addAuditLog.calls.reset();
+
+      group(SystemSecurityTabId.SecurityDefinition).markAsDirty();
+      component.saveForm(true);
+
+      expect(accessLogService.addAuditLog).toHaveBeenCalledTimes(1);
+      expect(accessLogService.addAuditLog.calls.mostRecent().args[0].Action).toBe(AccessLogAction.Modify);
+    });
+
+    it('does not post a false Modify entry for a tab whose Save & close failed', () => {
+      create('SD');
+      component.ngOnInit();
+      accessLogService.addAuditLog.calls.reset();
+
+      systemSecurity.saveSecurityDefinition.and.returnValue(throwError(() => new Error('nope')));
+      group(SystemSecurityTabId.SecurityDefinition).markAsDirty();
+      component.saveForm(true);
+
+      // A failed Save & close stays on the form (persist() never navigates on any failure) and must
+      // not log a Modify it never earned, exactly like the plain-Save case above.
+      expect(accessLogService.addAuditLog).not.toHaveBeenCalled();
     });
 
     it('does not log Access again for a tab restored from pill storage — a restore is not a new access', () => {

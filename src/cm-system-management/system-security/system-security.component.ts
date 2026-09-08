@@ -735,17 +735,27 @@ export class SystemSecurityComponent
     accessLog.EmployeeOID = 0;
     accessLog.IncorrectPatientOID = 0;
     accessLog.NonPatientName = null;
+    accessLog.EntryLog = true;
+    accessLog.OID = 0;
 
     if (accessLog.Action === null) {
       return;
     }
 
-    this.subSink.sink = this.accesslogService.addAuditLog(accessLog).subscribe({
+    // Deliberately NOT `this.subSink.sink = ...`: a Modify entry here is only ever posted after the
+    // save it belongs to has already succeeded (see `persist()`), and a successful Save & close
+    // navigates immediately afterward, which destroys this component and runs `subSink.unsubscribe()`
+    // synchronously. Tying this POST to subSink would let that teardown cancel an entry that has
+    // already been earned. `addAuditLog` is a one-shot HTTP call that completes on its own, so
+    // letting it run detached from the component's lifecycle here is safe — there is nothing left to
+    // leak once the response (or error) arrives.
+    this.accesslogService.addAuditLog(accessLog).subscribe({
       next: (response) => {
         if (!existingId) {
           this.tabAccessLogIds.set(tab.id, response);
         }
       },
+      // Matches every other `accessLogAdd` caller in the codebase: console.error, no retry.
       error: (err) => console.error('Error adding audit log', err),
     });
   }
@@ -958,23 +968,25 @@ export class SystemSecurityComponent
    * user with no idea which of three records was written; mapping each result to a flag instead means
    * the join always completes and the outcome is known per tab.
    *
-   * The per-tab audit entry is posted **before** its save request (`logAccessOnSave`'s reasoning:
-   * Save & close destroys the component synchronously and would cancel an in-flight audit POST), and
-   * `afterSuccessfulSave` is therefore called with `noAccessLog = true` so nothing is logged twice
-   * (CF-034). Posted via `logTabAccessLog`, not the shared `accessLogAdd`, so the Modify updates
-   * *that tab's own* AccessLogID rather than the base class's single shared one.
+   * Modify is posted **only after a tab's save has actually succeeded**, and only for that tab —
+   * never pre-emptively, so a failed save (on either plain Save or Save & close) can never produce a
+   * false "Modify" audit row. Save & close then navigates on full success; `logTabAccessLog`'s POST
+   * is deliberately not tied to `subSink` (see its own comment) so that navigation's synchronous
+   * `ngOnDestroy` cannot cancel an entry that has already been confirmed as earned.
+   *
+   * Posted via `logTabAccessLog`, not the shared `accessLogAdd`, so the Modify updates *that tab's
+   * own* AccessLogID rather than the base class's single shared one.
    */
   private persist(dirtyTabs: SystemSecurityTabDescriptor[], saveAndClose: boolean): void {
     this.saveClicked = true;
     this.spinner?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
 
-    const calls = dirtyTabs.map((tab) => {
-      this.logTabAccessLog(tab, AccessLogAction.Modify);
-      return this.saveCall(tab).pipe(
+    const calls = dirtyTabs.map((tab) =>
+      this.saveCall(tab).pipe(
         map((ok) => ({ tab, ok })),
         catchError(() => of({ tab, ok: false }))
-      );
-    });
+      )
+    );
 
     this.subSink.sink = forkJoin(calls).subscribe((results: TabSaveResult[]) => {
       this.saveClicked = false;
@@ -990,9 +1002,14 @@ export class SystemSecurityComponent
       }
       this.openItemsService.setItemIsDirty(this.footerItemIndex, this.theForm.dirty);
 
+      // Modify only for the tabs that actually persisted — a failed tab gets no entry at all.
+      for (const result of saved) {
+        this.logTabAccessLog(result.tab, AccessLogAction.Modify);
+      }
+
       if (failed.length === 0) {
         // All good: one generic success toaster, and Save & close cleans up (releasing every lock via
-        // the cleanupPage override) and navigates. noAccessLog because each tab was logged above.
+        // the cleanupPage override) and navigates. noAccessLog because every tab was logged above.
         this.afterSuccessfulSave(true, !saveAndClose, false, null);
         this.cd?.detectChanges();
         return;
