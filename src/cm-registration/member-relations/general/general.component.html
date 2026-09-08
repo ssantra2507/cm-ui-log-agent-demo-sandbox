@@ -1,0 +1,172 @@
+<form
+  [formGroup]="theForm"
+  autocomplete="off"
+  autocorrect="off"
+  autocapitalize="off"
+  spellcheck="false"
+  class="ipad-form-mb"
+>
+  <div class="container-fluid form-section text-wrap pt-1 px-0 over-flow-x-hidden">
+    <!-- Helper text, per the Figma frame: the asterisk legend then the save reminder.  Both are the standard strings
+         (constantRDE.asterisksMessage / the certification + avoidable-denied wording), not new copy. -->
+    <p class="required pt-2 pb-0 asterisk-text">{{ asterisksMessage }}</p>
+    @if (!isInquiry) {
+    <p class="save-reminder pb-2">Edits are not saved until you either "Save" or "Save &amp; close".</p>
+    }
+
+    <!-- Event Tracking: Date Received / Event Date / Event Time three-up, then Event No. with the two flags beside it.
+         Labels sit above their controls (the Alloy form convention the Figma frame uses), which is why this tab does
+         not use the label-column / control-column row split the older Registration screens have. -->
+    <header class="section-heading pb-3">Event Tracking</header>
+
+    <div class="row">
+      <div class="col-lg-4 col-md-12 pe-lg-3 form-icon-wrapper">
+        <label for="datereceived" class="pb-1 required">Date Received</label>
+        <cm-date
+          formControlName="DateReceived"
+          [readonly]="isInquiry"
+          [currentDateError]="validationError(theForm.get('DateReceived'))"
+          [cmclass]="hasError(theForm.get('DateReceived')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          (changed)="onDateChange(theForm.get('DateOfEvent'))"
+          (cleared)="onDateChange(theForm.get('DateOfEvent'))"
+          [attr.data-testid]="testIds.dateReceived"
+        ></cm-date>
+        @if (hasError(theForm.get('DateReceived'))) {
+        <span class="d-block text-invalid mb-2">
+          {{ validationError(theForm.get('DateReceived'), '') }}
+        </span>
+        }
+      </div>
+      <div class="col-lg-4 col-md-12 pe-lg-3 form-icon-wrapper">
+        <label for="dateofevent" class="pb-1 required">Event Date</label>
+        @let eventErr = eventDateError();
+        <cm-date
+          formControlName="DateOfEvent"
+          [readonly]="isInquiry"
+          [currentDateError]="eventErr"
+          [cmclass]="hasError(theForm.get('DateOfEvent')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          (changed)="updateEventNumber()"
+          (cleared)="onDateChange(theForm.get('DateReceived'))"
+          [attr.data-testid]="testIds.dateOfEvent"
+        ></cm-date>
+        @if (hasError(theForm.get('DateOfEvent'))) {
+        <span class="d-block text-invalid mb-2">
+          {{ eventErr }}
+        </span>
+        }
+      </div>
+      <div class="col-lg-4 col-md-12 form-icon-wrapper">
+        <label for="inpEventTime" class="pb-1">Event Time</label>
+        <cm-time
+          type="text"
+          formControlName="TimeOfEvent"
+          [readonly]="isInquiry"
+          [cmclass]="hasError(theForm.get('TimeOfEvent')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.timeOfEvent"
+        ></cm-time>
+        @if (hasError(theForm.get('TimeOfEvent'))) {
+        <span
+          appLongPress
+          triggers=""
+          [tooltip]="validationError(theForm.get('TimeOfEvent'), '')"
+          #timeValidation="bs-tooltip"
+          (longPress)="timeValidation.show()"
+          (hideTooltip)="timeValidation.hide()"
+          [tooltipAppendToBody]="true"
+          [isDisabled]="utils.isBsTooltipHidden"
+          class="d-block text-invalid mb-2 validation-msg-truncate"
+        >
+          {{ validationError(theForm.get('TimeOfEvent'), '') }}
+        </span>
+        }
+      </div>
+    </div>
+
+    <div class="row pt-3">
+      <div class="col-lg-4 col-md-12 pe-lg-3 form-icon-wrapper">
+        <label for="inpEventNumber" class="pb-1 required">Event No.</label>
+        <!-- Server-allocated: the container disables this control once the episode exists, and the save payload
+             is built with getRawValue() so the value still round-trips (CF-018). -->
+        <cm-text
+          formControlName="EventNo"
+          [readonly]="isInquiry"
+          maxlength="10"
+          [cmclass]="hasError(theForm.get('EventNo')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          (onblur)="uppercaseEventNumber()"
+          [attr.data-testid]="testIds.eventNo"
+        ></cm-text>
+        @if (hasError(theForm.get('EventNo'))) {
+        <span class="d-block text-invalid mb-2">
+          {{ validationError(theForm.get('EventNo'), '') }}
+        </span>
+        }
+      </div>
+      <div class="col-lg-8 col-md-12 d-flex align-items-center checkbox-row">
+        <sympl-check-box class="syplr-checkbox" label="Potential Liability" formControlName="Liability" [disabled]="isInquiry" [attr.data-testid]="testIds.liability">
+        </sympl-check-box>
+        <sympl-check-box class="syplr-checkbox" label="PCP Notified" formControlName="PCPNotified" [disabled]="isInquiry" [attr.data-testid]="testIds.pcpNotified"> </sympl-check-box>
+      </div>
+    </div>
+
+    <!-- Event Details: two-up.  Event Type is the shared multi-select dictionary control - it owns its own FormArray
+         and re-registers it under fgName, so there is no formArrayName grid here. -->
+    <header class="section-heading pt-4 pb-3">Event Details</header>
+
+    <div class="row">
+      <div class="col-lg-6 col-md-12 pe-lg-3 form-icon-wrapper">
+        <label for="inpStatus" class="pb-1">Status</label>
+        <cm-dictionary
+          formControlName="Status"
+          dictionary="Status"
+          [readonly]="isInquiry"
+          [cmclass]="hasError(theForm.get('Status')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.status"
+        ></cm-dictionary>
+      </div>
+      <div class="col-lg-6 col-md-12 form-icon-wrapper">
+        <label for="inpInfoSource" class="pb-1">Information Source</label>
+        <cm-dictionary
+          formControlName="InfoSource"
+          fieldLabelText="Information Source"
+          dictionary="MemRelInfoSource"
+          [readonly]="isInquiry"
+          [cmclass]="hasError(theForm.get('InfoSource')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.infoSource"
+        ></cm-dictionary>
+      </div>
+    </div>
+
+    <div class="row pt-3">
+      <div class="col-lg-6 col-md-12 pe-lg-3 form-icon-wrapper">
+        <label for="inpPrimaryPhysician" class="pb-1">Primary Physician</label>
+        <cm-dictionary
+          formControlName="PrimaryCareProvider"
+          dictionary="Providers"
+          [readonly]="isInquiry"
+          [cmclass]="hasError(theForm.get('PrimaryCareProvider')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.primaryCareProvider"
+        ></cm-dictionary>
+      </div>
+      <div class="col-lg-6 col-md-12 event-type-col">
+        <div class="multiline-frame py-2 border border-1 border-solid border-medium-grey border-rounded">
+          <label for="inpEventTypes" class="p-0 ps-2">Event Type</label>
+          <div class="ps-2">
+            <cm-dictionarymultr
+              dictionary="MemRelEventType"
+              fieldLabelText="Event Type"
+              [disabled]="isInquiry"
+              fgName="EventTypes"
+              [templateItem]="eventTypesTemplate"
+              [parentArray]="theModel?.EventTypes ?? []"
+              (changed)="onUIControlValueChange('EventTypes', $event)"
+              [attr.data-testid]="testIds.memRelEventType"
+            ></cm-dictionarymultr>
+          </div>
+        </div>
+        @if (theForm.get('EventTypes').hasError('duplicates')) {
+          <span class="d-block text-invalid mb-2">Duplicate entries found.</span>
+        }
+      </div>
+    </div>
+  </div>
+</form>

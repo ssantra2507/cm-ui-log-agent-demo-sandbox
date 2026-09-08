@@ -1,56 +1,30 @@
-import { AbstractControl } from '@angular/forms';
+import { AbstractControl, UntypedFormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { Observable } from 'rxjs';
 import { map, take } from 'rxjs/operators';
 import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from '../modal/message/message.component';
 import { updateFormValidity, Utilities } from './utilities';
 
-/** Shared copy + modal for the "this inline-edit row still holds invalid data" case.
- *
- * Every editable grid that blocks a collapse / duplicate / row-swap on an invalid row shows this exact
- * message, so the Avoidable/Denied reference grid and the Risk Mgmt grids cannot drift apart.
- *
- * This lives in its own file rather than on `Utilities` because `message.component.ts` imports
- * `ModalResponseButton` from `utilities` — pulling `MessageComponent` back into `utilities` would close a
- * module cycle. Components that already extend `MidasTabComponent` can equivalently call its
- * `openMessage(UNRESOLVED_ERRORS_TITLE, UNRESOLVED_ERRORS_MESSAGE, MessageIcon.warning, [...])` when they
- * need the returned observable to chain follow-through.
+/** Title of the modal shown when a grid affordance is blocked because the row in hand still has errors.
+ * Shared so every grid family surfaces the identical wording (CF-021).
  */
 export const UNRESOLVED_ERRORS_TITLE = 'Unresolved errors';
 
-/** Body copy for the blocked-row modal. Wording is shared with the Avoidable/Denied Days entries grid. */
+/** Body of the modal shown when a grid affordance is blocked because the row in hand still has errors. */
 export const UNRESOLVED_ERRORS_MESSAGE =
-  'This entry has invalid data in one or more fields. Please resolve these before duplicating or closing it.';
+  'This row still has errors that need to be resolved. Correct the highlighted fields, or delete the row.';
 
-/** Raises the shared "Unresolved errors" warning modal with a single Ok button.
- * @param modalService the host component's BsModalService
- */
-export const showUnresolvedErrorsModal = (modalService: BsModalService): void => {
-  modalService?.show(
-    MessageComponent,
-    Utilities.getModalOptions<MessageComponent>(
-      {
-        title: UNRESOLVED_ERRORS_TITLE,
-        message: UNRESOLVED_ERRORS_MESSAGE,
-        icon: MessageIcon.warning,
-        responseButtons: [
-          { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close },
-        ],
-      },
-      'message-dialog'
-    )
-  );
-};
+/** Hint rendered next to a disabled Add button so a blocked Add has a visible cause. */
+export const HIDDEN_INVALID_ROW_MESSAGE = 'One or more rows in this grid have errors that need to be resolved.';
 
-/** Re-runs validation on one inline-edit row group and reports whether it is still invalid, so a grid can
- * block a collapse / duplicate / row-swap on it.
+/** revalidateRow re-runs validation over every control of a row and reports whether the row is still invalid.
  *
- * This is the non-destructive replacement for the Avoidable/Denied grid's `triggerExpandRowValidation()`,
- * which called `setErrors({ required: true })` on every invalid child — overwriting the real error key, so a
- * bad-character or bad-date failure reported itself as "Required". Do not reintroduce that behaviour.
+ * Unlike the legacy `triggerExpandRowValidation()` helper, it deliberately does **not**
+ * `setErrors({ required: true })` over the invalid children: doing that masks a `dateSyntax` /
+ * `invalidCacheCharacters` failure as "Required" and hides the real reason from the user (CF-021).
  *
- * @param row the row FormGroup to revalidate
- * @returns true when the row is still invalid (i.e. the caller should block)
+ * @param row the row form group (or any abstract control) to revalidate
+ * @returns true when the row is still invalid after revalidation
  */
 export const revalidateRow = (row: AbstractControl): boolean => {
   if (!row) {
@@ -60,6 +34,32 @@ export const revalidateRow = (row: AbstractControl): boolean => {
   row.markAllAsTouched();
   return row.invalid;
 };
+
+/** showUnresolvedErrorsModal surfaces the shared "Unresolved errors" modal.
+ * Always use this instead of a local string literal so the wording stays consistent (CF-021).
+ *
+ * @param modalService the ngx-bootstrap modal service of the calling component
+ * @param message optional override of the default body text
+ */
+export const showUnresolvedErrorsModal = (modalService: BsModalService, message: string = UNRESOLVED_ERRORS_MESSAGE) => {
+  const modalOptions = Utilities.getModalOptions<MessageComponent>(
+    {
+      title: UNRESOLVED_ERRORS_TITLE,
+      message,
+      icon: MessageIcon.warning,
+      responseButtons: [{ text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close }],
+    },
+    'message-dialog'
+  );
+  modalOptions.ignoreBackdropClick = true;
+  return modalService?.show(MessageComponent, modalOptions);
+};
+
+/** hasInvalidRow reports whether any row of a form array is invalid. Used to explain a disabled Add button.
+ * @param rows the controls of the grid's form array
+ */
+export const hasInvalidRow = (rows: AbstractControl[]): boolean =>
+  (rows || []).some((row: UntypedFormGroup) => row?.invalid);
 
 /** Hint text shown under a disabled "Add …" button when a row arrived invalid from the server with no
  * editor open (see each grid's `hasHiddenInvalidRow`). Shared across every Risk Mgmt accordion-style grid

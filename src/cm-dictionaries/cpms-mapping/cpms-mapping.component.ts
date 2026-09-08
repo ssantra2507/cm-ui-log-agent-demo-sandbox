@@ -104,6 +104,9 @@ export class CpmsMappingComponent extends ModuleComponent<CPMSMapper, CpmsMappin
   readonly treeFilter = signal('');
   /** Right-pane facility-dictionary rows for the selected term's group. */
   readonly facilityTerms = signal<DictTerm[]>([]);
+  /** Right-pane server search text (D-5) — drives the search box's [value] so a programmatic reset
+   * (term/group switch) actually clears the displayed text, not just the query it fires. */
+  readonly facilityFilter = signal('');
   /** Bumped on every in-place mutation so OnPush/computed re-evaluate the mutated graph. */
   private readonly mutationVersion = signal(0);
 
@@ -368,6 +371,7 @@ export class CpmsMappingComponent extends ModuleComponent<CPMSMapper, CpmsMappin
   onGroupSelected(): void {
     this.selected.set(null);
     this.facilityTerms.set([]);
+    this.facilityFilter.set('');
   }
 
   onToggleExpand(index: number): void {
@@ -385,6 +389,9 @@ export class CpmsMappingComponent extends ModuleComponent<CPMSMapper, CpmsMappin
   /** Term selection re-resolves the lookup dictionary EVERY time (legacy CPMSMapping.vb:475 — CF-015). */
   onTermSelected(event: { group: CPMSMapperGroup; term: CPMSMapperGroupStandardTerm }): void {
     this.selected.set(event);
+    // A term switch is a new search context — reset the visible search text, not just the query
+    // (previously only the query reset, leaving stale text next to a now-unfiltered list).
+    this.facilityFilter.set('');
     if (event.group?.DictNum) {
       this.loadTerms$.next({ dictNum: event.group.DictNum, search: '' });
     } else {
@@ -425,7 +432,9 @@ export class CpmsMappingComponent extends ModuleComponent<CPMSMapper, CpmsMappin
   }
 
   onFacilitySearch(event: Event): void {
-    this.facilitySearch$.next(this.symplValue(event));
+    const value = this.symplValue(event);
+    this.facilityFilter.set(value);
+    this.facilitySearch$.next(value);
   }
 
   /** Footer save output: true = save & close, false = save, null = split-button option (unused here). */
