@@ -55,7 +55,7 @@
               {{ row.Name || '—' }}
             </td>
             <td class="p-2 text-center">
-              <sympl-secondary-button
+              <sympl-tertiary-button
                 type="button"
                 size="sm"
                 icon="si-upload"
@@ -63,7 +63,7 @@
                 class="text-nowrap"
                 (click)="upload(row)"
                 [attr.data-testid]="'file-load-upload-btn-' + rowIndex"
-              ></sympl-secondary-button>
+              ></sympl-tertiary-button>
             </td>
           </tr>
         </ng-template>
