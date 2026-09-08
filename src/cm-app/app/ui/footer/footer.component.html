@@ -2,7 +2,8 @@
   @for (openitem of this.getItemList(); track openItemsTracking(i, openitem); let i = $index) {
   <div
     class="page-pill"
-     [ngClass]="{ selected: openitem.selected, 'page-pill-wrap-label': pillNeedsWrapLabel(openitem.componentKey) }"
+    [ngClass]="{ selected: openitem.selected, 'page-pill-wrap-label': pillNeedsWrapLabel(openitem.componentKey) }"
+    (click)="pillClick(openitem.id)"
   >
     <ng-container>
       <div
