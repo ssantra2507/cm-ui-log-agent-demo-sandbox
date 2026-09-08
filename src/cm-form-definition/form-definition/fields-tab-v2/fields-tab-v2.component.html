@@ -11,7 +11,7 @@
    - `dxo-scrolling mode="virtual"` for large definitions, switched on only past a threshold;
    - `dxo-row-dragging` for reordering, with per-row veto through `onDragStart`;
    - `dxo-master-detail` for the per-field response-type configuration panel;
-   - `dxo-selection mode="single"` for the row highlight the "add above selected" action needs.
+   - `dxo-selection mode="single"` for the row highlight, which also marks the row that shows editors.
 
   Cells come in two forms — plain text, or an editor — switched on `isRowActive()`. That is the same
   display/edit split the legacy Fields tab gets from PrimeNG's `p-cellEditor` (`fields-tab.component.html`
@@ -57,6 +57,17 @@
       [rowRenderingMode]="enableVirtualScroll ? 'virtual' : 'standard'"
       [preloadEnabled]="true"
     ></dxo-scrolling>
+    <!--
+      Paging is off, and must stay explicitly off: the grid's own default is `enabled: true` with
+      `pageSize: 20`, so leaving this element out silently cuts a definition of 21+ fields into pages
+      (and `pager.visible: 'auto'` then draws a pager). That is not just cosmetic here — the fields
+      list is one ordered whole. Rows on another page are absent from the DOM, so reordering a field
+      past the page boundary, selecting a row, and scrolling to an invalid row all break.
+      Enabled again under virtual scrolling because that is how the virtual scroller loads its
+      windows; the pager is hidden in that mode regardless.
+    -->
+    <dxo-paging [enabled]="enableVirtualScroll"></dxo-paging>
+    <dxo-pager [visible]="false"></dxo-pager>
     <dxo-selection mode="single"></dxo-selection>
     <!--
       Row dragging is configured as a single object (see `rowDragging`) rather than as a
@@ -280,14 +291,41 @@
       `cm-eh-expandable-grid` and the legacy Fields tab — replaces the three standalone icon buttons.
       Item text/keys/enablement come from `FieldTabService.setDefaultMenuItems`, the same builder the
       legacy tab uses, so Copy/Customize/Delete availability rules stay identical between the two tabs.
+
+      While the row's Customizations panel is open the menu is replaced by a close button, in the same
+      cell. Two reasons it *replaces* rather than joins it:
+
+       - the way out of the panel was "..." → Customize, a toggle whose label does not say it closes
+         anything. `avoidable-denied/grid` — the app's other expand-in-place grid — ends its expanded row
+         with a plain "Close", so a visible dismiss is the established pattern for this shape;
+       - the actions column is 56px, sized for one control. Fitting both would either widen every row's
+         action column for a state only one row is ever in, or crowd two 32px targets into it.
+
+      Nothing is lost by the swap: Copy and Delete both act on a row's *identity*, and neither is a
+      sensible thing to do to the row whose response-type config is mid-edit — the menu comes straight
+      back when the panel closes.
     -->
     <div *dxTemplate="let cell of 'actionsCell'" class="fields-tab-v2__cell fields-tab-v2__actions">
+      @if (isConfigOpen(cell.data)) {
+      <!-- `toggleConfig` collapses an open row, so the close path is the one the menu's Customize item
+           already used — this button is a second way to reach it, not a second implementation. -->
+      <sympl-icon-button
+        [id]="'fieldsV2RowClose' + cell.rowIndex"
+        icon="si-x"
+        size="sm"
+        type="button"
+        aria-label="Close customizations"
+        [attr.data-testid]="'fields-tab-v2-close-' + cell.rowIndex"
+        (click)="toggleConfig(cell.data)"
+      ></sympl-icon-button>
+      } @else {
       <sympl-quick-menu
         [id]="'fieldsV2RowMenu' + cell.rowIndex"
         [items]="rowMenuItemsFor(cell.data)"
         (selected)="onRowMenuSelected($event.detail, cell.data)"
         [attr.data-testid]="'fields-tab-v2-menu-' + cell.rowIndex"
       ></sympl-quick-menu>
+      }
     </div>
 
     <div *dxTemplate="let detail of 'fieldConfig'" class="fields-tab-v2__config">
@@ -307,8 +345,8 @@
     row is always something the user asks for.
 
     Both actions are `sympl-secondary-button`s to match the "Add Row" control the shell puts on the tab
-    strip. This "Add Row" needs no contextual menu — with no rows there is no top / bottom / above-
-    selected distinction to make — so it calls `addRow()` directly. "Copy fields from" opens the
+    strip. This "Add Row" needs no contextual menu — with no rows there is no top / bottom distinction
+    to make — so it calls `addRow()` directly. "Copy fields from" opens the
     focus-definition dictionary to pick the definition to copy (see `openCopyFieldsLookup`).
   -->
   @if (hasNoFields) {

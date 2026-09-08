@@ -1,4 +1,5 @@
 import {
+  AfterViewInit,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
@@ -85,7 +86,10 @@ interface DxReorderEvent {
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class FieldsTabV2Component extends MidasTabPushComponent<unknown> implements OnInit, OnChanges, OnDestroy {
+export class FieldsTabV2Component
+  extends MidasTabPushComponent<unknown>
+  implements OnInit, AfterViewInit, OnChanges, OnDestroy
+{
   @Input() theModel = [];
   @Input() theForm: FormGroup;
   @Input() displayDeactivatedItems;
@@ -124,7 +128,10 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    */
   private memberOfNames: string[] = [];
 
-  /** Index into the FormArray of the row the user last selected; drives "add above selected". */
+  /**
+   * Index into the FormArray of the row the user last selected: the row that shows editors, and the
+   * anchor the (currently unexposed) "add above selected" insert would use.
+   */
   public selectedIndex = -1;
 
   /**
@@ -149,6 +156,12 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
 
   /** Field name before the current rename, so Member Of references can follow the rename. */
   private previousFieldName = '';
+
+  /**
+   * The row whose Customizations panel was open when this tab was last torn down, waiting to be
+   * reopened. Set during hydration and consumed by `restoreOpenConfig` once the grid exists.
+   */
+  private rowToRestore: FormGroup = null;
 
   /**
    * DevExtreme editors raise `onValueChanged` for programmatic writes as well as user edits, so
@@ -195,6 +208,15 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     this.loadResponseTypes();
     this.getFieldsData(false);
     this.initShellActions();
+  }
+
+  /**
+   * The grid only exists from here on, so a restore that hydration asked for while the view was still
+   * being created is applied now. Hydration is an IndexedDB callback and can land on either side of
+   * view init, so `restoreOpenConfig` is driven from both and no-ops when it has nothing to do.
+   */
+  ngAfterViewInit(): void {
+    this.restoreOpenConfig();
   }
 
   /** Showing or hiding deactivated fields changes which rows the grid is given. */
@@ -410,8 +432,50 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       this.suppressRowEvents--;
     }
     this.refreshMemberOfOptions();
+    // A stored definition can already contain a clash — it has to fail here, not on the next save.
+    this.refreshDuplicateNames();
     this.publishTabValidity();
     this.syncRows();
+    this.queueOpenConfigRestore();
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Pill state
+  // ---------------------------------------------------------------------------------------------
+
+  /**
+   * Restore the row the user was working on when they switched pills.
+   *
+   * Switching away from a pill destroys this component; the shell writes the rows out on teardown
+   * (`form-definition.component.ts` — `updateIndexDBData` → `getSessionData`, whose `Criteria` is
+   * `theForm.fieldsTab`) and coming back re-creates the tab, which hydrates from that store. So the
+   * *rows* already survive a pill switch, including their unsaved edits.
+   *
+   * What did not survive is which row was open: `isCustomize` rides along in the persisted row — and
+   * `populateData` restores the control — but the DevExtreme grid keeps master-detail expansion in its
+   * own state, and nothing was re-expanding it. The row therefore came back in the half-restored state
+   * where `isRowActive` was true (so the cells showed editors) while the Customizations panel below it
+   * was shut. Reopening it here also re-selects the row, so the highlight and "add above selected"
+   * target line up with what the user left behind.
+   */
+  private queueOpenConfigRestore(): void {
+    this.rowToRestore =
+      ((this.fieldsTab?.controls as FormGroup[]) ?? []).find((row) => !!row.get('isCustomize')?.value) ?? null;
+    this.restoreOpenConfig();
+  }
+
+  /** Applies a queued restore, if there is one and the grid is up. Safe to call more than once. */
+  private restoreOpenConfig(): void {
+    const row = this.rowToRestore;
+    if (!row || !this.grid?.instance) {
+      return;
+    }
+    // Clear first: expandRow re-enters this component through onRowExpanded, and the restore is one-shot.
+    this.rowToRestore = null;
+    this.selectedIndex = this.indexOf(row);
+    this.grid.instance.selectRows([row], false);
+    this.grid.instance.expandRow(row);
+    this.detectChanges();
   }
 
   /**
@@ -558,6 +622,20 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     return !!row.get('isCustomize')?.value || (this.selectedIndex >= 0 && this.selectedIndex === this.indexOf(row));
   }
 
+  /**
+   * Whether this row's Customizations panel is open, which is what swaps the row's overflow ("...") menu
+   * for a close button (see the `actionsCell` template).
+   *
+   * Reads `isCustomize` rather than asking the grid (`isRowExpanded`) so the answer comes from the form —
+   * the same control `onRowExpanded`/`onRowCollapsed` keep in step and `queueOpenConfigRestore` restores
+   * from. That matters on a pill switch, where the row comes back open from storage and the cells are
+   * rendered before `restoreOpenConfig` has told the grid to re-expand it; asking the grid at that moment
+   * would answer "collapsed" and the button would flicker back to the menu.
+   */
+  public isConfigOpen(row: FormGroup): boolean {
+    return !!row?.get('isCustomize')?.value;
+  }
+
   /** System fields are read-only: no rename, no reorder, no delete. */
   public isRowLocked(row: FormGroup): boolean {
     return this.isInquiryMode || !!row?.get('SystemField')?.value;
@@ -582,9 +660,9 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   // ---------------------------------------------------------------------------------------------
 
   /**
-   * Single-row selection drives "add above selected", the row highlight *and* which row shows editors,
-   * so the cell templates have to be re-evaluated: the row being left goes back to plain text and the
-   * row being entered grows its editors.
+   * Single-row selection drives the row highlight *and* which row shows editors, so the cell templates
+   * have to be re-evaluated: the row being left goes back to plain text and the row being entered
+   * grows its editors.
    */
   public onSelectionChanged(event: { selectedRowsData?: FormGroup[] }): void {
     this.selectedIndex = this.indexOf(event?.selectedRowsData?.[0]);
@@ -740,8 +818,9 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   // ---------------------------------------------------------------------------------------------
 
   /**
-   * Insert a blank row. `at` defaults to the end; the toolbar's "+ Add Row" button and the shell's
-   * contextual menu both pass an explicit position (top / bottom / above selected).
+   * Insert a blank row. `at` defaults to the end; the shell's "Add Row" menu passes an explicit
+   * position (top or bottom). It still accepts any index, which is what keeps the
+   * `addaboveSelectedRow$` subscription working should that option be offered again.
    */
   public addRow(at: number = this.fieldsTab?.length ?? 0): void {
     if (this.isInquiryMode) {
@@ -759,6 +838,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       this.suppressRowEvents--;
     }
     this.refreshMemberOfOptions();
+    this.refreshDuplicateNames();
     this.publishTabValidity();
     this.syncRows();
   }
@@ -803,6 +883,9 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       this.suppressRowEvents--;
     }
     this.refreshMemberOfOptions();
+    // A clone carries the source's name, so it is a duplicate the moment it is inserted. Flagging both
+    // rows is what tells the user which name to change, and blocks Save until they do.
+    this.refreshDuplicateNames();
     this.publishTabValidity();
     this.syncRows();
   }
@@ -923,6 +1006,8 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     copied.forEach((row) => this.applyActiveEnablement(row));
     this.refreshMemberOfNames();
     this.refreshMemberOfOptions();
+    // Copied names are the source definition's, so they can collide with anything already here.
+    this.refreshDuplicateNames();
     this.publishTabValidity();
     this.syncRows();
   }
@@ -967,6 +1052,8 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     this.fieldsTab.markAsDirty();
     this.refreshMemberOfNames();
     this.refreshMemberOfOptions();
+    // Deleting one of two clashing rows makes the survivor unique again.
+    this.refreshDuplicateNames();
     this.publishTabValidity();
     this.syncRows();
   }
@@ -1034,7 +1121,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     if (index < 0) {
       return;
     }
-    this.checkDuplicateName(index);
+    this.refreshDuplicateNames();
     this.refreshMemberOfNames(row?.get('Criteria')?.value ?? '');
     this.previousFieldName = '';
     this.refreshMemberOfOptions();
@@ -1082,27 +1169,94 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   }
 
   /**
-   * Surface a duplicate field name on the row itself. Runs against the whole FormArray so a
-   * duplicate outside the rendered window is still caught.
+   * Comparison key for a field name. Names are matched case- and whitespace-insensitively, and the
+   * `deact - ` prefix the server puts on a deactivated field's name is stripped first — otherwise
+   * reusing a deactivated field's name would pass here and then be rejected on save, which is exactly
+   * what the legacy tab guards against when it compares two names
+   * (`fields-tab.component.ts` — `rowdataCriteria.startsWith('deact - ')`).
    */
-  public checkDuplicateName(index: number): void {
-    const control = this.fieldsTab?.at(index)?.get('Criteria');
-    const value = (control?.value ?? '').trim().toLowerCase();
-    if (!value) {
-      return;
-    }
-    const duplicate = this.fieldsTab?.controls?.some(
-      (row, i) => i !== index && (row.get('Criteria')?.value ?? '').trim().toLowerCase() === value,
-    );
-    if (duplicate) {
-      control?.setErrors({ ...(control.errors ?? {}), duplicateName: true });
-    } else if (control?.errors?.duplicateName) {
-      // Clear only our own error key; leave any Validators errors (required/maxLength/...) intact.
-      const rest = { ...control.errors };
-      delete rest.duplicateName;
-      control.setErrors(Object.keys(rest).length ? rest : null);
-    }
+  private static readonly deactivatedPrefix = 'deact - ';
+
+  private duplicateKey(value: unknown): string {
+    const name = String(value ?? '')
+      .trim()
+      .toLowerCase();
+    return name.startsWith(FieldsTabV2Component.deactivatedPrefix)
+      ? name.substring(FieldsTabV2Component.deactivatedPrefix.length).trim()
+      : name;
+  }
+
+  /**
+   * Flag every field name that appears more than once, and clear the flag from the ones that no longer
+   * do. `duplicateName` lands on the row's own `Criteria` control, so the grid renders it as an inline
+   * error on the offending cell and the FormArray goes INVALID — which is what `publishTabValidity`
+   * reports to the shell, so Save is blocked while a duplicate exists.
+   *
+   * This replaces the legacy tab's treatment, which is a modal that reverts the rename outright
+   * (`fields-tab.component.ts` — `getModalOptions`/`duplicateWarningRef`), and the .NET screen's
+   * save-time "X is a duplicate Field Name … changes were not saved" alert. Failing validation on the
+   * cell keeps the user's typing where they left it instead of discarding it.
+   *
+   * Three things it deliberately does, each covering a case the previous single-row check missed:
+   *
+   *  - it scores *all* rows rather than the one just edited, so both sides of a clash are marked, and
+   *    renaming either one clears the other's error;
+   *  - it runs over the FormArray, not `rows`, so a duplicate that the grid has virtualised away — or
+   *    that the "display deactivated items" filter is hiding — is still caught;
+   *  - it is called from every path that introduces rows (hydration, add, clone, copy-from-definition)
+   *    and not only from the rename handler, so a definition that *arrives* with duplicates, or one
+   *    that gains them through "Copy fields from", fails here rather than on the server.
+   *
+   * The shell also calls it as the first thing `saveForm` does, which is what makes Save itself safe:
+   * `duplicateName` is applied with `setErrors` rather than by a validator, so it would otherwise be
+   * dropped the next time anything revalidated the control — and a name typed but never blurred was
+   * never checked at all. Recomputing on the save gate means `theForm.valid` cannot be true while a
+   * duplicate exists.
+   *
+   * @returns the names that appear more than once, in the casing of their first occurrence, so the
+   *          caller can name them in a message. Empty when the definition is clean.
+   */
+  public refreshDuplicateNames(): string[] {
+    const controls = this.fieldsTab?.controls ?? [];
+    const counts = new Map<string, number>();
+    const labels = new Map<string, string>();
+    controls.forEach((row) => {
+      const value = row.get('Criteria')?.value;
+      const key = this.duplicateKey(value);
+      if (key) {
+        counts.set(key, (counts.get(key) ?? 0) + 1);
+        if (!labels.has(key)) {
+          labels.set(key, String(value ?? '').trim());
+        }
+      }
+    });
+
+    const duplicated: string[] = [];
+    controls.forEach((row) => {
+      const control = row.get('Criteria');
+      const key = this.duplicateKey(control?.value);
+      const isDuplicate = !!key && (counts.get(key) ?? 0) > 1;
+
+      if (isDuplicate) {
+        control?.setErrors({ ...(control.errors ?? {}), duplicateName: true });
+        /*
+         * The inline message is not gated on `touched`, but the row tint is (`onRowPrepared`), and so is
+         * the "Field name is required" case. Marking the control touched keeps a row the user never
+         * visited — a copied or cloned one — from failing validation invisibly.
+         */
+        control?.markAsTouched();
+        if (!duplicated.includes(labels.get(key))) {
+          duplicated.push(labels.get(key));
+        }
+      } else if (control?.errors?.duplicateName) {
+        // Clear only our own error key; leave any Validators errors (required/maxLength/...) intact.
+        const rest = { ...control.errors };
+        delete rest.duplicateName;
+        control.setErrors(Object.keys(rest).length ? rest : null);
+      }
+    });
     this.detectChanges();
+    return duplicated;
   }
 
   /**
