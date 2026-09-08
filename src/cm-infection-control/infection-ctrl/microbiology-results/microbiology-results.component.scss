@@ -12,6 +12,16 @@
   }
 }
 
+:host ::ng-deep .microbiology-results-container {
+  .p-datatable-flex-scrollable {
+    height: 100% !important;
+  }
+
+  .p-datatable-flex-scrollable > .p-datatable-wrapper {
+    min-height: 0;
+  }
+}
+
 // "Import" (sympl-secondary-button). On :focus the Alloy button drops its border to `transparent` and
 // swaps in a 2px pale box-shadow ring (sympl-secondary-button.css); focus persists after a mouse
 // click, and the ring's right edge is clipped by this tab's `overflow: hidden`, so the button is left
