@@ -438,9 +438,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
       if (this.theModel.invalidGrids?.length) canSaveGrid = false;
     }
 
-    // Wait for the build to settle, then re-emit save-clicked so select fields (FormlySelectComponent) refresh invalidMultiDictControls before it's checked below.
     await this.waitWhileLoading();
-    // Still loading after the timeout - don't validate/save against a possibly incomplete form.
     if (this.isLoading) return false;
     this.rulesService.setclikedsaveformStatus(true);
 
@@ -462,7 +460,8 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
           tap(() => attempts++)
         )
         .subscribe({
-          complete: () => resolve()
+          complete: () => resolve(),
+          error: () => resolve()
         });
     });
   }

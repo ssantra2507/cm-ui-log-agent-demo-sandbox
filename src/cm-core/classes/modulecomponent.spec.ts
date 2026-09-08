@@ -409,6 +409,7 @@ describe('ModuleComponent', () => {
 
     it('should find and select Alloy tab by partial text match', () => {
       const mockButton = { innerText: 'Episode user fields', click: jasmine.createSpy('click') };
+      (component as any).tabHeader = { UserFields: 'User Fields' };
       component.cmAlloyTabs = {
         nativeElement: {
           querySelectorAll: jasmine.createSpy('querySelectorAll').and.returnValue([
