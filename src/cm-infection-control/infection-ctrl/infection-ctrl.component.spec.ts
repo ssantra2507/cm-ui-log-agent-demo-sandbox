@@ -627,7 +627,17 @@ describe('InfectionCtrlComponent', () => {
     beforeEach(() => {
       component.theForm = component.getDefaultForm();
       closeEmitter = new EventEmitter<void>();
-      spyOn(component, 'openMessage').and.returnValue(closeEmitter);
+      // The real openMessage() sets this.messageRef (a BsModalRef scoped to THAT modal instance)
+      // before returning; validateOnsetDate/validateSurgeryDate now subscribe to
+      // this.messageRef.onHidden instead of openMessage's returned emitter (fixes the shared,
+      // app-wide modalService.onHide cross-firing between the Onset and Surgery Date warnings) —
+      // so the mock has to set messageRef itself, not just stub the return value.
+      spyOn(component, 'openMessage').and.callFake(() => {
+        (component as unknown as { messageRef: { onHidden: EventEmitter<void> } }).messageRef = {
+          onHidden: closeEmitter,
+        };
+        return closeEmitter;
+      });
     });
 
     it('should revert onset date to its own last-valid (pre-edit) value once the message closes, if onset is before surgery date', () => {
@@ -679,7 +689,13 @@ describe('InfectionCtrlComponent', () => {
     beforeEach(() => {
       component.theForm = component.getDefaultForm();
       closeEmitter = new EventEmitter<void>();
-      spyOn(component, 'openMessage').and.returnValue(closeEmitter);
+      // See validateOnsetDate's spec above for why the mock must also set messageRef.
+      spyOn(component, 'openMessage').and.callFake(() => {
+        (component as unknown as { messageRef: { onHidden: EventEmitter<void> } }).messageRef = {
+          onHidden: closeEmitter,
+        };
+        return closeEmitter;
+      });
     });
 
     it('should revert surgery date to its own last-valid (pre-edit) value once the message closes, if surgery is after onset date', () => {
@@ -1047,7 +1063,14 @@ describe('InfectionCtrlComponent', () => {
       // Reproduces the reported bug: a Save click landing before the (onblur)/(surgeryDateChanged)
       // handlers run must not slip through just because theForm.valid doesn't encode this cross-field rule.
       const closeEmitter = new EventEmitter<void>();
-      spyOn(component, 'openMessage').and.returnValue(closeEmitter);
+      // See the validateOnsetDate describe block above for why the mock must also set messageRef —
+      // validateOnsetDate/validateSurgeryDate subscribe to it directly now, not openMessage's return.
+      spyOn(component, 'openMessage').and.callFake(() => {
+        (component as unknown as { messageRef: { onHidden: EventEmitter<void> } }).messageRef = {
+          onHidden: closeEmitter,
+        };
+        return closeEmitter;
+      });
       spyOn(component, 'finishSave');
 
       component.theForm.get('DateOfOnset')?.setValue('2026-01-10'); // on/after surgery — valid
