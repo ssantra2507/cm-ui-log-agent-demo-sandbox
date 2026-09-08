@@ -116,11 +116,43 @@ export class DataScanComponent
       }
     }
 
+    // A stored/default tab can point at a tab whose legacy security (URCES / URMDS) has since
+    // been unchecked for this user - fall back to whichever tab they still have.
+    if (this.activeTab === 'Critical Events' && !this.canViewCriticalEvents) {
+      this.activeTab = 'Missing Data';
+    }
+    if (this.activeTab === 'Missing Data' && !this.canViewMissingData) {
+      this.activeTab = 'Critical Events';
+    }
+
     this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event) => {
       if (event?.id === this.footerItemIndex) {
         this.cancelForm();
       }
     });
+  }
+
+  /** Mirrors how Certification's menu entry (URC/URCI) is gated: hidden once legacy security
+   * unchecks the function's access for this user. */
+  get canViewCriticalEvents(): boolean {
+    return this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+      TAB_FUNCTION_CODES['Critical Events'],
+      true,
+      false,
+      false,
+      false
+    );
+  }
+
+  /** Same legacy-security gating as canViewCriticalEvents, for the Missing Data tab (URMDS). */
+  get canViewMissingData(): boolean {
+    return this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+      TAB_FUNCTION_CODES['Missing Data'],
+      true,
+      false,
+      false,
+      false
+    );
   }
 
   /**

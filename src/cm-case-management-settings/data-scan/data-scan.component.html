@@ -21,12 +21,16 @@
             class="hydrated"
             (selectedTabWithInfo)="onTabSelect($event.detail.name)"
           >
+            @if (canViewCriticalEvents) {
             <sympl-tab name="Critical Events" [selected]="activeTab === 'Critical Events'">
               <cm-critical-event-scan></cm-critical-event-scan>
             </sympl-tab>
+            }
+            @if (canViewMissingData) {
             <sympl-tab name="Missing Data" [selected]="activeTab === 'Missing Data'">
               <cm-missing-data-scan></cm-missing-data-scan>
             </sympl-tab>
+            }
           </sympl-tabs>
         </div>
       </div>
