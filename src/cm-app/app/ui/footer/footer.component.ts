@@ -14,7 +14,7 @@ import { NavigatePillsService } from 'src/cm-services/app/navigate-pills.service
  * being clipped, because the full label text is longer than the pill's fixed-width single-line row
  * can show. Any module can append its own MidasFunctions code here to opt in — this is the single
  * reusable hook, so no form-specific check needs to be hardcoded in the footer template. */
-export const PILL_WRAP_LABEL_FUNCTION_CODES: readonly string[] = [MidasFunctions.CDBM];
+export const PILL_WRAP_LABEL_FUNCTION_CODES: string[] = [MidasFunctions.CDBM];
 
 /** component declaration for the footer (open items) */
 @Component({
@@ -68,9 +68,6 @@ export class FooterComponent extends CleanUpComponent implements OnInit {
       this.lockIdArray = status.lockIdArray;
     });
   }
-
-  /** Codes to check pill's componentKey against in the template (see PILL_WRAP_LABEL_FUNCTION_CODES). */
-  readonly pillWrapLabelCodes = PILL_WRAP_LABEL_FUNCTION_CODES;
 
   /** getItemsList gets the list of open items from the Open Items Service */
   getItemList() {
@@ -148,5 +145,14 @@ export class FooterComponent extends CleanUpComponent implements OnInit {
   public openItemsTracking(index, items) {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return items?.id;
+  }
+
+  /** pillNeedsWrapLabel returns whether an open item's pill label should wrap onto a second line
+   * rather than being clipped, based on the item's componentKey (see `GetPillKey`) starting with
+   * one of the function codes in PILL_WRAP_LABEL_FUNCTION_CODES.
+   * @param openitem is the open item being rendered as a pill.
+   */
+  public pillNeedsWrapLabel(componentKey: string): boolean {
+    return PILL_WRAP_LABEL_FUNCTION_CODES.some((code) => componentKey === code);
   }
 }
