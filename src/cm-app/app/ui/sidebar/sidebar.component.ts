@@ -1069,7 +1069,6 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     const ignoreList = this.getRulesControls()
       .map(ctrl => (ctrl.get('Rule')?.value as import('projects/cm-midas-api').DictTerm)?.OID)
       .filter((oid): oid is number => oid != null);
-
     const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
       {
         dictionary: DictionaryEnum.HCMAssignMethodRules,
@@ -1077,7 +1076,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
         fieldLabelText: 'Rule',
         selectionMode: 'multiple',
         searchSelectors: ['Code', 'Description'],
-        ignoreList,
+        ignoreList
       },
       'dictionary-lookup-modal',
       false
@@ -1090,6 +1089,10 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       if (selected.length) {
         this.sidebarCommentStatus.requestAssignmentRuleAddFromLookup(selected);
       }
+      // ngx-bootstrap restores focus to the triggering "Add rule" button after the modal
+      // hide animation, which shows the Alloy button's blue focus ring. Blur it once that
+      // focus restoration has run so the button returns to its resting (black border) state.
+      setTimeout(() => (document.activeElement as HTMLElement)?.blur());
     });
   }
 
@@ -1585,7 +1588,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   /** Hands the ticked facilities to the tab, which adds them with their defined rules. */
   confirmWorkAssignmentAssign(): void {
-    if (!this.workAssignmentAssignSelection.size) {
+    if (this.workAssignmentDetails?.isReadOnly || !this.workAssignmentAssignSelection.size) {
       return;
     }
     this.sidebarCommentStatus.requestWorkAssignmentFacilityChange({
@@ -1601,6 +1604,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   }
 
   unassignWorkAssignmentFacility(facilityOID: number): void {
+    if (this.workAssignmentDetails?.isReadOnly) return;
     this.sidebarCommentStatus.requestWorkAssignmentFacilityChange({
       action: 'unassign',
       facilityOIDs: [facilityOID],
@@ -1636,6 +1640,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
    * level below the one being added is offered as a further step, so one pass can fill the whole chain.
    */
   addWorkAssignmentValues(parentPath: string | null): void {
+    if (this.workAssignmentDetails?.isReadOnly) return;
     const startLevel = parentPath === null ? 1 : parentPath.split('.').length + 1;
     const fields = this.workAssignmentDetails?.fields ?? [];
     const field = fields[startLevel - 1];
@@ -1714,6 +1719,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   /** Removes a value and everything chosen beneath it. */
   removeWorkAssignmentNode(path: string): void {
+    if (this.workAssignmentDetails?.isReadOnly) return;
     const nodes = this.cloneWorkAssignmentNodes(this.workAssignmentDetails?.nodes ?? []);
     const target = this.findWorkAssignmentNode(nodes, path);
     if (!target) {

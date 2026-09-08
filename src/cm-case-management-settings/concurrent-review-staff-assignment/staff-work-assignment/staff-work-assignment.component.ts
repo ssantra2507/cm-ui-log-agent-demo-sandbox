@@ -1,9 +1,11 @@
 import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, NgZone, OnDestroy, OnInit, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule } from '@angular/forms';
-import { BsModalService } from 'ngx-bootstrap/modal';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import {
   Dictionary,
   DictLookupResults,
@@ -188,6 +190,13 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
    * the record locked against the next user.
    */
   private lockID = 0;
+
+  /**
+   * True once GetRules comes back with `LockID === 0` — someone else holds the open employee's record.
+   * Mirrors `StaffWorkAssignmentDefinitionComponent.isInquiryMode`: the drawer stays open read-through,
+   * but every write path (add/remove values, assign/unassign facility, save) is gated on this.
+   */
+  isInquiryMode = false;
 
   private readonly selectionChanged = new Subject<void>();
 
@@ -440,11 +449,11 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
 
   private applyRules(response: HCMAssignWorkByRules, row: EmployeeGridRow): void {
     this.lockID = Number(response?.LockID) || 0;
-    // No lock and a message means someone else holds the record. The read still returns their data, so
-    // the drawer opens read-through and the conflict is stated rather than silently swallowed.
-    const lockMessage = response?.LockMessage?.trim();
-    if (lockMessage) {
-      this.toastService.ErrorToast('Record is locked', lockMessage);
+    // A real lock is never granted with ID 0, so that value means someone else holds the record. The
+    // read still returns their data, so the drawer opens read-through rather than being left empty.
+    this.isInquiryMode = this.lockID === 0;
+    if (this.isInquiryMode) {
+      this.showRecordLockedModal(response?.LockMessage?.trim());
     }
 
     this.employeeCode = response?.EmployeeCode || row.code || '';
@@ -636,7 +645,7 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
 
   /** Adds or drops facilities on the open employee's list at the drawer's request. */
   private applyFacilityChange(request: WorkAssignmentFacilityChangeRequest): void {
-    if (!request?.facilityOIDs?.length || !this.selectedEmployee) {
+    if (!request?.facilityOIDs?.length || !this.selectedEmployee || this.isInquiryMode) {
       return;
     }
     if (request.action === 'assign') {
@@ -832,7 +841,7 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
   /** Accepts an edited value tree from the drawer and marks the rule as needing a save. */
   private applyNodeChange(nodes: WorkAssignmentNode[]): void {
     const rule = this.openRule;
-    if (!rule || this.openFacilityOID == null) {
+    if (!rule || this.openFacilityOID == null || this.isInquiryMode) {
       return;
     }
     const key = this.ruleKey(this.openFacilityOID, rule.index);
@@ -885,6 +894,7 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
       fields: rule ? this.ruleFields.get(rule.ruleOID) ?? [] : [],
       nodes: rule ? this.editedNodes.get(key) ?? this.loadedNodes.get(key) ?? [] : [],
       loadingRule: this.loadingRule,
+      isReadOnly: this.isInquiryMode,
     });
   }
 
@@ -960,7 +970,7 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
   // ── Save ────────────────────────────────────────────────────────────────────
 
   get saveDisabled(): boolean {
-    return this.editedNodes.size === 0;
+    return this.isInquiryMode || this.editedNodes.size === 0;
   }
 
   public triggerSave(saveAndClose: boolean = false): void {
@@ -1065,11 +1075,54 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
     });
   }
 
-  /** Gives back the lock the last GetRules took, if one is still held. */
-  private releaseLock(): void {
+  /**
+   * Gives back the lock the last GetRules took, if one is still held. Called internally whenever the
+   * open employee changes, from `ngOnDestroy` for the ordinary case (the tab itself is torn down), and
+   * exposed publicly so the shell can also call it straight away from `cancelForm` when the whole pill
+   * is closed, rather than waiting on this component's own destroy to run.
+   */
+  public releaseLock(): void {
     if (this.lockID) {
       this.lockingService.removeLock(this.lockID);
       this.lockID = 0;
     }
+  }
+
+  /**
+   * The same "Record is Locked" prompt the Assignment Definition tab shows, reproduced here because
+   * this lock is discovered per-employee rather than once for the whole tab. "Open as Read-Only" leaves
+   * the drawer open the way `isInquiryMode` already disables its write paths; "Cancel" (and dismissing
+   * the dialog any other way) drops the selection instead of leaving the user stuck looking at a record
+   * they declined to open.
+   */
+  private showRecordLockedModal(lockMessage?: string): void {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Record is Locked',
+        message: lockMessage || 'The record is open in entry mode by another user and cannot be edited.',
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          { text: 'Open as Read-Only', value: 'oaro', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ],
+      },
+      'message-dialog'
+    );
+    const messageRef: BsModalRef<MessageComponent> = this.modalService.show(MessageComponent, modalOptions);
+    const hiddenSub = messageRef.onHidden.subscribe(() => {
+      hiddenSub.unsubscribe();
+      if (messageRef.content?.value !== 'oaro') {
+        this.cancelLockedSelection();
+      }
+    });
+  }
+
+  /** Drops the locked employee's selection and closes the drawer, undoing what `selectEmployee` started. */
+  private cancelLockedSelection(): void {
+    this.releaseLock();
+    this.isInquiryMode = false;
+    this.selectedEmployee = null;
+    this.sidebarCommentsService.setWorkAssignmentSidebarStatus(false);
+    this.cdr.markForCheck();
   }
 }

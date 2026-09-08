@@ -3,6 +3,7 @@ import {
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
   EventEmitter,
+  Input,
   NgZone,
   OnDestroy,
   OnInit,
@@ -81,6 +82,14 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
 
   /** Emitted when the user answers "Cancel" on the Record-is-Locked prompt, so the shell can send them back to the tab they came from instead of leaving them stuck on this one. */
   @Output() lockCancelled = new EventEmitter<void>();
+
+  /**
+   * Whether this tab is the one currently shown. All tabs in the pill are mounted up front (`sympl-tabs`
+   * only toggles which one is visible), so without this the lock check below would run - and pop its
+   * "Record is Locked" prompt - the moment the pill opens, even while some other tab is on screen.
+   * Loading is deferred until the tab is actually selected; `onTabActivated` covers every visit after.
+   */
+  @Input() isActive = false;
 
   /**
    * True: each facility carries its own review-criteria rules (the grid below). False: assignments are
@@ -176,14 +185,28 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
     this.theForm = this.fb.group({
       Facilities: this.fb.array([]),
     });
-    this.resolveAssignmentMode();
     this.registerForAssignmentRulesSidebar();
+    // Deferred to `onTabActivated` when this tab is not the one on screen yet - see `isActive`.
+    if (this.isActive) {
+      this.resolveAssignmentMode();
+    }
   }
 
   override ngOnDestroy(): void {
-    this.lockingService.removeLock(this.lockID);
+    this.releaseLock();
     this.sidebarCommentsService.setAssignmentRulesSidebarStatus(false);
     super.ngOnDestroy();
+  }
+
+  /**
+   * Gives back the lock this tab's last read took, if one is still held. Called from `ngOnDestroy`
+   * for the ordinary case (the tab itself is torn down), and exposed publicly so the shell can also
+   * call it straight away from `cancelForm` when the whole pill is closed, rather than waiting on
+   * this component's own destroy to run.
+   */
+  public releaseLock(): void {
+    this.lockingService.removeLock(this.lockID);
+    this.lockID = 0;
   }
 
   get facilitiesFormArray(): FormArray {
@@ -374,6 +397,9 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
    */
   onTabActivated(): void {
     if (!this.assignmentModeResolved) {
+      // First time this tab has actually been shown - the load (and its lock check) was held back
+      // in `ngOnInit` until now so it isn't run while the pill opened on some other tab.
+      this.resolveAssignmentMode();
       return;
     }
     if (this.priorityRuleAssignment) {

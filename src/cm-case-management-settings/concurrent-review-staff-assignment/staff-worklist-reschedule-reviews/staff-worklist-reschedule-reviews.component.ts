@@ -4,6 +4,7 @@ import {
   ChangeDetectorRef,
   Component,
   DestroyRef,
+  Input,
   OnInit,
   computed,
   inject,
@@ -75,6 +76,18 @@ export class StaffWorklistRescheduleReviewsComponent extends MidasTabComponent<H
   private cdRef = inject(ChangeDetectorRef);
   private destroyRef = inject(DestroyRef);
 
+  /**
+   * Whether this tab is the one currently shown. All tabs in the pill are mounted up front (`sympl-tabs`
+   * only toggles which one is visible), so without this the initial load below - and any lock-conflict
+   * toast it surfaces via `setLockMessages` - would fire the moment the pill opens, even while some
+   * other tab is on screen. Loading is deferred until the tab is actually selected; `onTabActivated`
+   * covers the first visit whenever that turns out to be.
+   */
+  @Input() isActive = false;
+
+  /** Set once the initial options/cases load has been kicked off, so `onTabActivated` only triggers it once. */
+  private initialLoadRequested = false;
+
   /** Selected reschedule pool. Defaults to Select Reviews (ADD). */
   readonly option = signal<RescheduleOption>('ADD');
 
@@ -138,8 +151,21 @@ export class StaffWorklistRescheduleReviewsComponent extends MidasTabComponent<H
       Cases: this.fb.array([]),
     });
 
-    this.loadOptions();
     this.registerRescheduleApplied();
+    if (this.isActive) {
+      this.loadOptions();
+    }
+  }
+
+  /**
+   * Called by the shell the first time this tab is selected, so a pill that opened on some other tab
+   * still gets its initial load once the user actually switches here.
+   */
+  onTabActivated(): void {
+    if (this.initialLoadRequested) {
+      return;
+    }
+    this.loadOptions();
   }
 
   override ngOnDestroy(): void {
@@ -154,6 +180,7 @@ export class StaffWorklistRescheduleReviewsComponent extends MidasTabComponent<H
 
   /** loadOptions - fetch which reschedule pools are available, then load the default pool's cases. */
   private loadOptions(): void {
+    this.initialLoadRequested = true;
     this.hcm
       .hCMReschReviewGetOptions()
       .pipe(takeUntilDestroyed(this.destroyRef))

@@ -152,6 +152,8 @@ export interface WorkAssignmentSidebarDetails {
   nodes?: WorkAssignmentNode[];
   /** The open rule's variables and values are still being read. */
   loadingRule?: boolean;
+  /** True once the open employee's record came back locked by another user — the drawer is view-only. */
+  isReadOnly?: boolean;
 }
 
 /** Drill-down step the drawer wants to move to. */
