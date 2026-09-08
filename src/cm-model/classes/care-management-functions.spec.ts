@@ -1,9 +1,11 @@
-import { MidasFunctions } from 'projects/cm-midas-api';
+import { EnvironmentType, MidasFunctions } from 'projects/cm-midas-api';
 import {
   CareManagementFunctions,
   CMFunction,
   CMFunctionsTree,
+  CMModuleFunction,
   FeatureLevel,
+  PatientLookupOptions,
 } from './care-management-functions';
 
 describe('CareManagementFunctions', () => {
@@ -1097,6 +1099,686 @@ describe('CareManagementFunctions', () => {
           expect(item.ClickAction).toBeDefined();
         });
       });
+    });
+  });
+
+  // ─── ScheduledReports module ────────────────────────────────────────────────
+
+  describe('CMFunctionsTree – ScheduledReports (System-level)', () => {
+    it('GetPillKey returns just functionCode', () => {
+      expect(CMFunctionsTree.ScheduledReports.GetPillKey(MidasFunctions.RSPRE, null)).toBe(MidasFunctions.RSPRE);
+    });
+
+    it('GetRouteParams returns [baseRoute, functionCode]', () => {
+      expect(
+        CMFunctionsTree.ScheduledReports.GetRouteParams('reporting/userreportprocessing/', MidasFunctions.RSPRE, null)
+      ).toEqual(['reporting/userreportprocessing/', MidasFunctions.RSPRE]);
+    });
+
+    it('has FeatureLevel.System', () => {
+      expect(CMFunctionsTree.ScheduledReports.FeatureLevel).toBe(FeatureLevel.System);
+    });
+
+    it('has IDEdit of RSPRE', () => {
+      expect(CMFunctionsTree.ScheduledReports.IDEdit).toBe(MidasFunctions.RSPRE);
+    });
+
+    it('has no IDView', () => {
+      expect(CMFunctionsTree.ScheduledReports.IDView).toBeUndefined();
+    });
+  });
+
+  // ─── CMFunctionsTree – MidFMNumber and GlobalReference validation ───────────
+
+  describe('CMFunctionsTree – metadata properties', () => {
+    it('Registration has MidFMNumber 70', () => {
+      expect(CMFunctionsTree.Registration.MidFMNumber).toBe(70);
+    });
+
+    it('Encounter has MidFMNumber 72', () => {
+      expect(CMFunctionsTree.Encounter.MidFMNumber).toBe(72);
+    });
+
+    it('Discharge shares MidFMNumber 72 with Encounter', () => {
+      expect(CMFunctionsTree.Discharge.MidFMNumber).toBe(72);
+    });
+
+    it('PatientRisk has MidFMNumber 11', () => {
+      expect(CMFunctionsTree.PatientRisk.MidFMNumber).toBe(11);
+    });
+
+    it('PatientRelations has MidFMNumber 36', () => {
+      expect(CMFunctionsTree.PatientRelations.MidFMNumber).toBe(36);
+    });
+
+    it('QualityManagement has MidFMNumber 47', () => {
+      expect(CMFunctionsTree.QualityManagement.MidFMNumber).toBe(47);
+    });
+
+    it('QualityReview has MidFMNumber 9999 (not valid for Q Review)', () => {
+      expect(CMFunctionsTree.QualityReview.MidFMNumber).toBe(9999);
+    });
+
+    it('ConcurrentReview has MidFMNumber 34', () => {
+      expect(CMFunctionsTree.ConcurrentReview.MidFMNumber).toBe(34);
+    });
+
+    it('Registration has GlobalReference [MPT, MPTE]', () => {
+      expect(CMFunctionsTree.Registration.GlobalReference).toEqual(['MPT', 'MPTE']);
+    });
+
+    it('Encounter has GlobalReference [MENC, MENCE]', () => {
+      expect(CMFunctionsTree.Encounter.GlobalReference).toEqual(['MENC', 'MENCE']);
+    });
+
+    it('PatientRisk has GlobalReference [MIDRSK, MIDRSKE]', () => {
+      expect(CMFunctionsTree.PatientRisk.GlobalReference).toEqual(['MIDRSK', 'MIDRSKE']);
+    });
+
+    it('QualityManagement has GlobalReference [MIDQ, MIDQE]', () => {
+      expect(CMFunctionsTree.QualityManagement.GlobalReference).toEqual(['MIDQ', 'MIDQE']);
+    });
+
+    it('FocusStudyEncounter has GlobalReference [MIDFOC]', () => {
+      expect(CMFunctionsTree.FocusStudyEncounter.GlobalReference).toEqual(['MIDFOC']);
+    });
+
+    it('RdeDefinitionRisk has GlobalReference with MIDPFC, MIDRSKE, MIDRSK', () => {
+      expect(CMFunctionsTree.RdeDefinitionRisk.GlobalReference).toEqual(['MIDPFC', 'MIDRSKE', 'MIDRSK']);
+    });
+
+    it('RdeDefinitionPat has GlobalReference with MIDPFC, MIDCRE, MIDCR', () => {
+      expect(CMFunctionsTree.RdeDefinitionPat.GlobalReference).toEqual(['MIDPFC', 'MIDCRE', 'MIDCR']);
+    });
+
+    it('RdeDefinitionEmployee has GlobalReference with MIDPFC, MIDEMPE, MIDEMP', () => {
+      expect(CMFunctionsTree.RdeDefinitionEmployee.GlobalReference).toEqual(['MIDPFC', 'MIDEMPE', 'MIDEMP']);
+    });
+  });
+
+  // ─── CMFunctionsTree – DefaultRoute validation ──────────────────────────────
+
+  describe('CMFunctionsTree – DefaultRoute values', () => {
+    it('PatientExplorer DefaultRoute is /pt-explorer/', () => {
+      expect(CMFunctionsTree.PatientExplorer.DefaultRoute).toBe('/pt-explorer/');
+    });
+
+    it('Registration DefaultRoute is /registration', () => {
+      expect(CMFunctionsTree.Registration.DefaultRoute).toBe('/registration');
+    });
+
+    it('Encounter DefaultRoute is /encounter/encounter/', () => {
+      expect(CMFunctionsTree.Encounter.DefaultRoute).toBe('/encounter/encounter/');
+    });
+
+    it('Discharge DefaultRoute is /encounter/discharge/', () => {
+      expect(CMFunctionsTree.Discharge.DefaultRoute).toBe('/encounter/discharge/');
+    });
+
+    it('PatientRisk DefaultRoute is /risk-mgmt/event', () => {
+      expect(CMFunctionsTree.PatientRisk.DefaultRoute).toBe('/risk-mgmt/event');
+    });
+
+    it('ConcurrentReview DefaultRoute is /casemanagement/concurrentreview/', () => {
+      expect(CMFunctionsTree.ConcurrentReview.DefaultRoute).toBe('/casemanagement/concurrentreview/');
+    });
+
+    it('Certification DefaultRoute is /casemanagement/certification/', () => {
+      expect(CMFunctionsTree.Certification.DefaultRoute).toBe('/casemanagement/certification/');
+    });
+
+    it('AvoidableDeniedDays DefaultRoute is /casemanagement/avoidable-denied/', () => {
+      expect(CMFunctionsTree.AvoidableDeniedDays.DefaultRoute).toBe('/casemanagement/avoidable-denied/');
+    });
+
+    it('DischargePlanning DefaultRoute is /casemanagement/discharge-planning/', () => {
+      expect(CMFunctionsTree.DischargePlanning.DefaultRoute).toBe('/casemanagement/discharge-planning/');
+    });
+
+    it('SupportServices DefaultRoute is /casemanagement/support-services/', () => {
+      expect(CMFunctionsTree.SupportServices.DefaultRoute).toBe('/casemanagement/support-services/');
+    });
+
+    it('Dashboards DefaultRoute is /dashboards/', () => {
+      expect(CMFunctionsTree.Dashboards.DefaultRoute).toBe('/dashboards/');
+    });
+
+    it('FocusSearch DefaultRoute is /focusstudy/', () => {
+      expect(CMFunctionsTree.FocusSearch.DefaultRoute).toBe('/focusstudy/');
+    });
+  });
+
+  // ─── PatientLookupOptions type validation ───────────────────────────────────
+
+  describe('PatientLookupOptions – type interface', () => {
+    it('should allow all optional fields to be set', () => {
+      const options: PatientLookupOptions = {
+        LookupTitle: 'Test',
+        FormLevel: 'Encounter',
+        ReadOnly: true,
+        HideEventNumberField: true,
+        ShowFacilitySearch: true,
+        HideOptionOnlyFieldsWithData: false,
+        SearchByQMNumber: true,
+        EventLabel: 'QM number',
+        RequireEpisode: true,
+      };
+      expect(options.LookupTitle).toBe('Test');
+      expect(options.FormLevel).toBe('Encounter');
+      expect(options.ReadOnly).toBeTrue();
+      expect(options.RequireEpisode).toBeTrue();
+    });
+
+    it('should allow an empty instance', () => {
+      const options: PatientLookupOptions = {};
+      expect(options.LookupTitle).toBeUndefined();
+      expect(options.FormLevel).toBeUndefined();
+    });
+  });
+
+  // ─── CMModuleFunction type validation ───────────────────────────────────────
+
+  describe('CMModuleFunction – type interface', () => {
+    it('should allow a module with only IDEdit (no IDView)', () => {
+      const mod: CMModuleFunction = {
+        IDEdit: MidasFunctions.CSA,
+        FeatureLevel: FeatureLevel.System,
+        DefaultRoute: '/test/',
+        GetPillKey: (fc: MidasFunctions) => fc,
+        GetRouteParams: (br: string, fc: MidasFunctions) => [br, fc],
+      };
+      expect(mod.IDView).toBeUndefined();
+      expect(mod.IDEdit).toBe(MidasFunctions.CSA);
+    });
+  });
+
+  // ─── getFunctionDevelopmentStatus – additional coverage ─────────────────────
+
+  describe('getFunctionDevelopmentStatus – extended scenarios', () => {
+    it('should return "QA" for GIND (Indicators)', () => {
+      expect(instance.getFunctionDevelopmentStatus('GIND')).toBe('QA');
+    });
+
+    it('should return "QA" for RSPRE (Scheduled Reports)', () => {
+      expect(instance.getFunctionDevelopmentStatus('RSPRE')).toBe('QA');
+    });
+
+    it('should return "Development" for RDEDR', () => {
+      expect(instance.getFunctionDevelopmentStatus('RDEDR')).toBe('Development');
+    });
+
+    it('should return "Development" for RDEDP', () => {
+      expect(instance.getFunctionDevelopmentStatus('RDEDP')).toBe('Development');
+    });
+
+    it('should return "Development" for RDEEHE', () => {
+      expect(instance.getFunctionDevelopmentStatus('RDEEHE')).toBe('Development');
+    });
+
+    it('should return "Development" for RDEP', () => {
+      expect(instance.getFunctionDevelopmentStatus('RDEP')).toBe('Development');
+    });
+
+    it('should return "Development" for SRF', () => {
+      expect(instance.getFunctionDevelopmentStatus('SRF')).toBe('Development');
+    });
+
+    it('should return "Development" for URS', () => {
+      expect(instance.getFunctionDevelopmentStatus('URS')).toBe('Development');
+    });
+
+    it('should return "Development" for URSD', () => {
+      expect(instance.getFunctionDevelopmentStatus('URSD')).toBe('Development');
+    });
+
+    it('should return "Development" for URP', () => {
+      expect(instance.getFunctionDevelopmentStatus('URP')).toBe('Development');
+    });
+
+    it('should return "Development" for URSR', () => {
+      expect(instance.getFunctionDevelopmentStatus('URSR')).toBe('Development');
+    });
+
+    it('should return "Development" for URPR', () => {
+      expect(instance.getFunctionDevelopmentStatus('URPR')).toBe('Development');
+    });
+
+    it('should return "Production" for DBM (no inDevelopmentStatus)', () => {
+      expect(instance.getFunctionDevelopmentStatus('DBM')).toBe('Production');
+    });
+
+    it('should return "Production" for NAV (Patient Explorer – no inDevelopmentStatus)', () => {
+      expect(instance.getFunctionDevelopmentStatus('NAV')).toBe('Production');
+    });
+
+    it('should return "Production" for REG (Registration – no inDevelopmentStatus)', () => {
+      expect(instance.getFunctionDevelopmentStatus('REG')).toBe('Production');
+    });
+  });
+
+  // ─── isInList – additional coverage ─────────────────────────────────────────
+
+  describe('isInList – extended scenarios', () => {
+    it('should return true for NAV (Patient Explorer)', () => {
+      expect(instance.isInList('NAV')).toBeTrue();
+    });
+
+    it('should return true for REG (Registration Entry)', () => {
+      expect(instance.isInList('REG')).toBeTrue();
+    });
+
+    it('should return true for REGI (Registration Inquiry)', () => {
+      expect(instance.isInList('REGI')).toBeTrue();
+    });
+
+    it('should return true for EE (Encounter Entry)', () => {
+      expect(instance.isInList('EE')).toBeTrue();
+    });
+
+    it('should return true for EI (Encounter Inquiry)', () => {
+      expect(instance.isInList('EI')).toBeTrue();
+    });
+
+    it('should return true for DC (Discharge Entry)', () => {
+      expect(instance.isInList('DC')).toBeTrue();
+    });
+
+    it('should return true for DI (Discharge Inquiry)', () => {
+      expect(instance.isInList('DI')).toBeTrue();
+    });
+
+    it('should return true for RE (Risk Event Entry)', () => {
+      expect(instance.isInList('RE')).toBeTrue();
+    });
+
+    it('should return true for RI (Risk Event Inquiry)', () => {
+      expect(instance.isInList('RI')).toBeTrue();
+    });
+
+    it('should return true for PRE (Patient Relations Entry)', () => {
+      expect(instance.isInList('PRE')).toBeTrue();
+    });
+
+    it('should return true for PRI (Patient Relations Inquiry)', () => {
+      expect(instance.isInList('PRI')).toBeTrue();
+    });
+
+    it('should return true for QAE (Quality Management Entry)', () => {
+      expect(instance.isInList('QAE')).toBeTrue();
+    });
+
+    it('should return true for QAR (Quality Review Entry)', () => {
+      expect(instance.isInList('QAR')).toBeTrue();
+    });
+
+    it('should return true for URE (Concurrent Review Entry)', () => {
+      expect(instance.isInList('URE')).toBeTrue();
+    });
+
+    it('should return true for URI (Concurrent Review Inquiry)', () => {
+      expect(instance.isInList('URI')).toBeTrue();
+    });
+
+    it('should return true for URC (Certification Entry)', () => {
+      expect(instance.isInList('URC')).toBeTrue();
+    });
+
+    it('should return true for URAD (Avoidable/Denied Days Entry)', () => {
+      expect(instance.isInList('URAD')).toBeTrue();
+    });
+
+    it('should return true for URDP (Discharge Planning Entry)', () => {
+      expect(instance.isInList('URDP')).toBeTrue();
+    });
+
+    it('should return true for URSE (Support Services Entry)', () => {
+      expect(instance.isInList('URSE')).toBeTrue();
+    });
+
+    it('should return true for FEE (Focus Entry - Encounter Level)', () => {
+      expect(instance.isInList('FEE')).toBeTrue();
+    });
+
+    it('should return true for FPE (Focus Entry - Patient Level)', () => {
+      expect(instance.isInList('FPE')).toBeTrue();
+    });
+
+    it('should return true for FPRE (Focus Entry - Process)', () => {
+      expect(instance.isInList('FPRE')).toBeTrue();
+    });
+
+    it('should return true for RSPRE (Scheduled Reports)', () => {
+      expect(instance.isInList('RSPRE')).toBeTrue();
+    });
+
+    it('should return true for CMDL (Document List)', () => {
+      expect(instance.isInList('CMDL')).toBeTrue();
+    });
+
+    it('should return true for GRPT (Reports)', () => {
+      expect(instance.isInList('GRPT')).toBeTrue();
+    });
+
+    it('should return true for GIND (Indicators)', () => {
+      expect(instance.isInList('GIND')).toBeTrue();
+    });
+
+    it('should return false for null-like inputs', () => {
+      expect(instance.isInList(null)).toBeFalse();
+      expect(instance.isInList(undefined)).toBeFalse();
+    });
+  });
+
+  // ─── getFavoriteListDataForItem – extended scenarios ────────────────────────
+
+  describe('getFavoriteListDataForItem – extended scenarios', () => {
+    it('should return correct ClickAction for FEE (openFocusStudy)', () => {
+      const result = instance.getFavoriteListDataForItem(MidasFunctions.FEE);
+      expect(result.ClickAction).toBe('openFocusStudy');
+    });
+
+    it('should return correct ClickAction for FD (openFormDefinitionLookup)', () => {
+      const result = instance.getFavoriteListDataForItem(MidasFunctions.FD);
+      expect(result.ClickAction).toBe('openFormDefinitionLookup');
+    });
+
+    it('should return correct ClickAction for ESD (openUserFieldDefinitionLookup)', () => {
+      const result = instance.getFavoriteListDataForItem(MidasFunctions.ESD);
+      expect(result.ClickAction).toBe('openUserFieldDefinitionLookup');
+    });
+
+    it('should return correct ClickAction for RDEP (openRemoteDataEntryParameterLookup)', () => {
+      const result = instance.getFavoriteListDataForItem(MidasFunctions.RDEP);
+      expect(result.ClickAction).toBe('openRemoteDataEntryParameterLookup');
+    });
+
+    it('should return correct ClickAction for ANGFE (openDefaultRouteFunction)', () => {
+      const result = instance.getFavoriteListDataForItem(MidasFunctions.ANGFE);
+      expect(result.ClickAction).toBe('openDefaultRouteFunction');
+    });
+
+    it('should return correct ClickAction for STW (routerLink)', () => {
+      const result = instance.getFavoriteListDataForItem(MidasFunctions.STW);
+      expect(result.ClickAction).toBe('routerLink');
+      expect(result.ActionArgs).toEqual(['/worklist']);
+    });
+
+    it('should return correct LookupOptions for RE (Risk Event Entry)', () => {
+      const result = instance.getFavoriteListDataForItem(MidasFunctions.RE);
+      expect(result.LookupOptions.FormLevel).toBe('Encounter');
+      expect(result.LookupOptions.NonPatientDictionary).toBeDefined();
+    });
+
+    it('should return correct LookupOptions for QAR (Quality Review Entry)', () => {
+      const result = instance.getFavoriteListDataForItem(MidasFunctions.QAR);
+      expect(result.LookupOptions.SearchByQMNumber).toBeTrue();
+      expect(result.LookupOptions.RequireEpisode).toBeTrue();
+      expect(result.LookupOptions.EventLabel).toBe('QM number');
+    });
+
+    it('should return ReadOnly true for inquiry functions (REGI)', () => {
+      const result = instance.getFavoriteListDataForItem(MidasFunctions.REGI);
+      expect(result.LookupOptions.ReadOnly).toBeTrue();
+    });
+
+    it('should return ReadOnly undefined/falsy for entry functions (REG)', () => {
+      const result = instance.getFavoriteListDataForItem(MidasFunctions.REG);
+      expect(result.LookupOptions.ReadOnly).toBeFalsy();
+    });
+
+    it('should include inDevelopmentStatus for CMDL', () => {
+      const result = instance.getFavoriteListDataForItem(MidasFunctions.CMDL);
+      expect(result.inDevelopmentStatus).toBe(EnvironmentType.QA);
+    });
+
+    it('should include inDevelopmentStatus for FD', () => {
+      const result = instance.getFavoriteListDataForItem(MidasFunctions.FD);
+      expect(result.inDevelopmentStatus).toBe(EnvironmentType.Development);
+    });
+
+    it('should not have inDevelopmentStatus for production functions (DBM)', () => {
+      const result = instance.getFavoriteListDataForItem(MidasFunctions.DBM);
+      expect(result.inDevelopmentStatus).toBeUndefined();
+    });
+  });
+
+  // ─── getMegaMenuNavigationMenu – AlternateFunctionCodes and columnSection ───
+
+  describe('getMegaMenuNavigationMenu – AlternateFunctionCodes and columnSection', () => {
+    let menu: CMFunction[];
+
+    beforeEach(() => {
+      menu = instance.getMegaMenuNavigationMenu();
+    });
+
+    it('GRPT sub-menu item should have AlternateFunctionCodes containing RSPRE', () => {
+      const reporting = menu.find((m) => m.FunctionCode === MidasFunctions.CMDL);
+      const grptItem = reporting.SubMenus.find((s) => s.FunctionCode === MidasFunctions.GRPT);
+      expect(grptItem.AlternateFunctionCodes).toContain(MidasFunctions.RSPRE);
+    });
+
+    it('Patient Information section should have columnSection 0', () => {
+      const patInfo = menu.find((m) => m.FunctionCode === MidasFunctions.REG);
+      expect(patInfo.columnSection).toBe(0);
+    });
+
+    it('Quality Management section should have columnSection 1', () => {
+      const qm = menu.find((m) => m.FunctionCode === MidasFunctions.QAE);
+      expect(qm.columnSection).toBe(1);
+    });
+
+    it('Hospital Case Management section should have columnSection 2', () => {
+      const cm = menu.find((m) => m.FunctionCode === MidasFunctions.URE);
+      expect(cm.columnSection).toBe(2);
+    });
+
+    it('Risk Management section should have columnSection 3', () => {
+      const rm = menu.find((m) => m.FunctionCode === MidasFunctions.RE);
+      expect(rm.columnSection).toBe(3);
+    });
+
+    it('Focus Study section should have columnSection 4', () => {
+      const focus = menu.find((m) => m.FunctionCode === MidasFunctions.ANGFE);
+      expect(focus.columnSection).toBe(4);
+    });
+
+    it('Reporting section should have columnSection 4', () => {
+      const reporting = menu.find((m) => m.FunctionCode === MidasFunctions.CMDL);
+      expect(reporting.columnSection).toBe(4);
+    });
+  });
+
+  // ─── getViewFromEdit – full coverage of all edit-view pairs ─────────────────
+
+  describe('getViewFromEdit – all module pairs', () => {
+    it('should return EI for EE (Encounter)', () => {
+      expect(instance.getViewFromEdit(MidasFunctions.EE)).toBe(MidasFunctions.EI);
+    });
+
+    it('should return DI for DC (Discharge)', () => {
+      expect(instance.getViewFromEdit(MidasFunctions.DC)).toBe(MidasFunctions.DI);
+    });
+
+    it('should return RI for RE (PatientRisk)', () => {
+      expect(instance.getViewFromEdit(MidasFunctions.RE)).toBe(MidasFunctions.RI);
+    });
+
+    it('should return PRI for PRE (PatientRelations)', () => {
+      expect(instance.getViewFromEdit(MidasFunctions.PRE)).toBe(MidasFunctions.PRI);
+    });
+
+    it('should return QAI for QAE (QualityManagement)', () => {
+      expect(instance.getViewFromEdit(MidasFunctions.QAE)).toBe(MidasFunctions.QAI);
+    });
+
+    it('should return QARI for QAR (QualityReview)', () => {
+      expect(instance.getViewFromEdit(MidasFunctions.QAR)).toBe(MidasFunctions.QARI);
+    });
+
+    it('should return URI for URE (ConcurrentReview)', () => {
+      expect(instance.getViewFromEdit(MidasFunctions.URE)).toBe(MidasFunctions.URI);
+    });
+
+    it('should return URCI for URC (Certification)', () => {
+      expect(instance.getViewFromEdit(MidasFunctions.URC)).toBe(MidasFunctions.URCI);
+    });
+
+    it('should return URADI for URAD (AvoidableDeniedDays)', () => {
+      expect(instance.getViewFromEdit(MidasFunctions.URAD)).toBe(MidasFunctions.URADI);
+    });
+
+    it('should return URDPI for URDP (DischargePlanning)', () => {
+      expect(instance.getViewFromEdit(MidasFunctions.URDP)).toBe(MidasFunctions.URDPI);
+    });
+
+    it('should return URSI for URSE (SupportServices)', () => {
+      expect(instance.getViewFromEdit(MidasFunctions.URSE)).toBe(MidasFunctions.URSI);
+    });
+
+    it('should return FCI for FEE (FocusStudyEncounter)', () => {
+      expect(instance.getViewFromEdit(MidasFunctions.FEE)).toBe(MidasFunctions.FCI);
+    });
+
+    it('should return FCI for FPE (FocusStudyPatient)', () => {
+      expect(instance.getViewFromEdit(MidasFunctions.FPE)).toBe(MidasFunctions.FCI);
+    });
+
+    it('should return FPRI for FPRE (FocusStudyProcess)', () => {
+      expect(instance.getViewFromEdit(MidasFunctions.FPRE)).toBe(MidasFunctions.FPRI);
+    });
+  });
+
+  // ─── getEditFromView – full coverage ────────────────────────────────────────
+
+  describe('getEditFromView – all view-edit pairs', () => {
+    it('should return EE for EI', () => {
+      expect(instance.getEditFromView(MidasFunctions.EI)).toBe(MidasFunctions.EE);
+    });
+
+    it('should return DC for DI', () => {
+      expect(instance.getEditFromView(MidasFunctions.DI)).toBe(MidasFunctions.DC);
+    });
+
+    it('should return RE for RI', () => {
+      expect(instance.getEditFromView(MidasFunctions.RI)).toBe(MidasFunctions.RE);
+    });
+
+    it('should return PRE for PRI', () => {
+      expect(instance.getEditFromView(MidasFunctions.PRI)).toBe(MidasFunctions.PRE);
+    });
+
+    it('should return QAE for QAI', () => {
+      expect(instance.getEditFromView(MidasFunctions.QAI)).toBe(MidasFunctions.QAE);
+    });
+
+    it('should return QAR for QARI', () => {
+      expect(instance.getEditFromView(MidasFunctions.QARI)).toBe(MidasFunctions.QAR);
+    });
+
+    it('should return URE for URI', () => {
+      expect(instance.getEditFromView(MidasFunctions.URI)).toBe(MidasFunctions.URE);
+    });
+
+    it('should return URC for URCI', () => {
+      expect(instance.getEditFromView(MidasFunctions.URCI)).toBe(MidasFunctions.URC);
+    });
+
+    it('should return URAD for URADI', () => {
+      expect(instance.getEditFromView(MidasFunctions.URADI)).toBe(MidasFunctions.URAD);
+    });
+
+    it('should return URDP for URDPI', () => {
+      expect(instance.getEditFromView(MidasFunctions.URDPI)).toBe(MidasFunctions.URDP);
+    });
+
+    it('should return URSE for URSI', () => {
+      expect(instance.getEditFromView(MidasFunctions.URSI)).toBe(MidasFunctions.URSE);
+    });
+
+    it('should return FPRE for FPRI', () => {
+      expect(instance.getEditFromView(MidasFunctions.FPRI)).toBe(MidasFunctions.FPRE);
+    });
+
+    it('should return NAV (view-only) as empty string from editFromView since PatientExplorer has no IDEdit', () => {
+      expect(instance.getEditFromView(MidasFunctions.NAV)).toBe('');
+    });
+  });
+
+  // ─── getFunctionFromFunctionCode – extended scenarios ───────────────────────
+
+  describe('getFunctionFromFunctionCode – extended scenarios', () => {
+    it('should return module for URE (ConcurrentReview IDEdit)', () => {
+      const result = instance.getFunctionFromFunctionCode(MidasFunctions.URE);
+      expect(result.IDEdit).toBe(MidasFunctions.URE);
+      expect(result.FeatureLevel).toBe(FeatureLevel.Episode);
+    });
+
+    it('should return module for URI (ConcurrentReview IDView)', () => {
+      const result = instance.getFunctionFromFunctionCode(MidasFunctions.URI);
+      expect(result.IDView).toBe(MidasFunctions.URI);
+    });
+
+    it('should return the same module object for both IDEdit and IDView of same module', () => {
+      const fromEdit = instance.getFunctionFromFunctionCode(MidasFunctions.REG);
+      const fromView = instance.getFunctionFromFunctionCode(MidasFunctions.REGI);
+      expect(fromEdit.DefaultRoute).toBe(fromView.DefaultRoute);
+      expect(fromEdit.MidFMNumber).toBe(fromView.MidFMNumber);
+    });
+
+    it('should return module for system-level function CSA', () => {
+      const result = instance.getFunctionFromFunctionCode(MidasFunctions.CSA);
+      expect(result.FeatureLevel).toBe(FeatureLevel.System);
+      expect(result.DefaultRoute).toBe('/system-management/');
+    });
+
+    it('should return module for RSPRE (ScheduledReports)', () => {
+      const result = instance.getFunctionFromFunctionCode(MidasFunctions.RSPRE);
+      expect(result).toBeDefined();
+      expect(result.IDEdit).toBe(MidasFunctions.RSPRE);
+      expect(result.FeatureLevel).toBe(FeatureLevel.System);
+    });
+
+    it('should return module for DBM (Dashboards)', () => {
+      const result = instance.getFunctionFromFunctionCode(MidasFunctions.DBM);
+      expect(result.DefaultRoute).toBe('/dashboards/');
+    });
+  });
+
+  // ─── applyFunctionProperty – edge cases via menu methods ────────────────────
+
+  describe('applyFunctionProperty – behavior via getMegaMenuNavigationMenu', () => {
+    let menu: CMFunction[];
+
+    beforeEach(() => {
+      menu = instance.getMegaMenuNavigationMenu();
+    });
+
+    it('should set LookupOptions on leaf items that originally have no LookupOptions (ANGFE)', () => {
+      const focusMenu = menu.find((m) => m.FunctionCode === MidasFunctions.ANGFE);
+      const angfeItem = focusMenu.SubMenus.find((s) => s.FunctionCode === MidasFunctions.ANGFE);
+      expect(angfeItem.LookupOptions).toBeDefined();
+      expect(angfeItem.LookupOptions.LookupTitle).toBe(angfeItem.DisplayName);
+    });
+
+    it('should preserve existing LookupOptions properties while adding LookupTitle', () => {
+      const patInfo = menu.find((m) => m.FunctionCode === MidasFunctions.REG);
+      const eeItem = patInfo.SubMenus.find((s) => s.FunctionCode === MidasFunctions.EE);
+      expect(eeItem.LookupOptions.HideEventNumberField).toBeTrue();
+      expect(eeItem.LookupOptions.ShowFacilitySearch).toBeTrue();
+      expect(eeItem.LookupOptions.LookupTitle).toBeDefined();
+    });
+
+    it('should set ReadOnly true on inquiry items (REGI)', () => {
+      const patInfo = menu.find((m) => m.FunctionCode === MidasFunctions.REG);
+      const regiItem = patInfo.SubMenus.find((s) => s.FunctionCode === MidasFunctions.REGI);
+      expect(regiItem.LookupOptions.ReadOnly).toBeTrue();
+    });
+
+    it('should copy all template properties via Object.assign', () => {
+      const patInfo = menu.find((m) => m.FunctionCode === MidasFunctions.REG);
+      const navItem = patInfo.SubMenus.find((s) => s.FunctionCode === MidasFunctions.NAV);
+      expect(navItem.ClickAction).toBe('openPatientLookup');
+      expect(navItem.LookupOptions.HideOptionOnlyFieldsWithData).toBeTrue();
     });
   });
 });

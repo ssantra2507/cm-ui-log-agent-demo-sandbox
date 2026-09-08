@@ -84,7 +84,6 @@ export class CoreService {
 
   public focusFunctionCode = new BehaviorSubject<string>(null);
 
-
   /** Delete Uploaded File
    * @param itemOID File ID
    * @returns Delete result
@@ -192,16 +191,6 @@ export class CoreService {
    */
   public doesFocusEpisodeExist(focusOID: number, episodeOID: number) {
     return this.apiCoreService.isFocusEpisodeExists(focusOID, episodeOID);
-  }
-
-  /** Method will look to determine if a given OID exists for a provided function
-   * @param pFunctionCode - string - The OID for the Focus Form Definition
-   * @param pEpisodeOID - number - The episode OID for this particular function
-   * @return Result of episode check
-   */
-  public doesFunctionEpisodeExist(pFunctionCode: MidasFunctions, episodeOID: number) {
-    const dictionary = this.getDictKeyByValue(pFunctionCode) as Dictionary;
-    return this.doesDictionaryOIDExist(dictionary, episodeOID);
   }
 
   /** Method will look to determine if a given OID exists for a provided dictionary

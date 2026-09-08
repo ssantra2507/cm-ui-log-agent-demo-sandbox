@@ -137,6 +137,9 @@ export class FocusEntryComponent
 
   public focusFiles: FileDictTerm[];
   private documentSidebarEnable: boolean;
+  private wasRestoredFromStorage: boolean = false;
+  private readonly enablePillRestoreReprocessing = true;
+  private destroyed = false;
   documentLength: number = 0;
   public valueData: ReporTrackDocumentListQuery;
   countEffect: EffectRef;
@@ -334,6 +337,7 @@ export class FocusEntryComponent
   }
 
   ngOnDestroy(): void {
+    this.destroyed = true;
     this.documentSidebarEnable = this.sidebarEnabled;
     this.sidebarCommentService.setDocumentSidebarStatus(false);
     this.coreService.countOfDocument?.set(false);
@@ -448,6 +452,7 @@ export class FocusEntryComponent
     if (fromStorage) {
       const storedData = this.getStoredData();
       if (storedData) {
+        this.wasRestoredFromStorage = true; // Mark as restored
         this.functionCode = storedData.functionCode;
         this.focusName = storedData.focusName;
         this.encounterOID = storedData.encounterOID;
@@ -571,6 +576,8 @@ export class FocusEntryComponent
     this.rulesService.setclikedsaveformStatus(true);
     this.submittedInvalid = this.theForm.invalid;
     this.closeEvent = 'Save';
+
+    this.syncCompletedToRules();
 
     let userFieldsValid = true;
     const userFieldRulesPassed = await this.child?.processOnSaveRules();
@@ -948,7 +955,26 @@ export class FocusEntryComponent
   public toggleValue(event) {
     this.isCompletedStatus = event.detail;
     this.theForm.get('completed').setValue(this.isCompletedStatus);
+    this.syncCompletedToRules();
   }
+
+  /** Rules read Completed from appVarData snapshot taken at init, so push live toggles into that snapshot. */
+  private syncCompletedToRules(): void {
+    const completedAppVarOID = this.theData?.CompletedAppVarOID;
+    if (!completedAppVarOID || !this.child) {
+      return;
+    }
+    // Rule conditions compare the Completed appVar against 'Y'/'N'.
+    const completedValue = this.theForm.get('completed')?.value ? 'Y' : 'N';
+
+    const completedDataEntry = this.theData?.Data?.find((d) => d.ApplicationVariableOID === completedAppVarOID);
+    if (completedDataEntry) {
+      completedDataEntry.LogicalValue = completedValue;
+      completedDataEntry.DisplayValue = completedValue;
+    }
+    this.child.updateAppVarData(completedAppVarOID, completedValue);
+  }
+
   /** This asynchronous validator takes the entered value of the FocusID and makes sure it doesn't already exist.
    * @return Reference to async validator function
    */
@@ -1096,6 +1122,24 @@ export class FocusEntryComponent
       this.spinner.hide();
     } else {
       this.spinner.hide();
+    }
+
+    if (this.enablePillRestoreReprocessing &&
+        this.wasRestoredFromStorage &&
+        this.rulesService &&
+        this.theData?.DateOfFocusAppVarOID &&
+        this.theForm.get('focusDate')?.value) {
+      setTimeout(() => {
+        try {
+          if (this.rulesService && !this.destroyed) {
+            this.rulesService.updateAppVarIDValue(this.theData.DateOfFocusAppVarOID, this.theForm.get('focusDate').value);
+            this.rulesService.processRuleByAppVarID(this.theData.DateOfFocusAppVarOID);
+            this.wasRestoredFromStorage = false;
+          }
+        } catch {
+          this.wasRestoredFromStorage = false;
+        }
+      }, 100);
     }
   }
 

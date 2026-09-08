@@ -19,14 +19,16 @@
           container="body"
           [placeholder]="to.placeholder"
           [items]="to.options"
+          [bindLabel]="to.bindLabel || 'label'"
           [multiple]="to.multiple"
           [formControl]="formControl"
-          [appendTo]="field?.appendToID ?? '#formly-wrapper'"
+          [appendTo]="field?.appendToID ?? 'body'"
           [name]="fieldID"
           [attr.grid-name]="gridName"
           [attr.grid-field-name]="fieldID"
           (change)="onChange()"
           [searchable]="false"
+          [clearable]="to.clearable ?? true"
           [disabled]="to.disabled"
           [ngClass]="getFormlySelectCSS(this.rulesService.validationDisplayStatus$ | async)"
           [tooltip]="this.field?.formControl?.value?.label"
@@ -35,7 +37,11 @@
         </ng-select>
         }
         <div class="field-icons-overlay">
+        @if (!to.hideIcons) {
+        <div class="pl-4">
           <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
+        </div>
+        }
         </div>
       </div>
     </div>
@@ -59,6 +65,7 @@
   [placeholder]="to.placeholder"
   [disabled]="to.disabled"
   [items]="to.options"
+  [bindLabel]="to.bindLabel || 'label'"
   [multiple]="to.multiple"
   [formControl]="formControl"
   [appendTo]="field?.appendToID ?? '#formly-wrapper'"
@@ -67,6 +74,7 @@
   [attr.grid-field-name]="fieldID"
   (change)="onChange()"
   [searchable]="false"
+  [clearable]="to.clearable ?? true"
   [tooltip]="this.field?.formControl?.value?.label"
   [ngClass]="getFormlySelectCSS(this.rulesService.validationDisplayStatus$ | async)"
 ></ng-select>

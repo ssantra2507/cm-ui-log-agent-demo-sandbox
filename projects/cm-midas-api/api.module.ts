@@ -26,6 +26,8 @@ import { RapidSpellAPIService } from './api/rapidSpellAPI.service';
 import { RegistrationService } from './api/registration.service';
 import { ReporTrackService } from './api/reporTrack.service';
 import { RiskService } from './api/risk.service';
+import { ScheduleReportingService } from './api/scheduleReporting.service';
+import { StandardReportService } from './api/standardReport.service';
 import { WorklistService } from './api/worklist.service';
 
 @NgModule({
@@ -56,6 +58,8 @@ import { WorklistService } from './api/worklist.service';
     RegistrationService,
     ReporTrackService,
     RiskService,
+    ScheduleReportingService,
+    StandardReportService,
     WorklistService ]
 })
 export class ApiModule {
