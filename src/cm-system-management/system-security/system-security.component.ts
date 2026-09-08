@@ -533,7 +533,12 @@ export class SystemSecurityComponent
     this.deactivate$ = new Subject<boolean>();
     const buttons: ModalResponseButton[] = [
       { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.tertiary, action: MessageAction.close },
-      { text: 'Discard Changes', value: 'Discard', buttonType: MessageButtonType.secondary, action: MessageAction.save },
+      {
+        text: 'Discard Changes',
+        value: 'Discard',
+        buttonType: MessageButtonType.secondary,
+        action: MessageAction.save,
+      },
       { text: 'Save Changes', value: 'Save', buttonType: MessageButtonType.primary, action: MessageAction.save },
     ];
 
@@ -651,11 +656,7 @@ export class SystemSecurityComponent
         this.tabForm(SystemSecurityTabId.ConfidentialityStatement)
           ?.get(CONFIDENTIALITY_STATEMENT_CONTROL)
           ?.setValue(statement?.Facilities?.[0]?.ConfidentialityStatement ?? '', { emitEvent: false });
-        this.applyLockState(
-          SystemSecurityTabId.ConfidentialityStatement,
-          statement?.LockID,
-          statement?.LockMessage
-        );
+        this.applyLockState(SystemSecurityTabId.ConfidentialityStatement, statement?.LockID, statement?.LockMessage);
         this.finishTabLoad(SystemSecurityTabId.ConfidentialityStatement);
       },
       error: () => this.failTabLoad(SystemSecurityTabId.ConfidentialityStatement, 'Confidentiality Statement'),
@@ -859,9 +860,7 @@ export class SystemSecurityComponent
     const definitionGroup = this.tabForm(SystemSecurityTabId.SecurityDefinition);
     const groupErrors = definitionGroup?.errors ?? null;
     if (groupErrors) {
-      const definitionIndex = this.accessibleTabs.findIndex(
-        (tab) => tab.id === SystemSecurityTabId.SecurityDefinition
-      );
+      const definitionIndex = this.accessibleTabs.findIndex((tab) => tab.id === SystemSecurityTabId.SecurityDefinition);
       // Captured *before* addInvalidTab runs: an empty map here means processInvalidSave found no
       // field error, so nothing has switched tabs yet and this group error is the reason to switch.
       const switchToDefinition = !this.invalidTabAndFields.size;
@@ -987,16 +986,18 @@ export class SystemSecurityComponent
   private saveCall(tab: SystemSecurityTabDescriptor): Observable<boolean> {
     switch (tab.id) {
       case SystemSecurityTabId.SecurityDefinition:
-        // Legacy treats the setter's return of 0 as success (SecurityDefn.vb SaveData).
+        // SecurityDefnSet's return code: 1 is success, any other value (including 0) is a failure.
         return this.systemSecurity
           .saveSecurityDefinition(this.buildSecurityDefinitionPayload())
-          .pipe(map((result) => (result ?? 0) === 0));
+          .pipe(map((result) => result === 1));
       case SystemSecurityTabId.SecureComments:
         return this.systemSecurity.saveSecureComments(this.buildSecureCommentsPayload()).pipe(map((ok) => ok === true));
       case SystemSecurityTabId.ConfidentialityStatement:
+        // ConfidentialityStatementSet's return code: 1 is success, any other value (including 0) is a
+        // failure — same convention as SecurityDefnSet, not the more common "0 is success" one.
         return this.systemSecurity
           .saveConfidentialityStatement(this.buildConfidentialityStatementPayload())
-          .pipe(map((result) => (result ?? 0) === 0));
+          .pipe(map((result) => result === 1));
       default:
         return of(false);
     }

@@ -49,19 +49,30 @@
     flex: 0 0 auto;
   }
 
-  // cm-form-footer's template positions its action band with Bootstrap's bare `.position-absolute`
-  // (no offsets), which only renders correctly in a static-flow page. This page's shell is a flex
-  // column, so without this override the footer is pulled out of flow and clipped by the scrollable
-  // tab content instead of pinned at the bottom — same fix as cpms-mapping.component.scss.
-  ::ng-deep cm-form-footer {
+  // The footer band. cm-form-footer's own height is not trusted on its own — its template positions
+  // the action band with Bootstrap's bare `.position-absolute` (no offsets), which only renders
+  // correctly in a static-flow page, and inside this flex column that was still not enough to keep
+  // it visible. This wrapper gives the band its own guaranteed, content-independent height via
+  // padding, exactly as cpms-mapping.component.scss's `.two-panel-footer` does for the same
+  // component.
+  .system-security-footer {
     flex: 0 0 auto;
+    padding: 1rem 3.5rem;
+    background-color: var(--alloy-alias-color-background-default, #fff);
+    border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
 
-    .position-absolute {
-      position: static !important;
-    }
+    ::ng-deep cm-form-footer {
+      display: block;
 
-    .global-actions {
-      position: static !important;
+      .position-absolute {
+        position: static !important;
+      }
+
+      .global-actions {
+        position: static !important;
+        border-top: none;
+        padding: 0 !important;
+      }
     }
   }
 
