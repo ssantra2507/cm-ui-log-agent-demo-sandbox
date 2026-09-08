@@ -303,11 +303,15 @@ export class PatientDataUploadModalComponent extends CleanUpComponent implements
    * Uploads the pending file to server, then continues with process.
    */
   private uploadFileAndThenProcess(): void {
+    if (!this.pendingFileToUpload) {
+      return;
+    }
+
     this.isBusy = true;
     this.isUploading = true;
     this.noteText = 'Uploading file to server...';
 
-    this.subSink.sink = this.systemManagerService.uploadPatientDataFile(this.pendingFileToUpload!).subscribe({
+    this.subSink.sink = this.systemManagerService.uploadPatientDataFile(this.pendingFileToUpload).subscribe({
       next: (response) => {
         this.isUploading = false;
         if (response.OK && response.ServerFilename) {

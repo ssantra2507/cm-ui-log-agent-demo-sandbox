@@ -47,6 +47,13 @@ interface WindowWithFileSystem extends Window {
 }
 
 /**
+ * Exported file object returned by server in Files array
+ */
+interface ExportedFileObject {
+  FileName: string;
+}
+
+/**
  * "Case Include Type" — legacy `cboInclude`, a `DropDownList` whose three items are hard-coded in the
  * designer (`cboInclude.Items.AddRange`, OutboundInterfaceExport.vb:291). The keys are the
  * `SelectedIndex` values, because the index **is** the persisted value:
@@ -901,7 +908,7 @@ export class OutboundInterfaceExportComponent extends CleanUpComponent implement
       // Extract FileName from the object
       if (typeof f === 'object' && f !== null) {
         console.log('File object:', f);
-        const filename = (f as any).FileName || '';
+        const filename = (f as ExportedFileObject).FileName || '';
         return filename;
       }
       return '';

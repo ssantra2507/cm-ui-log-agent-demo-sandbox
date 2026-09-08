@@ -293,11 +293,15 @@ export class FileLoadUploadModalComponent extends CleanUpComponent implements On
    * Uploads the pending file to server, then continues with preview.
    */
   private uploadFileAndThenPreview(): void {
+    if (!this.pendingFileToUpload) {
+      return;
+    }
+
     this.isBusy = true;
     this.isUploading = true;
     this.noteText = 'Uploading file to server...';
 
-    this.subSink.sink = this.systemManagerService.uploadFileLoad(this.pendingFileToUpload!).subscribe({
+    this.subSink.sink = this.systemManagerService.uploadFileLoad(this.pendingFileToUpload).subscribe({
       next: (response) => {
         this.isUploading = false;
         if (response.OK && response.ServerFilename) {
