@@ -991,10 +991,16 @@ export class InfectionCtrlComponent
         [{ text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close }]
       );
       const ref: BsModalRef = this.messageRef;
-      const sub = ref?.onHidden?.subscribe(() => {
-        sub.unsubscribe();
+      if (ref?.onHidden) {
+        const sub = ref.onHidden.subscribe(() => {
+          sub.unsubscribe();
+          onset.setValue(revertTo);
+        });
+      } else {
+        // No modal ref to hang the revert off of — reverting silently (no dismissal to wait for)
+        // beats leaving the invalid value on screen with no correction at all.
         onset.setValue(revertTo);
-      });
+      }
     } else {
       this.lastValidOnsetDate = onset.value;
     }
@@ -1029,10 +1035,16 @@ export class InfectionCtrlComponent
         [{ text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close }]
       );
       const ref: BsModalRef = this.messageRef;
-      const sub = ref?.onHidden?.subscribe(() => {
-        sub.unsubscribe();
+      if (ref?.onHidden) {
+        const sub = ref.onHidden.subscribe(() => {
+          sub.unsubscribe();
+          surg.setValue(revertTo);
+        });
+      } else {
+        // See validateOnsetDate's matching fallback above — no ref to hang the revert off of, so
+        // revert synchronously rather than silently leaving the invalid value on screen.
         surg.setValue(revertTo);
-      });
+      }
     } else {
       this.lastValidSurgeryDate = surg.value;
     }

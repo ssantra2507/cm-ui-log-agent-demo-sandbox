@@ -721,6 +721,25 @@ describe('InfectionCtrlComponent', () => {
 
       expect(component.openMessage).not.toHaveBeenCalled();
     });
+
+    it('should revert onset synchronously when the modal ref is unavailable, rather than silently leaving the invalid value on screen', () => {
+      // If messageRef/onHidden is ever unavailable (e.g. the modal failed to open), `ref?.onHidden?.subscribe(...)`
+      // would otherwise short-circuit to undefined and never revert anything.
+      (component.openMessage as jasmine.Spy).and.callFake(() => {
+        (component as unknown as { messageRef: undefined }).messageRef = undefined;
+        return closeEmitter;
+      });
+
+      component.theForm.get('DateOfOnset')?.setValue('2026-01-10'); // on/after surgery — valid
+      component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('2026-01-08');
+      component.validateOnsetDate(); // snapshots '2026-01-10' as last-valid
+
+      component.theForm.get('DateOfOnset')?.setValue('2026-01-05'); // now before surgery — invalid
+      component.validateOnsetDate();
+
+      expect(component.openMessage).toHaveBeenCalled();
+      expect(component.theForm.get('DateOfOnset')?.value).toBe('2026-01-10');
+    });
   });
 
   describe('validateSurgeryDate', () => {
@@ -799,6 +818,24 @@ describe('InfectionCtrlComponent', () => {
       component.validateSurgeryDate();
 
       expect(component.openMessage).not.toHaveBeenCalled();
+    });
+
+    it('should revert surgery date synchronously when the modal ref is unavailable, rather than silently leaving the invalid value on screen', () => {
+      // See validateOnsetDate's matching spec above.
+      (component.openMessage as jasmine.Spy).and.callFake(() => {
+        (component as unknown as { messageRef: undefined }).messageRef = undefined;
+        return closeEmitter;
+      });
+
+      component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('2026-01-09');
+      component.theForm.get('DateOfOnset')?.setValue('2026-01-10');
+      component.validateSurgeryDate(); // snapshots '2026-01-09' as last-valid
+
+      component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('2026-01-12'); // now after onset — invalid
+      component.validateSurgeryDate();
+
+      expect(component.openMessage).toHaveBeenCalled();
+      expect(component.theForm.get('Physician')?.get('DateOfSurgery')?.value).toBe('2026-01-09');
     });
   });
 
