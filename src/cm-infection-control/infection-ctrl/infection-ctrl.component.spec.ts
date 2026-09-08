@@ -633,8 +633,12 @@ describe('InfectionCtrlComponent', () => {
       // app-wide modalService.onHide cross-firing between the Onset and Surgery Date warnings) —
       // so the mock has to set messageRef itself, not just stub the return value.
       spyOn(component, 'openMessage').and.callFake(() => {
-        (component as unknown as { messageRef: { onHidden: EventEmitter<void> } }).messageRef = {
+        // `hide` is a no-op stub only so ModuleComponent's ngOnDestroy (`this.messageRef?.hide()`,
+        // modulecomponent.ts:886) doesn't throw on fixture teardown — a real BsModalRef has it, this
+        // mock otherwise wouldn't.
+        (component as unknown as { messageRef: { onHidden: EventEmitter<void>; hide: () => void } }).messageRef = {
           onHidden: closeEmitter,
+          hide: () => {},
         };
         return closeEmitter;
       });
@@ -691,8 +695,12 @@ describe('InfectionCtrlComponent', () => {
       closeEmitter = new EventEmitter<void>();
       // See validateOnsetDate's spec above for why the mock must also set messageRef.
       spyOn(component, 'openMessage').and.callFake(() => {
-        (component as unknown as { messageRef: { onHidden: EventEmitter<void> } }).messageRef = {
+        // `hide` is a no-op stub only so ModuleComponent's ngOnDestroy (`this.messageRef?.hide()`,
+        // modulecomponent.ts:886) doesn't throw on fixture teardown — a real BsModalRef has it, this
+        // mock otherwise wouldn't.
+        (component as unknown as { messageRef: { onHidden: EventEmitter<void>; hide: () => void } }).messageRef = {
           onHidden: closeEmitter,
+          hide: () => {},
         };
         return closeEmitter;
       });
@@ -1066,8 +1074,12 @@ describe('InfectionCtrlComponent', () => {
       // See the validateOnsetDate describe block above for why the mock must also set messageRef —
       // validateOnsetDate/validateSurgeryDate subscribe to it directly now, not openMessage's return.
       spyOn(component, 'openMessage').and.callFake(() => {
-        (component as unknown as { messageRef: { onHidden: EventEmitter<void> } }).messageRef = {
+        // `hide` is a no-op stub only so ModuleComponent's ngOnDestroy (`this.messageRef?.hide()`,
+        // modulecomponent.ts:886) doesn't throw on fixture teardown — a real BsModalRef has it, this
+        // mock otherwise wouldn't.
+        (component as unknown as { messageRef: { onHidden: EventEmitter<void>; hide: () => void } }).messageRef = {
           onHidden: closeEmitter,
+          hide: () => {},
         };
         return closeEmitter;
       });
