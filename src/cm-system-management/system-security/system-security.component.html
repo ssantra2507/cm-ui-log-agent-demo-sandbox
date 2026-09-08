@@ -117,12 +117,17 @@
     </div>
   </div>
 
-  <!-- Cancel -> Save -> Save & close. Inquiry (every accessible tab locked) renders Close only. -->
-  <cm-form-footer
-    [mode]="isInquiryMode ? 'inquiry' : 'edit'"
-    [disabled]="saveClicked"
-    (save)="onSave($event)"
-    (cancelled)="onCancel()"
-    [attr.data-testid]="testIds.footer"
-  ></cm-form-footer>
+  <!-- Cancel -> Save -> Save & close. Inquiry (every accessible tab locked) renders Close only.
+       Wrapped in its own flex-shrink:0 band (cpms-mapping.component.html's pattern) rather than
+       relying on cm-form-footer's own height alone — the same fix that makes it reliably visible
+       there. -->
+  <div class="system-security-footer">
+    <cm-form-footer
+      [mode]="isInquiryMode ? 'inquiry' : 'edit'"
+      [disabled]="saveClicked"
+      (save)="onSave($event)"
+      (cancelled)="onCancel()"
+      [attr.data-testid]="testIds.footer"
+    ></cm-form-footer>
+  </div>
 </div>
