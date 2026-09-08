@@ -131,6 +131,17 @@ export class InfectionCtrlComponent
   public surgeryLockID: number = 0;
   /** patient status OID copied from the linked surgery — an NNIS input */
   public patientStatusOID: number = 0;
+  /** Last-known-valid DateOfOnset (legacy `msOnsetDate`, InfectionCtrl.vb:3843) — an invalid entry
+   *  reverts to THIS, not to the Surgery Date. Seeded from the loaded record in onAssignedField()
+   *  and refreshed on every subsequent valid edit (validateOnsetDate's `else` branch). Deliberately
+   *  NOT captured on `(onfocus)`: `cm-date`'s calendar-picker button drives `bsValue` directly
+   *  (date.component.html:51-60) and its `(focusout)` force-blurs the input (date.component.html:38),
+   *  so focus/blur can fire more than once per edit — an onfocus-based snapshot could capture the
+   *  already-invalid value moments before blur reads it, silently defeating the revert. */
+  private lastValidOnsetDate = '';
+  /** Last-known-valid Physician.DateOfSurgery (legacy `msSurgDate`, InfectionCtrl.vb:3853) —
+   *  symmetric with lastValidOnsetDate above. */
+  private lastValidSurgeryDate = '';
   /** comments side panel — `sidebarEnabled` itself lives on ModuleComponent (shared with the document
    *  side panel); re-declaring it here would shadow the base field. */
   public hasOldComments: boolean = false;
@@ -459,9 +470,9 @@ export class InfectionCtrlComponent
         ORRoom: [EMPTY_DICT_ENTRY],
         AnesType: [EMPTY_DICT_ENTRY],
         AnesRisk: [EMPTY_DICT_ENTRY],
-        SurgStartTime: [''],
+        SurgStartTime: ['', [this.customValidators.validateTime()]],
         SurgClass: [EMPTY_DICT_ENTRY],
-        SurgEndTime: [''],
+        SurgEndTime: ['', [this.customValidators.validateTime()]],
         DateOfSurgery: ['', [this.customValidators.dateSyntaxValidator('Surgery Date')]],
         SurgTime: [''],
         Procedures: this.fb.array([]),
@@ -675,6 +686,12 @@ export class InfectionCtrlComponent
     this.theForm.get('Physician').patchValue(this.theData ?? {});
     this.theForm.get('Organisms').patchValue(this.theData ?? {});
     this.theForm.get('PriorConditions').patchValue(this.theData ?? {});
+
+    // Seed the Onset/Surgery "last valid" snapshots from the freshly-loaded record — see
+    // validateOnsetDate/validateSurgeryDate. Without this, the very first edit after load has
+    // nothing of its own to revert to.
+    this.lastValidOnsetDate = (this.theForm.get('DateOfOnset')?.value as string) ?? '';
+    this.lastValidSurgeryDate = (this.theForm.get('Physician').get('DateOfSurgery')?.value as string) ?? '';
 
     // `isExpandInError` (agencyParam/treatmentParam/preopParam) forbids collapsing a row while it's
     // invalid, but that guard only fires on a user's collapse click — it does nothing to RE-expand an
@@ -951,14 +968,14 @@ export class InfectionCtrlComponent
 
   /** validateOnsetDate — Onset may not be before the Surgery Date. The revert runs off the message
    *  modal's close (any dismissal path — Ok, backdrop or Escape, since `openMessage` resolves on the
-   *  shared `modalService.onHide`), not synchronously before the user even sees the dialog. Per legacy
-   *  behavior confirmed against the running app: the correction is always to raise the Onset Date up
-   *  to the Surgery Date (not to revert whichever field the user just changed) — Surgery Date is left
-   *  as entered/linked either way. */
+   *  shared `modalService.onHide`), not synchronously before the user even sees the dialog. Per
+   *  legacy `datOnset_Validating` (InfectionCtrl.vb:3818-3830): on failure, Onset reverts to its OWN
+   *  last-valid value (`msOnsetDate`) — it is never coerced to match Surgery Date. */
   public validateOnsetDate(): void {
     const onset = this.theForm.get('DateOfOnset');
     const surg = this.theForm.get('Physician').get('DateOfSurgery')?.value as string;
     if (this.hasOnsetBeforeSurgeryDate()) {
+      const revertTo = this.lastValidOnsetDate;
       const closed = this.openMessage(
         'Midas',
         'Infection Onset Date may not be before Surgery Date of ' + surg,
@@ -967,27 +984,33 @@ export class InfectionCtrlComponent
       );
       const sub = closed?.subscribe(() => {
         sub.unsubscribe();
-        onset.setValue(surg);
+        onset.setValue(revertTo);
       });
+    } else {
+      this.lastValidOnsetDate = onset?.value ?? '';
     }
   }
 
-  /** validateSurgeryDate — Surgery Date may not be after the Onset Date. See validateOnsetDate: the
-   *  Onset Date is raised to match the Surgery Date rather than reverting the Surgery Date. */
+  /** validateSurgeryDate — Surgery Date may not be after the Onset Date. Per legacy
+   *  `datSurg_Validating` (InfectionCtrl.vb:3798-3810): on failure, Surgery Date reverts to its OWN
+   *  last-valid value (`msSurgDate`), symmetric with validateOnsetDate — never coerced to Onset. */
   public validateSurgeryDate(): void {
-    const onset = this.theForm.get('DateOfOnset');
-    const surg = this.theForm.get('Physician').get('DateOfSurgery')?.value as string;
-    if (surg && onset?.value && new Date(surg) > new Date(onset.value)) {
+    const onset = this.theForm.get('DateOfOnset')?.value as string;
+    const surg = this.theForm.get('Physician').get('DateOfSurgery');
+    if (surg?.value && onset && new Date(surg.value) > new Date(onset)) {
+      const revertTo = this.lastValidSurgeryDate;
       const closed = this.openMessage(
         'Midas',
-        'Surgery Date may not be after infection Onset Date of ' + onset.value,
+        'Surgery Date may not be after infection Onset Date of ' + onset,
         MessageIcon.warning,
         [{ text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close }]
       );
       const sub = closed?.subscribe(() => {
         sub.unsubscribe();
-        onset.setValue(surg);
+        surg.setValue(revertTo);
       });
+    } else if (surg) {
+      this.lastValidSurgeryDate = surg.value ?? '';
     }
   }
 
@@ -1378,9 +1401,16 @@ export class InfectionCtrlComponent
     // below, which show their modal asynchronously and never touch theForm's validity — so a Save
     // click that lands before that modal resolves (or without either event firing first) sailed
     // through with an invalid combination still on the form. Re-check synchronously here and block
-    // the save outright; the existing handler still raises the modal and corrects the value on close.
+    // the save outright — routed to whichever field the user actually edited (`dirty`), since
+    // validateOnsetDate()/validateSurgeryDate() each only revert THEIR OWN control (see those
+    // methods); calling the wrong one would blank out the untouched, valid field instead.
     if (this.hasOnsetBeforeSurgeryDate()) {
-      this.validateOnsetDate();
+      const surg = this.theForm.get('Physician').get('DateOfSurgery');
+      if (surg?.dirty && !this.theForm.get('DateOfOnset')?.dirty) {
+        this.validateSurgeryDate();
+      } else {
+        this.validateOnsetDate();
+      }
       return;
     }
 
