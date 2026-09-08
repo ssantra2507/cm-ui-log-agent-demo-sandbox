@@ -966,12 +966,20 @@ export class InfectionCtrlComponent
   public validateOnsetDate(): void {
     const onset = this.theForm.get('DateOfOnset');
     const surg = this.theForm.get('Physician').get('DateOfSurgery')?.value as string;
+    // A genuinely absent value (control not yet initialized, or a spurious blur firing before the
+    // value stabilizes) must bail out BEFORE the comparison below — coercing it to '' via `?? ''`
+    // would make it compare unequal to a real lastValidOnsetDate, fall through, and then the `else`
+    // branch's `onset?.value ?? ''` would clobber that good snapshot with ''. Bail on null/undefined
+    // first so a transient read can never corrupt state either read or write side.
+    if (onset?.value == null) {
+      return;
+    }
     // Onset's own blur can fire from a side effect that never touched Onset itself — the Surgery
     // Date warning modal opening steals focus from whatever field the user just tabbed INTO, which
     // blurs Onset even though the user only edited Surgery. Without this guard that spurious blur
     // opens a second, redundant "Onset" warning and can revert Onset even though it was never
     // touched — see validateSurgeryDate's matching guard below.
-    if ((onset?.value ?? '') === this.lastValidOnsetDate) {
+    if (onset.value === this.lastValidOnsetDate) {
       return;
     }
     if (this.hasOnsetBeforeSurgeryDate()) {
@@ -988,7 +996,7 @@ export class InfectionCtrlComponent
         onset.setValue(revertTo);
       });
     } else {
-      this.lastValidOnsetDate = onset?.value ?? '';
+      this.lastValidOnsetDate = onset.value;
     }
   }
 
@@ -1000,13 +1008,19 @@ export class InfectionCtrlComponent
   public validateSurgeryDate(): void {
     const onset = this.theForm.get('DateOfOnset')?.value as string;
     const surg = this.theForm.get('Physician').get('DateOfSurgery');
+    // See validateOnsetDate's matching guard above for why null/undefined must bail out BEFORE the
+    // comparison, rather than being coerced to '' — a coerced compare can fall through and then the
+    // write side would clobber a good lastValidSurgeryDate with ''.
+    if (surg?.value == null) {
+      return;
+    }
     // Symmetric guard to validateOnsetDate's above — a modal opened for the OTHER field can steal
     // focus and spuriously blur Surgery Date even though the user never touched it; skip reacting
     // when Surgery's own value hasn't actually moved since its last known-good snapshot.
-    if ((surg?.value ?? '') === this.lastValidSurgeryDate) {
+    if (surg.value === this.lastValidSurgeryDate) {
       return;
     }
-    if (surg?.value && onset && new Date(surg.value) > new Date(onset)) {
+    if (onset && new Date(surg.value) > new Date(onset)) {
       const revertTo = this.lastValidSurgeryDate;
       this.openMessage(
         'Midas',
@@ -1019,8 +1033,8 @@ export class InfectionCtrlComponent
         sub.unsubscribe();
         surg.setValue(revertTo);
       });
-    } else if (surg) {
-      this.lastValidSurgeryDate = surg.value ?? '';
+    } else {
+      this.lastValidSurgeryDate = surg.value;
     }
   }
 

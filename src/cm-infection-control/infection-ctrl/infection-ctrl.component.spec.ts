@@ -685,6 +685,42 @@ describe('InfectionCtrlComponent', () => {
 
       expect(component.openMessage).not.toHaveBeenCalled();
     });
+
+    it('should not react to a spurious blur where onset is transiently null/undefined, and must not clobber the last-valid snapshot', () => {
+      // A transient blur (e.g. one stolen by the Surgery Date warning modal opening) can read
+      // onset's value as null/undefined before it stabilizes. Bailing out here must happen BEFORE
+      // any comparison/write, or `?? ''` coercion could wrongly overwrite a good last-valid snapshot.
+      component.theForm.get('DateOfOnset')?.setValue('2026-01-10'); // on/after surgery — valid
+      component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('2026-01-08');
+      component.validateOnsetDate(); // snapshots '2026-01-10' as last-valid
+
+      component.theForm.get('DateOfOnset')?.setValue(undefined);
+      component.validateOnsetDate();
+
+      expect(component.openMessage).not.toHaveBeenCalled();
+
+      // Prove the snapshot survived the transient undefined read: a genuinely invalid edit right
+      // after must still revert to the ORIGINAL '2026-01-10', not to '' or the corrupted value.
+      component.theForm.get('DateOfOnset')?.setValue('2026-01-05');
+      component.validateOnsetDate();
+      expect(component.openMessage).toHaveBeenCalled();
+
+      closeEmitter.emit();
+
+      expect(component.theForm.get('DateOfOnset')?.value).toBe('2026-01-10');
+    });
+
+    it('should not re-open the message for a spurious blur when onset has not actually changed since last-valid', () => {
+      component.theForm.get('DateOfOnset')?.setValue('2026-01-10'); // on/after surgery — valid
+      component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('2026-01-08');
+      component.validateOnsetDate(); // snapshots '2026-01-10' as last-valid
+
+      // A second blur firing on the SAME, already-current value (e.g. the sibling Surgery Date
+      // warning modal stealing focus) must not re-trigger anything.
+      component.validateOnsetDate();
+
+      expect(component.openMessage).not.toHaveBeenCalled();
+    });
   });
 
   describe('validateSurgeryDate', () => {
@@ -733,6 +769,36 @@ describe('InfectionCtrlComponent', () => {
 
       expect(component.openMessage).not.toHaveBeenCalled();
       expect(component.theForm.get('Physician')?.get('DateOfSurgery')?.value).toBe('2026-01-08');
+    });
+
+    it('should not react to a spurious blur where surgery date is transiently null/undefined, and must not clobber the last-valid snapshot', () => {
+      // Symmetric to validateOnsetDate's matching spec above.
+      component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('2026-01-09');
+      component.theForm.get('DateOfOnset')?.setValue('2026-01-10');
+      component.validateSurgeryDate(); // snapshots '2026-01-09' as last-valid
+
+      component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue(undefined);
+      component.validateSurgeryDate();
+
+      expect(component.openMessage).not.toHaveBeenCalled();
+
+      component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('2026-01-12');
+      component.validateSurgeryDate();
+      expect(component.openMessage).toHaveBeenCalled();
+
+      closeEmitter.emit();
+
+      expect(component.theForm.get('Physician')?.get('DateOfSurgery')?.value).toBe('2026-01-09');
+    });
+
+    it('should not re-open the message for a spurious blur when surgery date has not actually changed since last-valid', () => {
+      component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('2026-01-09');
+      component.theForm.get('DateOfOnset')?.setValue('2026-01-10');
+      component.validateSurgeryDate(); // snapshots '2026-01-09' as last-valid
+
+      component.validateSurgeryDate();
+
+      expect(component.openMessage).not.toHaveBeenCalled();
     });
   });
 
