@@ -24,6 +24,14 @@
 :host ::ng-deep cm-form-footer {
   flex-shrink: 0;
 
+  // Match .two-panel-container's 3.5rem horizontal padding so the footer's
+  // button strip lines up with the body content border (footer is a flex
+  // sibling of the container, not nested inside its padding). Measured via
+  // devtools: default 2.35rem left the last button ~28px short of the
+  // content border once .container-fluid's own gutter and the Bootstrap
+  // col's padding are accounted for; 1rem here closes that gap.
+  --cm-form-footer-padding-right: 1rem;
+
   .position-absolute {
     position: static !important;
   }

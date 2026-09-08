@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
+import { MidasFunctions } from 'projects/cm-midas-api';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { MidasUser } from 'src/cm-model/user';
 import { CMComponent } from 'src/cm-model/public-api';
@@ -7,6 +8,13 @@ import { AuthenticationService, OpenitemsService, LockRelease } from 'src/cm-ser
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { NavigatePillsService } from 'src/cm-services/app/navigate-pills.service';
+
+/** Function codes (matched against the start of `openitem.componentKey`, see
+ * `CMFunctionsTree.*.GetPillKey`) whose pill label should wrap onto a second line instead of
+ * being clipped, because the full label text is longer than the pill's fixed-width single-line row
+ * can show. Any module can append its own MidasFunctions code here to opt in — this is the single
+ * reusable hook, so no form-specific check needs to be hardcoded in the footer template. */
+export const PILL_WRAP_LABEL_FUNCTION_CODES: string[] = [MidasFunctions.CDBM];
 
 /** component declaration for the footer (open items) */
 @Component({
@@ -60,6 +68,9 @@ export class FooterComponent extends CleanUpComponent implements OnInit {
       this.lockIdArray = status.lockIdArray;
     });
   }
+
+  /** Codes to check pill's componentKey against in the template (see PILL_WRAP_LABEL_FUNCTION_CODES). */
+  readonly pillWrapLabelCodes = PILL_WRAP_LABEL_FUNCTION_CODES;
 
   /** getItemsList gets the list of open items from the Open Items Service */
   getItemList() {
