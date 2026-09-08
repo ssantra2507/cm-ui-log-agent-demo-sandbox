@@ -36,7 +36,7 @@
   color: var(--alloy-alias-color-text-strong) !important;
 
   &--sub {
-    font-size: 0.875rem;
+    font-size: 1rem;
   }
 }
 
@@ -75,14 +75,41 @@
 .dict-maint-panel-control {
   flex: 1 1 auto;
   min-width: 0;
+  width: 100%;
 }
 
+/*
+ * Bootstrap's own `.form-check` spacing (padding-left on the wrapper, a negative margin-left pulling the
+ * input back into it) isn't reliably present here, so each option collapses to input-and-label with no
+ * gap and a misaligned baseline. Laid out as a plain flex pair instead — the same fix the fixed Status
+ * radios above this panel already use (`.status-radio-group .radio-label`) — rather than depend on
+ * Bootstrap's own box model for it.
+ */
 .dict-maint-radio-row {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
   gap: 16px;
   padding-top: 6px;
+
+  .form-check {
+    align-items: center;
+    display: flex;
+    gap: 0.5rem;
+    margin: 0;
+    padding-left: 0;
+  }
+
+  .form-check-input {
+    cursor: pointer;
+    flex: 0 0 auto;
+    margin: 0;
+  }
+
+  .form-check-label {
+    cursor: pointer;
+    margin: 0;
+  }
 }
 
 /*
@@ -97,6 +124,218 @@
 .dict-maint-multi {
   min-width: 0;
   width: 100%;
+  border-radius: 0.25rem;
+  // border: 1px solid var(--alloy-alias-color-border-subtle, #d3d8de);
+  // dict-maint-multi--expandable {
+  //   border: 1px solid var(--alloy-alias-color-border-subtle, #d3d8de);
+  //   border-radius: 0.25rem;
+  // }
+}
+
+/*
+ * `gridExpandable` (CME's own collapsible rows) can't use `.multiline-frame`'s fixed
+ * `height: 10.9375rem` + `overflow: auto` — that's sized for a short list of flat rows, and an expanded
+ * accordion item showing six fields simply doesn't fit it, forcing an inner scrollbar the surrounding
+ * drawer already makes unnecessary. The same border `.multiline-frame`/`.border-alloy-subtle` use,
+ * written out directly rather than `@extend`ed — that's a global class from `cm-app/styles.scss`, not
+ * reachable from this component stylesheet's own Sass compilation — with no height cap, so the accordion
+ * grows with its content instead.
+ */
+.dict-maint-multi--expandable {
+  // border: 1px solid var(--alloy-alias-color-border-subtle, #d3d8de);
+  // border-radius: 0.25rem;
+}
+
+/*
+ * A `gridExpandable` field's own title+Add row, in place of the shared label-above-control layout every
+ * other kind uses — the title on the left, "Add" pinned to the right of it. `width: 100%` because
+ * `.dict-maint-panel-row`'s own `align-items: flex-start` (its base rule, further up this file) shrinks
+ * a flex item to its content instead of stretching it across the row — without this, `space-between` has
+ * no extra width to distribute, and "Add" just sits next to the title instead of at the far right.
+ */
+.dict-maint-grid-header {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+  width: 100%;
+}
+/*
+ * `sympl-accordion-item`'s own collapsed row — projected via `slot="header"` rather than the plain-string
+ * `header` prop, to get a real two-column layout matching `.dict-maint-grid-summary-header`'s own grid
+ * ("DATE"/"CME COURSE" line up with the values below them). Unconfirmed against Alloy's own docs whether
+ * this component reads a "header" slot at all — if the collapsed row doesn't show this instead of the
+ * plain string, that's the answer, and a different approach is needed.
+ */
+.dict-maint-accordion-header {
+  display: grid;
+  font-weight: 500;
+  gap: 1rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 100%;
+}
+
+/*
+ * `sympl-accordion-item`'s own internal header/content elements — neither a plain class selector nor
+ * `::part()` reached them (both tried, neither took effect), so Angular's view encapsulation is almost
+ * certainly the blocker: it scopes every selector in this stylesheet to elements *this component's own
+ * template* created, and a web component's internally-rendered markup never carries that scoping
+ * attribute, shadow DOM or not. `:host ::ng-deep` strips the scoping attribute from everything after it
+ * in the selector, which is the one thing that can still reach in — kept scoped under `:host` rather than
+ * bare `::ng-deep` so the rule doesn't leak out to every other `sympl-accordion-item` in the app, only the
+ * ones this component itself renders.
+ */
+:host ::ng-deep sympl-accordion-item {
+  .sympl-accordion-item-header {
+    display: block;
+    font-weight: 500;
+    width: 100%;
+    border-top-left-radius: 0px;
+    border-top-right-radius: 0px;
+  }
+
+  .sympl-accordion-item-content {
+    padding: 0;
+  }
+}
+
+/*
+ * `sympl-accordion`/`sympl-accordion-item` collapsed to their own content width on more than one grid
+ * (Base Rate, then Agency Contacts/Contract too) instead of spanning the row — some default
+ * `display: inline-block`/shrink-to-fit sizing, and not only on the host elements: forcing *those* to
+ * `width: 100%` alone (previously the only rule here) turned out not to be enough, since whichever
+ * element actually renders the collapsed row visually sits a level *inside* the host and doesn't inherit
+ * a block-level width from its parent just because the parent has one. `> *` reaches every one of the
+ * host's own direct children generically, since the exact internal wrapper's class name/structure isn't
+ * confirmed the way its `.sympl-accordion-item-header`/`-content` siblings above are.
+ */
+:host ::ng-deep sympl-accordion,
+:host ::ng-deep sympl-accordion-item {
+  display: block !important;
+  max-width: none !important;
+  width: 100% !important;
+
+  // `width`/`max-width` only, not `display` — `.dict-maint-accordion-header`'s own `display: grid` (the
+  // `slot="header"` projection below) is a *sibling* rule at the same specificity, and would lose to a
+  // `display` set here just by being declared earlier in this file. `!important` on all three rules in
+  // this block: two previous attempts without it (host-only, then `> *` too) still lost to whatever
+  // Stencil sets on the real internal wrapper, which its own specificity or an inline style apparently
+  // wins over an author stylesheet without it.
+  > * {
+    max-width: none !important;
+    width: 100% !important;
+  }
+}
+
+/*
+ * One `'grid'` field's rows — the special-maintenance dictionaries' multi-column data
+ * (`injectStructuredGrids`), e.g. Agency's Contacts (Contact/ContactType/ContactPhone/ContactFax). Each
+ * cell carries its own label since, unlike every other kind here, the server sent no per-column layout
+ * to size a shared label column from.
+ *
+ * The divider is a `border-top` on every row *after* the first (`+`, an adjacent-sibling rule), not a
+ * `border-bottom` removed from the last one via `:last-of-type` — the add/remove buttons rebuild this
+ * list often, and a rule that only has to ask "is there a row before me" survives that regardless of how
+ * many rows there are, rather than depending on which one currently renders last.
+ */
+.dict-maint-grid-row {
+  align-items: flex-end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0.5rem 0;
+
+  & + & {
+    // border-top: 1px solid var(--alloy-alias-color-border-subtle, #e0e0e0);
+  }
+}
+
+/* A `gridExpandable` row's own cells — two explicit columns (`minmax(0, 1fr)` each) rather than
+   `flex-wrap`'s content-dependent wrapping, which was landing one column wide in the drawer's own width.
+   Grey background matches the reference design's own expanded-row shading. */
+.dict-maint-grid-row--expandable {
+  align-items: flex-start;
+  background-color: var(--alloy-alias-color-background-subtle, #f5f6f7);
+  display: grid;
+  gap: 0.75rem 1rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 0.75rem;
+  border-bottom-left-radius: 5px;
+  border-bottom-right-radius: 5px;
+
+  sympl-tertiary-button {
+    grid-column: 1 / -1;
+    justify-self: end;
+  }
+}
+
+/* `gridExpandable`'s own column-header row, above the list — "DATE" / "CME COURSE", matching the
+   reference design's "FACILITY" / "SERVICE" header. Same grey as the expanded row above. */
+.dict-maint-grid-summary-header {
+  background-color: var(--alloy-alias-color-background-subtle, #f5f6f7);
+  display: grid;
+  font-size: 0.75rem;
+  font-weight: 600;
+  gap: 1rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  letter-spacing: 0.02rem;
+  padding: 0.5rem 0.75rem;
+  text-transform: uppercase;
+  border-top-left-radius: 4px;
+  border-top-right-radius: 4px;
+  border: 1px solid var(--alloy-alias-color-border-subtle, #d3d8de);
+  border-bottom: none;
+}
+
+.dict-maint-grid-cell {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
+.dict-maint-grid-cell-label {
+  display: block;
+  padding-top: 0;
+}
+
+/*
+ * A `'checklist'` field's rows — one item per row, label on the left and its own checkbox pushed to the
+ * right (`margin-left: auto`), rather than the label-above/paired-columns layout the rest of the drawer
+ * uses: PrivacyProfile's own request, since this list can run to dozens of items and reads as a list, not
+ * a form.
+ */
+.dict-maint-checklist {
+  display: flex;
+  flex-direction: column;
+}
+
+.dict-maint-checklist-row {
+  align-items: center;
+  // border-bottom: 1px solid var(--alloy-alias-color-border-subtle, #e0e0e0);
+  display: flex;
+  gap: 1rem;
+  padding: 0.5rem 0;
+
+  &:last-of-type {
+    border-bottom: none;
+  }
+
+  sympl-check-box {
+    flex: 0 0 auto;
+    margin-left: auto;
+  }
+}
+
+/* One checklist's own sub-heading — the tree's immediate parent for the run of rows below it (e.g.
+   "Patient Lookup", "Patient Header"), not a divider from the server. */
+.dict-maint-checklist-group {
+  color: var(--alloy-alias-color-text-subtle, #5b6b7f);
+  font-size: 0.875rem;
+  font-weight: 600;
+  margin: 0.75rem 0 0.25rem;
+
+  &:first-child {
+    margin-top: 0;
+  }
 }
 
 .dict-maint-computed,
