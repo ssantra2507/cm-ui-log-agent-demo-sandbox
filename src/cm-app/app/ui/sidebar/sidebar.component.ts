@@ -1066,7 +1066,9 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   addAssignmentRule(): void {
     if (this.assignmentRulesDetails?.isReadOnly) return;
-
+    const ignoreList = this.getRulesControls()
+      .map(ctrl => (ctrl.get('Rule')?.value as import('projects/cm-midas-api').DictTerm)?.OID)
+      .filter((oid): oid is number => oid != null);
     const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
       {
         dictionary: DictionaryEnum.HCMAssignMethodRules,
@@ -1074,6 +1076,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
         fieldLabelText: 'Rule',
         selectionMode: 'multiple',
         searchSelectors: ['Code', 'Description'],
+        ignoreList
       },
       'dictionary-lookup-modal',
       false
