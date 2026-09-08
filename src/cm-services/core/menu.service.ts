@@ -15,8 +15,9 @@ import { AuthenticationService, OpenitemsService, LockingService, EncounterServi
 import { Navigation } from 'src/cm-core/classes/navigation';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { MidasUser } from 'src/cm-model/public-api';
-import { ToastNotificationService } from './toast-notification.service';
+import { SmartReportService } from 'src/cm-services/reporting/smart-report.service';
 import { SessionStorageService } from './session-storage.service';
+import { ToastNotificationService } from './toast-notification.service';
 
 type UICMFunction = FunctionListItem & CMFunction;
 
@@ -56,7 +57,8 @@ export class MenuService {
     private helpservice: HelpService,
     protected toastService: ToastNotificationService,
     private authService: AuthService,
-    private sessionStorage: SessionStorageService
+    private sessionStorage: SessionStorageService,
+    private smartReportService: SmartReportService
   ) {
     this.cmFunctions = new CareManagementFunctions();
     this.authenticationService.logoutEvent.subscribe(() => {
@@ -225,7 +227,6 @@ export class MenuService {
           delete jsonArray[i].SubMenus;
         }
       }
-      // If user does not have access to primary menu function (which should equal one of the sub-menu functions for tracking purposes)...
       if (
         !this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
           jsonArray[i].FunctionCode,
@@ -235,14 +236,27 @@ export class MenuService {
           true
         )
       ) {
+        // If no primary access, check AlternateFunctionCodes (if defined).
+        // This allows a menu item to remain visible when the user has access
+        // to any one of the alternate codes, even without access to the primary FunctionCode.
+        const hasAlternateAccess = jsonArray[i].AlternateFunctionCodes?.some((altCode) =>
+          this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+            altCode,
+            true,
+            false,
+            false,
+            true
+          )
+        );
+
         // And sub-menu is empty altogether...
-        if (!jsonArray[i].SubMenus) {
+        if (!hasAlternateAccess && !jsonArray[i].SubMenus) {
           // Remove primary menu entry from the array and subtract 1 from i to avoid skipping an entry
           jsonArray.splice(i, 1);
           i--;
         }
       }
-    }
+  }
   }
 
   /**
@@ -250,7 +264,7 @@ export class MenuService {
    * @param selectedMenuItem
    * @returns Boolean
    */
-  public checkFooterTabsItem(selectedMenuItem) {
+  public checkFooterTabsItem(selectedMenuItem: CMFunction): boolean {
     let isNewTabItem = true;
     const footerTabItems = this.openitemsService?.getItemList();
     const excludeList = ['RDEDR', 'RDEDRI', 'RDEEHE', 'RDEEHEI', 'RDEDP', 'RDEDPI', 'ESD', 'ESDI', 'FD', 'FDI'];
@@ -410,10 +424,26 @@ export class MenuService {
     return false;
   }
 
+  /** opens the DataVision SmartReport URL in a new browser tab */
+  public openSmartReport(): void {
+    this.smartReportService.launchSmartReport();
+  }
+
   /** opens modules directly using Default Route of module and Function Code only (no modal lookup)
    * @param cmFunction is the Care Management Functions object to use.
    */
   public openDefaultRouteFunction(cmFunction: CMFunction): void {
+    let functionCode = cmFunction?.FunctionCode;
+    if (functionCode && cmFunction.AlternateFunctionCodes?.length > 0) {
+      if (!this.authenticationService.hasFunctionOrWorklistFunctionSecurity(functionCode, true, false, false, false)) {
+        const altCode = cmFunction.AlternateFunctionCodes.find((code) =>
+          this.authenticationService.hasFunctionOrWorklistFunctionSecurity(code, true, false, false, false)
+        );
+        if (altCode) {
+          functionCode = altCode;
+        }
+      }
+    }
     const nv = new Navigation(
       this.toastr,
       this.toastService,
@@ -424,6 +454,6 @@ export class MenuService {
       this.lockingService,
       this.encounterService
     );
-    nv.navigate(cmFunction?.FunctionCode, 0, 0, 0, '', null, null, null, 0);
+    nv.navigate(functionCode, 0, 0, 0, '', null, null, null, 0);
   }
 }

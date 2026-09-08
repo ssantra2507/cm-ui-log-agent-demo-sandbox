@@ -1,6 +1,6 @@
 @if(this.dashboardService.isReadOnly) {
 <!-- Home Page Dashboard Viewer -->
-<div class="row pt-4 pb-3 px-7">
+<div class="row pt-4 px-7">
   <!-- Header -->
   <div class="col mb-2">
     <div class="pt-1 dashboard-name">{{ this.dashboardService.selectedDashboard?.Name }}</div>
@@ -18,7 +18,7 @@
     ></sympl-dropdown>
   </div>
   <!-- Dashboard Control -->
-  <div style="overflow: auto; height: calc(100dvh - 15.5rem)">
+  <div style="overflow: auto; height: calc(100dvh - 18.5rem)">
     @if(this.dashboardService.selectedDashboard?.Widgets?.length > 0) {
     <div style="display: block; width: 100%; height: inherit">
       <gridster class="dashboard-viewer" [options]="dashboardOptions">

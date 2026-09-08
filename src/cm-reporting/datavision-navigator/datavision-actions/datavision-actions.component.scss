@@ -1,0 +1,99 @@
+.actions-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.actions-header {
+  padding: var(--sympl-spacing-md, 12px) var(--sympl-spacing-lg, 16px);
+  border-bottom: 1px solid var(--sympl-color-border-default, #e0e0e0);
+
+  .actions-title {
+    margin: 0;
+    font-size: var(--alloy-alias-type-bodylg-size, 16px);
+    font-weight: var(--alloy-alias-type-bodymdbold-weight, 700);
+    line-height: var(--alloy-alias-type-bodylg-height, 20px);
+    color: var(--Alias-Text-strong, #2D4460);
+  }
+}
+
+.actions-body {
+  flex: 1;
+  padding: var(--sympl-spacing-lg, 16px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+
+  .no-selection-message,
+  .no-actions-message,
+  .no-data-message {
+    display: flex;
+    height: 100%;
+    color: var(--Alias-Text-strong, var(--Text-strong, #2D4460));
+    font-size: var(--sympl-font-size-sm, 14px);
+
+    p {
+      margin: 0;
+    }
+  }
+
+  .selected-info {
+    margin-bottom: var(--sympl-spacing-lg, 16px);
+    .selected-node-name {
+      font-size: var(--alloy-alias-type-bodysm-size, 12px);
+      font-weight: var(--alloy-alias-type-bodymdbold-weight, 700);
+      color: var(--Alias-Text-strong, #2D4460);
+      margin-bottom: var(--sympl-spacing-sm, 8px);
+      word-break: break-word;
+    }
+
+  }
+
+  .actions-list {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--sympl-spacing-sm, 8px);
+    width: 100%;
+    max-width: 100%;
+  }
+}
+
+:host {
+  --sympl-button-width: 100%;
+}
+
+:host ::ng-deep {
+  .actions-list {
+    display: grid;
+    grid-template-columns: 1fr;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .actions-list sympl-secondary-button {
+    display: grid !important;
+    grid-column: 1 / -1;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .actions-list sympl-secondary-button::part(button) {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .actions-list sympl-secondary-button::part(base) {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  sympl-secondary-button {
+    --sympl-button-width: 100% !important;
+  }
+}

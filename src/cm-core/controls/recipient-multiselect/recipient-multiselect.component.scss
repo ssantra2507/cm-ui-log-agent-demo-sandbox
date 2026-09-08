@@ -1,0 +1,129 @@
+@import 'src/cm-app/commonmixins.scss';
+
+.recipient-multiselect {
+  .field-label {
+    color: var(--alloy-alias-color-text-strong, #2d4460);
+    font-family: var(--alloy-alias-type-bodysm-font, Lato, sans-serif);
+    font-size: var(--alloy-alias-type-bodysm-size, 12px);
+    font-weight: 700;
+    line-height: var(--alloy-alias-type-bodysm-height, 16px);
+    display: block;
+    margin-bottom: 4px;
+    padding-top: 0;
+
+    &.required {
+      padding-left: 10px;
+    }
+  }
+
+  .count-text {
+    color: var(--alloy-alias-color-text-midtone, #464749);
+    font-family: var(--alloy-alias-type-bodysm-font, Lato, sans-serif);
+    font-size: var(--alloy-alias-type-bodysm-size, 12px);
+    font-weight: 400;
+    line-height: var(--alloy-alias-type-bodysm-height, 16px);
+    text-align: right;
+    margin-top: 0.25rem;
+    padding-right: 8px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+
+  .recipients-list {
+    margin-top: 0.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    max-height: calc(100dvh - 590px);
+    overflow-y: auto;
+  }
+
+  .recipient-card {
+    display: flex;
+    align-items: center;
+    padding: 0.75rem;
+    @include border(--alloy-alias-color-border-subtle);
+    border-radius: 0.375rem;
+    background-color: var(--alloy-alias-color-background-light, #fff);
+    gap: 0.5rem;
+
+    .recipient-name {
+      color: var(--alloy-alias-color-text-strong, #2d4460);
+      font-feature-settings: 'liga' off;
+      font-family: var(--alloy-alias-type-bodymd-font, Lato, sans-serif);
+      font-size: var(--alloy-alias-type-bodymd-size, 14px);
+      font-weight: var(--alloy-alias-type-bodymd-weight, 400);
+      line-height: var(--alloy-alias-type-bodymd-height, 20px);
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .recipient-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-shrink: 0;
+      min-width: 9.5rem;
+      justify-content: space-between;
+    }
+
+    .send-email-badge,
+    .no-email-badge {
+      white-space: nowrap;
+    }
+
+    .send-email-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.375rem;
+      cursor: pointer;
+      margin: 0;
+      font-size: var(--alloy-alias-type-bodymd-size, 0.8125rem);
+      font-weight: 500;
+      color: var(--alloy-alias-color-text-default, #292e35);
+
+      .email-checkbox {
+        width: 1.125rem;
+        height: 1.125rem;
+        accent-color: var(--alloy-alias-color-action-primary, #065f46);
+        cursor: pointer;
+        margin: 0;
+      }
+
+      .badge-text {
+        white-space: nowrap;
+      }
+    }
+
+    .no-email-badge {
+      display: flex;
+      height: var(--200, 16px);
+      padding: var(--0, 0) var(--100, 8px);
+      justify-content: center;
+      align-items: center;
+      gap: var(--050, 4px);
+      background-color: var(--Alias-Status-Draft-midtone, #d9d9d9);
+      color: var(--Alias-Status-Draft-strong, #464749);
+      border-radius: 80px;
+      font-family: var(--alloy-alias-type-bodysm-font, Lato, sans-serif);
+      font-size: var(--alloy-alias-type-bodyxs-size, 10px);
+      font-weight: 700;
+      line-height: var(--alloy-alias-type-bodysm-height, 16px);
+      text-transform: uppercase;
+    }
+
+    .remove-icon {
+      color: var(--alloy-alias-color-text-midtone, #6c757d);
+      cursor: pointer;
+      font-size: 1rem;
+      transition: color 0.15s ease;
+
+      &:hover {
+        color: var(--alloy-alias-color-text-danger, #dc3545);
+      }
+    }
+  }
+}

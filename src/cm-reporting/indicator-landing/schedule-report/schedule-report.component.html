@@ -1,0 +1,767 @@
+<div class="schedule-sidebar-container">
+  <!-- View 1: General Settings -->
+  @if (currentView() === 'general') {
+  <div class="sidebar-header">
+    <div class="d-flex align-items-center justify-content-between">
+      <h3 class="sidebar-title mb-0">Schedule indicator {{ scheduleType() === 'profile' ? 'profile' : 'graph' }}</h3>
+      <i class="si si-x cursor-pointer" (click)="closeSidebar()"></i>
+    </div>
+    <sympl-separator type="horizontal"></sympl-separator>
+  </div>
+
+  <div class="sidebar-content">
+    <div class="sidebar-body">
+      <!-- Report Name -->
+      <div class="form-group form-icon-wrapper mb-3">
+        <label class="field-label required mb-2">Report name</label>
+        <cm-text
+          [formControl]="reportNameCtrl"
+          [maxlength]="25"
+          [cmclass]="
+            reportNameCtrl.hasError('invalidCacheCharacters') ||
+            reportNameCtrl.hasError('duplicate') ||
+            (generalSubmitted() && reportNameCtrl.hasError('required'))
+              ? 'form-icon-field-invalid'
+              : ''
+          "
+          placeholder="Maximum 25 characters"
+        ></cm-text>
+        @if (reportNameCtrl.hasError('invalidCacheCharacters')) {
+        <span class="text-invalid pt-1 d-block mt-1"
+          >Cannot contain {{ reportNameCtrl.errors?.['invalidCacheCharacters'] }}</span
+        >
+        } @else if (reportNameCtrl.hasError('duplicate')) {
+        <span class="text-invalid pt-1 d-block mt-1">{{ reportName() }} already exists. Enter a different name.</span>
+        } @else if (generalSubmitted() && reportNameCtrl.hasError('required')) {
+        <span class="text-invalid pt-1 d-block mt-1">Required</span>
+        } @else if (reportName().length > 0) {
+        <small class="help-text d-block mt-1">{{ reportName().length }}/25 characters</small>
+        }
+      </div>
+
+      <!-- Date Settings -->
+      <div class="form-group">
+        <label class="field-label required mb-2">Date settings</label>
+        <p class="help-description mb-3">
+          Choose whether the selected months stay the same or update automatically relative to the report date.
+        </p>
+        <div class="radio-options">
+          <div class="radio-option-item mb-2">
+            <input
+              type="radio"
+              [id]="'fixed-dates-' + scheduleType()"
+              [name]="'dateSettings-' + scheduleType()"
+              value="keep"
+              [checked]="dateSettings() === 'keep'"
+              (change)="onDateSettingsChange('keep')"
+              class="radio-input"
+            />
+            <label [for]="'fixed-dates-' + scheduleType()" class="radio-text mb-0"
+              >Keep selected months: {{ monthRangeLabel() }}</label
+            >
+          </div>
+          <div class="radio-option-item">
+            <input
+              type="radio"
+              [id]="'last-days-' + scheduleType()"
+              [name]="'dateSettings-' + scheduleType()"
+              value="auto"
+              [checked]="dateSettings() === 'auto'"
+              (change)="onDateSettingsChange('auto')"
+              class="radio-input"
+            />
+            <label [for]="'last-days-' + scheduleType()" class="radio-text mb-0"
+              >Update months automatically: {{ monthRangeCount() }}-month range</label
+            >
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <sympl-separator type="horizontal"></sympl-separator>
+      <div class="footer-actions">
+        <sympl-tertiary-button type="button" text="Cancel" size="sm" (click)="closeSidebar()"></sympl-tertiary-button>
+        <sympl-primary-button
+          type="button"
+          text="Schedule settings"
+          icon="si-chevron-right"
+          icon-position="right"
+          size="sm"
+          (click)="onScheduleSettings()"
+        ></sympl-primary-button>
+      </div>
+    </div>
+  </div>
+  }
+
+  <!-- View: Selection Criteria (user-report only) -->
+  @if (currentView() === 'criteria') {
+  <div class="sidebar-header">
+    <div class="d-flex align-items-center justify-content-between">
+      <h3 class="sidebar-title mb-0">Schedule report</h3>
+      <i class="si si-x cursor-pointer" (click)="closeSidebar()"></i>
+    </div>
+    <sympl-separator type="horizontal"></sympl-separator>
+  </div>
+
+  <div class="sidebar-content">
+    <div class="sidebar-body">
+      <p class="report-name-title">{{ reportName() }}<sympl-tooltip [text]="reportName()"></sympl-tooltip></p>
+      @if ( reportParameters().length || crystalQuestions().length || (reportType() === 'ReporTrack Document' &&
+      functionList().length > 0) || (reportType() === 'ReporTrack Group' && groupItemDefinitions().length > 0) ) {
+      <cm-report-selection-criteria
+        [parameters]="reportParameters()"
+        [questions]="crystalQuestions()"
+        [reportType]="reportType()"
+        [functionList]="functionList()"
+        [hasDocumentSelectionCriteria]="hasDocumentSelectionCriteria()"
+        [groupItemDefinitions]="groupItemDefinitions()"
+        [initialSnapshot]="cachedCriteriaSnapshot() ?? selectionSnapshot()"
+        [compileAttempted]="criteriaSubmitted()"
+      ></cm-report-selection-criteria>
+      } @else {
+      <p class="help-description mb-0">This report has no selection criteria.</p>
+      }
+    </div>
+
+    <div class="sidebar-footer">
+      <sympl-separator type="horizontal"></sympl-separator>
+      <div class="footer-actions">
+        <sympl-tertiary-button type="button" text="Cancel" size="sm" (click)="closeSidebar()"></sympl-tertiary-button>
+        <sympl-primary-button
+          type="button"
+          text="Schedule settings"
+          icon="si-chevron-right"
+          icon-position="right"
+          size="sm"
+          (click)="onCriteriaContinue()"
+        ></sympl-primary-button>
+      </div>
+    </div>
+  </div>
+  }
+
+  <!-- View 2: Schedule Settings -->
+  @if (currentView() === 'settings') {
+  <div class="sidebar-header">
+    <div class="d-flex align-items-center justify-content-between">
+      <h3 class="sidebar-title mb-0">
+        @if (isMaintenanceEdit()) { Edit Schedule } @else if (isUserReport()) { Schedule report } @else { Schedule
+        indicator {{ scheduleType() === 'profile' ? 'profile' : 'graph' }} }
+      </h3>
+      <div class="d-flex align-items-center gap-2">
+        <i class="si si-x cursor-pointer" (click)="closeSidebar()"></i>
+      </div>
+    </div>
+    @if (isMaintenanceEdit()) {
+    <p class="maintenance-report-name mb-0">{{ editData()?.userReportName || editData()?.reportName }}</p>
+    <p class="maintenance-edit-mode mb-0">{{ editModeLabel() }}</p>
+    }
+    <sympl-separator type="horizontal"></sympl-separator>
+  </div>
+
+  <div class="sidebar-content">
+    <div class="sidebar-body">
+      @if (!isMaintenanceEdit()) {
+      <p class="report-name-title">{{ reportName() }}<sympl-tooltip [text]="reportName()"></sympl-tooltip></p>
+      }
+
+      <!-- Date and Time Row -->
+      <div class="row g-3 mb-3">
+        <!-- Start Date -->
+        <div class="col-6 form-icon-wrapper">
+          <label class="field-label required mb-2">Start date</label>
+          <cm-date
+            [formControl]="startDateCtrl"
+            [dpConfig]="baseDpConfig"
+            [cmclass]="
+              (startDateCtrl.invalid && settingsSubmitted()) ||
+              startDateCtrl.hasError('dateSyntax') ||
+              startDateCtrl.hasError('yearTooHigh')
+                ? 'form-icon-field-invalid'
+                : 'form-icon-field'
+            "
+          ></cm-date>
+          @if (startDateCtrl.hasError('required') && settingsSubmitted()) {
+          <span class="text-invalid pt-1 d-block mt-1">Required</span>
+          } @else if (startDateCtrl.hasError('dateSyntax')) {
+          <span class="text-invalid pt-1 d-block mt-1">Invalid date</span>
+          } @else if (startDateCtrl.hasError('yearTooHigh')) {
+          <span class="text-invalid pt-1 d-block mt-1">Must be before 2700</span>
+          } @else if (serverDate()) {
+          <small class="server-text d-block mt-1">Server date: {{ serverDate() }}</small>
+          }
+        </div>
+
+        <!-- Start Time -->
+        <div class="col-6 form-icon-wrapper">
+          <label class="field-label required mb-2">Start time</label>
+          <cm-time
+            [formControl]="startTimeCtrl"
+            [cmclass]="
+              (startTimeCtrl.invalid && settingsSubmitted()) || startTimeCtrl.hasError('invalidTime')
+                ? 'form-icon-field-invalid'
+                : 'form-icon-field'
+            "
+          ></cm-time>
+          @if (startTimeCtrl.hasError('required') && settingsSubmitted()) {
+          <span class="text-invalid pt-1 d-block mt-1">Required</span>
+          } @else if (startTimeCtrl.hasError('invalidTime')) {
+          <span class="text-invalid pt-1 d-block mt-1">Invalid time</span>
+          } @else if (serverTime()) {
+          <small class="server-text d-block mt-1">Server time: {{ serverTime() }}</small>
+          }
+        </div>
+      </div>
+
+      <!-- Set up recurrence -->
+      <div class="form-group mb-2">
+        <div class="checkbox-wrapper d-flex align-items-center">
+          <i class="si si-refresh recurrence-icon"></i>
+          <sympl-toggle
+            class="mirror-sympl-toggle"
+            [value]="setupRecurrence()"
+            text-on="Set up recurrence"
+            text-off="Set up recurrence"
+            [disabled]="recurrenceToggleDisabled()"
+            (symplvalue)="onSetupRecurrenceChange($event.detail)"
+          ></sympl-toggle>
+        </div>
+      </div>
+
+      <!-- Date Settings (user-report only) -->
+      @if (isUserReport() && hasDateParameters()) {
+      <div class="form-group mb-3">
+        <label class="field-label required mb-2">Date settings</label>
+        <p class="help-description mb-3">Choose the date range type for this scheduled report.</p>
+        @if (reportType() === 'ReporTrack Group' && groupDateParams().length > 0) {
+        <!-- Document group: one section per report with its own date settings -->
+        @for (group of groupDateParams(); track group.reportOID) {
+        <div class="group-date-section mb-3">
+          <p class="group-report-name mb-2">Date Parameters - {{ group.reportName }}</p>
+          @for (param of group.params; track paramKey(param)) {
+          <sympl-accordion class="mb-2">
+            <sympl-accordion-item [header]="param.DisplayName" [expanded]="$first">
+              <div class="radio-options pt-2">
+                <div class="radio-option-item mb-2">
+                  <input
+                    type="radio"
+                    [id]="'last-days-' + groupParamKey(group.reportOID, param)"
+                    [name]="'dateSettings-' + groupParamKey(group.reportOID, param)"
+                    value="auto"
+                    [checked]="getGroupDateSetting(group.reportOID, param) === 'auto'"
+                    (change)="setGroupDateSetting(group.reportOID, param, 'auto')"
+                    class="radio-input"
+                  />
+                  <label [for]="'last-days-' + groupParamKey(group.reportOID, param)" class="radio-text mb-0"
+                    >Last</label
+                  >
+                  <sympl-number-field
+                    class="ms-2"
+                    [value]="getLastDaysValue(groupParamKey(group.reportOID, param))"
+                    [min]="1"
+                    [max]="getMaxLastDays()"
+                    [required]="true"
+                    [disabled]="getGroupDateSetting(group.reportOID, param) !== 'auto'"
+                    [errorMessage]="
+                      isLastDaysMissing(
+                        groupParamKey(group.reportOID, param),
+                        getGroupDateSetting(group.reportOID, param) === 'auto'
+                      ) && settingsSubmitted()
+                        ? 'Required'
+                        : ''
+                    "
+                    (symplvalue)="setLastDaysValue(groupParamKey(group.reportOID, param), $event.detail)"
+                  ></sympl-number-field>
+                  <span class="radio-text ms-2">days</span>
+                </div>
+                <div class="radio-option-item mb-2">
+                  <input
+                    type="radio"
+                    [id]="'fixed-dates-' + groupParamKey(group.reportOID, param)"
+                    [name]="'dateSettings-' + groupParamKey(group.reportOID, param)"
+                    value="keep"
+                    [checked]="getGroupDateSetting(group.reportOID, param) === 'keep'"
+                    (change)="setGroupDateSetting(group.reportOID, param, 'keep')"
+                    class="radio-input"
+                  />
+                  <label [for]="'fixed-dates-' + groupParamKey(group.reportOID, param)" class="radio-text mb-0"
+                    >Use selected dates</label
+                  >
+                </div>
+                @if (setupRecurrence()) {
+                <div class="d-flex align-items-center gap-3 mt-3 recurrence-checkbox-row">
+                  <sympl-check-box
+                    label="Relative to selected date"
+                    [value]="getRelativeToSelectedDate(groupParamKey(group.reportOID, param))"
+                    (symplvalue)="onRelativeToSelectedDateChange(groupParamKey(group.reportOID, param), $event.detail)"
+                  ></sympl-check-box>
+                  <sympl-check-box
+                    label="Monthly"
+                    [value]="getMonthlyRelative(groupParamKey(group.reportOID, param))"
+                    [disabled]="
+                      !getRelativeToSelectedDate(groupParamKey(group.reportOID, param)) ||
+                      getGroupDateSetting(group.reportOID, param) === 'auto'
+                    "
+                    (symplvalue)="setMonthlyRelative(groupParamKey(group.reportOID, param), $event.detail)"
+                  ></sympl-check-box>
+                </div>
+                }
+              </div>
+            </sympl-accordion-item>
+          </sympl-accordion>
+          }
+        </div>
+        } } @else {
+        <!-- Per-parameter accordion (single user-report with date range params) -->
+        @for (param of dateRangeParameters(); track paramKey(param)) {
+        <sympl-accordion class="mb-2">
+          <sympl-accordion-item [header]="param.DisplayName" [expanded]="$first">
+            <div class="radio-options pt-2">
+              <div class="radio-option-item mb-2">
+                <input
+                  type="radio"
+                  [id]="'last-days-' + paramKey(param)"
+                  [name]="'dateSettings-' + paramKey(param)"
+                  value="auto"
+                  [checked]="getDateSetting(param) === 'auto'"
+                  (change)="setDateSetting(param, 'auto')"
+                  class="radio-input"
+                />
+                <label [for]="'last-days-' + paramKey(param)" class="radio-text mb-0">Last</label>
+                <sympl-number-field
+                  class="ms-2"
+                  [value]="getLastDaysValue(paramKey(param))"
+                  [min]="1"
+                  [max]="getMaxLastDays()"
+                  [required]="true"
+                  [disabled]="getDateSetting(param) !== 'auto'"
+                  [errorMessage]="
+                    isLastDaysMissing(paramKey(param), getDateSetting(param) === 'auto') && settingsSubmitted()
+                      ? 'Required'
+                      : ''
+                  "
+                  (symplvalue)="setLastDaysValue(paramKey(param), $event.detail)"
+                ></sympl-number-field>
+                <span class="radio-text ms-2">days</span>
+              </div>
+              <div class="radio-option-item mb-2">
+                <input
+                  type="radio"
+                  [id]="'fixed-dates-' + paramKey(param)"
+                  [name]="'dateSettings-' + paramKey(param)"
+                  value="keep"
+                  [checked]="getDateSetting(param) === 'keep'"
+                  (change)="setDateSetting(param, 'keep')"
+                  class="radio-input"
+                />
+                <label [for]="'fixed-dates-' + paramKey(param)" class="radio-text mb-0">Fixed dates</label>
+              </div>
+              @if (setupRecurrence()) {
+              <div class="d-flex align-items-center gap-3 mt-3 recurrence-checkbox-row">
+                <sympl-check-box
+                  label="Relative to selected date"
+                  [value]="getRelativeToSelectedDate(paramKey(param))"
+                  (symplvalue)="onRelativeToSelectedDateChange(paramKey(param), $event.detail)"
+                ></sympl-check-box>
+                <sympl-check-box
+                  label="Monthly"
+                  [value]="getMonthlyRelative(paramKey(param))"
+                  [disabled]="!getRelativeToSelectedDate(paramKey(param)) || getDateSetting(param) === 'auto'"
+                  (symplvalue)="setMonthlyRelative(paramKey(param), $event.detail)"
+                ></sympl-check-box>
+              </div>
+              }
+            </div>
+          </sympl-accordion-item>
+        </sympl-accordion>
+        } }
+      </div>
+      }
+
+      <!-- Recurrence panel -->
+      @if (setupRecurrence()) {
+      <div class="recurrence-panel mb-4">
+        <!-- Recurrence pattern -->
+        <p class="recurrence-section-title">Recurrence pattern</p>
+        <sympl-tabs
+          has-separator="true"
+          has-extended-separator="false"
+          (selectedTabWithInfo)="$event.stopPropagation(); onRecurrenceTabSelect($event)"
+        >
+          <sympl-tab name="Daily" [selected]="recurrenceTab() === 'daily'">
+            <div class="recurrence-tab-content">
+              <div class="radio-options">
+                <div class="radio-option-item">
+                  <input
+                    type="radio"
+                    [id]="'daily-every-' + scheduleType()"
+                    [name]="'daily-type-' + scheduleType()"
+                    class="radio-input"
+                    [checked]="daily().type === 'every'"
+                    (change)="daily.update(s => ({...s, type: 'every'}))"
+                  />
+                  <label class="radio-text" [attr.for]="'daily-every-' + scheduleType()">
+                    Every
+                    <div class="recurrence-number-field">
+                      <sympl-number-field
+                        [value]="recurrenceFieldValue('daily-every', daily().every)"
+                        [min]="1"
+                        [max]="999"
+                        [required]="true"
+                        [errorMessage]="
+                          isRecurrenceFieldMissing('daily-every', daily().type === 'every') && settingsSubmitted()
+                            ? 'Required'
+                            : ''
+                        "
+                        (symplvalue)="onDailyEveryChange($event.detail)"
+                      ></sympl-number-field>
+                    </div>
+                    day(s)
+                  </label>
+                </div>
+                <div class="radio-option-item pt-3">
+                  <input
+                    type="radio"
+                    [id]="'daily-weekday-' + scheduleType()"
+                    [name]="'daily-type-' + scheduleType()"
+                    class="radio-input"
+                    [checked]="daily().type === 'weekday'"
+                    (change)="daily.update(s => ({...s, type: 'weekday'}))"
+                  />
+                  <label class="radio-text" [attr.for]="'daily-weekday-' + scheduleType()">Every weekday</label>
+                </div>
+                <div class="radio-option-item pt-3">
+                  <input
+                    type="radio"
+                    [id]="'daily-weekend-' + scheduleType()"
+                    [name]="'daily-type-' + scheduleType()"
+                    class="radio-input"
+                    [checked]="daily().type === 'weekend'"
+                    (change)="daily.update(s => ({...s, type: 'weekend'}))"
+                  />
+                  <label class="radio-text" [attr.for]="'daily-weekend-' + scheduleType()">Every weekend day</label>
+                </div>
+              </div>
+            </div>
+          </sympl-tab>
+          <sympl-tab name="Weekly" [selected]="recurrenceTab() === 'weekly'">
+            <div class="recurrence-tab-content">
+              <div class="d-flex align-items-center gap-2 mb-3 recurrence-inline-text">
+                Every
+                <div class="recurrence-number-field">
+                  <sympl-number-field
+                    [value]="recurrenceFieldValue('weekly-every', weekly().every)"
+                    [min]="1"
+                    [max]="999"
+                    [required]="true"
+                    [errorMessage]="
+                      isRecurrenceFieldMissing('weekly-every', true) && settingsSubmitted() ? 'Required' : ''
+                    "
+                    (symplvalue)="onWeeklyEveryChange($event.detail)"
+                  ></sympl-number-field>
+                </div>
+                Week(s) on:
+              </div>
+              <div class="weekday-grid">
+                @for (day of weekDays; track day) {
+                <div class="weekday-item">
+                  <sympl-check-box
+                    [label]="day"
+                    [value]="weekly().days.includes(day)"
+                    (symplvalue)="toggleWeekDay(day)"
+                  ></sympl-check-box>
+                </div>
+                }
+              </div>
+              @if (settingsSubmitted() && weekly().days.length === 0) {
+              <span class="text-invalid pt-1 d-block mt-1">Select at least one day, while choosing weekly</span>
+              }
+            </div>
+          </sympl-tab>
+          <sympl-tab name="Monthly" [selected]="recurrenceTab() === 'monthly'">
+            <div class="recurrence-tab-content">
+              <div class="radio-options">
+                <div class="radio-option-item">
+                  <input
+                    type="radio"
+                    [id]="'monthly-day-' + scheduleType()"
+                    [name]="'monthly-type-' + scheduleType()"
+                    class="radio-input"
+                    [checked]="monthly().type === 'day'"
+                    (change)="monthly.update(s => ({...s, type: 'day'}))"
+                  />
+                  <label class="radio-text pt-0 recurrence-inline-row" [attr.for]="'monthly-day-' + scheduleType()">
+                    Day
+                    <div class="recurrence-number-field">
+                      <sympl-number-field
+                        [value]="recurrenceFieldValue('monthly-day', monthly().day)"
+                        [min]="1"
+                        [max]="31"
+                        [required]="true"
+                        [errorMessage]="
+                          isRecurrenceFieldMissing('monthly-day', monthly().type === 'day') && settingsSubmitted()
+                            ? 'Required'
+                            : ''
+                        "
+                        (symplvalue)="onMonthlyDayChange($event.detail)"
+                      ></sympl-number-field>
+                    </div>
+                    of every
+                    <div class="recurrence-number-field">
+                      <sympl-number-field
+                        [value]="recurrenceFieldValue('monthly-every', monthly().every)"
+                        [min]="1"
+                        [max]="99"
+                        [required]="true"
+                        [errorMessage]="
+                          isRecurrenceFieldMissing('monthly-every', monthly().type === 'day') && settingsSubmitted()
+                            ? 'Required'
+                            : ''
+                        "
+                        (symplvalue)="onMonthlyEveryChange($event.detail)"
+                      ></sympl-number-field>
+                    </div>
+                    month(s)
+                  </label>
+                </div>
+                <div class="radio-option-item pt-3">
+                  <input
+                    type="radio"
+                    [id]="'monthly-weekday-' + scheduleType()"
+                    [name]="'monthly-type-' + scheduleType()"
+                    class="radio-input"
+                    [checked]="monthly().type === 'weekday'"
+                    (change)="monthly.update(s => ({...s, type: 'weekday'}))"
+                  />
+                  <label class="radio-text recurrence-inline-row" [attr.for]="'monthly-weekday-' + scheduleType()">
+                    <div class="recurrence-field-30">
+                      <sympl-dropdown
+                        [options]="monthlyWeekDropdownOptions"
+                        [value]="monthly().week"
+                        [searchable]="false"
+                        (symplvalue)="monthly.update(s => ({...s, week: $any($event.detail)}))"
+                      ></sympl-dropdown>
+                    </div>
+                    <div class="recurrence-field-35">
+                      <sympl-dropdown
+                        [options]="weekDayDropdownOptions"
+                        [value]="monthly().weekDay"
+                        [searchable]="false"
+                        (symplvalue)="monthly.update(s => ({...s, weekDay: $any($event.detail)}))"
+                      ></sympl-dropdown>
+                    </div>
+                    of every
+                    <div class="recurrence-number-field">
+                      <sympl-number-field
+                        [value]="recurrenceFieldValue('monthly-weekEvery', monthly().weekEvery)"
+                        [min]="1"
+                        [max]="999"
+                        [required]="true"
+                        [errorMessage]="
+                          isRecurrenceFieldMissing('monthly-weekEvery', monthly().type === 'weekday') &&
+                          settingsSubmitted()
+                            ? 'Required'
+                            : ''
+                        "
+                        (symplvalue)="onMonthlyWeekEveryChange($event.detail)"
+                      ></sympl-number-field>
+                    </div>
+                    month(s)
+                  </label>
+                </div>
+              </div>
+            </div>
+          </sympl-tab>
+          <sympl-tab name="Yearly" [selected]="recurrenceTab() === 'yearly'">
+            <div class="recurrence-tab-content">
+              <div class="radio-options">
+                <div class="radio-option-item">
+                  <input
+                    type="radio"
+                    [id]="'yearly-month-' + scheduleType()"
+                    [name]="'yearly-type-' + scheduleType()"
+                    class="radio-input"
+                    [checked]="yearly().type === 'month'"
+                    (change)="yearly.update(s => ({...s, type: 'month'}))"
+                  />
+                  <label class="radio-text recurrence-inline-row" [attr.for]="'yearly-month-' + scheduleType()">
+                    Every
+                    <div class="recurrence-field-35">
+                      <sympl-dropdown
+                        [options]="monthNameDropdownOptions"
+                        [value]="yearly().month"
+                        [searchable]="false"
+                        (symplvalue)="yearly.update(s => ({...s, month: $any($event.detail)}))"
+                      ></sympl-dropdown>
+                    </div>
+                    <div class="recurrence-number-field">
+                      <sympl-number-field
+                        [value]="recurrenceFieldValue('yearly-day', yearly().day)"
+                        [min]="1"
+                        [max]="31"
+                        [required]="true"
+                        [errorMessage]="
+                          isRecurrenceFieldMissing('yearly-day', yearly().type === 'month') && settingsSubmitted()
+                            ? 'Required'
+                            : ''
+                        "
+                        (symplvalue)="onYearlyDayChange($event.detail)"
+                      ></sympl-number-field>
+                    </div>
+                  </label>
+                </div>
+                <div class="radio-option-item pt-3">
+                  <input
+                    type="radio"
+                    [id]="'yearly-weekday-' + scheduleType()"
+                    [name]="'yearly-type-' + scheduleType()"
+                    class="radio-input"
+                    [checked]="yearly().type === 'weekday'"
+                    (change)="yearly.update(s => ({...s, type: 'weekday'}))"
+                  />
+                  <label class="radio-text recurrence-inline-row" [attr.for]="'yearly-weekday-' + scheduleType()">
+                    <div class="recurrence-field-30">
+                      <sympl-dropdown
+                        [options]="monthlyWeekDropdownOptions"
+                        [value]="yearly().week"
+                        [searchable]="false"
+                        (symplvalue)="yearly.update(s => ({...s, week: $any($event.detail)}))"
+                      ></sympl-dropdown>
+                    </div>
+                    <div class="recurrence-field-35">
+                      <sympl-dropdown
+                        [options]="weekDayDropdownOptions"
+                        [value]="yearly().weekDay"
+                        [searchable]="false"
+                        (symplvalue)="yearly.update(s => ({...s, weekDay: $any($event.detail)}))"
+                      ></sympl-dropdown>
+                    </div>
+                    of
+                    <div class="recurrence-field-35">
+                      <sympl-dropdown
+                        [options]="monthNameDropdownOptions"
+                        [value]="yearly().weekMonth"
+                        [searchable]="false"
+                        (symplvalue)="yearly.update(s => ({...s, weekMonth: $any($event.detail)}))"
+                      ></sympl-dropdown>
+                    </div>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </sympl-tab>
+        </sympl-tabs>
+
+        <!-- Recurrence range -->
+        <p class="recurrence-section-title mt-3">Recurrence range</p>
+        <div class="radio-options w-75">
+          <div class="radio-option-item mb-2">
+            <input
+              type="radio"
+              [id]="'end-after-' + scheduleType()"
+              [name]="'recurrence-end-' + scheduleType()"
+              class="radio-input"
+              [checked]="recurrenceEnd().type === 'after'"
+              (change)="recurrenceEnd.update(s => ({...s, type: 'after'}))"
+            />
+            <label class="radio-text mb-0 Labelwidth" [attr.for]="'end-after-' + scheduleType()">End after</label>
+            <sympl-number-field
+              class="ms-2"
+              [value]="recurrenceFieldValue('end-after', recurrenceEnd().afterCount)"
+              [min]="1"
+              [max]="99"
+              [required]="true"
+              [errorMessage]="
+                isRecurrenceFieldMissing('end-after', recurrenceEnd().type === 'after') && settingsSubmitted()
+                  ? 'Required'
+                  : ''
+              "
+              (symplvalue)="onEndAfterChange($event.detail)"
+            ></sympl-number-field>
+            <span class="radio-text ms-2">occurrence(s)</span>
+          </div>
+          <div class="radio-option-item pt-3">
+            <input
+              type="radio"
+              [id]="'end-by-' + scheduleType()"
+              [name]="'recurrence-end-' + scheduleType()"
+              class="radio-input"
+              [checked]="recurrenceEnd().type === 'by'"
+              (change)="recurrenceEnd.update(s => ({...s, type: 'by'}))"
+            />
+            <label class="radio-text mb-0" [attr.for]="'end-by-' + scheduleType()">End by</label>
+            <div class="ms-2 form-icon-wrapper recurrence-date-picker">
+              <cm-date
+                [formControl]="endByDateCtrl"
+                [dpConfig]="endByDpConfig()"
+                [cmclass]="
+                  recurrenceEnd().type === 'by' &&
+                  ((endByDateCtrl.invalid && settingsSubmitted()) ||
+                    endByDateCtrl.hasError('dateSyntax') ||
+                    endByDateCtrl.hasError('endByBeforeStart') ||
+                    endByDateCtrl.hasError('endByTooFar'))
+                    ? 'form-icon-field-invalid'
+                    : 'form-icon-field'
+                "
+              ></cm-date>
+              @if (recurrenceEnd().type === 'by' && settingsSubmitted() && endByDateCtrl.hasError('required')) {
+              <span class="text-invalid pt-1 d-block mt-1">Required</span>
+              } @else if (recurrenceEnd().type === 'by' && endByDateCtrl.hasError('dateSyntax')) {
+              <span class="text-invalid pt-1 d-block mt-1">Invalid date</span>
+              } @else if (recurrenceEnd().type === 'by' && endByDateCtrl.hasError('endByBeforeStart')) {
+              <span class="text-invalid pt-1 d-block mt-1">End by cannot be before start date</span>
+              } @else if (recurrenceEnd().type === 'by' && endByDateCtrl.hasError('endByTooFar')) {
+              <span class="text-invalid pt-1 d-block mt-1">Must be within 366 days of the start date</span>
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+      }
+
+      <!-- Recipients -->
+      <div class="form-group">
+        <div class="recipients-section">
+          <recipient-multiselect
+            label="Recipients"
+            [required]="true"
+            [invalid]="settingsSubmitted() && validRecipients().length === 0"
+            [initialRecipients]="recipientsHaveBeenSet() ? recipients() : null"
+            (recipientsChanged)="onRecipientsChanged($event)"
+          ></recipient-multiselect>
+        </div>
+        @if (settingsSubmitted() && validRecipients().length === 0) {
+        <span class="text-invalid pt-1 d-block mt-1">Required</span>
+        }
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <sympl-separator type="horizontal"></sympl-separator>
+      <div class="footer-actions">
+        <sympl-tertiary-button type="button" text="Cancel" size="sm" (click)="closeSidebar()"></sympl-tertiary-button>
+        <div class="d-flex align-items-center gap-2">
+          @if (canGoBackFromSettings()) {
+          <sympl-secondary-button
+            type="button"
+            text="Back"
+            icon="si-chevron-left"
+            icon-position="left"
+            size="sm"
+            (click)="onBack()"
+          ></sympl-secondary-button>
+          }
+          <sympl-primary-button
+            type="button"
+            [text]="scheduleButtonText()"
+            size="sm"
+            (click)="onScheduleGraph()"
+          ></sympl-primary-button>
+        </div>
+      </div>
+    </div>
+  </div>
+  }
+</div>
