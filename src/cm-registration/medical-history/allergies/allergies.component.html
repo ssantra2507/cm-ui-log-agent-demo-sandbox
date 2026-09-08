@@ -1,0 +1,97 @@
+<cm-app-grid
+  [theForm]="theForm"
+  [tableInfo]="tableData"
+  [pTableParam]="tableParam"
+  [expandedRowTemplateRef]="allergyExpand"
+  [isInquiry]="isInquiry"
+  [expandedRowIndex]="expandedRowIndex"
+  [enableAddBtn]="true"
+  [requiredExpandRowValidation]="true"
+  [containRowErrors]="true"
+  (blockedRowErrorsChange)="blockedRowErrors.emit($event)"
+  (getExpandedRowIndexFromStore)="setExpandedRowFromStore($event)"
+  [attr.data-testid]="testIds.cmAppGrid"
+></cm-app-grid>
+
+<!-- Inline errors are gated on `invalid && touched` (the shipping-tab / certifications-tab convention),
+     so a freshly added row does not render red before the user has touched anything. Save still surfaces
+     everything: `saveForm()` calls `theForm.markAllAsTouched()` before validating, and the grid's own
+     row-swap guard calls `revalidateRow`, which marks the row touched. -->
+<ng-template #allergyExpand let-grid="data" let-index="row" let-expanded="expand">
+  @if (grid) {
+  <form [formGroup]="grid">
+    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2 pb-4">
+      <div class="row">
+        <div class="form-group col-md-4 form-icon-wrapper pr-3">
+          <label class="required">Allergy </label>
+          <cm-dictionarylocal
+            formControlName="Allergy"
+            container="body"
+            class="w-100"
+            fieldLabelText="Allergy"
+            lookuptitle="Allergies"
+            [dictdata]="allergyDict"
+            [disabled]="isInquiry"
+            [readonly]="isInquiry"
+            [id]="'cm_Allergy' + index"
+            [cmclass]="
+              grid?.get('Allergy')?.invalid && grid?.get('Allergy')?.touched
+                ? 'form-icon-field-invalid'
+                : 'form-icon-field'
+            "
+            [attr.data-testid]="testIds.allergy"
+          ></cm-dictionarylocal>
+          @if (grid?.get('Allergy')?.invalid && grid?.get('Allergy')?.touched) {
+          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+            validationError(grid?.get('Allergy'))
+          }}</span>
+          }
+        </div>
+        <div class="form-group col-md-4 form-icon-wrapper pr-3">
+          <label>Date</label>
+          <cm-date
+            formControlName="DateOfReaction"
+            [disabled]="isInquiry"
+            [id]="'cm_DateOfReaction' + index"
+            [cmclass]="
+              grid?.get('DateOfReaction')?.invalid && grid?.get('DateOfReaction')?.touched
+                ? 'form-icon-field-invalid'
+                : 'form-icon-field'
+            "
+            [attr.data-testid]="testIds.dateOfReaction"
+          ></cm-date>
+          @if (grid?.get('DateOfReaction')?.invalid && grid?.get('DateOfReaction')?.touched) {
+          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+            validationError(grid?.get('DateOfReaction'))
+          }}</span>
+          }
+        </div>
+        <div class="form-group col-md-4 form-icon-wrapper">
+          <label>Reactions</label>
+          <cm-dictionarylocal
+            formControlName="Reaction"
+            container="body"
+            class="w-100"
+            fieldLabelText="Reactions"
+            lookuptitle="Reactions"
+            [dictdata]="reactionDict"
+            [disabled]="isInquiry"
+            [id]="'cm_Reaction' + index"
+            [cmclass]="
+              grid?.get('Reaction')?.invalid && grid?.get('Reaction')?.touched
+                ? 'form-icon-field-invalid'
+                : 'form-icon-field'
+            "
+            [attr.data-testid]="testIds.reaction"
+          ></cm-dictionarylocal>
+          @if (grid?.get('Reaction')?.invalid && grid?.get('Reaction')?.touched) {
+          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+            validationError(grid?.get('Reaction'))
+          }}</span>
+          }
+        </div>
+      </div>
+    </div>
+  </form>
+  }
+</ng-template>

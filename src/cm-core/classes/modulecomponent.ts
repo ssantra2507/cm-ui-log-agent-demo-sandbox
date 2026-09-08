@@ -701,7 +701,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
    */
   protected showRecordLockedOnLoadMessage(formdata: T): void {
     const lockMessage = formdata?.LockMessage;
-    if (!lockMessage) {
+    if (!lockMessage || this.functionCode === MidasFunctions.PMHI) {
       // Read-only for a reason other than lock contention - nothing to report.
       return;
     }

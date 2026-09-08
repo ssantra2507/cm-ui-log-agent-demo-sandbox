@@ -103,6 +103,52 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode, patientOID, encounterOID];
     },
   };
+  public static MemberRelations: CMModuleFunction = {
+    IDEdit: MidasFunctions.MRELE,
+    IDView: MidasFunctions.MRELI,
+    // Patient level, not Episode: the form is reached from a patient lookup and keyed on patient + episode, and the
+    // episode is the MemberRel record itself rather than a pre-existing episode the user picks.
+    FeatureLevel: FeatureLevel.Patient,
+    DefaultRoute: '/registration/member-relations/',
+    // 50 = the numeric suffix on the entity's own dictionary in the legacy ServerClasses.vb (MemberRelations_50).
+    // That correlation holds for every other entry here - Patient_70, Encounter_72, RiskManagement_11,
+    // PatientRelations_36, QualityManagement_47, HCMConcurrentReview_34, EncounterPayer_80, HCMAvoidDeniedDays_58,
+    // HCMDischPlanning_59, HCMSupport_60, WorkersCompensation_26.
+    MidFMNumber: 50,
+    // [base, extended], matching every other entry's convention (and this file's own "Extended screen definitions"
+    // comment block below: "19050 --> MEMBER RELATIONS EXTENDED (MIDMRE) --> 50 (MIDMR)"). The array was previously
+    // reversed as ['MIDMRE', 'MIDMR'] - since navigation.ts always reads GlobalReference[0] as the globref used for
+    // lockCheck() and the MIDMR-specific routeparams branch, the reversed order meant every Member Relations launch
+    // queried the wrong global reference, so the lock check silently no-opped and the locked/read-only modal never
+    // appeared.
+    GlobalReference: ['MIDMR', 'MIDMRE'],
+    GetPillKey: (functionCode: MidasFunctions, patientOID: number, _encounterOID: number, episodeOID: number) => {
+      return functionCode + '|' + patientOID + '|' + episodeOID;
+    },
+    GetRouteParams: (
+      baseRoute: string,
+      functionCode: MidasFunctions,
+      patientOID: number,
+      _encounterOID: number,
+      episodeOID: number
+    ) => {
+      return [baseRoute, functionCode, patientOID, episodeOID];
+    },
+  };
+  public static MedicalHistory: CMModuleFunction = {
+    IDEdit: MidasFunctions.PMHE,
+    IDView: MidasFunctions.PMHI,
+    FeatureLevel: FeatureLevel.Patient,
+    DefaultRoute: '/registration/medical-history',
+    MidFMNumber: 71,
+    GlobalReference: ['MMHX'],
+    GetPillKey: (functionCode: MidasFunctions, patientOID: number) => {
+      return functionCode + '|' + patientOID;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions, patientOID: number, encounterOID: number) => {
+      return [baseRoute, functionCode, patientOID, encounterOID];
+    },
+  };
   public static Encounter: CMModuleFunction = {
     IDEdit: MidasFunctions.EE,
     IDView: MidasFunctions.EI,
@@ -1003,6 +1049,44 @@ export class CareManagementFunctions {
         ReadOnly: true,
       },
     },
+    // Member Relations.  The ' Entry' / ' Inquiry' suffixes are required: applyFunctionProperty() strips them and
+    // MenuService then de-duplicates the pair by label, so the mega menu shows one 'Member Relations' item.
+    // FormLevel: 'Patient' is what makes patientlookup reveal the Event Number field.  LookupTitle is derived - do
+    // not set it, and do not set HideEventNumberField.
+    {
+      DisplayName: 'Member Relations Entry',
+      FunctionCode: MidasFunctions.MRELE,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Patient',
+      },
+    },
+    {
+      DisplayName: 'Member Relations Inquiry',
+      FunctionCode: MidasFunctions.MRELI,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Patient',
+        ReadOnly: true,
+      },
+    },
+    {
+      DisplayName: 'Medical History Entry',
+      FunctionCode: MidasFunctions.PMHE,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Patient',
+      },
+    },
+    {
+      DisplayName: 'Medical History Inquiry',
+      FunctionCode: MidasFunctions.PMHI,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Patient',
+        ReadOnly: true,
+      },
+    },
     {
       DisplayName: 'Encounter Entry',
       FunctionCode: MidasFunctions.EE,
@@ -1684,6 +1768,20 @@ export class CareManagementFunctions {
             FunctionCode: MidasFunctions.DI,
           },
           {
+            FunctionCode: MidasFunctions.PMHE,
+          },
+          {
+            FunctionCode: MidasFunctions.PMHI,
+          },
+          // Both Member Relations codes, entry first - MenuService keeps the entry item and drops the inquiry one
+          // when the user has both, so this pair renders as a single 'Member Relations' link.
+          {
+            FunctionCode: MidasFunctions.MRELE,
+          },
+          {
+            FunctionCode: MidasFunctions.MRELI,
+          },
+          {
             FunctionCode: MidasFunctions.ERE,
           },
           {
@@ -2349,8 +2447,6 @@ PCRIM2: 0
 PCRM: 0
 PCRM1: 0
 PCRM2: 0
-PMHE: 0
-PMHI: 0
 PRAA: 0
 PRAB: 0
 PRAB1: 0
