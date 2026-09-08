@@ -75,6 +75,11 @@
     </div>
   </form>
   @if (scanResultMessage) {
-    <div class="scan-result-message">{{ scanResultMessage }}</div>
+    <div class="scan-result-message">
+      @if (scanResultHeading) {
+        <span class="fw-bold">{{ scanResultHeading }}</span>
+      }
+      {{ scanResultDetail }}
+    </div>
   }
 </div>
