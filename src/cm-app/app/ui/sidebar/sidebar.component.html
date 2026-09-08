@@ -848,6 +848,7 @@
               <sympl-tertiary-button
                 type="button"
                 [text]="workAssignmentUnassignMode ? 'Done' : 'Unassign facilities'"
+                [disabled]="workAssignmentDetails?.isReadOnly"
                 (click)="toggleWorkAssignmentUnassignMode()"
               ></sympl-tertiary-button>
             }
@@ -856,6 +857,7 @@
                 <sympl-secondary-button
                   type="button"
                   text="Assign facility"
+                  [disabled]="workAssignmentDetails?.isReadOnly"
                   (click)="toggleWorkAssignmentAssignCallout()"
                 ></sympl-secondary-button>
                 @if (showWorkAssignmentAssignCallout) {
@@ -875,6 +877,7 @@
                             type="checkbox"
                             class="form-check-input"
                             [checked]="isWorkAssignmentFacilitySelected(facility.facilityOID)"
+                            [disabled]="workAssignmentDetails?.isReadOnly"
                             (change)="toggleWorkAssignmentAssignSelection(facility.facilityOID)"
                           />
                           <span class="wa-callout__name">{{ facility.name }}</span>
@@ -890,7 +893,7 @@
                       <sympl-secondary-button
                         type="button"
                         text="Assign"
-                        [disabled]="!workAssignmentAssignCount"
+                        [disabled]="!workAssignmentAssignCount || workAssignmentDetails?.isReadOnly"
                         (click)="confirmWorkAssignmentAssign()"
                       ></sympl-secondary-button>
                     </div>
@@ -914,6 +917,7 @@
                 aria-label="Unassign facility"
                 tooltip="Unassign this facility"
                 container="body"
+                [disabled]="workAssignmentDetails?.isReadOnly"
                 (click)="unassignWorkAssignmentFacility(facility.facilityOID)"
               >
                 <span class="wa-card__body">
@@ -981,6 +985,7 @@
             <sympl-secondary-button
               type="button"
               [text]="'+ Add ' + workAssignmentRootPrompt"
+              [disabled]="workAssignmentDetails?.isReadOnly"
               (click)="addWorkAssignmentValues(null)"
             ></sympl-secondary-button>
           }
@@ -1004,7 +1009,12 @@
                   >
                     <span class="wa-node__name">{{ row.name }}</span>
                     @if (row.childPrompt) {
-                      <button type="button" class="wa-node__add" (click)="addWorkAssignmentValues(row.path)">
+                      <button
+                        type="button"
+                        class="wa-node__add"
+                        [disabled]="workAssignmentDetails?.isReadOnly"
+                        (click)="addWorkAssignmentValues(row.path)"
+                      >
                         + Add {{ row.childPrompt }}
                       </button>
                     }
@@ -1015,6 +1025,7 @@
                         aria-label="Remove value"
                         tooltip="Remove this value"
                         container="body"
+                        [disabled]="workAssignmentDetails?.isReadOnly"
                         (click)="removeWorkAssignmentNode(row.path)"
                       >
                         <sympl-icon name="si-x" size="sm"></sympl-icon>
