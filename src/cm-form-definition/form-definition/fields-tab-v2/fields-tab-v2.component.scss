@@ -21,14 +21,21 @@
  */
 
 /**
- * The selected ("active") row is outlined as well as tinted. Both the outline and the tint are the
- * legacy tab's tokens rather than the prototype's accent blue: `fields-tab` marks its selected row
- * with the global `tbody tr.p-highlight` rule (styles.scss) — `table-border-default` around
- * `table-background-light` — and the two tabs have to agree on what "selected" looks like while they
- * ship side by side. Held in one place because a table row cannot carry its own outline;
- * `active-row-edges` reassembles it cell by cell.
+ * The selected ("active") row is outlined as well as tinted, and when its Customizations panel is open
+ * the two read as one outlined block (see `__config`).
+ *
+ * The outline is `table-border-strong` — `#3637e6`, the design system's own accent blue. It is a
+ * *table* token, so this is the palette's answer to "the row being worked on" rather than a colour
+ * borrowed from the UX prototype; an earlier revision used `table-border-default` (`#c0c7cf`, the same
+ * hairline as every other row edge), which left the active row and the panel below it indistinguishable
+ * from the rest of the list. The tint stays `table-background-light`, which the panel's
+ * `background-primary-light` matches exactly (both `#e6f7fb`) — that shared value is what makes the row
+ * and its panel one surface.
+ *
+ * Held in one place because a table row cannot carry its own outline; `active-row-edges` reassembles it
+ * cell by cell.
  */
-$active-row-outline: var(--alloy-comp-color-table-border-default);
+$active-row-outline: var(--alloy-comp-color-table-border-strong);
 $active-row-background: var(--alloy-comp-color-table-background-light);
 
 /**
@@ -43,6 +50,26 @@ $active-row-background: var(--alloy-comp-color-table-background-light);
   }
   box-shadow: $shadows;
 }
+
+/**
+ * DevExtreme's own hovered-row compound, reproduced verbatim from `dx.light.css`:
+ *
+ *   .dx-datagrid-table .dx-data-row.dx-state-hover:not(.dx-selection):not(.dx-row-inserted)
+ *     :not(.dx-row-removed):not(.dx-edit-row):not(.dx-row-focused) > td:not(.dx-focused)
+ *       { background-color: #f5f5f5; color: #333 }
+ *
+ * Retinting hover needs the whole chain, not a shorter equivalent. Two reasons:
+ *
+ *  - the state is the `dx-state-hover` *class* DevExtreme adds (because `hoverStateEnabled` is on),
+ *    not the `:hover` pseudo-class — so a rule written against `:hover` describes the right moment but
+ *    is not what dx.light.css is competing with;
+ *  - specificity. Each of those five `:not()`s contributes its inner class, so the vendor rule counts
+ *    nine classes. A plain `.fields-tab-v2__grid .dx-data-row:hover > td` counts three and loses, which
+ *    is why hover stayed DevExtreme's grey while the rule looked correct. Nested under `__grid` this
+ *    chain counts ten and wins, with no `!important` and no reliance on stylesheet order (dx.light.css
+ *    is a global `@import` in styles.scss, so order is not ours to depend on anyway).
+ */
+$dx-hovered-row: '.dx-data-row.dx-state-hover:not(.dx-selection):not(.dx-row-inserted):not(.dx-row-removed):not(.dx-edit-row):not(.dx-row-focused)';
 
 /**
  * Grid height, and therefore whether the grid scrolls at all.
@@ -172,6 +199,17 @@ $grid-height-esd-small: calc(100vh - 26.4rem);
     }
 
     /**
+     * …but not the master-detail cell, which is the Customizations panel's own container and owns its
+     * padding (see `__config`). Left with the data-cell padding above it inset the panel half a rem from
+     * the grid's edges and dropped it a quarter rem below the row, so the row's outline and the panel's
+     * border did not meet and the block visibly came apart. Matched selector-for-selector with that rule
+     * plus the cell's own class, so it wins on specificity without `!important`.
+     */
+    .dx-datagrid-content .dx-datagrid-table .dx-row > td.dx-master-detail-cell {
+      padding: 0;
+    }
+
+    /**
      * One row height for every row, sized to the design system's control height plus the cell padding
      * above. This is the thing the legacy tab never managed — it carries a stack of `height: 4.125rem`
      * / `5.1rem` / `3.875rem` overrides keyed off `p-cell-editing` and off Angular's validity classes,
@@ -187,22 +225,39 @@ $grid-height-esd-small: calc(100vh - 26.4rem);
       background-color: var(--alloy-alias-color-background-danger-subtle);
     }
 
-    // Hover is the legacy tab's hover (`tbody tr:hover` → `table-background-light`), overriding the
-    // grey dx.light.css picks by default.
-    .dx-data-row:hover > td {
-      background-color: $active-row-background;
+    /**
+     * Hover is `table-background-light` — the row hover every other grid in the app uses, whether it is
+     * a PrimeNG table (`tbody.p-element.p-datatable-tbody > tr:hover`, styles.scss) or an Alloy one
+     * (`.grid-row-border:hover`). See `$dx-hovered-row` for why the selector is this long.
+     */
+    .dx-datagrid-table #{$dx-hovered-row} > td:not(.dx-focused) {
+      background-color: var(--alloy-comp-color-table-background-light);
       color: inherit;
+    }
+
+    /**
+     * …but an invalid row stays red while hovered. Its own rule above is only two classes, so it lost to
+     * the same vendor hover rule and the row went grey — turning the one signal that says "fix this
+     * field" off at exactly the moment the pointer is on it. One more class than the hover rule, so red
+     * holds and the row is not silently recoloured on the way to clicking it.
+     */
+    .dx-datagrid-table #{$dx-hovered-row}.invalid-row > td:not(.dx-focused) {
+      background-color: var(--alloy-alias-color-background-danger-subtle);
     }
 
     /**
      * The selected row is the design's "active" row: tinted for the whole width *and* outlined, so it
      * reads as the one being worked on rather than merely as a hover — legacy tints the two the same
-     * and distinguishes selection by the border alone. Retinted from DevExtreme's own accent blue, and
-     * repeated for `:hover` because dx.light.css gives the hover state its own background at equal
-     * specificity.
+     * and distinguishes selection by the border alone. Retinted from DevExtreme's own `#e6e6e6`.
+     *
+     * `:hover` is repeated because dx.light.css tints a hovered selected row separately
+     * (`.dx-datagrid-rowsview .dx-selection.dx-row:not(.dx-row-focused):hover > td`). That rule is *four*
+     * classes, so `.dx-data-row.dx-selection:hover > td` alone only tied it and nothing but the order in
+     * which Angular injects this sheet against the global `@import` kept the active row from going grey
+     * on hover. `.dx-datagrid-rowsview` makes it five and settles it.
      */
-    .dx-data-row.dx-selection > td,
-    .dx-data-row.dx-selection:hover > td {
+    .dx-datagrid-rowsview .dx-data-row.dx-selection > td,
+    .dx-datagrid-rowsview .dx-data-row.dx-selection:hover > td {
       background-color: $active-row-background;
       color: inherit;
       @include active-row-edges;
@@ -212,13 +267,13 @@ $grid-height-esd-small: calc(100vh - 26.4rem);
      * Close the outline off at both ends of the row. Both edges are one hairline, as on the legacy
      * row's `border` — the prototype's thicker left accent bar is not carried over.
      */
-    .dx-data-row.dx-selection > td:first-child,
-    .dx-data-row.dx-selection:hover > td:first-child {
+    .dx-datagrid-rowsview .dx-data-row.dx-selection > td:first-child,
+    .dx-datagrid-rowsview .dx-data-row.dx-selection:hover > td:first-child {
       @include active-row-edges(inset 0.063rem 0 0 $active-row-outline);
     }
 
-    .dx-data-row.dx-selection > td:last-child,
-    .dx-data-row.dx-selection:hover > td:last-child {
+    .dx-datagrid-rowsview .dx-data-row.dx-selection > td:last-child,
+    .dx-datagrid-rowsview .dx-data-row.dx-selection:hover > td:last-child {
       @include active-row-edges(inset -0.063rem 0 0 $active-row-outline);
     }
 
@@ -315,16 +370,177 @@ $grid-height-esd-small: calc(100vh - 26.4rem);
   }
 
   /**
-   * The expanded per-field config panel. Not tinted: it used to carry the same accent wash as the
-   * active row, which made the open panel read as a highlighted block rather than as the row's own
-   * detail. It now takes the legacy tab's `.tab-row-wrapper` treatment instead — the near-white
-   * `background-primary-light`, a subtle border, and no top border so it joins the row above it.
+   * The expanded per-field config panel.
+   *
+   * The panel is `cm-app-response-type-subtab-config`, shared verbatim with the legacy tab, and both
+   * it and `fields-tab` are `ViewEncapsulation.None` — so their stylesheets are effectively global and
+   * reach in here whether or not this tab wants them. Everything below is scoped under `__config` so it
+   * corrects the panel *for this tab only* and the legacy tab keeps rendering exactly as it does today.
+   *
+   * Surface and outline: the panel is `background-primary-light` (`#e6f7fb`) inside the same
+   * `$active-row-outline` the active row carries, with `border-top: 0` so the two meet. Both halves
+   * sharing one fill and one accent border is the point — the row and the panel it opened are one
+   * block, which is what the design shows and what tells the user the panel below belongs to the row
+   * above rather than to the list.
+   *
+   * The fill is deliberately the *same value* as the active row's `table-background-light`, so there is
+   * no seam where the row ends. An earlier revision made this `background-default` (`#f2f6fa`) to hold
+   * the panel apart from the row; that was the wrong reading of the design.
    */
   &__config {
-    padding: 0.5rem;
+    /**
+     * Anchor for the "Required" checkbox. The shared panel positions it `absolute; right: 0` and has no
+     * positioned ancestor of its own, so it resolved against the nearest positioned element outside the
+     * grid entirely and landed clipped against the tab's right edge, outside the panel it belongs to.
+     * One `position: relative` here puts it back on the "Customizations" line, inside the padding box —
+     * `top` stays `auto`, so its vertical static position (the header flex row) is untouched.
+     */
+    position: relative;
+    padding: 0.75rem 0.875rem 1rem;
     background-color: var(--alloy-alias-color-background-primary-light);
-    border: 0.063rem solid var(--alloy-alias-color-border-subtle);
+    border: 0.063rem solid $active-row-outline;
     border-top: 0;
+
+    // The panel insets itself to a centred 96%; here the padding above owns the inset, so the two
+    // would compound and leave the content off-centre against the columns it configures.
+    .customize {
+      width: 100%;
+      margin: 0;
+    }
+
+    // "Customizations" carries its own `primary-light` fill (with `!important`), which on the neutral
+    // surface above showed as a cyan chip floating behind the word. Padding is the panel's now.
+    //
+    // The caption is bold: the panel only exists while it is open, so weighting it here is exactly
+    // "bold when the container is opened" without needing a state class. `headingxs` from the shared
+    // sheet sets the weight too, hence the override.
+    .header-Customizations {
+      background-color: transparent !important;
+      padding: 0 !important;
+      font-weight: 700;
+    }
+
+    // Header line: the caption and the absolutely-positioned Required checkbox share a baseline.
+    .customize > .grid > .d-flex {
+      align-items: center;
+      min-height: 1.5rem;
+    }
+
+    /**
+     * The Required checkbox belongs on the *tab-strip* row, right-aligned — the design puts it level with
+     * Instructions / Prompt / Layout rather than next to the "Customizations" caption.
+     *
+     * It cannot be moved in the flow from here: the shared panel emits it inside the caption's `.d-flex`,
+     * ahead of the tab strip in document order. But it is already `position: absolute; right: 0` in the
+     * shared sheet with no `top`, so it only needs an offset — down by exactly the header line it is
+     * skipping. That is the panel's 0.75rem of top padding plus the 1.5rem `min-height` set on that line
+     * below, plus 0.5rem to land on the tab text's own baseline.
+     *
+     * `right` is set as well. An absolutely-positioned box resolves `right` against its containing
+     * block's *padding box*, so the shared sheet's `right: 0` pinned the checkbox to the inside of the
+     * panel's border and out past the tab strip's right edge — the panel's 0.875rem of horizontal
+     * padding is not in play. Restating it here is what puts the checkbox on the same right edge as
+     * everything else in the panel. The legacy `.checkbox-padding` right padding is dropped below so
+     * this offset is the only thing holding it off the edge.
+     */
+    .checkbox-text {
+      top: 2.75rem;
+      right: 0.875rem;
+      padding-right: 0 !important;
+    }
+
+    /**
+     * The shared rules nudge the input by fractions of a rem (`left: .1rem`, `top: .2rem`, both
+     * `!important`) and drop the label 0.5rem, which is how a box and its text end up on different lines;
+     * flex alignment does the job without either offset.
+     */
+    .checkbox-text input {
+      left: 0 !important;
+      top: 0 !important;
+    }
+
+    .checkbox-text .mandatory-label {
+      margin-top: 0;
+    }
+
+    /**
+     * Dead space under the fields. `tabset` renders with `.tab-container`, which the legacy tab's sheet
+     * pins to `height: 8.75rem` globally — a fixed height, so every response type reserved 140px
+     * regardless of what it needs (a two-field Elapsed Time left most of it blank, and anything taller
+     * overflowed it). The panel is a master-detail row that can be as tall as its content.
+     */
+    .tab-container {
+      height: auto;
+    }
+
+    // The tab strip's own 1rem side margins offset it from the caption above and the fields below;
+    // the panel's padding is the single left edge everything lines up on.
+    .responseType_sub_tab {
+      margin-bottom: 0;
+
+      tabset.tab-container ul.nav.nav-tabs {
+        margin-left: 0;
+        margin-right: 0;
+      }
+
+      // Separate the strip from its panel, the way a tab strip reads everywhere else in the app.
+      ul.nav.nav-tabs {
+        @include border(--alloy-comp-color-table-border-light, 'bottom');
+      }
+    }
+
+    /**
+     * Same left edge again for the tab body, which ships with its own `px-3`.
+     *
+     * Matched on the *direct child* of the tab pane — the shared panel's one `.form-group px-3 pb-1`
+     * wrapper — and not on `.form-group` anywhere inside it. `.form-group` is also a Bootstrap column
+     * on the Prompt and Layout tabs (`<div class="form-group col-sm-4">`), so the loose descendant
+     * selector stripped those columns' 0.75rem gutter while their `.row`'s matching -0.75rem margin
+     * stayed: Alignment and Numbering hung 12px left of the Prompt label above them, and left of their
+     * own validation-message columns in the next `.row`, which are plain `col-sm-4` and kept the gutter.
+     */
+    .tab-content > .tab-pane > .form-group {
+      padding-left: 0 !important;
+      padding-right: 0 !important;
+      padding-top: 0.75rem;
+    }
+
+    /**
+     * A single-line editor stops at a readable width instead of running the full width of the grid.
+     * `elapsed` puts its two dictionaries in a `col-sm-10`, which at this tab's width is ~1400px of
+     * input for a lookup that holds a field name. Capped on the controls themselves rather than on the
+     * Bootstrap columns, so the response types that legitimately need the full width for a table
+     * (`categorical`, `lookup`) are unaffected.
+     */
+    cm-dictionary,
+    cm-text {
+      display: block;
+      max-width: 30rem;
+    }
+
+    /**
+     * The short fields on the Layout and Prompt tabs — prompt width, field width, row, column, alignment,
+     * numbering — which the design sizes to their content and packs to the left, two per line at 136px
+     * each, rather than letting `col-sm-4` stretch each one to a third of the tab.
+     *
+     * Narrowed on the *column* and not on the input, because both tabs put each field's validation message
+     * in a second `.row` of matching `col-sm-*`s underneath: shrinking only the input would slide the
+     * fields left and leave their error messages behind at the old third-width positions. 9.25rem less
+     * Bootstrap's 0.75rem of gutter is the 136px the design draws, and the same 9.25rem pitch pulls the
+     * Prompt tab's "No prompt" checkbox up beside Numbering instead of stranding it a third of the way
+     * across.
+     *
+     * `col-sm-12` is excluded because that is the full-width column holding the Prompt textarea, which the
+     * design keeps at its `col-lg-6` width; `[class*='col-sm-']` would otherwise crush it to 136px too.
+     *
+     * Scoped to the components' own elements rather than to `col-sm-4`, which is also what the categorical
+     * and single/multi-select panels lay their tables out with.
+     */
+    cm-app-layout-tab .row > [class*='col-sm-']:not(.col-sm-12),
+    cm-app-prompt-tab .row > [class*='col-sm-']:not(.col-sm-12) {
+      flex: 0 0 9.25rem;
+      max-width: 9.25rem;
+    }
   }
 
   &__error {
