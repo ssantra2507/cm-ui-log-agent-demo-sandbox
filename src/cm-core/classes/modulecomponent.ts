@@ -1256,6 +1256,11 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
           accessLog.Action = null;
         }
         break;
+      case MidasFunctions.MRE:
+      case MidasFunctions.MRI:
+        accessLog.GenericID = theData?.FocusIDNumber;
+        accessLog.FocusName = theData?.FocusName;
+        break;
       case MidasFunctions.RIND:
       case MidasFunctions.MIND:
         accessLog.Action = action;
