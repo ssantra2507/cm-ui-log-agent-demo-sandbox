@@ -61,6 +61,11 @@ export class LogicBlockComponent implements OnChanges {
   @Input() readOnly: boolean = false;
   /** Index within the parent's sibling list, for the ids the D-22 scroll-into-view targets. */
   @Input() blockId: string = '';
+  /** Read-only only: a leading label ("When") rendered inline at the start of the summary pill row, so the
+   * first condition reads "When <field> <op> <value>" inside its own card — matching the prototype's
+   * ViewMode, where the label lives inside the box rather than floating above it. Empty for every other
+   * condition (the connective for those is rendered above the card by the parent group). */
+  @Input() leadingLabel: string = '';
 
   // Delete / duplicate / group affordances now live on the parent card frame (`cm-fd-logic-group`), so
   // CDK's drag handle resolves within one component — this block emits no lifecycle events of its own.
@@ -211,6 +216,11 @@ export class LogicBlockComponent implements OnChanges {
   /** A coded value pick (CATEGORICAL / RADIO GROUP / SELECT) — writes the `DictionaryTerm` legacy stores,
    * not `UserEntered`. `Code` carries the coded value the evaluator joins on; `Name` is the display. */
   public onDictionaryValueChange(index: number, key: string): void {
+    // Ignore `sympl-dropdown`'s re-bind echo (see `onOperatorChange`): an empty echo on re-entering Edit
+    // would blank the persisted coded value. `showClear` is off, so a real pick is never empty.
+    if (!key || key === this.dictionaryValueKey(index)) {
+      return;
+    }
     const option = this.categoricalValueOptions.find((o) => o.key === key);
     const group = this.valuesArray?.at(index) as FormGroup;
     group?.get('DictionaryTerm')?.setValue({ OID: 0, Code: key, Name: option?.text ?? key });
@@ -225,6 +235,15 @@ export class LogicBlockComponent implements OnChanges {
   }
 
   public onOperatorChange(key: string): void {
+    // `sympl-dropdown` re-emits `symplvalue` whenever its `[value]` is re-bound — which happens every time
+    // the edit controls are recreated (re-entering Edit after Done rebuilds the `@else` branch). That echo
+    // arrives empty, and writing it back would blank the persisted operator; because `[value]` mirrors the
+    // model, the control itself then reads "undefined". Ignore an empty echo and a no-op re-selection —
+    // `showClear` is off, so a real pick is never empty. Mirrors the initial-bind guards on the field
+    // pickers (`onFieldChange`) and the comparison radio (`onComparisonChange`).
+    if (!key || key === this.condition.get('Operator')?.value) {
+      return;
+    }
     this.condition.get('Operator')?.setValue(key);
     // `Has Any/No Value` carries no value; clear the slot so a stale value can't be persisted against
     // an operator that ignores it (and then reappear if the operator changes back).

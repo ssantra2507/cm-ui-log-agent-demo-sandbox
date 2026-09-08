@@ -25,12 +25,19 @@
 
   <!-- ---------------------------------------------------------------- THEN -->
   <section class="cm-fd-logic-section" id="cm-fd-then-section">
-    <h3 class="cm-fd-subhead">Then</h3>
+    <!-- Edit mode keeps the "Then" subhead above the card (alongside the "When" label above the condition
+         cards). In read-only the label moves *inside* the card as a left-aligned label beside an inner chip
+         box, so "Then <action> <fields>" reads within one box — matching the prototype's ViewMode. -->
+    @if (!readOnly) {
+      <h3 class="cm-fd-subhead">Then</h3>
+    }
 
-    <div class="cm-fd-action-card" [formGroup]="actionGroup">
+    <div class="cm-fd-action-card" [class.cm-fd-action-card--view]="readOnly" [formGroup]="actionGroup">
       @if (readOnly) {
-        <div class="cm-fd-action-summary">
-          <cm-fd-logic-pill [text]="actionLabel" treatment="field"></cm-fd-logic-pill>
+        <div class="cm-fd-then-row">
+          <span class="cm-fd-then-label">Then</span>
+          <div class="cm-fd-action-summary">
+            <cm-fd-logic-pill [text]="actionLabel" treatment="field"></cm-fd-logic-pill>
 
           @if (isFieldListAction) {
             @for (name of actionFieldPills; track $index) {
@@ -48,6 +55,7 @@
             <span class="cm-fd-action-operator-text">to</span>
             <cm-fd-logic-pill [text]="actionGroup?.get('Value')?.value || ''" treatment="value"></cm-fd-logic-pill>
           }
+          </div>
         </div>
       } @else {
         <div class="cm-fd-action-row">

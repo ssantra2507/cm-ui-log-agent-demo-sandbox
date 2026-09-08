@@ -35,17 +35,22 @@
 
 .cm-fd-action-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 12px;
 }
 
+/* Same responsive treatment as the condition row: when the builder pane narrows the Action selector
+   keeps a usable floor and the Fields picker wraps below it rather than both being crushed; with room
+   they stay side-by-side exactly as before. */
 .cm-fd-action-type {
-  flex: 0 0 200px;
-  min-width: 0;
+  flex: 1 1 200px;
+  min-width: 160px;
+  max-width: 200px;
 }
 
 .cm-fd-action-payload {
-  flex: 1 1 auto;
-  min-width: 0;
+  flex: 1 1 220px;
+  min-width: 200px;
 }
 
 .cm-fd-action-summary {
@@ -53,6 +58,30 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+
+/* Read-only "Then": the label sits inside the card, left of an inner chip box (prototype ThenBlock). */
+.cm-fd-then-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cm-fd-then-label {
+  flex: 0 0 auto;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  color: #2d4460;
+}
+
+.cm-fd-action-card--view .cm-fd-action-summary {
+  flex: 1 1 auto;
+  min-height: 36px;
+  padding: 8px;
+  border: 1px solid #c0c7cf;
+  border-radius: 4px;
+  background-color: #fff;
 }
 
 .cm-fd-action-operator-text {

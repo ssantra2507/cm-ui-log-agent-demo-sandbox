@@ -133,6 +133,14 @@ export class LogicContainerComponent implements OnChanges {
    * previously-chosen action would still be written on save and would then be read back by legacy
    * against an action that never uses it. */
   public onActionChange(key: string): void {
+    // Ignore `sympl-dropdown`'s re-bind echo (see `logic-block.onOperatorChange`): on re-entering Edit the
+    // recreated Action dropdown re-emits its value — empty — and writing that back would blank the action.
+    // That is doubly visible here: the control reads "undefined" (its `[value]` mirrors the model), and the
+    // payload slot below it (Fields / Message / Value) keys off the action, so it collapses and the field
+    // row "disappears" after editing a saved rule. `showClear` is off, so a real selection is never empty.
+    if (!key || key === this.actionGroup?.get('Action')?.value) {
+      return;
+    }
     this.actionGroup?.get('Action')?.setValue(key);
     const action = key as RuleAction;
     if (!this.rulesTabService.isMessageAction(action)) {
