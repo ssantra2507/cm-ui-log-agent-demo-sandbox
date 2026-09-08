@@ -1562,7 +1562,14 @@ export class InfectionCtrlComponent
             this.cleanupPage(this.theData.LockID);
             this.router.navigate([this.getReturnRoute()]);
           } else {
-            // Save-only: Refresh the form data after save (similar to microbiology pattern)
+            // Save-only: a brand-new entry's first save just got its real, server-assigned OID.
+            // Per product decision (AB#1746690 comment thread): reopening a record already open in
+            // THIS browser must redirect back to that open pill — "Locked" is reserved for a genuinely
+            // different user/session holding it. Re-key the pill/URL to the real OID BEFORE refreshing
+            // (mirrors encounter.component.ts / support-services-entry.component.ts's rewriteURL()) so
+            // Navigation.renavigate()'s open-pill lookup can match this pill on a later launch instead
+            // of falling through to a fresh lock check against a pill nothing knows is already open.
+            this.rewriteURL();
             this.refreshCurrentResult();
           }
           // Normal save flow (no document generation)
@@ -1570,6 +1577,27 @@ export class InfectionCtrlComponent
         },
         () => this.toastService.ErrorToast()
       );
+  }
+
+  /** rewriteURL re-keys the pill and address bar to the record's real, server-assigned OID once a
+   *  brand-new entry has been saved for the first time — mirrors encounter.component.ts /
+   *  support-services-entry.component.ts's identical helper. Without this the pill stays registered
+   *  under the componentKey initializePageTracking() built from the pre-save route params
+   *  (EpisodeOID 0), so Navigation.renavigate()'s open-pill lookup (keyed on the REAL OID a later
+   *  launch resolves) can never match it, and the browser URL is left pointing at `/0`. */
+  private rewriteURL(): void {
+    const currentUrlTree = this.router?.parseUrl(this.router.url);
+    const segments = currentUrlTree?.root?.children?.primary?.segments;
+    if (!segments?.length) {
+      return;
+    }
+    segments[segments.length - 1].path = this.episodeOID?.toString();
+    const componentKey = this.functionCode + '|' + this.patientOID + '|' + this.encounterOID + '|' + this.episodeOID;
+    this.updateMyFooter({ componentKey });
+    const newUrl = this.router?.serializeUrl(currentUrlTree);
+    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].route = newUrl;
+    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].componentKey = componentKey;
+    this.location.go(newUrl);
   }
 
   /**
@@ -1581,13 +1609,18 @@ export class InfectionCtrlComponent
       return;
     }
 
-    // Preserve the current lock — we already hold it and the server retained it (SaveOnly = 1).
-    const currentLockID = this.theData?.LockID;
+    // Fallback only for a zero response — mirrors HCM's loadTheData() tempLockID pattern
+    // (encounter.component.ts / support-services-entry.component.ts): trust the server's own LockID
+    // when it comes back non-zero, and fall back to the lock we already believed we held only when
+    // it doesn't.
+    const tempLockID = this.theData?.LockID ?? 0;
 
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
-    // Use 'II' (inquiry mode) to fetch fresh data without attempting to re-lock.
+    // Re-fetch in ENTRY mode (this.functionCode), not inquiry ('II'): an inquiry-mode read never
+    // takes or refreshes a lock, so re-fetching as inquiry risks the server treating this as a
+    // release rather than a retention of the lock this save-only click is meant to keep.
     this.infectionService
-      .getInfectionControl(this.encounterOID, this.episodeOID, 'II' as MidasFunctions)
+      .getInfectionControl(this.encounterOID, this.episodeOID, this.functionCode)
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe(
         (response) => {
           if (!response) {
@@ -1595,9 +1628,9 @@ export class InfectionCtrlComponent
             return;
           }
           this.theData = response.Data ?? {};
-          // Restore the lock we already hold — the inquiry-mode fetch returns LockID 0
-          // but the server kept our lock alive because SaveOnly = 1.
-          this.theData.LockID = currentLockID;
+          if (!this.theData.LockID && tempLockID) {
+            this.theData.LockID = tempLockID;
+          }
           this.surgeryOID = this.theData.SurgeryOID ?? 0;
           this.surgeryLockID = this.theData.SurgeryLockID ?? 0;
           if (response.ExtScreenData?.RootField) {

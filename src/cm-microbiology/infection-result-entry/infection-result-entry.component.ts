@@ -9,10 +9,11 @@ import {
   OnInit,
   computed,
   effect,
+  inject,
   signal,
   viewChild,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import {
   UntypedFormArray,
   UntypedFormBuilder,
@@ -203,6 +204,8 @@ export class InfectionResultEntryComponent
   private static readonly RESULT_ID_CHECK_DEBOUNCE_MS = 300;
 
   generateDocumentsComponent = viewChild(GenerateDocumentsComponent);
+
+  private readonly location = inject(Location);
 
   constructor(
     protected authenticationService: AuthenticationService,
@@ -1564,6 +1567,12 @@ export class InfectionResultEntryComponent
           this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
           this.microResultForm.markAsPristine();
           this.child?.theForm?.markAsPristine();
+            // Per product decision (AB#1746690 comment thread — same behaviour required for
+            // Infection Control): reopening a record already open in THIS browser must redirect back
+            // to that open pill; "Locked" is reserved for a genuinely different user/session. Re-key
+            // the pill/URL to the real, just-saved OID (applySavedResultOID already updated
+            // this.episodeOID) BEFORE refreshing, mirroring infection-ctrl.component.ts's rewriteURL().
+            this.rewriteURL();
             this.refreshCurrentResult(savedOID);
             return;
           });
@@ -1582,6 +1591,28 @@ export class InfectionResultEntryComponent
         this.isLoading = false;
       },
     });
+  }
+
+  /** rewriteURL re-keys the pill and address bar to the record's real, server-assigned OID once a
+   *  brand-new result has been saved for the first time — mirrors infection-ctrl.component.ts's
+   *  identical helper (itself mirroring encounter.component.ts / support-services-entry.component.ts).
+   *  Without this the pill stays registered under the componentKey the base class built from the
+   *  pre-save route params (EpisodeOID 0), so Navigation.renavigate()'s open-pill lookup — keyed on
+   *  the REAL OID a later launch resolves — can never match it, and the browser URL is left pointing
+   *  at `/0`. Call AFTER applySavedResultOID() has updated `this.episodeOID` to the real OID. */
+  private rewriteURL(): void {
+    const currentUrlTree = this.router?.parseUrl(this.router.url);
+    const segments = currentUrlTree?.root?.children?.primary?.segments;
+    if (!segments?.length) {
+      return;
+    }
+    segments[segments.length - 1].path = this.episodeOID?.toString();
+    const componentKey = this.functionCode + '|' + this.patientOID + '|' + this.encounterOID + '|' + this.episodeOID;
+    this.updateMyFooter({ componentKey });
+    const newUrl = this.router?.serializeUrl(currentUrlTree);
+    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].route = newUrl;
+    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].componentKey = componentKey;
+    this.location.go(newUrl);
   }
 
   /**
