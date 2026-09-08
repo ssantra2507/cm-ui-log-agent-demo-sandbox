@@ -36,6 +36,20 @@ const routes: Routes = [
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],
   },
+  {
+    path: 'medical-records/:FunctionCode/:PatientOID/:EncounterOID/:FocusOID/:EpisodeOID/:LockID',
+    loadComponent: () => import('./medical-records/medical-records.component').then((m) => m.MedicalRecordsComponent),
+    canActivate: [AuthenticationGuard, FeatureAccessGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+    canDeactivate: [CanDeactivateGuard],
+  },
+  {
+    path: 'medical-records/:FunctionCode/:PatientOID/:EncounterOID/:FocusOID/:EpisodeOID',
+    loadComponent: () => import('./medical-records/medical-records.component').then((m) => m.MedicalRecordsComponent),
+    canActivate: [AuthenticationGuard, FeatureAccessGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+    canDeactivate: [CanDeactivateGuard],
+  },
 ];
 /** Quality Management routing module declaration used for routing to items in the Quality Management library */
 @NgModule({
