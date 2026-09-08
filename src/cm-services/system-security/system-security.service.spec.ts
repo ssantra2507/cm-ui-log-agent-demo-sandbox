@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { HttpResponse } from '@angular/common/http';
 import { of } from 'rxjs';
 import { SystemSecurityService as ApiSystemSecurityService } from 'projects/cm-midas-api/api/systemSecurity.service';
 
@@ -44,7 +45,7 @@ describe('SystemSecurityService', () => {
   });
 
   it('delegates saveSecurityDefinition with the payload unchanged', () => {
-    api.saveSecurityDefinition.and.returnValue(of(0));
+    api.saveSecurityDefinition.and.returnValue(of(new HttpResponse<number>({ body: 0 })));
     const payload = { MinNumberChars: '6' } as any;
 
     service.saveSecurityDefinition(payload).subscribe();
@@ -69,7 +70,7 @@ describe('SystemSecurityService', () => {
   });
 
   it('delegates saveSecureComments with the tree unchanged', () => {
-    api.saveSecureComments.and.returnValue(of(true));
+    api.saveSecureComments.and.returnValue(of(new HttpResponse<boolean>({ body: true })));
     const tree = { Code: '' } as any;
 
     service.saveSecureComments(tree).subscribe();
@@ -86,7 +87,7 @@ describe('SystemSecurityService', () => {
   });
 
   it('delegates saveConfidentialityStatement with the payload and type', () => {
-    api.saveConfidentialityStatement.and.returnValue(of(0));
+    api.saveConfidentialityStatement.and.returnValue(of(new HttpResponse<number>({ body: 0 })));
     const statement = { Facilities: [] } as any;
 
     service.saveConfidentialityStatement(statement).subscribe();
@@ -95,7 +96,7 @@ describe('SystemSecurityService', () => {
   });
 
   it('releases a lock via releaseSystemSecurityLock', () => {
-    api.releaseSystemSecurityLock.and.returnValue(of(true));
+    api.releaseSystemSecurityLock.and.returnValue(of(true) as any);
 
     let result: boolean;
     service.releaseLock(55).subscribe((value) => (result = value));
