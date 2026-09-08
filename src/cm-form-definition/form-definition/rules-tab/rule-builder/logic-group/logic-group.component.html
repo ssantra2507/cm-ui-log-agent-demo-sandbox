@@ -31,10 +31,11 @@
               (operatorChange)="setLogicalOperator(node, $event)"
             ></cm-fd-logic-operator>
           </div>
-        } @else if (depth === 0) {
-          <!-- First condition of the whole rule reads "When", matching the Focus Study prototype. This is
-               the sole header for the condition section (the old "If" subhead was removed as redundant), so
-               it renders in the read-only summary too — not just in edit mode. -->
+        } @else if (depth === 0 && !readOnly) {
+          <!-- First condition of the whole rule reads "When", matching the Focus Study prototype. In edit
+               mode the label sits above the card (alongside the AND/OR connectives). In read-only the label
+               moves *inside* the card, inline before the field pill (passed as `leadingLabel` below), so the
+               summary reads "When <field> <op> <value>" within one box — matching the prototype's ViewMode. -->
           <div class="cm-fd-when-label">When</div>
         }
 
@@ -64,6 +65,7 @@
               [criteria]="criteria"
               [eventType]="eventType"
               [readOnly]="readOnly"
+              [leadingLabel]="readOnly && depth === 0 && $index === 0 ? 'When' : ''"
               [blockId]="path + '-c' + $index"
             ></cm-fd-logic-block>
 

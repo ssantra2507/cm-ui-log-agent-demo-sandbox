@@ -2,7 +2,11 @@
   min-height: 0;
 }
 
-/* Master/detail: the list takes the remaining width, the builder is the Figma-specified 588px. */
+/* Master/detail (prototype MCM-AWS-Proto-2026-06 parity): the rule list holds a comfortable, stable
+   width so its columns never congest — it is the builder that gives up/absorbs width as the viewport
+   changes. This is why the prototype reads the same at any zoom: the grid looks identical, and the
+   builder flexes (and wraps its rows internally, see logic-block / logic-container) rather than the grid
+   being crushed. */
 .rules-tab-split {
   display: flex;
   gap: 16px;
@@ -10,29 +14,22 @@
   min-height: 0;
 }
 
+/* Stable grid: grows with spare room (matching the roomy 80% view) but never shrinks below the width at
+   which all five columns show at their intended sizes — so at 100% zoom the table looks the same, not
+   squeezed. */
 .rules-tab-list {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  min-width: 0;
+  min-width: 560px;
 }
 
+/* The builder is the flexible pane. It keeps the Figma 588px whenever there's room (so 80% zoom is
+   unchanged) and shrinks toward a 380px floor when the viewport tightens at 100% — its inner When/Then
+   rows wrap gracefully rather than crushing (logic-block / logic-container). */
 .rules-tab-builder {
-  flex: 0 0 588px;
-  min-width: 0;
-}
-
-@media screen and (max-width: 1280px) {
-  /* Below the two-pane threshold the builder would squeeze the grid's five columns into unreadable
-     slivers, so the panes stack instead. */
-  .rules-tab-split {
-    flex-direction: column;
-  }
-
-  .rules-tab-builder {
-    flex: 1 1 auto;
-    width: 100%;
-  }
+  flex: 0 1 588px;
+  min-width: 380px;
 }
 
 /* Column widths, per the Figma spec (drag handle 24 · name 232 · apply 160 · active 48 · always 96 · kebab 32). */

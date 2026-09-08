@@ -147,12 +147,6 @@ export class RulesTabComponent extends MidasTabPushComponent<UserFormDefnRule[]>
     return this.selectedIndex >= 0 ? this.rowReadOnlyReason(this.selectedIndex) : '';
   }
 
-  /** CF-021 — every add/duplicate/reorder path is gated on the same two conditions, so they can't drift.
-   * `isGridInvalid` covers a row that arrived invalid from the server with no editor open. */
-  public get addDisabled(): boolean {
-    return this.parentDisabled || this.isEditing || this.isGridInvalid('rulesTab');
-  }
-
   /** `Add rule` stays clickable while a rule is open in the builder: adding another rule is now gated by
    * the confirmed validation popup (fired from `onAddRuleMenu`) rather than a silent disable, so only the
    * whole-definition lock removes the menu entirely. */
@@ -164,16 +158,30 @@ export class RulesTabComponent extends MidasTabPushComponent<UserFormDefnRule[]>
    * Angular validator (name required/duplicate) is unsatisfied. The single source of truth for the
    * add-rule popup guard. */
   private isSelectedRuleBlocked(): boolean {
-    if (this.selectedIndex < 0) {
+    return this.isRuleBlocked(this.selectedIndex);
+  }
+
+  /** Whether the rule at `index` can't be left/copied as-is — legacy's row-change gate fails, or an
+   * Angular validator (name required/duplicate) is unsatisfied. Shared by the add-rule and copy-row
+   * popup guards so both use one definition of "blocked". */
+  private isRuleBlocked(index: number): boolean {
+    if (index < 0) {
       return false;
     }
-    const row = this.rulesArray?.at(this.selectedIndex) as FormGroup;
+    const row = this.rulesArray?.at(index) as FormGroup;
     const responseTypes = this.rulesTabService.buildResponseTypeMap(this.criteria);
     return !!this.rulesTabService.getRowChangeBlockMessage(row, responseTypes) || !!row?.invalid;
   }
 
+  /** CF-021: `Delete` is the escape hatch — never disabled for an invalid row, only for a genuinely
+   * locked (system) row — so an unfixable row can always be removed. `Copy & paste` is an add path, so
+   * it too is gated only by the per-row lock; when the grid is invalid the *click* is blocked by the
+   * shared "Unresolved errors" popup (see `duplicateRow`), matching `Add rule`, rather than a dead menu
+   * item. Both were previously gated by `addDisabled` (which also greys out on `isEditing` /
+   * `isGridInvalid`), which wrongly trapped a user on a fresh, still-empty rule. */
   public rowMenuItems(index: number): Array<{}> {
-    return this.rulesTabService.getRowMenuItems(this.addDisabled, this.isRowReadOnly(index));
+    const rowLocked = this.isRowReadOnly(index);
+    return this.rulesTabService.getRowMenuItems(rowLocked, rowLocked);
   }
 
   /** Row kebab click — toggles this row's action menu (and closes any other). Selecting the row is left to
@@ -283,6 +291,12 @@ export class RulesTabComponent extends MidasTabPushComponent<UserFormDefnRule[]>
    * name identical, which then fails its own duplicate-name check on save; renaming here means the copy
    * is valid the moment it exists. */
   private duplicateRow(index: number): void {
+    // CF-021: the menu item is enabled, but copying a row that is itself invalid would stack bad data —
+    // so the click reports through the shared "Unresolved errors" popup (as Add rule does) instead.
+    if (this.isRuleBlocked(index)) {
+      showUnresolvedErrorsModal(this.modalService);
+      return;
+    }
     const source = (this.rulesArray?.at(index) as FormGroup)?.getRawValue() as UserFormDefnRule;
     if (!source) {
       return;
@@ -370,6 +384,12 @@ export class RulesTabComponent extends MidasTabPushComponent<UserFormDefnRule[]>
    * event type never offers. */
   public onEventTypeChange(index: number, value: string): void {
     const row = this.rulesArray?.at(index) as FormGroup;
+    // Ignore `sympl-dropdown`'s re-bind echo (see logic-block `onOperatorChange`): an empty echo would
+    // blank EventType and then cascade into a forced action reset below. `showClear` is off, so a genuine
+    // pick is never empty; a no-op re-selection is also skipped.
+    if (!value || value === row?.get('EventType')?.value) {
+      return;
+    }
     row?.get('EventType')?.setValue(value);
     const actions = row?.get('Actions') as FormArray;
     const actionGroup = actions?.at(0) as FormGroup;

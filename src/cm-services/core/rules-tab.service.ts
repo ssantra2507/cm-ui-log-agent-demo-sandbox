@@ -844,19 +844,24 @@ export class RulesTabService {
   /** The row kebab's two items (D-7). `Delete row` is **never** disabled — it is the CF-021 escape
    * hatch out of an invalid row; the read-only cascade is the one thing that does suppress it, because
    * a system rule must not be deletable either. */
-  public getRowMenuItems(isInquiry: boolean, isReadOnly: boolean): Array<{}> {
+  /** Copy and Delete carry independent disabled flags (CF-021 §Fix-to-reuse 1): `Delete` is the escape
+   * hatch and must stay enabled on an invalid row so an unfixable row can never trap the user — it is
+   * gated only by a genuine per-row/system lock. `Copy & paste` is an "add" path, so on an invalid grid
+   * it stays clickable and is guarded at click time by the shared "Unresolved errors" popup (as `Add
+   * rule` is), rather than a silent disable. */
+  public getRowMenuItems(cloneDisabled: boolean, deleteDisabled: boolean): Array<{}> {
     return [
       {
         text: 'Copy & paste row',
         icon: 'pi si-copy',
         key: 'CloneRow',
-        disabled: isInquiry || isReadOnly,
+        disabled: cloneDisabled,
       },
       {
         text: 'Delete row',
         icon: 'pi si-trash-2',
         key: 'Delete',
-        disabled: isInquiry || isReadOnly,
+        disabled: deleteDisabled,
       },
     ];
   }

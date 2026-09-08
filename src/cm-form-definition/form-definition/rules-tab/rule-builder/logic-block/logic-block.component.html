@@ -6,6 +6,9 @@
     <!-- View pane: a prose summary. A disabled dropdown set would read as "temporarily unavailable",
          which is the wrong message for a rule that can never be edited here. -->
     <div class="cm-fd-block-summary">
+      @if (leadingLabel) {
+        <span class="cm-fd-when-inline">{{ leadingLabel }}</span>
+      }
       <cm-fd-logic-pill [text]="fieldLabel" treatment="field"></cm-fd-logic-pill>
       <span class="cm-fd-block-operator-text">{{ operatorLabel }}</span>
       @for (pill of valuePills; track $index) {
