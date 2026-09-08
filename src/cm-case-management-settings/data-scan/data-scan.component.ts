@@ -74,7 +74,7 @@ export class DataScanComponent
   private cachedCriticalEventScan?: CriticalEventScanStorageEntity;
 
   /** Handle for the deferred hand-off of stored state to the tabs, cleared if the pill closes first. */
-  private restoreTimerId: ReturnType<typeof setTimeout> = null;
+  private restoreTimerId: ReturnType<typeof setTimeout> | null = null;
 
   /** Last dirty state pushed to the pill, so the flag is only written when it actually changes. */
   private pillIsDirty = false;

@@ -169,7 +169,13 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
   /** One content card. Used for both stored prompts and the ones "+ Add" appends. */
   private buildCommentTemplatePrompt(prompt?: CommentTemplatePromptRow): FormGroup {
     return this.fb.group({
-      Comments: [prompt?.Comments ?? '', Validators.maxLength(COMMENT_TEMPLATE_LIMITS.promptTextMaxLength)],
+      Comments: [
+        prompt?.Comments ?? '',
+        [
+          Validators.maxLength(COMMENT_TEMPLATE_LIMITS.promptTextMaxLength),
+          this.customValidators.noInvalidCacheCharacters(),
+        ],
+      ],
       Lines: [
         prompt?.Lines ?? '',
         [
