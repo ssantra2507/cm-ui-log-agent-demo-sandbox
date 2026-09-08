@@ -22,6 +22,24 @@
   text-overflow: clip;
 }
 
+.page-pill.page-pill-wrap-label {
+  height: auto;
+  align-self: stretch;
+
+  .pill-row {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: unset;
+    word-break: break-word;
+    line-height: 1.2;
+  }
+}
+
+.bottom-bar:has(.page-pill.page-pill-wrap-label) {
+  height: auto;
+  min-height: 38px;
+}
+
 .page-pill.selected {
   background-color: var(--alloy-alias-color-background-strong);
   color: var(--alloy-alias-color-text-light);

@@ -1,0 +1,1268 @@
+import { CommonModule } from '@angular/common';
+import {
+  AfterViewInit,
+  ChangeDetectorRef,
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  computed,
+  OnDestroy,
+  OnInit,
+  signal,
+  ViewEncapsulation,
+} from '@angular/core';
+import { FormsModule, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
+import { ToastrService } from 'ngx-toastr';
+import { forkJoin, Observable, of, Subject } from 'rxjs';
+import { catchError, map } from 'rxjs/operators';
+
+import {
+  AccessLogAction,
+  ConfidentialityStatement,
+  ConfidentialityStatementFacility,
+  MidasFunctions,
+  SecureCommentInfo,
+  SecurityDefn,
+} from 'projects/cm-midas-api';
+import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
+import { CMValidators } from 'src/cm-core/classes/validators';
+import { ModalResponseButton } from 'src/cm-core/classes/utilities';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
+import { FormFooterComponent, FormHeaderComponent } from 'src/cm-core/layout/public_api';
+import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import { CanComponentDeactivate } from 'src/cm-core/guards/canDeactivate.guard';
+import { HelpService } from 'src/cm-help/service/help.service';
+import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
+import { AccessLogService } from 'src/cm-services/core/accesslog.service';
+import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
+import { LoaderService } from 'src/cm-services/core/loader.service';
+import { RulesService } from 'src/cm-services/core/rules.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { SystemSecurityService } from 'src/cm-services/system-security/system-security.service';
+import {
+  AuthenticationService,
+  CoreService,
+  LockingService,
+  OpenitemsService,
+  PatientService,
+} from 'src/cm-services/public-api';
+
+import {
+  SYSTEM_SECURITY_TABS,
+  SystemSecurityEntity,
+  SystemSecurityStorageEntity,
+  SystemSecurityTabDescriptor,
+  SystemSecurityTabId,
+} from './models/system-security-tab';
+import { SystemSecurityTestIds } from './system-security.testids';
+import {
+  CONFIDENTIALITY_STATEMENT_CONTROL,
+  CONFIDENTIALITY_STATEMENT_MAXLENGTH,
+  ConfidentialityStatementComponent,
+} from './tabs/confidentiality-statement/confidentiality-statement.component';
+import { SECURE_COMMENTS_CONTROL, SecureCommentsComponent } from './tabs/secure-comments/secure-comments.component';
+import { SecurityDefinitionComponent } from './tabs/security-definition/security-definition.component';
+import {
+  SECURITY_DEFINITION_CONTROLS,
+  SECURITY_DEFINITION_GROUP_ERRORS,
+  securityDefinitionGroupValidators,
+} from './tabs/security-definition/security-definition.validators';
+
+/** One tab's outcome in the save fan-out, so a partial failure can name the tabs on both sides. */
+interface TabSaveResult {
+  tab: SystemSecurityTabDescriptor;
+  ok: boolean;
+}
+
+/**
+ * System Management -> System/User Securities -> **System Security**.
+ *
+ * One screen consolidating three legacy WinForms utilities as permission-gated tabs:
+ *
+ * | Tab | Legacy form                          | Function code | Locks on GET |
+ * |-----|--------------------------------------|---------------|--------------|
+ * | 1   | SystemManager/SecurityDefn.vb        | SD            | no           |
+ * | 2   | SystemManager/SecureCommentMaint.vb  | SCM           | yes          |
+ * | 3   | SystemManager/ConfidentialityStatementDefn.vb | CS    | yes          |
+ *
+ * **This component owns every cross-tab concern** and each child renders one slice and owns nothing
+ * global: permissions and tab visibility, per-tab lazy loading, per-tab locks and read-only state,
+ * the save fan-out and its toasters, dirty evaluation, pill state and the audit log. The single
+ * reactive form is a root `FormGroup` with one child group per *accessible* tab, keyed by
+ * `SystemSecurityTabId` — which is also the `invalidTabAndFields` key and the storage key, so one
+ * identifier serves the form, the validity map and session storage.
+ *
+ * Extends `ModuleComponent` (not `OpenComponent`) because the screen needs the pill lifecycle, the
+ * `updateFormValidity` -> `processInvalidSave` save gate, `isTabValid` for the tab warning icons, the
+ * audit log and the Unsaved-Changes modal. Being patient-less it does its own init rather than
+ * calling the patient-centric `beforeOnInit()`, mirroring `CpmsMappingComponent` and the
+ * form-definition ModuleComponent.
+ *
+ * Change detection is left at the default rather than OnPush: three child tab components are driven
+ * by `@Input()`s that change on load, on lock contention and on save (`theModel`, `isInquiry`,
+ * `lockMessage`, `submittedInvalid`), and the base class mutates state from callbacks it owns
+ * (`processInvalidSave`, `setFormStatus`, `cancelForm`). Signals are still used for the active tab so
+ * the single Help key can be a `computed()`.
+ */
+@Component({
+  selector: 'cm-system-security',
+  standalone: true,
+  // Alloy <sympl-tabs> needs unencapsulated styles for the tab chrome, as claims-mgmt does.
+  encapsulation: ViewEncapsulation.None,
+  templateUrl: './system-security.component.html',
+  styleUrls: ['./system-security.component.scss'],
+  imports: [
+    CommonModule,
+    FormsModule,
+    ReactiveFormsModule,
+    NgxSpinnerModule,
+    CmCoreModule,
+    FormHeaderComponent,
+    FormFooterComponent,
+    SelectFirstInvalidDirective,
+    SecurityDefinitionComponent,
+    SecureCommentsComponent,
+    ConfidentialityStatementComponent,
+  ],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+})
+export class SystemSecurityComponent
+  extends ModuleComponent<SystemSecurityEntity, SystemSecurityStorageEntity>
+  implements OnInit, AfterViewInit, OnDestroy, CanComponentDeactivate
+{
+  readonly testIds = SystemSecurityTestIds;
+  readonly TabId = SystemSecurityTabId;
+  readonly title = 'System Security';
+
+  /** Every tab, in the fixed order. Never re-sorted — see SYSTEM_SECURITY_TABS. */
+  readonly allTabs = SYSTEM_SECURITY_TABS;
+
+  /**
+   * The tabs this user may see, filtered out of `allTabs` **in place**. The template renders from
+   * this array, so the rendered tab index and `tabsEnum`/`ByField` indexes are the same numbers the
+   * base's `selectTab(index)` clicks.
+   */
+  accessibleTabs: SystemSecurityTabDescriptor[] = [];
+
+  /** The active tab, as a signal so the one shared Help key can be a `computed()`. */
+  readonly activeTabId = signal<SystemSecurityTabId | null>(null);
+
+  /**
+   * **One** Help affordance for the whole screen, whose topic follows the active tab — not one icon
+   * per tab. Empty today for all three tabs (see SystemSecurityTabDescriptor.helpDocumentKey: the
+   * topic map has no define for any of them), which makes `cm-form-header` emit `helpRequested`
+   * instead of loading a document; `onHelpRequested` then opens the help index explicitly rather
+   * than doing nothing.
+   */
+  readonly activeTabHelpKey = computed<string>(() => {
+    const id = this.activeTabId();
+    return this.allTabs.find((tab) => tab.id === id)?.helpDocumentKey ?? '';
+  });
+
+  /** Focus trigger for `[(appSelectFirstInvalid)]` — the base does not focus for Alloy-tab forms. */
+  focusInvalidField = false;
+
+  /** Tabs already fetched. A tab's GET fires on first activation only, never on re-activation. */
+  private readonly loadedTabs = new Set<SystemSecurityTabId>();
+  /** Tabs whose GET is in flight, so a fast double tab-click cannot fire two GETs (and two locks). */
+  private readonly loadingTabs = new Set<SystemSecurityTabId>();
+  /** Tabs the server reported as locked by someone else — read-only for **that tab only**. */
+  private readonly readOnlyTabs = new Set<SystemSecurityTabId>();
+  /** Tabs whose lock modal has already been shown once this session. */
+  private readonly lockMessageShownTabs = new Set<SystemSecurityTabId>();
+  /** Per-tab lock-contention message, kept so the persistent bar survives a pill round-trip. */
+  private readonly lockMessages = new Map<SystemSecurityTabId, string>();
+  /** Per-tab lock id, so every lock this screen holds can be released on every exit path. */
+  private readonly lockIds = new Map<SystemSecurityTabId, number>();
+
+  /** Resolves the `canDeactivate` prompt. */
+  private deactivate$: Subject<boolean> | null = null;
+
+  constructor(
+    authenticationService: AuthenticationService,
+    patientService: PatientService,
+    fb: UntypedFormBuilder,
+    router: Router,
+    route: ActivatedRoute,
+    toastr: ToastrService,
+    modalService: BsModalService,
+    openItemsService: OpenitemsService,
+    customValidators: CMValidators,
+    lockingService: LockingService,
+    cd: ChangeDetectorRef,
+    coreService: CoreService,
+    accesslogService: AccessLogService,
+    fieldRulesService: FieldRulesService,
+    loaderService: LoaderService,
+    rulesService: RulesService,
+    spinner: NgxSpinnerService,
+    helpService: HelpService,
+    toastService: ToastNotificationService,
+    private readonly systemSecurity: SystemSecurityService
+  ) {
+    super(
+      authenticationService,
+      patientService,
+      fb,
+      router,
+      route,
+      toastr,
+      modalService,
+      openItemsService,
+      customValidators,
+      lockingService,
+      cd,
+      coreService,
+      accesslogService,
+      fieldRulesService,
+      loaderService,
+      rulesService,
+      spinner,
+      CMFunctionsTree.SystemSecurity,
+      helpService,
+      toastService
+    );
+    this.formName = this.title;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Form construction
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Root group with **one child group per accessible tab**. A tab the user cannot see contributes no
+   * group at all, so it can never be validated, saved or counted as dirty.
+   *
+   * Called **twice**, and the first call has to be a no-op. The base's constructor already runs
+   * `this.theForm = this.getReactiveForm()` (modulecomponent.ts:336), which happens before this
+   * subclass's field initializers have run at all — `activeTabId`, `allTabs` and `accessibleTabs` are
+   * still undefined at that point, so building for real there would throw. The guard returns an empty
+   * group, and `ngOnInit` rebuilds once `functionCode` is known; that ordering is also what lets the
+   * launching code decide the first tab, which the constructor could not do because the route
+   * parameter has not been read yet.
+   *
+   * Every group starts **disabled**. That is the resolution of the unvisited-tab ambiguity (task
+   * §3.7 step 1): a disabled group is excluded from `theForm.valid`, from `theForm.value` and from
+   * `theForm.dirty` by Angular itself, so a tab the user never opened cannot fail validation on
+   * defaults it never saw and cannot be saved with them either. Validating an unvisited tab *for
+   * real* would mean GETting it, and for tabs 2 and 3 that means taking a lock on a record the user
+   * never asked for — strictly worse than not validating it. Each group is enabled by
+   * `ensureTabLoaded` when its data arrives (unless the tab came back locked).
+   */
+  protected getReactiveForm(): UntypedFormGroup {
+    if (!this.allTabs) {
+      // Base-constructor call, before this class's fields exist. ngOnInit builds the real form.
+      return this.fb.group({});
+    }
+
+    this.setTabAccess();
+
+    const root: Record<string, UntypedFormGroup> = {};
+
+    for (const tab of this.accessibleTabs) {
+      switch (tab.id) {
+        case SystemSecurityTabId.SecurityDefinition:
+          root[tab.id] = this.buildSecurityDefinitionGroup();
+          break;
+        case SystemSecurityTabId.SecureComments:
+          root[tab.id] = this.buildSecureCommentsGroup();
+          break;
+        case SystemSecurityTabId.ConfidentialityStatement:
+          root[tab.id] = this.buildConfidentialityStatementGroup();
+          break;
+      }
+      root[tab.id].disable();
+    }
+
+    return this.fb.group(root);
+  }
+
+  /**
+   * Tab 1's nine controls.
+   *
+   * All seven numerics are mandatory (legacy runs `MandatoryValidator` over the whole form). Six take
+   * `nonNegativeInteger()`; *Days until password expires* takes `integer()` instead because `-1` is a
+   * meaningful sentinel there and a non-negative validator would reject it. The four cross-field rules
+   * are group validators so each can read two controls — `security-definition.validators.ts`.
+   *
+   * Values stay **strings** end to end: `SecurityDefn`'s seven numerics are typed `string` on the wire
+   * because legacy stores them as text and `-1` / `0` must survive the round trip untouched.
+   */
+  private buildSecurityDefinitionGroup(): UntypedFormGroup {
+    const c = SECURITY_DEFINITION_CONTROLS;
+    const nonNegative = () => [Validators.required, this.customValidators.nonNegativeInteger()];
+
+    return this.fb.group(
+      {
+        // Business requirement (not a legacy rule): 0 is rejected outright here, distinctly from V1's
+        // cross-field min/max comparison, which still treats 0 as "unset" and skips the comparison.
+        [c.minNumberChars]: ['', [...nonNegative(), Validators.min(1)]],
+        [c.maxNumberChars]: ['', nonNegative()],
+        [c.daysUntilPasswordCanChange]: ['', nonNegative()],
+        [c.daysUntilPasswordExpires]: ['', [Validators.required, this.customValidators.integer()]],
+        [c.numberPasswordsInHistory]: ['', nonNegative()],
+        [c.numberGraceLogins]: ['', nonNegative()],
+        [c.numberPasswordAttempts]: ['', nonNegative()],
+        [c.requireComplexPasswords]: [false],
+        [c.displayDateLastSuccessfulLogin]: [false],
+      },
+      { validators: securityDefinitionGroupValidators() }
+    );
+  }
+
+  /**
+   * Tab 2 holds exactly one control: the tree's selected nodes.
+   *
+   * It is a real `FormControl` inside tab 2's own group — not a plain component field — because that
+   * is the only thing that makes the tree's selection participate in `theForm.dirty`, in the pill's
+   * dirty flag and therefore in the Unsaved-Changes modal and the dirty-driven save. The child marks
+   * it dirty explicitly on `(selectionChange)`.
+   */
+  private buildSecureCommentsGroup(): UntypedFormGroup {
+    return this.fb.group({ [SECURE_COMMENTS_CONTROL]: [[]] });
+  }
+
+  /**
+   * Tab 3 holds the statement text. `maxLength` is applied **here**, on the control, because
+   * `cm-comment` has no `maxlength` input to cap its own typing (see the child's `statementError`
+   * docblock); the target reports the overflow where legacy silently refused the keystroke.
+   *
+   * `noInvalidCacheCharacters()` is **legacy-verified, not a blanket codebase-standard addition**:
+   * legacy's own `WordProcessTextBoxNew.Validating` (:884-897) runs `HasInvalidCharacters()` ->
+   * `Functions.InvalidCharacterPos(text, "^\~")` over this very field, i.e. exactly the three
+   * characters this validator rejects. Omitting it here would make a statement containing `^`, `\` or
+   * `~` saveable in the target where the desktop client refused it, and those characters are Cache
+   * delimiters — silent corruption rather than a rejected save.
+   */
+  private buildConfidentialityStatementGroup(): UntypedFormGroup {
+    return this.fb.group({
+      [CONFIDENTIALITY_STATEMENT_CONTROL]: [
+        '',
+        [Validators.maxLength(CONFIDENTIALITY_STATEMENT_MAXLENGTH), this.customValidators.noInvalidCacheCharacters()],
+      ],
+    });
+  }
+
+  /**
+   * Field -> rendered tab index, for `processInvalidSave` / `getFirstInvalidField`.
+   *
+   * Keyed on **leaf** control names only. `getFirstInvalidField` recurses into a child `FormGroup`
+   * precisely when `ByField[<groupName>]` is undefined, so leaving the three group names out is what
+   * makes it walk into them; adding them would stop the walk at the group and lose the field.
+   */
+  protected getTabReferences(): { ByField; ByTab? } {
+    const byField: Record<string, number> = {};
+
+    // Also called from the base constructor (modulecomponent.ts:335), before this class's fields
+    // exist. `processInvalidSave` refreshes it (modulecomponent.ts:1716), so the early empty map is
+    // never the one the save gate reads.
+    (this.accessibleTabs ?? []).forEach((tab, index) => {
+      const group = this.tabForm(tab.id);
+      if (!group) {
+        return;
+      }
+      for (const controlName of Object.keys(group.controls)) {
+        byField[controlName] = index;
+      }
+    });
+
+    return { ByField: byField };
+  }
+
+  /** Tab index -> tab key, in rendered order. The base uses it to name the offending tab. */
+  private get tabsEnum(): { [key: number]: string } {
+    const result: { [key: number]: string } = {};
+    this.accessibleTabs.forEach((tab, index) => (result[index] = tab.id));
+    return result;
+  }
+
+  protected cleanUpForm(): void {
+    // Nothing to normalise: the payloads are built explicitly in buildXyzPayload().
+  }
+
+  // ---------------------------------------------------------------------------
+  // Permissions
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Which tabs this user may see. `AlternateFunctionCodes` gets the user onto the page with any ONE
+   * of SD / SCM / CS, so each tab is then gated on its own code — the same OR-then-per-tab rule
+   * `files-and-interfaces.component.ts` uses, with the same five-argument access shape.
+   *
+   * The order of `SYSTEM_SECURITY_TABS` is preserved by `filter`, so the default active tab is the
+   * first *accessible* tab in the fixed order — unless the launching function code names a tab the
+   * user does have, in which case that one wins (a Favorite on CS must not land on Security
+   * Definition).
+   */
+  private setTabAccess(): void {
+    this.accessibleTabs = this.allTabs.filter((tab) =>
+      this.authenticationService.hasFunctionOrWorklistFunctionSecurity(tab.functionCode, true, false, false, false)
+    );
+
+    const requested = this.accessibleTabs.find((tab) => tab.functionCode === this.functionCode);
+    this.activeTabId.set(requested?.id ?? this.accessibleTabs[0]?.id ?? null);
+    this.selectedTab = this.activeTabDescriptor?.label ?? '';
+  }
+
+  /** True when the user reached the page through a code whose tab they do not have. */
+  get hasNoAccessibleTab(): boolean {
+    return this.accessibleTabs.length === 0;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Lifecycle
+  // ---------------------------------------------------------------------------
+
+  ngOnInit(): void {
+    this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
+
+    // CF-030: a system-level screen must drop any patient the previous pill left in the service, or
+    // the header keeps showing a patient banner this screen has no context for.
+    this.patientService.clearPatient();
+
+    // theData must exist before anything can prompt: the base's cancelForm only opens the
+    // Unsaved-Changes modal when `theForm && theData` are both truthy, so a screen that leaves
+    // theData undefined until its first GET would silently discard edits on Cancel.
+    this.theData = this.theData ?? { OID: 0 };
+
+    this.theForm = this.getReactiveForm();
+
+    this.initializePageTracking();
+
+    // One secure-comment lookup and one ESCM check for the screen; passed down to tab 3.
+    this.loadSecureCommentSettings();
+
+    // Only the tab the user actually lands on is fetched. The other one or two fetch on first
+    // activation — which for tabs 2 and 3 also means their locks are not taken until then.
+    const active = this.activeTabId();
+    if (active && !this.loadedTabs.has(active)) {
+      this.ensureTabLoaded(active);
+    }
+  }
+
+  /**
+   * Non-patient pill / audit init — mirrors `CpmsMappingComponent.initializePageTracking`, skipping
+   * `beforeOnInit`'s `getPatDemo` for OIDs this screen does not have.
+   */
+  protected initializePageTracking(): void {
+    const componentKey = this.moduleFunction.GetPillKey(this.functionCode, 0, 0, 0);
+    const routeArr = this.moduleFunction.GetRouteParams(this.moduleFunction.DefaultRoute, this.functionCode, 0, 0, 0);
+
+    const fromStorage = this.getOrInitializePill({
+      Name: this.title,
+      Description: this.activeTabDescriptor?.label ?? '',
+      Route: routeArr.join('/'),
+      componentKey,
+    });
+
+    if (fromStorage) {
+      const stored = this.getStoredData();
+      if (stored) {
+        this.AccessLogID = stored.accessLogID;
+        this.isDirty = stored.isDirty;
+        this.submittedInvalid = stored.submittedInvalid ?? false;
+        this.invalidTabAndFields = stored.invalidTabAndFields ?? this.invalidTabAndFields;
+        this.secureComments = stored.secureComments ?? false;
+        this.secureOverride = stored.secureOverride ?? false;
+        this.assignDataFromStorage(stored);
+      }
+    } else {
+      // Access audit on first open only (D-16 / the Create-Modify-Access matrix): a pill restore is
+      // not a new access.
+      this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
+    }
+
+    this.updateMyFooter({ componentKey, description: this.activeTabDescriptor?.label ?? '' });
+
+    // CF-005: the pill "X" must run the same path as Cancel, and the subscription has to be outside
+    // the `fromStorage` branch — the footer only emits for the selected pill, and a freshly opened
+    // pill must be able to close itself too.
+    this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event) => {
+      if (event?.id === this.footerItemIndex) {
+        this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
+      }
+    });
+  }
+
+  /** Restores the tab the user left, after the base's `selectTab(0)`. */
+  override ngAfterViewInit(): void {
+    super.ngAfterViewInit();
+    if (this.selectedTab) {
+      this.setActiveTab();
+    }
+  }
+
+  /**
+   * Releases the locks this screen holds when the page is being torn down for good, and only then.
+   *
+   * `pageCleanup === true` means `cleanupPage` already ran (Save & close, Cancel, pill close, route
+   * discard) and the locks are gone. `pageCleanup === false` with a logged-in user means the **pill
+   * stays open** and the base is about to write this screen's state to session storage — the record
+   * is still open as far as the user is concerned, exactly as a legacy MDI child form left open in
+   * the background still holds its lock, so the locks are deliberately retained and `loadedTabIds`
+   * keeps the restore from re-GETting (and re-locking) them. The remaining case is a logout, where
+   * nothing will ever come back for them.
+   */
+  override ngOnDestroy(): void {
+    if (!this.pageCleanup && !this.authenticationService.isUserLoggedIn()) {
+      this.releaseHeldLocks();
+    }
+    super.ngOnDestroy();
+  }
+
+  /**
+   * Route-away guard (registered as `CanDeactivateGuard` on the route — deliberately **not**
+   * `pendingChangesDeactivate.guard.ts`, which is worklist-specific and silently auto-saves).
+   *
+   * A clean form releases its locks and lets navigation through. A dirty one gets the same
+   * three-button Unsaved Changes modal the Cancel path uses, so leaving by the mega menu cannot lose
+   * edits: Cancel stays, Discard Changes releases the locks and leaves, Save Changes saves and stays
+   * (the navigation is refused so the save's own result — including a partial failure — is visible).
+   */
+  canDeactivate(): Observable<boolean> | boolean {
+    if (this.pageCleanup || this.isInquiryMode || !this.theForm?.dirty) {
+      if (!this.pageCleanup) {
+        this.releaseHeldLocks();
+      }
+      return true;
+    }
+
+    this.deactivate$ = new Subject<boolean>();
+    const buttons: ModalResponseButton[] = [
+      { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.tertiary, action: MessageAction.close },
+      {
+        text: 'Discard Changes',
+        value: 'Discard',
+        buttonType: MessageButtonType.secondary,
+        action: MessageAction.save,
+      },
+      { text: 'Save Changes', value: 'Save', buttonType: MessageButtonType.primary, action: MessageAction.save },
+    ];
+
+    const sub = this.openMessage(
+      'Unsaved Changes',
+      // Same copy as the base's cancelForm modal (modulecomponent.ts:953), so route-away and Cancel
+      // read identically — the user should not have to notice which one they triggered.
+      'Would you like to save your changes before closing this page?',
+      MessageIcon.warning,
+      buttons
+    )?.subscribe(() => {
+      sub?.unsubscribe();
+      const choice = this.messageRef?.content?.value;
+      if (choice === 'Discard') {
+        this.theForm.markAsPristine();
+        this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
+        this.releaseHeldLocks();
+        this.deactivate$?.next(true);
+      } else {
+        if (choice === 'Save') {
+          this.saveForm(false);
+        }
+        this.deactivate$?.next(false);
+      }
+      this.deactivate$?.complete();
+      this.deactivate$ = null;
+    });
+
+    return this.deactivate$.asObservable();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Tab activation + lazy load
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Tab switching **never saves and is never gated on dirty state** (divergence D-7/D-10: legacy's
+   * radio-switch-while-dirty prompt is dropped, and the multi-tab-changes advisory belongs to the
+   * Save action only). All it does is record the new tab and fetch it if this is its first activation.
+   */
+  override onTabSelect(event): void {
+    super.onTabSelect(event);
+
+    const name: string = event?.detail?.name ?? '';
+    const tab = this.accessibleTabs.find((candidate) => candidate.label === name);
+    if (!tab || tab.id === this.activeTabId()) {
+      return;
+    }
+
+    this.activeTabId.set(tab.id);
+    this.selectedTab = tab.label;
+    this.updateMyFooter({ description: tab.label });
+    this.ensureTabLoaded(tab.id);
+  }
+
+  /** The GET fires on **first** activation only. Re-activating a loaded tab is free. */
+  private ensureTabLoaded(tabId: SystemSecurityTabId): void {
+    if (this.loadedTabs.has(tabId) || this.loadingTabs.has(tabId)) {
+      return;
+    }
+    this.loadingTabs.add(tabId);
+    this.spinner?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+
+    switch (tabId) {
+      case SystemSecurityTabId.SecurityDefinition:
+        this.loadSecurityDefinition();
+        break;
+      case SystemSecurityTabId.SecureComments:
+        this.loadSecureComments();
+        break;
+      case SystemSecurityTabId.ConfidentialityStatement:
+        this.loadConfidentialityStatement();
+        break;
+    }
+  }
+
+  private loadSecurityDefinition(): void {
+    this.subSink.sink = this.systemSecurity.getSecurityDefinition().subscribe({
+      next: (definition) => {
+        this.theData = { ...this.theData, SecurityDefinition: definition ?? {} };
+        this.tabForm(SystemSecurityTabId.SecurityDefinition)?.patchValue(
+          {
+            ...(definition ?? {}),
+            [SECURITY_DEFINITION_CONTROLS.requireComplexPasswords]: definition?.RequireComplexPasswords ?? false,
+            [SECURITY_DEFINITION_CONTROLS.displayDateLastSuccessfulLogin]:
+              definition?.DisplayDateLastSuccessfulLogin ?? false,
+          },
+          { emitEvent: false }
+        );
+        // Tab 1 takes no lock, so it is never read-only for lock reasons.
+        this.finishTabLoad(SystemSecurityTabId.SecurityDefinition);
+      },
+      error: () => this.failTabLoad(SystemSecurityTabId.SecurityDefinition, 'Security Definition'),
+    });
+  }
+
+  private loadSecureComments(): void {
+    this.subSink.sink = this.systemSecurity.getSecureComments().subscribe({
+      next: (tree) => {
+        this.theData = { ...this.theData, SecureComments: tree ?? {} };
+        this.applyLockState(SystemSecurityTabId.SecureComments, tree?.LockID, tree?.LockMessage);
+        this.finishTabLoad(SystemSecurityTabId.SecureComments);
+      },
+      error: () => this.failTabLoad(SystemSecurityTabId.SecureComments, 'Secure Comment Maintenance'),
+    });
+  }
+
+  private loadConfidentialityStatement(): void {
+    this.subSink.sink = this.systemSecurity.getConfidentialityStatement().subscribe({
+      next: (statement) => {
+        this.theData = { ...this.theData, ConfidentialityStatement: statement ?? {} };
+        // Round-trip contract: the text legacy reads back lives at
+        // Facilities[0].ConfidentialityStatement, so it is written onto the control the save payload
+        // reads rather than only being displayed.
+        this.tabForm(SystemSecurityTabId.ConfidentialityStatement)
+          ?.get(CONFIDENTIALITY_STATEMENT_CONTROL)
+          ?.setValue(statement?.Facilities?.[0]?.ConfidentialityStatement ?? '', { emitEvent: false });
+        this.applyLockState(SystemSecurityTabId.ConfidentialityStatement, statement?.LockID, statement?.LockMessage);
+        this.finishTabLoad(SystemSecurityTabId.ConfidentialityStatement);
+      },
+      error: () => this.failTabLoad(SystemSecurityTabId.ConfidentialityStatement, 'Confidentiality Statement'),
+    });
+  }
+
+  /**
+   * Records the lock the GET took, and forces **this tab only** read-only when the server reports
+   * contention.
+   *
+   * The modal is shown **once per session per tab**: dismissing it and coming back to the same tab
+   * later in the same session is silently read-only, with the persistent message bar in the tab
+   * carrying the reason (CF-024 — on a `FeatureLevel.System` screen the pre-navigation lock check
+   * can never see this contention, so the payload's message is the only signal there is). Buttons are
+   * OK/Continue only: the user may still be entitled to edit the other two tabs, so neither "Cancel"
+   * (leave the page) nor "Open as Read-Only" (which is already the state) applies here.
+   */
+  private applyLockState(tabId: SystemSecurityTabId, lockId?: number, lockMessage?: string): void {
+    if (lockId > 0) {
+      this.lockIds.set(tabId, lockId);
+    }
+
+    if (!lockMessage) {
+      return;
+    }
+
+    this.readOnlyTabs.add(tabId);
+    this.lockMessages.set(tabId, lockMessage);
+
+    if (this.lockMessageShownTabs.has(tabId)) {
+      return;
+    }
+    this.lockMessageShownTabs.add(tabId);
+
+    const label = this.allTabs.find((tab) => tab.id === tabId)?.label ?? this.title;
+    const buttons: ModalResponseButton[] = [
+      { text: 'Continue', value: 'ok', buttonType: MessageButtonType.primary, action: MessageAction.close },
+    ];
+    const sub = this.openMessage(
+      `${label} is locked`,
+      `${lockMessage} This tab is read-only. Other tabs you have access to are unaffected.`,
+      MessageIcon.warning,
+      buttons
+    )?.subscribe(() => sub?.unsubscribe());
+  }
+
+  /** Enables the loaded tab's group (unless it came back locked) and marks the load done. */
+  private finishTabLoad(tabId: SystemSecurityTabId): void {
+    this.loadedTabs.add(tabId);
+    this.loadingTabs.delete(tabId);
+
+    const group = this.tabForm(tabId);
+    if (group && !this.readOnlyTabs.has(tabId)) {
+      group.enable({ emitEvent: false });
+    }
+    group?.markAsPristine();
+
+    this.refreshInquiryMode();
+    this.spinner?.hide();
+    this.cd?.detectChanges();
+  }
+
+  /**
+   * A failed GET leaves the tab **unloaded and disabled** — deliberately. An enabled group over an
+   * empty payload would let the user "edit" values that were never read and then save them over the
+   * real record.
+   */
+  private failTabLoad(tabId: SystemSecurityTabId, label: string): void {
+    this.loadingTabs.delete(tabId);
+    this.spinner?.hide();
+    this.toastService.ErrorToast('Unable to load', `${label} could not be loaded. Close and reopen this page.`);
+    this.cd?.detectChanges();
+  }
+
+  /**
+   * The footer switches to inquiry only when **every** accessible tab is read-only. Read-only is a
+   * per-tab fact here, so a locked tab 2 must not disable tab 1's Save.
+   */
+  private refreshInquiryMode(): void {
+    this.isInquiryMode =
+      this.accessibleTabs.length > 0 && this.accessibleTabs.every((tab) => this.readOnlyTabs.has(tab.id));
+  }
+
+  /** One `getSecureComment` + one `ESCM` check for the screen; both are passed down to tab 3. */
+  private loadSecureCommentSettings(): void {
+    this.secureOverride = this.authenticationService?.hasFunctionOrWorklistFunctionSecurity(
+      'ESCM',
+      true,
+      false,
+      true,
+      false
+    );
+
+    // Field id is DERIVED as <ServerClasses class>.<field> — the nested class
+    // ConfidentialityStatement_Facility holds the statement string (Globals/ServerClasses.vb:556-564),
+    // so the securable id is CONFIDENTIALITYSTATEMENT_FACILITY.CONFIDENTIALITYSTATEMENT. The
+    // designer's empty SecureCommentFieldName does not mean "not securable".
+    this.subSink.sink = this.coreService
+      ?.getSecureComment('CONFIDENTIALITYSTATEMENT_FACILITY.CONFIDENTIALITYSTATEMENT')
+      .subscribe({
+        next: (response) => {
+          this.secureComments = response?.Secured ?? false;
+          this.cd?.detectChanges();
+        },
+        error: (err) => console.error('Unable to read secure-comment setting', err),
+      });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Save
+  // ---------------------------------------------------------------------------
+
+  /** Footer output: `true` = Save & close, `false` = Save, `null` = a split-button option (none). */
+  onSave(saveAndClose: boolean | null): void {
+    if (saveAndClose === null) {
+      return;
+    }
+    this.saveForm(saveAndClose);
+  }
+
+  /**
+   * The cross-tab save.
+   *
+   * 1. `beforeSave()` clears the invalid-tab map and runs `updateFormValidity` over the whole form.
+   * 2. Every **loaded, editable** tab is validated — field errors *and* the four group-level rules.
+   *    `processInvalidSave` switches to the first offending tab and toasts; a group-level failure is
+   *    added to the map explicitly, because `getFirstInvalidField` only ever finds *field* errors and
+   *    would leave a group-only failure with no tab flagged and no warning icon.
+   * 3. The save is **dirty-driven**: zero dirty tabs calls no endpoint at all, and one/two/three dirty
+   *    tabs call exactly those, in parallel.
+   */
+  public saveForm(saveAndClose: boolean = false): void {
+    if (this.isInquiryMode || this.saveClicked) {
+      return;
+    }
+
+    // Set as soon as a save attempt begins, not only once `persist()` is reached: the multi-tab
+    // confirm modal sits between this point and `persist()`, and without this the footer's Save
+    // button stayed enabled (and a second click could reopen the confirm modal) while it was open.
+    // Every exit below resets it, so it can never stay stuck at `true`.
+    this.saveClicked = true;
+
+    this.beforeSave();
+
+    if (!this.validateBeforeSave()) {
+      return;
+    }
+
+    const dirtyTabs = this.dirtyTabs();
+
+    if (dirtyTabs.length === 0) {
+      // Nothing changed: no endpoint is called at all. The user still gets the confirmation they
+      // asked for, and Save & close still closes.
+      this.saveClicked = false;
+      if (saveAndClose) {
+        this.afterSuccessfulSave(true, false, false, null);
+      } else {
+        this.toastService.successToast();
+      }
+      return;
+    }
+
+    if (dirtyTabs.length > 1) {
+      this.confirmMultiTabSave(dirtyTabs, saveAndClose);
+      return;
+    }
+
+    this.persist(dirtyTabs, saveAndClose);
+  }
+
+  /**
+   * Validates every loaded, editable tab — including one the user has not visited **in this
+   * session** but which was loaded before a pill round-trip.
+   *
+   * Returns false when the save must stop. A group-level violation is registered against its own tab
+   * with the control legacy focuses (`SECURITY_DEFINITION_GROUP_ERRORS`), so the tab shows its
+   * warning icon and `appSelectFirstInvalid` has something to focus.
+   */
+  private validateBeforeSave(): boolean {
+    let invalid = false;
+
+    for (const tab of this.accessibleTabs) {
+      const group = this.tabForm(tab.id);
+      if (!group || group.disabled) {
+        continue;
+      }
+      if (group.invalid) {
+        invalid = true;
+      }
+    }
+
+    if (!invalid) {
+      return true;
+    }
+
+    // Field-level errors: switches to the offending tab, focuses, and toasts "Cannot Save Form".
+    this.processInvalidSave(this.tabsEnum);
+
+    // Group-level (cross-field) errors carry no invalid *control*, so they have to be registered by
+    // hand or the tab is never flagged.
+    const definitionGroup = this.tabForm(SystemSecurityTabId.SecurityDefinition);
+    const groupErrors = definitionGroup?.errors ?? null;
+    if (groupErrors) {
+      const definitionIndex = this.accessibleTabs.findIndex((tab) => tab.id === SystemSecurityTabId.SecurityDefinition);
+      // Captured *before* addInvalidTab runs: an empty map here means processInvalidSave found no
+      // field error, so nothing has switched tabs yet and this group error is the reason to switch.
+      const switchToDefinition = !this.invalidTabAndFields.size;
+      for (const [errorKey, controlName] of Object.entries(SECURITY_DEFINITION_GROUP_ERRORS)) {
+        if (groupErrors[errorKey]) {
+          this.addInvalidTab(SystemSecurityTabId.SecurityDefinition, controlName);
+        }
+      }
+      if (switchToDefinition && definitionIndex > -1 && this.invalidTabAndFields.size) {
+        this.selectTab(definitionIndex);
+        this.activeTabId.set(SystemSecurityTabId.SecurityDefinition);
+        this.selectedTab = this.allTabs[0].label;
+        this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
+      }
+    }
+
+    this.submittedInvalid = true;
+    this.focusInvalidField = true;
+    this.saveClicked = false;
+    return false;
+  }
+
+  /** Tabs that are loaded, editable and actually changed. Each child group is judged on its own. */
+  private dirtyTabs(): SystemSecurityTabDescriptor[] {
+    return this.accessibleTabs.filter((tab) => {
+      const group = this.tabForm(tab.id);
+      return !!group && !group.disabled && group.dirty && !this.readOnlyTabs.has(tab.id);
+    });
+  }
+
+  /**
+   * Advisory shown when more than one tab has changes — **from the Save action only**, never from tab
+   * navigation. Three legacy screens are being saved at once and each writes a different record, so
+   * the user is told exactly what is about to be written before anything is.
+   */
+  private confirmMultiTabSave(dirtyTabs: SystemSecurityTabDescriptor[], saveAndClose: boolean): void {
+    const names = dirtyTabs.map((tab) => tab.label).join(', ');
+    const buttons: ModalResponseButton[] = [
+      { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+      { text: 'Continue', value: 'Continue', buttonType: MessageButtonType.primary, action: MessageAction.save },
+    ];
+
+    // The first sentence is the copy §3.7 step 3 specifies verbatim; the second names the tabs, because
+    // "all changes" is not self-evident when three legacy records are about to be written at once.
+    const sub = this.openMessage(
+      'Save changes on multiple tabs',
+      `You have changes in multiple tabs. Do you want to save all changes? Saving will update: ${names}.`,
+      MessageIcon.warning,
+      buttons
+    )?.subscribe(() => {
+      sub?.unsubscribe();
+      if (this.messageRef?.content?.value === 'Continue') {
+        this.persist(dirtyTabs, saveAndClose);
+      } else {
+        this.saveClicked = false;
+      }
+    });
+  }
+
+  /**
+   * Calls exactly the dirty tabs' save endpoints in parallel via `forkJoin`, with each call's failure
+   * caught **inside** the call (`catchError` -> `{ ok: false }`) rather than left to reach the join. A
+   * bare `forkJoin` errors on the first failure and unsubscribes the siblings, which would leave the
+   * user with no idea which of three records was written; mapping each result to a flag instead means
+   * the join always completes and the outcome is known per tab.
+   *
+   * The per-tab audit entry is posted **before** its save request (`logAccessOnSave`'s reasoning:
+   * Save & close destroys the component synchronously and would cancel an in-flight audit POST), and
+   * `afterSuccessfulSave` is therefore called with `noAccessLog = true` so nothing is logged twice
+   * (CF-034).
+   */
+  private persist(dirtyTabs: SystemSecurityTabDescriptor[], saveAndClose: boolean): void {
+    this.saveClicked = true;
+    this.spinner?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+
+    const calls = dirtyTabs.map((tab) => {
+      this.accessLogAdd(AccessLogAction.Modify, this.accessLog, tab.functionCode, this.theData);
+      return this.saveCall(tab).pipe(
+        map((ok) => ({ tab, ok })),
+        catchError(() => of({ tab, ok: false }))
+      );
+    });
+
+    this.subSink.sink = forkJoin(calls).subscribe((results: TabSaveResult[]) => {
+      this.saveClicked = false;
+      this.spinner?.hide();
+
+      const saved = results.filter((result) => result.ok);
+      const failed = results.filter((result) => !result.ok);
+
+      // Only the tabs that actually persisted go pristine; a failed tab stays dirty so the user can
+      // retry it and so the Unsaved-Changes modal still protects it.
+      for (const result of saved) {
+        this.tabForm(result.tab.id)?.markAsPristine();
+      }
+      this.openItemsService.setItemIsDirty(this.footerItemIndex, this.theForm.dirty);
+
+      if (failed.length === 0) {
+        // All good: one generic success toaster, and Save & close cleans up (releasing every lock via
+        // the cleanupPage override) and navigates. noAccessLog because each tab was logged above.
+        this.afterSuccessfulSave(true, !saveAndClose, false, null);
+        this.cd?.detectChanges();
+        return;
+      }
+
+      // Partial (or total) failure: name both sides and stay on the form, on Save AND on Save & close.
+      // Closing here would strand the user with unsaved changes and no way back to them.
+      const failedNames = failed.map((result) => result.tab.label).join(', ');
+      if (saved.length > 0) {
+        const savedNames = saved.map((result) => result.tab.label).join(', ');
+        this.toastService.genericToast('Changes saved', `Saved: ${savedNames}.`, 'success');
+      }
+      this.toastService.genericToast(
+        'Some changes could not be saved',
+        `Not saved: ${failedNames}. Your changes are still on the form — try again.`,
+        'error'
+      );
+      this.cd?.detectChanges();
+    });
+  }
+
+  /** One tab's save request, normalised to `Observable<boolean>` so the fan-out is uniform. */
+  private saveCall(tab: SystemSecurityTabDescriptor): Observable<boolean> {
+    switch (tab.id) {
+      case SystemSecurityTabId.SecurityDefinition:
+        // SecurityDefnSet's return code: 1 is success, any other value (including 0) is a failure.
+        return this.systemSecurity
+          .saveSecurityDefinition(this.buildSecurityDefinitionPayload())
+          .pipe(map((result) => result === 1));
+      case SystemSecurityTabId.SecureComments:
+        return this.systemSecurity.saveSecureComments(this.buildSecureCommentsPayload()).pipe(map((ok) => ok === true));
+      case SystemSecurityTabId.ConfidentialityStatement:
+        // ConfidentialityStatementSet's return code: 1 is success, any other value (including 0) is a
+        // failure — same convention as SecurityDefnSet, not the more common "0 is success" one.
+        return this.systemSecurity
+          .saveConfidentialityStatement(this.buildConfidentialityStatementPayload())
+          .pipe(map((result) => result === 1));
+      default:
+        return of(false);
+    }
+  }
+
+  /**
+   * Tab 1's payload. The seven numerics are sent as **strings**, trimmed but otherwise untouched, so
+   * `-1` and `0` reach the setter exactly as typed; the two flags are booleans, which the modern
+   * setter maps to legacy's `Y`/`N`.
+   */
+  private buildSecurityDefinitionPayload(): SecurityDefn {
+    const value = this.tabForm(SystemSecurityTabId.SecurityDefinition)?.value ?? {};
+    const asText = (raw): string => `${raw ?? ''}`.trim();
+    const c = SECURITY_DEFINITION_CONTROLS;
+
+    return {
+      ...(this.theData?.SecurityDefinition ?? {}),
+      MinNumberChars: asText(value[c.minNumberChars]),
+      MaxNumberChars: asText(value[c.maxNumberChars]),
+      DaysUntilPasswordCanChange: asText(value[c.daysUntilPasswordCanChange]),
+      DaysUntilPasswordExpires: asText(value[c.daysUntilPasswordExpires]),
+      NumberPasswordsInHistory: asText(value[c.numberPasswordsInHistory]),
+      NumberGraceLogins: asText(value[c.numberGraceLogins]),
+      NumberPasswordAttempts: asText(value[c.numberPasswordAttempts]),
+      RequireComplexPasswords: value[c.requireComplexPasswords] === true,
+      DisplayDateLastSuccessfulLogin: value[c.displayDateLastSuccessfulLogin] === true,
+    };
+  }
+
+  /**
+   * Tab 2's payload is the **whole tree**, root node included, exactly as it was loaded — the child
+   * writes each node's `Secured` flag back onto that same graph, so nothing is rebuilt from view
+   * state (a rebuild would drop `Code` / `Name` / `Product` / `DisplayContext` on every node and
+   * silently un-secure every comment field whose node the user never touched).
+   */
+  private buildSecureCommentsPayload(): SecureCommentInfo {
+    return this.theData?.SecureComments ?? {};
+  }
+
+  /**
+   * Tab 3's payload.
+   *
+   * `Facilities[0]` is preserved rather than recreated so nothing else on the row is lost, but its
+   * `Facility.Name` is **forced** to the literal `"SERVER"` rather than echoed back from the GET.
+   * Legacy does exactly that on every save (`ConfidentialityStatementDefn.vb:359-360`, after having
+   * relabelled the same value to `"DEFAULT"` for display at `:445`), and `"SERVER"` is the literal the
+   * report engine matches on (`ProcessReportrackReportHandler.cs:129`). Echoing the GET's value
+   * instead would persist a blank name — and an unreadable statement — whenever the server returned
+   * one, which is a silent-data-loss shape no error would report.
+   *
+   * `LockID` rides on the object via the spread because `ConfidentialityStatementSet` takes no session
+   * id (`ServerMethods.vb:542-548`) — `obj.LockID` is the only channel the server has for releasing
+   * the lock its own GET took, so this spread must never be narrowed to named fields.
+   */
+  private buildConfidentialityStatementPayload(): ConfidentialityStatement {
+    const existing = this.theData?.ConfidentialityStatement ?? {};
+    const text: string =
+      this.tabForm(SystemSecurityTabId.ConfidentialityStatement)?.get(CONFIDENTIALITY_STATEMENT_CONTROL)?.value ?? '';
+
+    const facilities: ConfidentialityStatementFacility[] = [...(existing.Facilities ?? [])];
+    const existingRow = facilities[0] ?? {};
+    facilities[0] = {
+      ...existingRow,
+      Facility: {
+        OID: existingRow.Facility?.OID ?? 0,
+        Code: existingRow.Facility?.Code ?? '',
+        Name: SystemSecurityService.ServerStatementType,
+      },
+      ConfidentialityStatement: text,
+    };
+
+    return { ...existing, Facilities: facilities };
+  }
+
+  // ---------------------------------------------------------------------------
+  // Locks
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Releases **every** lock this screen holds, not the single `theData.LockID` the base would pass.
+   *
+   * Overridden rather than relying on `super`'s `lockingService.removeLock(lockOID)` because those are
+   * two different server routines: `removeLock` posts to `CoreController.UnlockFunction`, which wraps
+   * Cache's UNLOCK for a `LockFunction` (SessionID + FuncCode + LockID), while tabs 2 and 3 hold
+   * ordinary record locks that legacy releases by id through `LockRelease`
+   * (`ModuleBaseForm.LockRelease:2340-2356`). `super.cleanupPage(0)` is called with an explicit 0 so
+   * the base does the pill purge and patient clear but does *not* also call the wrong routine.
+   *
+   * Reached from every exit path: Save & close (via `afterSuccessfulSave`), Cancel and pill close
+   * (via `cancelForm` -> `leavePage`), and route-away discard (`canDeactivate`).
+   */
+  override cleanupPage(lockOID?: number): void {
+    this.releaseHeldLocks(lockOID);
+    super.cleanupPage(0);
+  }
+
+  /**
+   * Fire-and-forget release of each held lock.
+   *
+   * Deliberately **not** routed through `subSink`: this runs while the page is being torn down, and
+   * `ngOnDestroy` -> `subSink.unsubscribe()` would cancel the in-flight request, leaving the record
+   * locked for everyone including the legacy WinForms client (the same race `logAccessOnSave` documents
+   * for the audit POST). Releasing an already-released or zero lock is a server-side no-op, so calling
+   * this more than once is safe.
+   */
+  private releaseHeldLocks(extraLockId?: number): void {
+    const ids = new Set<number>(this.lockIds.values());
+    if (extraLockId > 0) {
+      ids.add(extraLockId);
+    }
+    this.lockIds.clear();
+
+    ids.forEach((lockId) => {
+      if (lockId > 0) {
+        this.systemSecurity.releaseLock(lockId).subscribe({
+          error: (err) => console.error(`Unable to release System Security lock ${lockId}`, err),
+        });
+      }
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Pill state
+  // ---------------------------------------------------------------------------
+
+  protected getDataToStore(): SystemSecurityStorageEntity {
+    return {
+      functionCode: this.functionCode,
+      theData: this.theData,
+      activeTabId: this.activeTabId() ?? this.allTabs[0].id,
+      loadedTabIds: Array.from(this.loadedTabs),
+      readOnlyTabIds: Array.from(this.readOnlyTabs),
+      lockMessageShownTabIds: Array.from(this.lockMessageShownTabs),
+      lockMessages: Object.fromEntries(this.lockMessages),
+      lockIds: Object.fromEntries(this.lockIds),
+      selectedTab: this.selectedTab,
+    };
+  }
+
+  /**
+   * Restores the pill.
+   *
+   * `loadedTabIds` is restored **before** anything can trigger a fetch, so a round-trip re-GETs
+   * nothing — which for tabs 2 and 3 also means it does not take a second lock on a record this
+   * session already holds. The lock-message-shown set is restored for the same reason the modal is
+   * once-per-session: coming back to a locked tab must not re-prompt.
+   */
+  protected assignDataFromStorage(stored: SystemSecurityStorageEntity): void {
+    if (!stored) {
+      return;
+    }
+
+    this.theData = stored.theData ?? this.theData;
+    // Session storage is client-writable, so every tab id coming out of it is untrusted input: a
+    // tampered entry naming a bogus id, or one of the real ids but for a tab this user has no
+    // function-code access to, must not be able to inject a fabricated lock id / read-only state /
+    // payload onto this screen. Restrict everything below to ids the user is actually entitled to.
+    const isAccessibleTabId = (id: unknown): id is SystemSecurityTabId =>
+      this.accessibleTabs.some((tab) => tab.id === id);
+
+    (stored.loadedTabIds ?? []).filter(isAccessibleTabId).forEach((id) => this.loadedTabs.add(id));
+    (stored.readOnlyTabIds ?? []).filter(isAccessibleTabId).forEach((id) => this.readOnlyTabs.add(id));
+    (stored.lockMessageShownTabIds ?? []).filter(isAccessibleTabId).forEach((id) => this.lockMessageShownTabs.add(id));
+    Object.entries(stored.lockMessages ?? {})
+      .filter(([id]) => isAccessibleTabId(id))
+      .forEach(([id, message]) => this.lockMessages.set(id as SystemSecurityTabId, `${message ?? ''}`));
+    Object.entries(stored.lockIds ?? {})
+      .filter(([id, lockId]) => isAccessibleTabId(id) && Number.isInteger(lockId) && lockId > 0)
+      .forEach(([id, lockId]) => this.lockIds.set(id as SystemSecurityTabId, lockId));
+
+    // Re-hydrate each loaded tab's controls from the stored payload and re-enable it, so a restored
+    // tab is immediately editable again without a fetch.
+    if (this.loadedTabs.has(SystemSecurityTabId.SecurityDefinition)) {
+      const definition = this.theData?.SecurityDefinition ?? {};
+      this.tabForm(SystemSecurityTabId.SecurityDefinition)?.patchValue(definition, { emitEvent: false });
+      this.enableRestoredTab(SystemSecurityTabId.SecurityDefinition);
+    }
+    if (this.loadedTabs.has(SystemSecurityTabId.SecureComments)) {
+      this.enableRestoredTab(SystemSecurityTabId.SecureComments);
+    }
+    if (this.loadedTabs.has(SystemSecurityTabId.ConfidentialityStatement)) {
+      this.tabForm(SystemSecurityTabId.ConfidentialityStatement)
+        ?.get(CONFIDENTIALITY_STATEMENT_CONTROL)
+        ?.setValue(this.theData?.ConfidentialityStatement?.Facilities?.[0]?.ConfidentialityStatement ?? '', {
+          emitEvent: false,
+        });
+      this.enableRestoredTab(SystemSecurityTabId.ConfidentialityStatement);
+    }
+
+    if (stored.activeTabId && this.accessibleTabs.some((tab) => tab.id === stored.activeTabId)) {
+      this.activeTabId.set(stored.activeTabId);
+      this.selectedTab = this.activeTabDescriptor?.label ?? this.selectedTab;
+    }
+
+    this.refreshInquiryMode();
+
+    // The user left this form dirty; the base's setFormStatus() restores the flag on the root group,
+    // but `dirtyTabs()` (and therefore the whole save fan-out) reads each *child* group's own dirty
+    // flag, which `markAsDirty()` on the root does not touch. The storage entity only carries one
+    // dirty bit for the whole screen, not per tab, so every loaded, editable tab has to be marked —
+    // otherwise a restored pill's edits look clean to `dirtyTabs()` and Save silently saves nothing.
+    if (stored.isDirty) {
+      this.theForm.markAsDirty();
+      this.accessibleTabs.forEach((tab) => {
+        const group = this.tabForm(tab.id);
+        if (group && this.loadedTabs.has(tab.id) && !this.readOnlyTabs.has(tab.id)) {
+          group.markAsDirty();
+        }
+      });
+    }
+  }
+
+  private enableRestoredTab(tabId: SystemSecurityTabId): void {
+    if (!this.readOnlyTabs.has(tabId)) {
+      this.tabForm(tabId)?.enable({ emitEvent: false });
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Template helpers
+  // ---------------------------------------------------------------------------
+
+  /** One tab's child group, typed for the children's `theForm` input. */
+  tabForm(tabId: SystemSecurityTabId): UntypedFormGroup {
+    return this.theForm?.get(tabId) as UntypedFormGroup;
+  }
+
+  /** True when this tab is rendered — i.e. the user has access to its function code. */
+  isTabRendered(tabId: SystemSecurityTabId): boolean {
+    return this.accessibleTabs.some((tab) => tab.id === tabId);
+  }
+
+  /** True when this tab is selected. */
+  isTabActive(tabId: SystemSecurityTabId): boolean {
+    return this.activeTabId() === tabId;
+  }
+
+  /** Per-tab read-only: lock contention on one tab must not disable another. */
+  isTabInquiry(tabId: SystemSecurityTabId): boolean {
+    return this.readOnlyTabs.has(tabId) || !this.loadedTabs.has(tabId);
+  }
+
+  /** The persistent lock bar's text for one tab, or `''`. */
+  lockMessageFor(tabId: SystemSecurityTabId): string {
+    return this.lockMessages.get(tabId) ?? '';
+  }
+
+  /** The active tab's descriptor. */
+  get activeTabDescriptor(): SystemSecurityTabDescriptor | undefined {
+    const id = this.activeTabId();
+    return this.allTabs.find((tab) => tab.id === id);
+  }
+
+  /**
+   * Help with no configured topic. `cm-form-header` only emits this when `helpDocumentKey` is empty,
+   * which is the case for all three tabs until the topic map gains a define for them; opening the
+   * help index is a better answer than a dead button.
+   */
+  onHelpRequested(): void {
+    this.helpService?.loadHelpDocument('');
+  }
+
+  /** Footer Cancel / Close. The base's modal already spans all three tabs — the root group is dirty
+   * whenever any child group is, so no cm-core change is needed to make it cross-tab. */
+  onCancel(): void {
+    this.cancelForm(this.theForm, this.theData, this.accessLog);
+  }
+}

@@ -13,6 +13,7 @@ export interface customTable {
   isFormArray?: boolean;
   formArray?: string;
   isMultyDictionary?: boolean;
+  preferDisplayValue?: boolean; // show the dictionary value's DisplayValue instead of Name when collapsed
 }
 
 export interface customGridStateManagement {
@@ -55,7 +56,14 @@ export interface pTableParameters {
   tableHeight?: string; // Max height for the table (remove scroll bar on Add/Edit/Expand)
   heightPro?: string; // height of the table (remove scroll bar on Add/Edit/Expand)
   deleteText?: string; // Text to be displayed in the delete pop-up modal
-  headerConfigSort?: { field: string; dataType: 'string' | 'number' | 'date'; isDictionary?: boolean }[];
+  headerConfigSort?: {
+    field: string;
+    dataType: 'string' | 'number' | 'date';
+    isDictionary?: boolean;
+    /** Sort a dictionary field by its `DisplayValue` (falling back to `Name`) instead of always `Name`,
+     *  matching the collapsed cell's own `preferDisplayValue` precedence (`customTable.preferDisplayValue`). */
+    preferDisplayValue?: boolean;
+  }[];
   deleteTitle?: string;
   SelectionRequired?: boolean;
   isExpandInError?: boolean;
@@ -67,6 +75,11 @@ export interface pTableParameters {
   actionsButton?: Boolean;
   pagination?: Boolean;
   tooltipEnable?: Boolean;
+  /** Render the collapsed-row cell tooltip into <body> rather than inside the table, so it is not clipped by the
+   * grid's scroll wrapper or by a host tab's overflow box.  Unlike tooltipEnable this changes *only* the tooltip's
+   * container - it does not gate the tooltip on the text being ellipsized, and it does not alter the expansion
+   * layout - so a grid whose columns size to their content can escape the clipping without losing the tooltip. */
+  tooltipOnBody?: Boolean;
   expandViewGrid?: Boolean; // To avoid the expand view of the grid
   documentTotalCount?: number;
   currentPage?: number;

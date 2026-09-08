@@ -1,0 +1,50 @@
+@use 'src/cm-app/commonmixins' as *;
+
+.secure-comments-info {
+  .basic-info-helper {
+    font-size: 0.8rem;
+    color: var(--alloy-alias-color-text-subtle, #6c757d);
+    padding-bottom: 0.5rem;
+  }
+
+  .tree-actions {
+    display: flex;
+    gap: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
+
+  .tree-empty {
+    @include typography-content('bodymd', --alloy-alias-color-text-midtone);
+    padding: 1rem 0.25rem;
+  }
+
+  // The tree is the tab's whole body, so it scrolls rather than pushing the screen footer down.
+  ::ng-deep .secure-comments-tree {
+    border: 1px solid var(--alloy-alias-color-border-subtle, #dee2e6);
+    max-height: 26rem;
+    overflow: auto;
+
+    // No PrimeNG theme is loaded app-wide (this project skins PrimeNG structural CSS itself), so the
+    // checkbox box has no border/fill out of the box. Colors are the prototype's own checked-state
+    // rule (`--alloy-alias-color-background/border-secondary-strong`, #1a846b) — confirmed against
+    // the Comments Security Maintenance prototype screen, not a guess.
+    .p-checkbox-box {
+      width: 1.125rem;
+      height: 1.125rem;
+      border: 1px solid var(--alloy-alias-color-border-default, #627388);
+      border-radius: 0.2rem;
+      background-color: var(--alloy-alias-color-background-light, #fff);
+
+      &.p-highlight,
+      &.p-indeterminate {
+        background-color: var(--alloy-alias-color-background-secondary-strong, #1a846b);
+        border-color: var(--alloy-alias-color-border-secondary-strong, #1a846b);
+      }
+
+      .p-checkbox-icon {
+        color: #fff;
+        font-size: 0.75rem;
+      }
+    }
+  }
+}
