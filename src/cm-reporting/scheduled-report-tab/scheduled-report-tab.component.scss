@@ -1,0 +1,177 @@
+@use 'src/cm-app/commonmixins' as *;
+
+.custom-date-field .form-label {
+  margin-bottom: 0.25rem;
+}
+
+.include-all-reports {
+  position: relative;
+  bottom: 7px;
+}
+
+.include-all-reports .form-check {
+  gap: 3px;
+}
+
+.include-all-reports .form-check-label {
+  @include typography-content('bodymd', --alloy-alias-color-text-default);
+  gap: 3px;
+}
+
+.report-count-badge {
+  display: flex;
+  padding: var(--alloy-150, 10px);
+  justify-content: center;
+  align-items: center;
+  gap: var(--alloy-150, 12px);
+  flex: 1;
+  border-radius: 4px;
+  background: var(--Alias-Background-default, #F2F6FA);
+}
+
+.report-count-badge .count {
+  @include typography-content('bodymdbold', --alloy-alias-color-text-midtone);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.report-count-badge .daterangedisplay {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--alloy-150, 12px);
+  @include typography-content('bodymd', --alloy-alias-color-text-midtone);
+}
+
+.view-controls-header {
+  display: flex;
+  align-items: center;
+}
+
+.view-type-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  margin-left: auto;
+}
+
+::ng-deep .view-type-tabs {
+  sympl-secondary-button::part(button) {
+    display: flex;
+    height: var(--alloy-300, 24px);
+    padding: var(--alloy-050, 4px) var(--alloy-150, 12px);
+    justify-content: center;
+    align-items: center;
+    gap: var(--alloy-050, 4px);
+    border: 1px solid var(--Comp-Action-SecondaryCTA-Border-default, #007793);
+    border-radius: 0 !important;
+    background: var(--Comp-Action-SecondaryCTA-Background-default, #FFF);
+  }
+
+  sympl-secondary-button:first-child::part(button) {
+    border-radius: 4px 0 0 4px !important;
+  }
+
+  sympl-secondary-button:not(:first-child):not(:last-child)::part(button) {
+    border-top: 1px solid var(--Comp-Action-SecondaryCTA-Border-default, #007793);
+    border-bottom: 1px solid var(--Comp-Action-SecondaryCTA-Border-default, #007793);
+    border-left: none;
+    border-right: none;
+    border-radius: 0 !important;
+    background: var(--Comp-Action-SecondaryCTA-Background-default, #FFF);
+  }
+
+  sympl-secondary-button:last-child::part(button) {
+    border-radius: 0 4px 4px 0 !important;
+  }
+
+  sympl-secondary-button[data-active='true'] {
+    --alloy-comp-color-action-secondarycta-text-default: var(--Comp-Action-PrimaryCTA-Text-default, #fff);
+    --alloy-alias-color-graphic-default: var(--Comp-Action-PrimaryCTA-Text-default, #fff);
+  }
+
+  sympl-secondary-button[data-active='true']::part(button) {
+    background: var(--Comp-Action-PrimaryCTA-Background-pressed, #2D4460);
+    color: var(--Comp-Action-PrimaryCTA-Text-default, #fff);
+    border-color: var(--Alias-Border-strong, #2D4460);
+    --sympl-icon-color: #fff;
+  }
+
+  sympl-secondary-button[data-active='true']::part(icon) {
+    color: #fff;
+    fill: #fff;
+  }
+
+  sympl-secondary-button[data-active='true'] {
+    --alloy-comp-color-icon-default: #fff;
+    --sympl-icon-color: #fff;
+    color: #fff;
+  }
+}
+
+@media (max-width: 576px) {
+  .view-controls-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+  .view-type-tabs {
+    width: 100%;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+}
+.scheduled-empty-data {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--alloy-150, 12px);
+
+  p {
+    margin-top: 0.75rem;
+    @include typography-content('bodymd', --alloy-alias-color-text-subtle);
+  }
+}
+// Scheduled reports tab - empty state
+.scheduled-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4rem 0;
+  gap: 8px;
+  flex-shrink: 0;
+  align-self: stretch;
+  height: 418px;
+
+  p {
+    margin-top: 0.75rem;
+    @include typography-content('bodymd', --alloy-alias-color-text-subtle);
+  }
+}
+
+.load-reports-btn {
+  position: relative;
+  bottom: 4px;
+}
+
+.custom-date-field {
+  position: relative;
+}
+
+.required-label::after {
+  content: ' *';
+  color: var(--Alias-Text-critical, #c62828);
+}
+
+.requiredAfter::after {
+  content: '*';
+  color: var(--alloy-alias-color-status-critical-strong);
+  display: inline;
+  margin-right: 0.25rem;
+  position: relative;
+  padding-left: 0.1875rem;
+}
+.pr-checkbox {
+  padding-top: 2.5rem !important;
+}

@@ -53,6 +53,13 @@ export class SidebarCommentsService {
   readonly #crossTabCloseRequest = new Subject<void>();
   readonly crossTabCloseRequest$ = this.#crossTabCloseRequest.asObservable();
 
+  readonly #showScheduleSidebar = new BehaviorSubject<boolean>(false);
+  readonly #showGraphScheduleSidebar = new BehaviorSubject<boolean>(false);
+  readonly #showProfileScheduleSidebar = new BehaviorSubject<boolean>(false);
+
+  readonly #scheduleCloseRequest = new Subject<void>();
+  readonly scheduleCloseRequest$ = this.#scheduleCloseRequest.asObservable();
+
   readonly #indicatorSelected = new Subject<number>();
   readonly indicatorSelected$ = this.#indicatorSelected.asObservable();
 
@@ -114,6 +121,34 @@ export class SidebarCommentsService {
 
   requestCloseCrossTabSidebar(): void {
     this.#crossTabCloseRequest.next();
+  }
+
+  getScheduleSidebarStatus(): Observable<boolean> {
+    return this.#showScheduleSidebar.asObservable();
+  }
+
+  setScheduleSidebarStatus(state: boolean): void {
+    this.#showScheduleSidebar.next(state);
+  }
+
+  getGraphScheduleSidebarStatus(): Observable<boolean> {
+    return this.#showGraphScheduleSidebar.asObservable();
+  }
+
+  setGraphScheduleSidebarStatus(state: boolean): void {
+    this.#showGraphScheduleSidebar.next(state);
+  }
+
+  getProfileScheduleSidebarStatus(): Observable<boolean> {
+    return this.#showProfileScheduleSidebar.asObservable();
+  }
+
+  setProfileScheduleSidebarStatus(state: boolean): void {
+    this.#showProfileScheduleSidebar.next(state);
+  }
+
+  requestCloseScheduleSidebar(): void {
+    this.#scheduleCloseRequest.next();
   }
 
   selectIndicatorForCrosstab(indicatorOID: number): void {

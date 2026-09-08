@@ -12,9 +12,11 @@ import {
   OnInit,
   Output,
   SimpleChanges,
+  ViewChild,
   computed,
 } from '@angular/core';
-import { AbstractControl, FormArray, FormBuilder } from '@angular/forms';
+import { DictionaryComponent } from 'src/cm-core/controls/dictionary/dictionary.component';
+import { AbstractControl, FormArray, FormBuilder, Validators } from '@angular/forms';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { UntypedFormGroup, ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { ISymplDropdownOption, SymplLabelData } from '@symplr-ux/alloy-components';
@@ -52,6 +54,8 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
 
   private toastService = inject(ToastNotificationService);
   public subSink = new SubSink();
+  /** The Profile field's cm-dictionary control - its displayed text is set directly (not via the form value) when hand-off pre-fills only a name, without a matching OID. */
+  @ViewChild(DictionaryComponent) profileDictionary?: DictionaryComponent;
   @Input({ required: true }) theForm!: UntypedFormGroup;
   @Input() trendOptions: ISymplDropdownOption[] = [];
   @Input() placeholder$!: {
@@ -77,6 +81,8 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
   };
   @Input() disableAllFacilityCheck: boolean = false;
   @Input() submittedIPForm: boolean = false;
+  /** True when the Profile field shows a display-only DVN hand-off hint (no confirmed IndicatorProfiles OID) - locks the field read-only since there is nothing for the lookup to resolve against. */
+  @Input() isProfileReadOnly: boolean = false;
 
   @Input() labelTrend!: SymplLabelData;
   @Input() restrictionData: {
@@ -155,6 +161,17 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
     this.userOID = this.authservice.getUser().OID;
     let responseType = JSON.parse(sessionStorage?.getItem('MidasUser')) || {};
     this.lookupID = responseType?.SessionID;
+  }
+
+  /**
+   * Shows a name as text in the Profile field without setting a fake OID - used for the DVN
+   * hand-off, where the derived title does not correspond 1:1 with an IndicatorProfiles record
+   * and the user must still confirm the actual profile via the lookup.
+   */
+  public setProfileNameHint(name: string): void {
+    if (this.profileDictionary) {
+      this.profileDictionary.valueName = name;
+    }
   }
 
   ngOnDestroy(): void {
@@ -290,6 +307,17 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
     const isProfileChanging = this.selectedProfileOID !== options.OID;
 
     this.selectedProfileOID = options.OID;
+
+    // Re-arm the required validator (dropped for a DVN hand-off that had no confirmed OID match)
+    // once the user picks a real profile via the lookup, so later clears are still caught.
+    const profileCtrl = this.theForm.get('profile');
+    if (options.OID > 0 && !profileCtrl?.hasValidator(Validators.required)) {
+      profileCtrl?.setValidators([
+        Validators.required,
+        (control: AbstractControl) => (control.value && +control.value?.OID === 0 ? { required: true } : null),
+      ]);
+      profileCtrl?.updateValueAndValidity({ emitEvent: false });
+    }
 
     if (!options.OID || options.OID <= 0) {
       this.sidebarService.setCrossTabSidebarStatus(false);
