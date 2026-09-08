@@ -9,7 +9,6 @@ export const SecurityDefinitionTestIds = {
   maxNumberChars: 'security-definition-max-number-chars',
   daysUntilPasswordCanChange: 'security-definition-days-until-password-can-change',
   daysUntilPasswordExpires: 'security-definition-days-until-password-expires',
-  daysUntilPasswordExpiresHint: 'security-definition-days-until-password-expires-hint',
   numberPasswordsInHistory: 'security-definition-number-passwords-in-history',
   numberGraceLogins: 'security-definition-number-grace-logins',
   numberPasswordAttempts: 'security-definition-number-password-attempts',
