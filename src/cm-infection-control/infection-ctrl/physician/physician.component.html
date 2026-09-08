@@ -74,7 +74,7 @@
               fieldLabelText="Anesthesia Type"
               id="cm_AnesType"
               [readonly]="surgeryReadOnly()"
-              [attr.data-testid]="testIds.anesthesiaType"
+              [attr.data-testid]="testIds.anesType"
             ></cm-dictionary>
           </div>
 
@@ -89,7 +89,7 @@
               id="cm_AnesRisk"
               [readonly]="surgeryReadOnly()"
               (changed)="nnisInputChanged.emit()"
-              [attr.data-testid]="testIds.anesthesiaRisk"
+              [attr.data-testid]="testIds.anesRisk"
             ></cm-dictionary>
           </div>
         </div>
@@ -98,7 +98,7 @@
         <sympl-separator type="horizontal" class="separator"></sympl-separator>
 
         <!-- ==================== Surgery Procedure Table ==================== -->
-        <div class="w-100" [attr.data-testid]="testIds.surgeryProcedureSection">
+        <div class="w-100" [attr.data-testid]="testIds.proceduresSection">
           <div class="d-flex align-items-center justify-content-between pb-3">
             <div class="fw-semibold">Surgery procedure</div>
             @if (canAddProcedures()) {
@@ -112,7 +112,7 @@
             }
           </div>
 
-          <p-table [value]="proceduresForm.controls" [tableStyle]="{ 'min-width': '100%' }" styleClass="color-table" [attr.data-testid]="testIds.surgeryProcedureTable">
+          <p-table [value]="proceduresForm.controls" [tableStyle]="{ 'min-width': '100%' }" styleClass="color-table" [attr.data-testid]="testIds.proceduresTable">
             <ng-template pTemplate="header">
               <tr>
                 <th class="typeWidth">Surgery procedure</th>
@@ -123,7 +123,7 @@
             </ng-template>
 
             <ng-template pTemplate="body" let-rowGroup let-rowIndex="rowIndex">
-              <tr [formGroup]="rowGroup" [attr.data-testid]="testIds.surgeryProcedureRow">
+              <tr [formGroup]="rowGroup" [attr.data-testid]="testIds.procedureRow">
                 <td [class.form-icon-wrapper]="!procedureNameReadOnly()">
                   @if (procedureNameReadOnly()) {
                     {{ rowGroup.get('Procedure')?.value?.Name || '—' }}
@@ -144,7 +144,7 @@
                     formControlName="InfectionAttribution"
                     [readOnly]="proceduresReadOnly()"
                     (symplvalue)="onAttribution('Procedures', 'InfectionAttribution', rowIndex)"
-                    [attr.data-testid]="testIds.surgeryProcedureAttribution"
+                    [attr.data-testid]="testIds.procedureAttribution"
                   ></sympl-check-box>
                 </td>
 
@@ -158,7 +158,7 @@
                     size="sm"
                     [disabled]="proceduresReadOnly()"
                     (click)="deleteRowAction('Procedures', rowIndex)"
-                    [attr.data-testid]="testIds.surgeryProcedureDelete"
+                    [attr.data-testid]="testIds.procedureDelete"
                   ></sympl-icon-button>
                 </td>
               </tr>
@@ -176,7 +176,7 @@
         <sympl-separator type="horizontal" class="separator"></sympl-separator>
 
         <!-- ==================== Encounter Procedure Table ==================== -->
-        <div class="w-100" [attr.data-testid]="testIds.encounterProcedureSection">
+        <div class="w-100" [attr.data-testid]="testIds.encounterProceduresSection">
           <div class="d-flex align-items-center justify-content-between pb-3">
             <div class="fw-semibold">Encounter procedure</div>
             @if (canAddEncounterProcedures()) {
@@ -194,7 +194,7 @@
             [value]="encounterProceduresForm.controls"
             [tableStyle]="{ 'min-width': '100%' }"
             styleClass="color-table"
-            [attr.data-testid]="testIds.encounterProcedureTable"
+            [attr.data-testid]="testIds.encounterProceduresTable"
           >
             <ng-template pTemplate="header">
               <tr>
@@ -269,7 +269,7 @@
                 id="cm_SurgStartTime"
                 [readonly]="surgeryReadOnly()"
                 (changed)="surgeryTimeChanged.emit()"
-                [attr.data-testid]="testIds.surgeryStartTime"
+                [attr.data-testid]="testIds.surgStartTime"
               ></cm-time>
 
               @if (theForm?.get('SurgStartTime')?.invalid) {
@@ -292,7 +292,7 @@
                 id="cm_SurgClass"
                 [readonly]="surgeryReadOnly()"
                 (changed)="nnisInputChanged.emit()"
-                [attr.data-testid]="testIds.woundClass"
+                [attr.data-testid]="testIds.surgClass"
               ></cm-dictionary>
             </div>
           </div>
@@ -307,7 +307,7 @@
                 id="cm_SurgEndTime"
                 [readonly]="surgeryReadOnly()"
                 (changed)="surgeryTimeChanged.emit()"
-                [attr.data-testid]="testIds.surgeryEndTime"
+                [attr.data-testid]="testIds.surgEndTime"
               ></cm-time>
 
               @if (theForm?.get('SurgEndTime')?.invalid) {
@@ -328,7 +328,7 @@
                 id="cm_DateOfSurgery"
                 [readonly]="surgeryReadOnly()"
                 (onblur)="surgeryDateChanged.emit()"
-                [attr.data-testid]="testIds.surgeryDate"
+                [attr.data-testid]="testIds.dateOfSurgery"
               ></cm-date>
 
               @if (theForm?.get('DateOfSurgery')?.invalid) {
@@ -344,7 +344,7 @@
             <div class="form-group col-md-12 form-icon-wrapper">
               <label class="pb-1" for="cm_SurgTime"> Elapsed </label>
 
-              <cm-text formControlName="SurgTime" id="cm_SurgTime" [readonly]="true" [attr.data-testid]="testIds.surgeryDuration"></cm-text>
+              <cm-text formControlName="SurgTime" id="cm_SurgTime" [readonly]="true" [attr.data-testid]="testIds.surgTime"></cm-text>
             </div>
           </div>
         </div>

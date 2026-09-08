@@ -12,4 +12,5 @@ export const InfectionMicrobiologyResultsTestIds = {
   resultOrganism: 'infection-microbiology-results-result-organism',
   resultLastImport: 'infection-microbiology-results-result-last-import',
   resultQuickMenu: 'infection-microbiology-results-result-quick-menu',
+  importBtn: 'infection-microbiology-results-import-btn',
 } as const;

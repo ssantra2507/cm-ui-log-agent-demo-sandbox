@@ -21,6 +21,7 @@ export const InfectionPhysicianTestIds = {
   procedureAttribution: 'infection-physician-procedure-attribution',
   procedureNnisRiskFactor: 'infection-physician-procedure-nnis-risk-factor',
   procedureQuickMenu: 'infection-physician-procedure-quick-menu',
+  procedureDelete: 'infection-physician-procedure-delete',
   encounterProceduresSection: 'infection-physician-encounter-procedures-section',
   encounterProceduresTable: 'infection-physician-encounter-procedures-table',
   addEncounterProcedureBtn: 'infection-physician-add-encounter-procedure-btn',
@@ -29,4 +30,5 @@ export const InfectionPhysicianTestIds = {
   encounterProcedureAttribution: 'infection-physician-encounter-procedure-attribution',
   encounterProcedureNhsnScore: 'infection-physician-encounter-procedure-nhsn-score',
   encounterProcedureQuickMenu: 'infection-physician-encounter-procedure-quick-menu',
+  encounterProcedureDelete: 'infection-physician-encounter-procedure-delete',
 } as const;

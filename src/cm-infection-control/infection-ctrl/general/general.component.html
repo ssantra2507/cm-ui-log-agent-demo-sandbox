@@ -42,7 +42,7 @@
           fieldLabelText="Culture source"
           id="cm_CultSource"
           [readonly]="isInquiry"
-          [attr.data-testid]="testIds.cultureSource"
+          [attr.data-testid]="testIds.cultSource"
         ></cm-dictionary>
       </div>
       <div class="form-group col-md-6 form-icon-wrapper ps-2">
@@ -171,7 +171,7 @@
         </div>
         <div class="form-group col-md-6 form-icon-wrapper ps-2">
           <label class="pb-1">Reported date</label>
-          <cm-date formControlName="ReportedDate" [id]="'cm_ReportedDate' + index" [readonly]="isInquiry" [attr.data-testid]="testIds.agencyReportedDate"></cm-date>
+          <cm-date formControlName="ReportedDate" [id]="'cm_ReportedDate' + index" [readonly]="isInquiry" [attr.data-testid]="testIds.agencyDateReported"></cm-date>
           @if (grid?.get('ReportedDate').invalid) {
           <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
             validationError(grid?.get('ReportedDate'))
@@ -200,7 +200,7 @@
             [id]="'cm_Treatment' + index"
             [readonly]="isInquiry"
             [cmclass]="grid?.get('Treatment').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-            [attr.data-testid]="testIds.treatmentTreatment"
+            [attr.data-testid]="testIds.treatmentPredispTreatment"
           ></cm-dictionary>
           @if (grid?.get('Treatment').invalid) {
           <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
@@ -215,7 +215,7 @@
             [id]="'cm_DateTreatmentStarts' + index"
             [readonly]="isInquiry"
             (changed)="onTreatmentDateChange(grid)"
-            [attr.data-testid]="testIds.treatmentStartDate"
+            [attr.data-testid]="testIds.treatmentDateStarts"
           ></cm-date>
           @if (grid?.get('DateTreatmentStarts').invalid) {
           <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
@@ -230,7 +230,7 @@
             [id]="'cm_DateTreatmentStops' + index"
             [readonly]="isInquiry"
             (changed)="onTreatmentDateChange(grid)"
-            [attr.data-testid]="testIds.treatmentEndDate"
+            [attr.data-testid]="testIds.treatmentDateStops"
           ></cm-date>
           @if (grid?.get('DateTreatmentStops').invalid) {
           <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
