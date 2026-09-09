@@ -434,9 +434,47 @@ export class FieldsTabV2Component
     this.refreshMemberOfOptions();
     // A stored definition can already contain a clash — it has to fail here, not on the next save.
     this.refreshDuplicateNames();
+    this.applyInquiryLock();
     this.publishTabValidity();
     this.syncRows();
     this.queueOpenConfigRestore();
+  }
+
+  /**
+   * Re-apply the shell's read-only state to the rows this tab has just built.
+   *
+   * `setInquiryMode` (`modulecomponent.ts`) calls `theForm.disable()` once, at the point the definition
+   * is assigned — and `disable()` is a snapshot of the tree as it stands. These rows are not in that
+   * tree yet: hydration is an IndexedDB callback, so `populateData` pushes them in afterwards. Worse
+   * than merely arriving enabled, an enabled child *un*-disables its ancestors — `_calculateStatus()`
+   * only reports DISABLED when `_allControlsDisabled()` — so the first pushed row takes `fieldsTab`,
+   * and `theForm` with it, back out of the disabled state the shell put them in.
+   *
+   * Hence the explicit disable rather than trusting the parent. It is what makes the row controls
+   * read-only *as controls*, which the template alone cannot do: the open Customizations panel is a
+   * separate shared component tree (`cm-app-response-type-subtab-config` and its sub-tabs) bound to
+   * these same row controls, and "Customize row" stays enabled in inquiry mode by design — see
+   * `FieldTabService.setDefaultMenuItems`, where only Duplicate and Delete are gated on it. So a read-only
+   * definition can and should still be opened to *read* its customizations.
+   *
+   * Nothing is lost from the payload: every consumer of the rows reads `getRawValue()`
+   * (`form-definition.component.ts` — `buildTheData`, `updateApply`, the explorer/elapsed checks), which
+   * includes disabled controls, so the pill-state write on teardown still round-trips a full definition.
+   *
+   * `emitEvent: false` because a bare `disable()` raises `valueChanges` on every control, which is what
+   * DevExtreme's editors and `markRowEdited` listen for — a read-only definition must not come back from
+   * this looking edited.
+   */
+  private applyInquiryLock(): void {
+    if (!this.isInquiryMode) {
+      return;
+    }
+    this.suppressRowEvents++;
+    try {
+      this.fieldsTab?.disable({ emitEvent: false });
+    } finally {
+      this.suppressRowEvents--;
+    }
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -454,8 +492,9 @@ export class FieldsTabV2Component
    * What did not survive is which row was open: `isCustomize` rides along in the persisted row — and
    * `populateData` restores the control — but the DevExtreme grid keeps master-detail expansion in its
    * own state, and nothing was re-expanding it. The row therefore came back in the half-restored state
-   * where `isRowActive` was true (so the cells showed editors) while the Customizations panel below it
-   * was shut. Reopening it here also re-selects the row, so the highlight and "add above selected"
+   * where it read as customized — read-only cells, close button in place of the "..." menu — with no
+   * Customizations panel below it to explain why. Reopening it here also re-selects the row, so the
+   * highlight and "add above selected"
    * target line up with what the user left behind.
    */
   private queueOpenConfigRestore(): void {
@@ -518,9 +557,17 @@ export class FieldsTabV2Component
     });
   }
 
-  /** Keep the shell's Apply/Save enablement in step with the rows' validity. */
+  /**
+   * Keep the shell's Apply/Save enablement in step with the rows' validity. `tabvalid` is inverted —
+   * the shell reads it as "there is a problem".
+   *
+   * DISABLED counts as no problem: an inquiry-mode FormArray reports DISABLED rather than VALID (see
+   * `applyInquiryLock`), and reporting that as a validation failure would light up the invalid-tab
+   * treatment on a definition the user is only reading.
+   */
   private publishTabValidity(): void {
-    this.fieldTabService?.tabvalid?.next(this.fieldsTab?.status !== 'VALID');
+    const status = this.fieldsTab?.status;
+    this.fieldTabService?.tabvalid?.next(status !== 'VALID' && status !== 'DISABLED');
   }
 
   /** Clear the per-row edited flags once the parent has applied the changes. */
@@ -609,17 +656,30 @@ export class FieldsTabV2Component
    * single row "under edit" and leaves the rest as a readable list, the same split the legacy tab gets
    * from `p-cellEditor`'s input/output templates.
    *
-   * A row whose Customizations panel is open counts as active too: its response-type config is being
-   * worked on, so its own cells must stay editable.
+   * In inquiry mode *no* row is ever active. Selecting a row is still allowed (it is how the grid
+   * highlights and how the Customizations panel is reached to read it), so without this clause clicking
+   * a row in a read-only definition grew a full set of editors. This is the same switch the legacy tab
+   * throws with `[editMode]="isInquiryMode ? '' : 'row'"` — PrimeNG's row-edit mode off means
+   * `p-cellEditor` never leaves its output template. The individual `[readOnly]`/`[disabled]` bindings
+   * on the editors are *not* enough on their own: they are per-control and each has its own rule, so
+   * they neither cover every editor nor stop the row from reading as an edit surface.
+   *
+   * `isRowLocked` is deliberately not used here — a system field keeps its editors (locked one by one,
+   * as before), because only its name and response type are fixed, not the whole row.
+   *
+   * A row whose Customizations panel is open is *never* active either: opening the panel makes the row
+   * itself read-only (see `isRowReadOnly`). Expanding a row also selects it, so the selection clause
+   * below would otherwise keep its editors up — hence the explicit early return rather than just
+   * dropping a clause.
    *
    * Cheap enough to call from a cell template — `indexOf` is an array scan over the FormArray, and it
    * only runs for rendered rows.
    */
   public isRowActive(row: FormGroup): boolean {
-    if (!row) {
+    if (!row || this.isInquiryMode || this.isConfigOpen(row)) {
       return false;
     }
-    return !!row.get('isCustomize')?.value || (this.selectedIndex >= 0 && this.selectedIndex === this.indexOf(row));
+    return this.selectedIndex >= 0 && this.selectedIndex === this.indexOf(row);
   }
 
   /**
@@ -639,6 +699,24 @@ export class FieldsTabV2Component
   /** System fields are read-only: no rename, no reorder, no delete. */
   public isRowLocked(row: FormGroup): boolean {
     return this.isInquiryMode || !!row?.get('SystemField')?.value;
+  }
+
+  /**
+   * Whether the row's own cells are read-only — locked outright, or locked *for now* because its
+   * Customizations panel is open.
+   *
+   * The panel is a second editing surface for the same field, and it already carries the field's
+   * Required checkbox (`response-type-subtab-config`, bound to the same `Mandatory` control). Leaving
+   * the grid row editable alongside it gives the same control two live editors on screen at once, and
+   * lets the response type — which is what decides *which* sub-tabs the panel shows — be changed from
+   * under the open panel. So while the panel is open the row reads as the header for it: plain text
+   * cells (`isRowActive` returns false), disabled checkboxes, no drag handle.
+   *
+   * Only the open row is affected; every other row stays editable, and the row goes back to normal the
+   * moment the panel is closed.
+   */
+  public isRowReadOnly(row: FormGroup): boolean {
+    return this.isRowLocked(row) || this.isConfigOpen(row);
   }
 
   /** Field name is fixed for system fields, RDE facility fields and inquiry mode. */
@@ -676,9 +754,14 @@ export class FieldsTabV2Component
     }
   }
 
-  /** A system field must not be draggable even though the grid allows reordering generally. */
+  /**
+   * A system field must not be draggable even though the grid allows reordering generally, and neither
+   * must the row whose Customizations panel is open — its handle is hidden, but the drop target the
+   * grid computes is the *rendered* row, and dragging it would slide the panel out from under the
+   * pointer mid-edit.
+   */
   public onDragStart = (event: { fromData?: FormGroup; cancel?: boolean }): void => {
-    if (this.isRowLocked(event?.fromData)) {
+    if (this.isRowReadOnly(event?.fromData)) {
       event.cancel = true;
     }
   };
@@ -782,19 +865,30 @@ export class FieldsTabV2Component
   /**
    * Items for a row's `sympl-quick-menu` overflow ("...") button — the redesign's single row-action
    * affordance, replacing the three standalone icon buttons the previous layout used. Delegated to
-   * `FieldTabService.setDefaultMenuItems`, the same builder the legacy Fields tab uses, so Copy /
-   * Customize / Delete text, icons and enablement rules stay identical between the two tabs.
+   * `FieldTabService.setDefaultMenuItems`, the same builder the legacy Fields tab uses, so the icons and
+   * — more importantly — the enablement rules stay identical between the two tabs.
+   *
+   * Only the clone item's *text* is overridden. The shared builder calls it "Copy & paste row", which
+   * describes neither half of what the command does here: nothing is put on a clipboard and nothing is
+   * pasted anywhere — `duplicateRow` inserts a copy directly beneath the source in one step. "Duplicate
+   * row" is also what every other grid in the app calls this exact action (`tab-component.ts`,
+   * `expandable-row.ts`, `avoidable-denied/grid`, the claims grids), so the redesign brings this tab in
+   * line with them rather than inventing a name.
+   *
+   * Renamed here and not in the service because `setDefaultMenuItems` is shared: the legacy Fields tab
+   * renders the same items, and its wording is not this tab's to change. The `CloneRow` key is left alone
+   * — it is what `onRowMenuSelected` dispatches on.
    */
   public rowMenuItemsFor(row: FormGroup): ISymplContextualMenuItem[] {
-    return (
+    const items =
       (this.fieldTabService?.setDefaultMenuItems(
         row,
         this.isInquiryMode,
         this.isRdeForm,
         this.rdeFormMandatoryFields,
         this.fieldsTab,
-      ) as ISymplContextualMenuItem[]) ?? []
-    );
+      ) as ISymplContextualMenuItem[]) ?? [];
+    return items.map((item) => (item?.key === 'CloneRow' ? { ...item, text: 'Duplicate row' } : item));
   }
 
   /** Dispatches a quick-menu selection to the same commands the legacy tab's context menu uses. */
@@ -845,7 +939,8 @@ export class FieldsTabV2Component
 
   /**
    * Duplicate a row directly beneath itself, with a fresh FieldID and a cleared LocationToStore so
-   * the copy is a new field rather than a second reference to the same stored location.
+   * the copy is a new field rather than a second reference to the same stored location. Its name gets
+   * a " Copy" suffix — see `copyNameFor`.
    */
   public duplicateRow(index: number): void {
     const source = this.fieldsTab?.at(index);
@@ -873,6 +968,7 @@ export class FieldsTabV2Component
     try {
       const copy = this.fieldTabService?.populateFieldTable(source.value);
       copy.patchValue(source.value);
+      copy.get('Criteria')?.setValue(this.copyNameFor(source.get('Criteria')?.value));
       copy.get('FieldID')?.setValue(this.nextFieldId());
       copy.get('LocationToStore')?.setValue('');
       copy.get('isCustomize')?.setValue(false);
@@ -883,8 +979,8 @@ export class FieldsTabV2Component
       this.suppressRowEvents--;
     }
     this.refreshMemberOfOptions();
-    // A clone carries the source's name, so it is a duplicate the moment it is inserted. Flagging both
-    // rows is what tells the user which name to change, and blocks Save until they do.
+    // Still scored: the " Copy" name is unique in the ordinary case, but duplicating the same row twice —
+    // or duplicating a row whose "… Copy" already exists — clashes, and both sides need flagging.
     this.refreshDuplicateNames();
     this.publishTabValidity();
     this.syncRows();
@@ -1176,6 +1272,27 @@ export class FieldsTabV2Component
    * (`fields-tab.component.ts` — `rowdataCriteria.startsWith('deact - ')`).
    */
   private static readonly deactivatedPrefix = 'deact - ';
+
+  /** " Copy", and the 80 characters `Criteria` is allowed (`populateFieldTable`, and the cell's editor). */
+  private static readonly copySuffix = ' Copy';
+  private static readonly nameMaxLength = 80;
+
+  /**
+   * The name a duplicated row starts with: the source's, suffixed. Without it the copy arrived carrying
+   * the source's exact name, which `refreshDuplicateNames` immediately flagged on both rows — so the one
+   * action that always produces two rows also always produced two errors and blocked Save, before the
+   * user had touched anything. A suffixed name is valid on arrival and still says what the row is.
+   *
+   * The base is truncated so the result cannot exceed the 80 characters `Criteria` validates for:
+   * appending blind to an at-length name would hand back a row that is invalid for a reason the user did
+   * not cause and cannot see (the editor caps typing at 80, so the overflow is not even reachable to
+   * delete). `trimEnd` covers the truncation landing mid-space, which would read as a double space.
+   */
+  private copyNameFor(value: unknown): string {
+    const name = String(value ?? '').trim();
+    const room = FieldsTabV2Component.nameMaxLength - FieldsTabV2Component.copySuffix.length;
+    return `${name.substring(0, room).trimEnd()}${FieldsTabV2Component.copySuffix}`;
+  }
 
   private duplicateKey(value: unknown): string {
     const name = String(value ?? '')

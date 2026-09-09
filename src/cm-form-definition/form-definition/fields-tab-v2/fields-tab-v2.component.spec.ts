@@ -385,9 +385,30 @@ describe('FieldsTabV2Component', () => {
       seedRows({ Criteria: 'Alpha', FieldID: 3 }, { Criteria: 'Beta', FieldID: 4 });
       component.duplicateRow(0);
       expect(component.fieldsTab.length).toBe(3);
-      expect(component.fieldsTab.at(1).get('Criteria')?.value).toBe('Alpha');
+      expect(component.fieldsTab.at(1).get('Criteria')?.value).toBe('Alpha Copy');
       expect(component.fieldsTab.at(1).get('FieldID')?.value).toBe(5);
       expect(component.fieldsTab.at(2).get('Criteria')?.value).toBe('Beta');
+    });
+
+    it('names the copy after its source, suffixed, so it arrives valid', () => {
+      // Without the suffix the copy carried the source's exact name, which failed the uniqueness check on
+      // both rows and blocked Save before the user had touched anything.
+      seedRows({ Criteria: 'Alpha', FieldID: 1 });
+      component.duplicateRow(0);
+      expect(component.fieldsTab.at(1).get('Criteria')?.value).toBe('Alpha Copy');
+      expect(component.fieldsTab.at(1).get('Criteria')?.errors).toBeNull();
+      expect(component.fieldsTab.at(0).get('Criteria')?.errors).toBeNull();
+    });
+
+    it('keeps the suffixed name inside the 80 characters Criteria allows', () => {
+      // Appending blind would hand back a row that is invalid for a reason the user cannot reach: the
+      // editor caps typing at 80, so the overflow could not be deleted.
+      seedRows({ Criteria: 'N'.repeat(80), FieldID: 1 });
+      component.duplicateRow(0);
+      const copied = component.fieldsTab.at(1).get('Criteria');
+      expect(copied?.value).toBe(`${'N'.repeat(75)} Copy`);
+      expect(copied?.value.length).toBe(80);
+      expect(copied?.errors).toBeNull();
     });
 
     it('clears LocationToStore so the copy is a new field, not a second reference', () => {
@@ -402,7 +423,7 @@ describe('FieldsTabV2Component', () => {
       // the command has to be addressed by FormArray index derived from the row object.
       const [, second] = seedRows({ Criteria: 'Alpha', FieldID: 1 }, { Criteria: 'Beta', FieldID: 2 });
       component.duplicateRow(component.indexOf(second));
-      expect(component.fieldsTab.at(2).get('Criteria')?.value).toBe('Beta');
+      expect(component.fieldsTab.at(2).get('Criteria')?.value).toBe('Beta Copy');
     });
 
     /*
@@ -439,7 +460,16 @@ describe('FieldsTabV2Component', () => {
 
       component.duplicateRow(component.indexOf(second));
       expect(component.fieldsTab.length).toBe(3);
-      expect(component.fieldsTab.at(2).get('Criteria')?.value).toBe('Beta');
+      expect(component.fieldsTab.at(2).get('Criteria')?.value).toBe('Beta Copy');
+    });
+
+    // The shared builder calls this "Copy & paste row"; nothing is put on a clipboard and nothing is
+    // pasted, and every other grid in the app calls the same action "Duplicate row".
+    it('calls the clone item "Duplicate row" without touching its key or the other items', () => {
+      const [row] = seedRows({ Criteria: 'Alpha', FieldID: 1 });
+      const items = component.rowMenuItemsFor(row);
+      expect(items.find((item) => item.key === 'CloneRow')?.text).toBe('Duplicate row');
+      expect(items.map((item) => item.text)).toEqual(['Duplicate row', 'Customize row', 'Delete row']);
     });
   });
 
@@ -560,12 +590,19 @@ describe('FieldsTabV2Component', () => {
       expect(component.fieldsTab.at(1).get('Criteria')?.touched).toBeTrue();
     });
 
-    it('flags the clash a clone creates', () => {
+    // One duplicate is clean now (it is named "… Copy"); a second one off the same source is not, and that
+    // is the case the scoring still has to catch.
+    it('flags the clash a second duplicate of the same row creates', () => {
       seedRows({ Criteria: 'Alpha', ResponseType: 'TEXT', FieldID: 1 });
       component.duplicateRow(0);
-      expect(component.fieldsTab.length).toBe(2);
-      expect(component.fieldsTab.at(0).get('Criteria')?.errors?.duplicateName).toBeTrue();
+      expect(component.fieldsTab.at(1).get('Criteria')?.errors).toBeNull();
+
+      component.duplicateRow(0);
+
+      expect(component.fieldsTab.length).toBe(3);
       expect(component.fieldsTab.at(1).get('Criteria')?.errors?.duplicateName).toBeTrue();
+      expect(component.fieldsTab.at(2).get('Criteria')?.errors?.duplicateName).toBeTrue();
+      expect(component.fieldsTab.at(0).get('Criteria')?.errors).toBeNull();
     });
 
     it('flags a name a copied-in field collides with', () => {
@@ -617,20 +654,132 @@ describe('FieldsTabV2Component', () => {
       expect(component.isRowActive(b)).toBeFalse();
     });
 
-    it('keeps a row with its config panel open active even when another row is selected', () => {
+    /**
+     * Opening a row's Customizations panel makes that row read-only. Expanding a row also *selects* it,
+     * so this is the case that would silently regress: the selection clause alone would keep the
+     * editors up and the row would be editable next to a panel editing the same field.
+     */
+    it('deactivates a row while its config panel is open, even though expanding it selects it', () => {
       const [a, b] = seedRows({ Criteria: 'A', FieldID: 1 }, { Criteria: 'B', FieldID: 2 });
+      component.onSelectionChanged({ selectedRowsData: [a] });
       component.onRowExpanded({ key: a });
 
-      component.onSelectionChanged({ selectedRowsData: [b] });
+      expect(component.isRowActive(a)).toBeFalse();
+      expect(component.isRowReadOnly(a)).toBeTrue();
 
-      // Its response-type config is being edited, so its own cells have to stay editable.
-      expect(component.isRowActive(a)).toBeTrue();
+      // Only the open row: everything else still edits normally.
+      component.onSelectionChanged({ selectedRowsData: [b] });
       expect(component.isRowActive(b)).toBeTrue();
+      expect(component.isRowReadOnly(b)).toBeFalse();
+    });
+
+    it('makes the row editable again once the panel is closed', () => {
+      const [a] = seedRows({ Criteria: 'A', FieldID: 1 });
+      component.onSelectionChanged({ selectedRowsData: [a] });
+      component.onRowExpanded({ key: a });
+      component.onRowCollapsed({ key: a });
+
+      expect(component.isRowActive(a)).toBeTrue();
+      expect(component.isRowReadOnly(a)).toBeFalse();
+    });
+
+    it('refuses to drag the row whose panel is open', () => {
+      const [a] = seedRows({ Criteria: 'A', FieldID: 1 });
+      component.onRowExpanded({ key: a });
+
+      const event: { fromData: FormGroup; cancel?: boolean } = { fromData: a };
+      component.onDragStart(event);
+
+      expect(event.cancel).toBeTrue();
+    });
+
+    /**
+     * Inquiry mode. Selecting a row is still allowed — it is the grid highlight, and the way into the
+     * Customizations panel to read it — so the selection clause alone handed a read-only definition a
+     * full set of editors.
+     */
+    it('activates no row in inquiry mode, even the selected one', () => {
+      const [a] = seedRows({ Criteria: 'A', FieldID: 1 });
+      component.isInquiryMode = true;
+
+      component.onSelectionChanged({ selectedRowsData: [a] });
+
+      expect(component.isRowActive(a)).toBeFalse();
+      expect(component.isRowReadOnly(a)).toBeTrue();
+    });
+
+    /**
+     * A system field is *not* wholesale inactive: only its name and response type are fixed, and those
+     * editors lock themselves. Pinned because gating `isRowActive` on `isRowLocked` — which folds
+     * `SystemField` in with inquiry mode — would look like the same fix and quietly strip the editors
+     * off every system row.
+     */
+    it('still activates a selected system field', () => {
+      const [system] = seedRows({ Criteria: 'System', FieldID: 1, SystemField: true });
+
+      component.onSelectionChanged({ selectedRowsData: [system] });
+
+      expect(component.isRowActive(system)).toBeTrue();
     });
 
     it('is false for a row the grid no longer holds', () => {
       expect(component.isRowActive(realRow({ Criteria: 'Detached' }))).toBeFalse();
       expect(component.isRowActive(undefined as never)).toBeFalse();
+    });
+  });
+
+  /**
+   * The shell disables `theForm` once, when the definition is assigned (`setInquiryMode`). These rows
+   * are pushed in later, from an IndexedDB callback — and an enabled child un-disables its ancestors —
+   * so without re-applying it the whole Fields tab, and `theForm` with it, came back out of read-only.
+   * That is what left the Customizations panel's controls live in a read-only definition.
+   */
+  describe('inquiry mode', () => {
+    /** `populateData` is private and IndexedDB-driven; this is the same call it makes at the end. */
+    const hydrateInInquiryMode = (): void => {
+      component.isInquiryMode = true;
+      component['applyInquiryLock']();
+    };
+
+    it('disables the hydrated rows even though the shell disabled the form before they existed', () => {
+      // Real order: the shell disables the form first, hydration pushes the rows in afterwards.
+      component.theForm.disable();
+      const [a] = seedRows({ Criteria: 'A', FieldID: 1 });
+      // The push itself is what broke it — an enabled child takes its ancestors back out of DISABLED.
+      // Re-checked here so this stays a regression test rather than a tautology.
+      expect(component.fieldsTab.disabled).toBeFalse();
+      expect(component.theForm.disabled).toBeFalse();
+
+      hydrateInInquiryMode();
+
+      expect(component.fieldsTab.disabled).toBeTrue();
+      expect(a.disabled).toBeTrue();
+      // The Customizations panel binds this same control as its Required checkbox.
+      expect(a.get('Mandatory')?.disabled).toBeTrue();
+      expect(component.theForm.disabled).toBeTrue();
+    });
+
+    it('leaves the rows alone outside inquiry mode', () => {
+      const [a] = seedRows({ Criteria: 'A', FieldID: 1 });
+      component['applyInquiryLock']();
+      expect(a.enabled).toBeTrue();
+    });
+
+    it('does not mark rows edited while locking them', () => {
+      // `disable()` raises valueChanges on every control by default, which is what `markRowEdited`
+      // rides on — a definition opened read-only must not come back looking dirty.
+      const [a] = seedRows({ Criteria: 'A', FieldID: 1 });
+      hydrateInInquiryMode();
+      expect(a.get('Edited')?.value).toBeFalse();
+    });
+
+    it('keeps the rows out of the shell’s invalid-tab treatment', () => {
+      // A disabled FormArray reports DISABLED, not VALID. `tabvalid` is inverted — true means "there is
+      // a problem" — so reporting it would flag a definition the user is only reading.
+      seedRows({ Criteria: 'A', FieldID: 1 });
+      hydrateInInquiryMode();
+      component['publishTabValidity']();
+      expect(tabvalid.value).toBeFalse();
     });
   });
 
