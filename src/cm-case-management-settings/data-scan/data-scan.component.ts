@@ -1,7 +1,6 @@
 import {
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
-  DoCheck,
   inject,
   OnDestroy,
   OnInit,
@@ -55,10 +54,7 @@ const TAB_FUNCTION_CODES: Record<string, MidasFunctions> = {
     MissingDataScanComponent,
   ],
 })
-export class DataScanComponent
-  extends OpenComponent<DataScanStorageEntity>
-  implements OnInit, OnDestroy, DoCheck
-{
+export class DataScanComponent extends OpenComponent<DataScanStorageEntity> implements OnInit, OnDestroy {
   title: string = 'Data Scan';
   functionCode: MidasFunctions;
   activeTab = 'Critical Events';
@@ -75,9 +71,6 @@ export class DataScanComponent
 
   /** Handle for the deferred hand-off of stored state to the tabs, cleared if the pill closes first. */
   private restoreTimerId: ReturnType<typeof setTimeout> | null = null;
-
-  /** Last dirty state pushed to the pill, so the flag is only written when it actually changes. */
-  private pillIsDirty = false;
 
   /** Set once the pill is on its way out, so the destroy-time save does not write the pill back after it was purged. */
   private isClosing = false;
@@ -108,6 +101,10 @@ export class DataScanComponent
       Route: routeParams.join('/'),
       componentKey: pillKey,
     });
+
+    // Both tabs only gather scan criteria - nothing is saved from this pill, so it never has unsaved
+    // changes to warn about. The flag is persisted on the pill entity, so clear any stale value.
+    this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
 
     if (foundPill) {
       const storedData = this.getStoredData();
@@ -176,17 +173,6 @@ export class DataScanComponent
         this.missingDataScan?.assignDataFromStorage(this.cachedMissingDataScan);
         this.criticalEventScan?.assignDataFromStorage(this.cachedCriticalEventScan);
       });
-    }
-  }
-
-  /**
-   * Keeps the pill's unsaved-changes icon in step with the tabs' forms.
-   */
-  ngDoCheck(): void {
-    const dirty = (this.missingDataScan?.isDirty ?? false) || (this.criticalEventScan?.isDirty ?? false);
-    if (dirty !== this.pillIsDirty) {
-      this.pillIsDirty = dirty;
-      this.openItemsService.setItemIsDirty(this.footerItemIndex, dirty);
     }
   }
 

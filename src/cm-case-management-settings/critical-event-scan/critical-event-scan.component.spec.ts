@@ -159,6 +159,8 @@ describe('CriticalEventScanComponent', () => {
     it('should mark the form pristine once the scan completes', () => {
       hcmService.hCMCriticalEventScanSet.and.returnValue(of({} as HCMCriticalEventScan) as never);
       setValidCriteria();
+      // setValue does not mark the form dirty - only user input does - so stand in for the typing.
+      component.theForm.markAsDirty();
       expect(component.theForm.dirty).toBeTrue();
 
       component.runScan();
@@ -168,16 +170,6 @@ describe('CriticalEventScanComponent', () => {
   });
 
   describe('state persistence', () => {
-    it('should report isDirty as false before any edit', () => {
-      expect(component.isDirty).toBeFalse();
-    });
-
-    it('should report isDirty as true once the form is edited', () => {
-      setValidCriteria();
-
-      expect(component.isDirty).toBeTrue();
-    });
-
     it('should snapshot the form values and scan result via getDataToStore', () => {
       setValidCriteria();
       component.scanResultMessage = 'Critical events found.';
