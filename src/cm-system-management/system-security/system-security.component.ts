@@ -1186,8 +1186,6 @@ export class SystemSecurityComponent
   // ---------------------------------------------------------------------------
 
   protected getDataToStore(): SystemSecurityStorageEntity {
-    // eslint-disable-next-line no-console
-    console.log('[SystemSecurity] getDataToStore() secureCommentsExpandedState =', JSON.stringify(this.secureCommentsExpandedState));
     return {
       functionCode: this.functionCode,
       theData: this.theData,
@@ -1218,13 +1216,6 @@ export class SystemSecurityComponent
    * not just within one component instance.
    */
   protected assignDataFromStorage(stored: SystemSecurityStorageEntity): void {
-    // eslint-disable-next-line no-console
-    console.log('[SystemSecurity] assignDataFromStorage() stored =', stored ? JSON.stringify({
-      activeTabId: stored.activeTabId,
-      loadedTabIds: stored.loadedTabIds,
-      secureCommentsExpandedState: stored.secureCommentsExpandedState,
-      secureCommentsChildCommentsCount: stored.theData?.SecureComments?.ChildComments?.length,
-    }) : stored);
     if (!stored) {
       return;
     }
