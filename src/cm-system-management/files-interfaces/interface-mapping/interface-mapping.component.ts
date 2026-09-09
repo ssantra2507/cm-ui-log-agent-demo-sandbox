@@ -1107,7 +1107,9 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
       Facility: EMPTY_DICT_TERM,
       FacilityCode: '',
     });
-    this.selectFacility(this.facilities[0]);
+    if (this.facilities?.length) {
+      this.selectFacility(this.facilities[0]);
+    }
   }
 
   /**
