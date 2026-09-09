@@ -1372,6 +1372,12 @@ export class InfectionCtrlComponent
           DateOfSurgery: surgery.DateOfSurgery ?? '',
         });
 
+        // Trust the linked surgery's date as the new "last valid" baseline directly — a programmatic
+        // patchValue() never marks the control dirty and never fires (onblur), so without this,
+        // lastValidSurgeryDate would stay at its pre-link value (e.g. '') and a later invalid edit
+        // would revert Surgery Date to blank instead of the date that just came from linking.
+        this.lastValidSurgeryDate = (physician.get('DateOfSurgery')?.value as string) ?? '';
+
         if (!physician.get('Physician')?.value?.OID && surgery.Surgeon) {
           physician.get('Physician').setValue(surgery.Surgeon);
         }
@@ -1406,6 +1412,10 @@ export class InfectionCtrlComponent
       physician.get(f)?.setValue(_cloneDeep(EMPTY_DICT_ENTRY))
     );
     physician.patchValue({ SurgStartTime: '', SurgEndTime: '', DateOfSurgery: '', SurgTime: '' });
+    // Reset the "last valid" Surgery Date snapshot directly — see linkSurgery()'s matching line.
+    // Otherwise a stale non-empty snapshot from the surgery just unlinked could coincidentally equal
+    // a NEXT linked surgery's date (or a date the user types) and wrongly suppress that cross-check.
+    this.lastValidSurgeryDate = '';
     (physician.get('Procedures') as UntypedFormArray).clear();
     (physician.get('EncounterProcedures') as UntypedFormArray).clear();
     this.patientStatusOID = 0;
@@ -1437,12 +1447,20 @@ export class InfectionCtrlComponent
     // below, which show their modal asynchronously and never touch theForm's validity — so a Save
     // click that lands before that modal resolves (or without either event firing first) sailed
     // through with an invalid combination still on the form. Re-check synchronously here and block
-    // the save outright — routed to whichever field the user actually edited (`dirty`), since
-    // validateOnsetDate()/validateSurgeryDate() each only revert THEIR OWN control (see those
-    // methods); calling the wrong one would blank out the untouched, valid field instead.
+    // the save outright — routed to whichever field's value actually moved since its own last-valid
+    // snapshot, since validateOnsetDate()/validateSurgeryDate() each only revert THEIR OWN control
+    // (see those methods); calling the wrong one would blank out the untouched, valid field instead.
+    // Deliberately NOT `dirty`-based: `cm-date`'s calendar-picker button drives `bsValue` through a
+    // separate two-way binding that doesn't reliably go through the ControlValueAccessor path Angular
+    // uses to mark a control dirty, so `dirty` was found to under-report a calendar-driven edit —
+    // routing to the wrong validator, which showed the Onset message and blanked Onset instead of
+    // Surgery.
     if (this.hasOnsetBeforeSurgeryDate()) {
       const surg = this.theForm.get('Physician').get('DateOfSurgery');
-      if (surg?.dirty && !this.theForm.get('DateOfOnset')?.dirty) {
+      const onset = this.theForm.get('DateOfOnset');
+      const surgeryMoved = surg?.value !== this.lastValidSurgeryDate;
+      const onsetMoved = onset?.value !== this.lastValidOnsetDate;
+      if (surgeryMoved && !onsetMoved) {
         this.validateSurgeryDate();
       } else {
         this.validateOnsetDate();

@@ -1006,6 +1006,35 @@ describe('InfectionCtrlComponent', () => {
       expect(component.openMessage).toHaveBeenCalled();
       expect(mockInfectionService.getSurgery).not.toHaveBeenCalled();
     });
+
+    it('should cache the Surgery Date last-valid snapshot directly from the linked date, so a later invalid edit reverts to it instead of blank', fakeAsync(() => {
+      // Regression: linkSurgery() patches DateOfSurgery programmatically (patchValue never fires
+      // (onblur), never marks dirty), so without linkSurgery() itself caching the linked date as the
+      // new baseline, the snapshot stayed at its pre-link value ('') and a later invalid edit reverted
+      // Surgery Date to blank instead of the date that came from linking.
+      component.theForm.get('DateOfOnset')?.setValue('2026-02-01'); // on/after the linked '2026-01-15' — irrelevant now, no validation runs at link time
+
+      component.linkSurgery(789);
+      tick();
+
+      const closeEmitter = new EventEmitter<void>();
+      spyOn(component, 'openMessage').and.callFake(() => {
+        (component as unknown as { messageRef: { onHidden: EventEmitter<void>; hide: () => void } }).messageRef = {
+          onHidden: closeEmitter,
+          hide: () => {},
+        };
+        return closeEmitter;
+      });
+
+      // Now edit Surgery Date to something after Onset — invalid.
+      component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('2026-02-15');
+      component.validateSurgeryDate();
+
+      expect(component.openMessage).toHaveBeenCalled();
+      closeEmitter.emit();
+
+      expect(component.theForm.get('Physician')?.get('DateOfSurgery')?.value).toBe('2026-01-15');
+    }));
   });
 
   describe('unlinkSurgery', () => {
@@ -1062,6 +1091,34 @@ describe('InfectionCtrlComponent', () => {
       component.unlinkSurgery();
 
       expect(component.theForm.dirty).toBeTrue();
+    });
+
+    it('should reset the Surgery Date last-valid snapshot to blank, so a later surgery reusing the same date string is still checked fresh instead of silently short-circuited', () => {
+      // Seed a last-valid Surgery Date as if a surgery had been linked and validated.
+      component.theForm.get('DateOfOnset')?.setValue('2026-02-01');
+      component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('2026-01-15');
+      component.validateSurgeryDate(); // snapshots '2026-01-15' as last-valid
+
+      component.unlinkSurgery();
+
+      const closeEmitter = new EventEmitter<void>();
+      spyOn(component, 'openMessage').and.callFake(() => {
+        (component as unknown as { messageRef: { onHidden: EventEmitter<void>; hide: () => void } }).messageRef = {
+          onHidden: closeEmitter,
+          hide: () => {},
+        };
+        return closeEmitter;
+      });
+
+      // A DIFFERENT onset now makes the SAME date string ('2026-01-15') from the unlinked surgery
+      // invalid (after onset). If unlinkSurgery() failed to reset the snapshot, this would still
+      // equal the stale '2026-01-15' last-valid value and the "unchanged" guard would silently skip
+      // the check — exactly missing the warning.
+      component.theForm.get('DateOfOnset')?.setValue('2026-01-10');
+      component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('2026-01-15');
+      component.validateSurgeryDate();
+
+      expect(component.openMessage).toHaveBeenCalled();
     });
   });
 
@@ -1227,6 +1284,54 @@ describe('InfectionCtrlComponent', () => {
 
       expect(component.openMessage).not.toHaveBeenCalled();
       expect(component.finishSave).toHaveBeenCalledWith(true);
+    }));
+
+    it('should route to validateSurgeryDate — not validateOnsetDate — when Surgery Date is the field that actually moved, even if `dirty` under-reports it', fakeAsync(() => {
+      // Regression: routing this used to be `dirty`-based. cm-date's calendar-picker button drives
+      // `bsValue` through a separate two-way binding that doesn't reliably go through the
+      // ControlValueAccessor path Angular uses to mark a control dirty — so `surg.dirty` could stay
+      // false for a real calendar-driven edit. That misrouted to validateOnsetDate(), which showed
+      // the WRONG ("Onset") message and blanked Onset instead of reverting the actually-bad Surgery
+      // Date. Routing must be based on which field's value differs from its own last-valid snapshot.
+      const closeEmitter = new EventEmitter<void>();
+      spyOn(component, 'openMessage').and.callFake(() => {
+        (component as unknown as { messageRef: { onHidden: EventEmitter<void>; hide: () => void } }).messageRef = {
+          onHidden: closeEmitter,
+          hide: () => {},
+        };
+        return closeEmitter;
+      });
+      spyOn(component, 'finishSave');
+      spyOn(component, 'validateOnsetDate').and.callThrough();
+      spyOn(component, 'validateSurgeryDate').and.callThrough();
+
+      component.theForm.get('DateOfOnset')?.setValue('2026-01-10');
+      component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('2026-01-08');
+      component.theForm.get('General')?.get('InfectionType')?.setValue({ OID: 1, Name: 'Type1' });
+      component.theForm.get('General')?.get('Location')?.setValue({ OID: 1, Name: 'Loc1' });
+      component.validateOnsetDate(); // valid pair — snapshots '2026-01-10' as Onset's last-valid
+      component.validateSurgeryDate(); // snapshots '2026-01-08' as Surgery's last-valid (e.g. from linking)
+      // Both seeding calls above count as invocations on the `callThrough` spies — reset the counts
+      // so the assertions below only reflect what saveForm() itself triggers.
+      (component.validateOnsetDate as jasmine.Spy).calls.reset();
+      (component.validateSurgeryDate as jasmine.Spy).calls.reset();
+
+      // Surgery Date edited to something after Onset — invalid — WITHOUT ever touching Onset, and
+      // deliberately not marking Surgery `dirty` (simulating the unreliable calendar-picker path).
+      component.theForm.get('Physician')?.get('DateOfSurgery')?.setValue('2026-01-15');
+
+      component.saveForm(true);
+      tick(50);
+
+      expect(component.validateSurgeryDate).toHaveBeenCalled();
+      expect(component.validateOnsetDate).not.toHaveBeenCalled();
+      expect(component.finishSave).not.toHaveBeenCalled();
+
+      closeEmitter.emit();
+
+      // Surgery Date reverts to ITS OWN last-valid value; Onset is untouched, not blanked.
+      expect(component.theForm.get('Physician')?.get('DateOfSurgery')?.value).toBe('2026-01-08');
+      expect(component.theForm.get('DateOfOnset')?.value).toBe('2026-01-10');
     }));
   });
 
