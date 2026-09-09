@@ -138,7 +138,7 @@
         `.si-smartphone-charging`), so they are not carried over. Sizing and colour come from the icon's
         own rule plus `__drag`.
       -->
-      @if (!isRowLocked(cell.data)) {
+      @if (!isRowReadOnly(cell.data)) {
       <i class="si-grip-vertical fields-tab-v2__drag-handle" aria-hidden="true"></i>
       }
     </div>
@@ -237,10 +237,16 @@
       }
     </div>
 
+    <!--
+      Both checkboxes are always rendered (there is no text form of a checkbox to fall back to), so the
+      read-only state has to reach them through `[disabled]` rather than through `isRowActive`. Required
+      in particular is *also* on the open Customizations panel, bound to the same `Mandatory` control —
+      see `isRowReadOnly`.
+    -->
     <div *dxTemplate="let cell of 'activeCell'" [formGroup]="cell.data" class="fields-tab-v2__cell text-center">
       <dx-check-box
         formControlName="Active"
-        [disabled]="isRowLocked(cell.data)"
+        [disabled]="isRowReadOnly(cell.data)"
         [elementAttr]="{ 'data-testid': 'fields-tab-v2-active-' + cell.rowIndex }"
         (onValueChanged)="onActiveChange(cell.data)"
       ></dx-check-box>
@@ -249,7 +255,7 @@
     <div *dxTemplate="let cell of 'requiredCell'" [formGroup]="cell.data" class="fields-tab-v2__cell text-center">
       <dx-check-box
         formControlName="Mandatory"
-        [disabled]="isRowLocked(cell.data)"
+        [disabled]="isRowReadOnly(cell.data)"
         [elementAttr]="{ 'data-testid': 'fields-tab-v2-required-' + cell.rowIndex }"
         (onValueChanged)="markRowEdited(cell.data)"
       ></dx-check-box>
@@ -289,8 +295,9 @@
     <!--
       A single overflow menu — `sympl-quick-menu`, the Alloy row-action pattern already used by
       `cm-eh-expandable-grid` and the legacy Fields tab — replaces the three standalone icon buttons.
-      Item text/keys/enablement come from `FieldTabService.setDefaultMenuItems`, the same builder the
-      legacy tab uses, so Copy/Customize/Delete availability rules stay identical between the two tabs.
+      Item keys/enablement come from `FieldTabService.setDefaultMenuItems`, the same builder the legacy tab
+      uses, so Duplicate/Customize/Delete availability rules stay identical between the two tabs; only the
+      clone item's wording differs, and `rowMenuItemsFor` says why.
 
       While the row's Customizations panel is open the menu is replaced by a close button, in the same
       cell. Two reasons it *replaces* rather than joins it:
@@ -301,7 +308,7 @@
        - the actions column is 56px, sized for one control. Fitting both would either widen every row's
          action column for a state only one row is ever in, or crowd two 32px targets into it.
 
-      Nothing is lost by the swap: Copy and Delete both act on a row's *identity*, and neither is a
+      Nothing is lost by the swap: Duplicate and Delete both act on a row's *identity*, and neither is a
       sensible thing to do to the row whose response-type config is mid-edit — the menu comes straight
       back when the panel closes.
     -->
