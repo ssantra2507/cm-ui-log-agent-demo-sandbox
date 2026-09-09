@@ -26,7 +26,8 @@ export const FOCUS_NAME_MAX_LENGTH = 35;
  * option flags, and the host commits on `confirmed`. Cancel issues nothing at all.
  *
  * Three rules that look like bugs but are not:
- * 1. The `Copy of <name>` prefill is shown **whole**, even past 35 characters. There is
+ * 1. The `COPY OF <NAME>` prefill is uppercased up front (definition names are stored uppercase by
+ *    the editor's `ValidateFormName`) and is shown **whole**, even past 35 characters. There is
  *    deliberately **no** `[maxlength]` on this field — a silently clipped prefill reads like a
  *    saved name and hides the constraint, so instead `Duplicate` is disabled and the field
  *    carries a validation message until the user shortens it.
@@ -48,7 +49,7 @@ export const FOCUS_NAME_MAX_LENGTH = 35;
 export class DuplicateFocusStudyModalComponent implements OnInit {
   /** Source display name — the trailing `@` already stripped by the host. */
   public sourceName = '';
-  /** `Copy of <display name>`, in full. Never pre-clipped. */
+  /** `COPY OF <DISPLAY NAME>`, in full. Never pre-clipped. */
   public proposedName = '';
   /** The source's type, rendered as static text. */
   public sourceType = '';
@@ -66,17 +67,31 @@ export class DuplicateFocusStudyModalComponent implements OnInit {
   public isIOSDevice = isIOSDevice;
 
   private readonly subSink = new SubSink();
+  /**
+   * The name the last duplicate-check was issued for. Blur re-checking an *unchanged* name would
+   * flip `isCheckingName` on the same tick the `Duplicate` mousedown blurs the field, disabling the
+   * button before its click lands — the "duplicate needs two clicks" symptom. Cleared on error and
+   * on every keystroke so a genuinely new value is always re-checked.
+   */
+  private lastCheckedName: string | null = null;
+  /** A `Duplicate` click that arrived while a check was in flight, replayed when it settles. */
+  private confirmAfterCheck = false;
 
   constructor(public modalRef: BsModalRef, private formDefinitionService: FormDefinitionService) {}
 
   public ngOnInit(): void {
     // The full proposed name, over-length or not (spec-02 §3a — never clip the prefill).
-    this.nameControl.setValue(this.proposedName ?? '');
+    this.nameControl.setValue((this.proposedName ?? '').toUpperCase());
     this.checkForDuplicate();
   }
 
+  /**
+   * The canonical name: trimmed **and uppercased**. Blur normalises the control itself, but every
+   * consumer (the `isRdeFormExist` check and the emitted result) reads it through here so a value
+   * that has not been blurred yet can never reach the API in mixed case.
+   */
   public get name(): string {
-    return (this.nameControl.value ?? '').trim();
+    return (this.nameControl.value ?? '').trim().toUpperCase();
   }
 
   public get isTooLong(): boolean {
@@ -98,8 +113,13 @@ export class DuplicateFocusStudyModalComponent implements OnInit {
     return this.isDuplicateName ? this.duplicateMessage : '';
   }
 
+  /**
+   * Deliberately does **not** include `isCheckingName`: the blur that a `Duplicate` mousedown
+   * causes can start a check, and disabling the button in that same tick eats the click. A click
+   * landing mid-check is queued by `confirm()` instead.
+   */
   public get isConfirmDisabled(): boolean {
-    return this.isEmpty || this.isTooLong || this.isDuplicateName || this.isCheckingName;
+    return this.isEmpty || this.isTooLong || this.isDuplicateName;
   }
 
   /**
@@ -117,10 +137,16 @@ export class DuplicateFocusStudyModalComponent implements OnInit {
     // A fresh keystroke invalidates the previous verdict; re-checked on blur.
     this.isDuplicateName = false;
     this.duplicateMessage = '';
+    this.lastCheckedName = null;
   }
 
   public confirm(): void {
     if (this.isConfirmDisabled) {
+      return;
+    }
+    if (this.isCheckingName) {
+      // Wait for the in-flight duplicate check rather than losing the click.
+      this.confirmAfterCheck = true;
       return;
     }
     this.confirmed.emit({
@@ -147,8 +173,14 @@ export class DuplicateFocusStudyModalComponent implements OnInit {
     const candidate = this.name;
     if (!candidate || this.isTooLong) {
       this.isDuplicateName = false;
+      this.lastCheckedName = null;
       return;
     }
+    if (candidate === this.lastCheckedName) {
+      // Already verdicted; re-issuing would disable Duplicate mid-click for no new information.
+      return;
+    }
+    this.lastCheckedName = candidate;
     this.isCheckingName = true;
     this.subSink.sink = this.formDefinitionService.isRdeFormExist(candidate).subscribe({
       next: (response) => {
@@ -157,13 +189,25 @@ export class DuplicateFocusStudyModalComponent implements OnInit {
         this.duplicateMessage = this.isDuplicateName
           ? `${candidate} ${constantFocusDefinition.duplicateFocusDefinitionEntryMsg}`
           : '';
+        this.replayQueuedConfirm();
       },
       error: () => {
         // A failed check must not silently green-light a duplicate name; leave the button
         // enabled and let the server's own save-time check refuse it.
         this.isCheckingName = false;
         this.isDuplicateName = false;
+        this.lastCheckedName = null;
+        this.replayQueuedConfirm();
       },
     });
+  }
+
+  /** Completes a click that arrived mid-check, now that the verdict is in. */
+  private replayQueuedConfirm(): void {
+    if (!this.confirmAfterCheck) {
+      return;
+    }
+    this.confirmAfterCheck = false;
+    this.confirm();
   }
 }

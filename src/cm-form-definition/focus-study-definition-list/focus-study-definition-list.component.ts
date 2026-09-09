@@ -5,7 +5,7 @@ import { saveAs } from 'file-saver';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
 import { FocusCriteriaDefn, FocusDefnCriteriaOrigin, MidasFunctions } from 'projects/cm-midas-api';
-import { EMPTY, switchMap, take } from 'rxjs';
+import { EMPTY, Subject, catchError, map, of, switchMap, take } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 import { Navigation } from 'src/cm-core/classes/navigation';
 import { quickMenu } from 'src/cm-core/classes/constant';
@@ -142,6 +142,9 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
   public readonly loading = signal(false);
   public readonly loadError = signal('');
 
+  /** Every list read is an emission here — see `wireListStream` for why it is a stream and not a call. */
+  private readonly listRequest$ = new Subject<number>();
+
   /** `Navigation`, not `router.navigate` — it performs the pre-navigation `lockCheck` (§6.2). */
   private readonly nv: Navigation;
 
@@ -167,6 +170,70 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
       this.lockingService,
       this.encounterService
     );
+    this.wireListStream();
+  }
+
+  /**
+   * **One list request in flight, ever.** Every read goes through this subject and a `switchMap`,
+   * so a superseded request is *unsubscribed* rather than merely ignored.
+   *
+   * Why it has to be `switchMap` and not a fresh `subscribe` per call: search is debounced in the
+   * child (`listing-page.component.ts:164` — `debounceTime` + `distinctUntilChanged`), but a debounce
+   * only thins the emissions, it does not order the responses. Typing `b` → `be` → `bet` past the
+   * 300 ms window, or paging 1 → 2 → 3 quickly, fires overlapping `GetFocusCriteriaDefnList` calls,
+   * and the *last response* wins the grid rather than the *last request* — leaving rows for "be" under
+   * a search box reading "bet". `switchMap` cancels the earlier HTTP subscription, so the stale
+   * response can never reach `pageRows`.
+   *
+   * `catchError` is inside the `switchMap`, mapping the failure to a sentinel instead of letting it
+   * reach the outer subscriber: an error on the outer stream would tear the pipeline down and every
+   * later search/page would silently do nothing.
+   */
+  private wireListStream(): void {
+    this.subSink.sink = this.listRequest$
+      .pipe(
+        switchMap((requestedPage) =>
+          this.focusService
+            .getFocusCriteriaDefnList(
+              FocusDefnCriteriaOrigin.Focus,
+              requestedPage,
+              this.pageSize(),
+              this.searchTerm().trim()
+            )
+            .pipe(
+              map((response) => ({ requestedPage, response, failed: false })),
+              catchError(() => of({ requestedPage, response: null, failed: true }))
+            )
+        )
+      )
+      .subscribe(({ requestedPage, response, failed }) => {
+        if (failed) {
+          this.pageRows.set([]);
+          this.total.set(0);
+          this.pageCount.set(0);
+          this.loading.set(false);
+          this.loadError.set('Focus study definitions could not be loaded.');
+          this.toastService.genericToast('Unable to load focus study definitions', '', 'warning');
+          return;
+        }
+
+        const pages = response?.PageCount ?? 0;
+
+        // A reload can shrink the list under us (a definition deactivated in an editor pill, a
+        // narrower search): asking for page 4 of a now-2-page list returns an empty page, so
+        // re-request the last real page instead of showing "no definitions found" over live data.
+        // Re-entering the subject is safe — the inner it would cancel has already completed.
+        if (pages > 0 && requestedPage > pages) {
+          this.listRequest$.next(pages);
+          return;
+        }
+
+        this.pageRows.set(response?.FocusCriteriaDefnList ?? []);
+        this.total.set(response?.TotalCount ?? 0);
+        this.pageCount.set(pages);
+        this.currentPage.set(requestedPage);
+        this.loading.set(false);
+      });
   }
 
   // ---- derived ----
@@ -220,7 +287,12 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
     },
   ];
 
-  public readonly search = { label: 'Search by name', placeholder: 'Search hint text' };
+  /**
+   * `debounceMs` is stated rather than left to the child's default: it is the keystroke coalescer for
+   * a server-side search, so it belongs next to the fetch it throttles. The out-of-order protection
+   * is separate and lives in `wireListStream` — a debounce alone cannot give it.
+   */
+  public readonly search = { label: 'Search by name', placeholder: 'Search hint text', debounceMs: 300 };
 
   public readonly toolbarActions = computed<ListingAction[]>(() => [
     ...(this.canImport() ? [{ id: 'import', text: 'Import', variant: 'link' as const }] : []),
@@ -367,38 +439,11 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
    * @param page the 1-based page to fetch; defaults to the page currently shown
    */
   public loadList(page: number = this.currentPage()): void {
-    const requestedPage = Math.max(1, page);
     this.loading.set(true);
     this.loadError.set('');
-    this.subSink.sink = this.focusService
-      .getFocusCriteriaDefnList(FocusDefnCriteriaOrigin.Focus, requestedPage, this.pageSize(), this.searchTerm().trim())
-      .subscribe({
-        next: (response) => {
-          const pages = response?.PageCount ?? 0;
-
-          // A reload can shrink the list under us (a definition deactivated in an editor pill, a
-          // narrower search): asking for page 4 of a now-2-page list returns an empty page, so
-          // re-request the last real page instead of showing "no definitions found" over live data.
-          if (pages > 0 && requestedPage > pages) {
-            this.loadList(pages);
-            return;
-          }
-
-          this.pageRows.set(response?.FocusCriteriaDefnList ?? []);
-          this.total.set(response?.TotalCount ?? 0);
-          this.pageCount.set(pages);
-          this.currentPage.set(requestedPage);
-          this.loading.set(false);
-        },
-        error: () => {
-          this.pageRows.set([]);
-          this.total.set(0);
-          this.pageCount.set(0);
-          this.loading.set(false);
-          this.loadError.set('Focus study definitions could not be loaded.');
-          this.toastService.genericToast('Unable to load focus study definitions', '', 'warning');
-        },
-      });
+    // Emit, don't subscribe — `wireListStream`'s `switchMap` owns the in-flight request and cancels
+    // whatever it supersedes.
+    this.listRequest$.next(Math.max(1, page));
   }
 
   // ---- derivations ----
@@ -634,9 +679,10 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
       Utilities.getModalOptions<DuplicateFocusStudyModalComponent>(
         {
           sourceName: this.displayName(row),
-          // NOT truncated — the full value is shown; over 35 characters the modal blocks
+          // Uppercased up front so the prefill matches what the editor's ValidateFormName
+          // would store, and NOT truncated — the full value is shown; over 35 characters the modal blocks
           // Duplicate and shows a validation message instead.
-          proposedName: `Copy of ${this.displayName(row)}`,
+          proposedName: `COPY OF ${this.displayName(row)}`.toUpperCase(),
           sourceType: row.Type,
           authentication: !!row.AuthenticationRequired,
           displayDeactivatedItems: !!row.DisplayDeactivatedItems,
