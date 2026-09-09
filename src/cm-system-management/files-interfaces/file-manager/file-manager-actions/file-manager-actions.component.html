@@ -4,9 +4,10 @@
   </div>
 
   <div class="actions-body">
-    @if (visibleActions().length > 0) {
-    <div class="actions-list">
-      @for (action of visibleActions(); track action.id) {
+    @let actions = visibleActions();
+      @if (actions.length > 0) {
+      <div class="actions-list">
+        @for (action of actions; track action.id) {
       @if (action.primary) {
       <sympl-primary-button
         size="sm"
