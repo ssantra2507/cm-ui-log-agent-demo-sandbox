@@ -31,6 +31,7 @@ import { AuthenticationService } from 'src/cm-services/public-api';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { DateTimeOrDashPipe } from 'src/cm-core/pipes/date-time-or-dash.pipe';
+import { InfectionMicrobiologyResultsTestIds } from './microbiology-results.testids';
 
 /** Typed reactive shape of the grid's single editable cell. */
 export interface MicroResultAttachForm {
@@ -84,6 +85,9 @@ export class InfectionMicrobiologyResultsComponent
   extends MidasTabComponent<InfectionControl>
   implements OnInit, OnChanges, OnDestroy
 {
+  /** Test IDs for e2e testing */
+  public readonly testIds = InfectionMicrobiologyResultsTestIds;
+
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly router = inject(Router);
   private readonly authenticationService = inject(AuthenticationService);

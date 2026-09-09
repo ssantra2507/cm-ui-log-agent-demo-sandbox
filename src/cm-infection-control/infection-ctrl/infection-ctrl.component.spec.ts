@@ -130,10 +130,15 @@ describe('InfectionCtrlComponent', () => {
       }
     );
     mockPatientService = jasmine.createSpyObj('PatientService', ['getPatDemo', 'setPatient', 'clearPatient']);
-    mockRouter = jasmine.createSpyObj('Router', ['navigate'], {
+    mockRouter = jasmine.createSpyObj('Router', ['navigate', 'parseUrl', 'serializeUrl'], {
       routeReuseStrategy: { shouldReuseRoute: () => false },
       events: new Subject(),
+      url: '',
     });
+    // Default shape rewriteURL() reads (an empty-but-valid UrlTree) — tests that care about the
+    // rewritten segments/URL override these two per-case.
+    mockRouter.parseUrl.and.returnValue({ root: { children: { primary: { segments: [{ path: '0' }] } } } } as any);
+    mockRouter.serializeUrl.and.returnValue('');
     mockModalService = jasmine.createSpyObj('BsModalService', ['show', 'hide'], {
       onHidden: new Subject(),
     });
@@ -178,6 +183,9 @@ describe('InfectionCtrlComponent', () => {
         pillCloseEvent: new Subject<closePillEventData>(),
         accessArray: [],
         loadAction: '',
+        // rewriteURL() indexes into this by footerItemIndex — a generously-sized default of empty
+        // pill entries covers every footerItemIndex a test sets without each one having to stub it.
+        cmItemList: { OpenItems: Array.from({ length: 50 }, () => ({ route: '', componentKey: '' })) },
       }
     );
     // A non-empty list keeps OpenComponent from running its "no pills yet, bootstrap the Home pill"
@@ -224,6 +232,7 @@ describe('InfectionCtrlComponent', () => {
       'setclikedsaveformStatus',
       'setclickedcancelformStatus',
       'hasMandatoryField',
+      'processSetValueRules',
     ]);
     mockRulesService.getInterQualValue.and.returnValue(new Subject());
     mockRulesService.hasMandatoryField.and.returnValue(false);
@@ -1285,6 +1294,41 @@ describe('InfectionCtrlComponent', () => {
       expect(mockInfectionService.removeLock).toHaveBeenCalledWith(200);
     }));
 
+    it('should re-key the pill/URL on a save-only submit (product decision: reopening a record already '
+      + 'open in this browser must redirect to the open pill, not a fresh one)', fakeAsync(() => {
+      mockInfectionService.saveInfectionControl.and.returnValue(of(999));
+      spyOn<any>(component, 'rewriteURL');
+      spyOn<any>(component, 'refreshCurrentResult');
+
+      component.finishSave(false);
+      tick();
+
+      expect(component['rewriteURL']).toHaveBeenCalled();
+    }));
+
+    it('should call rewriteURL before refreshCurrentResult so the pill is re-keyed before the reload', fakeAsync(() => {
+      mockInfectionService.saveInfectionControl.and.returnValue(of(999));
+      const calls: string[] = [];
+      spyOn<any>(component, 'rewriteURL').and.callFake(() => calls.push('rewriteURL'));
+      spyOn<any>(component, 'refreshCurrentResult').and.callFake(() => calls.push('refreshCurrentResult'));
+
+      component.finishSave(false);
+      tick();
+
+      expect(calls).toEqual(['rewriteURL', 'refreshCurrentResult']);
+    }));
+
+    it('should NOT re-key the pill/URL on save and close (the pill closes instead)', fakeAsync(() => {
+      mockInfectionService.saveInfectionControl.and.returnValue(of(999));
+      component.theData.LockID = 100;
+      spyOn<any>(component, 'rewriteURL');
+
+      component.finishSave(true);
+      tick();
+
+      expect(component['rewriteURL']).not.toHaveBeenCalled();
+    }));
+
     /** The CM document list is a separate store — `ServerClasses.InfectionControl` has no documentList
      *  member, so posting it was silently dropped and the episode GET could never return it. */
     describe('document list persistence', () => {
@@ -2057,24 +2101,42 @@ describe('InfectionCtrlComponent', () => {
   });
 
   describe('loadUFOnSelect', () => {
-    it('should set renderedUF to true when tab is selected', () => {
+    it('should set renderedUF to true when tab is selected (first load)', () => {
       component.renderedUF = false;
+      component.storedRenderedUf = false;
+      spyOn(component, 'buildData');
 
       component.loadUFOnSelect(true);
 
       expect(component.renderedUF).toBeTrue();
     });
 
-    it('should trigger deferred rendering signal', () => {
+    it('should call buildData before triggering deferred rendering signal (first load)', () => {
       component.renderedUF = false;
+      component.storedRenderedUf = false;
+      const buildDataSpy = spyOn(component, 'buildData');
       spyOn(mockUIControlService.saveOrTabDeferGeneric, 'next');
 
       component.loadUFOnSelect(true);
 
+      expect(buildDataSpy).toHaveBeenCalledWith(true);
       expect(mockUIControlService.saveOrTabDeferGeneric.next).toHaveBeenCalledWith(false);
     });
 
-    it('should handle stored rendered state', () => {
+    it('should skip buildData and signal true on pill restore (renderedUF false, storedRenderedUf true)', () => {
+      component.renderedUF = false;
+      component.storedRenderedUf = true;
+      const buildDataSpy = spyOn(component, 'buildData');
+      spyOn(mockUIControlService.saveOrTabDeferGeneric, 'next');
+
+      component.loadUFOnSelect(true);
+
+      expect(buildDataSpy).not.toHaveBeenCalled();
+      expect(mockUIControlService.saveOrTabDeferGeneric.next).toHaveBeenCalledWith(true);
+      expect(component.renderedUF).toBeTrue();
+    });
+
+    it('should re-signal true when returning to UF tab after pill restore', () => {
       component.renderedUF = true;
       component.storedRenderedUf = true;
       spyOn(mockUIControlService.saveOrTabDeferGeneric, 'next');
@@ -3813,10 +3875,79 @@ describe('InfectionCtrlComponent', () => {
     });
   });
 
+  describe('rewriteURL', () => {
+    let mockSegments: { path: string }[];
+    let mockUrlTree: any;
+
+    beforeEach(() => {
+      component.functionCode = 'IE' as MidasFunctions;
+      component.patientOID = 123;
+      component.encounterOID = 456;
+      component.episodeOID = 999;
+      component.footerItemIndex = 2;
+
+      // Route shape: /infection-control/infection/:FunctionCode/:PatientOID/:EncounterOID/:EpisodeOID
+      // (initializePageTracking) — EpisodeOID is the LAST segment, still 0 from the pre-save route.
+      mockSegments = [
+        { path: 'infection-control' },
+        { path: 'infection' },
+        { path: 'IE' },
+        { path: '123' },
+        { path: '456' },
+        { path: '0' },
+      ];
+      mockUrlTree = { root: { children: { primary: { segments: mockSegments } } } };
+      mockRouter.parseUrl.and.returnValue(mockUrlTree);
+      mockRouter.serializeUrl.and.returnValue('/infection-control/infection/IE/123/456/999');
+      Object.defineProperty(mockRouter, 'url', {
+        value: '/infection-control/infection/IE/123/456/0',
+        configurable: true,
+      });
+      (mockOpenItemsService as any).cmItemList = { OpenItems: [{}, {}, { route: '', componentKey: '' }] };
+      spyOn(component, 'updateMyFooter');
+      spyOn(component['location'], 'go');
+    });
+
+    it('should replace the last URL segment with the real episode OID', () => {
+      component['rewriteURL']();
+
+      expect(mockSegments[mockSegments.length - 1].path).toBe('999');
+    });
+
+    it('should re-key the pill route and componentKey to the real OID', () => {
+      component['rewriteURL']();
+
+      const rewrittenItem = (mockOpenItemsService as any).cmItemList.OpenItems[2];
+      expect(rewrittenItem.componentKey).toBe('IE|123|456|999');
+      expect(rewrittenItem.route).toBe('/infection-control/infection/IE/123/456/999');
+    });
+
+    it('should update the footer with the re-keyed componentKey', () => {
+      component['rewriteURL']();
+
+      expect(component.updateMyFooter).toHaveBeenCalledWith({ componentKey: 'IE|123|456|999' });
+    });
+
+    it('should push the rewritten URL onto the browser location without a full navigation', () => {
+      component['rewriteURL']();
+
+      expect(component['location'].go).toHaveBeenCalledWith('/infection-control/infection/IE/123/456/999');
+    });
+
+    it('should do nothing when the current URL tree has no segments', () => {
+      mockRouter.parseUrl.and.returnValue({ root: { children: { primary: null } } } as any);
+
+      expect(() => component['rewriteURL']()).not.toThrow();
+      expect(component.updateMyFooter).not.toHaveBeenCalled();
+      expect(component['location'].go).not.toHaveBeenCalled();
+    });
+  });
+
   describe('refreshCurrentResult', () => {
     beforeEach(() => {
       component.theForm = component.getDefaultForm();
       component.theData = { ...mockInfectionData, LockID: 100 };
+      component.functionCode = 'IE' as MidasFunctions;
       component.encounterOID = 456;
       component.episodeOID = 789;
       spyOn(component, 'assignFields');
@@ -3831,21 +3962,43 @@ describe('InfectionCtrlComponent', () => {
       expect(mockInfectionService.getInfectionControl).not.toHaveBeenCalled();
     });
 
-    it('should re-fetch in inquiry mode so the held lock is not re-acquired', () => {
+    it('should re-fetch in ENTRY mode (not inquiry) so the server retains/re-acquires the lock', () => {
       component['refreshCurrentResult']();
 
-      expect(mockInfectionService.getInfectionControl).toHaveBeenCalledWith(456, 789, 'II');
+      expect(mockInfectionService.getInfectionControl).toHaveBeenCalledWith(456, 789, 'IE');
     });
 
-    it('should restore the lock the inquiry fetch does not return', () => {
+    it('should trust a non-zero LockID the server returns, ignoring the previously-held value', () => {
+      mockInfectionService.getInfectionControl.and.returnValue(
+        of({ Data: { ...mockInfectionData, LockID: 42, SurgeryOID: 0 }, ExtScreenData: null })
+      );
+
+      component['refreshCurrentResult']();
+
+      expect(component.theData.LockID).toBe(42);
+    });
+
+    it('should fall back to the previously-held lock only when the server returns zero', () => {
       mockInfectionService.getInfectionControl.and.returnValue(
         of({ Data: { ...mockInfectionData, LockID: 0, SurgeryOID: 0 }, ExtScreenData: null })
       );
 
       component['refreshCurrentResult']();
 
-      // The server kept our lock alive (SaveOnly = 1); dropping it here would make the next save fail.
+      // Server returned 0 for this entry-mode re-fetch — fall back to the lock we already held so
+      // cleanupPage() still has a valid LockID to release on exit.
       expect(component.theData.LockID).toBe(100);
+    });
+
+    it('should leave LockID at zero when neither the server nor the prior state has one', () => {
+      component.theData = { ...mockInfectionData, LockID: 0 };
+      mockInfectionService.getInfectionControl.and.returnValue(
+        of({ Data: { ...mockInfectionData, LockID: 0, SurgeryOID: 0 }, ExtScreenData: null })
+      );
+
+      component['refreshCurrentResult']();
+
+      expect(component.theData.LockID).toBe(0);
     });
 
     it('should reload the procedure lookup when a surgery is linked', () => {

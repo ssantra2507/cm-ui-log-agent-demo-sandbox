@@ -40,7 +40,7 @@ import {
   ReporTrackDocumentListQuery,
   Surgery,
 } from 'projects/cm-midas-api';
-import { catchError, filter, firstValueFrom, map, of } from 'rxjs';
+import { catchError, filter, firstValueFrom, map, of, tap } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
@@ -67,6 +67,7 @@ import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents
 import { ModuleInfo } from 'src/cm-model/documen-generate';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { CoreService } from 'src/cm-services/core/core.service';
+import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
@@ -87,6 +88,7 @@ import { InfectionPhysicianComponent } from './physician/physician.component';
 import { InfectionOrganismsComponent } from './organisms/organisms.component';
 import { InfectionPriorConditionsComponent } from './prior-conditions/prior-conditions.component';
 import { InfectionMicrobiologyResultsComponent } from './microbiology-results/microbiology-results.component';
+import { InfectionCtrlTestIds } from './infection-ctrl.testids';
 
 const INFECTION_CTRL_COMMENTS_SECURE_FIELD = 'INFECTIONCONTROL.COMMENTS';
 const NO_ROW_EXPANDED: expandRowDetail = { ID: -1, Status: false };
@@ -117,6 +119,9 @@ export class InfectionCtrlComponent
   extends ModuleComponent<InfectionControl, InfectionControlStorageEntity>
   implements OnInit, OnDestroy, AfterViewInit
 {
+  /** Test IDs for e2e testing */
+  public readonly testIds = InfectionCtrlTestIds;
+
   /** row builders shared with the tab children */
   public rowBuilders: InfectionCtrlRowBuilders;
   /** site parameter driving the two-tier entry model */
@@ -163,7 +168,6 @@ export class InfectionCtrlComponent
   /** Guards registerForSidebarComments against subscribing twice: a second subscription replays the
    *  current sidebar status/value and re-dirties Comments right after a save marks the form pristine. */
   private commentsSidebarRegistered: boolean = false;
-  public activeTabHeadingLocal: string;
   /** form-array reset guard */
   public resettingForm = false;
   /** Selected organism row handed DOWN to the Organisms / Antimicrobial tab. Written only while restoring
@@ -220,6 +224,7 @@ export class InfectionCtrlComponent
   public hasMandatory: boolean;
   public isInvalidUF: boolean = false;
   public hasMandatoryUserFields: boolean;
+  public handleInlineOnSave: boolean = false;
 
 /** Route/episode context the Generate documents tool passes to the document lookups. */
   public moduleInfo: ModuleInfo;
@@ -264,7 +269,7 @@ export class InfectionCtrlComponent
       inject(ChangeDetectorRef),
       inject(CoreService),
       inject(AccessLogService),
-      null,
+      inject(FieldRulesService),
       inject(LoaderService),
       inject(RulesService),
       inject(NgxSpinnerService),
@@ -283,11 +288,14 @@ export class InfectionCtrlComponent
 
   /** ngOnInit — route params, form construction, pill tracking, data load. */
   ngOnInit(): void {
+    this.uiControlComponentService.GenericUF.next(true);
     this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
     this.patientOID = Number(this.route.snapshot.paramMap.get('PatientOID'));
     this.encounterOID = Number(this.route.snapshot.paramMap.get('EncounterOID'));
     this.episodeOID = Number(this.route.snapshot.paramMap.get('EpisodeOID'));
     this.coreService.setCommonCodes(this.functionCode, this.episodeOID, this.patientOID, this.encounterOID);
+    this.rulesService.setValidationDisplayStatus(false);
+    this.rulesService.setclikedsaveformStatus(false);
 
     // Carried from Microbiology's "Create Infection Episode" action (mirrors legacy's
     // `Traverse.MICEtoIE.Result`) — only meaningful for the brand-new episode (EpisodeOID 0) that
@@ -318,6 +326,16 @@ export class InfectionCtrlComponent
     this.buildModuleInfo();
     this.initDocumentList();
 
+    this.resetSubSink.sink = this.fieldRulesService?.userFieldLoaded$
+      .pipe(
+        tap(() => {
+          if ((this.hasMandatory || this.hasMandatoryUserFields) && this.handleInlineOnSave) {
+            this.rulesService.setValidationDisplayStatus(true);
+            this.rulesService.setclikedsaveformStatus(true);
+          }
+        })
+      )
+      .subscribe();
     if (!this.theData) {
       this.getInfectionFromDB();
     }
@@ -530,24 +548,18 @@ export class InfectionCtrlComponent
         this.submittedInvalid = storedData.submittedInvalid;
         this.invalidTabAndFields = storedData.invalidTabAndFields ?? this.invalidTabAndFields;
         this.selectedTab = storedData?.selectedTab;
+        this.activeTabHeading = this.selectedTab;
         // Seed BOTH: the tab may never be opened on this visit, and getDataToStore() must then still write
         // the selection back rather than clearing it.
         this.restoredOrganismIndex = storedData.selectedOrganismIndex ?? -1;
         this.currentOrganismIndex = this.restoredOrganismIndex;
         this.isDirty = storedData.isDirty;
         this.storedRenderedUf = storedData.userfieldsClicked;
-        this.loadedUserFields =
-          (storedData as InfectionControlStorageEntity & { loadedUserFields?: boolean }).loadedUserFields ?? false;
+        this.loadedUserFields = true;
         this.hasMandatory = storedData.hasMandatoryField;
         this.isInvalidUF = storedData.isInvalidUf;
         this.hasMandatoryUserFields = storedData.hasMandatoryUserFieldsRules;
-
-        // Same render-gate pattern as Drug Therapy: if ExtScreenData is already
-        // available during pill restore, allow User Fields to be created before
-        // the first Save.
-        if (this.extScreenData?.RootField) {
-          this.loadedUserFields = true;
-        }
+        this.handleInlineOnSave = storedData?.handleInlineOnSave;
 
         if (this.hasMandatoryUserFields) {
           this.isInvalidUF = true;
@@ -716,6 +728,12 @@ export class InfectionCtrlComponent
     }
     this.spinner.hide();
   }
+  protected afterUserFieldsLoaded(): void {
+    if (this.extScreenData?.RootField) {
+      this.uiControlComponentService.formPatchCompleted.set(true);
+    }
+  }
+
   protected override async setSecureCommentsSettings(): Promise<void> {
     // ESCM = Edit Secure Care Management — lets this user edit previously entered secure comments.
     this.secureOverride = this.authenticationService?.hasFunctionOrWorklistFunctionSecurity(
@@ -1450,6 +1468,7 @@ export class InfectionCtrlComponent
       return;
     }
 
+    this.handleInlineOnSave = true;
     this.saveAndClose = saveAndClose;
     this.saveOnly = saveAndClose ? null : 1;
     this.closeEvent = 'Save';
@@ -1469,6 +1488,26 @@ export class InfectionCtrlComponent
      */
     this.theForm.markAllAsTouched();
     updateFormValidity(this.theForm);
+    this.updateMandatoryFlags();
+    this.hasMandatory = this.hasMandatoryField(this.extScreenData?.RootField?.Fields || []);
+    if (
+      this.theForm.valid &&
+      (this.hasMandatory || this.hasMandatoryUserFields) &&
+      !this.renderedUF &&
+      this.loadedUserFields
+    ) {
+      const hasVisibleMandatory = this.hasVisibleMandatoryUserFields();
+      if (hasVisibleMandatory) {
+        await this.child?.processOnSaveRules();
+        this.isInvalidUF = true;
+        this.invalidTabAndFields.clear();
+        this.navigateToUserFieldsTab();
+        this.processInvalidSave(InfectionControlTabs, true, null, true);
+        this.documentGenerateSelected = null;
+        return;
+      }
+    }
+    this.isInvalidUF = false;
 
     let userFieldsValid = true;
 
@@ -1489,6 +1528,9 @@ export class InfectionCtrlComponent
       this.extScreenData?.RootField?.Fields || [],
       this.extScreenData
     );
+    if (this.extScreenData && !this.renderedUF) {
+      this.rulesService.processSetValueRules(this.extScreenData, this.theForm);
+    }
 
     if (this.theForm.valid && userFieldsValid && !this.isLoading) {
       this.invalidTabAndFields.clear();
@@ -1612,7 +1654,14 @@ export class InfectionCtrlComponent
             this.cleanupPage(this.theData.LockID);
             this.router.navigate([this.getReturnRoute()]);
           } else {
-            // Save-only: Refresh the form data after save (similar to microbiology pattern)
+            // Save-only: a brand-new entry's first save just got its real, server-assigned OID.
+            // Per product decision (AB#1746690 comment thread): reopening a record already open in
+            // THIS browser must redirect back to that open pill — "Locked" is reserved for a genuinely
+            // different user/session holding it. Re-key the pill/URL to the real OID BEFORE refreshing
+            // (mirrors encounter.component.ts / support-services-entry.component.ts's rewriteURL()) so
+            // Navigation.renavigate()'s open-pill lookup can match this pill on a later launch instead
+            // of falling through to a fresh lock check against a pill nothing knows is already open.
+            this.rewriteURL();
             this.refreshCurrentResult();
           }
           // Normal save flow (no document generation)
@@ -1620,6 +1669,27 @@ export class InfectionCtrlComponent
         },
         () => this.toastService.ErrorToast()
       );
+  }
+
+  /** rewriteURL re-keys the pill and address bar to the record's real, server-assigned OID once a
+   *  brand-new entry has been saved for the first time — mirrors encounter.component.ts /
+   *  support-services-entry.component.ts's identical helper. Without this the pill stays registered
+   *  under the componentKey initializePageTracking() built from the pre-save route params
+   *  (EpisodeOID 0), so Navigation.renavigate()'s open-pill lookup (keyed on the REAL OID a later
+   *  launch resolves) can never match it, and the browser URL is left pointing at `/0`. */
+  private rewriteURL(): void {
+    const currentUrlTree = this.router?.parseUrl(this.router.url);
+    const segments = currentUrlTree?.root?.children?.primary?.segments;
+    if (!segments?.length) {
+      return;
+    }
+    segments[segments.length - 1].path = this.episodeOID?.toString();
+    const componentKey = this.functionCode + '|' + this.patientOID + '|' + this.encounterOID + '|' + this.episodeOID;
+    this.updateMyFooter({ componentKey });
+    const newUrl = this.router?.serializeUrl(currentUrlTree);
+    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].route = newUrl;
+    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].componentKey = componentKey;
+    this.location.go(newUrl);
   }
 
   /**
@@ -1631,13 +1701,18 @@ export class InfectionCtrlComponent
       return;
     }
 
-    // Preserve the current lock — we already hold it and the server retained it (SaveOnly = 1).
-    const currentLockID = this.theData?.LockID;
+    // Fallback only for a zero response — mirrors HCM's loadTheData() tempLockID pattern
+    // (encounter.component.ts / support-services-entry.component.ts): trust the server's own LockID
+    // when it comes back non-zero, and fall back to the lock we already believed we held only when
+    // it doesn't.
+    const tempLockID = this.theData?.LockID ?? 0;
 
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
-    // Use 'II' (inquiry mode) to fetch fresh data without attempting to re-lock.
+    // Re-fetch in ENTRY mode (this.functionCode), not inquiry ('II'): an inquiry-mode read never
+    // takes or refreshes a lock, so re-fetching as inquiry risks the server treating this as a
+    // release rather than a retention of the lock this save-only click is meant to keep.
     this.infectionService
-      .getInfectionControl(this.encounterOID, this.episodeOID, 'II' as MidasFunctions)
+      .getInfectionControl(this.encounterOID, this.episodeOID, this.functionCode)
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe(
         (response) => {
           if (!response) {
@@ -1645,9 +1720,9 @@ export class InfectionCtrlComponent
             return;
           }
           this.theData = response.Data ?? {};
-          // Restore the lock we already hold — the inquiry-mode fetch returns LockID 0
-          // but the server kept our lock alive because SaveOnly = 1.
-          this.theData.LockID = currentLockID;
+          if (!this.theData.LockID && tempLockID) {
+            this.theData.LockID = tempLockID;
+          }
           this.surgeryOID = this.theData.SurgeryOID ?? 0;
           this.surgeryLockID = this.theData.SurgeryLockID ?? 0;
           if (response.ExtScreenData?.RootField) {
@@ -1717,6 +1792,7 @@ export class InfectionCtrlComponent
     // back to the stale 0 it was created with, causing the next save to insert a duplicate record
     // instead of updating the one just created. Preserve the identity stamp across the rebuild.
     const savedOID = this.theData?.OID ?? value.OID;
+    const savedLockID = this.theData?.LockID;
     this.theData = {
       ...this.theData,
       ...value,
@@ -1726,6 +1802,7 @@ export class InfectionCtrlComponent
       ...value.PriorConditions,
     };
     this.theData.OID = savedOID;
+    this.theData.LockID = savedLockID;
     delete (this.theData as Record<string, unknown>).General;
     // NOT Physician: the Physician GROUP has its own field named "Physician" (the dictionary
     // picker), so `...value.Physician` above already overwrote the top-level `Physician` key with
@@ -1885,6 +1962,7 @@ export class InfectionCtrlComponent
       hasMandatoryField: this.hasMandatory,
       isInvalidUf: this.isInvalidUF,
       hasMandatoryUserFieldsRules: this.hasMandatoryUserFields,
+      handleInlineOnSave: this.handleInlineOnSave,
     } as unknown as InfectionControlStorageEntity;
   }
 
@@ -2103,6 +2181,9 @@ export class InfectionCtrlComponent
     if (!heading) {
       return;
     }
+    if (event?.detail?.index != null) {
+      this.initialActiveTabIndex.set(event.detail.index);
+    }
 
     // Close sidebars when switching between tabs
     if (this.sidebarEnabled) {
@@ -2118,9 +2199,12 @@ export class InfectionCtrlComponent
 
   /** ---------------------------------------------------------------- User Fields */
 
-  /** loadUFOnSelect defers rendering cm-tab-user-fields until the tab is actually clicked. */
   public loadUFOnSelect(e?: boolean): void {
-    if (e && !this.renderedUF) {
+    if (e && !this.renderedUF && this.storedRenderedUf) {
+      this.uiControlComponentService.saveOrTabDeferGeneric.next(true);
+      this.renderedUF = true;
+    } else if (e && !this.renderedUF && (this.renderedUF !== null || this.renderedUF !== undefined)) {
+      this.buildData(true);
       this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
       this.renderedUF = true;
     } else if (e && this.storedRenderedUf) {
@@ -2145,6 +2229,19 @@ export class InfectionCtrlComponent
       encounterProcedures.push(this.rowBuilders.EncounterProcedures(procedure, index));
     });
   }
+  private updateMandatoryFlags(): void {
+    if (this.extScreenData && this.child) {
+      const currentUserFieldData = this.child.userFieldsData();
+      this.hasMandatoryUserFields = MandatoryFieldChecker.checkMandatoryFromRawData(
+        currentUserFieldData,
+        this.theForm
+      );
+      // Reset invalid UF flag when mandatory fields are addressed
+      if (!this.hasMandatory && !this.hasMandatoryUserFields) {
+        this.isInvalidUF = false;
+      }
+    }
+  }
 
   /** hasVisibleMandatoryUserFields avoids navigating to the User Fields tab when its mandatory fields would be hidden by OnLoad rules. */
   private hasVisibleMandatoryUserFields(): boolean {
@@ -2153,6 +2250,19 @@ export class InfectionCtrlComponent
       return MandatoryFieldChecker.hasVisibleMandatoryFields(currentUserFieldData, this.theForm);
     }
     return false;
+  }
+  private navigateToUserFieldsTab(): void {
+    this.invalidTabAndFields.set('UserFields', new Set(['UserFields']));
+
+    const userFieldsIndex = InfectionControlTabs.UserFields;
+    this.initialActiveTabIndex.set(userFieldsIndex);
+
+    // Force the deferred cm-tab-user-fields to render (loadUFOnSelect only fires from a real click).
+    if (!this.renderedUF) {
+      this.activeTabHeading = InfectionControlTabHeaders.UserFields;
+      this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
+      this.renderedUF = true;
+    }
   }
 
   /** hasMandatoryField walks the extended-screen field tree looking for an unfilled mandatory field. */

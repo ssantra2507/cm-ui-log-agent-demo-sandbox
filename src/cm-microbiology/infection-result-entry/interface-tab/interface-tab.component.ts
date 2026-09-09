@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MicrobiologyResults } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { MicroInterfaceTabTestIds } from './interface-tab.testids';
 
 @Component({
   standalone: true,
@@ -13,6 +14,9 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
   styleUrls: ['./interface-tab.component.scss'],
 })
 export class InterfaceTabComponent {
+  /** Test IDs for e2e testing */
+  public readonly testIds = MicroInterfaceTabTestIds;
+
   private readonly fb = inject(FormBuilder);
 
   theModel = input<MicrobiologyResults>();
