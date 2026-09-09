@@ -186,9 +186,8 @@
                 <div class="criteria-defer-placeholder"></div>
               }
 
-              <!-- ===== comments =====
-                   `showNewCommentLabel` renders the control's own "Comments" label. Also reachable from
-                   the header's Comments tool, which raises the shared right-hand sheet bound here. -->
+              <!-- ===== comments ===== -->
+              <label class="pb-1 pt-0" for="wpComments">Comments</label>
               <cm-comment
                 [attr.data-testid]="testIds.comments"
                 id="wpComments"
@@ -197,7 +196,7 @@
                 [override]="secureOverride ?? false"
                 commentsCSS="form-control"
                 [viewonly]="isInquiry()"
-                [showNewCommentLabel]="true"
+                [showNewCommentLabel]="false"
                 [commentRows]="4"
                 [maxlength]="commentsMaxLength"></cm-comment>
             </div>
