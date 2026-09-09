@@ -20,7 +20,7 @@ import {
   MidasFunctions,
 } from 'projects/cm-midas-api';
 import { forkJoin, Observable, of } from 'rxjs';
-import { catchError, debounceTime, distinctUntilChanged, switchMap } from 'rxjs/operators';
+import { catchError, debounceTime, distinctUntilChanged, map, switchMap } from 'rxjs/operators';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -81,12 +81,14 @@ import {
   buildPayerVersionSavePayload,
   collectStructuredPayload,
   descriptionFieldIndexFor,
+  finalizeStructuredPayload,
   hideConfiguredFields,
   injectSpecialDictSections,
   injectStructuredChecklists,
   injectStructuredGrids,
   mergePayerVersionRows,
   mergePrivacyProfileTreeRows,
+  mergeSpecialtyPrivilegeRows,
 } from './dictionary-maintenance.model';
 import { applyDictionaryCascades, resolveSecureComments } from './dictionary-maintenance.rules';
 import { DynamicPanelComponent } from './dynamic-panel/dynamic-panel.component';
@@ -1541,7 +1543,10 @@ export class DictionaryMaintenanceComponent
             return;
           }
 
-          const mergedStructured = mergePrivacyProfileTreeRows(mergePayerVersionRows(structured, versions), treeDefs);
+          const mergedStructured = mergeSpecialtyPrivilegeRows(
+            dictNum,
+            mergePrivacyProfileTreeRows(mergePayerVersionRows(structured, versions), treeDefs)
+          );
           // Add Term (oid=0): none of the three structured sources above have confirmed support for a
           // blank/nonexistent record, so a blank template — every field this session added, empty —
           // fills in whatever they didn't return, rather than leaving those fields missing entirely.
@@ -1959,18 +1964,6 @@ export class DictionaryMaintenanceComponent
       return;
     }
 
-    // A special-maintenance dictionary's own structured endpoint is self-sufficient — its payload
-    // already carries Name/Code (confirmed live: Agency's and CredSpecialty's own structured GET
-    // responses both send them) alongside every structured/grid field, and its own SET call returns a
-    // real OID the same way the generic save does. The generic `saveDictionaryEntry` call is for every
-    // *other* dictionary only: calling it here as well would be a second write to the same term through
-    // a second API, not a complementary one.
-    const handler = this.dictDefn ? STRUCTURED_DICT_HANDLERS[this.dictDefn.DictNum] : undefined;
-    if (handler && this.structuredBasePayload) {
-      this.saveStructuredOnlySidebarPayload(handler, marked);
-      return;
-    }
-
     const savePayload: DictMaint = {
       ...state.payload,
       Fields: [
@@ -1988,16 +1981,33 @@ export class DictionaryMaintenanceComponent
       ],
     };
 
+    // A special-maintenance dictionary saves through its **own** SET call and nothing else — the generic
+    // `saveDictionaryEntry` is deliberately not called for it. That endpoint owns the whole term for these
+    // dictionaries, Code/Name included (`applyTermNameToStructuredPayload`), so calling both wrote the same
+    // term twice from two different shapes.
+    //
+    // What that costs is that every field on such a panel has to reach the structured body or it writes
+    // nowhere at all: `attachMissingFieldMetadata`'s SQL-column binding is what gets the fields no
+    // per-dictionary map ever mentioned there.
+    const handler = this.dictDefn ? STRUCTURED_DICT_HANDLERS[this.dictDefn.DictNum] : undefined;
+    const structuredSave = handler && this.structuredBasePayload ? handler : undefined;
+    const loadedOid = state.payload?.OID || this.sidebarTerm?.oid || 0;
+
     this.isLoading = true;
-    this.subSink.sink = this.dictionaryService
-      .saveDictionaryEntry(savePayload, this.fileManNoFor(this.dictDefn))
+    this.subSink.sink = (
+      structuredSave
+        ? this.saveStructuredHalf(structuredSave, marked, loadedOid)
+        : this.dictionaryService.saveDictionaryEntry(savePayload, this.fileManNoFor(this.dictDefn))
+    )
+      .pipe(map((savedOid: number) => savedOid || loadedOid))
       .subscribe({
-        next: () => {
+        next: (termOid: number) => {
           this.isLoading = false;
           // Log term save action
-          const termCode = marked.code;
-          const termOID = state.payload?.OID ?? 0;
-          this.logTermSave(termCode, termOID);
+          this.logTermSave(marked.code, termOid);
+          if (this.sidebarTerm && !this.sidebarTerm.oid && termOid) {
+            this.sidebarTerm = { ...this.sidebarTerm, oid: termOid };
+          }
           // Spent, not unused: the code now belongs to the term that was just written, so it must not
           // be handed back by the `closeEditSidebar` on the next line.
           this.autoAssignedCode = '';
@@ -2014,61 +2024,53 @@ export class DictionaryMaintenanceComponent
   }
 
   /**
-   * saveStructuredOnlySidebarPayload is the entire save for a special-maintenance dictionary — the
-   * counterpart to the generic `saveDictionaryEntry` branch above, and the *only* write for these
-   * dictionaries now: no generic call precedes it. `handler.save`'s own OID is what threads through for
-   * a brand-new term (oid 0 in), the same role the generic save's returned OID used to play before this
-   * split — `src/cm-services/core/dictionary.service.ts`'s `saveDictMaintX` wrappers were changed
-   * alongside this to surface that real OID (`{ ...data, OID: oid }`) instead of discarding it, which is
-   * what made relying on this call alone for Add Term safe.
+   * saveStructuredHalf is a special-maintenance dictionary's whole save — the dictionary's own structured
+   * SET call, which writes the term itself along with every field on the panel.
+   *
+   * `termOid` is the OID the term was loaded under, 0 on Add Term; the endpoint inserts on 0 and returns
+   * the OID it assigned, which is what this emits.
+   *
+   * Every render-only key this file splices onto the GET response is rebuilt or removed by
+   * `finalizeStructuredPayload` before the body goes out — Payer's own flattened version rows are read off
+   * the *collected* payload first, since they save through their own separate call.
    */
-  private saveStructuredOnlySidebarPayload(
+  private saveStructuredHalf(
     handler: (typeof STRUCTURED_DICT_HANDLERS)[Dictionary],
-    marked: { description: string; code: string }
-  ): void {
-    if (!handler || !this.dictDefn || !this.structuredBasePayload || !this.sidebarTerm) {
-      this.finishSidebarSave();
-      return;
-    }
+    marked: { description: string; code: string },
+    termOid: number
+  ): Observable<number> {
+    const dictNum = this.dictDefn.DictNum;
+    const collected = collectStructuredPayload(
+      this.sidebarFields.renderFields,
+      this.sidebarFields.form,
+      this.structuredBasePayload
+    );
 
     const payload = applyTermNameToStructuredPayload(
-      this.dictDefn.DictNum,
-      collectStructuredPayload(this.sidebarFields.renderFields, this.sidebarFields.form, this.structuredBasePayload),
+      dictNum,
+      { ...finalizeStructuredPayload(dictNum, collected), OID: termOid },
       marked.description,
       marked.code
     );
 
-    this.isLoading = true;
-    const saves: Observable<unknown>[] = [handler.save(this.dictionaryService, payload)];
-    // Dictionary Versions is Payer's second, independent structured source (`PayerVersionsGet`) with its
-    // own save call (`PayerVersionDataSet`) — `saveDictMaintPayer` above knows nothing about it.
-    if (this.dictDefn.DictNum === 'Payer_31') {
-      saves.push(
-        this.dictionaryService.savePayerVersions(buildPayerVersionSavePayload(payload, this.sidebarTerm.oid))
-      );
+    const structured = handler.save(this.dictionaryService, payload);
+    if (dictNum !== 'Payer_31') {
+      return structured.pipe(map((saved) => Number(saved?.OID ?? 0) || termOid));
     }
 
-    this.subSink.sink = forkJoin(saves).subscribe({
-      next: ([saved]) => {
-        this.isLoading = false;
-        const termCode = marked.code;
-        const termOID = this.sidebarTerm?.oid ?? 0;
-        this.logTermSave(termCode, termOID);
-        this.autoAssignedCode = '';
-        this.cache.invalidateTerms(this.dictDefn?.DictNum);
-        // Add Term starts with oid 0 — `saveDictMaintX`'s own returned OID is what the structured save
-        // now relies on for that, with no generic save preceding it to have already provided one.
-        const newOid = (saved as StructuredDictResponse | undefined)?.OID;
-        if (this.sidebarTerm && !this.sidebarTerm.oid && newOid) {
-          this.sidebarTerm = { ...this.sidebarTerm, oid: newOid };
-        }
-        this.finishSidebarSave();
-      },
-      error: () => {
-        this.isLoading = false;
-        this.toastService.ErrorToast('Unable to save the term');
-      },
-    });
+    // Dictionary Versions is Payer's second, independent structured source (`PayerVersionsGet`) with its
+    // own save call (`PayerVersionDataSet`) — `saveDictMaintPayer` knows nothing about it, and its rows
+    // are the synthetic ones `finalizeStructuredPayload` strips, hence `collected` here rather than
+    // `payload`. It is chained rather than run alongside, because on Add Term the OID it has to attach the
+    // versions to is the one the payer save itself returns.
+    return structured.pipe(
+      switchMap((saved) => {
+        const savedOid = Number(saved?.OID ?? 0) || termOid;
+        return this.dictionaryService
+          .savePayerVersions(buildPayerVersionSavePayload(collected, savedOid))
+          .pipe(map(() => savedOid));
+      })
+    );
   }
 
   /**

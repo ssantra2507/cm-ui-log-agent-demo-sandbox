@@ -709,6 +709,12 @@ export enum DictionaryEnum {
   AllCareManagementDocuments = 'AllCareManagementDocuments',
   ReporTrackGroupsByProduct = 'ReporTrackGroupsByProduct',
   CareManagementDocFunctions = 'CareManagementDocFunctions',
+  // The set of fields an HCM staff-assignment rule can be defined on — the term set behind
+  // `HCMAssignMethodRules_172`'s own Field 1-4 (`AssignVar1`..`AssignVar4`). Already part of the
+  // generated `Dictionary` union and of mmEnum.mac; promoted out of the commented block below because a
+  // dictionary control resolves its id through `DictionaryEnum[name]`, so a name that is only in the
+  // union resolves to undefined and the lookup queries nothing.
+  HCMAssignWorkByRulesRuleDef = 'HCMAssignWorkByRulesRuleDef',
 
   // The following values must be kept in sync with the enums defined in mmEnum.mac and the macro values defined in mmInclude.inc.
   /*
