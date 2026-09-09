@@ -48,11 +48,8 @@
           [errorMessage]="diskFileError()"
           [attr.data-testid]="'file-load-upload-diskfile'"
         ></sympl-text-field>
-        <p class="body-sm mb-0 file-load-hint" [attr.data-testid]="'file-load-upload-path-hint'">
-          Full path to the file <strong>as the server sees it</strong>, or use Browse to upload from your computer.
-        </p>
       </div>
-      <div class="col-md-2 d-flex align-items-end pb-3">
+      <div class="col-md-2 d-flex align-items-start pt-4">
         <input
           #fileInput
           type="file"
@@ -71,22 +68,22 @@
         ></sympl-secondary-button>
       </div>
     </div>
-    @if (isUploading) {
-    <div class="row">
-      <div class="col-md-12">
-        <p class="body-sm mb-0 text-muted" [attr.data-testid]="'file-load-upload-uploading'">
-          Uploading file to server...
-        </p>
-      </div>
-    </div>
-    }
 
     <!-- Legacy pre-fills the box with this name (FileLoad.vb:524); repeated here so it stays visible. -->
     @if (suggestedFilename) {
     <div class="row">
       <div class="col-md-12">
         <p class="body-sm mb-0 file-load-hint" [attr.data-testid]="'file-load-upload-suggested-name'">
-          This dictionary is normally loaded from a file named <strong>{{ suggestedFilename }}</strong>.
+          This dictionary is normally loaded from file <strong>{{ suggestedFilename }}</strong>.
+        </p>
+      </div>
+    </div>
+    }
+    @if (uploadedFileMessage) {
+    <div class="row">
+      <div class="col-md-12">
+        <p class="body-sm mb-0 text-muted" [attr.data-testid]="'file-load-upload-server-path'">
+          {{ uploadedFileMessage }}
         </p>
       </div>
     </div>

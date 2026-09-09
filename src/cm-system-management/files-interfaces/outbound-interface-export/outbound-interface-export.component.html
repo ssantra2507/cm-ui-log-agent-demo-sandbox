@@ -47,13 +47,13 @@
           <tr [attr.data-testid]="'outbound-export-row-' + rowIndex">
             <td>{{ interface.Name }}</td>
             <td class="text-center">
-              <sympl-secondary-button
+              <sympl-tertiary-button
                 type="button"
                 size="sm"
-                text="Edit"
+                text="Export"
                 (click)="openPanel(interface)"
-                [attr.data-testid]="'outbound-export-edit-' + rowIndex"
-              ></sympl-secondary-button>
+                [attr.data-testid]="'outbound-export-export-' + rowIndex"
+              ></sympl-tertiary-button>
             </td>
           </tr>
         </ng-template>
@@ -91,25 +91,21 @@
         <div class="row mb-3">
           <div class="col-md-12">
             <div class="last-export-date" [attr.data-testid]="'outbound-export-last-date'">
-              Last date exported: {{ theForm.get('LastExportedDate').value || '—' }}
+              <span class="last-export-label">Last date exported:</span> {{ theForm.get('LastExportedDate').value || '—' }}
             </div>
           </div>
         </div>
 
         <!-- Output directory -->
-        <div class="row mb-3">
+        <div class="row">
           <div class="col-md-9">
             <sympl-text-field
               label="Output directory"
-              placeholder="Select a folder or type a path..."
+              placeholder="Optional - click Browse to select a folder..."
               formControlName="Directory"
-              maxchar="255"
-              required
-              [readOnly]="isExporting"
-              [errorMessage]="fieldError('Directory', 'Output directory')"
+              [readOnly]="true"
               [attr.data-testid]="'outbound-export-directory'"
             ></sympl-text-field>
-            <span class="form-text-hint">Select the folder where the export file will be saved.</span>
           </div>
           <div class="col-md-3 d-flex align-items-start pt-4">
             <sympl-secondary-button
@@ -120,6 +116,13 @@
               (click)="browseFolder()"
               [attr.data-testid]="'outbound-export-browse-btn'"
             ></sympl-secondary-button>
+          </div>
+        </div>
+        <div class="row mb-3">
+          <div class="col-md-12">
+            <p class="body-sm mb-0 text-muted" style="margin-top: 0.25rem;">
+              If no folder is selected, files will be downloaded to your browser's default Downloads folder.
+            </p>
           </div>
         </div>
 
@@ -160,17 +163,9 @@
                       formControlName="DateOnOrAfter"
                       [dpConfig]="modifiedDateConfig"
                       [readonly]="isExporting"
-                      [currentDateError]="fieldError('DateOnOrAfter', 'Modified On or After')"
-                      [cmclass]="
-                        fieldError('DateOnOrAfter', 'Modified On or After') ? 'form-icon-field-invalid' : 'form-icon-field'
-                      "
+                      cmclass="form-icon-field"
                       [attr.data-testid]="'outbound-export-modified-date'"
                     ></cm-date>
-                    @if (fieldError('DateOnOrAfter', 'Modified On or After')) {
-                      <span class="text-invalid pt-0 ps-0 prompt-required-error">{{
-                        fieldError('DateOnOrAfter', 'Modified On or After')
-                      }}</span>
-                    }
                   </div>
                 </div>
               </div>
@@ -191,17 +186,9 @@
                       id="outboundExportAdmitFrom"
                       formControlName="AdmitFromDate"
                       [readonly]="isExporting"
-                      [currentDateError]="fieldError('AdmitFromDate', 'Admit Date Start')"
-                      [cmclass]="
-                        fieldError('AdmitFromDate', 'Admit Date Start') ? 'form-icon-field-invalid' : 'form-icon-field'
-                      "
+                      cmclass="form-icon-field"
                       [attr.data-testid]="'outbound-export-admit-from'"
                     ></cm-date>
-                    @if (fieldError('AdmitFromDate', 'Admit Date Start')) {
-                      <span class="text-invalid pt-0 ps-0 prompt-required-error">{{
-                        fieldError('AdmitFromDate', 'Admit Date Start')
-                      }}</span>
-                    }
                   </div>
                 </div>
                 <div class="col-md-6">
@@ -212,16 +199,12 @@
                       formControlName="AdmitThroughDate"
                       [dpConfig]="endDateConfig"
                       [readonly]="isExporting"
-                      [currentDateError]="fieldError('AdmitThroughDate', 'End')"
-                      [cmclass]="
-                        fieldError('AdmitThroughDate', 'End') || dateRangeError ? 'form-icon-field-invalid' : 'form-icon-field'
-                      "
+                      [currentDateError]="dateRangeError"
+                      [cmclass]="dateRangeError ? 'form-icon-field-invalid' : 'form-icon-field'"
                       [attr.data-testid]="'outbound-export-admit-through'"
                     ></cm-date>
-                    @if (fieldError('AdmitThroughDate', 'End')) {
-                      <span class="text-invalid pt-0 ps-0 prompt-required-error">{{
-                        fieldError('AdmitThroughDate', 'End')
-                      }}</span>
+                    @if (dateRangeError) {
+                      <span class="text-invalid pt-0 ps-0 prompt-required-error">{{ dateRangeError }}</span>
                     }
                   </div>
                 </div>
@@ -243,19 +226,9 @@
                       id="outboundExportDischargeFrom"
                       formControlName="DischargeFromDate"
                       [readonly]="isExporting"
-                      [currentDateError]="fieldError('DischargeFromDate', 'Discharge Date Start')"
-                      [cmclass]="
-                        fieldError('DischargeFromDate', 'Discharge Date Start')
-                          ? 'form-icon-field-invalid'
-                          : 'form-icon-field'
-                      "
+                      cmclass="form-icon-field"
                       [attr.data-testid]="'outbound-export-discharge-from'"
                     ></cm-date>
-                    @if (fieldError('DischargeFromDate', 'Discharge Date Start')) {
-                      <span class="text-invalid pt-0 ps-0 prompt-required-error">{{
-                        fieldError('DischargeFromDate', 'Discharge Date Start')
-                      }}</span>
-                    }
                   </div>
                 </div>
                 <div class="col-md-6">
@@ -266,33 +239,16 @@
                       formControlName="DischargeThroughDate"
                       [dpConfig]="endDateConfig"
                       [readonly]="isExporting"
-                      [currentDateError]="fieldError('DischargeThroughDate', 'End')"
-                      [cmclass]="
-                        fieldError('DischargeThroughDate', 'End') || dateRangeError
-                          ? 'form-icon-field-invalid'
-                          : 'form-icon-field'
-                      "
+                      [currentDateError]="dateRangeError"
+                      [cmclass]="dateRangeError ? 'form-icon-field-invalid' : 'form-icon-field'"
                       [attr.data-testid]="'outbound-export-discharge-through'"
                     ></cm-date>
-                    @if (fieldError('DischargeThroughDate', 'End')) {
-                      <span class="text-invalid pt-0 ps-0 prompt-required-error">{{
-                        fieldError('DischargeThroughDate', 'End')
-                      }}</span>
+                    @if (dateRangeError) {
+                      <span class="text-invalid pt-0 ps-0 prompt-required-error">{{ dateRangeError }}</span>
                     }
                   </div>
                 </div>
               </div>
-            </div>
-          </div>
-        }
-
-        <!-- Date range error (group-level) -->
-        @if (submittedInvalid && dateRangeError) {
-          <div class="row mb-3">
-            <div class="col-md-12">
-              <span class="text-invalid" [attr.data-testid]="'outbound-export-date-range-error'">{{
-                dateRangeError
-              }}</span>
             </div>
           </div>
         }

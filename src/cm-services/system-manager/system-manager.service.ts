@@ -416,6 +416,7 @@ export interface OutboundExportStatus {
  */
 export interface OutboundExportSetLastRequest {
   InterfaceName: string;
+  DateLastCreated: string;
 }
 
 /** Result of the stamp. Unlike the export, the underlying setter is a `Function ... As Boolean`. */
@@ -1212,11 +1213,11 @@ export class SystemManagerService {
   setOutboundExportLastDate(request: OutboundExportSetLastRequest): Observable<OutboundExportSetLastResult> {
     const url = `${this.baseUrl}/api/SystemManager/outboundexport/setlast`;
 
-    return this.http.post<OutboundExportSetLastResult>(url, request).pipe(
+    return this.http.post<boolean>(url, request).pipe(
       map((response) => ({
-        DateLastCreated: response?.DateLastCreated ?? '',
-        ErrorMessage: response?.ErrorMessage ?? '',
-        OK: response?.OK === true,
+        DateLastCreated: '', // Server returns only bool, not an object with DateLastCreated
+        ErrorMessage: '',
+        OK: response === true,
       })),
       catchError(() =>
         of({
