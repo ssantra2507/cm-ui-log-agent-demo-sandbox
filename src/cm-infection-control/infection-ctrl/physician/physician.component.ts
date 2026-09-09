@@ -21,8 +21,8 @@ import { InfectionControl } from 'projects/cm-midas-api';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { Utilities } from 'src/cm-core/classes/utilities';
-import { InfectionPhysicianTestIds } from './physician.testids';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
+import { InfectionPhysicianTestIds } from './physician.testids';
 
 /** Event payload interface for grid row action outputs. */
 export interface GridRowEvent {
