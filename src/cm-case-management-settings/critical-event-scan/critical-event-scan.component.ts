@@ -110,11 +110,6 @@ export class CriticalEventScanComponent implements OnInit {
     return this.scanResultMessage === NO_CRITICAL_EVENTS_MESSAGE ? NO_CRITICAL_EVENTS_DETAIL : this.scanResultMessage;
   }
 
-  /** isDirty - whether the entered criteria would be lost if the pill were closed now. */
-  get isDirty(): boolean {
-    return this.theForm?.dirty ?? false;
-  }
-
   getDataToStore(): CriticalEventScanStorageEntity {
     return {
       StartDate: this.theForm?.value?.StartDate ?? null,
@@ -166,7 +161,7 @@ export class CriticalEventScanComponent implements OnInit {
    * @param scanMessage scan message returned by the API
    */
   private mapScanMessage(scanMessage: string | null | undefined): string {
-    if (scanMessage?.trim().toLowerCase() === SCAN_COMPLETE_MESSAGE.toLowerCase()) {
+    if (scanMessage?.trim().toLowerCase() !== SCAN_COMPLETE_MESSAGE.toLowerCase()) {
       return NO_CRITICAL_EVENTS_MESSAGE;
     }
     return scanMessage ?? '';
