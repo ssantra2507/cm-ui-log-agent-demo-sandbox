@@ -842,6 +842,20 @@ describe('DictionaryMultRComponent', () => {
       expect(item.get('Parameter').value.OID).toEqual(40);
     });
 
+    it('should populate the display field via setValue on single selection (AB#1748918)', () => {
+      // Regression: the display field used to be set via raw `item.value[...] = ...`
+      // mutation, which never went through the control, so the selected item's
+      // text never rendered even though the underlying OID was registered.
+      const { ref, hide } = makeRef([{ OID: 40, Name: 'Accidental', Code: '40' }]);
+      spyOn(modalService, 'show').and.returnValue(ref);
+
+      const item = component.fa.controls[0];
+      component.openDictionarySearch(0, item);
+
+      hide.next();
+      expect(item.get('ParameterName').value).toEqual('Accidental');
+    });
+
     it('should handle single item selection with displayBoth', () => {
       component.displayBoth = true;
       component.displayFields = ['Name', 'Code'];
@@ -869,6 +883,22 @@ describe('DictionaryMultRComponent', () => {
 
       hide.next();
       expect(component.fa.length).toBeGreaterThanOrEqual(2);
+    });
+
+    it('should populate the display field via setValue on every inserted row for multi-selection (AB#1748918)', () => {
+      const { ref, hide } = makeRef([
+        { OID: 40, Name: 'Accidental', Code: '40' },
+        { OID: 53, Name: 'Activity Order', Code: '53' },
+      ]);
+      spyOn(modalService, 'show').and.returnValue(ref);
+
+      const lastIndex = component.fa.length - 1;
+      const item = component.fa.controls[lastIndex];
+      component.openDictionarySearch(lastIndex, item);
+
+      hide.next();
+      expect(component.fa.controls[lastIndex].get('ParameterName').value).toEqual('Accidental');
+      expect(component.fa.controls[lastIndex + 1].get('ParameterName').value).toEqual('Activity Order');
     });
 
     it('should handle multiple selection with displayBoth', () => {
@@ -1229,10 +1259,14 @@ describe('DictionaryMultRComponent', () => {
   });
 
   describe('modal dictSearchBy initialization', () => {
+    function mockModalRefWithOnHide(): any {
+      return { content: {}, onHide: new Subject<void>().asObservable() };
+    }
+
     it('should set dictSearchBy to Code when searchIndices is Code', () => {
       component.searchIndices = 'Code' as any;
       spyOn(Utilities, 'getModalOptions').and.returnValue({} as any);
-      spyOn(modalService, 'show').and.returnValue({ content: {} } as any);
+      spyOn(modalService, 'show').and.returnValue(mockModalRefWithOnHide());
 
       component.openDictionarySearch(0, component.fa.controls[0]);
 
@@ -1243,7 +1277,7 @@ describe('DictionaryMultRComponent', () => {
     it('should set dictSearchBy to Code when searchIndices is CodeName', () => {
       component.searchIndices = 'CodeName' as any;
       spyOn(Utilities, 'getModalOptions').and.returnValue({} as any);
-      spyOn(modalService, 'show').and.returnValue({ content: {} } as any);
+      spyOn(modalService, 'show').and.returnValue(mockModalRefWithOnHide());
 
       component.openDictionarySearch(0, component.fa.controls[0]);
 
@@ -1254,7 +1288,7 @@ describe('DictionaryMultRComponent', () => {
     it('should set dictSearchBy to Description when searchIndices is Name', () => {
       component.searchIndices = 'Name' as any;
       spyOn(Utilities, 'getModalOptions').and.returnValue({} as any);
-      spyOn(modalService, 'show').and.returnValue({ content: {} } as any);
+      spyOn(modalService, 'show').and.returnValue(mockModalRefWithOnHide());
 
       component.openDictionarySearch(0, component.fa.controls[0]);
 
@@ -1265,7 +1299,7 @@ describe('DictionaryMultRComponent', () => {
     it('should default dictSearchBy to Description when searchIndices is null', () => {
       component.searchIndices = null;
       spyOn(Utilities, 'getModalOptions').and.returnValue({} as any);
-      spyOn(modalService, 'show').and.returnValue({ content: {} } as any);
+      spyOn(modalService, 'show').and.returnValue(mockModalRefWithOnHide());
 
       component.openDictionarySearch(0, component.fa.controls[0]);
 
