@@ -18,6 +18,7 @@ import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-ma
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { InfectionPriorConditionsTestIds } from './prior-conditions.testids';
 
 /** Prior Conditions / Tests tab of the Infection Control form. */
 @Component({
@@ -33,6 +34,9 @@ export class InfectionPriorConditionsComponent
   extends MidasTabComponent<InfectionControl>
   implements OnInit, OnDestroy
 {
+  /** Test IDs for e2e testing */
+  public readonly testIds = InfectionPriorConditionsTestIds;
+
   private readonly cdRef = inject(ChangeDetectorRef);
 
   /** expanded-row state for the Preop Antimicrobial grid */

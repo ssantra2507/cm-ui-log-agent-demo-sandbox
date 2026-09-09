@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { CommonModule } from '@angular/common';
 import { TableModule } from 'primeng/table';
 import { MicrobiologyResults } from 'projects/cm-midas-api';
+import { MicroResponsesTabTestIds } from './responses-tab.testids';
 
 @Component({
   standalone: true,
@@ -12,6 +13,9 @@ import { MicrobiologyResults } from 'projects/cm-midas-api';
   styleUrls: ['./responses-tab.component.scss'],
 })
 export class ResponsesTabComponent {
+  /** Test IDs for e2e testing */
+  public readonly testIds = MicroResponsesTabTestIds;
+
   theModel = input<MicrobiologyResults>();
 
   responses = computed(() => this.theModel()?.Response || []);

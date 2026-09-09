@@ -3144,6 +3144,23 @@ describe('InfectionResultEntryComponent', () => {
       expect(gridSpy).not.toHaveBeenCalled();
     });
 
+    // Product decision (AB#1746690 comment thread — same behaviour required for Infection Control):
+    // reopening a record already open in THIS browser must redirect to that open pill, not a fresh
+    // one. rewriteURL() re-keys the pill/URL to the real OID and must run BEFORE the reload, mirroring
+    // infection-ctrl.component.ts's identical fix.
+    it('should re-key the pill/URL before refreshing the current result', () => {
+      // refreshSpy (stubbed in the outer beforeEach) must still be a no-op when rewriteURL fires,
+      // proving rewriteURL runs first rather than after the reload.
+      const rewriteSpy = spyOn<any>(component, 'rewriteURL').and.callFake(() => {
+        expect(refreshSpy).not.toHaveBeenCalled();
+      });
+
+      component.saveResult();
+
+      expect(rewriteSpy).toHaveBeenCalledTimes(1);
+      expect(refreshSpy).toHaveBeenCalledTimes(1);
+    });
+
     // Verifies the document sidebar closes on save so the refreshed data is visible,
     // while the comment sidebar is intentionally left open (user may want to keep editing comments)
     it('should close the document sidebar but keep the comment sidebar open on a successful save', () => {
@@ -3448,6 +3465,73 @@ describe('InfectionResultEntryComponent', () => {
 
       expect(spy).not.toHaveBeenCalled();
       expect(component.isLoading).toBeFalse();
+    });
+  });
+
+  describe('rewriteURL()', () => {
+    // Mirrors infection-ctrl.component.ts's identical helper (product decision, AB#1746690 comment
+    // thread): re-keys the pill's componentKey/route and the address bar to the record's real,
+    // server-assigned OID once a brand-new result has been saved for the first time, so a later
+    // reopen of this record in THIS browser matches the still-open pill instead of falling through
+    // to a fresh lock check against a pill nothing knows is already open.
+    let mockUrlTree: { root: { children: { primary: { segments: { path: string }[] } } } };
+
+    beforeEach(() => {
+      component.functionCode = 'MICE' as MidasFunctions;
+      component.patientOID = 1;
+      component.encounterOID = 1;
+      component.episodeOID = 999;
+
+      // Route shape: /microbiology/microresult/:FunctionCode/:EncounterOID/:PatientOID/:EpisodeOID
+      // — EpisodeOID is the LAST segment, still 0 from the pre-save route.
+      mockUrlTree = {
+        root: { children: { primary: { segments: [{ path: 'microbiology' }, { path: 'microresult' }, { path: 'MICE' }, { path: '1' }, { path: '1' }, { path: '0' }] } } },
+      };
+      spyOn(router, 'parseUrl').and.returnValue(mockUrlTree as never);
+      spyOn(router, 'serializeUrl').and.returnValue('/microbiology/microresult/MICE/1/1/999');
+      spyOn(component['location'], 'go');
+      spyOn(component, 'updateMyFooter');
+      // A real pill entry already exists at footerItemIndex (registered during ngOnInit) — reset it
+      // to a known state so the assertions below are unambiguous about what rewriteURL() wrote.
+      component['openItemsService'].cmItemList.OpenItems[component.footerItemIndex] = {
+        route: '',
+        componentKey: '',
+      } as never;
+    });
+
+    it('should replace the last URL segment with the real episode OID', () => {
+      component['rewriteURL']();
+
+      const segments = mockUrlTree.root.children.primary.segments;
+      expect(segments[segments.length - 1].path).toBe('999');
+    });
+
+    it('should re-key the pill route and componentKey to the real OID', () => {
+      component['rewriteURL']();
+
+      const rewrittenItem = component['openItemsService'].cmItemList.OpenItems[component.footerItemIndex];
+      expect(rewrittenItem.componentKey).toBe('MICE|1|1|999');
+      expect(rewrittenItem.route).toBe('/microbiology/microresult/MICE/1/1/999');
+    });
+
+    it('should update the footer with the re-keyed componentKey', () => {
+      component['rewriteURL']();
+
+      expect(component.updateMyFooter).toHaveBeenCalledWith({ componentKey: 'MICE|1|1|999' });
+    });
+
+    it('should push the rewritten URL onto the browser location without a full navigation', () => {
+      component['rewriteURL']();
+
+      expect(component['location'].go).toHaveBeenCalledWith('/microbiology/microresult/MICE/1/1/999');
+    });
+
+    it('should do nothing when the current URL tree has no segments', () => {
+      (router.parseUrl as jasmine.Spy).and.returnValue({ root: { children: { primary: null } } } as never);
+
+      expect(() => component['rewriteURL']()).not.toThrow();
+      expect(component.updateMyFooter).not.toHaveBeenCalled();
+      expect(component['location'].go).not.toHaveBeenCalled();
     });
   });
 

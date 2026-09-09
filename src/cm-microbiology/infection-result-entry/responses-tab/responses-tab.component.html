@@ -1,9 +1,10 @@
-<div>
+<div [attr.data-testid]="testIds.responsesTab">
   <p-table
     [value]="responses()"
     [scrollable]="true"
     scrollHeight="388px"
-    styleClass="p-datatable-sm p-datatable-striped">
+    styleClass="p-datatable-sm p-datatable-striped"
+    [attr.data-testid]="testIds.responsesTable">
     <ng-template pTemplate="header">
       <tr>
         <th>Prompt</th>
