@@ -2,14 +2,15 @@
 <div
   class="d-flex flex-column pt-4 pb-1 scrollbar"
   [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'"
+  [attr.data-testid]="testIds.infectionCtrl"
 >
   <div class="flex-grow-1 d-flex flex-column pb-4 padding-content">
     <!-- title + top button bar -->
     <div class="container-fluid no-padding height-auto">
       <div class="row">
-        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 main-title-container flex-wrap d-flex">
+        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 main-title-container flex-wrap d-flex" [attr.data-testid]="testIds.mainTitleContainer">
           <div class="title title-container flex-shrink-0">
-            <h1 class="page-title mt-0 text-nowrap">Infection Control</h1>
+            <h1 class="page-title mt-0 text-nowrap" [attr.data-testid]="testIds.pageTitle">Infection Control</h1>
           </div>
 
           <div class="button-section float-end ipad-button-section d-flex flex-wrap">
@@ -19,6 +20,7 @@
               class="mirror-sympl-tools-menu"
               [disabled]="!infectionSelected"
               (click)="openInfectionComments()"
+              [attr.data-testid]="testIds.infectionDetailsBtn"
             >
             </sympl-tertiary-button>
 
@@ -27,6 +29,7 @@
               [moduleInfo]="moduleInfo"
               [disabledGenerateDocument]="isLoading"
               (isFormValid)="validateForm($event)"
+              [attr.data-testid]="testIds.generateDocuments"
             >
             </cm-app-generate-documents>
 
@@ -36,6 +39,7 @@
               class="mirror-sympl-tools-menu"
               aria-label="Open Document List Panel"
               (click)="documentListToast()"
+              [attr.data-testid]="testIds.documentListBtn"
             >
             </sympl-tertiary-button>
 
@@ -45,6 +49,7 @@
               class="mirror-sympl-tools-menu"
               aria-label="Open Attachments Modal"
               (click)="AttachFiles()"
+              [attr.data-testid]="testIds.attachmentsBtn"
             >
             </sympl-tertiary-button>
 
@@ -54,6 +59,7 @@
               class="mirror-sympl-tools-menu -mx-1"
               aria-label="Open Comments Panel"
               (click)="toggleCommentSidebar()"
+              [attr.data-testid]="testIds.commentsBtn"
             >
             </sympl-tertiary-button>
 
@@ -62,6 +68,7 @@
               text="Help"
               class="mirror-sympl-tools-menu"
               (click)="loadHelpDocument()"
+              [attr.data-testid]="testIds.helpBtn"
             >
             </sympl-tertiary-button>
           </div>
@@ -80,7 +87,7 @@
         <!-- One card outline around the whole content area — the header band AND the tabs — matching
                the reference module's single pane (`bg-white form-area card-border`,
                infection-result-entry.component.html). The band no longer carries its own border. -->
-        <div class="col-12 form-area bg-white card-border">
+        <div class="col-12 form-area bg-white card-border" [attr.data-testid]="testIds.formArea">
           <!-- header band: Onset Date + Infection sit above the tabs and apply to every tab -->
           <form
             [formGroup]="theForm"
@@ -111,6 +118,7 @@
                     [readonly]="isInquiryMode"
                     [cmclass]="hasError(theForm?.get('DateOfOnset')) ? 'form-icon-field-invalid' : 'form-icon-field'"
                     (onblur)="validateOnsetDate()"
+                    [attr.data-testid]="testIds.dateOfOnset"
                   ></cm-date>
                   @if (hasError(theForm?.get('DateOfOnset'))) {
                   <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
@@ -126,6 +134,7 @@
                     fieldLabelText="Infection"
                     id="cm_Infection"
                     [readonly]="isInquiryMode"
+                    [attr.data-testid]="testIds.infection"
                   ></cm-dictionary>
                 </div>
               </div>
@@ -137,6 +146,7 @@
             has-separator="true"
             has-extended-separator="false"
             [attr.active-index]="initialActiveTabIndex()"
+            [attr.data-testid]="testIds.cmAlloyTabs"
             #cmAlloyTabs
             (selectedTabWithInfo)="selectedTabWithInfo($event)"
           >
@@ -145,6 +155,7 @@
               disabled="false"
               selected="false"
               [icon]="isTabValid('General') ? '' : 'si-alert-triangle'"
+              [attr.data-testid]="testIds.symplTabGeneral"
             >
               @if (!resettingForm) {
               <cm-infection-general
@@ -156,6 +167,7 @@
                 [agencyExpandedRow]="agencyExpandedRow()"
                 [treatmentExpandedRow]="treatmentExpandedRow()"
                 (treatmentDatesChanged)="recalcTreatmentDays($event)"
+                [attr.data-testid]="testIds.cmInfectionGeneral"
               ></cm-infection-general>
               }
             </sympl-tab>
@@ -164,6 +176,7 @@
               disabled="false"
               selected="false"
               [icon]="isTabValid('Physician') ? '' : 'si-alert-triangle'"
+              [attr.data-testid]="testIds.symplTabPhysician"
             >
               @if (!resettingForm) {
               <cm-infection-physician
@@ -188,6 +201,7 @@
                 (surgeryDateChanged)="validateSurgeryDate()"
                 (attributionToggled)="enforceSingleAttribution($event.grid, $event.control, $event.index)"
                 (procedureChanged)="enforceNoDuplicateProcedure($event.grid, $event.index)"
+                [attr.data-testid]="testIds.cmInfectionPhysician"
               ></cm-infection-physician>
               }
             </sympl-tab>
@@ -196,6 +210,7 @@
               disabled="false"
               selected="false"
               [icon]="isTabValid('Organisms') ? '' : 'si-alert-triangle'"
+              [attr.data-testid]="testIds.symplTabOrganisms"
             >
               @if (!resettingForm) {
               <cm-infection-organisms
@@ -205,6 +220,7 @@
                 [initialSelectedOrganismIndex]="restoredOrganismIndex"
                 (organismAssociationCleared)="removeRowAssociation($event)"
                 (selectedOrganismIndexChanged)="onOrganismSelectionChanged($event)"
+                [attr.data-testid]="testIds.cmInfectionOrganisms"
               ></cm-infection-organisms>
               }
             </sympl-tab>
@@ -213,6 +229,7 @@
               disabled="false"
               selected="false"
               [icon]="isTabValid('PriorConditions') ? '' : 'si-alert-triangle'"
+              [attr.data-testid]="testIds.symplTabPriorConditions"
             >
               @if (!resettingForm) {
               <cm-infection-prior-conditions
@@ -223,6 +240,7 @@
                 [functionCode]="functionCode"
                 [multiSelect]="multiSelectData"
                 [preopExpandedRow]="preopExpandedRow()"
+                [attr.data-testid]="testIds.cmInfectionPriorConditions"
               ></cm-infection-prior-conditions>
               }
             </sympl-tab>
@@ -231,6 +249,7 @@
               disabled="false"
               selected="false"
               [icon]="isTabValid('Microbiology') ? '' : 'si-alert-triangle'"
+              [attr.data-testid]="testIds.symplTabMicrobiologyResults"
             >
               <div
                 [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
@@ -248,6 +267,7 @@
                   [hasUnsavedChanges]="hasUnsavedChanges()"
                   (importResult)="importMicrobiologyResult($event)"
                   (unattachResult)="unattachMicrobiologyResult($event)"
+                  [attr.data-testid]="testIds.cmInfectionMicrobiologyResults"
                 ></cm-infection-microbiology-results>
                 }
               </div>
@@ -257,6 +277,7 @@
               disabled="false"
               [icon]="(isTabValid('UserFields') && !isInvalidUF) ? '' : 'si-alert-triangle'"
               selected="false"
+              [attr.data-testid]="testIds.symplTabUserFields"
             >
               @if (extScreenData?.RootField) {
               <cm-tab-user-fields
@@ -264,6 +285,7 @@
                 [isInquiry]="isInquiryMode"
                 [deferRenderUntilSelected]="true"
                 [tabIsSelected]="activeTabHeading === 'User Fields'"
+                [attr.data-testid]="testIds.cmTabUserFields"
                 #UserFieldsTab
               ></cm-tab-user-fields>
               }
@@ -275,7 +297,7 @@
   </div>
 </div>
 <!-- bottom bar (save) -->
-<div class="container-fluid bottom-buttons lower-button-bar global-actions">
+<div class="container-fluid bottom-buttons lower-button-bar global-actions" [attr.data-testid]="testIds.bottomButtons">
   <div class="col-md-12 lower-btn-row row form-lower-button-row">
     <div class="button-section float-end lower-btn-section padding-right">
       <sympl-primary-button
@@ -285,6 +307,7 @@
         (click)="saveForm(true)"
         [hidden]="isInquiryMode"
         [disabled]="isLoading"
+        [attr.data-testid]="testIds.saveCloseBtn"
       >
       </sympl-primary-button>
 
@@ -295,6 +318,7 @@
         (click)="saveForm(false)"
         [hidden]="isInquiryMode"
         [disabled]="isLoading"
+        [attr.data-testid]="testIds.saveBtn"
       >
       </sympl-secondary-button>
 
@@ -304,6 +328,7 @@
         class="text-nowrap button-pad float-end"
         (click)="cancelForm(theForm, theData, accessLog)"
         [hidden]="isInquiryMode"
+        [attr.data-testid]="testIds.cancelBtn"
       >
       </sympl-tertiary-button>
 
@@ -313,6 +338,7 @@
         class="text-nowrap button-pad float-end"
         (click)="cancelForm(theForm, theData, accessLog)"
         [hidden]="!isInquiryMode"
+        [attr.data-testid]="testIds.closeBtn"
       >
       </sympl-secondary-button>
     </div>

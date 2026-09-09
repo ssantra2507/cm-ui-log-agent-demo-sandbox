@@ -1,0 +1,22 @@
+/** Test ids for infection-ctrl prior-conditions-tab. Imported by the component and by its e2e page object. */
+export const InfectionPriorConditionsTestIds = {
+  priorConditionsTab: 'infection-prior-conditions-tab',
+  readmit: 'infection-prior-conditions-readmit',
+  infoSource: 'infection-prior-conditions-info-source',
+  tracer: 'infection-prior-conditions-tracer',
+  preopAntimicrobialsSection: 'infection-prior-conditions-preop-antimicrobials-section',
+  preopAntimicrobialsTable: 'infection-prior-conditions-preop-antimicrobials-table',
+  addPreopAntimicrobialBtn: 'infection-prior-conditions-add-preop-antimicrobial-btn',
+  preopAntimicrobialRow: 'infection-prior-conditions-preop-antimicrobial-row',
+  preopAntimicrobialCollapseBtn: 'infection-prior-conditions-preop-antimicrobial-collapse-btn',
+  preopAntimicrobialExpandedPanel: 'infection-prior-conditions-preop-antimicrobial-expanded-panel',
+  preopAntimicrobialAntimicrobial: 'infection-prior-conditions-preop-antimicrobial-antimicrobial',
+  preopAntimicrobialRoute: 'infection-prior-conditions-preop-antimicrobial-route',
+  preopAntimicrobialQuickMenu: 'infection-prior-conditions-preop-antimicrobial-quick-menu',
+  riskFactorsSection: 'infection-prior-conditions-risk-factors-section',
+  riskFactors: 'infection-prior-conditions-risk-factors',
+  diagnosticsSection: 'infection-prior-conditions-diagnostics-section',
+  diagnostics: 'infection-prior-conditions-diagnostics',
+  implantsSection: 'infection-prior-conditions-implants-section',
+  implants: 'infection-prior-conditions-implants',
+} as const;

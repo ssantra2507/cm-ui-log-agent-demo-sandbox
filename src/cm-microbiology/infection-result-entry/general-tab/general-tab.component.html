@@ -1,4 +1,4 @@
-<div [formGroup]="theForm()">
+<div [formGroup]="theForm()" [attr.data-testid]="testIds.generalTab">
   <p class="required pb-3 asterisk-text">
     {{ asterisksMessage }}
   </p>
@@ -9,7 +9,8 @@
       <cm-text
         formControlName="ResultID"
         [readonly]="isInquiry() || isInterfaced()"
-        [cmclass]="hasError(theForm().get('ResultID')) ? 'form-icon-field-invalid' : 'form-icon-field'">
+        [cmclass]="hasError(theForm().get('ResultID')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+        [attr.data-testid]="testIds.resultId">
       </cm-text>
       @if (duplicateResultID()) {
         <span class="text-invalid mb-2">{{ duplicateResultIDMessage }}</span>
@@ -28,7 +29,8 @@
           formControlName="CultureSource"
           [dictionary]="DICT_CULTURE_SOURCE"
           fieldLabelText="Culture source"
-          [readonly]="isInquiry() || isInterfaced()">
+          [readonly]="isInquiry() || isInterfaced()"
+          [attr.data-testid]="testIds.cultureSource">
         </cm-dictionary>
       </div>
       <div class="col-md-3 form-icon-wrapper">
@@ -37,7 +39,8 @@
           formControlName="CultureSite"
           [readonly]="isInquiry() || isInterfaced()"
           [cmclass]="hasError(theForm().get('CultureSite')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-          [maxlength]="50">
+          [maxlength]="50"
+          [attr.data-testid]="testIds.cultureSite">
         </cm-text>
         @if (hasError(theForm().get('CultureSite'))) {
           <span class="text-invalid mb-2">{{ validationError(theForm().get('CultureSite'), 'Culture site') }}</span>

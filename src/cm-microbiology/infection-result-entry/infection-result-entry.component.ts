@@ -87,6 +87,7 @@ import { ResponsesTabComponent } from './responses-tab/responses-tab.component';
 import { InterfaceTabComponent } from './interface-tab/interface-tab.component';
 import { OrganismsTabComponent } from './organisms-tab/organisms-tab.component';
 import { GeneralTabComponent } from './general-tab/general-tab.component';
+import { InfectionResultEntryTestIds } from './infection-result-entry.testids';
 
 /**
  * Name of the microbiology comment field as registered in the ^MIDIC(2077,"B") Cache global — this is
@@ -118,6 +119,9 @@ export class InfectionResultEntryComponent
   extends ModuleComponent<MicrobiologyResults, MicrobiologyStorageEntity>
   implements OnInit, OnDestroy, AfterViewInit, DoCheck
 {
+  /** Test IDs for e2e testing */
+  public readonly testIds = InfectionResultEntryTestIds;
+
   override documentLength: number = 0;
   public documentSidebarEnabled: boolean = false;
   public storageKey: string;
