@@ -1,4 +1,4 @@
-import { BaseField, BaseFieldTypes, DictTerm } from 'projects/cm-midas-api';
+import { BaseField, BaseFieldTypes, DictFilter, DictTerm } from 'projects/cm-midas-api';
 import { UntypedFormGroup } from '@angular/forms';
 
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
@@ -140,6 +140,15 @@ export const optionsFor = (field: BaseField): readonly MedicalRecordsOption[] =>
       return YES_NO_OPTIONS;
   }
 };
+
+/** lookupFilterFor returns the `DictFilter` a lookup criterion searches under. `BaseField.DictFilter`
+ *  is not an enum member but the filter's PARAMETER (a MUMPS expression), so it has to travel as
+ *  `BaseFieldFilter` + `FilterParameter` (FieldProcessingBaseForm.vb:2848). With no filter defined the
+ *  criterion searches the whole dictionary.
+ * @param field the criterion's BaseField
+ */
+export const lookupFilterFor = (field: BaseField): DictFilter =>
+  field?.DictFilter ? DictFilter.BaseFieldFilter : DictFilter.DefaultValue;
 
 /** Reverse index of `DictionaryEnum`: cm-midas-api hands back the dictionary VALUE ('Providers_1'),
  *  while `cm-dictionary` resolves its `[dictionary]` input through `DictionaryEnum[key]` — a KEY

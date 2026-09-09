@@ -8,7 +8,7 @@ import { BaseField, DictFilter, FocusFocusField } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 
-import { dictionaryKeyFor, displayValueFor, optionsFor, responseKind } from '../criteria-field';
+import { dictionaryKeyFor, displayValueFor, lookupFilterFor, optionsFor, responseKind } from '../criteria-field';
 
 /**
  * The Medical Records criteria panel — one row per `Focus.Fields` entry.
@@ -64,6 +64,7 @@ export class CriteriaGridComponent {
   readonly optionsFor = optionsFor;
   readonly displayValueFor = displayValueFor;
   readonly dictionaryKeyFor = dictionaryKeyFor;
+  readonly lookupFilterFor = lookupFilterFor;
 
   private get fieldsArray(): UntypedFormArray {
     return this.theForm()?.get('Fields') as UntypedFormArray;

@@ -1,5 +1,5 @@
 import { UntypedFormBuilder } from '@angular/forms';
-import { BaseField, BaseFieldTypes } from 'projects/cm-midas-api';
+import { BaseField, BaseFieldTypes, DictFilter } from 'projects/cm-midas-api';
 
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 
@@ -8,6 +8,7 @@ import {
   buildValuesForRow,
   dictionaryKeyFor,
   displayValueFor,
+  lookupFilterFor,
   optionsFor,
   responseKind,
   TRUE_FALSE_BLANK_OPTIONS,
@@ -124,6 +125,18 @@ describe('criteria-field helpers', () => {
 
     it('should return an empty list rather than throwing when SelectItems is absent', () => {
       expect(optionsFor(field({ FieldType: BaseFieldTypes.SelectSingleFromList }))).toEqual([]);
+    });
+  });
+
+  describe('lookupFilterFor', () => {
+    it('should search the criterion shortlist under BaseFieldFilter when a DictFilter is defined', () => {
+      expect(lookupFilterFor(field({ DictFilter: '$$SUBCRIT^MEDREC(1,2)' }))).toBe(DictFilter.BaseFieldFilter);
+    });
+
+    it('should fall back to the whole dictionary when no shortlist filter is defined', () => {
+      expect(lookupFilterFor(field({ DictFilter: '' }))).toBe(DictFilter.DefaultValue);
+      expect(lookupFilterFor(field())).toBe(DictFilter.DefaultValue);
+      expect(lookupFilterFor(null)).toBe(DictFilter.DefaultValue);
     });
   });
 

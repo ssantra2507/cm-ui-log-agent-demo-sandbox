@@ -1,6 +1,7 @@
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
+import { By } from '@angular/platform-browser';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
@@ -17,6 +18,7 @@ import {
   QMService as ApiQMService,
   BaseField,
   BaseFieldTypes,
+  DictFilter,
   DocumentListService,
   DocumentViewerService,
   FocusFocusField,
@@ -27,6 +29,7 @@ import {
 
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CMValidators } from 'src/cm-core/classes/validators';
+import { DictionaryComponent } from 'src/cm-core/controls/dictionary/dictionary.component';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
@@ -64,6 +67,11 @@ describe('CriteriaGridComponent', () => {
         )
       ),
     });
+
+  /** The response-column lookup control of the first row (the Provider column is a lookup too). */
+  const responseLookup = (): DictionaryComponent =>
+    fixture.debugElement.query(By.css('cm-dictionary[formControlName="ResponseTerm"]'))
+      .componentInstance as DictionaryComponent;
 
   /** Renders the grid against a set of criteria and returns the parent form. */
   const render = (rows: Array<FocusFocusField>): UntypedFormGroup => {
@@ -218,6 +226,35 @@ describe('CriteriaGridComponent', () => {
       ]);
 
       expect(fixture.nativeElement.textContent).toContain('One, Two');
+    });
+
+    it('should restrict a lookup criterion to its shortlisted terms rather than the whole dictionary', () => {
+      render([
+        row(
+          criterion({
+            FieldType: BaseFieldTypes.SelectSingleFromLookup,
+            Dictionary: 'Providers_1',
+            DictLookupID: '27~4',
+            DictFilter: '$$SUBCRIT^MEDREC(1,2)',
+          })
+        ),
+      ]);
+
+      const lookup = responseLookup();
+
+      expect(lookup.dictLookupID).toBe('27~4');
+      expect(lookup.filter).toBe(DictFilter.BaseFieldFilter);
+      expect(lookup.filterParameter).toBe('$$SUBCRIT^MEDREC(1,2)');
+    });
+
+    it('should search the whole dictionary for a lookup criterion with no shortlist', () => {
+      render([row(criterion({ FieldType: BaseFieldTypes.SelectSingleFromLookup, Dictionary: 'Providers_1' }))]);
+
+      const lookup = responseLookup();
+
+      expect(lookup.dictLookupID).toBe('');
+      expect(lookup.filter).toBe(DictFilter.DefaultValue);
+      expect(lookup.filterParameter).toBe('');
     });
   });
 

@@ -118,7 +118,9 @@
                 <cm-dictionary
                   formControlName="ResponseTerm"
                   [dictionary]="dictionaryKeyFor(row?.Field)"
-                  [filter]="row?.Field?.DictFilter ?? defaultDictFilter"
+                  [dictLookupID]="row?.Field?.DictLookupID ?? ''"
+                  [filter]="lookupFilterFor(row?.Field)"
+                  [filterParameter]="row?.Field?.DictFilter ?? ''"
                   [fieldLabelText]="row?.Field?.Label"
                   container="body"
                   [readonly]="isInquiry()"
