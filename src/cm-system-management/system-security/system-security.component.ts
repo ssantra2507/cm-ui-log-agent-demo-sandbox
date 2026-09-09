@@ -1186,6 +1186,16 @@ export class SystemSecurityComponent
   // ---------------------------------------------------------------------------
 
   protected getDataToStore(): SystemSecurityStorageEntity {
+    // Snapshot current form values into theData so user edits survive a pill round-trip.
+    // The payload builders already read the form and spread over theData, so server-only fields
+    // (LockID, OIDs, etc.) are preserved while edited controls override the loaded values.
+    if (this.loadedTabs.has(SystemSecurityTabId.SecurityDefinition)) {
+      this.theData = { ...this.theData, SecurityDefinition: this.buildSecurityDefinitionPayload() };
+    }
+    if (this.loadedTabs.has(SystemSecurityTabId.ConfidentialityStatement)) {
+      this.theData = { ...this.theData, ConfidentialityStatement: this.buildConfidentialityStatementPayload() };
+    }
+
     return {
       functionCode: this.functionCode,
       theData: this.theData,
