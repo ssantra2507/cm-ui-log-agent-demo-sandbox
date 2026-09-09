@@ -11,6 +11,7 @@ import {
 import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
+import { TabsetComponent } from 'ngx-bootstrap/tabs';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { firstValueFrom, forkJoin } from 'rxjs';
@@ -121,6 +122,10 @@ export class SurgeryComponent
 
   /** Generate-documents wiring (CF-009 / CF-004). */
   @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
+  /** Reference to the ngx-bootstrap tabset for tab retention */
+  @ViewChild('formTabs') formTabs: TabsetComponent;
+  /** Flag to prevent overwriting selectedTab during programmatic tab activation */
+  private isRestoringTab = false;
   public moduleInfo: ModuleInfo;
   public documentGenerateSelected: string = null;
   /** SaveOnly flag carried in the tuple. NOTE: SurgerySet has no SaveOnly parameter server-side, so the
@@ -278,8 +283,12 @@ export class SurgeryComponent
   }
 
   private sidebarResetTimer: ReturnType<typeof setTimeout> | null = null;
+  private tabRestoreTimer: ReturnType<typeof setTimeout> | null = null;
 
   ngAfterViewInit(): void {
+    // Set flag to prevent onTabSelect from overwriting selectedTab during restoration
+    this.isRestoringTab = true;
+
     super.ngAfterViewInit(this.surgeryForm, this.surgery);
     if (this.sidebarEnabled) {
       this.sidebarCommentService?.setDocumentSidebarStatus(false);
@@ -288,14 +297,58 @@ export class SurgeryComponent
         this.registerForSidebarDocument({ formOID: null });
       }, 400);
     }
+
+    // Restore the previously selected tab after the view is fully initialized
+    this.tabRestoreTimer = setTimeout(() => {
+      if (this.selectedTab) {
+        this.setActiveTab();
+      }
+      // Re-enable tab selection capture after restoration is complete
+      this.isRestoringTab = false;
+    }, 200);
+  }
+
+  /** Capture the selected tab when user clicks on a tab */
+  public onTabSelect(event: { heading?: string }): void {
+    if (event?.heading && !this.isRestoringTab) {
+      this.selectedTab = event.heading;
+    }
+  }
+
+  /** Override setActiveTab to work with ngx-bootstrap tabs instead of Alloy tabs */
+  protected override setActiveTab(): void {
+    if (this.selectedTab && this.formTabs?.tabs) {
+      // First, deactivate all tabs
+      this.formTabs.tabs.forEach(tab => {
+        tab.active = false;
+      });
+
+      const tabToActivate = this.formTabs.tabs.find(tab => tab.heading === this.selectedTab);
+      if (tabToActivate) {
+        tabToActivate.active = true;
+        this.activeTabHeading = tabToActivate.heading;
+        this.cd.detectChanges();
+      }
+    }
   }
 
   ngOnDestroy(): void {
+    if (this.tabRestoreTimer !== null) {
+      clearTimeout(this.tabRestoreTimer);
+      this.tabRestoreTimer = null;
+    }
     if (this.sidebarResetTimer !== null) {
       clearTimeout(this.sidebarResetTimer);
       this.sidebarResetTimer = null;
     }
     this.lastDocumentStatus = this.sidebarEnabled;
+    // Capture the currently selected tab for tab retention (ngx-bootstrap tabs)
+    if (this.formTabs?.tabs) {
+      const activeTab = this.formTabs.tabs.find(tab => tab.active);
+      if (activeTab) {
+        this.selectedTab = activeTab.heading;
+      }
+    }
     this.sidebarCommentService.setDocumentSidebarStatus(false);
     super.ngOnDestroy();
   }
@@ -335,6 +388,7 @@ export class SurgeryComponent
         this.submittedInvalid = storedData.submittedInvalid;
         this.isDirty = storedData.isDirty;
         this.invalidTabAndFields = storedData.invalidTabAndFields ?? this.invalidTabAndFields;
+        this.selectedTab = storedData.selectedTab;
         this.extScreenData = storedData.extScreenData;
         this.storedRenderedUf = storedData.renderedUf;
         this.loadedUserFields = storedData.loadedUserFields ?? false;
@@ -374,6 +428,11 @@ export class SurgeryComponent
       this.getPatientFromDB();
     }
     this.loadSurgery();
+  }
+
+  override toggleDocumentSidebar(): void {
+    this.uiControlComponentService.GenericUF.next(null);
+    super.toggleDocumentSidebar();
   }
 
   /** loads patient demographics and populates the patient header strip. */
@@ -1231,6 +1290,7 @@ export class SurgeryComponent
       hasMandatoryField: this.hasMandatory,
       isInvalidUf: this.isInvalidUF,
       hasMandatoryUserFieldsRules: this.hasMandatoryUserFields,
+      selectedTab: this.selectedTab,
     } as SurgeryStorageEntity;
   }
 
@@ -1253,5 +1313,7 @@ export class SurgeryComponent
     if (this.extScreenData?.RootField) {
       this.loadedUserFields = true;
     }
+    // Restore the previously selected tab for tab retention
+    this.selectedTab = storedData.selectedTab;
   }
 }

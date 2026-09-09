@@ -2005,12 +2005,135 @@ describe('NeonatalComponent', () => {
     });
   });
 
+  // ======== onTabSelect ========
+  describe('onTabSelect', () => {
+    it('should capture the tab heading when user selects a tab', () => {
+      (component as any).isRestoringTab = false;
+      const event = { heading: 'User Fields' };
+      component.onTabSelect(event);
+      expect((component as any).selectedTab).toBe('User Fields');
+    });
+
+    it('should not capture tab heading during restoration phase', () => {
+      (component as any).isRestoringTab = true;
+      (component as any).selectedTab = 'User Fields';
+      const event = { heading: 'General' };
+      component.onTabSelect(event);
+      expect((component as any).selectedTab).toBe('User Fields');
+    });
+
+    it('should handle event without heading property', () => {
+      (component as any).isRestoringTab = false;
+      (component as any).selectedTab = 'General';
+      component.onTabSelect({} as any);
+      expect((component as any).selectedTab).toBe('General');
+    });
+
+    it('should handle null event', () => {
+      (component as any).isRestoringTab = false;
+      (component as any).selectedTab = 'General';
+      component.onTabSelect(null as any);
+      expect((component as any).selectedTab).toBe('General');
+    });
+  });
+
+  // ======== setActiveTab ========
+  describe('setActiveTab', () => {
+    beforeEach(() => {
+      // Mock TabsetComponent with tabs array
+      (component as any).formTabs = {
+        tabs: [
+          { heading: 'General', active: true },
+          { heading: 'User Fields', active: false },
+        ],
+      };
+      (component as any).cd = { detectChanges: jasmine.createSpy('detectChanges') };
+    });
+
+    it('should activate the selected tab', () => {
+      (component as any).selectedTab = 'User Fields';
+      (component as any).setActiveTab();
+      expect((component as any).formTabs.tabs[0].active).toBeFalse();
+      expect((component as any).formTabs.tabs[1].active).toBeTrue();
+      expect((component as any).activeTabHeading).toBe('User Fields');
+      expect((component as any).cd.detectChanges).toHaveBeenCalled();
+    });
+
+    it('should do nothing when selectedTab is not set', () => {
+      (component as any).selectedTab = '';
+      (component as any).setActiveTab();
+      expect((component as any).formTabs.tabs[0].active).toBeTrue();
+      expect((component as any).formTabs.tabs[1].active).toBeFalse();
+    });
+
+    it('should do nothing when formTabs is not available', () => {
+      (component as any).formTabs = undefined;
+      (component as any).selectedTab = 'User Fields';
+      expect(() => (component as any).setActiveTab()).not.toThrow();
+    });
+
+    it('should do nothing when tabs array is not available', () => {
+      (component as any).formTabs = { tabs: undefined };
+      (component as any).selectedTab = 'User Fields';
+      expect(() => (component as any).setActiveTab()).not.toThrow();
+    });
+
+    it('should handle when selectedTab does not match any tab', () => {
+      (component as any).selectedTab = 'NonExistentTab';
+      (component as any).setActiveTab();
+      expect((component as any).formTabs.tabs[0].active).toBeFalse();
+      expect((component as any).formTabs.tabs[1].active).toBeFalse();
+    });
+
+    it('should deactivate all tabs before activating the target tab', () => {
+      (component as any).formTabs.tabs[0].active = true;
+      (component as any).formTabs.tabs[1].active = true;
+      (component as any).selectedTab = 'User Fields';
+      (component as any).setActiveTab();
+      expect((component as any).formTabs.tabs[0].active).toBeFalse();
+      expect((component as any).formTabs.tabs[1].active).toBeTrue();
+    });
+  });
+
+  // ======== toggleDocumentSidebar ========
+  describe('toggleDocumentSidebar', () => {
+    it('should reset GenericUF to null and call super', () => {
+      spyOn(Object.getPrototypeOf(Object.getPrototypeOf(component)), 'toggleDocumentSidebar');
+      const nextSpy = spyOn(mockUIControlComponentService.GenericUF, 'next');
+      component.toggleDocumentSidebar();
+      expect(nextSpy).toHaveBeenCalledWith(null);
+      expect(Object.getPrototypeOf(Object.getPrototypeOf(component)).toggleDocumentSidebar).toHaveBeenCalled();
+    });
+  });
+
   // ======== ngAfterViewInit / ngOnDestroy ========
   describe('lifecycle', () => {
     it('ngAfterViewInit should call super', () => {
       const superSpy = spyOn(Object.getPrototypeOf(Object.getPrototypeOf(component)), 'ngAfterViewInit');
       component.ngAfterViewInit();
       expect(superSpy).toHaveBeenCalled();
+    });
+
+    it('ngAfterViewInit should not call setActiveTab when selectedTab is empty', (done) => {
+      const setActiveTabSpy = spyOn(component as any, 'setActiveTab');
+      (component as any).selectedTab = '';
+      component.ngAfterViewInit();
+      setTimeout(() => {
+        expect(setActiveTabSpy).not.toHaveBeenCalled();
+        expect((component as any).isRestoringTab).toBeFalse();
+        done();
+      }, 250);
+    });
+
+    it('ngAfterViewInit should call setActiveTab when selectedTab is set', (done) => {
+      const setActiveTabSpy = spyOn(component as any, 'setActiveTab');
+      (component as any).selectedTab = 'User Fields';
+      component.ngAfterViewInit();
+      setTimeout(() => {
+        expect(setActiveTabSpy).toHaveBeenCalled();
+        expect((component as any).isRestoringTab).toBeFalse();
+        done();
+      }, 250);
     });
 
     it('ngOnDestroy should tear down the effect, subscription and doc details', () => {
@@ -2035,6 +2158,31 @@ describe('NeonatalComponent', () => {
       (component as any).lockIdSubscription = undefined;
       (component as any).finalCleanUpForDocList = false;
       expect(() => component.ngOnDestroy()).not.toThrow();
+    });
+
+    it('ngOnDestroy should capture active tab before cleanup', () => {
+      spyOn(Object.getPrototypeOf(Object.getPrototypeOf(component)), 'ngOnDestroy');
+      (component as any).formTabs = {
+        tabs: [
+          { heading: 'General', active: false },
+          { heading: 'User Fields', active: true },
+        ],
+      };
+      component.ngOnDestroy();
+      expect((component as any).selectedTab).toBe('User Fields');
+    });
+
+    it('ngOnDestroy should handle when no tab is active', () => {
+      spyOn(Object.getPrototypeOf(Object.getPrototypeOf(component)), 'ngOnDestroy');
+      (component as any).formTabs = {
+        tabs: [
+          { heading: 'General', active: false },
+          { heading: 'User Fields', active: false },
+        ],
+      };
+      const previousSelectedTab = (component as any).selectedTab;
+      component.ngOnDestroy();
+      expect((component as any).selectedTab).toBe(previousSelectedTab);
     });
   });
 });

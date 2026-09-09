@@ -27,4 +27,6 @@ export interface ObstetricsStorageEntity extends PillEntity {
   hasMandatoryField?: boolean;
   isInvalidUf?: boolean;
   hasMandatoryUserFieldsRules?: boolean;
+  /** previously active tab name for tab retention across pill navigation */
+  selectedTab?: string;
 }

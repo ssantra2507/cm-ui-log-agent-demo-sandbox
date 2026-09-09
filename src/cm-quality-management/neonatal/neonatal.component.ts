@@ -18,7 +18,7 @@ import { FormBuilder, UntypedFormArray, UntypedFormGroup } from '@angular/forms'
 import { ActivatedRoute, Router } from '@angular/router';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { TabsModule } from 'ngx-bootstrap/tabs';
+import { TabsModule, TabsetComponent } from 'ngx-bootstrap/tabs';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
@@ -137,6 +137,7 @@ export class NeonatalComponent
   /** True once assignDataFromStorage() has patched the stored form value onto theForm. Guards
    * onAssignedField() from letting the base re-patch `theData` over those restored edits. */
   private restoredFormValue = false;
+  private tabRestoreTimer: ReturnType<typeof setTimeout> | null = null;
 
   // ---------------------------------------------------------------------------
   // Mother-link state. These are NOT form controls - legacy holds them in
@@ -174,6 +175,10 @@ export class NeonatalComponent
   ];
 
   @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent: GenerateDocumentsComponent;
+  /** Reference to the ngx-bootstrap tabset for tab retention */
+  @ViewChild('formTabs') formTabs: TabsetComponent;
+  /** Flag to prevent overwriting selectedTab during programmatic tab activation */
+  private isRestoringTab = false;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -375,11 +380,58 @@ export class NeonatalComponent
   }
 
   public ngAfterViewInit(): void {
+    // Set flag to prevent onTabSelect from overwriting selectedTab during restoration
+    this.isRestoringTab = true;
+
     super.ngAfterViewInit();
+
+    // Restore the previously selected tab after the view is fully initialized
+    this.tabRestoreTimer = setTimeout(() => {
+      if (this.selectedTab) {
+        this.setActiveTab();
+      }
+      // Re-enable tab selection capture after restoration is complete
+      this.isRestoringTab = false;
+    }, 200);
+  }
+
+  /** Capture the selected tab when user clicks on a tab */
+  public onTabSelect(event: { heading?: string }): void {
+    if (event?.heading && !this.isRestoringTab) {
+      this.selectedTab = event.heading;
+    }
+  }
+
+  /** Override setActiveTab to work with ngx-bootstrap tabs instead of Alloy tabs */
+  protected override setActiveTab(): void {
+    if (this.selectedTab && this.formTabs?.tabs) {
+      // First, deactivate all tabs
+      this.formTabs.tabs.forEach(tab => {
+        tab.active = false;
+      });
+
+      const tabToActivate = this.formTabs.tabs.find(tab => tab.heading === this.selectedTab);
+      if (tabToActivate) {
+        tabToActivate.active = true;
+        this.activeTabHeading = tabToActivate.heading;
+        this.cd.detectChanges();
+      }
+    }
   }
 
   public ngOnDestroy(): void {
+    if (this.tabRestoreTimer !== null) {
+      clearTimeout(this.tabRestoreTimer);
+      this.tabRestoreTimer = null;
+    }
     this.lastDocumentStatus = this.sidebarEnabled;
+    // Capture the currently selected tab for tab retention (ngx-bootstrap tabs)
+    if (this.formTabs?.tabs) {
+      const activeTab = this.formTabs.tabs.find(tab => tab.active);
+      if (activeTab) {
+        this.selectedTab = activeTab.heading;
+      }
+    }
     this.sidebarCommentService.setDocumentSidebarStatus(false);
     this.coreService.countOfDocument?.set(false);
     this.countEffect?.destroy();
@@ -525,6 +577,8 @@ export class NeonatalComponent
       this.documentLength = storedData.documentLength ?? 0;
       this.babyGender = this.theData?.Gender ?? '';
       this.babyDOB = this.patient?.Info?.DOB ?? '';
+      // Restore the previously selected tab for tab retention
+      this.selectedTab = storedData.selectedTab;
       // Read-only must survive a pill restore. loadTheData() (and therefore setInquiryMode()) does
       // NOT re-run on this path - beforeOnInit() only calls loadTheData() when theData is absent -
       // so restoring the flag alone would leave the controls enabled. Disable the form explicitly.
