@@ -137,6 +137,7 @@ export class NeonatalComponent
   /** True once assignDataFromStorage() has patched the stored form value onto theForm. Guards
    * onAssignedField() from letting the base re-patch `theData` over those restored edits. */
   private restoredFormValue = false;
+  private tabRestoreTimer: ReturnType<typeof setTimeout> | null = null;
 
   // ---------------------------------------------------------------------------
   // Mother-link state. These are NOT form controls - legacy holds them in
@@ -385,7 +386,7 @@ export class NeonatalComponent
     super.ngAfterViewInit();
 
     // Restore the previously selected tab after the view is fully initialized
-    setTimeout(() => {
+    this.tabRestoreTimer = setTimeout(() => {
       if (this.selectedTab) {
         this.setActiveTab();
       }
@@ -419,6 +420,10 @@ export class NeonatalComponent
   }
 
   public ngOnDestroy(): void {
+    if (this.tabRestoreTimer !== null) {
+      clearTimeout(this.tabRestoreTimer);
+      this.tabRestoreTimer = null;
+    }
     this.lastDocumentStatus = this.sidebarEnabled;
     // Capture the currently selected tab for tab retention (ngx-bootstrap tabs)
     if (this.formTabs?.tabs) {

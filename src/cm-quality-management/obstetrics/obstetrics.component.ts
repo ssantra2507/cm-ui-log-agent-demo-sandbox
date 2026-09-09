@@ -117,6 +117,7 @@ export class ObstetricsComponent
    * (the setCommentSidebarStatus(false) call echoes back through the registerForSidebarComments
    * subscription and zeroes it). Mirrors AvoidableDenied.lastCommentStatus. */
   private lastCommentSidebarState = false;
+  private tabRestoreTimer: ReturnType<typeof setTimeout> | null = null;
   /** whether the record already carries a comment (drives the append-only "old comments" UI) */
   public hasOldComments = false;
 
@@ -456,7 +457,7 @@ export class ObstetricsComponent
     }, 100);
 
     // Restore the previously selected tab in a separate timeout to ensure tabs are fully initialized
-    setTimeout(() => {
+    this.tabRestoreTimer = setTimeout(() => {
       if (this.selectedTab) {
         this.setActiveTab();
       }
@@ -522,6 +523,10 @@ export class ObstetricsComponent
    * leaked, and the storage listener was never removed. Mirror QM's destroy sequence.
    */
   ngOnDestroy(): void {
+    if (this.tabRestoreTimer !== null) {
+      clearTimeout(this.tabRestoreTimer);
+      this.tabRestoreTimer = null;
+    }
     // Snapshot the panel's open state BEFORE we force it closed, so getDataToStore (invoked from
     // super.ngOnDestroy → saveDataToSessionStorage) persists the state the user left it in.
     this.lastCommentSidebarState = this.commentSidebarEnabled;

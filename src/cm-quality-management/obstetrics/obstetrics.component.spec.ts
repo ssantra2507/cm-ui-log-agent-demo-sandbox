@@ -2121,5 +2121,16 @@ describe('ObstetricsComponent', () => {
         done();
       }, 250);
     });
+
+    it('should call setActiveTab when selectedTab is set', (done) => {
+      const setActiveTabSpy = spyOn(component as any, 'setActiveTab');
+      (component as any).selectedTab = 'General';
+      component.ngAfterViewInit();
+      setTimeout(() => {
+        expect(setActiveTabSpy).toHaveBeenCalled();
+        expect((component as any).isRestoringTab).toBeFalse();
+        done();
+      }, 250);
+    });
   });
 });

@@ -283,6 +283,7 @@ export class SurgeryComponent
   }
 
   private sidebarResetTimer: ReturnType<typeof setTimeout> | null = null;
+  private tabRestoreTimer: ReturnType<typeof setTimeout> | null = null;
 
   ngAfterViewInit(): void {
     // Set flag to prevent onTabSelect from overwriting selectedTab during restoration
@@ -298,7 +299,7 @@ export class SurgeryComponent
     }
 
     // Restore the previously selected tab after the view is fully initialized
-    setTimeout(() => {
+    this.tabRestoreTimer = setTimeout(() => {
       if (this.selectedTab) {
         this.setActiveTab();
       }
@@ -332,6 +333,10 @@ export class SurgeryComponent
   }
 
   ngOnDestroy(): void {
+    if (this.tabRestoreTimer !== null) {
+      clearTimeout(this.tabRestoreTimer);
+      this.tabRestoreTimer = null;
+    }
     if (this.sidebarResetTimer !== null) {
       clearTimeout(this.sidebarResetTimer);
       this.sidebarResetTimer = null;

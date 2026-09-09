@@ -2125,6 +2125,17 @@ describe('NeonatalComponent', () => {
       }, 250);
     });
 
+    it('ngAfterViewInit should call setActiveTab when selectedTab is set', (done) => {
+      const setActiveTabSpy = spyOn(component as any, 'setActiveTab');
+      (component as any).selectedTab = 'User Fields';
+      component.ngAfterViewInit();
+      setTimeout(() => {
+        expect(setActiveTabSpy).toHaveBeenCalled();
+        expect((component as any).isRestoringTab).toBeFalse();
+        done();
+      }, 250);
+    });
+
     it('ngOnDestroy should tear down the effect, subscription and doc details', () => {
       spyOn(Object.getPrototypeOf(Object.getPrototypeOf(component)), 'ngOnDestroy');
       (component as any).finalCleanUpForDocList = true;

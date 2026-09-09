@@ -2866,5 +2866,17 @@ describe('SurgeryComponent', () => {
         done();
       }, 250);
     });
+
+    it('should call setActiveTab when selectedTab is set', (done) => {
+      initWithoutTracking();
+      const setActiveTabSpy = spyOn(component as any, 'setActiveTab');
+      (component as any).selectedTab = 'User Fields';
+      component.ngAfterViewInit();
+      setTimeout(() => {
+        expect(setActiveTabSpy).toHaveBeenCalled();
+        expect((component as any).isRestoringTab).toBeFalse();
+        done();
+      }, 250);
+    });
   });
 });
