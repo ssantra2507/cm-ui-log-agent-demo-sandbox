@@ -302,6 +302,15 @@ export class DictionaryService {
     return this.apiDictionaryService.checkDuplicateDictionaryName(dictionary, currentOID, name, fileManNo);
   }
 
+  /** checkNPIDuplicate is Provider's own hard duplicate check for National Provider ID — same
+   * "empty string means no duplicate, otherwise the owning term's name" contract as checkDuplicateCode.
+   * @param currentOID the term being edited (0 for a new term), so it does not collide with itself
+   * @param code the NPI value to test
+   */
+  public checkNPIDuplicate(currentOID: number, code: string): Observable<string> {
+    return this.apiDictionaryService.npiCheckDuplicate('Providers_1' as Dictionary, currentOID, code);
+  }
+
   /** getEmployeeStatusActiveFlag returns 'Y' / 'N' / '' for an employee-status term.
    *
    * Only Employees_7 needs it, and only at save time: legacy `FormDataSave` cross-checks the chosen
@@ -328,7 +337,7 @@ export class DictionaryService {
    */
   public saveDictMaintAgency(data: StructuredDictResponse): Observable<StructuredDictResponse> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return this.apiDictionaryService.dictMaintAgencySet(data as any).pipe(map(() => data));
+    return this.apiDictionaryService.dictMaintAgencySet(data as any).pipe(map((oid) => ({ ...data, OID: oid })));
   }
 
   /** dictMaintProviderGet loads the structured maintenance payload for one Provider dictionary term.
@@ -341,7 +350,7 @@ export class DictionaryService {
   /** saveDictMaintProvider writes the structured Provider payload back after an edit. */
   public saveDictMaintProvider(data: StructuredDictResponse): Observable<StructuredDictResponse> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return this.apiDictionaryService.dictMaintProviderSet(data as any).pipe(map(() => data));
+    return this.apiDictionaryService.dictMaintProviderSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })));
   }
 
   /*
@@ -362,7 +371,7 @@ export class DictionaryService {
 
   public saveDictMaintPrivacyProfile(data: StructuredDictResponse): Observable<StructuredDictResponse> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return this.apiDictionaryService.dictMaintPrivacyProfileSet(data as any).pipe(map(() => data));
+    return this.apiDictionaryService.dictMaintPrivacyProfileSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })));
   }
 
   public dictMaintHCMRuleGet(oid: number): Observable<StructuredDictResponse> {
@@ -371,7 +380,7 @@ export class DictionaryService {
 
   public saveDictMaintHCMRule(data: StructuredDictResponse): Observable<StructuredDictResponse> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return this.apiDictionaryService.dictMaintHCMRuleSet(data as any).pipe(map(() => data));
+    return this.apiDictionaryService.dictMaintHCMRuleSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })));
   }
 
   public dictMaintAttendeesOthersGet(oid: number): Observable<StructuredDictResponse> {
@@ -380,7 +389,7 @@ export class DictionaryService {
 
   public saveDictMaintAttendeesOthers(data: StructuredDictResponse): Observable<StructuredDictResponse> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return this.apiDictionaryService.dictMaintAttendeesOthersSet(data as any).pipe(map(() => data));
+    return this.apiDictionaryService.dictMaintAttendeesOthersSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })));
   }
 
   public dictMaintPracticeGet(oid: number, inquiryMode = false): Observable<StructuredDictResponse> {
@@ -389,7 +398,7 @@ export class DictionaryService {
 
   public saveDictMaintPractice(data: StructuredDictResponse): Observable<StructuredDictResponse> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return this.apiDictionaryService.dictMaintPracticeSet(data as any).pipe(map(() => data));
+    return this.apiDictionaryService.dictMaintPracticeSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })));
   }
 
   public dictMaintMajorPrivilegeGet(oid: number, inquiryMode = false): Observable<StructuredDictResponse> {
@@ -398,7 +407,7 @@ export class DictionaryService {
 
   public saveDictMaintMajorPrivilege(data: StructuredDictResponse): Observable<StructuredDictResponse> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return this.apiDictionaryService.dictMaintMajorPrivilegeSet(data as any).pipe(map(() => data));
+    return this.apiDictionaryService.dictMaintMajorPrivilegeSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })));
   }
 
   public dictMaintIndividualPrivilegeGet(oid: number): Observable<StructuredDictResponse> {
@@ -407,7 +416,7 @@ export class DictionaryService {
 
   public saveDictMaintIndividualPrivilege(data: StructuredDictResponse): Observable<StructuredDictResponse> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return this.apiDictionaryService.dictMaintIndividualPrivilegeSet(data as any).pipe(map(() => data));
+    return this.apiDictionaryService.dictMaintIndividualPrivilegeSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })));
   }
 
   public dictMaintPayerGet(oid: number, inquiryMode = false): Observable<StructuredDictResponse> {
@@ -416,7 +425,7 @@ export class DictionaryService {
 
   public saveDictMaintPayer(data: StructuredDictResponse): Observable<StructuredDictResponse> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return this.apiDictionaryService.dictMaintPayerSet(data as any).pipe(map(() => data));
+    return this.apiDictionaryService.dictMaintPayerSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })));
   }
 
   public dictMaintFacilityGet(oid: number): Observable<StructuredDictResponse> {
@@ -425,7 +434,7 @@ export class DictionaryService {
 
   public saveDictMaintFacility(data: StructuredDictResponse): Observable<StructuredDictResponse> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return this.apiDictionaryService.dictMaintFacilityObjSet(data as any).pipe(map(() => data));
+    return this.apiDictionaryService.dictMaintFacilityObjSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })));
   }
 
   public dictMaintOrganizationGet(oid: number, inquiryMode = false): Observable<StructuredDictResponse> {
@@ -434,7 +443,16 @@ export class DictionaryService {
 
   public saveDictMaintOrganization(data: StructuredDictResponse): Observable<StructuredDictResponse> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return this.apiDictionaryService.dictMaintOrganizationSet(data as any).pipe(map(() => data));
+    return this.apiDictionaryService.dictMaintOrganizationSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })));
+  }
+
+  public dictMaintSpecialtiesGet(oid: number, inquiryMode = false): Observable<StructuredDictResponse> {
+    return this.apiDictionaryService.dictMaintSpecialtiesGet(oid, inquiryMode).pipe(map((resp) => resp as StructuredDictResponse));
+  }
+
+  public saveDictMaintSpecialties(data: StructuredDictResponse): Observable<StructuredDictResponse> {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return this.apiDictionaryService.dictMaintSpecialtiesSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })));
   }
 
   public dictMaintContractTypeGet(oid: number): Observable<StructuredDictResponse> {
@@ -443,7 +461,7 @@ export class DictionaryService {
 
   public saveDictMaintContractType(data: StructuredDictResponse): Observable<StructuredDictResponse> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return this.apiDictionaryService.dictMaintContractTypeSet(data as any).pipe(map(() => data));
+    return this.apiDictionaryService.dictMaintContractTypeSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })));
   }
 
   /** getPayerVersions loads Payer's "Dictionary Versions" tab — a separate endpoint from

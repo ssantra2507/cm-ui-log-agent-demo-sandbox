@@ -181,6 +181,7 @@
                 class="form-check-input"
                 type="radio"
                 [id]="renderField.key + '-' + option.key"
+                [name]="renderField.key"
                 [value]="option.key"
                 [formControl]="control(renderField)"
                 [attr.disabled]="isInquiry || renderField.field?.ReadOnly ? true : null"
@@ -197,6 +198,7 @@
                 class="form-check-input"
                 type="radio"
                 [id]="renderField.key + '-' + option.key"
+                [name]="renderField.key"
                 [value]="option.key"
                 [formControl]="control(renderField)"
                 [attr.disabled]="isInquiry || renderField.field?.ReadOnly ? true : null"
@@ -368,6 +370,19 @@
                 [formControl]="gridCellControl(row, itemKey.key)"
                 [readonly]="isInquiry || renderField.field?.ReadOnly" cmclass="form-icon-field"
                 class="w-100"></cm-date>
+              } @else if (itemKey.kind === 'checkbox') {
+              <sympl-check-box [id]="renderField.key + '-' + i + '-' + itemKey.key"
+                [formControl]="gridCellControl(row, itemKey.key)"
+                [disabled]="isInquiry || renderField.field?.ReadOnly"></sympl-check-box>
+              } @else if (itemKey.kind === 'dropdown') {
+              <select [id]="renderField.key + '-' + i + '-' + itemKey.key"
+                class="form-control"
+                [formControl]="gridCellControl(row, itemKey.key)">
+                <option value="">-- Select --</option>
+                @for (option of itemKey.options; track option.key) {
+                <option [value]="option.key">{{ option.text }}</option>
+                }
+              </select>
               } @else {
               <cm-text [id]="renderField.key + '-' + i + '-' + itemKey.key"
                 [formControl]="gridCellControl(row, itemKey.key)"

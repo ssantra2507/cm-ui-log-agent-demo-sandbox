@@ -20,7 +20,7 @@ import {
   MidasFunctions,
 } from 'projects/cm-midas-api';
 import { forkJoin, Observable, of } from 'rxjs';
-import { catchError, switchMap } from 'rxjs/operators';
+import { catchError, debounceTime, distinctUntilChanged, switchMap } from 'rxjs/operators';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -1625,6 +1625,7 @@ export class DictionaryMaintenanceComponent
       }
 
       this.sidebarFields = state;
+      this.watchNpiDuplicate(state);
 
       // Log term edit or add action
       const termCode = state.payload?.Fields?.[CODE_FIELD_INDEX]?.Values?.[0]?.Name || 'N/A';
@@ -1632,8 +1633,10 @@ export class DictionaryMaintenanceComponent
       const isNewTerm = termOID === 0;
       this.logTermAction(termCode, termOID, isNewTerm ? AccessLogAction.Create : AccessLogAction.Access);
 
-      // Restore unsaved dynamic field values from a previous pill session.
-      if (this.pendingSidebarFormValues) {
+      // Restore unsaved dynamic field values from a previous pill session — but only for Edit mode
+      // (state.payload.OID > 0). Add Term (OID=0) should always start blank, never with a previous
+      // edit's pending values, or old data appears when clicking "Add new term" after an edit.
+      if (this.pendingSidebarFormValues && state.payload?.OID !== 0) {
         state.form.patchValue(this.pendingSidebarFormValues, { emitEvent: false });
         this.pendingSidebarFormValues = null;
       }
@@ -1956,6 +1959,18 @@ export class DictionaryMaintenanceComponent
       return;
     }
 
+    // A special-maintenance dictionary's own structured endpoint is self-sufficient — its payload
+    // already carries Name/Code (confirmed live: Agency's and CredSpecialty's own structured GET
+    // responses both send them) alongside every structured/grid field, and its own SET call returns a
+    // real OID the same way the generic save does. The generic `saveDictionaryEntry` call is for every
+    // *other* dictionary only: calling it here as well would be a second write to the same term through
+    // a second API, not a complementary one.
+    const handler = this.dictDefn ? STRUCTURED_DICT_HANDLERS[this.dictDefn.DictNum] : undefined;
+    if (handler && this.structuredBasePayload) {
+      this.saveStructuredOnlySidebarPayload(handler, marked);
+      return;
+    }
+
     const savePayload: DictMaint = {
       ...state.payload,
       Fields: [
@@ -1987,7 +2002,7 @@ export class DictionaryMaintenanceComponent
           // be handed back by the `closeEditSidebar` on the next line.
           this.autoAssignedCode = '';
           this.cache.invalidateTerms(this.dictDefn?.DictNum);
-          this.saveStructuredSidebarPayloadIfPresent();
+          this.finishSidebarSave();
         },
         error: () => {
           this.isLoading = false;
@@ -1999,17 +2014,19 @@ export class DictionaryMaintenanceComponent
   }
 
   /**
-   * A special-maintenance dictionary's structured-sourced fields (a `'grid'` field, or a plain field with
-   * no `BaseField` counterpart at all — see `structuredKey`) write back through the dictionary's own
-   * structured endpoint, separate from the generic `saveDictionaryEntry` call above — this runs after
-   * that one succeeds, and either way finishes the save the same way `saveSidebarPayload` used to on its
-   * own. A no-op for any dictionary with no structured-sourced fields in play.
+   * saveStructuredOnlySidebarPayload is the entire save for a special-maintenance dictionary — the
+   * counterpart to the generic `saveDictionaryEntry` branch above, and the *only* write for these
+   * dictionaries now: no generic call precedes it. `handler.save`'s own OID is what threads through for
+   * a brand-new term (oid 0 in), the same role the generic save's returned OID used to play before this
+   * split — `src/cm-services/core/dictionary.service.ts`'s `saveDictMaintX` wrappers were changed
+   * alongside this to surface that real OID (`{ ...data, OID: oid }`) instead of discarding it, which is
+   * what made relying on this call alone for Add Term safe.
    */
-  private saveStructuredSidebarPayloadIfPresent(): void {
-    const handler = this.dictDefn ? STRUCTURED_DICT_HANDLERS[this.dictDefn.DictNum] : undefined;
-    const hasStructuredField = this.sidebarFields?.renderFields.some((renderField) => !!renderField.structuredKey);
-
-    if (!handler || !hasStructuredField || !this.structuredBasePayload || !this.sidebarTerm || !this.dictDefn) {
+  private saveStructuredOnlySidebarPayload(
+    handler: (typeof STRUCTURED_DICT_HANDLERS)[Dictionary],
+    marked: { description: string; code: string }
+  ): void {
+    if (!handler || !this.dictDefn || !this.structuredBasePayload || !this.sidebarTerm) {
       this.finishSidebarSave();
       return;
     }
@@ -2017,10 +2034,11 @@ export class DictionaryMaintenanceComponent
     const payload = applyTermNameToStructuredPayload(
       this.dictDefn.DictNum,
       collectStructuredPayload(this.sidebarFields.renderFields, this.sidebarFields.form, this.structuredBasePayload),
-      this.sidebarTerm.description,
-      this.sidebarTerm.code
+      marked.description,
+      marked.code
     );
 
+    this.isLoading = true;
     const saves: Observable<unknown>[] = [handler.save(this.dictionaryService, payload)];
     // Dictionary Versions is Payer's second, independent structured source (`PayerVersionsGet`) with its
     // own save call (`PayerVersionDataSet`) — `saveDictMaintPayer` above knows nothing about it.
@@ -2031,12 +2049,79 @@ export class DictionaryMaintenanceComponent
     }
 
     this.subSink.sink = forkJoin(saves).subscribe({
-      next: () => this.finishSidebarSave(),
-      error: () => {
-        this.toastService.ErrorToast('Some of this term\'s other fields could not be saved');
+      next: ([saved]) => {
+        this.isLoading = false;
+        const termCode = marked.code;
+        const termOID = this.sidebarTerm?.oid ?? 0;
+        this.logTermSave(termCode, termOID);
+        this.autoAssignedCode = '';
+        this.cache.invalidateTerms(this.dictDefn?.DictNum);
+        // Add Term starts with oid 0 — `saveDictMaintX`'s own returned OID is what the structured save
+        // now relies on for that, with no generic save preceding it to have already provided one.
+        const newOid = (saved as StructuredDictResponse | undefined)?.OID;
+        if (this.sidebarTerm && !this.sidebarTerm.oid && newOid) {
+          this.sidebarTerm = { ...this.sidebarTerm, oid: newOid };
+        }
         this.finishSidebarSave();
       },
+      error: () => {
+        this.isLoading = false;
+        this.toastService.ErrorToast('Unable to save the term');
+      },
     });
+  }
+
+  /**
+   * watchNpiDuplicate is Provider's own hard duplicate check for National Provider ID — same
+   * revert-on-hit contract as `onSidebarCodeBlur`, but the field lives on the dynamic panel (a
+   * `DICT_MISSING_FIELD_MAP.Providers_1` control), not the sidebar's fixed Code, so there is no
+   * template blur binding to hook: debounced `valueChanges` is the equivalent for a control the
+   * template never names directly. A no-op for every other dictionary.
+   */
+  private watchNpiDuplicate(state: DictMaintSidebarFields): void {
+    if (this.dictDefn?.DictNum !== 'Providers_1') {
+      return;
+    }
+
+    const npiField = state.renderFields.find((rf) => rf.structuredKey === 'Npi');
+    const control = npiField ? state.form.get(npiField.key) : null;
+    if (!control) {
+      return;
+    }
+
+    let lastAccepted = control.value ?? '';
+
+    this.subSink.sink = control.valueChanges
+      .pipe(
+        debounceTime(600),
+        distinctUntilChanged(),
+        switchMap((value: string) => {
+          const code = (value ?? '').trim();
+          if (!code || code === lastAccepted) {
+            return of({ code, owner: '', failed: false });
+          }
+          return this.dictionaryService.checkNPIDuplicate(this.sidebarTerm?.oid ?? 0, code).pipe(
+            switchMap((owner) => of({ code, owner, failed: false })),
+            catchError(() => of({ code, owner: '', failed: true }))
+          );
+        })
+      )
+      .subscribe(({ code, owner, failed }) => {
+        if (this.sidebarFields !== state) {
+          return;
+        }
+        if (failed) {
+          this.toastService.ErrorToast('Unable to check for a duplicate NPI', 'Try again before saving');
+          control.setValue(lastAccepted, { emitEvent: false });
+          return;
+        }
+        if (owner) {
+          this.toastService.ErrorToast(`This NPI is already assigned to ${owner}.`);
+          control.setValue(lastAccepted, { emitEvent: false });
+          return;
+        }
+        lastAccepted = code || lastAccepted;
+      });
   }
 
   private finishSidebarSave(): void {
@@ -2427,12 +2512,13 @@ export class DictionaryMaintenanceComponent
 
     const nameHeader = headers[this.descriptionColumnIndex(headers)];
     const codeHeader = headers.find((header) => header?.toUpperCase() === 'CODE');
+    const descriptionHeader = headers.find((header) => header?.toUpperCase() === 'DESCRIPTION');
 
     return entries.map((entry) => ({
       OID: Number(entry?.OID ?? 0),
       dictCode: codeHeader ? String(entry?.[codeHeader] ?? '') : '',
       dictName: nameHeader ? String(entry?.[nameHeader] ?? '') : '',
-      description: '',
+      description: descriptionHeader ? String(entry?.[descriptionHeader] ?? '') : '',
       category: '',
     }));
   }

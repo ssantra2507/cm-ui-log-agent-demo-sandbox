@@ -23,6 +23,7 @@ import { CredContractType } from '../model/credContractType';
 import { CredIndividualPriv } from '../model/credIndividualPriv';
 import { CredOrganization } from '../model/credOrganization';
 import { CredPractice } from '../model/credPractice';
+import { CredSpecialty } from '../model/credSpecialty';
 import { DictDefn } from '../model/dictDefn';
 import { DictMaint } from '../model/dictMaint';
 import { Dictionary } from '../model/dictionary';
@@ -1650,9 +1651,189 @@ export class DictionaryService {
     }
 
     /**
-     * 
-     * 
-     * @param oid 
+     * Returns the name of the term already using this NPI code, or an empty string when the code is
+     * free — same GET-by-route-params shape and "empty string means no duplicate" contract as
+     * checkDuplicateDictionaryCode.
+     *
+     * @param dictionary
+     * @param currentOID
+     * @param code
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public npiCheckDuplicate(dictionary: Dictionary, currentOID: number, code?: string, observe?: 'body', reportProgress?: boolean): Observable<string>;
+    public npiCheckDuplicate(dictionary: Dictionary, currentOID: number, code?: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<string>>;
+    public npiCheckDuplicate(dictionary: Dictionary, currentOID: number, code?: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<string>>;
+    public npiCheckDuplicate(dictionary: Dictionary, currentOID: number, code?: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (dictionary === null || dictionary === undefined) {
+            throw new Error('Required parameter dictionary was null or undefined when calling npiCheckDuplicate.');
+        }
+
+        if (currentOID === null || currentOID === undefined) {
+            throw new Error('Required parameter currentOID was null or undefined when calling npiCheckDuplicate.');
+        }
+
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (code !== undefined && code !== null) {
+            queryParameters = queryParameters.set('code', <any>code);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<string>('get',`${this.basePath}/api/Dictionary/dictionary/checknpiduplicate/${encodeURIComponent(String(dictionary))}/${encodeURIComponent(String(currentOID))}`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param body
+     * @param inquiryMode
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public dictMaintSpecialtiesGet(body?: number, inquiryMode?: boolean, observe?: 'body', reportProgress?: boolean): Observable<CredSpecialty>;
+    public dictMaintSpecialtiesGet(body?: number, inquiryMode?: boolean, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<CredSpecialty>>;
+    public dictMaintSpecialtiesGet(body?: number, inquiryMode?: boolean, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<CredSpecialty>>;
+    public dictMaintSpecialtiesGet(body?: number, inquiryMode?: boolean, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (inquiryMode !== undefined && inquiryMode !== null) {
+            queryParameters = queryParameters.set('inquiryMode', <any>inquiryMode);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<CredSpecialty>('post',`${this.basePath}/api/Dictionary/dictionary/maintSpecialtiesGet`,
+            {
+                body: body,
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param body
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public dictMaintSpecialtiesSet(body?: CredSpecialty, observe?: 'body', reportProgress?: boolean): Observable<number>;
+    public dictMaintSpecialtiesSet(body?: CredSpecialty, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<number>>;
+    public dictMaintSpecialtiesSet(body?: CredSpecialty, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<number>>;
+    public dictMaintSpecialtiesSet(body?: CredSpecialty, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<number>('post',`${this.basePath}/api/Dictionary/dictionary/maintSpecialtiesSet`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param oid
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
