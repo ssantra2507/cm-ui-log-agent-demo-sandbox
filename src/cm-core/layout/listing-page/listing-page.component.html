@@ -100,131 +100,133 @@
       the external `sympl-paginator`, and the empty state must be able to host projected
       `[empty]` content that a `noDataText` string cannot.
     -->
-    <dx-data-grid
-      class="listing-table"
-      [dataSource]="displayRows()"
-      [keyExpr]="rowKey()"
-      [showBorders]="false"
-      [showRowLines]="true"
-      [showColumnLines]="false"
-      [hoverStateEnabled]="true"
-      [columnAutoWidth]="false"
-      [wordWrapEnabled]="false"
-      [noDataText]="''"
-      (onSelectionChanged)="onSelectionChanged($event)"
-      (onRowPrepared)="onRowPrepared($event)"
-    >
-      <dxo-selection mode="single"></dxo-selection>
-      <dxo-sorting mode="none"></dxo-sorting>
-      <dxo-paging [enabled]="false"></dxo-paging>
-      <dxo-pager [visible]="false"></dxo-pager>
+    <div class="listing-table-wrapper">
+      <dx-data-grid
+        class="listing-table"
+        [dataSource]="displayRows()"
+        [keyExpr]="rowKey()"
+        [showBorders]="false"
+        [showRowLines]="true"
+        [showColumnLines]="true"
+        [hoverStateEnabled]="true"
+        [columnAutoWidth]="false"
+        [wordWrapEnabled]="false"
+        [noDataText]="''"
+        (onSelectionChanged)="onSelectionChanged($event)"
+        (onRowPrepared)="onRowPrepared($event)"
+      >
+        <dxo-selection mode="single"></dxo-selection>
+        <dxo-sorting mode="none"></dxo-sorting>
+        <dxo-paging [enabled]="false"></dxo-paging>
+        <dxo-pager [visible]="false"></dxo-pager>
 
-      @for (column of columns(); track column.field) {
-      <dxi-column
-        [dataField]="column.field"
-        [caption]="column.header"
-        [width]="column.width"
-        [allowSorting]="false"
-        [allowReordering]="false"
-        [allowResizing]="false"
-        headerCellTemplate="headerCell"
-        cellTemplate="bodyCell"
-      ></dxi-column>
-      }
-      @if (rowActionMode() !== 'none') {
-      <dxi-column
-        name="listingActions"
-        caption="Actions"
-        cssClass="actions-column"
-        [width]="48"
-        [allowSorting]="false"
-        [allowReordering]="false"
-        [allowResizing]="false"
-        cellTemplate="actionsCell"
-      ></dxi-column>
-      }
+        @for (column of columns(); track column.field) {
+        <dxi-column
+          [dataField]="column.field"
+          [caption]="column.header"
+          [width]="column.width"
+          [allowSorting]="false"
+          [allowReordering]="false"
+          [allowResizing]="false"
+          headerCellTemplate="headerCell"
+          cellTemplate="bodyCell"
+        ></dxi-column>
+        }
+        @if (rowActionMode() !== 'none') {
+        <dxi-column
+          name="listingActions"
+          caption="Actions"
+          cssClass="actions-column"
+          [width]="48"
+          [allowSorting]="false"
+          [allowReordering]="false"
+          [allowResizing]="false"
+          cellTemplate="actionsCell"
+        ></dxi-column>
+        }
 
-      <!--
-        Header cell. The sort affordance stays hand-rolled rather than using DevExtreme's own
-        indicator so the tri-state icon set and two-state toggle from `focus-search` are preserved
-        byte-for-byte (spec-01 §5).
-      -->
-      <div *dxTemplate="let head of 'headerCell'">
-        @if (columnFor(head.column.dataField); as column) {
-        <div
-          class="listing-header-cell"
-          [class.sortable-header]="isSortable(column)"
-          [attr.aria-sort]="
-            activeSort()?.field === column.field ? (activeSort()?.order === 1 ? 'ascending' : 'descending') : null
-          "
-          [attr.data-testid]="'listing-header-' + column.field"
-          (click)="onSortClick(column)"
-        >
-          {{ column.header }}
-          @if (isSortable(column)) {
-          <i class="si-sm float-end" [ngClass]="sortIcon(column)"></i>
+        <!--
+          Header cell. The sort affordance stays hand-rolled rather than using DevExtreme's own
+          indicator so the tri-state icon set and two-state toggle from `focus-search` are preserved
+          byte-for-byte (spec-01 §5).
+        -->
+        <div *dxTemplate="let head of 'headerCell'">
+          @if (columnFor(head.column.dataField); as column) {
+          <div
+            class="listing-header-cell"
+            [class.sortable-header]="isSortable(column)"
+            [attr.aria-sort]="
+              activeSort()?.field === column.field ? (activeSort()?.order === 1 ? 'ascending' : 'descending') : null
+            "
+            [attr.data-testid]="'listing-header-' + column.field"
+            (click)="onSortClick(column)"
+          >
+            <span class="listing-header-cell__label">{{ column.header }}</span>
+            @if (isSortable(column)) {
+            <i class="si-sm listing-header-cell__sort-icon" [ngClass]="sortIcon(column)"></i>
+            }
+          </div>
           }
         </div>
-        }
-      </div>
 
-      <div *dxTemplate="let cell of 'bodyCell'">
-        @if (columnFor(cell.column.dataField); as column) {
-        <div [attr.data-testid]="'listing-cell-' + column.field + '-' + cell.rowIndex">
-          @switch (column.type) { @case ('link') {
-          <button
-            type="button"
-            class="listing-link"
-            [attr.data-testid]="'listing-link-' + cell.rowIndex"
-            (click)="onRowActivate(cell.data)"
-          >
-            {{ cellValue(cell.data, column) }}
-          </button>
-          } @case ('status-tag') {
-          <sympl-tag
-            size="md"
-            variant="default"
-            [text]="cellValue(cell.data, column)"
-            [severity]="tagSeverity(cell.data, column)"
-          ></sympl-tag>
-          } @case ('date') {
-          <span>{{
-            rawValue(cell.data, column.field) ? (rawValue(cell.data, column.field) | date: 'MM/dd/yyyy') : ''
-          }}</span>
-          } @default {
-          <span>
-            @if (column.icon) {
-            <i class="si-sm me-1" [ngClass]="column.icon"></i>
-            }
-            {{ cellValue(cell.data, column) }}
-          </span>
-          } }
+        <div *dxTemplate="let cell of 'bodyCell'">
+          @if (columnFor(cell.column.dataField); as column) {
+          <div [attr.data-testid]="'listing-cell-' + column.field + '-' + cell.rowIndex">
+            @switch (column.type) { @case ('link') {
+            <button
+              type="button"
+              class="listing-link"
+              [attr.data-testid]="'listing-link-' + cell.rowIndex"
+              (click)="onRowActivate(cell.data)"
+            >
+              {{ cellValue(cell.data, column) }}
+            </button>
+            } @case ('status-tag') {
+            <sympl-tag
+              size="md"
+              variant="default"
+              [text]="cellValue(cell.data, column)"
+              [severity]="tagSeverity(cell.data, column)"
+            ></sympl-tag>
+            } @case ('date') {
+            <span>{{
+              rawValue(cell.data, column.field) ? (rawValue(cell.data, column.field) | date: 'MM/dd/yyyy') : ''
+            }}</span>
+            } @default {
+            <span>
+              @if (column.icon) {
+              <i class="si-sm me-1" [ngClass]="column.icon"></i>
+              }
+              {{ cellValue(cell.data, column) }}
+            </span>
+            } }
+          </div>
+          }
         </div>
-        }
-      </div>
 
-      <div *dxTemplate="let cell of 'actionsCell'">
-        @if (rowActionMode() === 'menu') {
-        <sympl-quick-menu
-          size="md"
-          [id]="'listingRowMenu_' + cell.rowIndex"
-          [items]="menuItems(cell.data)"
-          [attr.data-testid]="'listing-row-menu-' + cell.rowIndex"
-          (selected)="onRowMenuSelect($event.detail, cell.data)"
-        ></sympl-quick-menu>
-        } @else if (rowActionMode() === 'button') {
-        @for (item of menuItems(cell.data); track item.key) {
-        <sympl-tertiary-button
-          [attr.icon]="item.icon"
-          [text]="item.text"
-          [disabled]="item.disabled"
-          [attr.data-testid]="'listing-row-action-' + item.key + '-' + cell.rowIndex"
-          (click)="onRowMenuSelect(item.key, cell.data)"
-        ></sympl-tertiary-button>
-        }
-        }
-      </div>
-    </dx-data-grid>
+        <div *dxTemplate="let cell of 'actionsCell'">
+          @if (rowActionMode() === 'menu') {
+          <sympl-quick-menu
+            size="md"
+            [id]="'listingRowMenu_' + cell.rowIndex"
+            [items]="menuItems(cell.data)"
+            [attr.data-testid]="'listing-row-menu-' + cell.rowIndex"
+            (selected)="onRowMenuSelect($event.detail, cell.data)"
+          ></sympl-quick-menu>
+          } @else if (rowActionMode() === 'button') {
+          @for (item of menuItems(cell.data); track item.key) {
+          <sympl-tertiary-button
+            [attr.icon]="item.icon"
+            [text]="item.text"
+            [disabled]="item.disabled"
+            [attr.data-testid]="'listing-row-action-' + item.key + '-' + cell.rowIndex"
+            (click)="onRowMenuSelect(item.key, cell.data)"
+          ></sympl-tertiary-button>
+          }
+          }
+        </div>
+      </dx-data-grid>
+    </div>
 
     @if (showEmpty()) {
     <div class="listing-empty p-2">

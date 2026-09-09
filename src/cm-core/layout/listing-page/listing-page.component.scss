@@ -1,4 +1,5 @@
 @use 'src/cm-app/commonmixins' as *;
+@use 'src/cm-app/variables' as *;
 
 /*
  * Row hover / selected state IS written here — a divergence from spec-01 §6a, which assumed a
@@ -28,11 +29,12 @@
 }
 
 .subtitle {
-  @include typography-content('body1', --alloy-alias-color-text-default);
+  @include typography-content('bodymd', --alloy-alias-color-text-default);
 }
 
 .listing-toolbar {
   min-height: 56px;
+  margin-bottom: 16px;
 }
 
 .listing-search {
@@ -44,10 +46,6 @@
   background: none;
   border: 0;
   padding: 0;
-}
-
-.listing-link {
-  @include typography-content('body1', --alloy-alias-color-text-link);
   text-align: left;
 
   &:hover {
@@ -55,8 +53,25 @@
   }
 }
 
+/* Toolbar-level link (e.g. Import) sits beside the 44px CTA, so it takes the larger body size. */
+.listing-link-action {
+  @include typography-content('bodylg', --alloy-comp-color-action-link-text-default);
+}
+
+/*
+ * In-row links follow Figma 10138:141739's cell spec — Lato Regular 14/18 in #00586c
+ * (`$table-content-color`), not the teal action-link colour the toolbar link uses.
+ */
+.listing-link {
+  color: $table-content-color;
+  font-family: $alloy-font-family, sans-serif;
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.125rem;
+}
+
 .empty-message {
-  @include typography-content('body1', --alloy-alias-color-text-default);
+  @include typography-content('bodymd', --alloy-alias-color-text-default);
 }
 
 /*
@@ -66,6 +81,27 @@
  */
 .listing-empty {
   min-height: 58px;
+}
+
+/*
+ * `border-radius` on a `<td>` has no visual effect while the table stays in `border-collapse:
+ * collapse` (needed above so adjacent rows' borders merge into a single 1px divider), so the
+ * rounding is done here instead: clip the square-cornered table from outside.
+ *
+ * `overflow: hidden` would also clip `sympl-quick-menu`'s row-action popover, which is not
+ * portaled to `<body>` (see `.actions-column` below) — so clipping is lifted for as long as any
+ * row's menu is open, at the cost of square corners being visible for that moment.
+ */
+.listing-table-wrapper {
+  /* Matches the reference prototype's table radius (ux-research: `border-radius: 12px`). */
+  border-radius: 8px;
+  /* Reference prototype's outer frame: `border border-[var(--alloy-comp-color-table-border-default)]`. */
+  border: 1px solid var(--alloy-comp-color-table-border-default);
+  overflow: hidden;
+
+  &:has(.sympl-quick-menu--open) {
+    overflow: visible;
+  }
 }
 
 .listing-footer {
@@ -83,21 +119,43 @@
     &.dx-datagrid,
     .dx-datagrid {
       background: transparent;
-      font-family: Lato, sans-serif;
+      font-family: $alloy-font-family, sans-serif;
+    }
+
+    /*
+     * `showColumnLines="true"` turns the vertical cell divider on; it matches the reference
+     * prototype's `border-r border-[var(--alloy-comp-color-table-border-default)]`. Header and body
+     * cells draw the identical line, so it is written once here. The last column skips it — that
+     * edge already gets `.listing-table-wrapper`'s outer border, and stacking both made the outer
+     * frame read thicker than the reference's single line.
+     */
+    .dx-header-row > td,
+    .dx-data-row > td {
+      border-right: 0.8px solid var(--alloy-comp-color-table-border-default) !important;
+
+      &:last-child {
+        border-right: 0 !important;
+      }
     }
 
     .dx-datagrid-headers {
       border-bottom: 0;
 
+      /* Reference prototype header cell (ux-research): Lato Bold 13/19.5 in #2D4460, which is
+         exactly --alloy-alias-color-text-strong. */
       .dx-header-row > td {
         background: var(--alloy-comp-color-table-background-subtle);
         color: var(--alloy-alias-color-text-strong);
-        font-size: 0.75rem;
+        font-size: 0.8125rem;
         font-weight: 700;
-        line-height: 1.25rem;
-        min-height: 30px;
-        padding: 8px;
+        line-height: 1.125rem;
+        height: 43.5px;
+        padding: 6px 8px;
         vertical-align: middle;
+        /* dx.light.css puts its own (darker, thicker) border-bottom on the header `<td>` itself —
+           `.dx-datagrid-headers { border-bottom: 0 }` above doesn't reach it, hence the heavy line
+           sitting between the header and the first row. */
+        border-bottom: 0 !important;
       }
     }
 
@@ -106,18 +164,67 @@
       overflow: visible;
       text-overflow: clip;
       white-space: nowrap;
+      /* `float-end` only pushed the icon to the edge of the label's own box, not the cell — flex
+         pins it to the cell's far right instead, regardless of how short the label is. */
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      /* Matches the reference prototype's label-to-icon spacing (ux-research: `gap-3` = 0.75rem). */
+      gap: 0.75rem;
+    }
+
+    .listing-header-cell__sort-icon {
+      flex-shrink: 0;
     }
 
     .sortable-header {
       cursor: pointer;
     }
 
+    /*
+     * Figma 10138:141739 draws each row as its own card: white fill, a full 1px #c0c7cf outline and
+     * a 1px gap between rows. The gap is NOT reproduced with `border-collapse: separate` +
+     * `border-spacing`: dx.light.css sizes the rowsview table via
+     * `.dx-datagrid-content .dx-datagrid-table { border-collapse: collapse; max-width: 10px }` plus
+     * `table-layout: fixed`, and taking it out of collapse mode there stops the cell borders
+     * painting at all — no row divider. So the grid stays in dx's collapse mode and the outline is
+     * drawn per `<td>` instead; adjacent rows' bottom+top borders collapse into the single 1px
+     * divider the design shows, which at 1px is indistinguishable from a 1px inter-row gap.
+     * `border-radius` is ignored on collapsed table borders per CSS spec, so the 2px corner
+     * rounding is not attempted here — it's applied to `.listing-table-wrapper` instead, which
+     * clips the square-cornered table from outside.
+     */
     .dx-data-row > td {
       background: var(--alloy-alias-color-background-light);
-      border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
-      height: 58px;
+      color: var(--alloy-alias-color-text-default);
+      font-size: 0.875rem;
+      line-height: 1.125rem;
+      height: 57px;
       padding: 8px;
       vertical-align: middle;
+      /* Top/bottom run the full width; the side edges come from the shared `border-right` rule
+         above plus the wrapper's outer border, so the `<td>`s together read as one outlined row.
+         Matches the reference prototype's
+         `divide-y divide-[var(--alloy-comp-color-table-border-default)]`. */
+      border-top: 0.8px solid var(--alloy-comp-color-table-border-default) !important;
+      border-bottom: 0.8px solid var(--alloy-comp-color-table-border-default) !important;
+    }
+
+    /* The last row's bottom edge doubles with the wrapper's own outer border for the same
+       reason as the first/last column above. */
+    .dx-data-row:last-child > td {
+      border-bottom: 0 !important;
+    }
+
+    /*
+     * `sympl-tag` always renders `.sympl-tag__text` at `font-weight: 700` internally (see
+     * `sympl-tag.cjs.entry.js`), so weight already matches the prototype's bold status pill —
+     * only casing was missing. `text-transform` is an inherited CSS property, so it crosses the
+     * shadow-DOM boundary into the tag's internal text even though `sympl-tag` exposes no casing
+     * prop of its own to set instead.
+     */
+    sympl-tag {
+      text-transform: uppercase;
     }
 
     /*
@@ -138,10 +245,21 @@
 
     .actions-column {
       text-align: right;
-      width: 48px;
+      /* Figma 10138:141739's trailing cell is 40px wide around the 24px meatball icon. */
+      width: 60px;
       overflow: visible;
       position: relative;
       z-index: 1;
+
+      /* This column has no custom `headerCellTemplate`, so its caption renders through dx's own
+         `.dx-datagrid-text-content`, which truncates with an ellipsis at 40px ("Act..."). The
+         column itself must stay narrow for the meatball icon, so the header text is let to overflow
+         past the cell rather than widening the column. */
+      .dx-datagrid-text-content {
+        overflow: visible;
+        text-overflow: clip;
+        white-space: nowrap;
+      }
 
       /*
        * DevExtreme wraps every cell template's content in its own `.dx-template-wrapper` div and
@@ -162,18 +280,32 @@
        * reposition (componentDidRender -> createFloatingUI -> autoUpdate, running continuously —
        * see SymplFloatingUIHelper.js:112-115). Its default `bottom-start` hint aligns the panel's
        * *left* edge with the "..." button, which in this rightmost, fixed-width column pushes it
-       * off toward the row's other columns instead of hanging off the button. A stylesheet
-       * `!important` beats a plain (non-`!important`) inline style regardless of how often the JS
-       * re-sets it, so pinning `right` here (same override styles.scss:1579-1586's
-       * `.sym-context-menu-istab` uses, for the same reason) right-aligns the panel with the
-       * button that opened it, matching every other actions-menu in the app.
+       * off past the grid/viewport edge (confirmed live — it added a horizontal scrollbar) instead
+       * of hanging off the button toward the row. A stylesheet `!important` beats a plain
+       * (non-`!important`) inline style regardless of how often the JS re-sets it, so pinning
+       * `right` here (same override styles.scss:1579-1586's `.sym-context-menu-istab` uses, for
+       * the same reason) right-aligns the panel with the button that opened it, matching every
+       * other actions-menu in the app.
        */
       .sympl-contextual-menu {
         left: auto !important;
-        /* Matches `.dx-data-row > td`'s 8px padding so the panel's right edge lines up with the
-           button's right edge, not the cell's outer (padding-included) border box. */
-        right: 8px !important;
+        /* `right: 0` lines up with the `<td>`'s own border, not the meatball button — the cell's
+           8px padding (`.dx-data-row > td` above) plus the button's own inset sit between them,
+           so the menu must come in by that same amount to sit flush with the button instead. */
+        right: 16px !important;
       }
+    }
+
+    /* The header keeps `.actions-column`'s own `text-align: right` above (its caption overflows
+       leftward past the narrow column); the row's meatball button centers within the cell
+       instead. Written as a sibling of `.actions-column`, not nested inside it — nesting under
+       `.dx-data-row &` there would expand to `.dx-data-row .listing-table .actions-column`,
+       which can never match since `.dx-data-row` is a *descendant* of `.listing-table`, not an
+       ancestor. dx also sets its own inline `style="text-align: left"` on every body `<td>`,
+       which otherwise wins over a plain stylesheet rule regardless of selector specificity —
+       hence `!important`. */
+    .dx-data-row .actions-column {
+      text-align: center !important;
     }
 
     /*

@@ -47,7 +47,8 @@ export interface ListingRowMenuItem {
   id: string;
   /** static label, or resolved per row */
   text: string | ((row: unknown) => string);
-  icon?: string;
+  /** static icon, or resolved per row (e.g. an activate/deactivate toggle) */
+  icon?: string | ((row: unknown) => string);
   hidden?: (row: unknown) => boolean;
   disabled?: (row: unknown) => boolean;
 }

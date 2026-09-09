@@ -248,7 +248,7 @@ export class ListingPageComponent {
       .filter((item) => !item.hidden?.(row))
       .map((item) => ({
         text: typeof item.text === 'function' ? item.text(row) : item.text,
-        icon: item.icon,
+        icon: typeof item.icon === 'function' ? item.icon(row) : item.icon,
         key: item.id,
         disabled: !!item.disabled?.(row),
       }));
