@@ -12,8 +12,16 @@
         <div class="px-3 py-2 border-bottom">
           <span class="heading-small">Facilities</span>
         </div>
+        <div class="px-3 py-2 border-bottom">
+          <sympl-text-field
+            label="Search facilities"
+            placeholder="Search..."
+            [(ngModel)]="facilitySearchFilter"
+            [attr.data-testid]="'interface-mapping-facility-search'"
+          ></sympl-text-field>
+        </div>
         <div class="facility-list">
-          @for (facility of facilities; track facility.OID) {
+          @for (facility of filteredFacilities; track facility.OID) {
             <div
               class="facility-item px-3 py-2"
               [class.selected]="facility.OID === selectedFacilityOID"
@@ -27,7 +35,13 @@
               <div class="facility-name">{{ facility.Name }}</div>
             </div>
           } @empty {
-            <div class="px-3 py-3 text-muted">No facilities available.</div>
+            <div class="px-3 py-3 text-muted">
+              @if (facilitySearchFilter?.trim()) {
+                No items found matching "{{ facilitySearchFilter }}"
+              } @else {
+                No facilities available.
+              }
+            </div>
           }
         </div>
       </div>
@@ -85,10 +99,9 @@
                 <sympl-check-box
                   label="Default unmapped codes to Midas codes"
                   formControlName="DefaultUnmappedCodes"
-                  [disabled]="!pairLoaded || isSaving || isInquiryMode"
+                  [disabled]="!pairLoaded || isSaving"
                   [attr.data-testid]="'interface-mapping-default-unmapped'"
                 ></sympl-check-box>
-                @if (!isInquiryMode) {
                 <sympl-secondary-button
                   type="button"
                   text="Add Mapping"
@@ -97,7 +110,6 @@
                   [tooltip]="!canAddRow && pairLoaded && !midasCodeDictionaryMissing ? 'Correct the errors before adding a row.' : ''"
                   [attr.data-testid]="'interface-mapping-add-row-btn'"
                 ></sympl-secondary-button>
-                }
               </div>
             </div>
 
@@ -129,7 +141,7 @@
                             formControlName="HISCode"
                             maxlength="40"
                             (ngModelChange)="onHisCodeChanged()"
-                            [readonly]="!pairLoaded || isInquiryMode"
+                            [readonly]="!pairLoaded"
                             [cmclass]="rowError(row, 'HISCode', 'HIS Code') ? 'form-icon-field-invalid' : 'form-icon-field'"
                             [attr.data-testid]="'interface-mapping-his-code-' + rowIndex"
                           ></cm-text>
@@ -150,7 +162,7 @@
                             [displayFields]="['Code']"
                             [searchSelectors]="midasCodeSearchSelectors"
                             (ngModelChange)="onMidasTermChanged(row)"
-                            [readonly]="!pairLoaded || midasCodeDictionaryMissing || isMidasCodeLocked(row) || isInquiryMode"
+                            [readonly]="!pairLoaded || midasCodeDictionaryMissing || isMidasCodeLocked(row)"
                             [cmclass]="rowError(row, 'MidasTerm', 'Midas Code') ? 'form-icon-field-invalid' : 'form-icon-field'"
                             [attr.data-testid]="'interface-mapping-midas-code-' + rowIndex"
                             [tooltip]="isMidasCodeLocked(row) ? blockingRowErrorFacilityMessage : ''"
@@ -175,7 +187,6 @@
 
                       <!-- Actions — Delete button -->
                       <td class="text-center">
-                        @if (!isInquiryMode) {
                         <sympl-tertiary-button
                           type="button"
                           size="sm"
@@ -183,7 +194,6 @@
                           (click)="deleteRow(rowIndex)"
                           [attr.data-testid]="'interface-mapping-delete-' + rowIndex"
                         ></sympl-tertiary-button>
-                        }
                       </td>
                     </tr>
                   </ng-template>
