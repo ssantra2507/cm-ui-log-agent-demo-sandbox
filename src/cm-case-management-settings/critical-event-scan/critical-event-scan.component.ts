@@ -110,11 +110,6 @@ export class CriticalEventScanComponent implements OnInit {
     return this.scanResultMessage === NO_CRITICAL_EVENTS_MESSAGE ? NO_CRITICAL_EVENTS_DETAIL : this.scanResultMessage;
   }
 
-  /** isDirty - whether the entered criteria would be lost if the pill were closed now. */
-  get isDirty(): boolean {
-    return this.theForm?.dirty ?? false;
-  }
-
   getDataToStore(): CriticalEventScanStorageEntity {
     return {
       StartDate: this.theForm?.value?.StartDate ?? null,

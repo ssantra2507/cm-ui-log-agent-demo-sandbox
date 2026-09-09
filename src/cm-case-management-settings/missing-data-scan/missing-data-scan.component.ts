@@ -37,11 +37,6 @@ export class MissingDataScanComponent implements OnInit {
     });
   }
 
-  /** isDirty - whether the entered criteria would be lost if the pill were closed now. */
-  get isDirty(): boolean {
-    return this.theForm?.dirty ?? false;
-  }
-
   getDataToStore(): MissingDataScanStorageEntity {
     return { numberOfDays: this.theForm?.value?.numberOfDays ?? null };
   }
