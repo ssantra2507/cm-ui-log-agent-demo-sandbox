@@ -262,8 +262,10 @@ export class RulesTabService {
       FieldTerm: new FormControl(condition?.FieldTerm ?? { ...EMPTY_DICT }),
       /** Server-supplied metadata that chooses the value editor — echoed back unchanged. */
       FieldType: new FormControl(condition?.FieldType ?? null),
+      // Root conditions are structural groups (`Group`); a new *leaf* condition starts with no operator
+      // selected so the Condition dropdown shows no default value — the user must pick one explicitly.
       Operator: new FormControl(
-        condition?.Operator ?? (isRoot ? RuleOperator.Group : RuleOperator.Equal)
+        condition?.Operator ?? (isRoot ? RuleOperator.Group : null)
       ),
       IsValue: new FormControl(condition?.IsValue ?? true),
       LogicalOperator: new FormControl(condition?.LogicalOperator || LOGICAL_AND),
@@ -295,7 +297,9 @@ export class RulesTabService {
   /** Builds the single `Actions[0]` group (D-9 — legacy `ReDim Rule.Actions(0)` fixes the length at 1). */
   public buildActionGroup(action: UserFormDefnRuleAction = {}): FormGroup {
     return new FormGroup({
-      Action: new FormControl(action?.Action ?? RuleAction.Visible, { validators: [Validators.required] }),
+      // No default Action for a new action group — the dropdown shows no default value and `required`
+      // forces an explicit pick before save.
+      Action: new FormControl(action?.Action ?? null, { validators: [Validators.required] }),
       Message: new FormControl(action?.Message ?? '', { validators: [Validators.maxLength(240)] }),
       Value: new FormControl(action?.Value ?? ''),
       FieldTerm: new FormControl(action?.FieldTerm ?? null),

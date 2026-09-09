@@ -121,7 +121,7 @@
                       [Isdisabled]="isRowReadOnly(index) ? true : null"
                       [showClear]="false"
                       className="cm-fd-dropdown"
-                      (dropdownValueChanged)="onEventTypeChange(index, $event)"
+                      (dropdownValueChanged)="onEventTypeChange(index, $event.detail)"
                     ></cm-staticdropdown>
                   </td>
 
@@ -130,6 +130,7 @@
                        which is CF-014's second mechanism. -->
                   <td class="col-active-width">
                     <sympl-check-box
+                      class="cm-fd-rule-checkbox"
                       formControlName="Active"
                       [disabled]="isRowReadOnly(index)"
                       aria-label="Active"
@@ -141,6 +142,7 @@
                        about it. -->
                   <td class="col-always-apply-width">
                     <sympl-check-box
+                      class="cm-fd-rule-checkbox"
                       [attr.checked]="rulesArray?.at(index)?.get('ApplyAlways')?.value ? true : null"
                       [disabled]="isRowReadOnly(index)"
                       aria-label="Always Apply"

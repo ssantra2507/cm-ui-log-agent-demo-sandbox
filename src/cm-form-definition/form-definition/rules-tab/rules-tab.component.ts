@@ -394,7 +394,10 @@ export class RulesTabComponent extends MidasTabPushComponent<UserFormDefnRule[]>
     const actions = row?.get('Actions') as FormArray;
     const actionGroup = actions?.at(0) as FormGroup;
     const legal = this.rulesTabService.getActionsForEventType(value, !!row?.get('ApplyAlways')?.value);
-    if (!legal.some((o) => o.key === actionGroup?.get('Action')?.value)) {
+    // Only correct an action the user actually chose that the new event type no longer offers. A blank
+    // action (no pick yet) is left blank so the dropdown keeps showing no default value.
+    const currentAction = actionGroup?.get('Action')?.value;
+    if (currentAction && !legal.some((o) => o.key === currentAction)) {
       actionGroup?.get('Action')?.setValue(legal[0]?.key ?? RuleAction.Warning);
     }
     row?.markAsDirty();

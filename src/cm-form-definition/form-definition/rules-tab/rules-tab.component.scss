@@ -38,6 +38,14 @@
   min-width: 24px;
 }
 
+// Reorder grip handle: nudge the icon down so it lines up with the row's other controls. The
+// `p-datatable-reorderablerow-handle` / `p-element` classes are added by PrimeNG's directive, so this
+// needs `::ng-deep`; `inline-block` is required for `padding-top` to take effect on the `<i>`.
+:host ::ng-deep .re-order-icon-column .icon-example.si-grip-vertical.p-datatable-reorderablerow-handle {
+  display: inline-block;
+  padding-top: 10px;
+}
+
 .col-rule-name-width {
   width: 232px;
   min-width: 160px;
@@ -124,6 +132,14 @@ td.icon-column {
   padding-top: 9px !important;
 }
 
+// Additional top padding on the Active / Always Apply checkboxes so they align with the row's controls.
+// `display: inline-block` is required because sympl-check-box renders inline by default, and padding on
+// an inline element has no vertical effect.
+.cm-fd-rule-checkbox {
+  display: inline-block;
+  padding-top: 6px;
+}
+
 // Row kebab trigger — a borderless icon button matching the grid's compact affordances.
 .cm-fd-row-menu-btn {
   display: inline-flex;
@@ -132,6 +148,7 @@ td.icon-column {
   width: 24px;
   height: 24px;
   padding: 0;
+  padding-top: 12px;
   border: 0;
   border-radius: 4px;
   background: transparent;
@@ -173,6 +190,17 @@ td.icon-column {
 // downward into the free space below the table (no fixed heights, and internal scroll is untouched once the
 // menu closes). Toggled by `cm-fd-menu-open` on `.rules-tab-list` (bound to `openRowMenuIndex !== -1`).
 :host ::ng-deep .rules-tab-list.cm-fd-menu-open .p-datatable-wrapper {
+  overflow: visible !important;
+}
+
+// Apply Rule (`cm-staticdropdown` → `sympl-dropdown`) options callout: Floating UI's `flip()` uses the
+// nearest clipping ancestor as its boundary. That is this same `.p-datatable-wrapper` (`overflow-y: auto`,
+// and only as tall as its rows via `height: auto`), so the *first* row has no room below inside the wrapper
+// — `flip()` opens the callout *upward* and the wrapper clips it downward anyway. While a dropdown in the
+// list is focused (i.e. its callout is open) the user isn't scrolling, so lift the clipping for exactly that
+// window: the callout then measures against the viewport and opens downward. Scoped with `:has(:focus-within)`
+// to the dropdown alone, so editing the Rule Name / toggling a checkbox never un-clips a long, scrolling list.
+:host ::ng-deep .rules-tab-list:has(cm-staticdropdown:focus-within) .p-datatable-wrapper {
   overflow: visible !important;
 }
 

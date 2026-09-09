@@ -53,7 +53,7 @@
             [Isdisabled]="readOnly ? true : null"
             [showClear]="false"
             className="cm-fd-dropdown"
-            (dropdownValueChanged)="onOperatorChange($event)"
+            (dropdownValueChanged)="onOperatorChange($event.detail)"
           ></cm-staticdropdown>
         </div>
       </div>
@@ -110,7 +110,7 @@
                       [searchable]="true"
                       [showClear]="false"
                       className="cm-fd-dropdown"
-                      (dropdownValueChanged)="onDictionaryValueChange($index, $event)"
+                      (dropdownValueChanged)="onDictionaryValueChange($index, $event.detail)"
                     ></cm-staticdropdown>
                   }
                   @case ('date') {
