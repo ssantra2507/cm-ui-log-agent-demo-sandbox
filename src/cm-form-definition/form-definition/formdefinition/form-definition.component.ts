@@ -33,6 +33,7 @@ import {
   constantFocusDefinition,
   defTypeArray,
   deleteFMsg,
+  fieldsTabComponentText,
   theDataInterface,
   warningMessages,
 } from 'src/cm-core/classes/constant';
@@ -384,6 +385,19 @@ export class FormDefinitionComponent
     this.saveClicked = true;
     this.invalidTabAndFields?.clear();
 
+    /**
+     * Re-run the cross-row field-name check before anything reads `theForm.valid`.
+     *
+     * The Fields tab flags a duplicate on the row's own `Criteria` control, which is what makes the
+     * FormArray — and therefore `theForm` — invalid. But that flag is applied with `setErrors` rather
+     * than by a validator, so it is dropped whenever the control is revalidated for any other reason,
+     * and a name that was typed but never blurred was never checked at all. Either way the form could
+     * read as valid with two identical names in it, and the first thing to object was the server
+     * ("… is a duplicate Field Name. Any changes made to the data on this form were not saved.").
+     * Recomputing here closes both holes: the invalid path below takes over from this point.
+     */
+    const duplicateFieldNames = this.fieldsTabComponent?.refreshDuplicateNames() ?? [];
+
     if (this.theForm?.valid && !this.isLoading) {
       /** Build data for save method */
       if (this.isDuplicateName) {
@@ -410,7 +424,29 @@ export class FormDefinitionComponent
         const InputField = this.elementRef?.nativeElement?.querySelector(`#formname input`);
         if (InputField !== null) this.renderer?.selectRootElement(InputField)?.focus();
       } else {
-        this.processInvalidSave(this.setFormDefinitionForm());
+        /**
+         * A duplicate field name gets its own message, naming the field, rather than the generic
+         * "One or more problems found" — the user has to know *which* name to change, which is the whole
+         * point of the legacy alert.
+         *
+         * `userResponseModal`, not a toast: every validation message in this module is a
+         * MessageComponent modal (see `Active_Checkbox_Warning`, `UserField_UncheckDraft`, the RDE
+         * mandatory-field list below), and `toastService` here is reserved for load/open failures. Which
+         * is also why `processInvalidSave` is asked not to display its own message — it still runs,
+         * because it is what marks the Fields tab invalid and moves the user to it, but a validation
+         * failure must not raise a toaster alongside the modal.
+         */
+        if (duplicateFieldNames.length) {
+          this.subSink.sink = this.formDefinitionService
+            ?.userResponseModal(
+              fieldsTabComponentText.getModalOptionsMessage1 +
+                duplicateFieldNames.join(', ') +
+                fieldsTabComponentText.getModalOptionsMessage2,
+              false,
+            )
+            .subscribe(() => {});
+        }
+        this.processInvalidSave(this.setFormDefinitionForm(), !duplicateFieldNames.length);
         this.formDefinitionService?.triggercustomization();
       }
     }
@@ -1416,11 +1452,19 @@ export class FormDefinitionComponent
     }
   }
 
+  /**
+   * The "Add Row" menu offers exactly two positions: top and bottom.
+   *
+   * "Add above selected" used to be a third entry, permanently disabled until a row was selected —
+   * a menu item that is dead most of the time it is seen. `onbuttonMenuClick` still handles its
+   * `AddSelected` key and the service still exposes `triggerAddaboveselectedRow()` /
+   * `disableAddabove`, because both fields tabs subscribe to that trigger; restoring the entry is a
+   * one-line change here and needs no work in either tab.
+   */
   protected getMenuList() {
     this.items = [
       { text: 'Add to top', key: 'AddTop', disabled: false },
       { text: 'Add to bottom', key: 'AddBottom', disabled: false },
-      { text: 'Add above selected', key: 'AddSelected', disabled: this.formDefinitionService.disableAddabove },
     ];
   }
 
