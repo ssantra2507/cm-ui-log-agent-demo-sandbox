@@ -72,8 +72,15 @@ describe('securityDefinitionGroupValidators', () => {
       expect(groupWith({ [c.daysUntilPasswordExpires]: '-1', [c.daysUntilPasswordCanChange]: '30' }).errors).toBeNull();
     });
 
-    it('accepts 0 — the divergence D-24 sentinel legacy refused outright', () => {
-      expect(groupWith({ [c.daysUntilPasswordExpires]: '0', [c.daysUntilPasswordCanChange]: '30' }).errors).toBeNull();
+    it('rejects 0 when can-change is positive — legacy V2 cross-field message fires first', () => {
+      expect(groupWith({ [c.daysUntilPasswordExpires]: '0', [c.daysUntilPasswordCanChange]: '30' }).errors?.daysUntilExpires).toBe(message);
+    });
+
+    it('rejects 0 when can-change is also 0 — zero-specific message', () => {
+      const zeroMessage =
+        "Zero is not a valid value for 'Days until password expires'. " +
+        'Choose a positive number of days (or -1 if you want all passwords to NEVER expire.)';
+      expect(groupWith({ [c.daysUntilPasswordExpires]: '0', [c.daysUntilPasswordCanChange]: '0' }).errors?.daysUntilExpires).toBe(zeroMessage);
     });
 
     it('fails with the legacy message when expires is below can-change', () => {

@@ -47,7 +47,7 @@
               (selectedTabWithInfo)="onTabSelect($event)"
               [attr.data-testid]="testIds.tabs"
             >
-              <!-- Tab 1 — Security Definition (SD). Takes no lock, so never read-only for lock reasons. -->
+              <!-- Tab 1 — System Parameters (SD). Takes no lock, so never read-only for lock reasons. -->
               @if (isTabRendered(TabId.SecurityDefinition)) {
               <sympl-tab
                 [name]="allTabs[0].label"

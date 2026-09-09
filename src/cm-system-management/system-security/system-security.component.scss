@@ -145,7 +145,6 @@ cm-system-security {
          underline is the selection cue, so a background as well reads as a hover state that is stuck. */
       &.sympl-tab__header--selected {
         border-bottom: 0.125rem solid var(--alloy-alias-color-border-strong);
-        font-weight: 700;
         background-color: transparent;
       }
 
