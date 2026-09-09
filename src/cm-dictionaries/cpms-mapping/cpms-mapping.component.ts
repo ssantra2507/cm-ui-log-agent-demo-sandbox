@@ -98,10 +98,15 @@ export class CpmsMappingComponent extends ModuleComponent<CPMSMapper, CpmsMappin
   /** Selected tree node, held as the live model OBJECTS (never a node index — the search filter would
    * break index coupling; legacy's SelectedNode.Index fragility). */
   readonly selected = signal<{ group: CPMSMapperGroup; term: CPMSMapperGroupStandardTerm } | null>(null);
-  /** Expanded group indices in the loaded graph's Groups[]. */
+  /** Expanded group indices in the loaded graph's Groups[] — the baseline toggle state, honoured
+   * only while no filter is active. */
   readonly expandedGroups = signal<Set<number>>(new Set<number>());
   /** Client-side tree filter text (D-4). */
   readonly treeFilter = signal('');
+  /** Explicit expand/collapse toggles made WHILE a filter is active, keyed by group index. Applied on
+   * top of the filter's auto-expand-all default so a user can still collapse a matched group without
+   * losing the auto-expand behaviour. Reset whenever the filter text changes (AB#1748437). */
+  readonly filterExpandOverrides = signal<Map<number, boolean>>(new Map<number, boolean>());
   /** Right-pane facility-dictionary rows for the selected term's group. */
   readonly facilityTerms = signal<DictTerm[]>([]);
   /** Right-pane server search text (D-5) — drives the search box's [value] so a programmatic reset
@@ -151,10 +156,21 @@ export class CpmsMappingComponent extends ModuleComponent<CPMSMapper, CpmsMappin
       .filter((vm) => vm.name.toLowerCase().includes(filter) || vm.terms.length > 0);
   });
 
-  /** When a filter is active, every surviving group shows expanded; otherwise honour the toggle set. */
+  /** When a filter is active, every surviving group defaults to expanded, with the user's own
+   * in-search toggles (`filterExpandOverrides`) applied on top so collapse/expand still works while
+   * searching (This used to ignore the toggle entirely). Otherwise honour the plain
+   * toggle set. */
   readonly effectiveExpanded = computed<Set<number>>(() => {
     if (this.treeFilter().trim()) {
-      return new Set(this.treeGroups().map((vm) => vm.index));
+      const expanded = new Set(this.treeGroups().map((vm) => vm.index));
+      this.filterExpandOverrides().forEach((overrideExpanded, index) => {
+        if (overrideExpanded) {
+          expanded.add(index);
+        } else {
+          expanded.delete(index);
+        }
+      });
+      return expanded;
     }
     return this.expandedGroups();
   });
@@ -396,6 +412,17 @@ export class CpmsMappingComponent extends ModuleComponent<CPMSMapper, CpmsMappin
   }
 
   onToggleExpand(index: number): void {
+    if (this.treeFilter().trim()) {
+      // While filtering, toggles go into the override map on top of the auto-expand default —
+      // writing into expandedGroups here would be discarded by effectiveExpanded (AB#1748437).
+      const isCurrentlyExpanded = this.effectiveExpanded().has(index);
+      this.filterExpandOverrides.update((overrides) => {
+        const next = new Map(overrides);
+        next.set(index, !isCurrentlyExpanded);
+        return next;
+      });
+      return;
+    }
     this.expandedGroups.update((set) => {
       const next = new Set(set);
       if (next.has(index)) {
@@ -450,6 +477,9 @@ export class CpmsMappingComponent extends ModuleComponent<CPMSMapper, CpmsMappin
 
   onDictionarySearch(event: Event): void {
     this.treeFilter.set(this.symplValue(event));
+    // A changed query is a new search context — any in-search collapse/expand toggles from the
+    // previous query no longer apply.
+    this.filterExpandOverrides.set(new Map<number, boolean>());
   }
 
   onFacilitySearch(event: Event): void {
@@ -527,6 +557,8 @@ export class CpmsMappingComponent extends ModuleComponent<CPMSMapper, CpmsMappin
       selectedGroupIndex: sel ? groups.indexOf(sel.group) : -1,
       selectedTermIndex: sel ? (sel.group.StandardTerms ?? []).indexOf(sel.term) : -1,
       expandedGroups: Array.from(this.expandedGroups()),
+      treeFilter: this.treeFilter(),
+      filterExpandOverrides: Array.from(this.filterExpandOverrides().entries()),
     };
   }
 
@@ -537,6 +569,11 @@ export class CpmsMappingComponent extends ModuleComponent<CPMSMapper, CpmsMappin
     this.theData = stored.theData;
     this.graph.set(this.theData);
     this.expandedGroups.set(new Set(stored.expandedGroups ?? []));
+    // Restore together, not just expandedGroups — a filter and its in-search toggles are one
+    // unit (effectiveExpanded reads both), so restoring only one half strands the other against
+    // a mismatched filter state (AB#1748437 follow-up: chevron/content divergence on pill restore).
+    this.treeFilter.set(stored.treeFilter ?? '');
+    this.filterExpandOverrides.set(new Map(stored.filterExpandOverrides ?? []));
 
     const groups = this.theData.Groups ?? [];
     const gi = stored.selectedGroupIndex ?? -1;

@@ -7,6 +7,7 @@ import {
   Output,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import escapeStringRegexp from 'escape-string-regexp';
 import { CPMSMapperGroup, CPMSMapperGroupStandardTerm } from 'projects/cm-midas-api';
 import { CpmsTreeGroupVM, CpmsTreeTermVM } from '../cpms-mapping.model';
 import { MappingTreeTestIds } from './mapping-tree.testids';
@@ -35,6 +36,9 @@ export class MappingTreeComponent {
   @Input() expandedKeys: Set<number> = new Set<number>();
   /** The live standard-term object currently selected (reference equality), or null. */
   @Input() selectedTerm: CPMSMapperGroupStandardTerm | null = null;
+  /** Active tree filter text (D-4) — drives the substring highlight (AB#1748437, per the UX
+   * prototype reference). Empty = no highlighting. */
+  @Input() filterText = '';
 
   /** Emits the group index whose expand/collapse chevron was toggled. */
   @Output() toggleExpand = new EventEmitter<number>();
@@ -49,6 +53,25 @@ export class MappingTreeComponent {
 
   isTermSelected(term: CPMSMapperGroupStandardTerm): boolean {
     return this.selectedTerm === term;
+  }
+
+  /** Wraps the first case-insensitive match of `filterText` in `name` with a `<mark>` element
+   * (semantic HTML for a search match, styled via `.search-match` in this component's SCSS) so only
+   * the matched substring is highlighted — not the whole name (AB#1748437). No match / no filter
+   * returns `name` unchanged. */
+  highlightMatch(name: string): string {
+    const filter = this.filterText.trim();
+    const text = name ?? '';
+    if (!filter) {
+      return text;
+    }
+    const match = text.match(new RegExp(escapeStringRegexp(filter), 'i'));
+    if (!match || match.index === undefined) {
+      return text;
+    }
+    const start = match.index;
+    const end = start + match[0].length;
+    return `${text.slice(0, start)}<mark class="search-match">${text.slice(start, end)}</mark>${text.slice(end)}`;
   }
 
   onExpandClick(event: Event, index: number): void {

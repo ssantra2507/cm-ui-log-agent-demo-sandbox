@@ -52,6 +52,7 @@
                         [groups]="treeGroups()"
                         [expandedKeys]="effectiveExpanded()"
                         [selectedTerm]="selected()?.term ?? null"
+                        [filterText]="treeFilter()"
                         (toggleExpand)="onToggleExpand($event)"
                         (groupSelected)="onGroupSelected()"
                         (termSelected)="onTermSelected($event)"
