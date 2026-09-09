@@ -1,15 +1,5 @@
 import { CommonModule } from '@angular/common';
-import {
-  Component,
-  CUSTOM_ELEMENTS_SCHEMA,
-  EventEmitter,
-  HostListener,
-  Input,
-  OnChanges,
-  OnInit,
-  Output,
-  SimpleChanges,
-} from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, HostListener, OnInit } from '@angular/core';
 import {
   AbstractControl,
   ReactiveFormsModule,
@@ -20,13 +10,13 @@ import {
   Validators,
 } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
-import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { BsModalService } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { TableModule } from 'primeng/table';
-import { Dictionary, MidasFunctions, MultipleDictLookupResults } from 'projects/cm-midas-api';
+import { Dictionary, MultipleDictLookupResults } from 'projects/cm-midas-api';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { DictLookupAndLookupResults, DictionaryEnum } from 'src/cm-core/classes/dictionaries';
-import { ModalResponseButton, updateFormValidity, Utilities } from 'src/cm-core/classes/utilities';
+import { updateFormValidity, Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { DictTermItem } from 'src/cm-core/controls/commondictionary.component';
@@ -39,7 +29,7 @@ import {
 } from 'src/cm-core/modal/message/message.component';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
-import { DictionaryService, LockingService } from 'src/cm-services/public-api';
+import { DictionaryService } from 'src/cm-services/public-api';
 import {
   InterfaceDictMappingList,
   InterfaceDictMappingRow,
@@ -73,9 +63,6 @@ const FACILITY_STATE_CACHE_STORAGE_KEY = 'InterfaceMapping.FacilityStateCache';
 
 /** sessionStorage key for the serialized facility -> last-visited-directory lookup (Map entries). */
 const FACILITY_LAST_DIRECTORY_STORAGE_KEY = 'InterfaceMapping.FacilityLastDirectory';
-
-/** Made-up lock "file" — NOT the real `IFDM` globref, to avoid colliding with `Navigation`'s own lock check. */
-const TAB_LOCK_FILE = 'MidasPlus.FilesAndInterfaces.InterfaceMapping';
 
 /**
  * The value a `cm-dictionary` / `cm-dictionarylocal` control holds when nothing is selected. Matches
@@ -222,12 +209,8 @@ const duplicateHisCodeValidator = (): ((control: AbstractControl) => ValidationE
  *   `ExtScreenID` — and `ServerClasses.InterfaceDictMappings` has no `ExtScreen` member, so there is
  *   no extended screen to coordinate.
  * - **Secure comments.** The form has no comment field.
- *
- * ## Tab-scoped record lock (web-only; no legacy equivalent)
- *
- * Legacy never locks this form; the web app adds one scoped to just this tab. Cancel returns the
- * shell to the previous tab instead of closing the module; Read-Only disables the editable grid
- * columns and hides Add/Delete, leaving the Facility list and Dictionary picker usable.
+ * - **Record lock.** Legacy never locks this form (config form), and the web app carries that
+ *   forward unchanged — no tab-scoped lock is taken.
  */
 @Component({
   selector: 'cm-interface-mapping',
@@ -245,7 +228,7 @@ const duplicateHisCodeValidator = (): ((control: AbstractControl) => ValidationE
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class InterfaceMappingComponent extends CleanUpComponent implements OnInit, OnChanges {
+export class InterfaceMappingComponent extends CleanUpComponent implements OnInit {
   /** Family convention: instantiated, not injected — `CMValidators` is `@Injectable()` but is used
    * directly wherever a component needs it (`tab-component.ts:70`, `referrals.component.ts:79`). */
   public customValidators = new CMValidators();
@@ -287,21 +270,6 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
   public isLoading: boolean = false;
   public isSaving: boolean = false;
 
-  /** Bound from the shell to `activeTab === tabs.interfaceMapping`; drives tab-lock acquire/release. */
-  @Input() active = false;
-
-  /** Emitted when the tab-lock modal's Cancel is chosen — the shell switches back to the previous tab. */
-  @Output() lockCancelled = new EventEmitter<void>();
-
-  /** True once contention forces this tab read-only — gates the editable grid columns, Add/Delete, and Save. */
-  public isInquiryMode: boolean = false;
-
-  /** This session's lock on the tab (IFDM globref), held only while {@link active} and unlocked. */
-  private lockId: number = 0;
-
-  /** The open "Record is Locked" modal, so its chosen button value can be read on hide. */
-  private lockedMessageRef: BsModalRef;
-
   /** True when the last Save was rejected; drives the tab's `si-alert-triangle` icon (CF-031). */
   public get isInvalidAfterSubmit(): boolean {
     return this.submittedInvalid && (this.theForm?.invalid ?? false);
@@ -342,8 +310,7 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
     private dictionaryService: DictionaryService,
     private modalService: BsModalService,
     private sessionStorage: SessionStorageService,
-    private toastService: ToastNotificationService,
-    private lockingService: LockingService
+    private toastService: ToastNotificationService
   ) {
     super();
   }
@@ -359,67 +326,6 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
     this.loadFacilities();
   }
 
-  /** Drives tab-lock acquire/release off {@link active}. */
-  ngOnChanges(changes: SimpleChanges): void {
-    if (!changes?.active) {
-      return;
-    }
-    if (this.active) {
-      this.acquireTabLock();
-    } else {
-      this.releaseTabLock();
-    }
-  }
-
-  /** Takes this session's lock on the tab; `oid` is a constant `1` since the tab has no per-record identity. */
-  private acquireTabLock(): void {
-    if (this.lockId) {
-      return;
-    }
-    this.subSink.sink = this.lockingService
-      .setLock(TAB_LOCK_FILE, 1, MidasFunctions.IFDM as string)
-      .subscribe((result) => {
-        if (result?.LockID) {
-          this.lockId = result.LockID;
-          this.isInquiryMode = false;
-        } else {
-          this.isInquiryMode = true;
-          this.showTabLockedMessage(result?.LockMessage);
-        }
-      });
-  }
-
-  /** Releases this session's tab lock — tab deactivated, module closed, or pill switched away. */
-  private releaseTabLock(): void {
-    if (this.lockId) {
-      this.lockingService.removeLock(this.lockId);
-      this.lockId = 0;
-    }
-  }
-
-  /** "Record is Locked" — Cancel / Open as Read-Only, scoped to this tab (mirrors `modulecomponent.ts:702`). */
-  private showTabLockedMessage(lockMessage: string): void {
-    const message = `${lockMessage || 'Record currently being processed.'} Function will be converted to Inquiry Mode.`;
-    const buttons: ModalResponseButton[] = [
-      { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
-      { text: 'Open as Read-Only', value: 'oaro', buttonType: MessageButtonType.primary, action: MessageAction.save },
-    ];
-
-    const modalOptions = Utilities.getModalOptions<MessageComponent>(
-      { title: 'Record is Locked', message, icon: MessageIcon.warning, responseButtons: buttons },
-      'message-dialog'
-    );
-    this.lockedMessageRef = this.modalService.show(MessageComponent, modalOptions);
-
-    const lockedSubscription = this.modalService.onHide.subscribe(() => {
-      lockedSubscription?.unsubscribe();
-      // 'oaro' stays on the tab, which isInquiryMode has already gated above; anything else (Cancel) leaves it.
-      if (this.lockedMessageRef?.content?.value !== 'oaro') {
-        this.lockCancelled.emit();
-      }
-    });
-  }
-
   /** Set via {@link markPillClosing} — distinguishes a real pill close from a plain pill switch. */
   private pillClosing = false;
 
@@ -430,9 +336,6 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
 
   /** Persists on-screen state for a pill switch to restore; clears it instead on a real close. */
   override ngOnDestroy(): void {
-    // Not active either way — real close or a pill switch tearing this shell down.
-    this.releaseTabLock();
-
     if (this.pillClosing) {
       this.sessionStorage.removeItem(LAST_PAIR_STORAGE_KEY);
       this.sessionStorage.removeItem(FACILITY_STATE_CACHE_STORAGE_KEY);
@@ -994,7 +897,7 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
    * deletion — removed rows are simply absent from the next save.
    */
   public deleteRow(index: number): void {
-    if (index < 0 || index >= this.mappings.length || this.isInquiryMode) {
+    if (index < 0 || index >= this.mappings.length) {
       return;
     }
     this.mappings.removeAt(index);
@@ -1061,7 +964,7 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
    * Never a silent no-op (CF-021): every refusal below is announced with the wording legacy uses.
    */
   public saveForm(): void {
-    if (this.isSaving || this.isInquiryMode) {
+    if (this.isSaving) {
       return;
     }
 
@@ -1113,7 +1016,7 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
 
   /** Save and Close — saves the form, then calls the shell's real close (not this component's own {@link cancelForm}). */
   public saveAndClose(onClosed: () => void): void {
-    if (this.isSaving || this.isInquiryMode) {
+    if (this.isSaving) {
       return;
     }
 
