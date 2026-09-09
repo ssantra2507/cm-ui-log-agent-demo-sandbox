@@ -129,9 +129,10 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
     if (val === null) {
       val = { OID: 0, Name: '', Code: '' };
     }
-    if (val.OID === 0) {
+    if (val.OID === 0 && !val.Name && !val.Code) {
       val = { OID: 0, Name: '', Code: '' };
-    } // protect against a partial object, eq. {OID: 0} as present in ID TYPE Defaults
+    } // protect against a partial object, eq. {OID: 0} as present in ID TYPE Defaults — but not a
+    // legitimate OID-less selection (e.g. Report/Document names), which DOES carry a Name/Code.
 
     let tChanged = false;
     if (this._value?.OID) {
