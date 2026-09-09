@@ -122,13 +122,13 @@ export class SecurityDefinitionComponent extends MidasTabComponent<SecurityDefn>
    *
    * The four rules V1/V2′/V4/V5 live on the group because each reads two controls, but legacy
    * focuses a specific field for each, so each key is mapped back to that field
-   * (`SECURITY_DEFINITION_GROUP_ERRORS`) and rendered there. Gated the same way the Emergency Room
-   * General tab gates its cross-field message: shown once the user has touched the form, or once a
-   * save attempt has set `submittedInvalid` — the latter is what surfaces a violation that arrived
-   * in the *loaded* data (e.g. a stored history of 30) and that the user never typed.
+   * (`SECURITY_DEFINITION_GROUP_ERRORS`) and rendered there. Shown once any control in the form has
+   * been touched or dirtied, or once a save attempt has set `submittedInvalid`. Both `touched` and
+   * `dirty` are checked: `markAsPristine()` (called after load and after save) resets `dirty`, so
+   * `touched` keeps errors visible after a save; `dirty` keeps them visible if `touched` resets.
    */
   groupErrorText(controlName: string): string {
-    if (!this.submittedInvalid && !this.theForm?.touched) {
+    if (!this.submittedInvalid && !this.theForm?.touched && !this.theForm?.dirty) {
       return '';
     }
     const errors = this.theForm?.errors;
