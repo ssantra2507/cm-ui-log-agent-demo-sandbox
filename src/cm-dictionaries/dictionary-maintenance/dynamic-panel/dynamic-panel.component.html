@@ -353,10 +353,11 @@
                `@default` as direct children, so this has to sit outside it. -->
           <ng-template #gridCells let-renderField="renderField" let-row="row" let-i="i">
             @for (itemKey of renderField.gridItemKeys; track itemKey.key) {
+            @if (!itemKey.hidden) {
             <div class="dict-maint-grid-cell">
               <!-- A single-column grid's own row already reads clearly under the field's own label
                    ("Users with This Profile:") — the raw property name would only repeat it. -->
-              @if (renderField.gridItemKeys.length > 1) {
+              @if (visibleGridItemKeys(renderField).length > 1) {
               <label class="dict-maint-grid-cell-label ControlLabel">{{ gridCellLabel(renderField, itemKey) }}</label>
               }
               @if (itemKey.lookupDictionary) {
@@ -375,14 +376,14 @@
                 [formControl]="gridCellControl(row, itemKey.key)"
                 [disabled]="isInquiry || renderField.field?.ReadOnly"></sympl-check-box>
               } @else if (itemKey.kind === 'dropdown') {
-              <select [id]="renderField.key + '-' + i + '-' + itemKey.key"
-                class="form-control"
-                [formControl]="gridCellControl(row, itemKey.key)">
-                <option value="">-- Select --</option>
-                @for (option of itemKey.options; track option.key) {
-                <option [value]="option.key">{{ option.text }}</option>
-                }
-              </select>
+              <cm-staticdropdown
+                [Id]="renderField.key + '-' + i + '-' + itemKey.key"
+                [optionList]="itemKey.options"
+                [value]="gridCellControl(row, itemKey.key)?.value"
+                [Isdisabled]="isInquiry || renderField.field?.ReadOnly"
+                showClear="true"
+                (dropdownValueChanged)="onGridDropdownChange(row, itemKey.key, $event)"
+              ></cm-staticdropdown>
               } @else {
               <cm-text [id]="renderField.key + '-' + i + '-' + itemKey.key"
                 [formControl]="gridCellControl(row, itemKey.key)"
@@ -390,6 +391,7 @@
                 class="w-100"></cm-text>
               }
             </div>
+            }
             }
           </ng-template>
 

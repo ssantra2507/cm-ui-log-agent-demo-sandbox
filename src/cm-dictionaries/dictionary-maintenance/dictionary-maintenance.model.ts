@@ -538,7 +538,9 @@ const SPECIAL_DICT_SECTION_PATTERNS: Partial<
   ],
   Payer_31: [
     { heading: 'General', patterns: [/facility\s*\(primary\)/i, /precert/i, /payer\s*type/i, /priority\s*class/i, /missing\s*hcm/i, /^comments?$/i] },
-    { heading: 'Address', patterns: [/^address$/i, /^url$/i, /^city$/i, /^state$/i, /^zip$/i, /^phone$/i, /^fax$/i] },
+    // Not anchored to the bare label: "Address Line 2"/"Address Line 3"/"Zip Code" never matched the
+    // old exact-word-only patterns (`/^address$/i`, `/^zip$/i`) and fell through to General instead.
+    { heading: 'Address', patterns: [/^address/i, /^url$/i, /^city$/i, /^state$/i, /^zip/i, /^phone$/i, /^fax$/i] },
     // Stem match, not `facility$`: the real label is plural ("Restrict to Facilities"), which the old
     // singular-only pattern never matched — it was silently falling through to General.
     { heading: 'Facilities', patterns: [/restrict\s*to\s*facilit/i] },
@@ -642,6 +644,16 @@ export const injectSpecialDictSections = (dictNum: Dictionary, fields: BaseField
 interface GridFieldSpec {
   labelPattern: RegExp;
   structuredKey: string;
+  /**
+   * Columns present on the real row data that should never render an input — e.g. Cred Specialty's own
+   * flattened `Category` (from `mergeSpecialtyPrivilegeRows`, master/detail carried onto every row so
+   * the round trip can rebuild `Categories`) has no configured dictionary and no business showing as an
+   * unattached lookup input in the accordion. Marked `hidden` on the resulting `StructuredItemKey`
+   * (`StructuredItemKey.hidden`), not dropped from it — the row's own control still exists and still
+   * saves, so the value survives Add/Remove without depending on positional bookkeeping against the
+   * original rows the way omitting the key from the row's own `FormGroup` entirely would.
+   */
+  excludeKeys?: string[];
   /**
    * The literal label to synthesize a placeholder field with, for a grid that is not merely
    * `Grid`-typed-and-unsupported but *entirely absent* from `dictMaintGet` (Facility's "Other
@@ -751,6 +763,17 @@ const SPECIALTY_PRIVILEGE_ROWS_KEY = 'SpecialtyPrivilegeRows';
  * non-privilege data survives a round trip through the flat grid. Never sent. */
 const SPECIALTY_CATEGORIES_ORIGINAL_KEY = '__SpecialtyCategoriesOriginal';
 
+/**
+ * One row per existing `Categories` entry, wrapped `{ Category: DictTerm }` — the shape
+ * `autoMultiStructuredKeyFor`/`DICT_EXISTING_FIELD_STRUCTURED_MAP`'s own `wrapperKey` branch already
+ * knows how to read/write for a native `'lookupmulti'` field (`SelectMultipleFromLookup`). Lets the
+ * dictionary's own real "Major Privilege Category" field — a native `dictMaintGet` field distinct from
+ * the "Qualified Privilege" accordion — pick which categories exist at all, independent of whether they
+ * have any Individual Privilege rows yet. Synthetic, never sent (`finalizeStructuredPayload` merges its
+ * picks into `Categories` and strips this key).
+ */
+const MAJOR_PRIVILEGE_CATEGORIES_KEY = 'MajorPrivilegeCategoryRows';
+
 const DICT_GRID_FIELD_MAP: Partial<Record<Dictionary, GridFieldSpec[]>> = {
   Agency_513: [
     // Collapsible, matching the reference design (same pattern as CME/Facility Restrictions). Row shape
@@ -856,7 +879,7 @@ const DICT_GRID_FIELD_MAP: Partial<Record<Dictionary, GridFieldSpec[]>> = {
       label: 'Provider Numbers',
       labelPattern: /provider\s*numbers?/i,
       structuredKey: 'Numbers',
-      columnDictionaries: { ProviderNumberType: 'CredNumberType_644' as Dictionary },
+      columnDictionaries: { ProviderNumberType: 'ProviderNumberType_439' as Dictionary },
       expandable: true,
       summaryKeys: ['ProviderNumberType', 'ProviderNumber'],
       summaryHeaders: ['Number Type', 'Number'],
@@ -910,6 +933,17 @@ const DICT_GRID_FIELD_MAP: Partial<Record<Dictionary, GridFieldSpec[]>> = {
     },
   ],
   Payer_31: [
+    // Confirmed from a real `maintPayerGet` response: `FacilityRestrictions` is `[{ RestrictToFacility:
+    // DictTermRef }]` — a single-column lookupmulti, same treatment as Individual Priv's own
+    // `ExcludedOrganizations`. `Facility_501` is confirmed elsewhere this session (Provider's own
+    // Facility (Primary) field).
+    {
+      label: 'Restrict to Facilities',
+      labelPattern: /restrict\s*to\s*facilit/i,
+      structuredKey: 'FacilityRestrictions',
+      lookupDictionary: 'Facility_501' as Dictionary,
+      lookupItemKey: 'RestrictToFacility',
+    },
     // Confirmed from a real `maintPayerGet` response: `BaseRate` is `[{ BaseRate, Facility: DictTermRef,
     // StartDate, EndDate }]`, genuinely absent from dictMaintGet. Has a real save endpoint
     // (`saveDictMaintPayer`), so it's fully editable like every other grid here. `Facility` gets a real
@@ -933,23 +967,24 @@ const DICT_GRID_FIELD_MAP: Partial<Record<Dictionary, GridFieldSpec[]>> = {
     // paired save call is `PayerVersionDataSet` (`savePayerVersions`), reconstructed from these same flat
     // rows by `buildPayerVersionSavePayload`, not round-tripped through `saveDictMaintPayer` at all.
     //
-    // `lookupDictionary: 'Versions_514'` is a guess, not a confirmed match like ID Type/Provider Type/
-    // Specialties: the real row data's own OID (20 for "DRG") does match `DictionaryEnum.DRG = 'DRG_20'`,
-    // confirming each row is genuinely a dictionary-enum entry, but the *legacy* identifier for "the set
-    // of versionable dictionaries" is "VersionedDictionaries" — that name exists only in this file's own
-    // comment block (`// must be kept in sync with mmEnum.mac`) of identifiers not yet ported into
-    // `DictionaryEnum`, not as a usable member. `Versions_514` is the closest real one.
+    // `lookupDictionary: 'VersionedDictionaries'` — confirmed live (`DictLookupExecute`'s own `DictNum`)
+    // as the fixed set of master dictionaries eligible for version tracking (DRG, ICD9AndCPT4, ...).
+    // Previously guessed as `Versions_514`, which turned out to search *version releases* instead
+    // (confirmed live: picking through it wrote a version release where a dictionary type belonged,
+    // corrupting the whole Payer Versions save — `VersionedDictionaries`/`DictionaryVersions` are now
+    // real `DictionaryEnum` members, promoted out of the commented mmEnum.mac block for the same reason
+    // `HCMAssignWorkByRulesRuleDef` was).
     // `lookupItemKey: 'Dictionary'` is confirmed from `buildPayerVersionRows`' own row shape
     // (`{ Dictionary: entry.Dictionary }`) — deliberately not the same word as the structuredKey.
-    { label: 'Versioned Dictionary', labelPattern: /versioned\s*dictionar(y|ies)/i, structuredKey: 'VersionedDictionaries', lookupDictionary: 'Versions_514' as Dictionary, lookupItemKey: 'Dictionary' },
-    // `Version`'s own value ("Medicare Severity 2014") is a term (`buildPayerVersionRows`' own row shape
-    // confirms `{ Dictionary, Version: item.Version, StartDate, EndDate }`), but no dictionary id for it
-    // was found — neither a name match nor a test-data hint like `CredStaffType_281`'s own. Left as plain
-    // text rather than guess with no real signal behind it; collapsible like every other grid here.
+    { label: 'Versioned Dictionary', labelPattern: /versioned\s*dictionar(y|ies)/i, structuredKey: 'VersionedDictionaries', lookupDictionary: 'VersionedDictionaries' as Dictionary, lookupItemKey: 'Dictionary' },
     {
       label: 'Version Items',
       labelPattern: /version\s*items?/i,
       structuredKey: 'VersionItems',
+      // `Version`'s own value ("Medicare Severity 2009") is a real dictionary term — `DictionaryVersions`,
+      // confirmed live (`DictLookupExecute`'s own `DictNum` for this exact column's own picker) — see
+      // `VersionedDictionaries`' own doc comment for the pair these two form.
+      columnDictionaries: { Version: 'DictionaryVersions' as Dictionary },
       expandable: true,
       // Same fix as Base Rate above: collapsed header shows only the identifying column (Version);
       // Start/End Date still get a control in the expanded row via `emptyRowKeys` below.
@@ -987,7 +1022,10 @@ const DICT_GRID_FIELD_MAP: Partial<Record<Dictionary, GridFieldSpec[]>> = {
     { label: 'ID Types for Patient Lookup', labelPattern: /id\s*types?\s*for\s*patient\s*lookup/i, structuredKey: 'IDTypesForLookup', lookupDictionary: 'IDType_500' as Dictionary, lookupItemKey: 'IDTypesForLookup' },
     { label: 'ID Types to Block', labelPattern: /id\s*types?\s*to\s*block/i, structuredKey: 'IDTypesToBlock', lookupDictionary: 'IDType_500' as Dictionary, lookupItemKey: 'IDTypesToBlock' },
     { label: 'Provider Types to Block', labelPattern: /provider\s*types?\s*to\s*block/i, structuredKey: 'ProviderTypesToBlock', lookupDictionary: 'ProviderType_516' as Dictionary, lookupItemKey: 'ProviderTypesToBlock' },
-    { label: 'Users with This Profile', labelPattern: /users\s*with\s*this\s*profile/i, structuredKey: 'UsersWithThisProfile', lookupDictionary: 'Employees_7' as Dictionary, lookupItemKey: 'UsersWithThisProfile' },
+    // `UserDefn_2006`, not `Employees_7` — confirmed live: picking through `Employees_7` returned a
+    // different row shape (string `OID`, extra `Dept`/`Hosp` fields) than every pre-existing entry
+    // (numeric `OID`, no `Dept`/`Hosp`), which is the System Users dictionary's own shape instead.
+    { label: 'Users with This Profile', labelPattern: /users\s*with\s*this\s*profile/i, structuredKey: 'UsersWithThisProfile', lookupDictionary: 'UserDefn_2006' as Dictionary, lookupItemKey: 'UsersWithThisProfile' },
     { label: 'Provider Staff Types', labelPattern: /provider\s*staff\s*type/i, structuredKey: 'SkrProviderTypesToBlock', lookupDictionary: 'CredStaffType_281' as Dictionary, lookupItemKey: 'SkrProviderTypesToBlock' },
     { label: 'Primary Svc./Depts.', labelPattern: /primary\s*svc/i, structuredKey: 'SkrProvPrimSvcDeptBlock', lookupDictionary: 'CredService_244' as Dictionary, lookupItemKey: 'SkrProvPrimSvcDeptBlock' },
     { label: 'Specialties', labelPattern: /^specialties/i, structuredKey: 'SkrProviderSpecToBlock', lookupDictionary: 'CredSpecialty_245' as Dictionary, lookupItemKey: 'SkrProviderSpecToBlock' },
@@ -1070,13 +1108,19 @@ const DICT_GRID_FIELD_MAP: Partial<Record<Dictionary, GridFieldSpec[]>> = {
     // `IndividualPrivileges` with columns `CoreOrExemption`/`NumberOfProcedures` — none of which the model
     // has — is why nothing on this tab persisted.
     {
-      label: 'Individual Privilege',
-      labelPattern: /individual\s*privileges?/i,
+      label: 'Qualified Privilege',
+      labelPattern: /qualified\s*privilege(s)?/i,
       structuredKey: SPECIALTY_PRIVILEGE_ROWS_KEY,
       columnDictionaries: {
-        Category: 'CredMajorPrivilege_127' as Dictionary,
         IndividualPrivilege: 'CredIndividualPriv_126' as Dictionary,
       },
+      // `Category` rides along on every flattened row (`mergeSpecialtyPrivilegeRows`) purely so the save
+      // side can rebuild the nested `Categories` for a row that already has one — not a column this
+      // accordion shows; the dictionary's own separate "Major Privilege Category" multi-select (native
+      // `dictMaintGet` field, see `MAJOR_PRIVILEGE_CATEGORIES_KEY`) is where a category is picked.
+      // Hidden, not dropped from `itemKeys` — the row still gets a real control for it (`StructuredItemKey.
+      // hidden`), so the value travels correctly with its own row through Add/Remove.
+      excludeKeys: ['Category'],
       // `SpecialtyType` is legacy's own Core/Exemption flag. `MinNumOfProcedures` is a free-text string on
       // the model, so it stays a text cell rather than an invented fixed 1-10 option list.
       dropdownColumns: {
@@ -1086,9 +1130,9 @@ const DICT_GRID_FIELD_MAP: Partial<Record<Dictionary, GridFieldSpec[]>> = {
         ],
       },
       expandable: true,
-      summaryKeys: ['Category', 'IndividualPrivilege', 'SpecialtyType'],
-      summaryHeaders: ['Major Privilege Category', 'Individual Privilege', 'Core/Exemption'],
-      emptyRowKeys: ['Category', 'IndividualPrivilege', 'SpecialtyType', 'MinNumOfProcedures'],
+      summaryKeys: [ 'IndividualPrivilege', 'SpecialtyType'],
+      summaryHeaders: [ 'Individual Privilege', 'Core/Exemption'],
+      emptyRowKeys: ['IndividualPrivilege', 'SpecialtyType', 'MinNumOfProcedures'],
     },
   ],
 };
@@ -1115,6 +1159,22 @@ const MISSING_FIELD_TAG = '__missing__';
 
 const DICT_MISSING_FIELD_MAP: Partial<Record<Dictionary, MissingFieldSpec[]>> = {
   Agency_513: [],
+  // Confirmed from a real `maintPayerGet` response: `Comments` is genuinely absent from dictMaintGet's
+  // own Fields array, and the address block's real keys are `Insadr1`/`Insadr2`/`Insadr3`/`Inscty`/
+  // `Insst`/`Inszip`/`Insphon`/`Insfax`/`PayerUrl` — not `Address`/`City`/`State`/`Zip`/`Phone`/`Fax`/`URL`,
+  // which is why the section-pattern-matched labels of those names never had anywhere to write to.
+  Payer_31: [
+    { label: 'Comments', structuredKey: 'Comments', kind: 'text' },
+    { label: 'Address', structuredKey: 'Insadr1', kind: 'text' },
+    { label: 'Address Line 2', structuredKey: 'Insadr2', kind: 'text' },
+    { label: 'Address Line 3', structuredKey: 'Insadr3', kind: 'text' },
+    { label: 'City', structuredKey: 'Inscty', kind: 'text' },
+    { label: 'State', structuredKey: 'Insst', kind: 'lookup', isTerm: true, dictionaryId: 'StateAbbreviations_163' as Dictionary },
+    { label: 'Zip Code', structuredKey: 'Inszip', kind: 'text' },
+    { label: 'Phone', structuredKey: 'Insphon', kind: 'text' },
+    { label: 'Fax', structuredKey: 'Insfax', kind: 'text' },
+    { label: 'URL', structuredKey: 'PayerUrl', kind: 'text' },
+  ],
   Facility_501: [
     { label: 'Address Line 1', structuredKey: 'Address1', kind: 'text' },
     { label: 'Address Line 2', structuredKey: 'Address2', kind: 'text' },
@@ -1141,17 +1201,16 @@ const DICT_MISSING_FIELD_MAP: Partial<Record<Dictionary, MissingFieldSpec[]>> = 
   // key mismatch). `Provider Email` belongs in the Address object, not here — see the note on the list
   // itself.
   Providers_1: [
-    // A dictionary reference, not free text: legacy's own Professional Suffix picks from
-    // `CredProfessionalSuffix_78` (`cm-core/classes/dictionaries.ts`), and the structured response
-    // carries it as a term (`{OID, Name, Code}`). Rendering it as `kind: 'text'` read that object
-    // through `String(raw)` on load and wrote a bare string back on save, which the server then
-    // discarded — the reported "value is not set after save or after Edit save".
-    { label: 'Professional Suffix', structuredKey: 'ProfessionalSuffix', kind: 'lookup', isTerm: true, dictionaryId: 'CredProfessionalSuffix_78' as Dictionary },
-    // Provider Email is **not** a top-level scalar — the real structured response has no top-level
-    // `ProviderEmail` key at all, only a per-row one inside `Addresses`
-    // (`DICT_GRID_FIELD_MAP.Providers_1`'s own "Office Addresses" mapping, `ProviderEmail` column) —
-    // so it is kept out of this list: synthesizing it here rendered a second, top-level e-mail field
-    // that could never load or save anything, which is the reported bug.
+    // Confirmed live from a real `maintProviderGet` XML response: `<ProfessionalSuffix>risuffix</ProfessionalSuffix>`
+    // is a plain string, not a term — an earlier guess that it was a `CredProfessionalSuffix_78` lookup
+    // was wrong (there is no `{OID, Name, Code}` nesting here) and read the field's own value through
+    // a lookup control that could never bind a bare string, which is why it showed blank.
+    { label: 'Professional Suffix', structuredKey: 'ProfessionalSuffix', kind: 'text' },
+    // Confirmed live from the same response: there IS a genuine top-level `<ProviderEmail>rk@gmail.com</ProviderEmail>`,
+    // distinct from the per-row one inside `<Providers_Addresses>` (`DICT_GRID_FIELD_MAP.Providers_1`'s
+    // own "Office Addresses" mapping) — an earlier assumption that no top-level key existed was wrong,
+    // and kept this off the panel entirely.
+    { label: 'Provider Email', structuredKey: 'ProviderEmail', kind: 'text' },
     { label: 'Pager No.', structuredKey: 'PagerNumber', kind: 'text' },
     { label: 'National Provider ID', structuredKey: 'Npi', kind: 'text' },
   ],
@@ -1166,18 +1225,13 @@ const DICT_MISSING_FIELD_MAP: Partial<Record<Dictionary, MissingFieldSpec[]>> = 
   ],
   // Confirmed from a real `maintHCMRuleGet` response: dictMaintGet supplies nothing at all for this
   // dictionary beyond Code/Name. `AssignVar1`/`AssignVar2`/`AssignVar3`/`AssignVar4` are lookup terms
-  // (`{OID, Name, Code}`), all four of dictionary type.
-  //
-  // The dictionary is `HCMAssignWorkByRulesRuleDef` — the rule-definition field set. `'HCMFields_1'`,
-  // used here before, is not a `Dictionary` at all (not in the generated union, not in `DictionaryEnum`):
-  // `DynamicPanelComponent.dictionaryName` reverse-looks-up the id to an enum *key* and returned `''` for
-  // it, so the picker searched with no dictionary and the search request failed server-side — the reported
-  // "dictionary api is calling but it is failed ... getting server error".
+  // (`{OID, Name, Code}`), all four of dictionary type. The correct dictionary is `HCMStaffAssignMethodAssignment`
+  // (not in the generated enum, but passed directly to the API as DictNum).
   HCMAssignMethodRules_172: [
-    { label: 'Field 1', structuredKey: 'AssignVar1', kind: 'lookup', isTerm: true, dictionaryId: 'HCMAssignWorkByRulesRuleDef' as Dictionary },
-    { label: 'Field 2', structuredKey: 'AssignVar2', kind: 'lookup', isTerm: true, dictionaryId: 'HCMAssignWorkByRulesRuleDef' as Dictionary },
-    { label: 'Field 3', structuredKey: 'AssignVar3', kind: 'lookup', isTerm: true, dictionaryId: 'HCMAssignWorkByRulesRuleDef' as Dictionary },
-    { label: 'Field 4', structuredKey: 'AssignVar4', kind: 'lookup', isTerm: true, dictionaryId: 'HCMAssignWorkByRulesRuleDef' as Dictionary },
+    { label: 'Field 1', structuredKey: 'AssignVar1', kind: 'lookup', isTerm: true, dictionaryId: 'HCMStaffAssignMethodAssignment' as Dictionary },
+    { label: 'Field 2', structuredKey: 'AssignVar2', kind: 'lookup', isTerm: true, dictionaryId: 'HCMStaffAssignMethodAssignment' as Dictionary },
+    { label: 'Field 3', structuredKey: 'AssignVar3', kind: 'lookup', isTerm: true, dictionaryId: 'HCMStaffAssignMethodAssignment' as Dictionary },
+    { label: 'Field 4', structuredKey: 'AssignVar4', kind: 'lookup', isTerm: true, dictionaryId: 'HCMStaffAssignMethodAssignment' as Dictionary },
   ],
   // Confirmed from a real `maintAttendeesOthersGet` response: dictMaintGet supplies nothing at all for
   // this dictionary beyond Code/Name. `State` is a plain string here (`"AZ"`), not a lookup term the way
@@ -1606,20 +1660,53 @@ const DICT_EXISTING_FIELD_STRUCTURED_MAP: Partial<Record<Dictionary, ExistingFie
     { label: 'Group', structuredKey: 'Groups', wrapperKey: 'Group' },
     { label: 'Other No.', structuredKey: 'OtherNos', wrapperKey: 'OtherNos' },
     { label: 'Soc Sec No.', structuredKey: 'SSN' },
+    { label: 'Provider Email', structuredKey: 'ProviderEmail' },
+    { label: 'Professional Suffix', structuredKey: 'ProfessionalSuffix' },
   ],
   // Payer's own "Facility (Primary)" is a real `dictMaintGet` field (matched by
   // `SPECIAL_DICT_SECTION_PATTERNS.Payer_31`'s own `/facility\s*\(primary\)/i`), same single-lookup shape
   // as Provider's — without this entry the control's value never reached `saveDictMaintPayer`'s own
-  // payload, saving blank.
-  Payer_31: [{ label: 'Facility (Primary)', structuredKey: 'FacilityPrimary' }],
+  // payload, saving blank. Comments/Address fields need the same treatment — see
+  // `DICT_MISSING_FIELD_MAP.Payer_31`'s own comment for their real structuredKeys.
+  Payer_31: [
+    { label: 'Facility (Primary)', structuredKey: 'FacilityPrimary' },
+    { label: 'Comments', structuredKey: 'Comments' },
+    { label: 'Address', structuredKey: 'Insadr1' },
+    { label: 'Address Line 2', structuredKey: 'Insadr2' },
+    { label: 'Address Line 3', structuredKey: 'Insadr3' },
+    { label: 'City', structuredKey: 'Inscty' },
+    { label: 'State', structuredKey: 'Insst' },
+    { label: 'Zip Code', structuredKey: 'Inszip' },
+    { label: 'Phone', structuredKey: 'Insphon' },
+    { label: 'Fax', structuredKey: 'Insfax' },
+    { label: 'URL', structuredKey: 'PayerUrl' },
+  ],
   // CredIndividualPriv's own "System" is a real, already-rendering `dictMaintGet` field (unlike
   // `ExcludedOrganizations`, which is genuinely absent — see `DICT_GRID_FIELD_MAP` above) — but its true
   // persistence is `saveDictMaintIndividualPrivilege`, not the generic save: confirmed live, the
   // structured payload's own `System` key round-trips its original blank value even after a successful
   // generic save, because nothing wrote the edited value into *that* key before this map existed.
+  // `SQLTableOrView`/`SQLColumn` are both empty strings on every field this dictionary's `dictMaintGet`
+  // sends (confirmed live), so `autoStructuredKeyFor`'s own column/collapsed-label auto-bind can never
+  // fire for any of them — every real field here needs an explicit entry, not just the ones that were
+  // already known to be absent from the generic response. There is no field labelled "Comments" at all
+  // on this dictionary — the free-text field is "Description from notes" (`WordProcessing`), which the
+  // structured GET/SET calls the same `Comments` a plain "Comments" label would use elsewhere in this
+  // file. "Major Privileges Category" is `Category` in the structured response (confirmed blank —
+  // `{OID:0,Name:"",Code:""}` — the collapsed label "MajorPrivilegesCategory" auto-bind would have
+  // guessed never matches it).
   CredIndividualPriv_126: [
     { label: 'System', structuredKey: 'System' },
     { label: 'Excluded Organizations', structuredKey: 'ExcludedOrganizations' },
+    { label: 'Description from notes', structuredKey: 'Comments' },
+    { label: 'Major Privileges Category', structuredKey: 'Category' },
+  ],
+  // HCM Rule fields are lookup terms that must round-trip through `saveDictMaintHCMRule`.
+  HCMAssignMethodRules_172: [
+    { label: 'Field 1', structuredKey: 'AssignVar1' },
+    { label: 'Field 2', structuredKey: 'AssignVar2' },
+    { label: 'Field 3', structuredKey: 'AssignVar3' },
+    { label: 'Field 4', structuredKey: 'AssignVar4' },
   ],
   // Privacy Profile's grid/lookupmulti fields need structuredKey set for save.
   PrivacyProfile_558: [
@@ -1635,8 +1722,15 @@ const DICT_EXISTING_FIELD_STRUCTURED_MAP: Partial<Record<Dictionary, ExistingFie
   // **not** listed: it is a synthesized grid over the flattened `Categories` rows
   // (`SPECIALTY_PRIVILEGE_ROWS_KEY`), not a real `dictMaintGet` field, and `injectStructuredGrids` already
   // tags it — listing it here as a plain scalar key wrote a top-level `IndividualPrivileges` the model has
-  // no property for.
-  CredSpecialty_245: [{ label: 'Taxonomy', structuredKey: 'TaxonomyCodes' }],
+  // no property for. "Major Privilege Category" is the dictionary's own real, native lookupmulti field
+  // (`SelectMultipleFromLookup`) — bound to the synthetic `MAJOR_PRIVILEGE_CATEGORIES_KEY` wrapper array
+  // (`mergeSpecialtyPrivilegeRows`) rather than a top-level `Categories` scalar, since `Categories` is a
+  // nested master/detail array with no single wrapper key of its own. `finalizeStructuredPayload` merges
+  // this field's picks back into the real `Categories` on the way out.
+  CredSpecialty_245: [
+    { label: 'Taxonomy', structuredKey: 'TaxonomyCodes' },
+    { label: 'Major Privilege Category', structuredKey: MAJOR_PRIVILEGE_CATEGORIES_KEY, wrapperKey: 'Category' },
+  ],
   // Address Data fields are real `dictMaintGet` fields that also need to round-trip through
   // `saveDictMaintContractType`. Contact Data and Details fields that are only in the structured
   // response are in `DICT_MISSING_FIELD_MAP` (synthesized for rendering).
@@ -1959,6 +2053,14 @@ const DICT_HIDDEN_FIELD_LABELS: Partial<Record<Dictionary, RegExp[]>> = {
   // now shows in full. No label-collision risk here the way Agency's "Contract" had: the grid's own
   // label is plural ("Payers"), distinct from both of these singular field labels.
   Providers_1: [/^payer$/i, /^payer\s*id$/i],
+  // "Qualified Privilege" flat field from dictMaintGet duplicates the grid data from the accordion
+  CredSpecialty_245: [/^qualified\s*privilege(s)?$/i],
+  // Payer's own "Restrict to Facilities" is a real, separate native `dictMaintGet` field (confirmed
+  // live: it rendered a second time, with its own save not reaching `FacilityRestrictions` at all) —
+  // same duplicate-field story as Agency's "Contact"/Providers' "Payer" above. The synthetic grid
+  // (`DICT_GRID_FIELD_MAP.Payer_31`) already has `structuredKey` set by the time this runs, so only the
+  // real, unmapped duplicate — the one this hides — matches.
+  Payer_31: [/^restrict\s*to\s*facilit/i],
 };
 
 /**
@@ -1977,7 +2079,9 @@ export const hideConfiguredFields = (dictNum: Dictionary, renderFields: DictMain
   }
 
   return renderFields.map((renderField) =>
-    patterns.some((pattern) => pattern.test(renderField.field?.Label ?? '')) ? { ...renderField, hidden: true } : renderField
+    !renderField.structuredKey && patterns.some((pattern) => pattern.test(renderField.field?.Label ?? ''))
+      ? { ...renderField, hidden: true }
+      : renderField
   );
 };
 
@@ -2014,6 +2118,15 @@ export interface StructuredItemKey {
   kind?: 'text' | 'date' | 'numeric' | 'checkbox' | 'dropdown';
   /** `kind: 'dropdown'` only: the fixed option list — e.g. CredSpecialty's own "Core or Exemption". */
   options?: { key: string; text: string }[];
+  /**
+   * Still gets a real control in the row's own `FormGroup` (`buildGridRowGroup`) and still round-trips
+   * on save — just skipped by the template. Unlike dropping the key from `itemKeys` outright (which
+   * would leave the row with no control at all for it), this keeps the value attached to its own row,
+   * so it survives Add/Remove without depending on positional bookkeeping against the original rows —
+   * Cred Specialty's own `Category` is exactly this: master/detail data every row still carries for the
+   * save-side rebuild (`buildSpecialtyCategories`), just not a column this accordion shows.
+   */
+  hidden?: boolean;
 }
 
 const isDateFieldName = (key: string): boolean =>
@@ -2116,6 +2229,13 @@ export const injectStructuredGrids = (
     const rows = (structuredResponse[mapping.structuredKey] as Record<string, unknown>[]) ?? [];
     let itemKeys =
       rows.length > 0 ? describeItemKeys(rows[0], mapping.columnDictionaries, mapping.dropdownColumns) : [];
+    // Marked `hidden`, not dropped: the row still needs a real control for this key so the value travels
+    // with its own row on Add/Remove — see `StructuredItemKey.hidden`'s own doc comment for why.
+    if (mapping.excludeKeys?.length) {
+      itemKeys = itemKeys.map((itemKey) =>
+        mapping.excludeKeys!.includes(itemKey.key) ? { ...itemKey, hidden: true } : itemKey
+      );
+    }
 
     // `emptyRowKeys` is the mapping's own full column list — always unioned in, not just when there are
     // no rows yet: a real row's own keys can be missing one the *value* happens to be blank/omitted for
@@ -2483,15 +2603,36 @@ export const mergePayerVersionRows = (
  * a dictionary added through the grid rather than already mapped has none yet, so it goes out as `OID: 0`
  * for the server to assign.
  */
+/**
+ * A freshly picked term from a lookup control's own typeahead response comes back with `OID` as a
+ * string; a pre-loaded row's `OID`, deserialized from the GET response's own JSON, is a number.
+ * `buildPayerVersionSavePayload` groups `VersionedDictionaries`/`VersionItems` rows by `Dictionary.OID`
+ * via `Set`/`===` — a numeric `2` and a string `"2"` never match, so a version item whose own
+ * `Dictionary` was just picked (string OID) silently formed its own, unmatched group, and a
+ * `VersionedDictionaries` row for a *freshly* picked dictionary never found any of its version items at
+ * all (confirmed live: `VersionItems` came back `[]` for a dictionary the user had just added).
+ */
+const normalizeDictOid = (term: DictTermRef | undefined): DictTermRef | undefined => {
+  if (!term || typeof term.OID !== 'string') {
+    return term;
+  }
+  const numeric = Number(term.OID);
+  return Number.isNaN(numeric) ? term : { ...term, OID: numeric };
+};
+
 export const buildPayerVersionSavePayload = (
   basePayload: StructuredDictResponse,
   payerOid: number
 ): PayerVersionSaveRequest => {
   const original = (basePayload[PAYER_VERSIONS_ORIGINAL_KEY] as PayerVersionData[]) ?? [];
-  const dictionaryRows = (basePayload.VersionedDictionaries as { Dictionary: DictTermRef }[]) ?? [];
-  const itemRows =
+  const dictionaryRows = ((basePayload.VersionedDictionaries as { Dictionary: DictTermRef }[]) ?? []).map((row) => ({
+    ...row,
+    Dictionary: normalizeDictOid(row.Dictionary),
+  }));
+  const itemRows = (
     (basePayload.VersionItems as { Dictionary: DictTermRef; Version: DictTermRef; StartDate?: string; EndDate?: string }[]) ??
-    [];
+    []
+  ).map((row) => ({ ...row, Dictionary: normalizeDictOid(row.Dictionary) }));
 
   const dictionaryOids = new Set(
     [...dictionaryRows.map((row) => row.Dictionary?.OID), ...itemRows.map((row) => row.Dictionary?.OID)].filter(
@@ -2549,6 +2690,11 @@ export const mergeSpecialtyPrivilegeRows = (
     ...structured,
     [SPECIALTY_PRIVILEGE_ROWS_KEY]: rows,
     [SPECIALTY_CATEGORIES_ORIGINAL_KEY]: categories,
+    // One row per category, wrapped for the native "Major Privilege Category" lookupmulti field —
+    // see `MAJOR_PRIVILEGE_CATEGORIES_KEY`'s own doc comment.
+    [MAJOR_PRIVILEGE_CATEGORIES_KEY]: categories
+      .filter((category) => !!category?.Category?.OID)
+      .map((category) => ({ Category: category.Category })),
   };
 };
 
@@ -2615,8 +2761,29 @@ const SYNTHETIC_STRUCTURED_KEYS: string[] = [
   'VersionItems',
   SPECIALTY_PRIVILEGE_ROWS_KEY,
   SPECIALTY_CATEGORIES_ORIGINAL_KEY,
+  MAJOR_PRIVILEGE_CATEGORIES_KEY,
   ...(DICT_CHECKLIST_FIELD_MAP.PrivacyProfile_558 ?? []).map((spec) => spec.structuredKey),
 ];
+
+/**
+ * mergeMajorPrivilegeCategoryPicks folds the "Major Privilege Category" multi-select's own current picks
+ * (`MAJOR_PRIVILEGE_CATEGORIES_KEY`, written back by `collectStructuredPayload`'s `'lookupmulti'` branch)
+ * into `Categories` — additive only: a pick not already present (by OID) from the privilege rows becomes
+ * a new bare `{ Category, IndividualPrivileges: [] }` entry, so unchecking a category here never deletes
+ * privilege data an edit to the "Qualified Privilege" accordion put there. This is the *only* place a
+ * category with no privileges yet can be added — the accordion's own rows have no category picker of
+ * their own (see the "Qualified Privilege" `GridFieldSpec`'s own comment).
+ */
+const mergeMajorPrivilegeCategoryPicks = (
+  categories: SpecialtyCategory[],
+  picks: { Category?: DictTermRef }[]
+): SpecialtyCategory[] => {
+  const existingOids = new Set(categories.map((category) => category.Category?.OID).filter((oid): oid is number => !!oid));
+  const additions = picks
+    .filter((pick): pick is { Category: DictTermRef } => !!pick.Category?.OID && !existingOids.has(pick.Category.OID))
+    .map((pick) => ({ Category: pick.Category, IndividualPrivileges: [] }));
+  return [...categories, ...additions];
+};
 
 /**
  * finalizeStructuredPayload turns `collectStructuredPayload`'s output into the body the dictionary's own SET
@@ -2632,7 +2799,9 @@ export const finalizeStructuredPayload = (
   const payload: StructuredDictResponse = { ...collected };
 
   if (dictNum === 'CredSpecialty_245') {
-    payload.Categories = buildSpecialtyCategories(collected);
+    const rowDrivenCategories = buildSpecialtyCategories(collected);
+    const picks = (collected[MAJOR_PRIVILEGE_CATEGORIES_KEY] as { Category?: DictTermRef }[]) ?? [];
+    payload.Categories = mergeMajorPrivilegeCategoryPicks(rowDrivenCategories, picks);
   }
 
   for (const key of SYNTHETIC_STRUCTURED_KEYS) {

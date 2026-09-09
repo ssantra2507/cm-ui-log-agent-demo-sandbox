@@ -138,6 +138,14 @@ export class DynamicPanelComponent {
     control?.markAsDirty();
   }
 
+  /** onGridDropdownChange is `onDropdownChange`'s own counterpart for a `'grid'` row's own dropdown
+   * cell — same manual-write bridge, just against that cell's control instead of the field's own. */
+  onGridDropdownChange(row: AbstractControl, key: string, event: CustomEvent): void {
+    const control = this.gridCellControl(row, key);
+    control?.setValue(event?.detail ?? '');
+    control?.markAsDirty();
+  }
+
   /**
    * The term set for a lookup field comes from the payload at runtime — never hardcoded (CF-015).
    *
@@ -200,6 +208,13 @@ export class DynamicPanelComponent {
   /** gridCellControl resolves one `'grid'` row's own control for a given `gridItemKeys` entry. */
   gridCellControl(row: AbstractControl, key: string): UntypedFormControl {
     return row?.get(key) as UntypedFormControl;
+  }
+
+  /** visibleGridItemKeys is `gridItemKeys` minus any `hidden` column (`StructuredItemKey.hidden`) —
+   * used for the single-column label-suppression check, so a hidden column doesn't itself count toward
+   * "more than one column, so each cell needs its own label". */
+  visibleGridItemKeys(renderField: DictMaintRenderField): StructuredItemKey[] {
+    return (renderField.gridItemKeys ?? []).filter((itemKey) => !itemKey.hidden);
   }
 
   /** checklistControl resolves one `'checklist'` item's own boolean control, by its position in

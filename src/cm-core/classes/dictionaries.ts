@@ -704,6 +704,10 @@ export enum DictionaryEnum {
   SDOHEnglishProf430 = 'SDOHEnglishProf_430',
   SDOHDisability429 = 'SDOHDisability_429',
   Languages191 = 'Languages_191',
+  // Confirmed live (`DictLookupExecute`'s own `DictNum`) as Provider's own "Provider Numbers" grid
+  // column picker — was never in this enum at all (not even the commented mmEnum.mac block below), so
+  // the reverse lookup this file's own `DICTIONARY_KEY_BY_ID` builds had nothing to resolve it to.
+  ProviderNumberType439 = 'ProviderNumberType_439',
   CareManagementDocuments = 'CareManagementDocuments',
   ReporTrackGroups = 'ReporTrackGroups',
   AllCareManagementDocuments = 'AllCareManagementDocuments',
@@ -715,6 +719,20 @@ export enum DictionaryEnum {
   // dictionary control resolves its id through `DictionaryEnum[name]`, so a name that is only in the
   // union resolves to undefined and the lookup queries nothing.
   HCMAssignWorkByRulesRuleDef = 'HCMAssignWorkByRulesRuleDef',
+  // Confirmed live (`DictLookupExecute`'s own `DictNum`) as the actual dictionary the legacy HCM Rule
+  // screen searches for its own Field 1-4 — distinct from `HCMAssignWorkByRulesRuleDef` above, which was
+  // an earlier, unconfirmed guess for the same fields. Promoted for the same reason as that one: a name
+  // left in the commented block below resolves through `DictionaryEnum[name]` to `undefined`.
+  HCMStaffAssignMethodAssignment = 'HCMStaffAssignMethodAssignment',
+  // Confirmed live (`DictLookupExecute`'s own `DictNum`) as Payer's own "Versioned Dictionary"
+  // field — the fixed set of master dictionaries eligible for version tracking (DRG, ICD9AndCPT4, ...).
+  // Distinct from `DictionaryVersions` below, which is that *chosen* dictionary's own version releases
+  // (e.g. "Medicare Severity 2009") — picking from the wrong one of this pair silently wrote a version
+  // release where a dictionary type belonged (confirmed live: corrupted the whole Payer Versions save).
+  VersionedDictionaries = 'VersionedDictionaries',
+  // Confirmed live (`DictLookupExecute`'s own `DictNum`) as Payer's own "Version Items" grid's own
+  // "Version" column — see `VersionedDictionaries`' own doc comment for the pair these two form.
+  DictionaryVersions = 'DictionaryVersions',
 
   // The following values must be kept in sync with the enums defined in mmEnum.mac and the macro values defined in mmInclude.inc.
   /*
@@ -722,7 +740,6 @@ export enum DictionaryEnum {
   CCMReferrals
   CCMReferralProblem
   HCMAvoidDenyDaysPayer
-  HCMStaffAssignMethodAssignment
   IndicatorProfileDefnCrosstabs
   FocusDefnComboDateTimeFields
   FocusDefnComputedFields
@@ -780,8 +797,6 @@ export enum DictionaryEnum {
   ReporTrackGroupsByProduct
   ReporTrackReportsOnly
   ReporTrackDocumentsOnly
-  VersionedDictionaries
-  DictionaryVersions
   MsgBoardRecipients
   CareManagementDocFunctions
   SeekerDocFunctions
