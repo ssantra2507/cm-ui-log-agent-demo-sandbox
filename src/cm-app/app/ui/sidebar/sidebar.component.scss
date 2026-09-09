@@ -1472,11 +1472,6 @@
   border: 0.0625rem solid var(--alloy-comp-color-table-border-default);
   border-radius: 0.375rem;
   overflow: hidden;
-  // `overflow: hidden` gives a flex item an automatic min-height of 0 (needed here to clip the
-  // rounded corners), so with many cards `.wa-card-list`'s flex-shrink squished every card down to a
-  // sliver instead of letting the list's own overflow-y: auto scroll to them. flex-shrink: 0 keeps
-  // each card at its natural height so a long list scrolls instead of collapsing.
-  flex-shrink: 0;
 }
 
 .wa-node {
