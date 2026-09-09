@@ -886,6 +886,7 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
     }
 
     this.mappings.push(this.buildRow(null));
+    this.mappings.markAsDirty();
   }
 
   public get canAddRow(): boolean {
@@ -901,6 +902,7 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
       return;
     }
     this.mappings.removeAt(index);
+    this.mappings.markAsDirty();
     this.onHisCodeChanged(); // Re-validate duplicates
   }
 
@@ -1069,7 +1071,7 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
    * pickers read-only (:602-603). This is that round trip without leaving the page; the shell's own
    * Close button is the page-level Cancel.
    */
-  public cancelForm(): void {
+  public cancelInterfaceMapping(): void {
     this.pairLoaded = false;
     this.submittedInvalid = false;
     this.loadedMidicNum = 0;
@@ -1091,6 +1093,7 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
       Facility: EMPTY_DICT_TERM,
       FacilityCode: '',
     });
+    this.selectFacility(this.facilities[0]);
   }
 
   /**

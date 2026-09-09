@@ -370,11 +370,14 @@ export class FilesAndInterfacesComponent
     this.interfaceMappingComponent?.saveAndClose(() => this.cancelForm());
   }
 
-  /** Calls cancel on Interface Mapping component. */
+  /**
+   * Calls cancel on Interface Mapping component. Same shape as CpmsMappingComponent's Cancel button,
+   * which calls its own inherited ModuleComponent.cancelForm() directly (cpms-mapping.component.ts:366)
+   * — InterfaceMappingComponent.cancelForm() owns its own dirty gate and shared discard-confirmation
+   * modal, so this shell doesn't duplicate that decision here.
+   */
   public cancelInterfaceMapping(): void {
-    this.interfaceMappingComponent?.cancelForm();
-    // Cancel abandons the rejected attempt outright — nothing left to flag.
-    this.interfaceMappingInvalid = false;
+    this.interfaceMappingComponent?.cancelInterfaceMapping();
   }
 
   protected getDataToStore(): FilesAndInterfacesStorageEntity {
