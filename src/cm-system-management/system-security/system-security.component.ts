@@ -862,8 +862,17 @@ export class SystemSecurityComponent
     const dirtyTabs = this.dirtyTabs();
 
     if (dirtyTabs.length === 0) {
-      // Nothing changed: no endpoint is called at all. The user still gets the confirmation they
-      // asked for, and Save & close still closes.
+      // Nothing changed: no save endpoint is called at all. Legacy still records the Modify attempt,
+      // but only for the tab(s) the user actually opened this session (`accessLoggedTabs` — the same
+      // set `logTabAccessOnce` guards on) — a tab never visited never got an Access entry either, so
+      // it must not get a Modify one now. A read-only tab (locked, or the user holds it in inquiry
+      // only) is excluded too, the same way `dirtyTabs()` excludes it — there was never a save to
+      // attempt on it.
+      for (const tab of this.accessibleTabs) {
+        if (this.accessLoggedTabs.has(tab.id) && !this.readOnlyTabs.has(tab.id)) {
+          this.logTabAccessLog(tab, AccessLogAction.Modify);
+        }
+      }
       this.saveClicked = false;
       if (saveAndClose) {
         this.afterSuccessfulSave(true, false, false, null);

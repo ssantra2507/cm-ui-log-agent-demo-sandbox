@@ -586,6 +586,65 @@ describe('SystemSecurityComponent', () => {
       expect(accessLogService.addAuditLog.calls.mostRecent().args[0].Action).toBe(AccessLogAction.Modify);
     });
 
+    it('logs Modify for only the one tab the user accessed, when a no-op save has nothing dirty', () => {
+      create('SD');
+      component.ngOnInit(); // logs Access for SD, the landing tab — no other tab is ever opened
+      accessLogService.addAuditLog.calls.reset();
+
+      component.saveForm(false); // nothing dirty: no save endpoint runs
+
+      expect(accessLogService.addAuditLog).toHaveBeenCalledTimes(1);
+      const posted = accessLogService.addAuditLog.calls.mostRecent().args[0];
+      expect(posted.FunctionCode).toBe('SD');
+      expect(posted.Action).toBe(AccessLogAction.Modify);
+    });
+
+    it('logs Modify for exactly the two tabs the user accessed, when a no-op save has nothing dirty', () => {
+      create('SD');
+      component.ngOnInit(); // logs Access for SD
+      selectTab(SystemSecurityTabId.SecureComments); // logs Access for SCM
+      accessLogService.addAuditLog.calls.reset();
+
+      component.saveForm(false); // nothing dirty: no save endpoint runs
+
+      expect(accessLogService.addAuditLog).toHaveBeenCalledTimes(2);
+      const postedActions = accessLogService.addAuditLog.calls.all().map((call) => call.args[0]);
+      expect(postedActions.map((posted) => posted.FunctionCode)).toEqual(['SD', 'SCM']);
+      expect(postedActions.every((posted) => posted.Action === AccessLogAction.Modify)).toBeTrue();
+    });
+
+    it('does not log Modify for a tab the user accessed but that is locked/read-only, on a no-op save', () => {
+      systemSecurity.getSecureComments.and.returnValue(
+        of({ ...JSON.parse(JSON.stringify(secureCommentTree)), LockID: 0, LockMessage: 'Locked by SMITH.' })
+      );
+      create('SD');
+      component.ngOnInit(); // logs Access for SD
+      selectTab(SystemSecurityTabId.SecureComments); // logs Access for SCM, but SCM comes back locked/read-only
+      accessLogService.addAuditLog.calls.reset();
+
+      component.saveForm(false); // nothing dirty: no save endpoint runs
+
+      expect(accessLogService.addAuditLog).toHaveBeenCalledTimes(1);
+      const posted = accessLogService.addAuditLog.calls.mostRecent().args[0];
+      expect(posted.FunctionCode).toBe('SD');
+      expect(posted.Action).toBe(AccessLogAction.Modify);
+    });
+
+    it('logs Modify for all three tabs, when the user accessed all three and a no-op save has nothing dirty', () => {
+      create('SD');
+      component.ngOnInit(); // logs Access for SD
+      selectTab(SystemSecurityTabId.SecureComments); // logs Access for SCM
+      selectTab(SystemSecurityTabId.ConfidentialityStatement); // logs Access for CS
+      accessLogService.addAuditLog.calls.reset();
+
+      component.saveForm(false); // nothing dirty: no save endpoint runs
+
+      expect(accessLogService.addAuditLog).toHaveBeenCalledTimes(3);
+      const postedActions = accessLogService.addAuditLog.calls.all().map((call) => call.args[0]);
+      expect(postedActions.map((posted) => posted.FunctionCode)).toEqual(['SD', 'SCM', 'CS']);
+      expect(postedActions.every((posted) => posted.Action === AccessLogAction.Modify)).toBeTrue();
+    });
+
     it('does not post a false Modify entry for a tab whose Save & close failed', () => {
       create('SD');
       component.ngOnInit();
