@@ -265,7 +265,7 @@ export class CommentComponent
   /** maxCharacters - set maximum number of characters to maxlen */
   @Input()
   public set maxCharacters(value: number) {
-    this.maxlen = value ? value : 32500;
+    this.maxlen = (value != null && value > 0) ? value : 32500;
   }
 
   /** Comment Rows */

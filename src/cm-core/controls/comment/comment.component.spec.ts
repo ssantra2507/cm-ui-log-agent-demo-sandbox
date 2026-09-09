@@ -2,7 +2,7 @@ import { waitForAsync, ComponentFixture, TestBed, fakeAsync, tick } from '@angul
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { RouterTestingModule } from '@angular/router/testing';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
-import { ReactiveFormsModule, FormArray } from '@angular/forms';
+import { ReactiveFormsModule, FormArray, NG_VALUE_ACCESSOR, ControlValueAccessor } from '@angular/forms';
 import { CMValidators } from '../../classes/validators';
 import { CommentComponent } from './comment.component';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -88,6 +88,19 @@ describe('CommentComponent', () => {
   });
 
   describe('ControlValueAccessor', () => {
+    /**
+     * The control registers *itself* as its own `NG_VALUE_ACCESSOR` through a `forwardRef`, which is
+     * the only reason `<cm-comment formControlName="...">` binds at all — without it every host tab
+     * would fail with "No value accessor for form control". Resolving the token off the component's
+     * own node injector is what forces that provider to be evaluated, so this asserts the wiring
+     * rather than assuming it.
+     */
+    it('should register itself as its own value accessor', () => {
+      const accessors = fixture.debugElement.injector.get<ControlValueAccessor[]>(NG_VALUE_ACCESSOR);
+
+      expect(accessors).toContain(component);
+    });
+
     it('writeValue should set value', () => {
       component.writeValue('test comment');
       expect(component.value).toEqual('test comment');
