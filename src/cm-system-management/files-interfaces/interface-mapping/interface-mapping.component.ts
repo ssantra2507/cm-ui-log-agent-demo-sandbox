@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, CUSTOM_ELEMENTS_SCHEMA, HostListener, OnInit } from '@angular/core';
 import {
   AbstractControl,
+  FormsModule,
   ReactiveFormsModule,
   UntypedFormArray,
   UntypedFormControl,
@@ -219,6 +220,7 @@ const duplicateHisCodeValidator = (): ((control: AbstractControl) => ValidationE
   standalone: true,
   imports: [
     CommonModule,
+    FormsModule,
     ReactiveFormsModule,
     TableModule,
     TooltipModule,
@@ -359,6 +361,18 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
 
   /** Currently selected facility OID from the left panel. */
   public selectedFacilityOID: number = 0;
+
+  /** Search filter for the facility list, same case-insensitive substring match as Dictionary Data Load's searchFilter. */
+  public facilitySearchFilter: string = '';
+
+  /** Facilities matching {@link facilitySearchFilter}, or all facilities when it's empty. */
+  public get filteredFacilities(): DictTermItem[] {
+    if (!this.facilitySearchFilter?.trim()) {
+      return this.facilities;
+    }
+    const search = this.facilitySearchFilter.toLowerCase();
+    return this.facilities.filter((facility) => facility.Name?.toLowerCase().includes(search));
+  }
 
   // -----------------------------------------------------------------------------------------------
   // Form

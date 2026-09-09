@@ -12,8 +12,16 @@
         <div class="px-3 py-2 border-bottom">
           <span class="heading-small">Facilities</span>
         </div>
+        <div class="px-3 py-2 border-bottom">
+          <sympl-text-field
+            label="Search facilities"
+            placeholder="Search..."
+            [(ngModel)]="facilitySearchFilter"
+            [attr.data-testid]="'interface-mapping-facility-search'"
+          ></sympl-text-field>
+        </div>
         <div class="facility-list">
-          @for (facility of facilities; track facility.OID) {
+          @for (facility of filteredFacilities; track facility.OID) {
             <div
               class="facility-item px-3 py-2"
               [class.selected]="facility.OID === selectedFacilityOID"
@@ -27,7 +35,13 @@
               <div class="facility-name">{{ facility.Name }}</div>
             </div>
           } @empty {
-            <div class="px-3 py-3 text-muted">No facilities available.</div>
+            <div class="px-3 py-3 text-muted">
+              @if (facilitySearchFilter?.trim()) {
+                No items found matching "{{ facilitySearchFilter }}"
+              } @else {
+                No facilities available.
+              }
+            </div>
           }
         </div>
       </div>
