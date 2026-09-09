@@ -2,9 +2,68 @@
   File Manager (19.6). Same approach as the sibling tabs: the layout is Bootstrap utility classes in the
   template, and this file holds only what a class cannot express — the ellipsis rule the CF-022 tooltip
   needs, and the three panes' own framing.
+
+  Scroll ownership: the file grid owns its own scrollbar (`.fm-table-wrapper` + p-table's
+  `scrollHeight="flex"`), not the tab body — the outer scrollbar the tab body would otherwise show is
+  what this section prevents.
+
+  That can't be done with a percentage height chain (`:host { height: 100% }` and so on): the
+  `sympl-tabs` web component (`@symplr-ux/alloy-components`) wraps this component's projected content in
+  a plain, auto-height `<sympl-segment class="sympl-tab--selected">` and an unclassed `<div>` (see its
+  compiled `sympl-tab.css` — `.sympl-tab--selected { display: block; ... }`, no height/flex at all). A
+  percentage height only resolves against an ancestor with a DEFINITE height, and an auto-sized block
+  is not one — so `height: 100%` here computes to `auto` and never bounds anything. `.sympl-tabs__content`
+  two levels further up (files-and-interfaces.component.scss) DOES have a real bound
+  (`max-height: 100%; overflow-y: auto`), but that ancestor is unreachable without touching the shared
+  shell that all five Files-and-Interfaces tabs sit in.
+
+  So instead `.file-manager` bounds ITSELF — self-contained to this component, no shell change, no risk
+  to the sibling tabs. `FileManagerComponent.recalculateMaxHeight` (file-manager.component.ts) measures
+  the exact space between this element's own top edge and `.sympl-tabs__content`'s bottom edge at
+  runtime and writes it as an inline `[style.max-height.px]`, which always wins over the CSS rule below
+  — so the `calc()` here is only the FIRST-PAINT fallback, before that measurement has run once. Fitting
+  exactly inside the real ancestor (rather than guessing a static viewport offset) is what keeps that
+  ancestor's `overflow-y: auto` from ever needing to activate, and — combined with the internal flex
+  distribution below — ends the file grid flush with the tab's actual visible bottom rather than an
+  estimate of it. `.fm-status-row` is pinned to its own height so the file count is never pushed out of
+  view, and `.fm-main-row` (via `.fm-table-wrapper` further down) takes the rest, ending at the p-table's
+  own `scrollHeight="flex"` scrollbar.
 */
 
 .file-manager {
+  /* First-paint-only fallback — see the runtime override this file's header comment describes. */
+  max-height: calc(100vh - 321px);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+
+  .fm-main-row {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .fm-status-row {
+    /* Fixed at its own content height — the flex chain above shrinks around it, not the reverse. */
+    flex: 0 0 auto;
+  }
+
+  /*
+    Actions panel: a fixed width sized so the full-width buttons hold the widest label ("Rename",
+    "Delete") with symmetric 16px margins and no horizontal scrollbar. Fixed rather than a percentage
+    so it can't shrink below the buttons' content on a narrow window. The file list takes whatever is
+    left after the fixed folders (25%) and this panel. Kept on top of the bootstrap col classes so the
+    row gutters/box-sizing still come from bootstrap; `.file-manager` outranks the `.col-md-*` widths.
+  */
+  .fm-actions-col {
+    flex: 0 0 180px;
+    max-width: 180px;
+  }
+
+  .fm-files-col {
+    flex: 1 1 auto;
+    max-width: none;
+  }
+
   /*
     CF-022: a cell only truncates once it has a width to be constrained by, and `max-width: 0` is what
     makes a `table-layout: auto` cell shrink to its column instead of stretching the table. Without it
@@ -30,9 +89,29 @@
   }
 
   .fm-pane-header {
+    flex: 0 0 auto;
     padding: 8px 12px;
     border-bottom: 1px solid var(--sympl-color-border-subtle, #e0e0e0);
     background-color: var(--sympl-color-background-subtle, #f7f7f7);
+  }
+
+  /* Lookup + Import row — fixed height, so the table wrapper below gets the rest of the pane. */
+  .fm-toolbar {
+    flex: 0 0 auto;
+  }
+
+  /*
+    The table's scroll region. `min-height: 0` is what lets it shrink below the grid's natural
+    (unbounded) content height instead of pushing `.fm-pane` — and everything above it — taller than
+    the tab; `display: flex; overflow: hidden` is what PrimeNG's `scrollHeight="flex"` measures against
+    to size the scrollable body to exactly this wrapper's height.
+  */
+  .fm-table-wrapper {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
   }
 
   /* Folder tree (D-2) */
@@ -99,8 +178,12 @@
     font-weight: 600;
   }
 
-  /* Legacy's StatusStrip1 — count in item 0, notice in item 1. */
+  /*
+    Legacy's StatusStrip1 — count in item 0, notice in item 1. Full-width, on its own line below the
+    panes (always visible), so the border-top reads as the separator above it.
+  */
   .fm-status {
+    margin-top: 8px;
     border-top: 1px solid var(--sympl-color-border-subtle, #e0e0e0);
     font-size: 12px;
   }

@@ -10,10 +10,16 @@
   editable grids and expandable `cm-app-grid` rows. Every text cell still carries the CF-022 truncation
   tooltip, because a document name is exactly the value that overflows.
 -->
-<div class="container-fluid no-padding file-manager">
-  <div class="row">
+<!--
+  `[style.max-height.px]` overrides the CSS estimate in file-manager.component.scss with the exact,
+  runtime-measured space down to `.sympl-tabs__content`'s bottom edge — see
+  FileManagerComponent.recalculateMaxHeight. `null` until first measured, so that CSS fallback governs
+  the very first paint.
+-->
+<div class="container-fluid no-padding file-manager" [style.max-height.px]="maxHeightPx">
+  <div class="row fm-main-row">
     <!-- ============================ Folders (divergence D-2) ============================ -->
-    <div class="col-md-4">
+    <div class="col-md-3">
       <div class="fm-pane">
         <div class="fm-pane-header">
           <span class="heading-small">Folders</span>
@@ -67,7 +73,7 @@
     </div>
 
     <!-- ============================ File list ============================ -->
-    <div class="col-md-8">
+    <div class="col-md-7 fm-files-col">
       <div class="fm-pane">
         <div class="fm-pane-header">
           <span class="heading-small">{{ selectedFolder || 'Files' }}</span>
@@ -103,7 +109,11 @@
 
           <div class="flex-grow-1"></div>
 
-          <!-- FMI. Legacy enables Import only once a folder is chosen (:1084) and only with FMI (:893). -->
+          <!--
+            FMI. Import is not file-selection dependent, so it lives here on the toolbar (right-aligned),
+            not in the per-file Actions panel. Legacy enables it only once a folder is chosen (:1084) and
+            only with FMI (:893).
+          -->
           @if (canImport) {
           <sympl-primary-button
             type="button"
@@ -173,6 +183,13 @@
         }
         -->
 
+        <!--
+          The table's own scroll region — bounded by the flex chain (fm-table-wrapper below, `.fm-pane`,
+          `.fm-main-row`, `.file-manager`'s own viewport-relative max-height — see file-manager.component
+          .scss) rather than the tab body, so a long list scrolls in place here and does not push the
+          status strip (below all panes) out of view or grow an outer page scrollbar.
+        -->
+        <div class="fm-table-wrapper">
         <p-table
           [value]="files"
           [loading]="isLoading"
@@ -181,6 +198,8 @@
           [attr.data-testid]="'file-manager-grid'"
           sortField="Name"
           [sortOrder]="1"
+          [scrollable]="true"
+          scrollHeight="flex"
         >
           <ng-template pTemplate="header">
             <tr>
@@ -196,7 +215,6 @@
                 Date Modified
                 <p-sortIcon field="DateModifiedDisplay"></p-sortIcon>
               </th>
-              <th style="width: 260px" class="text-center">Actions</th>
             </tr>
           </ng-template>
 
@@ -276,74 +294,31 @@
               >
                 {{ row.DateModifiedDisplay || '' }}
               </td>
-
-              <td class="p-2 text-center">
-                @if (isActionable(row)) {
-                <div class="d-flex justify-content-center gap-1 flex-wrap">
-                  <!-- Legacy's Open (:1122-1173) — an in-app view, see the component remarks. -->
-                  <sympl-secondary-button
-                    type="button"
-                    size="sm"
-                    text="Open"
-                    [disabled]="isBusy"
-                    (click)="openRow(row)"
-                    [attr.data-testid]="'file-manager-open-btn-' + rowIndex"
-                  ></sympl-secondary-button>
-
-                  <!-- Legacy's Export (:1235-1277). -->
-                  <sympl-secondary-button
-                    type="button"
-                    size="sm"
-                    text="Export"
-                    [disabled]="isBusy"
-                    (click)="downloadRow(row)"
-                    [attr.data-testid]="'file-manager-export-btn-' + rowIndex"
-                  ></sympl-secondary-button>
-
-                  @if (canModify) {
-                  <!-- Rename - inline edit trigger -->
-                  <sympl-secondary-button
-                    type="button"
-                    size="sm"
-                    text="Rename"
-                    [disabled]="isLocked"
-                    (click)="startRename(row)"
-                    [attr.data-testid]="'file-manager-action-rename-btn-' + rowIndex"
-                  ></sympl-secondary-button>
-
-                  <sympl-secondary-button
-                    type="button"
-                    size="sm"
-                    text="Delete"
-                    [disabled]="isLocked"
-                    (click)="deleteRow(row)"
-                    [attr.data-testid]="'file-manager-action-delete-btn-' + rowIndex"
-                  ></sympl-secondary-button>
-                  }
-                </div>
-                }
-              </td>
             </tr>
           </ng-template>
 
           <ng-template pTemplate="emptymessage">
             <tr>
-              <td colspan="4" class="p-3">
+              <td colspan="3" class="p-3">
                 {{ selectedFolder ? 'No files were found.' : 'Select a folder to see its files.' }}
               </td>
             </tr>
           </ng-template>
         </p-table>
-
-        <!--
-          Legacy's StatusStrip1: item 0 is the file count (:1053-1057, "0 files" before any folder is
-          chosen at :858) and item 1 is the notice — the truncation warning (:1046) or the outcome of
-          the last import/delete/export.
-        -->
-        <div class="d-flex gap-3 px-2 py-1 fm-status" [attr.data-testid]="'file-manager-status'">
-          <span [attr.data-testid]="'file-manager-status-count'">{{ countMessage }}</span>
-          <span class="fm-status-notice" [attr.data-testid]="'file-manager-status-notice'">{{ noticeMessage }}</span>
         </div>
+      </div>
+    </div>
+
+    <!-- ============================ Actions (right panel) ============================ -->
+    <div class="col-md-2 fm-actions-col">
+      <div class="fm-pane">
+        <cm-file-manager-actions
+          [selectedFile]="selectedFile"
+          [canModify]="canModify"
+          [isLocked]="isLocked"
+          (actionClick)="onFileAction($event)"
+          [attr.data-testid]="'file-manager-actions'"
+        ></cm-file-manager-actions>
       </div>
     </div>
 
@@ -385,5 +360,20 @@
       </div>
     </div>
     -->
+  </div>
+
+  <!--
+    Legacy's StatusStrip1, moved out of the file-list pane to its own full-width line below the Folders
+    and File List so it is always visible: item 0 is the file count (:1053-1057, "0 files" before any
+    folder is chosen at :858) and item 1 is the notice — the truncation warning (:1046) or the outcome
+    of the last import/delete/export.
+  -->
+  <div class="row fm-status-row">
+    <div class="col-12">
+      <div class="d-flex gap-3 px-2 py-1 fm-status" [attr.data-testid]="'file-manager-status'">
+        <span [attr.data-testid]="'file-manager-status-count'">{{ countMessage }}</span>
+        <span class="fm-status-notice" [attr.data-testid]="'file-manager-status-notice'">{{ noticeMessage }}</span>
+      </div>
+    </div>
   </div>
 </div>

@@ -1,0 +1,37 @@
+<div class="actions-container">
+  <div class="actions-header">
+    <h3 class="actions-title">Actions</h3>
+  </div>
+
+  <div class="actions-body">
+    @if (visibleActions().length > 0) {
+    <div class="actions-list">
+      @for (action of visibleActions(); track action.id) {
+      @if (action.primary) {
+      <sympl-primary-button
+        size="sm"
+        [text]="action.label"
+        [icon]="action.icon"
+        [disabled]="action.disabled"
+        (click)="onActionClick(action)"
+        [attr.data-testid]="action.testId"
+      ></sympl-primary-button>
+      } @else {
+      <sympl-secondary-button
+        size="sm"
+        [text]="action.label"
+        [icon]="action.icon"
+        [disabled]="action.disabled"
+        (click)="onActionClick(action)"
+        [attr.data-testid]="action.testId"
+      ></sympl-secondary-button>
+      }
+      }
+    </div>
+    } @else {
+    <div class="no-actions-message">
+      <p>No actions available.</p>
+    </div>
+    }
+  </div>
+</div>
