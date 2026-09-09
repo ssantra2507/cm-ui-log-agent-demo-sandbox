@@ -75,8 +75,7 @@
 }
 
 /*
- * Tab styling: matches the Bootstrap .cm-module-tabs pattern used in Emergency Room/Observation.
- * Active tabs get bold text + 2px border, inactive tabs get regular text + 1px border.
+ * Tab content area scrolling setup - allows tabs header to stay fixed while content scrolls.
  */
 ::ng-deep .files-interfaces-page {
   sympl-tabs {
@@ -86,9 +85,8 @@
     min-height: 0;
     max-height: 100%;
 
-    /* Tabs header container - inset from edge like Bootstrap tabs, fixed height */
+    /* Tabs header container - fixed height */
     .sympl-tabs__header__container {
-      padding-left: 1rem;
       flex: 0 0 auto;
     }
 
@@ -98,33 +96,6 @@
       min-height: 0;
       overflow-y: auto;
       max-height: 100%;
-    }
-
-    /* Individual tab buttons - matches Bootstrap .nav-link styling */
-    button.sympl-tab__header {
-      padding: 0.375rem 1rem;
-      border: none;
-      border-bottom: 0.0625rem solid transparent;
-      background: transparent;
-      cursor: pointer;
-      font-size: 1rem;
-      line-height: 1.5;
-
-      /* Inactive tabs - subtle 1px border (matches Bootstrap :not(.active)) */
-      &:not(.sympl-tab--selected) {
-        border-bottom-color: var(--alloy-alias-color-border-midtone);
-        font-weight: 400;
-      }
-
-      /* Active tab - bold text + thick 2px border (matches Bootstrap .nav-link.active) */
-      &.sympl-tab--selected {
-        border-bottom: 0.125rem solid var(--alloy-alias-color-text-strong);
-        font-weight: 700;
-      }
-
-      &:hover:not(.sympl-tab--selected) {
-        background-color: var(--alloy-alias-color-background-subtle, #f9fafb);
-      }
     }
   }
 }
