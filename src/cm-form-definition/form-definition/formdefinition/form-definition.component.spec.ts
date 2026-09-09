@@ -447,12 +447,15 @@ describe('FormDefinitionComponent', () => {
     expect(component.isFD).toBeTruthy();
   });
 
-  it('should disable add above button when disableAddabove is true', () => {
+  it('offers only add to top / add to bottom, whatever disableAddabove says', () => {
     component.functionCode = MidasFunctions.FD;
     component.disabledAddabove = true;
     spyOn(component, 'assignFormValue');
     component.ngAfterViewInit();
-    expect(component.items[2]).toEqual({ text: 'Add above selected', key: 'AddSelected', disabled: true });
+    expect(component.items).toEqual([
+      { text: 'Add to top', key: 'AddTop', disabled: false },
+      { text: 'Add to bottom', key: 'AddBottom', disabled: false },
+    ]);
   });
 
   it('should set isESD to true if functionCode is MidasFunctions.ESD', () => {
@@ -462,16 +465,12 @@ describe('FormDefinitionComponent', () => {
 
     expect(component.isEsd).toBeTruthy();
   });
-  it('should disable add above button when disableAddabove is true', () => {
+  it('offers only add to top / add to bottom for ESD too', () => {
     component.functionCode = MidasFunctions.ESD;
     component.disabledAddabove = true;
     spyOn(component, 'assignFormValue');
     component.ngAfterViewInit();
-    expect(component.items[2]).toEqual({
-      text: 'Add above selected',
-      key: 'AddSelected',
-      disabled: component.disabledAddabove,
-    });
+    expect(component.items.map((item) => item.key)).toEqual(['AddTop', 'AddBottom']);
   });
 
   it('should update disabledAddabove when disableAddaboveESD$ emits', () => {
@@ -579,16 +578,12 @@ describe('FormDefinitionComponent', () => {
     component.ngAfterViewInit();
     expect(component.isEsd).toBeFalsy();
   });
-  it('should disable add above button when disableAddabove is true', () => {
+  it('offers only add to top / add to bottom for RDEDR too', () => {
     component.functionCode = MidasFunctions.RDEDR;
     component.disabledAddabove = true;
     spyOn(component, 'assignFormValue');
     component.ngAfterViewInit();
-    expect(component.items[2]).toEqual({
-      text: 'Add above selected',
-      key: 'AddSelected',
-      disabled: component.disabledAddabove,
-    });
+    expect(component.items.map((item) => item.key)).toEqual(['AddTop', 'AddBottom']);
   });
   //ToggleFormClass
   const mockElementRef = jasmine.createSpyObj('ElementRef', ['nativeElement']);
@@ -698,18 +693,24 @@ describe('FormDefinitionComponent', () => {
   it('should set menu items correctly - true', () => {
     formDefinitionService.disableAddabove = true;
     component['getMenuList']();
-    expect(component.items.length).toBe(3);
+    expect(component.items.length).toBe(2);
     expect(component.items[0]).toEqual({ text: 'Add to top', key: 'AddTop', disabled: false });
     expect(component.items[1]).toEqual({ text: 'Add to bottom', key: 'AddBottom', disabled: false });
-    expect(component.items[2]).toEqual({ text: 'Add above selected', key: 'AddSelected', disabled: true });
   });
   it('should set menu items correctly - false', () => {
     formDefinitionService.disableAddabove = false;
     component['getMenuList']();
-    expect(component.items.length).toBe(3);
+    expect(component.items.length).toBe(2);
     expect(component.items[0]).toEqual({ text: 'Add to top', key: 'AddTop', disabled: false });
     expect(component.items[1]).toEqual({ text: 'Add to bottom', key: 'AddBottom', disabled: false });
-    expect(component.items[2]).toEqual({ text: 'Add above selected', key: 'AddSelected', disabled: false });
+  });
+
+  it('never offers add above selected, in either disableAddabove state', () => {
+    for (const disabled of [true, false]) {
+      formDefinitionService.disableAddabove = disabled;
+      component['getMenuList']();
+      expect(component.items.some((item) => item.key === 'AddSelected')).toBeFalse();
+    }
   });
 
   it('should set header section config properly', () => {
@@ -1593,7 +1594,9 @@ describe('FormDefinitionComponent', () => {
       spyOn(formDefinitionService, 'setRdeUserFormData').and.returnValue(of(1));
       spyOn(component as any, 'saveAndContinueMessage');
       component.saveDefinition();
-      expect(formDefinitionService.setRdeUserFormData).toHaveBeenCalledWith(component['theData']);
+      // SaveOnly=0: Save & Close releases the server-side lock. Save & Continue takes the GetSaveddata
+      // branch above, so this branch never sends 1 today — the argument tracks the flag regardless.
+      expect(formDefinitionService.setRdeUserFormData).toHaveBeenCalledWith(component['theData'], 0);
       expect(component['saveAndContinueMessage']).toHaveBeenCalledWith(1);
     });
 

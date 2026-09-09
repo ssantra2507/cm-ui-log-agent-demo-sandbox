@@ -477,23 +477,102 @@ describe('FieldsTabV2Component', () => {
   describe('duplicate name detection', () => {
     it('flags a duplicate name against the whole array, including virtualised rows', () => {
       seedRows({ Criteria: 'Alpha', FieldID: 1 }, { Criteria: 'Alpha', FieldID: 2 });
-      component.checkDuplicateName(1);
+      component.refreshDuplicateNames();
       expect(component.fieldsTab.at(1).get('Criteria')?.errors?.duplicateName).toBeTrue();
+    });
+
+    // The legacy tab flags only the row being renamed, which leaves the other half of the clash
+    // looking valid and gives the user no way to tell which two names collided.
+    it('flags both sides of a clash, not just the row last edited', () => {
+      seedRows({ Criteria: 'Alpha', FieldID: 1 }, { Criteria: 'Alpha', FieldID: 2 });
+      component.refreshDuplicateNames();
+      expect(component.fieldsTab.at(0).get('Criteria')?.errors?.duplicateName).toBeTrue();
+      expect(component.fieldsTab.at(1).get('Criteria')?.errors?.duplicateName).toBeTrue();
+    });
+
+    it('clears the survivor once the other side is renamed', () => {
+      const rows = seedRows({ Criteria: 'Alpha', FieldID: 1 }, { Criteria: 'Alpha', FieldID: 2 });
+      component.refreshDuplicateNames();
+      rows[1].get('Criteria')?.setValue('Beta');
+      component.refreshDuplicateNames();
+      expect(component.fieldsTab.at(0).get('Criteria')?.errors?.duplicateName).toBeUndefined();
+      expect(component.fieldsTab.at(1).get('Criteria')?.errors?.duplicateName).toBeUndefined();
     });
 
     it('is case- and whitespace-insensitive', () => {
       seedRows({ Criteria: 'Alpha', FieldID: 1 }, { Criteria: '  alpha ', FieldID: 2 });
-      component.checkDuplicateName(1);
+      component.refreshDuplicateNames();
       expect(component.fieldsTab.at(1).get('Criteria')?.errors?.duplicateName).toBeTrue();
+    });
+
+    // A deactivated field keeps its name behind a `deact - ` prefix; reusing that name is still a
+    // clash, and one the save would otherwise be the first thing to reject.
+    it('sees through the deactivated-name prefix', () => {
+      seedRows({ Criteria: 'deact - Alpha', FieldID: 1 }, { Criteria: 'Alpha', FieldID: 2 });
+      component.refreshDuplicateNames();
+      expect(component.fieldsTab.at(1).get('Criteria')?.errors?.duplicateName).toBeTrue();
+    });
+
+    it('ignores blank names, which `required` already covers', () => {
+      seedRows({ Criteria: '', FieldID: 1 }, { Criteria: '', FieldID: 2 });
+      component.refreshDuplicateNames();
+      expect(component.fieldsTab.at(0).get('Criteria')?.errors?.duplicateName).toBeUndefined();
+      expect(component.fieldsTab.at(1).get('Criteria')?.errors?.duplicateName).toBeUndefined();
     });
 
     it('clears only its own error key when the name becomes unique', () => {
       seedRows({ Criteria: 'Alpha' });
       const control = component.fieldsTab.at(0).get('Criteria');
       control?.setErrors({ duplicateName: true, required: true });
-      component.checkDuplicateName(0);
+      component.refreshDuplicateNames();
       expect(control?.errors?.duplicateName).toBeUndefined();
       expect(control?.errors?.required).toBeTrue();
+    });
+
+    it('reports the tab invalid so the shell blocks Save', () => {
+      seedRows({ Criteria: 'Alpha', FieldID: 1 }, { Criteria: 'Alpha', FieldID: 2 });
+      component.refreshDuplicateNames();
+      expect(component.fieldsTab.status).toBe('INVALID');
+    });
+
+    // The shell names these in the "Cannot Save Form" toast, so the user knows which field to fix.
+    it('returns the offending names once each, in their first casing', () => {
+      seedRows(
+        { Criteria: 'Checkbox', FieldID: 1 },
+        { Criteria: 'checkbox', FieldID: 2 },
+        { Criteria: 'CHECKBOX', FieldID: 3 },
+        { Criteria: 'Unique', FieldID: 4 },
+      );
+      expect(component.refreshDuplicateNames()).toEqual(['Checkbox']);
+    });
+
+    it('returns nothing when the definition is clean', () => {
+      seedRows({ Criteria: 'Alpha', FieldID: 1 }, { Criteria: 'Beta', FieldID: 2 });
+      expect(component.refreshDuplicateNames()).toEqual([]);
+    });
+
+    // The row tint is gated on `touched`; a copied or cloned row the user never visited would
+    // otherwise fail validation with nothing on screen to show it.
+    it('marks the offending rows touched so the failure is visible', () => {
+      seedRows({ Criteria: 'Alpha', FieldID: 1 }, { Criteria: 'Alpha', FieldID: 2 });
+      component.refreshDuplicateNames();
+      expect(component.fieldsTab.at(0).get('Criteria')?.touched).toBeTrue();
+      expect(component.fieldsTab.at(1).get('Criteria')?.touched).toBeTrue();
+    });
+
+    it('flags the clash a clone creates', () => {
+      seedRows({ Criteria: 'Alpha', ResponseType: 'TEXT', FieldID: 1 });
+      component.duplicateRow(0);
+      expect(component.fieldsTab.length).toBe(2);
+      expect(component.fieldsTab.at(0).get('Criteria')?.errors?.duplicateName).toBeTrue();
+      expect(component.fieldsTab.at(1).get('Criteria')?.errors?.duplicateName).toBeTrue();
+    });
+
+    it('flags a name a copied-in field collides with', () => {
+      seedRows({ Criteria: 'Alpha', FieldID: 1 });
+      component['appendCopiedFields']([{ Criteria: 'Alpha', FieldID: 9 }]);
+      expect(component.fieldsTab.length).toBe(2);
+      expect(component.fieldsTab.at(1).get('Criteria')?.errors?.duplicateName).toBeTrue();
     });
   });
 
@@ -590,6 +669,120 @@ describe('FieldsTabV2Component', () => {
       const [a] = seedRows({ Criteria: 'A' });
       component.onRowExpanded({ key: a });
       expect(a.get('Edited')?.value).toBeFalse();
+    });
+
+    /**
+     * The open row swaps its "..." overflow menu for a close button (`actionsCell`), so which of the two
+     * a row shows is `isConfigOpen`'s answer and the button's own handler is the existing toggle.
+     */
+    it('reports the open row, and only that row, as having its config panel open', () => {
+      const [a, b] = seedRows({ Criteria: 'A', FieldID: 1 }, { Criteria: 'B', FieldID: 2 });
+
+      expect(component.isConfigOpen(a)).toBeFalse();
+      expect(component.isConfigOpen(b)).toBeFalse();
+
+      component.onRowExpanded({ key: a });
+
+      expect(component.isConfigOpen(a)).toBeTrue();
+      expect(component.isConfigOpen(b)).toBeFalse();
+
+      component.onRowCollapsed({ key: a });
+
+      expect(component.isConfigOpen(a)).toBeFalse();
+    });
+
+    // The cell template calls it for every rendered row, including while the grid recycles rows.
+    it('treats a missing row as closed rather than throwing', () => {
+      expect(component.isConfigOpen(null)).toBeFalse();
+    });
+
+    it('collapses through the grid when the open row is toggled again', () => {
+      // The path the close button takes. Collapsing must not clear `isCustomize` here — `onRowCollapsed`
+      // owns that, and doing it in both places would leave the flag off for a collapse the grid refused.
+      const [a] = seedRows({ Criteria: 'A' });
+      a.get('isCustomize')?.setValue(true);
+      const grid = {
+        collapseRow: jasmine.createSpy('collapseRow'),
+        collapseAll: jasmine.createSpy('collapseAll'),
+        expandRow: jasmine.createSpy('expandRow'),
+      };
+      component['grid'] = { instance: grid } as never;
+
+      component.toggleConfig(a);
+
+      expect(grid.collapseRow).toHaveBeenCalledWith(a);
+      expect(grid.expandRow).not.toHaveBeenCalled();
+      expect(a.get('isCustomize')?.value).toBeTrue();
+    });
+  });
+
+  /**
+   * Switching pills destroys this component and re-creates it, so everything the tab shows has to come
+   * back out of the persisted rows. `isCustomize` is the one piece of view state that rides along with
+   * them; grid expansion and selection are DevExtreme's own and have to be replayed.
+   */
+  describe('pill state restore', () => {
+    // Must be installed *after* any call that runs change detection: the real grid is never
+    // instantiated (CUSTOM_ELEMENTS_SCHEMA), so a detectChanges re-runs the @ViewChild query and
+    // replaces the stub with undefined.
+    const stubGrid = () => {
+      const grid = {
+        collapseAll: jasmine.createSpy('collapseAll'),
+        expandRow: jasmine.createSpy('expandRow'),
+        selectRows: jasmine.createSpy('selectRows'),
+      };
+      component['grid'] = { instance: grid } as never;
+      return grid;
+    };
+
+    it('reopens the Customizations panel the user left open', () => {
+      const [, b] = seedRows({ Criteria: 'A', FieldID: 1 }, { Criteria: 'B', FieldID: 2 });
+      b.get('isCustomize')?.setValue(true);
+      const grid = stubGrid();
+
+      component['queueOpenConfigRestore']();
+
+      expect(grid.expandRow).toHaveBeenCalledWith(b);
+      expect(grid.selectRows).toHaveBeenCalledWith([b], false);
+      // Selection is what "add above selected" and the row highlight both key off.
+      expect(component.selectedIndex).toBe(1);
+    });
+
+    it('does nothing when no panel was open', () => {
+      seedRows({ Criteria: 'A', FieldID: 1 });
+      const grid = stubGrid();
+
+      component['queueOpenConfigRestore']();
+
+      expect(grid.expandRow).not.toHaveBeenCalled();
+      expect(grid.selectRows).not.toHaveBeenCalled();
+    });
+
+    // Hydration is an IndexedDB callback, so it can finish before the grid exists. The restore has to
+    // wait rather than be dropped.
+    it('defers the restore until the grid is up', () => {
+      const [a] = seedRows({ Criteria: 'A', FieldID: 1 });
+      a.get('isCustomize')?.setValue(true);
+
+      component['grid'] = undefined as never;
+      component['queueOpenConfigRestore']();
+
+      const grid = stubGrid();
+      component.ngAfterViewInit();
+
+      expect(grid.expandRow).toHaveBeenCalledWith(a);
+    });
+
+    it('restores once, not on every later view pass', () => {
+      const [a] = seedRows({ Criteria: 'A', FieldID: 1 });
+      a.get('isCustomize')?.setValue(true);
+      const grid = stubGrid();
+
+      component['queueOpenConfigRestore']();
+      component.ngAfterViewInit();
+      component.ngAfterViewInit();
+
+      expect(grid.expandRow).toHaveBeenCalledTimes(1);
     });
   });
 
