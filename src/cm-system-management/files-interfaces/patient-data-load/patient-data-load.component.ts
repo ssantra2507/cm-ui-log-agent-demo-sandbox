@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, OnInit } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, OnInit, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -46,6 +46,9 @@ export class PatientDataLoadComponent extends CleanUpComponent implements OnInit
 
   /** In-flight flag for p-table's own loading overlay; `LoaderService` is interceptor-only. */
   public isLoading: boolean = false;
+
+  /** Emits when data has been successfully processed. Parent (FilesAndInterfacesComponent) uses this to mark DataSaved=true for access logging. */
+  @Output() dataSaved = new EventEmitter<void>();
 
   constructor(
     private systemManagerService: SystemManagerService,
@@ -98,6 +101,7 @@ export class PatientDataLoadComponent extends CleanUpComponent implements OnInit
       {
         interfaceTypeOID: row.OID,
         interfaceName: row.Name,
+        onDataSaved: () => this.dataSaved.emit(), // Callback for access logging
       },
       'patient-data-upload-modal'
     );

@@ -20,6 +20,7 @@
     <div class="col-md-6">
       <sympl-text-field
         label="Search interfaces"
+        placeholder="Search..."
         [(ngModel)]="searchFilter"
         [attr.data-testid]="'outbound-export-search'"
       ></sympl-text-field>
@@ -118,13 +119,20 @@
             ></sympl-secondary-button>
           </div>
         </div>
+        @if (directoryHelpText) {
         <div class="row mb-3">
           <div class="col-md-12">
             <p class="body-sm mb-0 text-muted" style="margin-top: 0.25rem;">
-              If no folder is selected, files will be downloaded to your browser's default Downloads folder.
+              {{ directoryHelpText }}@if (showDownloadsLink) { (<span
+                class="text-primary"
+                style="cursor: pointer; text-decoration: underline;"
+                (click)="clearOutputDirectory()"
+                [attr.data-testid]="'outbound-export-clear-dir'"
+              >switch to Downloads</span>)}
             </p>
           </div>
         </div>
+        }
 
         <!-- Case Include Type (radio buttons) -->
         <div class="row mb-3">
@@ -281,7 +289,7 @@
           <div class="row mb-3">
             <div class="col-md-12">
               <div class="export-result" [attr.data-testid]="'outbound-export-result'">
-                <div class="export-result-heading">The following files have been created in:</div>
+                <div class="export-result-heading">The following files have been downloaded to:</div>
                 <div
                   class="export-result-directory text-ellipsis"
                   [tooltip]="exportedDirectory"
@@ -306,6 +314,11 @@
                     </li>
                   }
                 </ul>
+                @if (usedBrowserDownloads) {
+                  <p class="body-sm text-muted mt-2 mb-0" style="font-style: italic;">
+                    (Browser may have appended numbers to avoid overwriting existing files)
+                  </p>
+                }
               </div>
             </div>
           </div>

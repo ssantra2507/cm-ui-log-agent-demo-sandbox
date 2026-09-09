@@ -126,6 +126,9 @@ export class PatientDataUploadModalComponent extends CleanUpComponent implements
   /** The clicked row's name. Shown read-only; it is never edited here. */
   public interfaceName: string = '';
 
+  /** Callback invoked after successful data processing, used for access logging (DataSaved=true). */
+  public onDataSaved?: () => void;
+
   /** The interface's default disk-file name. Legacy pre-fills the box with it (:441). */
   public suggestedFilename: string = '';
 
@@ -371,6 +374,10 @@ export class PatientDataUploadModalComponent extends CleanUpComponent implements
         this.noteText = result.EndMessage || result.Message || '';
         this.processCompleted = true;
         this.loadCompleted = true;
+        // Notify parent for access logging
+        if (this.onDataSaved) {
+          this.onDataSaved();
+        }
         // Clean up the uploaded temp file after successful processing
         this.cleanupUploadedFile();
       });
