@@ -13,6 +13,7 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
 import {
   FOCUS_IMPORT_CODE,
   FocusStudyDefinitionListComponent,
+  FocusStudyDefnListEntity,
 } from './focus-study-definition-list.component';
 import { DuplicateFocusStudyModalComponent } from './duplicate-focus-study-modal/duplicate-focus-study-modal.component';
 import { QualifyingCreteriaModalComponent } from '../form-definition/qualifying-creteria-modal/qualifying-creteria-modal.component';
@@ -62,8 +63,27 @@ describe('FocusStudyDefinitionListComponent', () => {
       ...over,
     }) as FocusCriteriaDefn;
 
+  /**
+   * A single-page response. The real API always populates `TotalCount` / `PageCount`, so the
+   * helper does too — `total` and the pager read those, never the array length.
+   */
   const listOf = (...rows: FocusCriteriaDefn[]): Observable<unknown> =>
-    of({ FocusCriteriaDefnList: rows } as unknown);
+    of({
+      FocusCriteriaDefnList: rows,
+      TotalCount: rows.length,
+      PageCount: rows.length > 0 ? 1 : 0,
+    } as unknown);
+
+  /** A response that reports more rows than it carries — i.e. one page out of several. */
+  const pageOf = (
+    rows: FocusCriteriaDefn[],
+    counts: { total: number; pageCount: number }
+  ): Observable<unknown> =>
+    of({
+      FocusCriteriaDefnList: rows,
+      TotalCount: counts.total,
+      PageCount: counts.pageCount,
+    } as unknown);
 
   beforeEach(async () => {
     grantedCodes = [MidasFunctions.FD, MidasFunctions.FDE];
@@ -78,10 +98,8 @@ describe('FocusStudyDefinitionListComponent', () => {
       'focusExport',
       'focusImportFileUpload',
       'focusImport',
-      'withMockRows',
     ]);
     focusService.getFocusCriteriaDefnList.and.returnValue(listOf(activeRow()) as never);
-    focusService.withMockRows.and.callFake((rows: FocusCriteriaDefn[]) => rows);
     focusService.getUserFormDefinition.and.returnValue(of(activeRow({ LockID: 77 }) as never) as never);
     focusService.setUserFormDefinition.and.returnValue(of(11) as never);
     focusService.userFormDefnCopy.and.returnValue(of(activeRow({ OID: 0, LockID: 88 }) as never) as never);
@@ -181,19 +199,30 @@ describe('FocusStudyDefinitionListComponent', () => {
   // ── 1. load ────────────────────────────────────────────────────────────────────────────────
 
   describe('loading the list (cases 1, 1a, 1b)', () => {
-    it('fetches the Focus origin, unpaged, and takes no lock', () => {
+    it('fetches the Focus origin with page 1, the page size and an empty search, and takes no lock', () => {
       init();
-      expect(focusService.getFocusCriteriaDefnList).toHaveBeenCalledWith(FocusDefnCriteriaOrigin.Focus);
+      expect(focusService.getFocusCriteriaDefnList).toHaveBeenCalledWith(FocusDefnCriteriaOrigin.Focus, 1, 10, '');
       expect(focusService.getUserFormDefinition).not.toHaveBeenCalled();
       expect(lockingService.removeLock).not.toHaveBeenCalled();
-      expect(component.allRows().length).toBe(1);
+      expect(component.pageRows().length).toBe(1);
       expect(component.loading()).toBe(false);
+    });
+
+    it('takes total and page count from the response, not from the returned array', () => {
+      focusService.getFocusCriteriaDefnList.and.returnValue(
+        pageOf([activeRow()], { total: 37, pageCount: 4 }) as never
+      );
+      init();
+      expect(component.pageRows().length).toBe(1);
+      expect(component.total()).toBe(37);
+      expect(component.pageCount()).toBe(4);
     });
 
     it('leaves an empty grid, an error bar and a toast when the fetch fails', () => {
       focusService.getFocusCriteriaDefnList.and.returnValue(throwError(() => new Error('boom')) as never);
       init();
-      expect(component.allRows()).toEqual([]);
+      expect(component.pageRows()).toEqual([]);
+      expect(component.total()).toBe(0);
       expect(component.loadError()).toBe('Focus study definitions could not be loaded.');
       expect(component.loading()).toBe(false);
       expect(toastService.genericToast).toHaveBeenCalledWith('Unable to load focus study definitions', '', 'warning');
@@ -202,7 +231,8 @@ describe('FocusStudyDefinitionListComponent', () => {
     it('tolerates a response with no list property', () => {
       focusService.getFocusCriteriaDefnList.and.returnValue(of({} as never) as never);
       init();
-      expect(component.allRows()).toEqual([]);
+      expect(component.pageRows()).toEqual([]);
+      expect(component.total()).toBe(0);
       expect(component.loadError()).toBe('');
     });
   });
@@ -210,11 +240,21 @@ describe('FocusStudyDefinitionListComponent', () => {
   // ── 2. status column ───────────────────────────────────────────────────────────────────────
 
   describe('status (cases 2, 2a, 2b)', () => {
-    it('follows the AC truth table — Draft wins over Active/Deactivated', () => {
+    it('prefers the server-supplied Status field', () => {
+      expect(component.statusText(activeRow({ Status: 'Deactivated' }))).toBe('Deactivated');
+      // The server value wins even where the local derivation would disagree — one source of truth.
+      expect(component.statusText(activeRow({ Status: 'Active', Draft: true }))).toBe('Active');
+      expect(component.statusSeverity(activeRow({ Status: 'Draft' }))).toBe('draft');
+      expect(component.statusSeverity(activeRow({ Status: 'Deactivated' }))).toBe('primary');
+    });
+
+    it('falls back to the AC truth table when Status is absent — Draft wins over Active/Deactivated', () => {
       expect(component.statusText(activeRow())).toBe('Active');
       expect(component.statusText(activeRow({ Name: 'ALPHA@' }))).toBe('Deactivated');
       expect(component.statusText(activeRow({ Draft: true }))).toBe('Draft');
       expect(component.statusText(activeRow({ Draft: true, Name: 'ALPHA@' }))).toBe('Draft');
+      // An empty string is not a status — `UserFormDefnGet` returns the DTO without it.
+      expect(component.statusText(activeRow({ Status: '  ', Draft: true }))).toBe('Draft');
     });
 
     it('maps status to the three permitted severities, in Alloy casing', () => {
@@ -307,55 +347,99 @@ describe('FocusStudyDefinitionListComponent', () => {
   describe('search, paging and sort (cases 7, 8, 9, 10)', () => {
     beforeEach(() => {
       focusService.getFocusCriteriaDefnList.and.returnValue(
-        listOf(
-          activeRow({ OID: 1, Name: 'ALPHA' }),
-          activeRow({ OID: 2, Name: 'BETA@' }),
-          activeRow({ OID: 3, Name: 'GAMMA' })
-        ) as never
+        pageOf([activeRow({ OID: 1, Name: 'ALPHA' }), activeRow({ OID: 2, Name: 'BETA@' })], {
+          total: 6,
+          pageCount: 3,
+        }) as never
       );
       init();
+      focusService.getFocusCriteriaDefnList.calls.reset();
     });
 
-    it('filters case-insensitively on the display name, ignoring the @ flag', () => {
+    it('sends the search term to the server and restarts at page 1', () => {
       component.onSearch('bet');
-      expect(component.filtered().map((r) => r.OID)).toEqual([2]);
-      component.onSearch('BETA@');
-      expect(component.filtered().length).toBe(0); // the @ is not part of the display name
-    });
-
-    it('resets to page 1 on a new search term', () => {
-      component.onPage({ page: 2, pageSize: 10 });
-      component.onSearch('a');
+      expect(focusService.getFocusCriteriaDefnList).toHaveBeenCalledWith(
+        FocusDefnCriteriaOrigin.Focus,
+        1,
+        10,
+        'bet'
+      );
       expect(component.currentPage()).toBe(1);
     });
 
-    it('slices the current page and reports the filtered total', () => {
-      component.onPage({ page: 1, pageSize: 2 });
-      expect(component.pageRows().map((r) => r.OID)).toEqual([1, 2]);
-      component.onPage({ page: 2, pageSize: 2 });
-      expect(component.pageRows().map((r) => r.OID)).toEqual([3]);
-      expect(component.total()).toBe(3);
+    it('trims the term and does not re-request an unchanged one', () => {
+      component.onSearch('  bet  ');
+      expect(focusService.getFocusCriteriaDefnList).toHaveBeenCalledWith(
+        FocusDefnCriteriaOrigin.Focus,
+        1,
+        10,
+        'bet'
+      );
+      focusService.getFocusCriteriaDefnList.calls.reset();
+      component.onSearch('  bet  ');
+      expect(focusService.getFocusCriteriaDefnList).not.toHaveBeenCalled();
     });
 
-    it('resets to page 1 when the page size changes', () => {
-      component.onPage({ page: 3, pageSize: 2 });
+    it('requests the chosen page and keeps the search term with it', () => {
+      component.onSearch('a');
+      focusService.getFocusCriteriaDefnList.calls.reset();
+      component.onPage({ page: 3, pageSize: 10 });
+      expect(focusService.getFocusCriteriaDefnList).toHaveBeenCalledWith(
+        FocusDefnCriteriaOrigin.Focus,
+        3,
+        10,
+        'a'
+      );
+      expect(component.currentPage()).toBe(3);
+    });
+
+    it('does not spend a request re-fetching the page already shown', () => {
+      component.onPage({ page: 1, pageSize: 10 });
+      expect(focusService.getFocusCriteriaDefnList).not.toHaveBeenCalled();
+    });
+
+    it('restarts at page 1 with the new size when the page size changes', () => {
       component.onPage({ page: 3, pageSize: 25 });
       expect(component.pageSize()).toBe(25);
+      expect(focusService.getFocusCriteriaDefnList).toHaveBeenCalledWith(
+        FocusDefnCriteriaOrigin.Focus,
+        1,
+        25,
+        ''
+      );
       expect(component.currentPage()).toBe(1);
     });
 
     it('persists sort state for the pill without re-sorting itself', () => {
       component.onSort({ field: 'Name', order: -1 });
       expect(component.sort()).toEqual({ field: 'Name', order: -1 });
-      // the host never reorders allRows — sorting belongs to the child
-      expect(component.allRows().map((r) => r.OID)).toEqual([1, 2, 3]);
+      // The host never reorders the rows and never refetches — sorting belongs to the child.
+      expect(component.pageRows().map((r) => r.OID)).toEqual([1, 2]);
+      expect(focusService.getFocusCriteriaDefnList).not.toHaveBeenCalled();
     });
 
-    it('clamps the page after a reload that shortened the list', () => {
-      component.onPage({ page: 2, pageSize: 2 });
+    it('re-requests the last real page when the current one no longer exists', () => {
+      component.onPage({ page: 3, pageSize: 10 });
+      focusService.getFocusCriteriaDefnList.calls.reset();
+      // The list shrank to one page while we were on page 3.
       focusService.getFocusCriteriaDefnList.and.returnValue(listOf(activeRow({ OID: 1 })) as never);
       component.loadList();
+      expect(focusService.getFocusCriteriaDefnList.calls.allArgs()).toEqual([
+        [FocusDefnCriteriaOrigin.Focus, 3, 10, ''],
+        [FocusDefnCriteriaOrigin.Focus, 1, 10, ''],
+      ]);
       expect(component.currentPage()).toBe(1);
+      expect(component.pageRows().length).toBe(1);
+    });
+
+    it('does not loop when the server reports no pages at all', () => {
+      focusService.getFocusCriteriaDefnList.and.returnValue(
+        pageOf([], { total: 0, pageCount: 0 }) as never
+      );
+      component.loadList(4);
+      expect(focusService.getFocusCriteriaDefnList).toHaveBeenCalledTimes(1);
+      expect(component.pageRows()).toEqual([]);
+      expect(component.currentPage()).toBe(4);
     });
 
     it('changes the empty message once a search term is present', () => {
@@ -378,10 +462,12 @@ describe('FocusStudyDefinitionListComponent', () => {
       );
     });
 
-    it('restores view state on a pill switch-back but always refetches the rows', () => {
+    it('restores the rows and the view state on a pill switch-back WITHOUT calling the API', () => {
       openItemsService.getItemIndexByProp.and.returnValue(3);
       sessionStore.set('OpenItems|3', {
-        allRows: [activeRow({ OID: 999, Name: 'STALE' })],
+        pageRows: [activeRow({ OID: 999, Name: 'RESTORED' })],
+        total: 41,
+        pageCount: 5,
         searchTerm: 'alp',
         currentPage: 2,
         pageSize: 25,
@@ -390,20 +476,37 @@ describe('FocusStudyDefinitionListComponent', () => {
 
       init();
 
+      expect(focusService.getFocusCriteriaDefnList).not.toHaveBeenCalled();
+      expect(component.pageRows().map((r) => r.Name)).toEqual(['RESTORED']);
+      expect(component.total()).toBe(41);
+      expect(component.pageCount()).toBe(5);
       expect(component.searchTerm()).toBe('alp');
+      expect(component.currentPage()).toBe(2);
       expect(component.pageSize()).toBe(25);
       expect(component.sort()).toEqual({ field: 'Name', order: -1 });
-      // rows come from the refetch, never from the snapshot
-      expect(focusService.getFocusCriteriaDefnList).toHaveBeenCalled();
-      expect(component.allRows().some((r) => r.Name === 'STALE')).toBe(false);
       expect(openItemsService.setItemRoute).toHaveBeenCalledWith(3, '/focus-study-definition');
+    });
+
+    it('still fetches when the snapshot carries view state but no rows', () => {
+      openItemsService.getItemIndexByProp.and.returnValue(3);
+      sessionStore.set('OpenItems|3', { pageRows: [], searchTerm: 'alp', currentPage: 2, pageSize: 25 });
+
+      init();
+
+      // A snapshot written before the first response landed must not leave an empty grid behind.
+      expect(focusService.getFocusCriteriaDefnList).toHaveBeenCalledWith(
+        FocusDefnCriteriaOrigin.Focus,
+        2,
+        25,
+        'alp'
+      );
     });
 
     it('stores exactly the view state it can restore', () => {
       init();
       const stored = component['getDataToStore']();
       expect(Object.keys(stored).sort()).toEqual(
-        ['allRows', 'currentPage', 'pageSize', 'searchTerm', 'sort'].sort()
+        ['currentPage', 'pageCount', 'pageRows', 'pageSize', 'searchTerm', 'sort', 'total'].sort()
       );
     });
 
@@ -418,6 +521,31 @@ describe('FocusStudyDefinitionListComponent', () => {
       init();
       openItemsService.pillCloseEvent.next({ id: component.footerItemIndex + 5 });
       expect(router.navigate).not.toHaveBeenCalled();
+    });
+
+    // A pill switch destroys this component (shouldReuseRoute is false), so ngOnDestroy is the only
+    // hook that still holds the rows — without it there is nothing for the restore path to read.
+    it('snapshots the page on destroy, so a pill switch has something to restore', () => {
+      openItemsService.getItemIndexByProp.and.returnValue(3);
+      init();
+
+      component.ngOnDestroy();
+
+      const saved = sessionStore.get('OpenItems|3') as FocusStudyDefnListEntity;
+      expect(saved.pageRows).toEqual([activeRow()]);
+      expect(saved.currentPage).toBe(1);
+      expect(saved.pageSize).toBe(10);
+    });
+
+    it('does NOT snapshot on destroy after its own pill was closed', () => {
+      openItemsService.getItemIndexByProp.and.returnValue(3);
+      init();
+
+      openItemsService.pillCloseEvent.next({ id: component.footerItemIndex });
+      component.ngOnDestroy();
+
+      // `closeForm` purged the key; re-saving would resurrect a closed pill's data.
+      expect(sessionStore.has('OpenItems|3')).toBe(false);
     });
   });
 
@@ -830,22 +958,17 @@ describe('FocusStudyDefinitionListComponent', () => {
     });
   });
 
-  // ── 13. mocks and cleanup ──────────────────────────────────────────────────────────────────
+  // ── 13. rows and cleanup ──────────────────────────────────────────────────────────────────
 
-  describe('mock rows and teardown (cases 29, 30)', () => {
-    it('pads only through the single named mock helper, and pads with OID 0 rows', () => {
+  describe('rows and teardown (cases 29, 30)', () => {
+    it('lists exactly what the API returned — no padding, no Type coercion', () => {
       init();
-      expect(focusService.withMockRows).toHaveBeenCalledWith(jasmine.any(Array), 0);
-      const real = new FocusService(null, null);
-      const padded = real.withMockRows([], 2);
-      expect(padded.length).toBe(2);
-      expect(padded.every((r) => r.OID === 0)).toBe(true);
-      expect(padded.every((r) => r.Name.startsWith('MOCK'))).toBe(true);
+      expect(component.pageRows()).toEqual([activeRow()]);
     });
 
-    it('a padded mock row can neither be opened nor mutated', () => {
+    it('an OID 0 row can neither be opened nor mutated (CF-024)', () => {
       const navigate = spyOn(component['nv'], 'navigate');
-      const mockRow = new FocusService(null, null).withMockRows([], 1)[0];
+      const mockRow = activeRow({ OID: 0 });
       component.onRowActivate(mockRow);
       component.onRowMenu({ id: 'toggle-active', row: mockRow });
       expect(navigate).not.toHaveBeenCalled();

@@ -194,12 +194,16 @@ export class ListingPageComponent {
     this.searchTerm$.next((term ?? '').trim());
   }
 
+  /**
+   * `sympl-paginator` emits `SymplPaginationEvent` — `{ page, pageSize, total, totalPages, previous }`.
+   * The page number is `detail.page`, **not** `detail.current` (`current` is the element's *input*
+   * property, not part of the event payload), and the paginator has already reset itself to page 1
+   * when the page size changed, so `detail.page` is authoritative for both interactions.
+   */
   public onPaginate(event: unknown): void {
-    const detail = (event as { detail?: { current?: number; pageSize?: number } })?.detail ?? {};
-    const paging = this.paging();
-    const pageSize = detail.pageSize ?? paging?.pageSize ?? this.pageSizeOptions()[0];
-    const pageSizeChanged = !!paging && pageSize !== paging.pageSize;
-    this.pageChange.emit({ page: pageSizeChanged ? 1 : (detail.current ?? 1), pageSize });
+    const detail = (event as { detail?: { page?: number; pageSize?: number } })?.detail ?? {};
+    const pageSize = detail.pageSize ?? this.paging()?.pageSize ?? this.pageSizeOptions()[0];
+    this.pageChange.emit({ page: detail.page ?? 1, pageSize });
   }
 
   public onRowActivate(row: unknown): void {
