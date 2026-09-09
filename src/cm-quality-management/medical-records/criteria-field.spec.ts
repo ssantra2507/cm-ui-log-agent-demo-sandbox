@@ -4,14 +4,17 @@ import { BaseField, BaseFieldTypes } from 'projects/cm-midas-api';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 
 import {
+  BLANK_OPTION,
   buildValuesForRow,
   dictionaryKeyFor,
   displayValueFor,
   optionsFor,
   responseKind,
-  TRUE_FALSE_OPTIONS,
-  YES_NO_NA_OPTIONS,
+  TRUE_FALSE_BLANK_OPTIONS,
+  YES_NO_BLANK_OPTIONS,
+  YES_NO_NA_BLANK_OPTIONS,
   YES_NO_OPTIONS,
+  YES_NO_UNKNOWN_BLANK_OPTIONS,
   YES_NO_UNKNOWN_OPTIONS,
 } from './criteria-field';
 
@@ -68,10 +71,38 @@ describe('criteria-field helpers', () => {
 
   describe('optionsFor', () => {
     it('should return the family-specific list for each Yes/No variant', () => {
-      expect(optionsFor(field({ FieldType: BaseFieldTypes.TrueFalseBlank }))).toBe(TRUE_FALSE_OPTIONS);
-      expect(optionsFor(field({ FieldType: BaseFieldTypes.YesNoNABlank }))).toBe(YES_NO_NA_OPTIONS);
+      expect(optionsFor(field({ FieldType: BaseFieldTypes.TrueFalseBlank }))).toBe(TRUE_FALSE_BLANK_OPTIONS);
+      expect(optionsFor(field({ FieldType: BaseFieldTypes.YesNoBlank }))).toBe(YES_NO_BLANK_OPTIONS);
+      expect(optionsFor(field({ FieldType: BaseFieldTypes.YesNoNABlank }))).toBe(YES_NO_NA_BLANK_OPTIONS);
       expect(optionsFor(field({ FieldType: BaseFieldTypes.YesNoUnknown }))).toBe(YES_NO_UNKNOWN_OPTIONS);
+      expect(optionsFor(field({ FieldType: BaseFieldTypes.YesNoUnknownBlank }))).toBe(YES_NO_UNKNOWN_BLANK_OPTIONS);
       expect(optionsFor(field({ FieldType: BaseFieldTypes.YesNo }))).toBe(YES_NO_OPTIONS);
+    });
+
+    it('should offer a <blank> option, keyed empty and listed last, only for the *Blank variants', () => {
+      expect(optionsFor(field({ FieldType: BaseFieldTypes.YesNoNABlank }))).toEqual([
+        { key: 'Y', text: 'Yes' },
+        { key: 'N', text: 'No' },
+        { key: 'NA', text: 'N/A' },
+        { key: '', text: '<blank>' },
+      ]);
+      for (const fieldType of [
+        BaseFieldTypes.YesNoBlank,
+        BaseFieldTypes.YesNoNABlank,
+        BaseFieldTypes.YesNoUnknownBlank,
+        BaseFieldTypes.TrueFalseBlank,
+      ]) {
+        expect(optionsFor(field({ FieldType: fieldType })).at(-1)).toEqual(BLANK_OPTION);
+      }
+      expect(optionsFor(field({ FieldType: BaseFieldTypes.YesNo }))).not.toContain(BLANK_OPTION);
+      expect(optionsFor(field({ FieldType: BaseFieldTypes.YesNoUnknown }))).not.toContain(BLANK_OPTION);
+    });
+
+    it('should encode a <blank> selection as no value at all, matching the legacy `<blank>` reset', () => {
+      const naBlank = field({ FieldType: BaseFieldTypes.YesNoNABlank });
+
+      expect(buildValuesForRow(naBlank, rowGroup({ Response: BLANK_OPTION.key }))).toEqual([]);
+      expect(buildValuesForRow(naBlank, rowGroup({ Response: 'NA' }))).toEqual([{ Name: 'NA', OID: 0 }]);
     });
 
     it('should project SelectItems onto internal value / external label for a list criterion', () => {

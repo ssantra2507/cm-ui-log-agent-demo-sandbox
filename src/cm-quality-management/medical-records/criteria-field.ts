@@ -26,25 +26,37 @@ export interface MedicalRecordsOption {
   text: string;
 }
 
+/** The `<blank>` item legacy appends for the `*Blank` field types. Its key must stay EMPTY: legacy
+ *  resets the combo to `SelectedIndex = -1` on `<blank>` (FieldProcessingBaseForm.vb:1498), so picking
+ *  it has to drive `Response` back to '' — which also leaves the closed control reading empty. */
+export const BLANK_OPTION: MedicalRecordsOption = { key: '', text: '<blank>' };
+
 /** Yes/No family option lists — external label -> internal persisted value, matching the
  *  `FieldsGet()` YesNo arm ("YES"/"TRUE" -> 'Y', "NO"/"FALSE" -> 'N', else the combo text). */
 export const YES_NO_OPTIONS: readonly MedicalRecordsOption[] = [
   { key: 'Y', text: 'Yes' },
   { key: 'N', text: 'No' },
 ];
-export const YES_NO_NA_OPTIONS: readonly MedicalRecordsOption[] = [
+export const YES_NO_BLANK_OPTIONS: readonly MedicalRecordsOption[] = [...YES_NO_OPTIONS, BLANK_OPTION];
+export const YES_NO_NA_BLANK_OPTIONS: readonly MedicalRecordsOption[] = [
   { key: 'Y', text: 'Yes' },
   { key: 'N', text: 'No' },
   { key: 'NA', text: 'N/A' },
+  BLANK_OPTION,
 ];
-export const TRUE_FALSE_OPTIONS: readonly MedicalRecordsOption[] = [
+export const TRUE_FALSE_BLANK_OPTIONS: readonly MedicalRecordsOption[] = [
   { key: 'Y', text: 'True' },
   { key: 'N', text: 'False' },
+  BLANK_OPTION,
 ];
 export const YES_NO_UNKNOWN_OPTIONS: readonly MedicalRecordsOption[] = [
   { key: 'Y', text: 'Yes' },
   { key: 'N', text: 'No' },
   { key: 'U', text: 'Unknown' },
+];
+export const YES_NO_UNKNOWN_BLANK_OPTIONS: readonly MedicalRecordsOption[] = [
+  ...YES_NO_UNKNOWN_OPTIONS,
+  BLANK_OPTION,
 ];
 
 /** responseKind maps a criterion's `BaseFieldTypes` onto the control family the row renders.
@@ -110,12 +122,15 @@ export const responseKind = (field: BaseField): MedicalRecordsResponseKind => {
 export const optionsFor = (field: BaseField): readonly MedicalRecordsOption[] => {
   switch (field?.FieldType) {
     case BaseFieldTypes.TrueFalseBlank:
-      return TRUE_FALSE_OPTIONS;
+      return TRUE_FALSE_BLANK_OPTIONS;
+    case BaseFieldTypes.YesNoBlank:
+      return YES_NO_BLANK_OPTIONS;
     case BaseFieldTypes.YesNoNABlank:
-      return YES_NO_NA_OPTIONS;
+      return YES_NO_NA_BLANK_OPTIONS;
     case BaseFieldTypes.YesNoUnknown:
-    case BaseFieldTypes.YesNoUnknownBlank:
       return YES_NO_UNKNOWN_OPTIONS;
+    case BaseFieldTypes.YesNoUnknownBlank:
+      return YES_NO_UNKNOWN_BLANK_OPTIONS;
     case BaseFieldTypes.SelectSingleFromList:
       return (field?.SelectItems ?? []).map((item) => ({
         key: item?.InternalValue ?? '',
