@@ -1,5 +1,13 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, OnInit, ViewChild } from '@angular/core';
+import {
+  AfterViewInit,
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  ElementRef,
+  HostListener,
+  OnInit,
+  ViewChild,
+} from '@angular/core';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { saveAs } from 'file-saver';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -22,6 +30,10 @@ import {
   FileManagerFolder,
   SystemManagerService,
 } from 'src/cm-services/system-manager/system-manager.service';
+import {
+  FileManagerAction,
+  FileManagerActionsComponent,
+} from './file-manager-actions/file-manager-actions.component';
 
 /**
  * One row of the folder panel. The server sends a flat `FileManagerFolder[]` with a `ParentName`; this
@@ -182,12 +194,27 @@ const FILE_MANAGER_MESSAGES = {
   templateUrl: './file-manager.component.html',
   styleUrls: ['./file-manager.component.scss'],
   standalone: true,
-  imports: [CommonModule, TableModule, TooltipModule, AlloyFormsModule],
+  imports: [CommonModule, TableModule, TooltipModule, AlloyFormsModule, FileManagerActionsComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class FileManagerComponent extends CleanUpComponent implements OnInit {
+export class FileManagerComponent extends CleanUpComponent implements OnInit, AfterViewInit {
   /** Hidden native input. Legacy's `OpenFileDialog1.Multiselect = True` (:1285) is `multiple` here. */
   @ViewChild('fileSelector') private fileSelector: ElementRef<HTMLInputElement>;
+
+  /**
+   * Exact remaining space between this component's own top edge and the bottom of the `sympl-tabs`
+   * shell's scrollable content area (`.sympl-tabs__content`), measured at runtime — see
+   * {@link recalculateMaxHeight}. `null` until the first measurement, so the CSS fallback `max-height`
+   * in file-manager.component.scss governs the very first paint instead of collapsing to 0.
+   *
+   * That ancestor is a plain, auto-height block (`@symplr-ux/alloy-components`'s compiled
+   * `sympl-tab.css`: `.sympl-tab--selected { display: block; }`, no flex/height at all) — a percentage
+   * height never resolves against it, and a static estimate drifts with window size, zoom, and content
+   * above this tab. Measuring `.sympl-tabs__content` directly and fitting exactly inside it is what
+   * both keeps that ancestor's own scrollbar from ever needing to appear, and makes the file grid's
+   * `scrollHeight="flex"` wrapper (`.fm-table-wrapper`) end flush with the tab's actual visible bottom.
+   */
+  public maxHeightPx: number | null = null;
 
   /** Every folder this product may see, `None` already removed. */
   private allNodes: FolderNode[] = [];
@@ -281,7 +308,8 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit {
   constructor(
     private systemManagerService: SystemManagerService,
     private authenticationService: AuthenticationService,
-    private modalService: BsModalService
+    private modalService: BsModalService,
+    private hostElementRef: ElementRef<HTMLElement>
   ) {
     super();
   }
@@ -306,6 +334,37 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit {
     this.isSmidsUser = this.authenticationService.getUser()?.Code === SMIDS_USER_CODE;
 
     this.loadFolders();
+  }
+
+  ngAfterViewInit(): void {
+    // Runs after the shell has placed this tab (layout has settled), so the measurement below reflects
+    // the real page — title bar, tab header and any other chrome above this component are already
+    // accounted for by their contribution to `hostElementRef`'s own position.
+    this.recalculateMaxHeight();
+  }
+
+  /**
+   * Re-measures on every resize (window resize, zoom, or a sidebar/panel elsewhere on the page changing
+   * size) — a static estimate would drift the moment any of those changes, which is exactly the
+   * failure mode a fixed CSS length can't avoid.
+   */
+  @HostListener('window:resize')
+  public recalculateMaxHeight(): void {
+    const hostElement = this.hostElementRef?.nativeElement;
+    const scrollAncestor = hostElement?.closest('.sympl-tabs__content') as HTMLElement | null;
+
+    if (!hostElement || !scrollAncestor) {
+      // Not hosted inside the expected shell (e.g. a unit test) — leave the CSS fallback max-height in
+      // file-manager.component.scss in charge rather than guessing.
+      return;
+    }
+
+    const hostTop = hostElement.getBoundingClientRect().top;
+    const ancestorBottom = scrollAncestor.getBoundingClientRect().bottom;
+    // A little breathing room at the very bottom, matching the visual gap legacy's own screens leave.
+    const bottomAllowance = 8;
+
+    this.maxHeightPx = Math.max(0, ancestorBottom - hostTop - bottomAllowance);
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -443,7 +502,7 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit {
   private loadFiles(notice: string = ''): void {
     if (!this.selectedFolder) {
       this.files = [];
-      this.countMessage = '';
+      this.countMessage = this.formatFileCount(0);
       this.noticeMessage = '';
       return;
     }
@@ -457,7 +516,12 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit {
       .getFileManagerFiles(this.selectedFolder, this.lookup)
       .subscribe((list) => {
         this.files = list?.Files ?? [];
-        this.countMessage = list?.StatusMessage ?? '';
+        // Legacy composes the count itself from the server's file array (`obj.Files.Length`,
+        // FileManager.vb:1053-1057) — the server sends the list, not a pre-formatted "N files" string
+        // (our WebAPI returns a bare `FolderGet` with no `StatusMessage`). `obj.Files.Length` excludes
+        // the synthetic max-reached row, so drop that placeholder here too.
+        const fileCount = this.files.filter((file) => !file.IsMaxReachedPlaceholder).length;
+        this.countMessage = this.formatFileCount(fileCount);
         this.noticeMessage = notice || (list?.MaxReachedMessage ?? '');
         this.isLoading = false;
 
@@ -497,6 +561,11 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit {
 
   public trackByOID(_index: number, row: FileManagerFile): number {
     return row?.OID ?? -1;
+  }
+
+  /** Legacy's status-strip file count, singular at exactly one (FileManager.vb:1053-1057). */
+  private formatFileCount(count: number): string {
+    return `${count} ${count === 1 ? 'file' : 'files'}`;
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -543,6 +612,49 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit {
 
   public get selectedFiles(): FileManagerFile[] {
     return this.selectableFiles.filter((row) => this.selection.has(row.OID));
+  }
+
+  /** The single selected file the right-panel Export/Rename/Delete act on, or `null`. */
+  public get selectedFile(): FileManagerFile | null {
+    return this.selectedFiles[0] ?? null;
+  }
+
+  /**
+   * Dispatches a click from {@link FileManagerActionsComponent} to the existing handler. The panel owns
+   * only enablement; each branch here is the same single-row call the grid used to make, so all the
+   * guards (permissions, CF-021 rename lock, reference checks) still live in those handlers.
+   */
+  public onFileAction(action: FileManagerAction): void {
+    switch (action) {
+      case 'open': {
+        const file = this.selectedFile;
+        if (file) {
+          this.openRow(file);
+        }
+        return;
+      }
+      case 'export': {
+        const file = this.selectedFile;
+        if (file) {
+          this.downloadRow(file);
+        }
+        return;
+      }
+      case 'rename': {
+        const file = this.selectedFile;
+        if (file) {
+          this.startRename(file);
+        }
+        return;
+      }
+      case 'delete': {
+        const file = this.selectedFile;
+        if (file) {
+          this.deleteRow(file);
+        }
+        return;
+      }
+    }
   }
 
   public get allSelected(): boolean {
