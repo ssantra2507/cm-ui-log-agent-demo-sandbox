@@ -1,13 +1,30 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, OnChanges, SimpleChanges, ViewEncapsulation } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, DoCheck, EventEmitter, Input, Output, ViewEncapsulation } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { TreeNode } from 'primeng/api';
 import { TreeModule } from 'primeng/tree';
+import { timer } from 'rxjs';
 import { SecureCommentInfo } from 'projects/cm-midas-api';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { SecureCommentsTestIds } from './secure-comments.testids';
+
+/**
+ * How long `scheduleFullResync` waits before re-applying the expand/collapse snapshot on
+ * reactivation — long enough to run after the `MutationObserver`-driven churn a tab switch
+ * triggers (a macrotask always runs after every queued microtask has drained), short enough that
+ * a correction the user could actually perceive resolves within one interaction, not several.
+ */
+const RESYNC_DELAY_MS = 50;
+
+/**
+ * How long after this tab becomes active a `p-tree` toggle event is treated as suspect rather
+ * than a genuine click — see `onNodeToggle`'s docs. A real user click needs at minimum the time
+ * to see the newly-visible tab and move the mouse to the toggle; a `MutationObserver`/focus-driven
+ * spurious toggle fires within the same burst of activity as reactivation itself.
+ */
+const SUSPECT_TOGGLE_WINDOW_MS = 300;
 
 /** The single control tab 2 owns. Exported so the parent builds the group with the same name. */
 export const SECURE_COMMENTS_CONTROL = 'SecuredNodes';
@@ -57,7 +74,7 @@ const PRODUCT_LABELS: Readonly<Record<string, string>> = {
   imports: [CommonModule, ReactiveFormsModule, AlloyFormsModule, TreeModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class SecureCommentsComponent extends MidasTabComponent<SecureCommentInfo> implements OnChanges {
+export class SecureCommentsComponent extends MidasTabComponent<SecureCommentInfo> implements DoCheck {
   readonly testIds = SecureCommentsTestIds;
   readonly controlName = SECURE_COMMENTS_CONTROL;
 
@@ -69,16 +86,76 @@ export class SecureCommentsComponent extends MidasTabComponent<SecureCommentInfo
    */
   @Input() lockMessage = '';
 
+  /**
+   * The expand/collapse snapshot to seed this build with, keyed by the same content-derived `key` as
+   * `buildNode` — covers the synthetic root the same way as every individual item, no
+   * special-casing. The parent restores this from pill/session storage across a pill round-trip
+   * (module switch away and back destroys this whole component, losing `nodes` and `hasBuiltOnce`
+   * entirely, so a real first load and a restored one are told apart only by whether the parent
+   * hands down a snapshot here). Left `{}` on a genuine first load, which is exactly what makes the
+   * tree open in full — see `buildTree`.
+   */
+  @Input() expandedState: Record<string, boolean> = {};
+
+  /**
+   * Emits the full expand/collapse snapshot every time it changes — an individual node's toggle, or
+   * Expand/Collapse all — so the parent can keep it current in pill storage without waiting for
+   * some other save/unmount hook to capture it.
+   */
+  @Output() expandedStateChange = new EventEmitter<Record<string, boolean>>();
+
+  /**
+   * Whether this tab is the one currently selected. Watched for the `false -> true` transition
+   * (see `ngDoCheck`/`scheduleFullResync`) so the tree can **re-assert its whole expand/collapse
+   * state — root and every individual item alike, the same way — the moment the user switches
+   * back to this tab.
+   *
+   * This tab is never destroyed by an ordinary in-page tab switch — Alloy's `sympl-tab` keeps every
+   * tab's content in the light DOM the whole time and only toggles CSS visibility — so `nodes`
+   * itself is never lost that way. But `sympl-tabs` also runs a `MutationObserver` over its own
+   * subtree and reloads its internal segment bookkeeping on *every* DOM mutation underneath it,
+   * including the `<li>` elements `p-tree` inserts and removes as branches expand and collapse; that
+   * churn has been observed to leave the root node's own `expanded` flag flipped closed after
+   * switching away and back, with every other node's state intact — but the same class of churn
+   * could in principle reach any node, so the correction is not limited to the root. Critically, the
+   * churn is itself asynchronous (`MutationObserver` callbacks are microtasks; the tab library's own
+   * reload is `async`), so correcting at the exact synchronous instant `active` flips to `true`
+   * would be provably too early — the corruption can still land *after* that, once this tab's own
+   * DOM becomes visible again and re-renders. See `scheduleFullResync` for how the timing is handled
+   * without paying for a full tree walk on every change-detection pass.
+   */
+  @Input() active = false;
+
   /** The PrimeNG tree, rebuilt whenever the parent supplies a new `theModel`. */
   nodes: TreeNode<SecureCommentInfo>[] = [];
 
   /**
-   * Set once the tree has been built for the first time. Guards the one-time full expand below:
-   * the prototype shows the whole tree open on first load, but a *later* rebuild (`theModel`
-   * replaced wholesale after a save, or on a lock-message refresh) must not snap every branch the
-   * user collapsed back open — that would undo their own navigation on every unrelated re-render.
+   * Set once the tree has been built for the first time **in this component instance**. Guards
+   * which expand/collapse snapshot a rebuild seeds from: a *later* rebuild (`theModel` replaced
+   * wholesale after a save, or on a lock-message refresh) captures from the live `nodes` so it
+   * cannot undo the user's own navigation; the first build in this instance has no live `nodes` yet
+   * and seeds from the `expandedState` Input instead (see class docs on that Input).
    */
   private hasBuiltOnce = false;
+
+  /**
+   * Manual diffing for `theModel`/`isInquiry`, done here rather than via `ngOnChanges` — Angular's
+   * own lint rule (`@angular-eslint/no-conflicting-lifecycle`) flags a class that implements both
+   * `OnChanges` and `DoCheck`, because `ngDoCheck` already runs on every pass `ngOnChanges` would,
+   * so splitting the "did this Input change" logic across both hooks is exactly the kind of
+   * ordering trap that rule exists to catch. Tracking the previous values here keeps everything in
+   * the one hook this component actually needs continuous checking for (see the `active` Input).
+   */
+  private previousTheModel?: SecureCommentInfo;
+  private previousIsInquiry?: boolean;
+  /** Tracks the `active` Input's own previous value, to detect the `false -> true` transition. */
+  private previousActive = false;
+  /**
+   * Timestamp of the most recent `false -> true` transition, or `undefined` before the first one.
+   * Used by `onNodeToggle` to recognise a toggle that fires suspiciously soon after reactivation —
+   * see its docs.
+   */
+  private activatedAt?: number;
 
   constructor(protected modalService: BsModalService) {
     super(modalService);
@@ -86,17 +163,57 @@ export class SecureCommentsComponent extends MidasTabComponent<SecureCommentInfo
 
   /**
    * The tab loads lazily — `theModel` is undefined until the parent's first GET for this tab
-   * resolves, and is replaced wholesale on a pill restore, so the tree is (re)built from the input
-   * rather than in `ngOnInit`.
+   * resolves, and is replaced wholesale on a pill restore, so the tree is (re)built reactively
+   * rather than in `ngOnInit`. Also detects the `active` Input's `false -> true` transition (a
+   * plain `ngOnChanges` would do the same detection more cheaply, but this class deliberately
+   * doesn't implement it alongside `DoCheck` — see the field docs above) and schedules a one-time
+   * full-tree correction on it; see `scheduleFullResync`.
    */
-  ngOnChanges(changes: SimpleChanges): void {
-    if (changes.theModel) {
+  ngDoCheck(): void {
+    if (this.theModel !== this.previousTheModel) {
+      this.previousTheModel = this.theModel;
       this.buildTree();
     }
-    if (changes.isInquiry) {
+    if (this.isInquiry !== this.previousIsInquiry) {
+      this.previousIsInquiry = this.isInquiry;
       this.applySelectable(this.nodes);
       this.nodes = [...this.nodes];
     }
+
+    // Fires once per reactivation, not on every pass — see `scheduleFullResync`'s docs for why a
+    // single deferred correction covers the whole tree at a fraction of the cost a continuous
+    // per-node check would, while still catching the churn regardless of exactly when it lands.
+    if (this.active && !this.previousActive) {
+      this.activatedAt = Date.now();
+      if (this.hasBuiltOnce) {
+        this.scheduleFullResync();
+      }
+    }
+    this.previousActive = this.active;
+  }
+
+  /**
+   * Re-applies the last known-correct snapshot onto the whole tree — root and every individual
+   * item alike, the same way for both, no special-casing — once, a short delay after this tab is
+   * reselected.
+   *
+   * Deferred rather than run synchronously in `ngDoCheck`: the `sympl-tabs` churn this guards
+   * against (see the `active` Input's docs) is itself asynchronous — a `MutationObserver` callback
+   * plus the tab library's own `async` reload — so a correction made at the exact synchronous
+   * instant `active` flips to `true` can still be undone moments later, once this tab's own DOM
+   * becomes visible again and re-renders. A `setTimeout` macrotask runs only after every currently
+   * queued microtask (which is what `MutationObserver` callbacks are) has drained, so scheduling the
+   * correction this way — rather than checking on every change-detection pass, which would cost a
+   * full recursive tree walk on every single cycle for as long as the tab stays open — reliably runs
+   * after that churn has already landed, at the cost of one full-tree pass per tab visit instead of
+   * one every cycle.
+   */
+  private scheduleFullResync(): void {
+    this.subSink.sink = timer(RESYNC_DELAY_MS).subscribe(() => {
+      const expected = new Map(Object.entries(this.expandedState ?? {}));
+      this.applyExpandedState(this.nodes, expected);
+      this.nodes = [...this.nodes];
+    });
   }
 
   /** True when there is nothing to show — an explicit empty state rather than a blank panel. */
@@ -108,12 +225,43 @@ export class SecureCommentsComponent extends MidasTabComponent<SecureCommentInfo
   expandAll(): void {
     this.setExpanded(this.nodes, true);
     this.nodes = [...this.nodes];
+    this.emitExpandedState();
   }
 
   /** Collapses every node. */
   collapseAll(): void {
     this.setExpanded(this.nodes, false);
     this.nodes = [...this.nodes];
+    this.emitExpandedState();
+  }
+
+  /**
+   * Fired by `p-tree` after it toggles one node — re-captures and emits the full snapshot, unless
+   * the toggle is rejected as suspect first.
+   *
+   * `(onNodeExpand)`/`(onNodeCollapse)` have been observed firing on the root node right after this
+   * tab becomes active again, with no click in between — PrimeNG only ever calls its own
+   * `collapse()`/`expand()` from a real click or an `ArrowLeft`/`ArrowRight` keydown (verified
+   * against `primeng/tree`'s source: there is no other internal caller), and root is the *only*
+   * node `p-tree` makes keyboard-focusable (`tabindex="0"`, vs `-1` for everything else) — so a
+   * stray key/focus event landing on this tab right as it becomes visible again reaches root and
+   * nothing else. A real click needs human reaction time; treating a toggle inside
+   * `SUSPECT_TOGGLE_WINDOW_MS` of reactivation as suspect, and rejecting it when a known-good value
+   * for that node already exists, blocks that spurious event from ever overwriting the snapshot —
+   * without blocking a genuine fast click on some *other* node, or blocking root itself once the
+   * window has passed.
+   */
+  onNodeToggle(event?: { node?: TreeNode<SecureCommentInfo> }): void {
+    const node = event?.node;
+    const withinSuspectWindow = this.activatedAt !== undefined && Date.now() - this.activatedAt < SUSPECT_TOGGLE_WINDOW_MS;
+    if (withinSuspectWindow && node?.key && node.key in (this.expandedState ?? {})) {
+      // A known-good value exists for this exact node and the toggle looks suspect — block it:
+      // revert to the known value instead of accepting and re-emitting the spurious one.
+      node.expanded = this.expandedState[node.key];
+      this.nodes = [...this.nodes];
+      return;
+    }
+    this.emitExpandedState();
   }
 
   /**
@@ -165,7 +313,14 @@ export class SecureCommentsComponent extends MidasTabComponent<SecureCommentInfo
       return;
     }
 
-    const previousExpansion = this.captureExpandedState(this.nodes);
+    // The first build in this component instance has no live `nodes` to capture from, so it seeds
+    // from the `expandedState` Input instead — empty on a genuine first load (giving `applyExpandedState`'s
+    // own "unseen key -> expanded" default, i.e. the whole tree open) or populated on a pill restore
+    // (giving back exactly what the user had before switching modules). Every later rebuild in this
+    // same instance captures from the live `nodes`, so it cannot undo the user's own navigation.
+    const previousExpansion = this.hasBuiltOnce
+      ? this.captureExpandedState(this.nodes)
+      : new Map(Object.entries(this.expandedState ?? {}));
 
     const root: TreeNode<SecureCommentInfo> = {
       key: '0',
@@ -176,19 +331,20 @@ export class SecureCommentsComponent extends MidasTabComponent<SecureCommentInfo
     };
 
     this.nodes = [root];
+    this.hasBuiltOnce = true;
 
-    if (!this.hasBuiltOnce) {
-      // First load: the prototype opens the whole tree, not just the root and product tiers.
-      this.setExpanded(this.nodes, true);
-      this.hasBuiltOnce = true;
-    } else {
-      // Every later rebuild keeps whatever the user had open/closed instead of reverting to the
-      // just-loaded default.
-      this.applyExpandedState(this.nodes, previousExpansion);
-    }
+    // The root is restored the same way as every individual item — no special-casing — via the
+    // same snapshot lookup `applyExpandedState` applies to the whole tree uniformly.
+    this.applyExpandedState(this.nodes, previousExpansion);
+    this.emitExpandedState();
 
     const selection = this.deriveSelection(this.nodes);
     this.theForm?.get(this.controlName)?.setValue(selection, { emitEvent: false });
+  }
+
+  /** Snapshots `expanded` per node key and pushes it to the parent, for pill storage. */
+  private emitExpandedState(): void {
+    this.expandedStateChange.emit(Object.fromEntries(this.captureExpandedState(this.nodes)));
   }
 
   /** Snapshots `expanded` per node key, before a rebuild discards the current node objects. */
@@ -221,9 +377,19 @@ export class SecureCommentsComponent extends MidasTabComponent<SecureCommentInfo
    * `findIndexInSelection` falls back to matching by `key`. Without one, a freshly checked node's
    * clone never matches the real node — the checkbox silently fails to show as checked (unchecking
    * still works because those nodes reach `selection` by real reference via `deriveSelection`).
+   *
+   * **Content-derived, not positional.** A leaf's `Code` is the field's real identifier and is
+   * stable by construction. A grouping tier (root, product tier) has no `Code` at all — it's a pure
+   * UI grouping — so its key is built from its own label plus its parent's key instead of its array
+   * index. This is what keeps the expand/collapse snapshot (`expandedState`) valid across a rebuild
+   * whose `ChildComments` happen to come back in a different order (grouping tiers, being enumerated
+   * server-side rather than from a fixed ordered list, are exactly the nodes with no server-assigned
+   * order guarantee) — a positional key would silently point the snapshot at the wrong node the
+   * moment order shifts, and a grouping tier has no `Code` to fall back on to notice the mismatch.
    */
   private buildNode(info: SecureCommentInfo, parentKey: string, index: number, isProductTier = false): TreeNode<SecureCommentInfo> {
-    const key = `${parentKey}-${index}`;
+    const identity = info?.Code || this.nodeLabel(info, isProductTier) || `#${index}`;
+    const key = `${parentKey}/${identity}`;
     const children = info?.ChildComments ?? [];
     return {
       key,

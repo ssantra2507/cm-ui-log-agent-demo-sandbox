@@ -64,7 +64,7 @@ export interface SystemSecurityTabDescriptor {
 export const SYSTEM_SECURITY_TABS: readonly SystemSecurityTabDescriptor[] = [
   {
     id: SystemSecurityTabId.SecurityDefinition,
-    label: 'Security Definition',
+    label: 'System Parameters',
     functionCode: MidasFunctions.SD,
     locks: false,
     helpDocumentKey: '',
@@ -138,4 +138,10 @@ export interface SystemSecurityStorageEntity extends PillEntity {
    * update that tab's own Access row instead of posting with no OID.
    */
   tabAccessLogIds: Record<string, number>;
+  /**
+   * Tab 2's tree expand/collapse snapshot (see `SecureCommentsComponent.expandedState`), keyed by
+   * that component's positional node key. Persisted so a pill round-trip restores the user's own
+   * expand/collapse choices instead of defaulting the whole tree back open.
+   */
+  secureCommentsExpandedState: Record<string, boolean>;
 }

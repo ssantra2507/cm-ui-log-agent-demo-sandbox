@@ -191,6 +191,17 @@ export class SystemSecurityComponent
    */
   private readonly accessLoggedTabs = new Set<SystemSecurityTabId>();
 
+  /**
+   * Tab 2's tree expand/collapse snapshot, keyed by the node key `SecureCommentsComponent` assigns
+   * (content-derived — a leaf's `Code`, or a grouping tier's own label under its parent's key, never
+   * array position; see that component's `buildNode`) — bound down via `[expandedState]` and kept current via
+   * `(expandedStateChange)`. Held here rather than only inside that child because a pill round-trip
+   * (module switch away and back) destroys the whole tab tree, including the child component; this
+   * is what survives the destruction, via `getDataToStore`/`assignDataFromStorage`, so the user's own
+   * expand/collapse choices — not just "expand everything again" — come back with them.
+   */
+  secureCommentsExpandedState: Record<string, boolean> = {};
+
   constructor(
     authenticationService: AuthenticationService,
     patientService: PatientService,
@@ -1185,6 +1196,7 @@ export class SystemSecurityComponent
       lockMessages: Object.fromEntries(this.lockMessages),
       lockIds: Object.fromEntries(this.lockIds),
       tabAccessLogIds: Object.fromEntries(this.tabAccessLogIds),
+      secureCommentsExpandedState: this.secureCommentsExpandedState,
       selectedTab: this.selectedTab,
     };
   }
@@ -1233,6 +1245,12 @@ export class SystemSecurityComponent
     Object.entries(stored.tabAccessLogIds ?? {})
       .filter(([id, logId]) => isAccessibleTabId(id) && Number.isInteger(logId) && logId > 0)
       .forEach(([id, logId]) => this.tabAccessLogIds.set(id as SystemSecurityTabId, logId));
+    // Node keys are positional (`SecureCommentsComponent.buildNode`), not tab ids, so they cannot be
+    // checked against `isAccessibleTabId` — sanitised by type instead (a tampered boolean-shaped
+    // entry can only make a node open/closed on restore, nothing more).
+    this.secureCommentsExpandedState = Object.fromEntries(
+      Object.entries(stored.secureCommentsExpandedState ?? {}).filter(([, expanded]) => typeof expanded === 'boolean')
+    );
 
     // Re-hydrate each loaded tab's controls from the stored payload and re-enable it, so a restored
     // tab is immediately editable again without a fetch.

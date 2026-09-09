@@ -1,5 +1,5 @@
 import { NO_ERRORS_SCHEMA } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { TreeNode } from 'primeng/api';
@@ -86,7 +86,7 @@ describe('SecureCommentsComponent', () => {
   describe('first load', () => {
     it('opens the whole tree, not just the root and the product tier', () => {
       component.theModel = buildModel();
-      component.ngOnChanges({ theModel: {} as any });
+      component.ngDoCheck();
 
       expect(component.nodes[0].expanded).toBeTrue();
       expect(findByLabel(component.nodes, 'System')?.expanded).toBeTrue();
@@ -94,7 +94,7 @@ describe('SecureCommentsComponent', () => {
 
     it('gives every node a unique key, required for PrimeNG checkbox propagation to find it again', () => {
       component.theModel = buildModel();
-      component.ngOnChanges({ theModel: {} as any });
+      component.ngDoCheck();
 
       const keys: string[] = [];
       const collect = (nodes: TreeNode<SecureCommentInfo>[]) =>
@@ -111,7 +111,7 @@ describe('SecureCommentsComponent', () => {
 
     it('derives the initial checkbox selection bottom-up from Secured', () => {
       component.theModel = buildModel();
-      component.ngOnChanges({ theModel: {} as any });
+      component.ngDoCheck();
 
       const summary = findByLabel(component.nodes, 'Summary');
       const abstract = findByLabel(component.nodes, 'Abstract');
@@ -125,7 +125,7 @@ describe('SecureCommentsComponent', () => {
   describe('later rebuilds', () => {
     it('keeps a branch the user collapsed instead of re-expanding it on the next theModel change', () => {
       component.theModel = buildModel();
-      component.ngOnChanges({ theModel: {} as any });
+      component.ngDoCheck();
 
       const system = findByLabel(component.nodes, 'System');
       system.expanded = false;
@@ -133,14 +133,14 @@ describe('SecureCommentsComponent', () => {
       // A later rebuild — e.g. the parent replacing theData after an unrelated save — must not
       // silently re-open what the user closed.
       component.theModel = buildModel();
-      component.ngOnChanges({ theModel: {} as any });
+      component.ngDoCheck();
 
       expect(findByLabel(component.nodes, 'System')?.expanded).toBeFalse();
     });
 
     it('still fully expands new branches that did not exist on the previous build', () => {
       component.theModel = buildModel();
-      component.ngOnChanges({ theModel: {} as any });
+      component.ngDoCheck();
       findByLabel(component.nodes, 'System').expanded = false;
 
       const grown = buildModel();
@@ -153,7 +153,7 @@ describe('SecureCommentsComponent', () => {
         ChildComments: [],
       } as unknown as SecureCommentInfo);
       component.theModel = grown;
-      component.ngOnChanges({ theModel: {} as any });
+      component.ngDoCheck();
 
       // Unseen key ("Care Management" is new this build): no captured state to restore, so it keeps
       // buildNode's own default (expanded) rather than silently rendering collapsed with no
@@ -166,7 +166,7 @@ describe('SecureCommentsComponent', () => {
   describe('checkbox selection', () => {
     beforeEach(() => {
       component.theModel = buildModel();
-      component.ngOnChanges({ theModel: {} as any });
+      component.ngDoCheck();
     });
 
     it('marks the control dirty and writes Secured=true onto the model when a node is checked', () => {
@@ -216,7 +216,7 @@ describe('SecureCommentsComponent', () => {
   describe('expand all / collapse all', () => {
     it('expandAll opens every branch and collapseAll closes every branch', () => {
       component.theModel = buildModel();
-      component.ngOnChanges({ theModel: {} as any });
+      component.ngDoCheck();
 
       component.collapseAll();
       expect(findByLabel(component.nodes, 'System')?.expanded).toBeFalse();
@@ -224,12 +224,236 @@ describe('SecureCommentsComponent', () => {
       component.expandAll();
       expect(findByLabel(component.nodes, 'System')?.expanded).toBeTrue();
     });
+
+    it('emits the full snapshot on expandAll/collapseAll, keyed by node, for the parent to persist', () => {
+      component.theModel = buildModel();
+      component.ngDoCheck();
+      const systemKey = findByLabel(component.nodes, 'System')?.key as string;
+
+      const emitted: Record<string, boolean>[] = [];
+      component.expandedStateChange.subscribe((state) => emitted.push(state));
+
+      component.collapseAll();
+
+      expect(emitted[emitted.length - 1][systemKey]).toBeFalse();
+    });
+
+    it('emits the snapshot when a single node is toggled, not just on expand/collapse all', () => {
+      component.theModel = buildModel();
+      component.ngDoCheck();
+      const system = findByLabel(component.nodes, 'System');
+
+      const emitted: Record<string, boolean>[] = [];
+      component.expandedStateChange.subscribe((state) => emitted.push(state));
+
+      system.expanded = false;
+      component.onNodeToggle();
+
+      expect(emitted[emitted.length - 1][system.key as string]).toBeFalse();
+    });
+  });
+
+  describe('suspect toggle guard (stray key/focus events on reactivation)', () => {
+    // Date.now() is real wall-clock time even inside fakeAsync (tick() only advances the virtual
+    // timer queue, not the clock), so the guard's own time check needs jasmine's clock, not tick().
+    beforeEach(() => jasmine.clock().install());
+    afterEach(() => jasmine.clock().uninstall());
+
+    it('blocks a toggle that fires just after reactivation when a known value already exists for that node', () => {
+      const baseTime = new Date(2026, 0, 1, 12, 0, 0);
+      jasmine.clock().mockDate(baseTime);
+
+      component.theModel = buildModel();
+      component.ngDoCheck();
+      const root = component.nodes[0];
+      // Seeded directly rather than via the (real-app) `(expandedStateChange)` mirroring, so the
+      // "known-good value" is set up deterministically rather than depending on which prior emission
+      // this test happens to still be subscribed to.
+      component.expandedState = { [root.key as string]: true };
+
+      component.active = true;
+      component.ngDoCheck(); // records the reactivation instant
+
+      // Simulates PrimeNG's own collapse() having already flipped the node before emitting the
+      // event — exactly what the stray key/focus event does to root.
+      jasmine.clock().tick(50); // well inside SUSPECT_TOGGLE_WINDOW_MS
+      root.expanded = false;
+      component.onNodeToggle({ node: root });
+
+      expect(root.expanded).toBeTrue(); // reverted to the known-good value, not left at the spurious one
+    });
+
+    it('does not block a toggle once the suspect window has passed', () => {
+      const baseTime = new Date(2026, 0, 1, 12, 0, 0);
+      jasmine.clock().mockDate(baseTime);
+
+      component.theModel = buildModel();
+      component.ngDoCheck();
+      const root = component.nodes[0];
+      component.expandedState = { [root.key as string]: true };
+
+      component.active = true;
+      component.ngDoCheck();
+
+      jasmine.clock().tick(500); // past SUSPECT_TOGGLE_WINDOW_MS
+      root.expanded = false;
+      component.onNodeToggle({ node: root });
+
+      // A genuine click this long after reactivation is accepted and persisted as-is.
+      expect(root.expanded).toBeFalse();
+    });
+
+    it('does not block a toggle for a node with no known value yet (a true first interaction)', () => {
+      const baseTime = new Date(2026, 0, 1, 12, 0, 0);
+      jasmine.clock().mockDate(baseTime);
+
+      const fresh = TestBed.createComponent(SecureCommentsComponent).componentInstance;
+      fresh.theForm = theForm;
+      fresh.isInquiry = false;
+      fresh.expandedState = {}; // nothing known yet — never restored, never toggled before
+      fresh.theModel = buildModel();
+      fresh.ngDoCheck();
+      const root = fresh.nodes[0];
+
+      fresh.active = true;
+      fresh.ngDoCheck();
+
+      jasmine.clock().tick(50);
+      root.expanded = false;
+      fresh.onNodeToggle({ node: root });
+
+      expect(root.expanded).toBeFalse();
+    });
+  });
+
+  describe('restoring a snapshot (pill round-trip)', () => {
+    it('opens only what the snapshot says on the very first build in a fresh instance, instead of expanding everything', () => {
+      component.theModel = buildModel();
+      component.ngDoCheck();
+      const systemKey = findByLabel(component.nodes, 'System')?.key as string;
+
+      // A pill round-trip destroys and recreates this component, so the snapshot the user left with
+      // arrives only via the `expandedState` Input — there is no live `nodes` to carry it forward.
+      const fresh = TestBed.createComponent(SecureCommentsComponent).componentInstance;
+      fresh.theForm = theForm;
+      fresh.isInquiry = false;
+      fresh.expandedState = { [systemKey]: false };
+      fresh.theModel = buildModel();
+      fresh.ngDoCheck();
+
+      expect(findByLabel(fresh.nodes, 'System')?.expanded).toBeFalse();
+      // The root is not in the snapshot (only "System" was collapsed) — an unseen key still defaults
+      // to expanded, exactly like a genuine first load.
+      expect(fresh.nodes[0].expanded).toBeTrue();
+    });
+
+    it('opens the whole tree on a true first load, when the snapshot is empty', () => {
+      const fresh = TestBed.createComponent(SecureCommentsComponent).componentInstance;
+      fresh.theForm = theForm;
+      fresh.isInquiry = false;
+      fresh.expandedState = {};
+      fresh.theModel = buildModel();
+      fresh.ngDoCheck();
+
+      expect(fresh.nodes[0].expanded).toBeTrue();
+      expect(findByLabel(fresh.nodes, 'System')?.expanded).toBeTrue();
+    });
+
+    it('restores the root closed too, when the snapshot says it was left closed — same rule as every other node', () => {
+      const fresh = TestBed.createComponent(SecureCommentsComponent).componentInstance;
+      fresh.theForm = theForm;
+      fresh.isInquiry = false;
+      // '0' is the root's own key (buildTree). No special-casing: whatever the snapshot says for
+      // any key, root included, is what gets applied.
+      fresh.expandedState = { '0': false };
+      fresh.theModel = buildModel();
+      fresh.ngDoCheck();
+
+      expect(fresh.nodes[0].expanded).toBeFalse();
+    });
+  });
+
+  describe('re-activation self-heal (sympl-tabs churn)', () => {
+    it('corrects every node the tab library reset asynchronously — root and individual items alike, the same way', fakeAsync(() => {
+      component.theModel = buildModel();
+      component.ngDoCheck();
+      const root = component.nodes[0];
+      const system = findByLabel(component.nodes, 'System');
+
+      // Mirrors what the parent's `(expandedStateChange)="secureCommentsExpandedState = $event"`
+      // binding does in the real app — the parent's copy is what `scheduleFullResync` reads back.
+      component.expandedStateChange.subscribe((state) => (component.expandedState = state));
+
+      system.expanded = false;
+      component.onNodeToggle();
+      expect(root.expanded).toBeTrue();
+      expect(system.expanded).toBeFalse();
+
+      // Simulates the third-party tab library's own churn resetting *both* the root's and an
+      // individual item's `expanded` flag while this tab is inactive, asynchronously — i.e. on some
+      // pass after the activation-instant transition itself, which is exactly why the correction is
+      // deferred (`scheduleFullResync`) rather than applied synchronously in `ngDoCheck`.
+      component.active = false;
+      component.ngDoCheck();
+      root.expanded = false;
+      system.expanded = true;
+
+      component.active = true;
+      component.ngDoCheck(); // false -> true transition: schedules the deferred correction
+      tick(100);
+
+      expect(component.nodes[0].expanded).toBeTrue();
+      expect(findByLabel(component.nodes, 'System')?.expanded).toBeFalse();
+    }));
+
+    it('does not schedule a correction while the tab stays inactive', fakeAsync(() => {
+      component.theModel = buildModel();
+      component.ngDoCheck();
+      const root = component.nodes[0];
+
+      component.active = false;
+      root.expanded = false;
+      component.ngDoCheck();
+      tick(100);
+
+      // Staying inactive must not itself fix anything — there is no reason to spend the work
+      // correcting a tab the user cannot currently see.
+      expect(root.expanded).toBeFalse();
+    }));
+
+    it('does not re-schedule on every pass once already active — only on the false -> true transition', fakeAsync(() => {
+      component.theModel = buildModel();
+      component.ngDoCheck();
+
+      component.active = true;
+      component.ngDoCheck();
+      tick(100);
+      const nodesAfterFirstResync = component.nodes;
+
+      // Still active on this pass — no new false -> true transition, so no new timer, and nothing
+      // to reassign since the previous resync already settled.
+      component.ngDoCheck();
+      tick(100);
+
+      expect(component.nodes).toBe(nodesAfterFirstResync);
+    }));
+
+    it('does nothing before the tree has ever been built', fakeAsync(() => {
+      const fresh = TestBed.createComponent(SecureCommentsComponent).componentInstance;
+      fresh.theForm = theForm;
+      fresh.isInquiry = false;
+      fresh.active = true;
+
+      expect(() => fresh.ngDoCheck()).not.toThrow();
+      tick(100);
+      expect(fresh.nodes).toEqual([]);
+    }));
   });
 
   describe('empty tree', () => {
     it('renders the explicit empty state when there are no child comments', () => {
       component.theModel = { ChildComments: [] } as unknown as SecureCommentInfo;
-      component.ngOnChanges({ theModel: {} as any });
+      component.ngDoCheck();
 
       expect(component.isEmptyTree).toBeTrue();
       expect(theForm.get(SECURE_COMMENTS_CONTROL).value).toEqual([]);

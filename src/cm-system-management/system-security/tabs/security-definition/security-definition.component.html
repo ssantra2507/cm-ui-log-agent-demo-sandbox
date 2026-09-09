@@ -7,6 +7,7 @@
   class="container-fluid form-section text-wrap pt-1 over-flow-x-hidden security-definition-info"
   [attr.data-testid]="testIds.form"
 >
+  <p class="required pt-2 pb-2 asterisk-text">{{ asterisksMessage }}</p>
   <!-- Top row: Password Complexity (left) + Login Security (right) -->
   <div class="row g-3">
     <!-- Section 1: Password Complexity -->
@@ -70,13 +71,24 @@
         <div class="row mt-3">
           <div class="col-md-12">
             <div class="checkbox-group">
-              <sympl-check-box
-                [formControlName]="controls.requireComplexPasswords"
-                [disabled]="isInquiry"
-                label="Require complex passwords"
-                [attr.data-testid]="testIds.requireComplexPasswords"
-              ></sympl-check-box>
-              <span class="checkbox-helper-text">Must include uppercase, lowercase, a number, and a special character.</span>
+              <div class="d-flex align-items-center">
+                <sympl-check-box
+                  [formControlName]="controls.requireComplexPasswords"
+                  [disabled]="isInquiry"
+                  label="Require complex passwords"
+                  [attr.data-testid]="testIds.requireComplexPasswords"
+                ></sympl-check-box>
+                <sympl-icon
+                  name="si-info-square"
+                  size="sm"
+                  class="ms-1 field-info-icon"
+                  [popover]="fieldInfo[controls.requireComplexPasswords]"
+                  triggers="mouseenter:mouseleave"
+                  placement="right"
+                  container="body"
+                  [adaptivePosition]="true"
+                ></sympl-icon>
+              </div>
             </div>
           </div>
         </div>
@@ -144,12 +156,24 @@
         <div class="row mt-3">
           <div class="col-md-12">
             <div class="checkbox-group">
-              <sympl-check-box
-                [formControlName]="controls.displayDateLastSuccessfulLogin"
-                [disabled]="isInquiry"
-                label="Display date of last successful login"
-                [attr.data-testid]="testIds.displayDateLastSuccessfulLogin"
-              ></sympl-check-box>
+              <div class="d-flex align-items-center">
+                <sympl-check-box
+                  [formControlName]="controls.displayDateLastSuccessfulLogin"
+                  [disabled]="isInquiry"
+                  label="Display date of last successful login"
+                  [attr.data-testid]="testIds.displayDateLastSuccessfulLogin"
+                ></sympl-check-box>
+                <sympl-icon
+                  name="si-info-square"
+                  size="sm"
+                  class="ms-1 field-info-icon"
+                  [popover]="fieldInfo[controls.displayDateLastSuccessfulLogin]"
+                  triggers="mouseenter:mouseleave"
+                  placement="right"
+                  container="body"
+                  [adaptivePosition]="true"
+                ></sympl-icon>
+              </div>
             </div>
           </div>
         </div>

@@ -697,7 +697,7 @@ describe('SystemSecurityComponent', () => {
         responseButtons: { text: string }[];
       };
       expect(shown.message).toContain('You have changes in multiple tabs. Do you want to save all changes?');
-      expect(shown.message).toContain('Security Definition, Confidentiality Statement Definition');
+      expect(shown.message).toContain('System Parameters, Confidentiality Statement Definition');
       expect(shown.responseButtons.map((button) => button.text)).toEqual(['Cancel', 'Continue']);
 
       resolveModal('Continue');
@@ -782,7 +782,7 @@ describe('SystemSecurityComponent', () => {
       component.saveForm(true);
       resolveModal('Continue');
 
-      expect(toastService.genericToast).toHaveBeenCalledWith('Changes saved', 'Saved: Security Definition.', 'success');
+      expect(toastService.genericToast).toHaveBeenCalledWith('Changes saved', 'Saved: System Parameters.', 'success');
       expect(toastService.genericToast).toHaveBeenCalledWith(
         'Some changes could not be saved',
         jasmine.stringMatching('Confidentiality Statement Definition'),
@@ -804,7 +804,7 @@ describe('SystemSecurityComponent', () => {
 
       expect(toastService.genericToast).toHaveBeenCalledWith(
         'Some changes could not be saved',
-        jasmine.stringMatching('Security Definition'),
+        jasmine.stringMatching('System Parameters'),
         'error'
       );
     });
@@ -942,6 +942,36 @@ describe('SystemSecurityComponent', () => {
       expect(component).toBe(restored);
       selectTab(SystemSecurityTabId.ConfidentialityStatement);
       expect(systemSecurity.getConfidentialityStatement).not.toHaveBeenCalled();
+    });
+
+    it("round-trips tab 2's tree expand/collapse snapshot, so a restore keeps the user's own choices", () => {
+      create();
+      component.ngOnInit();
+      // Simulates the child's `(expandedStateChange)` binding pushing a snapshot up, e.g. after the
+      // user collapsed one branch.
+      component.secureCommentsExpandedState = { '0-0': true, '0-0-1': false };
+
+      const stored = (component as any).getDataToStore();
+      expect(stored.secureCommentsExpandedState).toEqual({ '0-0': true, '0-0-1': false });
+
+      const restored = create();
+      restored.ngOnInit();
+      (restored as any).assignDataFromStorage(stored);
+
+      expect(restored.secureCommentsExpandedState).toEqual({ '0-0': true, '0-0-1': false });
+    });
+
+    it('drops a non-boolean entry from a tampered expand/collapse snapshot on restore', () => {
+      create();
+      component.ngOnInit();
+      const stored = (component as any).getDataToStore();
+      stored.secureCommentsExpandedState = { '0-0': true, '0-1': 'not-a-boolean' };
+
+      const restored = create();
+      restored.ngOnInit();
+      (restored as any).assignDataFromStorage(stored);
+
+      expect(restored.secureCommentsExpandedState).toEqual({ '0-0': true });
     });
   });
 

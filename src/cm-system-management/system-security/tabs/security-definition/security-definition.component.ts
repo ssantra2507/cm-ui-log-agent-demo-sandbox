@@ -38,6 +38,7 @@ import { SecurityDefinitionTestIds } from './security-definition.testids';
 })
 export class SecurityDefinitionComponent extends MidasTabComponent<SecurityDefn> {
   readonly testIds = SecurityDefinitionTestIds;
+  readonly asterisksMessage = 'Asterisks indicate required fields.';
 
   /** Control names, shared with the validators so one set of names serves both. */
   readonly controls = SECURITY_DEFINITION_CONTROLS;
@@ -54,29 +55,11 @@ export class SecurityDefinitionComponent extends MidasTabComponent<SecurityDefn>
     txtPasswordHistory: SECURITY_DEFINITION_CONTROLS.numberPasswordsInHistory,
     txtGraceLogins: SECURITY_DEFINITION_CONTROLS.numberGraceLogins,
     txtPasswordAttempts: SECURITY_DEFINITION_CONTROLS.numberPasswordAttempts,
+    chkComplexPasswords: SECURITY_DEFINITION_CONTROLS.requireComplexPasswords,
+    chkDisplayLastLogin: SECURITY_DEFINITION_CONTROLS.displayDateLastSuccessfulLogin,
   };
 
-  /**
-   * Field-level help text. Seeded from the legacy System Management Manual (the server DB has no
-   * field-level entries for SD/SecurityDefn). If FieldHelpGet ever returns Fields data, those
-   * values override the defaults below at runtime.
-   */
-  fieldInfo: Record<string, string> = {
-    [SECURITY_DEFINITION_CONTROLS.minNumberChars]:
-      'The minimum number of characters allowed in a password. This must be a positive number that is less than the set value of the Maximum number of characters parameter. The system is installed with this parameter set at 8.',
-    [SECURITY_DEFINITION_CONTROLS.maxNumberChars]:
-      'The maximum number of characters allowed in a password. This must be a positive number that is more than the set value of the Minimum number of characters parameter. The system is installed with this parameter set at 12.',
-    [SECURITY_DEFINITION_CONTROLS.daysUntilPasswordExpires]:
-      'The maximum number of days a password can be in use before it expires. Special settings for this value are –1 and 0. If this value is set to –1, then passwords never expire. If this value is set to 0, then all stored passwords expire at the end of the day; those passwords created after you set the value to 0 never expire. The system is installed with this parameter set at 90.',
-    [SECURITY_DEFINITION_CONTROLS.daysUntilPasswordCanChange]:
-      'The minimum number of days that users must keep their current passwords. This setting does not pertain to expired passwords. Users are not permitted to change their passwords until the minimum number of days has passed. This value must be set to zero or a positive number. This parameter must be set to a value less than the Days until password expires value (unless Days until password expires is set to –1). The system is installed with this value set at 0.',
-    [SECURITY_DEFINITION_CONTROLS.numberPasswordsInHistory]:
-      'The password history is a listing of previous passwords a user has selected. If the new password matches an item in the password history, it will be rejected. The maximum number of passwords allowed in the password history is 25. Old passwords cannot be reused until they fall off the password history. The system is installed with this parameter set at 10.',
-    [SECURITY_DEFINITION_CONTROLS.numberGraceLogins]:
-      'Enter the number of grace logins you want to allow users after their passwords have expired. After their passwords expire, users are notified of how many grace logins they have remaining. If they do not change their password before their grace logins expire, the Change Password form opens, and they are not allowed to log in until they have selected a new password. The system is installed with this parameter set at 5.',
-    [SECURITY_DEFINITION_CONTROLS.numberPasswordAttempts]:
-      'The maximum number of times a person can unsuccessfully attempt to log in before being locked out. The range for this parameter is 0 to 99. A setting of 0 means that infinite password attempts are allowed. The system is installed with this parameter set at 5.',
-  };
+  fieldInfo: Record<string, string> = {};
 
   /**
    * The **target** labels. These are the strings interpolated into the mandatory message, per
@@ -100,24 +83,25 @@ export class SecurityDefinitionComponent extends MidasTabComponent<SecurityDefn>
   constructor(protected modalService: BsModalService) {
     super(modalService);
     const destroyRef = inject(DestroyRef);
+    // Both services must be resolved here, synchronously during construction — `inject()` throws
+    // NG0203 if called later from inside an async `.subscribe()` callback, which is exactly where
+    // the second one (HelpService) is needed, once the first call's response names the function.
+    const coreService = inject(CoreService);
+    const helpService = inject(HelpService);
     // Legacy passes FuncDef.FunctionText (the display name, not the code) to FieldHelpGet.
     // Resolve it first, then fetch field-level help with the correct name.
-    inject(CoreService)
+    coreService
       .getFunctionDefn('SD')
       .pipe(takeUntilDestroyed(destroyRef))
       .subscribe({
         next: funcDef => {
           const functionText = funcDef?.FunctionText;
-          console.log('[SecurityDefinition] FunctionDefn FunctionText:', functionText);
           if (!functionText) return;
-          inject(HelpService)
+          helpService
             .getTopicMapIDMultiple(functionText, 'SecurityDefn', MidasPlusProduct.CareMgmt)
             .pipe(takeUntilDestroyed(destroyRef))
             .subscribe({
-              next: help => {
-                console.log('[SecurityDefinition] FieldHelpGet Fields count:', help?.Fields?.length ?? 0);
-                this.mergeFieldHelp(help);
-              },
+              next: help => this.mergeFieldHelp(help),
               error: err => console.error('[SecurityDefinition] FieldHelpGet error:', err),
             });
         },
