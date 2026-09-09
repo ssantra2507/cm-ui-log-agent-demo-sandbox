@@ -83,6 +83,9 @@
                   [functionCode]="allTabs[1].functionCode"
                   [isInquiry]="isTabInquiry(TabId.SecureComments)"
                   [lockMessage]="lockMessageFor(TabId.SecureComments)"
+                  [expandedState]="secureCommentsExpandedState"
+                  (expandedStateChange)="secureCommentsExpandedState = $event"
+                  [active]="isTabActive(TabId.SecureComments)"
                 ></cm-secure-comments>
               </sympl-tab>
               }

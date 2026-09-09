@@ -100,24 +100,25 @@ export class SecurityDefinitionComponent extends MidasTabComponent<SecurityDefn>
   constructor(protected modalService: BsModalService) {
     super(modalService);
     const destroyRef = inject(DestroyRef);
+    // Both services must be resolved here, synchronously during construction — `inject()` throws
+    // NG0203 if called later from inside an async `.subscribe()` callback, which is exactly where
+    // the second one (HelpService) is needed, once the first call's response names the function.
+    const coreService = inject(CoreService);
+    const helpService = inject(HelpService);
     // Legacy passes FuncDef.FunctionText (the display name, not the code) to FieldHelpGet.
     // Resolve it first, then fetch field-level help with the correct name.
-    inject(CoreService)
+    coreService
       .getFunctionDefn('SD')
       .pipe(takeUntilDestroyed(destroyRef))
       .subscribe({
         next: funcDef => {
           const functionText = funcDef?.FunctionText;
-          console.log('[SecurityDefinition] FunctionDefn FunctionText:', functionText);
           if (!functionText) return;
-          inject(HelpService)
+          helpService
             .getTopicMapIDMultiple(functionText, 'SecurityDefn', MidasPlusProduct.CareMgmt)
             .pipe(takeUntilDestroyed(destroyRef))
             .subscribe({
-              next: help => {
-                console.log('[SecurityDefinition] FieldHelpGet Fields count:', help?.Fields?.length ?? 0);
-                this.mergeFieldHelp(help);
-              },
+              next: help => this.mergeFieldHelp(help),
               error: err => console.error('[SecurityDefinition] FieldHelpGet error:', err),
             });
         },
