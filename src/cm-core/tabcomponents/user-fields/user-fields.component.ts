@@ -28,7 +28,7 @@ import { CoreService } from 'src/cm-services/core/core.service';
 import { FieldRulesService, RuleDisplayData, RuleField } from 'src/cm-services/core/field-rules.service';
 import { ContextInterface, RulesService } from 'src/cm-services/core/rules.service';
 import { AuthenticationService } from 'src/cm-services/public-api';
-import { BehaviorSubject, combineLatest, filter, firstValueFrom, Subscription, timer } from 'rxjs';
+import { BehaviorSubject, combineLatest, filter, firstValueFrom, interval, Subscription, takeWhile, tap, timer } from 'rxjs';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { htmlStringToElement, isComputedField, Utilities } from '../../classes/utilities';
@@ -251,6 +251,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     this.canSave = true;
     this.columnThresholdToFitWindow = 4;
     this.isprocessOnSaveRules = new BehaviorSubject<boolean>(true);
+    this.UFloadedReady = false;
   }
 
   ngOnInit() {
@@ -400,8 +401,16 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     });
   }
 
-  /** Send data to parent in order to save it back to cache when form is submitted */
+  public isFormBuilt(): boolean {
+    return Object.keys(this.theForm?.controls ?? {}).length > 0;
+  }
+
   public userFieldsData(): UserFormForm {
+    // Preserve data when form is unbuilt (pill return, before rebuild completes)
+    if (!this.isFormBuilt() && this.formRawData?.Data?.length) {
+      return this.formRawData;
+    }
+
     this.coreService.buildExtScreenData(this.theForm, this.theModel, this.formRawData);
 
     return this.formRawData;
@@ -412,6 +421,13 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
    * @returns boolean determining whether we can save or not.
    */
   async processOnSaveRules() {
+    // Build now if the deferred form was never rendered, so Save validates real data instead of a vacuously-valid empty form.
+    // Mark ready immediately after (like ngOnInit's own finishInit path) so a pending checkAndTriggerFinishInit() timer doesn't wipe this rebuild back to empty afterward.
+    if (!this.isFormBuilt() && this.formRawData?.RootField?.Fields?.length) {
+      this.finishInit(true);
+      this.UFloadedReady = true;
+    }
+
     if (this.formRawData?.Name !== this.rulesService?.context?.formRawData?.Name) {
       this.establishContext();
     }
@@ -422,16 +438,32 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
       if (this.theModel.invalidGrids?.length) canSaveGrid = false;
     }
 
+    await this.waitWhileLoading();
+    if (this.isLoading) return false;
+    this.rulesService.setclikedsaveformStatus(true);
+
     if (this.theModel?.invalidMultiDictControls?.length) return false;
 
-    // Only process on save rules if not during initialization
-    if (!this.isLoading) {
-      await this.rulesService.processOnSaveRules();
-    }
+    await this.rulesService.processOnSaveRules();
     this.canSave = this.rulesService.context?.canSave ?? true;
     this.theForm.updateValueAndValidity();
     this.isprocessOnSaveRules.next(this.canSave && canSaveGrid);
     return this.canSave && canSaveGrid;
+  }
+
+  private waitWhileLoading(maxAttempts: number = 40, intervalMs: number = 50): Promise<void> {
+    return new Promise((resolve) => {
+      let attempts = 0;
+      this.subSink.sink = interval(intervalMs)
+        .pipe(
+          takeWhile(() => this.isLoading && attempts < maxAttempts),
+          tap(() => attempts++)
+        )
+        .subscribe({
+          complete: () => resolve(),
+          error: () => resolve()
+        });
+    });
   }
 
   /**
