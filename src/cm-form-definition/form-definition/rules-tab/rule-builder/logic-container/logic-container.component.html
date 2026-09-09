@@ -68,7 +68,7 @@
               [Isdisabled]="readOnly ? true : null"
               [showClear]="false"
               className="cm-fd-dropdown"
-              (dropdownValueChanged)="onActionChange($event)"
+              (dropdownValueChanged)="onActionChange($event.detail)"
             ></cm-staticdropdown>
           </div>
 
