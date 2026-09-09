@@ -157,8 +157,6 @@ export class SecureCommentsComponent extends MidasTabComponent<SecureCommentInfo
     }
     const expected = new Map(Object.entries(this.expandedState ?? {}));
     if (this.driftedFrom(this.nodes, expected)) {
-      // eslint-disable-next-line no-console
-      console.log('[SecureComments] ngDoCheck() correcting drift', Object.fromEntries(expected));
       this.applyExpandedState(this.nodes, expected);
       this.nodes = [...this.nodes];
     }
@@ -253,12 +251,6 @@ export class SecureCommentsComponent extends MidasTabComponent<SecureCommentInfo
    */
   private buildTree(): void {
     const children = this.theModel?.ChildComments ?? [];
-    // eslint-disable-next-line no-console
-    console.log('[SecureComments] buildTree()', {
-      hasBuiltOnce: this.hasBuiltOnce,
-      childCommentsCount: children.length,
-      expandedStateInput: JSON.stringify(this.expandedState),
-    });
     if (children.length === 0) {
       this.nodes = [];
       this.theForm?.get(this.controlName)?.setValue([], { emitEvent: false });
@@ -273,8 +265,6 @@ export class SecureCommentsComponent extends MidasTabComponent<SecureCommentInfo
     const previousExpansion = this.hasBuiltOnce
       ? this.captureExpandedState(this.nodes)
       : new Map(Object.entries(this.expandedState ?? {}));
-    // eslint-disable-next-line no-console
-    console.log('[SecureComments] buildTree() seeding from', this.hasBuiltOnce ? 'live nodes' : 'expandedState Input', Object.fromEntries(previousExpansion));
 
     const root: TreeNode<SecureCommentInfo> = {
       key: '0',
@@ -288,8 +278,6 @@ export class SecureCommentsComponent extends MidasTabComponent<SecureCommentInfo
     this.hasBuiltOnce = true;
 
     this.applyExpandedState(this.nodes, previousExpansion);
-    // eslint-disable-next-line no-console
-    console.log('[SecureComments] buildTree() root.expanded after applyExpandedState =', root.expanded);
     this.emitExpandedState();
 
     const selection = this.deriveSelection(this.nodes);
