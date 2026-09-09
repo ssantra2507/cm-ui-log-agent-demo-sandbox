@@ -137,6 +137,18 @@ modal-container .document-details {
   resize: none;
 }
 
+/*
+ * The shared `.modal-content` above reserves 490px of height and stays user-resizable — defaults
+ * sized for larger dialogs, not this small fixed confirmation form (spec-02 §3a), which otherwise
+ * shows the resize grip's squared-off corner and a block of empty space below its buttons.
+ */
+.duplicate-focus-study-modal .modal-content {
+  min-height: auto;
+  height: auto;
+  resize: none;
+  border-bottom-right-radius: 10px;
+}
+
 .home-config-modal .modal-content {
   min-height: 400px;
   height: 400px;

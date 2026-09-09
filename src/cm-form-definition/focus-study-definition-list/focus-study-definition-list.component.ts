@@ -296,8 +296,10 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
 
   public readonly toolbarActions = computed<ListingAction[]>(() => [
     ...(this.canImport() ? [{ id: 'import', text: 'Import', variant: 'link' as const }] : []),
-    ...(this.canDefine() ? [{ id: 'create', text: 'Create Focus Study', icon: 'si-plus' }] : []),
-    { id: 'help', text: 'Help', icon: 'si-help-circle' },
+    ...(this.canDefine()
+      ? [{ id: 'create', text: 'Create Focus Study', icon: 'si-plus', variant: 'primary' as const }]
+      : []),
+    { id: 'help', text: 'Help', icon: 'si-help-circle', slot: 'title' as const },
   ]);
 
   public readonly rowMenu = computed<ListingRowMenuItem[]>(() => [
@@ -309,12 +311,13 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
     {
       id: 'toggle-active',
       text: (row: unknown) => (this.isDeactivated(row as FocusDefnRow) ? 'Activate' : 'Deactivate'),
+      icon: (row: unknown) => (this.isDeactivated(row as FocusDefnRow) ? 'si-power' : 'si-power-off'),
       hidden: () => !this.canDefine(),
       disabled: (row: unknown) => !!(row as FocusDefnRow)?.SystemFocus,
     },
 
-    { id: 'export', text: 'Export', hidden: () => !this.canExport() },
-    { id: 'view-criteria', text: 'View qualifying criteria' },
+    { id: 'export', text: 'Export', icon: 'si-download', hidden: () => !this.canExport() },
+    { id: 'view-criteria', text: 'View qualifying criteria', icon: 'si-list-checks' },
   ]);
 
   public readonly paging = computed<ListingPaging>(() => ({
