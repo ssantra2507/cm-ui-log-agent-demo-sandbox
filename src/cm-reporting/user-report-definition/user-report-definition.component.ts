@@ -548,6 +548,10 @@ export class UserReportDefinitionComponent
   // --- Crystal File Maintenance drawer ----------------------------------------------------------
 
   onFileMaintenanceRequested(): void {
+    if (this.drawerOpen()) {
+      this.onDrawerClosed();
+      return;
+    }
     this.drawerOpen.set(true);
     // Claim the rail in the same breath as opening. This is what closes an already-open Favorites rail —
     // without it both render over each other and the drawer's own chrome wins only by z-order.

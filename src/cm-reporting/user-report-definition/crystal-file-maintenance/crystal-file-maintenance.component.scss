@@ -3,6 +3,7 @@
 :host {
   display: block;
   height: 100%;
+  overflow-x: hidden;
 }
 
 .file-drawer {
@@ -37,10 +38,13 @@
 }
 
 // The scroll lives here, not on `.drawer-body`, so the paginator stays pinned in the footer.
+// `overflow-x: hidden` is required: setting only `overflow-y: auto` implicitly promotes `overflow-x`
+// to `auto` per the CSS spec, causing an unwanted horizontal scrollbar.
 .grid-scroll {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  overflow-x: hidden;
 }
 
 .drawer-actions {
@@ -73,14 +77,30 @@
 .drawer-footer {
   flex: 0 0 auto;
   display: flex;
+  flex-wrap: nowrap;
   justify-content: flex-end;
-  padding: 0.5rem 1.25rem 1rem;
+  align-items: center;
+  padding: 0.5rem 0.5rem 1rem;
   border-top: 1px solid var(--alloy-alias-color-border-subtle, #c0c7cf);
+
+  // Prevent the compact paginator's internal text from wrapping.
+  sympl-paginator {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
 }
 
+// `display: flex` on `td`/`th` replaces block layout inside the cell, allowing flexbox centering.
+// `sympl-check-box` renders as a block element so `text-align: center` alone has no effect.
 .select-col {
   width: 3rem;
-  text-align: center;
+  vertical-align: middle;
+}
+
+td.select-col, th.select-col {
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .actions-col {
