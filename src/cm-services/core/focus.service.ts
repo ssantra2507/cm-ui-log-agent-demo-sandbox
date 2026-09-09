@@ -6,7 +6,6 @@ import {
   FocusCriteriaDefn,
   FocusCriteriaDefnList,
   FocusDefnCriteriaOrigin,
-  FocusDefnType,
   FocusImportRequest,
   FocusImportResult,
   FocusService as ApiFocusService,
@@ -209,14 +208,31 @@ export class FocusService {
   // ─── Focus Study Definition listing ────────────────────────────────────────────────────────
 
   /**
-   * Lists every focus definition for an origin. The call is **unpaged, unsorted and unfiltered** —
-   * search, sort and paging are client-side on the listing screen.
+   * Lists focus definitions for an origin, **one server-side page at a time**.
+   *
+   * The response's `TotalCount` / `PageCount` are what drive the pager — never the returned array's
+   * length, which is only ever the current page. Both are populated on every call, including the
+   * unpaged one, so callers read a single shape.
+   *
+   * `search` filters on the definition name (case-insensitive, the deactivated `@` suffix ignored)
+   * and is applied **before** paging, so a match on page 4 is still reachable from page 1.
+   *
+   * ⚠ **Sorting is not a server concern.** Cache exposes no sort parameter, so `cm-listing-page`
+   * sorts the page it is handed — a sort re-orders the current page only. Cross-page sorting needs
+   * a sort parameter on Cache's `getFocusCriteriaDefnList`; it cannot be faked here.
+   *
    * @param origin which definition family to list; the Focus Study Definition listing uses `Focus`
+   * @param curPage 1-based page number; ignored when `pageSize` is 0
+   * @param pageSize rows per page; `0` returns every row unpaged (the pre-pagination behaviour)
+   * @param search optional name filter
    */
   public getFocusCriteriaDefnList(
-    origin: FocusDefnCriteriaOrigin = FocusDefnCriteriaOrigin.Focus
+    origin: FocusDefnCriteriaOrigin = FocusDefnCriteriaOrigin.Focus,
+    curPage: number = 1,
+    pageSize: number = 0,
+    search: string = ''
   ): Observable<FocusCriteriaDefnList> {
-    return this.apiFocusService.getFocusCriteriaDefnList(origin);
+    return this.apiFocusService.getFocusCriteriaDefnList(origin, curPage, pageSize, search);
   }
 
   /**
@@ -275,36 +291,4 @@ export class FocusService {
     return this.apiFocusService.focusImport(request);
   }
 
-  /**
-   * MOCK — row padding only, remove before release.
-   *
-   * The live `GetFocusCriteriaDefnList` response is unpaged and, on a dev dataset, often too thin
-   * to exercise paging or sorting. This pads the array with clearly-labelled synthetic rows.
-   *
-   * Deliberately the **only** mock in the feature: every column the listing shows binds to a real
-   * field, and no mocked value can reach a save payload — the rows carry `OID: 0`, which the
-   * listing's `CF-024` guard refuses to navigate or mutate.
-   *
-   * @param rows the live rows
-   * @param minimumRows pad up to this many rows
-   */
-  public withMockRows(rows: FocusCriteriaDefn[], minimumRows: number = 0): FocusCriteriaDefn[] {
-    // MOCK — row padding only, remove before release
-    const live = rows ?? [];
-    if (live.length >= minimumRows) {
-      return live;
-    }
-    const padding: FocusCriteriaDefn[] = [];
-    for (let i = live.length; i < minimumRows; i++) {
-      padding.push({
-        OID: 0,
-        Name: `MOCK DEFINITION ${i + 1}`,
-        Type: FocusDefnType.Process,
-        Draft: i % 3 === 0,
-        LastUpdate: '',
-        SystemFocus: false,
-      });
-    }
-    return [...live, ...padding];
-  }
 }

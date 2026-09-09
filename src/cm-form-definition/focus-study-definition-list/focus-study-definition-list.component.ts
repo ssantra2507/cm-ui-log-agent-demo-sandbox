@@ -43,9 +43,29 @@ import {
 /** One listing row. The list call returns the same DTO the editor reads, so no row type of our own. */
 export type FocusDefnRow = FocusCriteriaDefn;
 
+/**
+ * Fields of a `UserFormDefnCopy` response that must be dropped before the copy is saved as a new
+ * definition. See `buildDuplicateSavePayload` for the legacy citations.
+ *
+ * The first three are existing-focus-only in legacy (`UserFormDefinition.vb:6950-6956`); the rest
+ * are server-owned (audit stamps and read-only lock reporting).
+ */
+export const DUPLICATE_SAVE_OMITTED_FIELDS = [
+  'SystemCode',
+  'SystemFocus',
+  'SaveValidation',
+  'LastUpdate',
+  'UpdateBy',
+  'LockMessage',
+  'LockItems',
+] as const satisfies readonly (keyof FocusCriteriaDefn)[];
+
 /** What survives a pill switch-away (spec-02 §6.1). */
 export interface FocusStudyDefnListEntity extends PillEntity {
-  allRows: FocusDefnRow[];
+  /** The page of rows that was on screen — restored as-is, so a switch-back refetches nothing. */
+  pageRows: FocusDefnRow[];
+  total: number;
+  pageCount: number;
   searchTerm: string;
   currentPage: number;
   pageSize: number;
@@ -106,8 +126,15 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
   private readonly importInput = viewChild<ElementRef<HTMLInputElement>>('importFile');
 
   // ---- state ----
-  /** The full unpaged array exactly as the API returned it. Never sorted in place (§6.6). */
-  public readonly allRows = signal<FocusDefnRow[]>([]);
+  /**
+   * The **current page only**, exactly as the API returned it — paging and search are server-side
+   * (`GetFocusCriteriaDefnList?curPage=&pageSize=&search=`). Never sorted in place (§6.6).
+   */
+  public readonly pageRows = signal<FocusDefnRow[]>([]);
+  /** Matching rows across all pages, from the response's `TotalCount` — never `pageRows().length`. */
+  public readonly total = signal(0);
+  /** The response's `PageCount`; used to clamp after a reload shrinks the list. */
+  public readonly pageCount = signal(0);
   public readonly searchTerm = signal('');
   public readonly currentPage = signal(1);
   public readonly pageSize = signal(10);
@@ -143,21 +170,6 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
   }
 
   // ---- derived ----
-
-  /** Filter the full array; the API returns everything unpaged (G1). */
-  public readonly filtered = computed<FocusDefnRow[]>(() => {
-    const term = this.searchTerm().trim().toLowerCase();
-    const rows = this.allRows();
-    return term ? rows.filter((row) => this.displayName(row).toLowerCase().includes(term)) : rows;
-  });
-
-  /** Slice the page. Sorting is `cm-listing-page`'s job, over the page it is given. */
-  public readonly pageRows = computed<FocusDefnRow[]>(() => {
-    const start = (this.currentPage() - 1) * this.pageSize();
-    return this.filtered().slice(start, start + this.pageSize());
-  });
-
-  public readonly total = computed(() => this.filtered().length);
 
   /** Menu access and every definition write. */
   private readonly canDefine = computed(() =>
@@ -201,7 +213,8 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
       type: 'status-tag',
       width: '14.5%',
       dataType: 'string',
-      // Derived, not a field — there is nothing to keep in sync (§6.5 contract rule 3).
+      // Server-supplied since the Cache pagination change; `statusText` falls back to the local
+      // derivation only when the field is absent (§6.5 contract rule 3).
       value: (row: unknown) => this.statusText(row as FocusDefnRow),
       tagSeverity: (_value: unknown, row: unknown) => this.statusSeverity(row as FocusDefnRow),
     },
@@ -248,8 +261,8 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
   // ---- lifecycle / pill ----
 
   public ngOnInit(): void {
+    // `initializePageTracking` fetches only when there is nothing to restore.
     this.initializePageTracking();
-    this.loadList();
   }
 
   protected override initializePageTracking(): void {
@@ -261,17 +274,27 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
       componentKey: 'FD|',
     });
 
+    let restored = false;
+
     if (fromStorage) {
       const stored = this.getStoredData();
       if (stored) {
-        // Restore the *view* state (search term, page, page size, sort) so a switch-back lands
-        // where the user left. Rows are deliberately NOT restored: `ngOnInit` always refetches,
-        // because a definition may have been created, renamed or (de)activated in an editor pill
-        // since this snapshot was taken.
+        // Restore the *view* state so a switch-back lands where the user left.
         this.searchTerm.set(stored.searchTerm ?? '');
         this.currentPage.set(stored.currentPage || 1);
         this.pageSize.set(stored.pageSize || 10);
         this.sort.set(stored.sort ?? null);
+
+        // **And the rows.** Switching pills must not re-hit the API: the snapshot is replayed
+        // exactly as it was, the same way the Avoidable/Denied Days form restores `theData` from
+        // storage instead of re-reading it (`modulecomponent.ts:1977-1990` — the `fromStorage`
+        // branch fetches nothing, and the `else` branch is the only one that calls the server).
+        // `restored` is gated on rows actually being present, so a snapshot written before the
+        // first response landed still triggers the initial fetch rather than showing an empty grid.
+        this.pageRows.set(stored.pageRows ?? []);
+        this.total.set(stored.total ?? 0);
+        this.pageCount.set(stored.pageCount ?? 0);
+        restored = (stored.pageRows?.length ?? 0) > 0;
       }
       this.openItemsService.setItemRoute(this.footerItemIndex, route);
     }
@@ -281,11 +304,20 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
         this.closeForm();
       }
     });
+
+    // Anything that changes a definition (Duplicate, Activate/Deactivate, Import) calls `loadList`
+    // itself, so the restored page is only ever stale with respect to edits made in an *editor*
+    // pill — refreshed by the user's next page, search or action, and by Refresh on the browser.
+    if (!restored) {
+      this.loadList();
+    }
   }
 
   protected getDataToStore(): FocusStudyDefnListEntity {
     return {
-      allRows: this.allRows(),
+      pageRows: this.pageRows(),
+      total: this.total(),
+      pageCount: this.pageCount(),
       searchTerm: this.searchTerm(),
       currentPage: this.currentPage(),
       pageSize: this.pageSize(),
@@ -293,32 +325,80 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
     } as FocusStudyDefnListEntity;
   }
 
+  /**
+   * Snapshots the page on the way out — **this is what makes a pill switch free.**
+   *
+   * A pill switch is a route change, and `shouldReuseRoute` is forced to `false`
+   * (`modulecomponent.ts:1943`), so this component is destroyed and a brand-new instance is
+   * constructed on the way back. `ngOnDestroy` is therefore the only hook that still has the state,
+   * which is exactly where `ModuleComponent` saves it (`modulecomponent.ts:892`) — Avoidable/Denied
+   * Days retains its data because it inherits that. This component extends `OpenComponent`, whose
+   * `ngOnDestroy` only unsubscribes, so without this override the snapshot would be written **only**
+   * by Open-a-definition and Create (which call `saveDataToSessionStorage` themselves) and a plain
+   * footer pill switch would fall through to a refetch.
+   */
+  public override ngOnDestroy(): void {
+    // Guarded like `ModuleComponent.pageCleanup`: `closeForm` has already purged the storage key,
+    // and saving after that would resurrect a closed pill's data under the same index.
+    if (!this.pageCleanup) {
+      this.saveDataToSessionStorage();
+    }
+    super.ngOnDestroy();
+  }
+
+  /** Set by `closeForm` so the `ngOnDestroy` snapshot is skipped for a pill that is going away. */
+  private pageCleanup = false;
+
   private closeForm(): void {
+    this.pageCleanup = true;
     this.purgeSelf();
     this.router.navigate([this.getReturnRoute()]);
   }
 
   // ---- read ----
 
-  /** The list call takes **no** lock — do not call `lockCheck` on load (§6.1). */
-  public loadList(): void {
+  /**
+   * Fetches **one page**. The server does the filtering and the paging, so the page number, page
+   * size and search term all travel with the request and the response's `TotalCount` / `PageCount`
+   * drive the pager.
+   *
+   * The list call takes **no** lock — do not call `lockCheck` on load (§6.1).
+   *
+   * @param page the 1-based page to fetch; defaults to the page currently shown
+   */
+  public loadList(page: number = this.currentPage()): void {
+    const requestedPage = Math.max(1, page);
     this.loading.set(true);
     this.loadError.set('');
-    this.subSink.sink = this.focusService.getFocusCriteriaDefnList(FocusDefnCriteriaOrigin.Focus).subscribe({
-      next: (response) => {
-        const rows = response?.FocusCriteriaDefnList ?? [];
-        // MOCK — row padding only, remove before release (single site: `FocusService.withMockRows`).
-        this.allRows.set(this.focusService.withMockRows(rows, 0));
-        this.loading.set(false);
-        this.clampPage();
-      },
-      error: () => {
-        this.allRows.set([]);
-        this.loading.set(false);
-        this.loadError.set('Focus study definitions could not be loaded.');
-        this.toastService.genericToast('Unable to load focus study definitions', '', 'warning');
-      },
-    });
+    this.subSink.sink = this.focusService
+      .getFocusCriteriaDefnList(FocusDefnCriteriaOrigin.Focus, requestedPage, this.pageSize(), this.searchTerm().trim())
+      .subscribe({
+        next: (response) => {
+          const pages = response?.PageCount ?? 0;
+
+          // A reload can shrink the list under us (a definition deactivated in an editor pill, a
+          // narrower search): asking for page 4 of a now-2-page list returns an empty page, so
+          // re-request the last real page instead of showing "no definitions found" over live data.
+          if (pages > 0 && requestedPage > pages) {
+            this.loadList(pages);
+            return;
+          }
+
+          this.pageRows.set(response?.FocusCriteriaDefnList ?? []);
+          this.total.set(response?.TotalCount ?? 0);
+          this.pageCount.set(pages);
+          this.currentPage.set(requestedPage);
+          this.loading.set(false);
+        },
+        error: () => {
+          this.pageRows.set([]);
+          this.total.set(0);
+          this.pageCount.set(0);
+          this.loading.set(false);
+          this.loadError.set('Focus study definitions could not be loaded.');
+          this.toastService.genericToast('Unable to load focus study definitions', '', 'warning');
+        },
+      });
   }
 
   // ---- derivations ----
@@ -333,39 +413,79 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
     return (row?.Name ?? '').endsWith('@');
   }
 
-  /** Truth table from the AC — **Draft wins** over Active/Deactivated. Alloy casing, never upper-case. */
+  /**
+   * Status comes from the server (`FocusCriteriaDefn.Status` — `Active` | `Draft` | `Deactivated`),
+   * which applies the same truth table the AC states and **Draft wins** over Active/Deactivated.
+   *
+   * The local derivation is kept as a fallback, not as a second source of truth: `UserFormDefnCopy`
+   * and `UserFormDefnGet` return the same DTO **without** `Status` (only the list method derives it),
+   * so a row that did not come from the list call would otherwise render an empty tag.
+   *
+   * Alloy casing, never upper-case.
+   */
   public statusText(row: FocusDefnRow): string {
+    const fromServer = (row?.Status ?? '').trim();
+    if (fromServer) {
+      return fromServer;
+    }
     if (row?.Draft) {
       return 'Draft';
     }
     return this.isDeactivated(row) ? 'Deactivated' : 'Active';
   }
 
-  /** `severity` is the only thing that varies — no class, no icon, no colour override. */
+  /**
+   * `severity` is the only thing that varies — no class, no icon, no colour override. Keyed off the
+   * resolved status **text**, so the tag colour can never disagree with the word next to it.
+   */
   public statusSeverity(row: FocusDefnRow): ListingTagSeverity {
-    if (row?.Draft) {
-      return 'draft';
+    switch (this.statusText(row)) {
+      case 'Draft':
+        return 'draft';
+      case 'Deactivated':
+        return 'primary';
+      default:
+        return 'success';
     }
-    return this.isDeactivated(row) ? 'primary' : 'success';
   }
 
   // ---- child events ----
 
+  /** Server-side search: a new term is a new first page. The debounce lives in `cm-listing-page`. */
   public onSearch(term: string): void {
-    this.searchTerm.set(term ?? '');
-    this.currentPage.set(1);
+    // Stored trimmed, because trimmed is what goes to the server — otherwise "bet " followed by
+    // "bet" reads as a change and spends a second request on an identical query.
+    const next = (term ?? '').trim();
+    if (next === this.searchTerm()) {
+      return; // the child re-emits on blur; don't spend a request on an unchanged term
+    }
+    this.searchTerm.set(next);
+    this.loadList(1);
   }
 
   public onPage(event: ListingPageEvent): void {
     if (event?.pageSize && event.pageSize !== this.pageSize()) {
+      // A page-size change invalidates the page numbering, so go back to page 1 rather than
+      // trying to keep the user's position across two different griddings of the same list.
       this.pageSize.set(event.pageSize);
-      this.currentPage.set(1);
+      this.loadList(1);
       return;
     }
-    this.currentPage.set(event?.page || 1);
+    const page = event?.page || 1;
+    if (page === this.currentPage()) {
+      return;
+    }
+    this.loadList(page);
   }
 
-  /** Sorting itself happens in the child; the host only persists it for the pill restore. */
+  /**
+   * Sorting itself happens in the child; the host only persists it for the pill restore.
+   *
+   * ⚠ **Known limitation, not an oversight:** with paging now server-side, the child sorts only the
+   * page it holds — sorting page 1 will not pull a row up from page 3. Cache's
+   * `getFocusCriteriaDefnList` accepts `CurPage`/`PageSize` but no sort field, so this cannot be
+   * fixed client-side; it needs a sort parameter added alongside the pagination ones.
+   */
   public onSort(sort: ListingSort): void {
     this.sort.set(sort);
   }
@@ -549,20 +669,14 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
       .userFormDefnCopy(row.OID, row.Type)
       .pipe(
         switchMap((copy) => {
+          // `UserFormDefnCopy` returns a scratch object with `OID: 0` and `LockID: 0` — a copy is
+          // saved as a NEW definition, so there is nothing to lock and nothing to release. Legacy
+          // agrees: `Me.LockID = mobjFocDefn.OID` is 0 (`UserFormDefinition.vb:6555`), the
+          // `OID <> 0` branch at `:6950` is skipped, and `objFocDefnSave.LockID` goes out as 0
+          // (`:6971`). This stays only so the `finalize` is harmless if Cache ever starts
+          // returning a real lock.
           lockId = copy?.LockID ?? 0;
-          return this.focusService.setUserFormDefinition(
-            {
-              ...copy,
-              Name: result.name,
-              // Set explicitly: `UserFormDefnCopy` is not `UserFormDefnNew`, so it may well
-              // inherit the source's Draft value rather than defaulting to true.
-              Draft: true,
-              AuthenticationRequired: result.authentication,
-              DisplayDeactivatedItems: result.displayDeactivatedItems,
-              Preview: result.preview,
-            },
-            0
-          );
+          return this.focusService.setUserFormDefinition(this.buildDuplicateSavePayload(copy, result), 0);
         }),
         finalize(() => {
           if (lockId > 0) {
@@ -579,6 +693,51 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
         },
         error: () => this.toastService.genericToast('Duplicate failed', '', 'warning'),
       });
+  }
+
+  /**
+   * Builds the `UserFormDefnSet` payload for a duplicate the way legacy builds it.
+   *
+   * **The copy DTO must not be echoed back wholesale.** Legacy never sends the object Cache handed
+   * it — `FormDataSave` allocates a *fresh, empty* `ServerClasses.FocusCriteriaDefn` and copies over
+   * only a whitelist, and says why in its own header comment
+   * (`Focus/UserFormDefinition.vb:6905-6909`): the fields it re-sets are the ones "that can't be
+   * changed in .NET, but are needed in Cache when saved."
+   *
+   * The three that matter here are gated behind `If mobjFocDefn.OID <> 0` at `:6950-6956`, commented
+   * "These system focus properties must be preserved **only on an existing focus**":
+   * `SystemCode`, `SystemFocus`, `SaveValidation`. A duplicate is a NEW definition (`OID: 0`), so
+   * legacy sends none of the three — while `{...copy}` forwarded all of them, inherited from the
+   * source. Alongside those, `LastUpdate` / `UpdateBy` are audit fields Cache stamps itself and
+   * legacy never populates, and `LockMessage` / `LockItems` are read-only lock reporting.
+   *
+   * Everything legacy DOES always send is preserved from the copy (`:6970-6979`): `LockID`,
+   * `Origin`, `StandardFileNumber`, `Type`, `WorkID`, `Preview` — plus the definition's actual
+   * content (`Criteria`, `Rules`, `QualifyingCriteria`, …), which in legacy comes from the editor's
+   * controls but here can only come from what Cache's copy produced.
+   */
+  private buildDuplicateSavePayload(
+    copy: FocusCriteriaDefn,
+    result: DuplicateFocusStudyResult
+  ): FocusCriteriaDefn {
+    const content: FocusCriteriaDefn = { ...(copy ?? {}) };
+    for (const field of DUPLICATE_SAVE_OMITTED_FIELDS) {
+      delete content[field];
+    }
+
+    return {
+      ...content,
+      // A duplicate is always a new record. Stated rather than inherited so the OID can never
+      // ride in from the copy DTO and turn an insert into an overwrite of the source.
+      OID: 0,
+      Name: result.name,
+      // Set explicitly: `UserFormDefnCopy` is not `UserFormDefnNew`, so it may well
+      // inherit the source's Draft value rather than defaulting to true.
+      Draft: true,
+      AuthenticationRequired: result.authentication,
+      DisplayDeactivatedItems: result.displayDeactivatedItems,
+      Preview: result.preview,
+    };
   }
 
   private deactivate(row: FocusDefnRow): void {
@@ -695,13 +854,5 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
         },
         error: () => this.toastService.genericToast('Import failed', '', 'warning'),
       });
-  }
-
-  /** After a reload the current page may no longer exist (a delete elsewhere, a narrower list). */
-  private clampPage(): void {
-    const pages = Math.max(1, Math.ceil(this.total() / this.pageSize()));
-    if (this.currentPage() > pages) {
-      this.currentPage.set(pages);
-    }
   }
 }

@@ -350,19 +350,31 @@ export class FocusService {
     /**
      * 
      * 
-     * @param origin 
+     * @param origin
+     * @param curPage
+     * @param pageSize
+     * @param search
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public getFocusCriteriaDefnList(origin?: FocusDefnCriteriaOrigin, observe?: 'body', reportProgress?: boolean): Observable<FocusCriteriaDefnList>;
-    public getFocusCriteriaDefnList(origin?: FocusDefnCriteriaOrigin, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<FocusCriteriaDefnList>>;
-    public getFocusCriteriaDefnList(origin?: FocusDefnCriteriaOrigin, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<FocusCriteriaDefnList>>;
-    public getFocusCriteriaDefnList(origin?: FocusDefnCriteriaOrigin, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+    public getFocusCriteriaDefnList(origin?: FocusDefnCriteriaOrigin, curPage?: number, pageSize?: number, search?: string, observe?: 'body', reportProgress?: boolean): Observable<FocusCriteriaDefnList>;
+    public getFocusCriteriaDefnList(origin?: FocusDefnCriteriaOrigin, curPage?: number, pageSize?: number, search?: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<FocusCriteriaDefnList>>;
+    public getFocusCriteriaDefnList(origin?: FocusDefnCriteriaOrigin, curPage?: number, pageSize?: number, search?: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<FocusCriteriaDefnList>>;
+    public getFocusCriteriaDefnList(origin?: FocusDefnCriteriaOrigin, curPage?: number, pageSize?: number, search?: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
 
         let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
         if (origin !== undefined && origin !== null) {
             queryParameters = queryParameters.set('origin', <any>origin);
+        }
+        if (curPage !== undefined && curPage !== null) {
+            queryParameters = queryParameters.set('curPage', <any>curPage);
+        }
+        if (pageSize !== undefined && pageSize !== null) {
+            queryParameters = queryParameters.set('pageSize', <any>pageSize);
+        }
+        if (search !== undefined && search !== null) {
+            queryParameters = queryParameters.set('search', <any>search);
         }
 
         let headers = this.defaultHeaders;
