@@ -1,0 +1,10 @@
+// No other field in the app shows an error icon (cm-text/cm-dictionary render plain red text) — Alloy's
+// sympl-error hardcodes one with no suppress prop, so it's hidden here to keep this control consistent.
+cm-staticdropdown sympl-error sympl-icon {
+  display: none;
+}
+
+// Match the pt-1 + mt-1 spacing cm-text/cm-dictionary error spans use below their control.
+cm-staticdropdown sympl-error .sympl-error {
+  padding-top: 0.5rem;
+}

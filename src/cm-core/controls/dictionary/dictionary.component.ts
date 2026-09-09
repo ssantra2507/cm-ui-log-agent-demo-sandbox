@@ -139,6 +139,10 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
     } else if (val.OID) {
       tChanged = true;
     }
+    if (!tChanged) {
+      // Fallback for OID-less terms (bare-text seeded, e.g. Report/Document names).
+      tChanged = (val.Name ?? '') !== (this._value?.Name ?? '') || (val.Code ?? '') !== (this._value?.Code ?? '');
+    }
 
     this._value = val;
     // fix the dictionary value
@@ -157,7 +161,8 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
     }
 
     if (tChanged && this.onChangeFn) {
-      this.onChangeFn(val);
+      // Emit true null for the empty sentinel so Validators.required catches a cleared mandatory field.
+      this.onChangeFn(val.OID === 0 && !val.Name ? null : val);
     }
 
     if (!this.hasBeenInitialized && !this._value) {
