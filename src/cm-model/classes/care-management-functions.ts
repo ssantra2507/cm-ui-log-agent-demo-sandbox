@@ -641,11 +641,11 @@ export class CMFunctionsTree {
     },
   };
   public static DataScan: CMModuleFunction = {
-    IDEdit: MidasFunctions.URMDS,
+    IDEdit: MidasFunctions.URCES,
     FeatureLevel: FeatureLevel.System,
     DefaultRoute: '/case-management-settings/dataScan/',
     MidFMNumber: 1,
-    GlobalReference: [MidasFunctions.URMDS],
+    GlobalReference: [MidasFunctions.URCES],
     GetPillKey: (functionCode: MidasFunctions) => {
       return functionCode;
     },
@@ -1309,7 +1309,7 @@ export class CareManagementFunctions {
     },
     {
       DisplayName: 'Data Scans',
-      FunctionCode: MidasFunctions.URMDS,
+      FunctionCode: MidasFunctions.URCES,
       ClickAction: 'openDefaultRouteFunction',
     },
     {
@@ -1678,7 +1678,7 @@ export class CareManagementFunctions {
             FunctionCode: MidasFunctions.CSA,
           },
           {
-            FunctionCode: MidasFunctions.URMDS,
+            FunctionCode: MidasFunctions.URCES,
           },
           {
             FunctionCode: MidasFunctions.URET,
