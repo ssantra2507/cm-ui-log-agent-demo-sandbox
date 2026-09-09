@@ -38,6 +38,15 @@
   }
 }
 
+// highlightMatch() (mapping-tree.component.ts) wraps only the matched substring in a <mark>, so
+// just that substring gets a background, not the whole dictionary/term name (AB#1748437). ::ng-deep
+// is required because [innerHTML] content isn't covered by Angular's view-encapsulation attribute.
+:host ::ng-deep mark.search-match {
+  background-color: var(--alloy-alias-color-background-primary-strong);
+  color: var(--alloy-alias-color-text-light);
+  padding: 0;
+}
+
 .expand-button {
   display: flex;
   align-items: center;
