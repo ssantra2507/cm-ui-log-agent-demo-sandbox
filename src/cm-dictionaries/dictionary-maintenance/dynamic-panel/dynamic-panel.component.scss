@@ -176,8 +176,11 @@
  * grows with its content instead.
  */
 .dict-maint-multi--expandable {
-  // border: 1px solid var(--alloy-alias-color-border-subtle, #d3d8de);
-  // border-radius: 0.25rem;
+  border: 1px solid var(--alloy-alias-color-border-subtle, #d3d8de);
+  // border-bottom: none;
+  border-radius: 0.25rem;
+  // Clips `.dict-maint-grid-summary-header`'s own square corners to this container's rounded ones.
+  overflow: hidden;
 }
 
 /*
@@ -195,11 +198,10 @@
   width: 100%;
 }
 /*
- * `sympl-accordion-item`'s own collapsed row — projected via `slot="header"` rather than the plain-string
- * `header` prop, to get a real two-column layout matching `.dict-maint-grid-summary-header`'s own grid
- * ("DATE"/"CME COURSE" line up with the values below them). Unconfirmed against Alloy's own docs whether
- * this component reads a "header" slot at all — if the collapsed row doesn't show this instead of the
- * plain string, that's the answer, and a different approach is needed.
+ * A `gridExpandable` row's own collapsed summary — two columns matching
+ * `.dict-maint-grid-summary-header`'s own grid ("DATE"/"CME COURSE" line up with the values below them).
+ * Not `sympl-accordion-item`'s own `header` (a plain string, confirmed against Alloy's own component doc)
+ * — see `toggleGridRow`'s own doc comment in the component for why this is hand-rolled instead.
  */
 .dict-maint-accordion-header {
   display: grid;
@@ -209,55 +211,55 @@
   width: 100%;
 }
 
-/*
- * `sympl-accordion-item`'s own internal header/content elements — neither a plain class selector nor
- * `::part()` reached them (both tried, neither took effect), so Angular's view encapsulation is almost
- * certainly the blocker: it scopes every selector in this stylesheet to elements *this component's own
- * template* created, and a web component's internally-rendered markup never carries that scoping
- * attribute, shadow DOM or not. `:host ::ng-deep` strips the scoping attribute from everything after it
- * in the selector, which is the one thing that can still reach in — kept scoped under `:host` rather than
- * bare `::ng-deep` so the rule doesn't leak out to every other `sympl-accordion-item` in the app, only the
- * ones this component itself renders.
- */
-:host ::ng-deep sympl-accordion-item {
-  .sympl-accordion-item-header {
-    display: block;
-    font-weight: 500;
-    width: 100%;
-    border-top-left-radius: 0px;
-    border-top-right-radius: 0px;
+/* The header's own `border-bottom` is the one divider rule needed: it separates a collapsed row from
+   the next one below it, and (when expanded) the header from its own body — a `border-top` alongside it
+   doubled up into a visibly thicker line wherever one row's bottom edge met the next row's top edge, so
+   there's only the one rule. No resting background — a permanent fill on every row read as one solid
+   grey block with no distinction from the actual column-header row above it; only a hover tint now,
+   the same light-blue token the term list's own row hover/selection already uses
+   (`--alloy-comp-color-table-background-light`, `dictionary-maintenance.component.scss`'s own
+   `term-row-selected`) so this reads consistently with the rest of Dictionary Maintenance. Color/weight
+   matches `.dict-maint-section-heading`'s own "strong text" token. */
+.dict-maint-accordion-item-header {
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--alloy-alias-color-border-subtle, #d3d8de);
+  color: var(--alloy-alias-color-text-strong);
+  cursor: pointer;
+  display: block;
+  font: inherit;
+  font-weight: 600;
+  padding: 0.5rem 0.75rem;
+  position: relative;
+  text-align: left;
+  width: 100%;
+
+  // Absolutely positioned rather than a flex sibling of `.dict-maint-accordion-header`: as a sibling, it
+  // took its own width plus `gap` out of that grid's available space, so the grid was narrower here than
+  // `.dict-maint-grid-summary-header`'s own (which has no icon) — column 2 in the data started to the
+  // left of where "CITY"/"PAYER ID" etc. sit above it. Out of flow, the grid gets the button's full
+  // content width, same as the header row, and the columns line up.
+  sympl-icon {
+    pointer-events: none;
+    position: absolute;
+    right: 0.75rem;
+    top: 50%;
+    transform: translateY(-50%);
   }
 
-  .sympl-accordion-item-content {
-    padding: 0;
+  &:hover {
+    background-color: var(--alloy-comp-color-table-background-light);
   }
 }
 
-/*
- * `sympl-accordion`/`sympl-accordion-item` collapsed to their own content width on more than one grid
- * (Base Rate, then Agency Contacts/Contract too) instead of spanning the row — some default
- * `display: inline-block`/shrink-to-fit sizing, and not only on the host elements: forcing *those* to
- * `width: 100%` alone (previously the only rule here) turned out not to be enough, since whichever
- * element actually renders the collapsed row visually sits a level *inside* the host and doesn't inherit
- * a block-level width from its parent just because the parent has one. `> *` reaches every one of the
- * host's own direct children generically, since the exact internal wrapper's class name/structure isn't
- * confirmed the way its `.sympl-accordion-item-header`/`-content` siblings above are.
- */
-:host ::ng-deep sympl-accordion,
-:host ::ng-deep sympl-accordion-item {
-  display: block !important;
-  max-width: none !important;
-  width: 100% !important;
-
-  // `width`/`max-width` only, not `display` — `.dict-maint-accordion-header`'s own `display: grid` (the
-  // `slot="header"` projection below) is a *sibling* rule at the same specificity, and would lose to a
-  // `display` set here just by being declared earlier in this file. `!important` on all three rules in
-  // this block: two previous attempts without it (host-only, then `> *` too) still lost to whatever
-  // Stencil sets on the real internal wrapper, which its own specificity or an inline style apparently
-  // wins over an author stylesheet without it.
-  > * {
-    max-width: none !important;
-    width: 100% !important;
+/* The last row's own divider (whichever of the two elements below currently renders — the header alone
+   if collapsed, or the expanded body if open) would otherwise double up against
+   `.dict-maint-multi--expandable`'s own outer border right beneath it. `:last-of-type` recalculates on
+   every add/remove, same as any other CSS selector — always the row currently last, not a snapshot. */
+.dict-maint-accordion-item:last-of-type {
+  // > .dict-maint-accordion-item-header,
+  > .dict-maint-accordion-item {
+    border-bottom: none;
   }
 }
 
@@ -294,8 +296,12 @@
   gap: 0.75rem 1rem;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   padding: 0.75rem;
-  border-bottom-left-radius: 5px;
-  border-bottom-right-radius: 5px;
+  // border-bottom-left-radius: 5px;
+  // border-bottom-right-radius: 5px;
+  // Completes the divider chain `.dict-maint-accordion-item-header`'s own `border-bottom` starts:
+  // without this, an *expanded* row's body has no border at all, so the line between it and the next
+  // row's header disappeared whenever the row above it was open rather than collapsed.
+  border-bottom: 1px solid var(--alloy-alias-color-border-subtle, #d3d8de);
 
   sympl-tertiary-button {
     grid-column: 1 / -1;
@@ -317,8 +323,9 @@
   text-transform: uppercase;
   border-top-left-radius: 4px;
   border-top-right-radius: 4px;
-  border: 1px solid var(--alloy-alias-color-border-subtle, #d3d8de);
-  border-bottom: none;
+  // border: 1px solid var(--alloy-alias-color-border-subtle, #d3d8de);
+  // border-bottom: none;
+  border-bottom: 1px solid var(--alloy-alias-color-border-subtle, #d3d8de);
   color: var(--alloy-alias-color-text-subtle);
 }
 
