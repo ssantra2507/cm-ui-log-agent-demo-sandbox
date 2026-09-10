@@ -1311,6 +1311,10 @@ export class CareManagementFunctions {
       DisplayName: 'Data Scans',
       FunctionCode: MidasFunctions.URCES,
       ClickAction: 'openDefaultRouteFunction',
+      // Keep menu item visible if user has access to EITHER sub-scan (tab). DataScanComponent
+      // already hides the specific tab whose own code (URCES/URMDS) is unchecked - only hide this
+      // menu entry once access to both is absent.
+      accessFunctionCodes: [MidasFunctions.URCES, MidasFunctions.URMDS],
     },
     {
       DisplayName: 'Reassign Pending Concurrent Reviews',
