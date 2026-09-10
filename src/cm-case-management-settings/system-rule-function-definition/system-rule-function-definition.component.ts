@@ -47,6 +47,17 @@ interface SystemRuleColumn {
 /** Enablement state of one facility across every system rule. */
 type FacilityRuleState = Record<SystemRuleCode, boolean>;
 
+/**
+ * Grid state handed to the page for session storage, and read back from it. Restoring the pending
+ * edits lets an unsaved checkbox change survive a pill switch or browser refresh, the way the form on
+ * every other settings screen already does.
+ */
+export interface SystemRuleFunctionDefinitionGridStorage {
+  filterText?: string;
+  currentPage?: number;
+  pendingState?: Record<number, FacilityRuleState>;
+}
+
 /** A facility row of the grid. */
 interface FacilityRow {
   OID: number;
@@ -156,6 +167,12 @@ export class SystemRuleFunctionDefinitionComponent implements OnInit, OnDestroy 
     );
   });
 
+  /**
+   * Grid state read back from session storage, held until the facilities/rules load it restores onto
+   * has actually come back - applying it any earlier would have nothing loaded yet to merge onto.
+   */
+  private restoreState: SystemRuleFunctionDefinitionGridStorage | null = null;
+
   private readonly subSink = new SubSink();
 
   /** Locks the reads took, at most one per rule. Given back when this screen or its pill goes away. */
@@ -217,6 +234,67 @@ export class SystemRuleFunctionDefinitionComponent implements OnInit, OnDestroy 
     this.pendingState.set({ ...this.savedState() });
     this.filterText.set('');
     this.currentPage.set(1);
+  }
+
+  /** Grid state for the page to hand to session storage when the pill is left. */
+  getDataToStore(): SystemRuleFunctionDefinitionGridStorage {
+    return {
+      filterText: this.filterText(),
+      currentPage: this.currentPage(),
+      pendingState: this.pendingState(),
+    };
+  }
+
+  /**
+   * Hands the grid back its filter, page, and any unsaved checkbox edits from before the pill was left.
+   * The facilities/rules read is still in flight when the page restores this on a fresh pill, so the
+   * state is only kept here until that read comes back - `loadFacilitiesAndRules` applies it once there
+   * is a freshly loaded grid to merge it onto.
+   */
+  assignDataFromStorage(state: SystemRuleFunctionDefinitionGridStorage | undefined): void {
+    if (!state) {
+      return;
+    }
+    this.restoreState = state;
+    if (this.facilities().length) {
+      this.applyRestoreState();
+    }
+  }
+
+  /**
+   * Merges a restored edit onto the freshly loaded saved state rather than overwriting it outright, so
+   * a rule enabled by someone else in the meantime still wins, and a facility no longer in the grid is
+   * simply dropped.
+   */
+  private applyRestoreState(): void {
+    const state = this.restoreState;
+    this.restoreState = null;
+    if (!state) {
+      return;
+    }
+    if (state.filterText) {
+      this.filterText.set(state.filterText);
+    }
+    if (state.currentPage) {
+      this.currentPage.set(state.currentPage);
+    }
+    if (state.pendingState) {
+      const saved = this.savedState();
+      const merged = { ...saved };
+      Object.keys(state.pendingState).forEach((key) => {
+        const oid = Number(key);
+        const savedRow = saved[oid];
+        const restoredRow = state.pendingState[oid];
+        if (!savedRow || !restoredRow) {
+          return;
+        }
+        merged[oid] = {
+          URE: savedRow.URE || restoredRow.URE,
+          URSE: savedRow.URSE || restoredRow.URSE,
+        };
+      });
+      this.pendingState.set(merged);
+    }
   }
 
   /**
@@ -327,6 +405,9 @@ export class SystemRuleFunctionDefinitionComponent implements OnInit, OnDestroy 
         this.savedState.set(state);
         this.pendingState.set({ ...state });
         this.currentPage.set(1);
+        if (this.restoreState) {
+          this.applyRestoreState();
+        }
       },
     });
   }
