@@ -1,6 +1,9 @@
-import { Injectable, OnDestroy } from '@angular/core';
+import { DestroyRef, Injectable, OnDestroy } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationExtras, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
+import { MidasFunctions } from 'projects/cm-midas-api';
+import { filter } from 'rxjs';
 import { PillEntity } from 'src/cm-model/public-api';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
@@ -276,6 +279,35 @@ export abstract class OpenComponent<S extends PillEntity> implements OnDestroy {
     const navigationExtras: NavigationExtras = { state: { errorType, error: JSON.stringify(error) } };
     this.router.navigate([GlobalErrorHandler.ErrorPage], navigationExtras);
     this.purgeSelf();
+  }
+
+  /**
+   * Switches tabs in place when Navigation emits `pillTabSwitch` for a sibling tab of this shell
+   * (an already-open multi-tab pill re-launched on a different tab). Shared by any tab-shell
+   * component whose tabs each own a distinct function code — e.g. files-and-interfaces.component.ts
+   * and user-report-processing.component.ts.
+   * @param tabToFunctionCode - map of this shell's tab identifiers to their function code
+   * @param onMatch - called with the tab identifier whose function code matches the emitted code
+   * @param destroyRef - the calling component's DestroyRef, to unsubscribe on destroy
+   */
+  protected listenForSiblingTabSwitch<TTab extends string>(
+    tabToFunctionCode: Record<TTab, MidasFunctions>,
+    onMatch: (tab: TTab) => void,
+    destroyRef: DestroyRef
+  ): void {
+    this.subSink.sink = this.openItemsService.pillTabSwitch
+      .pipe(
+        filter((code) => Object.values(tabToFunctionCode).includes(code as MidasFunctions)),
+        takeUntilDestroyed(destroyRef)
+      )
+      .subscribe((code) => {
+        const tab = (Object.keys(tabToFunctionCode) as TTab[]).find(
+          (t) => tabToFunctionCode[t] === (code as MidasFunctions)
+        );
+        if (tab) {
+          onMatch(tab);
+        }
+      });
   }
 
   /** Close all modals */

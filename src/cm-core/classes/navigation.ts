@@ -181,8 +181,8 @@ export class Navigation {
     const siblingPillOpen =
       !openPill &&
       !!siblingShell &&
-      this.openitemsService.cmItemList?.OpenItems?.some((item) =>
-        siblingShell.codes.includes(item?.componentKey as MidasFunctions)
+      this.openitemsService.cmItemList?.OpenItems?.some(
+        (item) => !item?.isHidden && siblingShell.codes.includes(item?.componentKey as MidasFunctions)
       );
 
     if (siblingPillOpen) {

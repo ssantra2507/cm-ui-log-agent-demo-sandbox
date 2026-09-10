@@ -1,10 +1,8 @@
 import { CommonModule, Location } from '@angular/common';
 import { Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, DoCheck, OnDestroy, OnInit, ViewChild } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { filter } from 'rxjs';
 import { MidasFunctions } from 'projects/cm-midas-api';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { HelpService } from 'src/cm-help/service/help.service';
@@ -230,21 +228,8 @@ export class FilesAndInterfacesComponent
       }
     });
 
-    // Mirrors UserReportProcessComponent's pillTabSwitch subscription — switches tabs in place when
-    // Navigation emits for a sibling tab of this shell.
-    this.openItemsService.pillTabSwitch
-      .pipe(
-        filter((code) => Object.values(this.tabToFunctionCode).includes(code as MidasFunctions)),
-        takeUntilDestroyed(this.destroyRef)
-      )
-      .subscribe((code) => {
-        const tab = Object.keys(this.tabToFunctionCode).find(
-          (t) => this.tabToFunctionCode[t] === (code as MidasFunctions)
-        );
-        if (tab) {
-          this.onTabSelect(tab);
-        }
-      });
+    // Switches tabs in place when Navigation emits for a sibling tab of this shell.
+    this.listenForSiblingTabSwitch(this.tabToFunctionCode, (tab) => this.onTabSelect(tab), this.destroyRef);
   }
 
   /**

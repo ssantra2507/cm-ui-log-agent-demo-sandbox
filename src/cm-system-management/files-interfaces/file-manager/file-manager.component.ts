@@ -204,15 +204,21 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
   /**
    * Exact remaining space between this component's own top edge and the bottom of the `sympl-tabs`
    * shell's scrollable content area (`.sympl-tabs__content`), measured at runtime — see
-   * {@link recalculateMaxHeight}. `null` until the first measurement, so the CSS fallback `max-height`
-   * in file-manager.component.scss governs the very first paint instead of collapsing to 0.
+   * {@link recalculateMaxHeight}. `null` until the first measurement, so the CSS fallback `height` in
+   * file-manager.component.scss governs the very first paint instead of collapsing to 0.
+   *
+   * Bound as `[style.height.px]`, not `max-height`: a cap alone lets `.file-manager` shrink to short
+   * content (a couple of folders, an empty file grid) instead of filling the space it was given, which
+   * left the panes — and the grid box inside the Files pane — visibly short with blank space beneath
+   * until enough data arrived to fill them.
    *
    * That ancestor is a plain, auto-height block (`@symplr-ux/alloy-components`'s compiled
    * `sympl-tab.css`: `.sympl-tab--selected { display: block; }`, no flex/height at all) — a percentage
    * height never resolves against it, and a static estimate drifts with window size, zoom, and content
    * above this tab. Measuring `.sympl-tabs__content` directly and fitting exactly inside it is what
-   * both keeps that ancestor's own scrollbar from ever needing to appear, and makes the file grid's
-   * `scrollHeight="flex"` wrapper (`.fm-table-wrapper`) end flush with the tab's actual visible bottom.
+   * both keeps that ancestor's own scrollbar from ever needing to appear, and makes every pane —
+   * including the file grid's `scrollHeight="flex"` wrapper (`.fm-table-wrapper`) — consistently fill
+   * the tab's actual visible height regardless of how much data each holds.
    */
   public maxHeightPx: number | null = null;
 

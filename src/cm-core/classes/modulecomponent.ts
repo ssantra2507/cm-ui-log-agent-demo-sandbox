@@ -1264,12 +1264,13 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       case MidasFunctions.SD:
       case MidasFunctions.SCM:
       case MidasFunctions.CS:
+      case MidasFunctions.IFDM:
         // System Security (Security Definition / Secure Comment Maintenance / Confidentiality
-        // Statement Definition). System-wide singletons: no patient, no encounter, no employee and no
-        // record OID, so every default above has to be zeroed — the generic
-        // `theData?.EncounterOID || theData?.OID` would otherwise log the screen's placeholder OID as
-        // an encounter. GenericID carries the function code so the three tabs are distinguishable in
-        // the audit trail: they share one screen and one pill but are three separate legacy records.
+        // Statement Definition) and Interface Dictionary Mapping (Files and Interfaces tab 4).
+        // System-wide singletons: no patient, no encounter, no employee and no record OID, so every
+        // default above has to be zeroed — the generic `theData?.EncounterOID || theData?.OID` would
+        // otherwise log the screen's placeholder OID as an encounter. GenericID carries the function
+        // code so the tabs sharing one screen/one pill stay distinguishable in the audit trail.
         accessLog.GenericID = functionCode;
         accessLog.EncounterOID = 0;
         accessLog.PatientOID = 0;
