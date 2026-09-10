@@ -154,7 +154,7 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
   }
 
   private buildCommentTemplateForm(details?: CommentTemplateSidebarDetails | null): FormGroup {
-    return this.fb.group({
+    const form = this.fb.group({
       Name: [
         details?.name ?? '',
         [
@@ -166,6 +166,13 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
       Code: [details?.code ?? '', Validators.maxLength(COMMENT_TEMPLATE_LIMITS.codeMaxLength), ],
       Prompts: this.fb.array((details?.prompts ?? []).map((prompt) => this.buildCommentTemplatePrompt(prompt))),
     });
+
+    // AB#1749709: Disable all form controls when in read-only mode (locked by another user)
+    if (details?.mode === 'readonly') {
+      form.disable();
+    }
+
+    return form;
   }
 
   /** One content card. Used for both stored prompts and the ones "+ Add" appends. */
@@ -191,6 +198,11 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
   /** Heading and save-button label both key off whether the drawer was opened for a new template. */
   get commentTemplateIsNew(): boolean {
     return this.commentTemplateDetails?.mode === 'new';
+  }
+
+  /** AB#1749709: Check if template is opened in read-only mode (locked by another user) */
+  get commentTemplateIsReadOnly(): boolean {
+    return this.commentTemplateDetails?.mode === 'readonly';
   }
 
   get commentTemplatePromptsArray(): FormArray {

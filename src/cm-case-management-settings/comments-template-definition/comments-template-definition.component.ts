@@ -417,13 +417,13 @@ export class CommentsTemplateDefinitionComponent
       if (!detailed) {
         return;
       }
-      // No lock and a message means someone else holds the record. The read still returns their data,
-      // so the drawer opens read-through and the conflict is stated rather than left to surface as a
-      // failed save later on.
+      // No lock and a message means someone else holds the record. Show modal with option to open
+      // as read-only.
       const lockMessage = detailed.Detail?.LockMessage?.trim();
       if (lockMessage) {
-        this.toastService.ErrorToast('Record is locked', lockMessage);
-        return; // AB#1749709: Prevent editing when template is locked by another user
+        // AB#1749709: Show modal with Cancel and Open as Read-Only options
+        this.showLockedTemplateModal(lockMessage, detailed);
+        return;
       }
       this.panelMode.set('edit');
       this.editingOID.set(detailed.OID);
@@ -439,6 +439,54 @@ export class CommentsTemplateDefinitionComponent
       // AB#1749793: Save panel state immediately so it persists across navigation
       this.saveDataToSessionStorage();
       this.cdr.markForCheck();
+    });
+  }
+
+  /**
+   * Shows a modal when a template is locked by another user.
+   * Provides options to Cancel or Open as Read-Only.
+   * AB#1749709: Lock handling with read-only option
+   */
+  private showLockedTemplateModal(lockMessage: string, detailed: TemplateRow): void {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Record is Locked',
+        message: lockMessage,
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          {
+            text: 'Open as Read-Only',
+            value: 'oaro',
+            buttonType: MessageButtonType.primary,
+            action: MessageAction.save,
+          },
+        ],
+      },
+      'message-dialog'
+    );
+
+    const messageRef = this.modalService.show(MessageComponent, modalOptions);
+
+    this.subSink.sink = this.modalService.onHidden.pipe(take(1)).subscribe(() => {
+      if (messageRef.content.formclosed && messageRef.content.value === 'oaro') {
+        // User chose to open as read-only
+        this.panelMode.set('edit'); // Set to edit first (will be overridden by readonly mode in drawer)
+        this.editingOID.set(detailed.OID);
+        this.panelOpen.set(true);
+        this.panelTarget = { oid: detailed.OID, isNew: false };
+        this.pushToSidebar({
+          mode: 'readonly',
+          name: detailed.Deactivated ? `${detailed.Name}${DEACTIVATED_SUFFIX}` : detailed.Name,
+          code: detailed.Code,
+          functions: [...detailed.Functions],
+          prompts: detailed.Prompts.map((prompt): CommentTemplatePromptRow => ({ ...prompt })),
+        });
+        // AB#1749793: Save panel state immediately so it persists across navigation
+        this.saveDataToSessionStorage();
+        this.cdr.markForCheck();
+      }
+      // If Cancel was clicked or modal dismissed, do nothing (drawer stays closed)
     });
   }
 

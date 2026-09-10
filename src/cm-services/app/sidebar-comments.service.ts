@@ -177,7 +177,7 @@ export interface CommentTemplatePromptRow {
 
 /** Template pushed into the drawer for editing. `mode` drives the heading and the save button label. */
 export interface CommentTemplateSidebarDetails {
-  mode: 'new' | 'edit';
+  mode: 'new' | 'edit' | 'readonly';
   name: string;
   code: string;
   functions: DictTerm[];
