@@ -266,7 +266,9 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
       field: 'Name',
       header: 'Name',
       type: 'link',
-      width: '52%',
+      // 438/1168 (Figma 17639:112283) — the other three columns keep their existing 14.5% each,
+      // and the actions column absorbs the remainder (`.actions-column` in listing-page.component.scss).
+      width: '37.5%',
       dataType: 'string',
       // The stored name is shown verbatim, trailing '@' included — the '@' is the Deactivated
       // storage flag (the Status column states it in words), but the grid shows the real stored name.
@@ -295,7 +297,7 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
   public readonly search = { label: 'Search by name', placeholder: 'Search hint text', debounceMs: 300 };
 
   public readonly toolbarActions = computed<ListingAction[]>(() => [
-    ...(this.canImport() ? [{ id: 'import', text: 'Import', variant: 'link' as const }] : []),
+    ...(this.canImport() ? [{ id: 'import', text: 'Import', variant: 'tertiary' as const }] : []),
     ...(this.canDefine()
       ? [{ id: 'create', text: 'Create Focus Study', icon: 'si-plus', variant: 'primary' as const }]
       : []),

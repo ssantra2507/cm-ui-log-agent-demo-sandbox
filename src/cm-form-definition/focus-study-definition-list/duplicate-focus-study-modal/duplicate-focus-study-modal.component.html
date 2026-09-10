@@ -1,6 +1,8 @@
 <div class="duplicate-focus-study d-flex flex-column">
   <div class="row my-2">
-    <div class="col-11 flex-grow-1 py-2 pe-2 ps-0 modal-header">Duplicate Focus Study</div>
+    <div class="col-11 flex-grow-1 py-2 pe-2 ps-0 modal-header">
+      <div class="modal-title">Duplicate Focus Study</div>
+    </div>
     <div class="col-1 text-end pe-0 align-self-center">
       <button type="button" class="border-0 pe-0 bg-transparent" aria-label="Close" (click)="close()">
         <i class="si si-x si-sm"></i>
@@ -32,15 +34,23 @@
 
   <div class="row mt-3">
     <div class="col-12">
-      <!-- Static text, not a control: a copy always keeps the source's Type (spec-02 §3a). -->
-      <span class="default-text">Type: {{ sourceType }}</span>
+      <!-- Static text, not a control: a copy always keeps the source's Type (spec-02 §3a).
+           The prototype renders the label bold and the value regular at the same 14px, which is the
+           app's own `.default-bold-text`/`.default-text` pairing (styles.scss:1805/1802).
+           `gap-1` rather than a space between the spans: Angular's default
+           `preserveWhitespaces: false` strips the whitespace-only node between sibling tags, which
+           is what rendered them as "Type:Process". -->
+      <div class="d-flex gap-1">
+        <span class="default-bold-text">Type:</span>
+        <span class="default-text">{{ sourceType }}</span>
+      </div>
     </div>
   </div>
 
   <div class="row mt-2">
-    <div class="col-12 d-flex align-items-start info-line">
+    <div class="col-12 d-flex align-items-center info-line">
       <i class="si si-info si-sm me-2"></i>
-      <span class="default-text">Duplicated definitions keep the original Type and are saved as Draft.</span>
+      <span class="info-line__text">Duplicated definitions keep the original Type and are saved as Draft.</span>
     </div>
   </div>
 
