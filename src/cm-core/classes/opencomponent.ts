@@ -54,7 +54,7 @@ export abstract class OpenComponent<S extends PillEntity> implements OnDestroy {
     protected fieldRulesService: FieldRulesService = null,
     protected sessionStorage: SessionStorageService = new SessionStorageService()
   ) {
-    this.requestedSiblingFunctionCode = router.currentNavigation()?.extras?.state?.navParams
+    this.requestedSiblingFunctionCode = router.currentNavigation?.()?.extras?.state?.navParams
       ?.pillTabSwitchFunctionCode as MidasFunctions | undefined;
     if (this.fieldRulesService) {
       this.fieldRulesService.showRules$.subscribe((value) => {
