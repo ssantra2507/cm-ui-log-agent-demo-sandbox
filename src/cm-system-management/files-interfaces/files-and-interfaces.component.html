@@ -65,7 +65,7 @@
                 [selected]="activeTab === tabs.interfaceMapping"
                 [icon]="interfaceMappingInvalid ? 'si-alert-triangle' : ''"
               >
-                <cm-interface-mapping></cm-interface-mapping>
+                <cm-interface-mapping (dataSaved)="logInterfaceMappingSave()"></cm-interface-mapping>
               </sympl-tab>
               }
 
