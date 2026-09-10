@@ -177,6 +177,7 @@
  */
 .dict-maint-multi--expandable {
   border: 1px solid var(--alloy-alias-color-border-subtle, #d3d8de);
+  // border-bottom: none;
   border-radius: 0.25rem;
   // Clips `.dict-maint-grid-summary-header`'s own square corners to this container's rounded ones.
   overflow: hidden;
@@ -256,8 +257,8 @@
    `.dict-maint-multi--expandable`'s own outer border right beneath it. `:last-of-type` recalculates on
    every add/remove, same as any other CSS selector — always the row currently last, not a snapshot. */
 .dict-maint-accordion-item:last-of-type {
-  > .dict-maint-accordion-item-header,
-  > .dict-maint-grid-row--expandable {
+  // > .dict-maint-accordion-item-header,
+  > .dict-maint-accordion-item {
     border-bottom: none;
   }
 }
@@ -324,6 +325,7 @@
   border-top-right-radius: 4px;
   // border: 1px solid var(--alloy-alias-color-border-subtle, #d3d8de);
   // border-bottom: none;
+  border-bottom: 1px solid var(--alloy-alias-color-border-subtle, #d3d8de);
   color: var(--alloy-alias-color-text-subtle);
 }
 
