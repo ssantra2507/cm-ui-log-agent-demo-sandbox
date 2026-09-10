@@ -38,6 +38,8 @@ import {
   MidasFunctions,
   PatLUResultsEncounter,
   ReporTrackDocumentListQuery,
+  RuleAction,
+  RuleEvent,
   Surgery,
 } from 'projects/cm-midas-api';
 import { catchError, filter, firstValueFrom, map, of, tap } from 'rxjs';
@@ -685,17 +687,22 @@ export class InfectionCtrlComponent
     this.multiSelectData.Diagnostics = this.theData?.Diagnostics ?? [];
     this.multiSelectData.Implants = this.theData?.Implants ?? [];
 
+    // Seed the Onset/Surgery "last valid" snapshots from the incoming record BEFORE patching the
+    // form — see validateOnsetDate/validateSurgeryDate. `cm-date`'s ControlValueAccessor fires its
+    // (changed) output on the writeValue below whenever the control's value actually transitions
+    // (e.g. from '' to a loaded date), which reaches (surgeryDateChanged)/(changed)="validateOnsetDate()"
+    // synchronously during patchValue — before this method could otherwise seed the snapshots. Seeding
+    // first means that spurious on-load call already matches its own "last valid" value and bails out
+    // via validateOnsetDate/validateSurgeryDate's early-return guard, instead of running the cross-date
+    // check against a stale '' snapshot and showing the warning on a load that never touched either field.
+    this.lastValidOnsetDate = this.theData?.DateOfOnset ?? '';
+    this.lastValidSurgeryDate = this.theData?.DateOfSurgery ?? '';
+
     this.theForm.patchValue(this.theData ?? {});
     this.theForm.get('General').patchValue(this.theData ?? {});
     this.theForm.get('Physician').patchValue(this.theData ?? {});
     this.theForm.get('Organisms').patchValue(this.theData ?? {});
     this.theForm.get('PriorConditions').patchValue(this.theData ?? {});
-
-    // Seed the Onset/Surgery "last valid" snapshots from the freshly-loaded record — see
-    // validateOnsetDate/validateSurgeryDate. Without this, the very first edit after load has
-    // nothing of its own to revert to.
-    this.lastValidOnsetDate = (this.theForm.get('DateOfOnset')?.value as string) ?? '';
-    this.lastValidSurgeryDate = (this.theForm.get('Physician').get('DateOfSurgery')?.value as string) ?? '';
 
     // `isExpandInError` (agencyParam/treatmentParam/preopParam) forbids collapsing a row while it's
     // invalid, but that guard only fires on a user's collapse click — it does nothing to RE-expand an
@@ -1380,6 +1387,16 @@ export class InfectionCtrlComponent
 
         const physician = this.theForm.get('Physician') as UntypedFormGroup;
 
+        // Trust the linked surgery's date as the new "last valid" baseline BEFORE patching it onto
+        // the form below — `cm-date`'s (changed) output still fires on the writeValue that patchValue()
+        // triggers whenever the control's value actually transitions (e.g. blank -> the linked date, or
+        // a previously-linked date -> blank), which reaches (surgeryDateChanged)="validateSurgeryDate()"
+        // synchronously, before this line could otherwise run. Seeding first means that on-link call
+        // already matches its own "last valid" value and bails out via validateSurgeryDate's early-return
+        // guard, instead of running the cross-date check against the stale pre-link snapshot and showing
+        // the warning on a link that never touched Surgery Date as a user edit.
+        this.lastValidSurgeryDate = surgery.DateOfSurgery ?? '';
+
         physician.patchValue({
           ORRoom: surgery.ORRoom ?? EMPTY_DICT_ENTRY,
           AnesType: surgery.AnesType ?? EMPTY_DICT_ENTRY,
@@ -1389,12 +1406,6 @@ export class InfectionCtrlComponent
           SurgEndTime: surgery.SurgEndTime ?? '',
           DateOfSurgery: surgery.DateOfSurgery ?? '',
         });
-
-        // Trust the linked surgery's date as the new "last valid" baseline directly — a programmatic
-        // patchValue() never marks the control dirty and never fires (onblur), so without this,
-        // lastValidSurgeryDate would stay at its pre-link value (e.g. '') and a later invalid edit
-        // would revert Surgery Date to blank instead of the date that just came from linking.
-        this.lastValidSurgeryDate = (physician.get('DateOfSurgery')?.value as string) ?? '';
 
         if (!physician.get('Physician')?.value?.OID && surgery.Surgeon) {
           physician.get('Physician').setValue(surgery.Surgeon);
@@ -2248,8 +2259,13 @@ export class InfectionCtrlComponent
     });
   }
   private updateMandatoryFlags(): void {
-    if (this.extScreenData && this.child) {
-      const currentUserFieldData = this.child.userFieldsData();
+    if (this.extScreenData) {
+      // Before the User Fields tab has been opened this session (deferRenderUntilSelected),
+      // `this.child` is undefined — fall back to the raw extScreenData fetched from the DB
+      // this load, rather than leaving a stale `hasMandatoryUserFields` (e.g. restored from a
+      // pill) unrevalidated and wrongly forcing a redirect to a tab that already has no
+      // unmet mandatory fields.
+      const currentUserFieldData = this.child?.userFieldsData() ?? this.extScreenData;
       this.hasMandatoryUserFields = MandatoryFieldChecker.checkMandatoryFromRawData(
         currentUserFieldData,
         this.theForm
@@ -2261,10 +2277,20 @@ export class InfectionCtrlComponent
     }
   }
 
-  /** hasVisibleMandatoryUserFields avoids navigating to the User Fields tab when its mandatory fields would be hidden by OnLoad rules. */
+  /** hasVisibleMandatoryUserFields avoids navigating to the User Fields tab when its mandatory fields would be hidden by OnLoad rules.
+   *
+   *  Short-circuits to false when neither `hasMandatory` (the local, rule-controlled-field-aware
+   *  static check) nor `hasMandatoryUserFields` (MandatoryFieldChecker's rule-based check) found
+   *  anything unmet. This is deliberate: MandatoryFieldChecker.hasVisibleMandatoryFields's OWN
+   *  static-field walk does NOT know about rule-controlled fields (e.g. F39 "Medicare Patient" is
+   *  statically `Mandatory: true` but only actually required while the "Case is Ready for NHSN
+   *  Submission" checkbox is checked, per the "Require Medicare Patient" OnLoadChange rule) — so
+   *  it would report F39 as mandatory even when that rule's condition isn't met. Only calling it
+   *  once we already know (via the locally-corrected flags) that something is genuinely unmet
+   *  avoids that false positive without touching the shared MandatoryFieldChecker class. */
   private hasVisibleMandatoryUserFields(): boolean {
-    if (this.extScreenData && this.child) {
-      const currentUserFieldData = this.child.userFieldsData();
+    if (this.extScreenData && (this.hasMandatory || this.hasMandatoryUserFields)) {
+      const currentUserFieldData = this.child?.userFieldsData() ?? this.extScreenData;
       return MandatoryFieldChecker.hasVisibleMandatoryFields(currentUserFieldData, this.theForm);
     }
     return false;
@@ -2283,13 +2309,21 @@ export class InfectionCtrlComponent
     }
   }
 
-  /** hasMandatoryField walks the extended-screen field tree looking for an unfilled mandatory field. */
+  /** hasMandatoryField walks the extended-screen field tree looking for an unfilled mandatory field.
+   *  Fields targeted by an active OnLoadChange rule's Mandatory/NotMandatory action (e.g. F39
+   *  "Medicare Patient", statically `Mandatory: true` but only actually required while the
+   *  "Case is Ready for NHSN Submission" checkbox is checked, per the "Require Medicare Patient"
+   *  rule) are skipped here — this walk has no rule-condition evaluation of its own, so treating
+   *  their static flag as unconditional truth would force a save-block even when the rule's
+   *  condition isn't met. Those fields are instead correctly covered by `hasMandatoryUserFields`
+   *  (MandatoryFieldChecker.checkMandatoryFromRawData, which IS rule-condition-aware). */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  private hasMandatoryField(fields: any[]): boolean {
+  private hasMandatoryField(fields: any[], ruleControlledFieldIds?: Set<string>): boolean {
     if (!fields || !Array.isArray(fields)) return false;
+    ruleControlledFieldIds ??= this.getRuleControlledUserFieldIds();
 
     return fields.some((field) => {
-      if (field.Mandatory === true) {
+      if (field.Mandatory === true && !ruleControlledFieldIds.has(field.FieldID)) {
         if (field.Type === 'Grid') {
           // eslint-disable-next-line @typescript-eslint/no-unsafe-return
           const childFieldIDs = field.Fields?.map((f) => f.FieldID) || [];
@@ -2313,7 +2347,7 @@ export class InfectionCtrlComponent
           if (!hasAnyData) {
             return true;
           }
-          return this.hasMandatoryField(field.Fields);
+          return this.hasMandatoryField(field.Fields, ruleControlledFieldIds);
         } else {
           const fieldData = this.extScreenData?.Data?.find((d) => d.FieldID === field.FieldID);
           if (!fieldData) return true;
@@ -2325,11 +2359,31 @@ export class InfectionCtrlComponent
         }
       }
 
-      if (Array.isArray(field.Fields) && this.hasMandatoryField(field.Fields)) {
+      if (Array.isArray(field.Fields) && this.hasMandatoryField(field.Fields, ruleControlledFieldIds)) {
         return true;
       }
 
       return false;
     });
+  }
+
+  /** Field IDs targeted by an active OnLoadChange rule's Mandatory or NotMandatory action (e.g.
+   *  "Require Medicare Patient" targeting F39, gated on the F33 checkbox). For these fields, the
+   *  static `Mandatory` flag on the field definition is only a design-time baseline — the rule's
+   *  condition is the runtime source of truth, and that's already evaluated correctly elsewhere
+   *  (MandatoryFieldChecker.checkMandatoryFromRawData, via `hasMandatoryUserFields`). */
+  private getRuleControlledUserFieldIds(): Set<string> {
+    const fieldIds = new Set<string>();
+    for (const rule of this.extScreenData?.Rules || []) {
+      if (!rule.Active || rule.EventType !== RuleEvent.OnLoadChange) continue;
+      for (const action of rule.Actions || []) {
+        if ((action.Action === RuleAction.Mandatory || action.Action === RuleAction.NotMandatory) && action.FieldIDs) {
+          for (const fieldId of action.FieldIDs) {
+            fieldIds.add(fieldId);
+          }
+        }
+      }
+    }
+    return fieldIds;
   }
 }
