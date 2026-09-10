@@ -1156,11 +1156,16 @@ export class CMFunctionsTree {
    * contention can only be detected by the GET that takes the lock. The screen therefore surfaces the
    * payload's LockMessage itself (CF-024) instead of relying on routeToPage to have caught it.
    *
-   * `GetPillKey` deliberately returns a **constant**, not the function code: all three codes open the
-   * same screen holding the same locks, so keying per code would let a Favorite on CS open a second
-   * pill that takes a second lock on a record this session already holds. This differs from
-   * FilesAndInterfaces above, whose five tabs take no locks at all. `SecureCommentMaintenance` and
-   * `ConfidentialityStatementDefinition` below reuse the same constant for the same reason.
+   * `GetPillKey` returns the **function code itself**, exactly like FilesAndInterfaces above —
+   * matching PR #7352's pattern (`PILL_TAB_SWITCH_FUNCTION_CODE_GROUPS` in navigation.ts, which SD/
+   * SCM/CS are registered into): each tab keys its own pill entry, so `Navigation.renavigate()`'s
+   * `openPill` lookup only matches a *same-code* re-launch and a *different*-code Favorite/mega-menu
+   * click falls to the sibling-shell branch instead, which switches the already-open screen's tab in
+   * place via `pillTabSwitch` rather than opening a genuine second pill/lock. (Previously returned a
+   * constant to prevent a second pill/lock; that broke tab-focus-on-click instead — see
+   * `engg-bugs-rca/18.21-SystemManager-SystemSecurity/` — and the sibling-shell group now prevents the
+   * duplicate pill/lock the constant was guarding against.) `SecureCommentMaintenance` and
+   * `ConfidentialityStatementDefinition` below do the same.
    */
   public static SystemSecurity: CMModuleFunction = {
     IDEdit: MidasFunctions.SD,
@@ -1168,8 +1173,8 @@ export class CMFunctionsTree {
     DefaultRoute: '/system-security/',
     MidFMNumber: 1,
     GlobalReference: [MidasFunctions.SD],
-    GetPillKey: () => {
-      return 'SystemSecurity';
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
     },
     GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
       return [baseRoute, functionCode];
@@ -1182,8 +1187,8 @@ export class CMFunctionsTree {
     DefaultRoute: '/system-security/',
     MidFMNumber: 1,
     GlobalReference: [MidasFunctions.SCM],
-    GetPillKey: () => {
-      return 'SystemSecurity';
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
     },
     GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
       return [baseRoute, functionCode];
@@ -1196,8 +1201,8 @@ export class CMFunctionsTree {
     DefaultRoute: '/system-security/',
     MidFMNumber: 1,
     GlobalReference: [MidasFunctions.CS],
-    GetPillKey: () => {
-      return 'SystemSecurity';
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
     },
     GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
       return [baseRoute, functionCode];
