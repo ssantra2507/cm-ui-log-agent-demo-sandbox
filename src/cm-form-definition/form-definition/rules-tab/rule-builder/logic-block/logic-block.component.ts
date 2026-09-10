@@ -89,11 +89,18 @@ export class LogicBlockComponent implements OnChanges {
    * `FocusDefnConditions` lookup (see the template), so this list no longer feeds a control. */
   public fieldOptions: RuleOption[] = [];
   /** The domain for a `Comparison = Field` value picker. Legacy's `dicCondValueField` offers the
-   * definition's own criteria **plus** the underlying database comparison fields
-   * (`UserFormDefnCondDBFieldsGet`), so this is a superset of {@link fieldOptions} —
-   * `getComparisonFieldOptions` builds it. */
+   * definition's criteria plus the underlying database comparison fields, **filtered to the selected
+   * field's compatible response-type group** (Rules spec "Response Type for Field", via
+   * `getTypedComparisonFieldOptions`) and excluding the condition's own field — a date compares only
+   * against date fields, a numeric against numeric fields, etc. Empty for a response type that offers
+   * no field comparison. */
   public valueFieldOptions: RuleOption[] = [];
   public valueFieldDict: DictLookupAndLookupResults = { Results: { Results: [], ColumnHeaders: ['Name'] } };
+  /** The local condition-field domain (criteria — including fields added on the Fields tab this session —
+   * plus DB comparison fields) as `DictTerm[]`, merged into the server `FocusDefnConditions` typeahead so
+   * a live-added, not-yet-saved field is selectable before the server dictionary is re-staged. The
+   * control de-dupes these against the server rows, so only fields the lookup doesn't already return show. */
+  public condExtraLocalTerms: DictTerm[] = [];
   public operatorOptions: RuleOption[] = [];
   /** Coded value domain for a CATEGORICAL / RADIO-GROUP / SELECT field (empty for other types). */
   public categoricalValueOptions: RuleOption[] = [];
@@ -181,10 +188,20 @@ export class LogicBlockComponent implements OnChanges {
    * before (or without) the async supplemental fetch, and the picker gains the DB appvar fields once that
    * fetch lands (driven from the `condComparisonFields` effect). */
   private rebuildPickerDomains(): void {
-    this.fieldOptions = this.toFieldOptions(this.effectiveConditionFields);
-    this.valueFieldOptions = this.fieldOptions;
-    this.valueFieldDict = this.rulesTabService.toLocalFieldDict(this.valueFieldOptions);
+    const fields = this.effectiveConditionFields;
+    this.fieldOptions = this.toFieldOptions(fields);
+    this.condExtraLocalTerms = fields
+      .filter((c) => !!c?.FieldID && !!c?.Criteria)
+      .map((c) => ({ OID: Number(c.FieldID) || 0, Code: '', Name: c.Criteria }));
+    // Response type first: the `Comparison = Field` picker is type-filtered against the selected field's
+    // response type (Rules spec "Response Type for Field"), so the domain must be resolved before it.
     this.refreshOperators();
+    this.valueFieldOptions = this.rulesTabService.getTypedComparisonFieldOptions(
+      fields,
+      this.responseType,
+      this.effectiveFieldId
+    );
+    this.valueFieldDict = this.rulesTabService.toLocalFieldDict(this.valueFieldOptions);
     this.refreshCategoricalOptions();
   }
 
@@ -291,6 +308,46 @@ export class LogicBlockComponent implements OnChanges {
 
   public get valuesArray(): FormArray {
     return this.condition?.get('Values') as FormArray;
+  }
+
+  /** Whether a single value row is empty. Mirrors the service's `conditionHasValue` presence test applied
+   * to one row: a value is present as a typed string (`UserEntered`), a coded value (`DictionaryTerm`) or a
+   * field reference (`FieldTerm`). */
+  public valueMissing(index: number): boolean {
+    const v = (this.valuesArray?.at(index) as FormGroup)?.getRawValue() as UserFormDefnRuleConditionValue;
+    return !(
+      !!v?.UserEntered?.toString().trim() ||
+      !!v?.DictionaryTerm?.OID ||
+      !!v?.DictionaryTerm?.Code?.toString().trim() ||
+      !!v?.DictionaryTerm?.Name?.toString().trim() ||
+      !!v?.FieldTerm?.OID
+    );
+  }
+
+  /** Whether the value slot is mandatory but empty — for the inline error and red border. Legacy's rule is
+   * "at least one value" (`conditionHasValue` uses `.some`), so a list is only in error when *every* row is
+   * empty; a single-value operator collapses to the one row. `Has Any/No Value` operators take no value. */
+  public get valuesMissing(): boolean {
+    if (this.needsNoValue) {
+      return false;
+    }
+    const rows = this.valuesArray?.controls ?? [];
+    return rows.length > 0 && rows.every((_, i) => this.valueMissing(i));
+  }
+
+  /** 'value' | 'field' — the comparison choice, for the mandatory-value message wording. */
+  public get valueKindWord(): 'value' | 'field' {
+    return this.condition?.get('IsValue')?.value === false ? 'field' : 'value';
+  }
+
+  /** The field name shown in the mandatory-value message. */
+  public get valueFieldName(): string {
+    return (
+      (this.condition?.get('FieldTerm')?.value as DictTerm)?.Name ||
+      (this.condition?.get('ApplicationVariable')?.value as DictTerm)?.Name ||
+      this.fieldLabel ||
+      ''
+    );
   }
 
   /** Whether a condition field is actually selected, for the mandatory-field validation. Mirrors

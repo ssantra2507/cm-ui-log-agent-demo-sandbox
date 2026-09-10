@@ -193,9 +193,21 @@ const ALLOW_BLANK_SET_VALUE = [
   'RADIO GROUP',
 ];
 
-/** Response types whose condition value slot is a **date** (legacy `PositionConditionControls`:13771
- * shows `lblComparison` + the `rbField`/`rbValue` pair for exactly these). */
-const DATE_LIKE_RESPONSE_TYPES = ['DATE', 'COMBINED DATE/TIME'];
+/** Response types that offer the `Value` / `Field` comparison choice — legacy's `lblComparison` +
+ * `rbValue`/`rbField` pair (`PositionConditionControls`:13771). Per the Rules spec (Rules.xlsx,
+ * "Condition Comparison": these are the rows where both `Value = Y` and `Field = Y`), the comparison can
+ * target another Focus field of a compatible type, so the radio is shown. Every other response type is
+ * value-only and shows no radio. `Focus Number of Episodes` is a system field that reports a `NUMERIC`
+ * response type, so it is covered by `NUMERIC`. */
+const COMPARISON_CHOICE_RESPONSE_TYPES = [
+  'DATE',
+  'COMBINED DATE/TIME',
+  'NUMERIC',
+  'TEXT',
+  'TIME',
+  'DROP DOWN SINGLE SELECT',
+  'SELECT SINGLE',
+];
 
 /** Response types legacy excludes from the condition field-name picker — a field of one of these types
  * can never be a rule condition (`CreateConditionObj`, `UserFormDefinition.vb:12645`). */
@@ -805,7 +817,53 @@ export class RulesTabService {
   /** True for the response types whose value slot offers legacy's `rbValue`/`rbField` comparison
    * choice (and therefore writes `IsValue`). */
   public responseTypeHasComparisonChoice(responseType: string): boolean {
-    return DATE_LIKE_RESPONSE_TYPES.includes((responseType ?? '').toUpperCase());
+    return COMPARISON_CHOICE_RESPONSE_TYPES.includes((responseType ?? '').toUpperCase());
+  }
+
+  /** The response types a `Comparison = Field` value picker may target, for a field of `responseType` —
+   * the compatible-type group from the Rules spec (Rules.xlsx "Condition Comparison" → "Response Type
+   * for Field"): a field compares only against other fields of a like type (a date against date fields,
+   * a numeric against numeric fields, a single-select against the select family). Returns an empty list
+   * for any response type that offers no field comparison. */
+  public comparisonFieldTypesFor(responseType: string): string[] {
+    switch ((responseType ?? '').toUpperCase()) {
+      case 'DATE':
+        return ['DATE'];
+      case 'COMBINED DATE/TIME':
+        return ['COMBINED DATE/TIME'];
+      case 'NUMERIC':
+        return ['NUMERIC'];
+      case 'TEXT':
+        return ['TEXT'];
+      case 'TIME':
+        return ['TIME'];
+      case 'DROP DOWN SINGLE SELECT':
+      case 'SELECT SINGLE':
+        return ['DROP DOWN SINGLE SELECT', 'SELECT SINGLE', 'SELECT MULTIPLE'];
+      default:
+        return [];
+    }
+  }
+
+  /** The `Comparison = Field` value-picker options for a field of `responseType` — the definition's
+   * fields filtered to {@link comparisonFieldTypesFor}'s compatible-type group, with the condition's own
+   * field excluded so a field is never compared against itself. Empty when the response type offers no
+   * field comparison. */
+  public getTypedComparisonFieldOptions(
+    fields: FocusCriteriaDefnCriteria[] = [],
+    responseType: string,
+    excludeFieldId?: number
+  ): RuleOption[] {
+    const allowed = this.comparisonFieldTypesFor(responseType);
+    if (!allowed.length) {
+      return [];
+    }
+    const exclude = Number(excludeFieldId) || 0;
+    return (fields ?? [])
+      .filter((c) => !!c?.FieldID && !!c?.Criteria)
+      .filter((c) => allowed.includes((c.ResponseValidation?.Name ?? '').toUpperCase()))
+      .filter((c) => Number(c.FieldID) !== exclude)
+      .map((c) => ({ key: String(c.FieldID), text: c.Criteria }));
   }
 
   /** True when legacy exempts a `Set Value` action on this response type from needing a value
