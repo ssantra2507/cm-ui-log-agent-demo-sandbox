@@ -70,6 +70,11 @@ import { PatientService } from 'src/cm-services/core/patient.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { FieldsTabV2Component } from '../fields-tab-v2/fields-tab-v2.component';
 import { QualifyingCreteriaModalComponent } from '../qualifying-creteria-modal/qualifying-creteria-modal.component';
+import {
+  StudyDetailsModalComponent,
+  StudyDetailsResult,
+} from '../study-details-modal/study-details-modal.component';
+import { HelpService } from 'src/cm-help/service/help.service';
 import { IndexDbService } from './service/index-db.service';
 @Component({
   standalone: false,
@@ -167,6 +172,20 @@ export class FormDefinitionComponent
   maxcount: number = 35;
   @ViewChild('headerheight', { static: true }) myElementRef: ElementRef;
   @ViewChild(FieldsTabV2Component) fieldsTabComponent: FieldsTabV2Component;
+  /**
+   * The `Settings` popover. `sympl-overlay-panel` is a web component, so it is driven through its
+   * own `show()`/`hide()`/`visible` rather than an Angular binding — same as the Scheduled Reports
+   * calendar filter panel (`report-calendar.component.ts`).
+   */
+  @ViewChild('settingsOverlay') settingsOverlay: ElementRef<HTMLElement>;
+  /** The open `Study details` modal, so a second click cannot stack a second one. */
+  private studyDetailsRef: BsModalRef;
+  /**
+   * True once the new-definition prompt has been shown for this pill. A pill restored from the
+   * session snapshot re-runs `ngAfterViewInit`, and without this the modal would reappear over a
+   * definition the user has already named.
+   */
+  private studyDetailsPrompted: boolean = false;
   entryCode: MidasFunctions;
   inquiryCode: MidasFunctions;
   public disableFocusDefnTypeList: boolean = true;
@@ -237,7 +256,8 @@ export class FormDefinitionComponent
     //   - `handleCriticalError()` calls `this.patientService.clearPatient()` with **no** optional chain,
     //     which threw a TypeError on null from inside the error handler — masking the original error.
     // Having no patient banner is why the service must be *cleared*, not a reason to withhold it.
-    public patientService: PatientService
+    public patientService: PatientService,
+    protected helpService: HelpService
   ) {
     super(
       authenticationService,
@@ -306,7 +326,10 @@ export class FormDefinitionComponent
     this.formOID = parseInt(this.route?.snapshot?.paramMap?.get('FormOID'));
     this.functionCode = this.route?.snapshot?.paramMap?.get('FunctionCode') as MidasFunctions;
     if (this.openItemsService?.newPageStatus && this.isNewFormSlot) {
-      this.enableEditBInfo();
+      // The `Study details` modal takes over from the old inline editor here, but it is opened from
+      // `ngAfterViewInit` — `applyChange()` (its Save handler) reaches into the Fields tab, which
+      // does not exist yet at this point.
+      this.getDataToStore();
       this.setBreadCrumbValues();
       this.setDefaultFormsTabValues();
     }
@@ -355,6 +378,25 @@ export class FormDefinitionComponent
       this.isFormCommentInlineError = data;
       this.cdRef.detectChanges();
     });
+    this.promptForNewDefinitionDetails();
+  }
+
+  /**
+   * A new definition asks for its name and type before it shows anything else.
+   *
+   * The pill opens, this modal opens on top of it, and the two outcomes are: `Cancel` closes the
+   * pill entirely (the user never wanted the definition), `Save` reveals the empty definition page.
+   * This replaces the old inline `Name` + `Type` + `Apply` strip.
+   */
+  private promptForNewDefinitionDetails(): void {
+    if (this.studyDetailsPrompted || this.isInquiryMode) {
+      return;
+    }
+    if (!(this.openItemsService?.newPageStatus && this.isNewFormSlot)) {
+      return;
+    }
+    this.studyDetailsPrompted = true;
+    this.openStudyDetails();
   }
 
   /** Setting default values for forms tab  */
@@ -844,7 +886,9 @@ export class FormDefinitionComponent
       this.fieldsTabData = this.theForm?.getRawValue()?.fieldsTab;
     }
 
-    this.fieldsTabComponent.updateApply();
+    // Optional: a brand-new definition applies its name from the modal before the Fields tab has
+    // rendered anything, so the view child is not guaranteed to exist at this point.
+    this.fieldsTabComponent?.updateApply();
     this.name = this.theForm?.getRawValue()?.name;
     this.openService.userSelectedValue = this.theForm?.getRawValue()?.name;
     this.openItemsService.setItemFormName(this.footerItemIndex, this.theForm?.getRawValue()?.name);
@@ -860,10 +904,186 @@ export class FormDefinitionComponent
     this.setBreadCrumbValues();
     this.ValidateFormName();
   }
+  /**
+   * Opens `Study details`.
+   *
+   * Kept under its original name because it is what every "the header needs editing" path already
+   * calls — the header tools bar, and `ValidateFormName` when the server refuses a duplicate name.
+   * It no longer flips `formDefinitionService.enableEditInfo`: there is no inline panel left to
+   * reveal, and the flag is still read by the tabs' height classes, which must not shrink.
+   */
   public enableEditBInfo(): void {
     this.getDataToStore();
-    // when user enable edit info section and to use in child component
-    this.formDefinitionService.enableEditInfo = true;
+    this.openStudyDetails();
+  }
+
+  /** The tools-bar label. Only Focus Definition is a *study*; the same shell also serves RDE/ESD. */
+  public get detailsToolLabel(): string {
+    return this.isFD ? 'Focus study details' : 'Details';
+  }
+
+  /**
+   * A definition is deactivated when its stored name carries a trailing `@` — the legacy Active
+   * flag, encoded in the name rather than as a boolean. The listing reads the same marker
+   * (`focus-study-definition-list.component.ts` → `isDeactivated`).
+   */
+  public get isDeactivated(): boolean {
+    return !!this.theForm?.getRawValue()?.name?.includes('@');
+  }
+
+  /** The display name, `@` stripped — what the user is allowed to see and edit. */
+  public get displayName(): string {
+    return (this.theForm?.getRawValue()?.name ?? '').replaceAll('@', '');
+  }
+
+  /** Active/Deactivated is meaningless before the definition exists, and never applies to ESD. */
+  public get showStatusChip(): boolean {
+    return !this.isEsd && !this.isNewFormSlot;
+  }
+
+  /** Same gates the header quick menu used: not ESD, and the definition must exist. */
+  public get canToggleActivation(): boolean {
+    return !this.isEsd && !this.isNewFormSlot;
+  }
+
+  /** Same gate the header quick menu used: an existing definition that has at least one field. */
+  public get canDelete(): boolean {
+    return !this.isNewFormSlot && this.fieldsTabData?.length > 0;
+  }
+
+  /**
+   * Opens the name/type modal. Save commits through `applyChange()` — the same handler the old
+   * `Apply` button used — so nothing about how a definition is persisted changes here.
+   */
+  public openStudyDetails(): void {
+    if (this.isInquiryMode || this.studyDetailsRef?.content) {
+      return;
+    }
+    const isNew = this.isNewFormSlot && !!this.openItemsService?.newPageStatus;
+    // The type list is lazy in this screen; the dropdown needs it populated before it is shown.
+    this.getFocusDefinitionType();
+    const modalOptions = Utilities.getModalOptions<StudyDetailsModalComponent>(
+      {
+        studyName: this.displayName,
+        studyType: this.theForm?.getRawValue()?.focusDefnType || this.deftype || '',
+        isNewDefinition: isNew,
+        isFocusDefinition: this.isFD,
+        // `fdList` is declared `Array<[]>` but holds `{ FocusDefnType, type }` (see
+        // `getFocusDefinitionType`), so the cast goes through `unknown`.
+        typeOptions: (this.fdList ?? []) as unknown as Array<{ type: string }>,
+        nameMaxLength: this.isEsd ? 41 : 35,
+      },
+      'study-details-modal modal-dialog-centered'
+    );
+    // A new definition has nowhere to go behind this modal, so it must be dismissed deliberately.
+    modalOptions.ignoreBackdropClick = isNew;
+    this.studyDetailsRef = this.modalService.show(StudyDetailsModalComponent, modalOptions);
+    const content = this.studyDetailsRef?.content as StudyDetailsModalComponent;
+    this.subSink.sink = content?.confirmed?.subscribe((result: StudyDetailsResult) =>
+      this.onStudyDetailsSaved(result)
+    );
+    this.subSink.sink = content?.cancelled?.subscribe(() => this.onStudyDetailsCancelled(isNew));
+  }
+
+  /**
+   * Save: write the name and type back, then run the existing `applyChange()`.
+   *
+   * The `@` deactivation marker is re-applied here because the modal deliberately never showed it —
+   * dropping it would silently reactivate a deactivated definition on a rename.
+   */
+  private onStudyDetailsSaved(result: StudyDetailsResult): void {
+    this.studyDetailsRef = null;
+    const wasDeactivated = this.isDeactivated;
+    this.maxcount = wasDeactivated ? 36 : 35;
+    this.theForm?.patchValue({
+      name: wasDeactivated ? `${result?.name}@` : result?.name,
+      ...(result?.type ? { focusDefnType: result.type } : {}),
+    });
+    if (result?.type) {
+      this.fieldTabService.formType = result.type;
+    }
+    this.theForm?.get('name')?.markAsDirty();
+    this.isExistingFormName = true;
+    this.applyChange();
+    this.cdRef.detectChanges();
+  }
+
+  /** Cancel: a definition that was never named has no page to go back to, so the pill closes. */
+  private onStudyDetailsCancelled(wasNew: boolean): void {
+    this.studyDetailsRef = null;
+    if (wasNew) {
+      this.openItemsService?.closePill(this.footerItemIndex);
+      return;
+    }
+    this.cdRef.detectChanges();
+  }
+
+  /** Loads Help documentation. Empty key, matching the Focus Study Definition listing. */
+  public loadHelpDocument(): void {
+    this.helpService?.loadHelpDocument('');
+  }
+
+  /**
+   * Preview is presentation-only in this pass: the tools-bar entry exists so the header matches the
+   * design, but the preview panel it should open is not wired for Focus Definition and fixing it is
+   * out of this change's scope.
+   */
+  public onPreview(): void {
+    return;
+  }
+
+  /** Shows/hides the `Settings` popover through the web component's own API. */
+  public toggleSettingsPopup(): void {
+    const panel = this.settingsOverlay?.nativeElement as unknown as {
+      visible: boolean;
+      show(): void;
+      hide(): void;
+    };
+    if (!panel) {
+      return;
+    }
+    if (panel.visible) {
+      panel.hide();
+    } else {
+      panel.show();
+    }
+  }
+
+  /**
+   * A display option changed. The four flags are ordinary form controls, so the change is already
+   * on the form — this only refreshes the header chips (and the Fields tab's
+   * `displayDeactivatedItems` input) that used to be refreshed by `Apply`.
+   */
+  public onSettingChanged(): void {
+    this.setHeaderSectionConfig();
+    this.theForm?.markAsDirty();
+    this.cdRef.detectChanges();
+  }
+
+  /** `sympl-toggle` emits its new value on `symplvalue`; it is not a reactive-form control. */
+  public onSettingToggle(control: 'displayDeactivatedItems' | 'preview', event: Event): void {
+    const value = !!(event as CustomEvent<boolean>)?.detail;
+    if (this.isInquiryMode || value === !!this.theForm?.getRawValue()?.[control]) {
+      return;
+    }
+    this.theForm?.get(control)?.setValue(value);
+    this.onSettingChanged();
+  }
+
+  /**
+   * Activate / Deactivate, moved out of the header quick menu onto the tools bar.
+   *
+   * **Behaviour is unchanged — this is a relocation.** It flips the `@` marker on the name and
+   * leaves the form dirty; the status is persisted by Save / Save & close, not by this click. No
+   * server call and no toast here (the listing's row action is the immediate-write path).
+   */
+  public toggleActivation(): void {
+    if (this.isInquiryMode || !this.canToggleActivation) {
+      return;
+    }
+    this.nameFieldValue(this.isDeactivated ? 'Activate form' : 'Deactivate form');
+    this.theForm?.get('name')?.markAsDirty();
+    this.cdRef.detectChanges();
   }
 
   /** getFormDetails will check the url changes and call data */

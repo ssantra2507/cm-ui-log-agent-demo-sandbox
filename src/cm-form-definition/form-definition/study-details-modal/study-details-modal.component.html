@@ -1,0 +1,77 @@
+<div class="study-details d-flex flex-column">
+  <div class="row my-2">
+    <div class="col-11 flex-grow-1 py-2 pe-2 ps-0 modal-header">{{ headerText }}</div>
+    <div class="col-1 text-end pe-0 align-self-center">
+      <button type="button" class="border-0 pe-0 bg-transparent" aria-label="Close" (click)="cancel()">
+        <i class="si si-x si-sm"></i>
+      </button>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="col-12 position-relative">
+      <label class="pb-1 ControlLabel required-after" for="study-details-name">{{ nameLabel }}</label>
+      <cm-text
+        id="study-details-name"
+        name="studyDetailsName"
+        ngDefaultControl
+        [formControl]="nameControl"
+        [placeholder]="'Form name here'"
+        [maxlength]="nameMaxLength"
+        [showMaxLengthError]="false"
+        [setTooltip]="false"
+        [ngClass]="{ form_type_border: !!validationMessage }"
+        (focusout)="onNameBlur()"
+        (input)="onNameInput()"
+      ></cm-text>
+      @if (validationMessage) {
+      <span class="text-invalid d-block">{{ validationMessage }}</span>
+      }
+    </div>
+  </div>
+
+  <div class="row mt-3">
+    <div class="col-12 position-relative">
+      <label class="pb-1 ControlLabel" [class.required-after]="isTypeEditable" for="study-details-type">
+        {{ typeLabel }}
+      </label>
+      <!--
+        Always the same control, never static text: the type list is what the user picks from while
+        the definition is new, and the *same* dropdown simply goes disabled once it is saved (legacy
+        will not let a saved definition change type — see the helper line below). Rendering a plain
+        `div` in the locked case gave the field a shape and typography no other field on this modal
+        has; a disabled `sympl-dropdown` is the design system's own read-only appearance.
+      -->
+      <cm-staticdropdown
+        class="study-details-type"
+        Id="study-details-type"
+        [optionList]="typeDropdownOptions"
+        [value]="type"
+        [Isdisabled]="!isTypeEditable"
+        (dropdownValueChanged)="onTypeChange($event)"
+      ></cm-staticdropdown>
+      @if (!isTypeEditable) {
+      <span class="study-details-hint d-block">{{ typeLabel }} cannot be changed after creation.</span>
+      }
+    </div>
+  </div>
+
+  <div class="row mt-4 border-bottom border-1"></div>
+  <div class="row justify-content-end my-3">
+    <div class="col-auto d-flex justify-content-end gap-2 py-0" [ngClass]="{ 'pb-sm-3': isIOSDevice() }">
+      <sympl-secondary-button
+        id="study-details-cancel"
+        type="button"
+        text="Cancel"
+        (click)="cancel()"
+      ></sympl-secondary-button>
+      <sympl-primary-button
+        id="study-details-save"
+        type="button"
+        text="Save"
+        [disabled]="isSaveDisabled"
+        (click)="save()"
+      ></sympl-primary-button>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,35 @@
+@use 'src/cm-app/commonmixins' as *;
+
+.study-details {
+  padding: 0 1.5rem 0.5rem;
+
+  .modal-header {
+    border: 0;
+    padding-left: 0;
+  }
+
+  /*
+   * Type is an Alloy `sympl-dropdown` (through `cm-staticdropdown`) in both states, so its look —
+   * including the disabled/locked look — comes from the design system. Only the box width is ours,
+   * so it lines up with the name field above it instead of shrinking to its content.
+   */
+  .study-details-type {
+    display: block;
+
+    /* `sympl-dropdown` lives inside `cm-staticdropdown`'s own template, hence `::ng-deep`. */
+    ::ng-deep sympl-dropdown {
+      display: block;
+      width: 100%;
+    }
+  }
+
+  .study-details-hint {
+    @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+    margin-top: 0.25rem;
+  }
+
+  .text-invalid {
+    color: var(--alloy-alias-color-status-critical-midtone, #b3261e);
+    font-size: 0.75rem;
+  }
+}

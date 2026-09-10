@@ -10,9 +10,18 @@
 .form-wrapper-class {
   height: 100%;
 }
+/*
+ * 24px of breathing room between the mega menu and the header card.
+ *
+ * It goes on the screen's own top wrapper, not on the card: the layout pads the content area by
+ * exactly the fixed header's height (`.fixed-header-padding`, 48px = `app-header`), so this screen
+ * otherwise starts flush against the menu. Padding rather than margin keeps the wrapper's
+ * `height: calc(...)` budget intact — the scroll area gives up the 24px instead of overflowing.
+ */
 .desktop-page-wrapper {
   height: calc(100vh - 10.6rem);
   overflow-y: clip;
+  padding-top: 1.5rem;
 }
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
@@ -35,9 +44,11 @@
     height: calc(100vh - 32.6rem) !important;
   }
 }
+/* Same 24px on the iPad wrapper, which stands in for `.desktop-page-wrapper` there. */
 .page-container {
   height: calc(100vh - 13.12rem);
   overflow-y: clip;
+  padding-top: 1.5rem;
 }
 
 .ipad-tab-height {
@@ -193,7 +204,8 @@
   min-height: 4.375rem;
 }
 .definition-name {
-  @include typography-content(bodyxlbold, --alloy-alias-color-text-default);
+  /* Figma: Lato Bold 18/24 on `text-strong`. `bodyxlbold` is that tier. */
+  @include typography-content(bodyxlbold, --alloy-alias-color-text-strong);
 }
 .secondary-content {
   @include typography-content(bodylg, --alloy-alias-color-text-subtle);
@@ -364,4 +376,231 @@ body .p-dropdown {
   background-color: var(--alloy-alias-color-background-subtle);
   border: 0.125rem solid var(--alloy-alias-color-text-midtone);
   border-radius: 0.5rem;
+}
+
+/* ------------------------------------------------------------------------- *
+ * Read-only definition header + tools bar
+ *
+ * Replaces the old inline `Edit`/`Apply` panel. `.mirror-sympl-tools-menu`
+ * (`cm-app/commonmixins.scss`) is what makes a `sympl-tertiary-button` read as
+ * a tools-bar item, so only the pieces Alloy has no equivalent for live here:
+ * the pipe separators, the destructive colour, the status/type chips and the
+ * `Settings` popover's contents.
+ * ------------------------------------------------------------------------- */
+.study-header {
+  gap: 1rem;
+  min-height: 2.5rem;
+}
+
+.study-header-identity {
+  gap: 0.5rem;
+}
+
+.study-header-tools {
+  gap: 0.25rem;
+  /* The tools bar must not wrap onto a second line and push the tabs down. */
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+}
+
+.tools-divider {
+  color: var(--alloy-alias-color-border-default, #5f6268);
+  margin: 0 0.25rem;
+  user-select: none;
+}
+
+/* Delete is the only destructive action in the bar; Alloy has no destructive
+   tertiary button, so the colour is overridden on the host and its icon. */
+.tools-destructive {
+  --alloy-alias-color-text-primary-default: var(--alloy-alias-color-text-critical, #c02b0a);
+  --alloy-alias-color-graphic-primary-default: var(--alloy-alias-color-graphic-critical, #c02b0a);
+
+  ::ng-deep .sympl-button__text,
+  ::ng-deep .sympl-icon {
+    color: var(--alloy-alias-color-text-critical, #c02b0a);
+  }
+}
+
+/* Study type: a neutral filled chip, never interactive. */
+.type-chip {
+  @include typography-content('bodysm', --alloy-alias-color-text-default);
+  padding: 0.25rem 0.5rem;
+  background-color: var(--alloy-alias-color-background-subtle);
+  border-radius: 0.25rem;
+}
+
+.status-text-active {
+  @include typography-content('bodysmbold', --alloy-alias-color-text-success);
+  padding: 0.25rem 0.25rem;
+}
+
+.status-chip-deactivated {
+  @include typography-content('bodysm', --alloy-alias-color-text-default);
+  padding: 0.25rem 0.5rem;
+  background-color: var(--alloy-alias-color-background-subtle);
+  border: 0.063rem solid var(--alloy-alias-color-border-default);
+  border-radius: 0.25rem;
+}
+
+/* The overlay panel positions itself against its offset parent. */
+.settings-anchor {
+  position: relative;
+  display: inline-flex;
+}
+
+.settings-panel-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 15rem;
+  padding: 0.75rem 1rem;
+}
+
+.settings-section-title {
+  @include typography-content('bodysmbold', --alloy-alias-color-text-subtle);
+  letter-spacing: 0.03em;
+  margin: 0;
+  text-transform: uppercase;
+}
+
+.settings-option {
+  @include typography-content('bodymd', --alloy-alias-color-text-default);
+  align-items: center;
+  display: flex;
+  gap: 0.5rem;
+  justify-content: space-between;
+  margin: 0;
+
+  /* A checkbox row reads left-to-right; a toggle row is label-left/control-right. */
+  &[for] {
+    justify-content: flex-start;
+  }
+}
+
+.settings-option-name {
+  @include typography-content('bodymd', --alloy-alias-color-text-default);
+}
+
+/*
+ * `sympl-toggle` always renders its own On/Off text — an empty `text-on` falls
+ * back to the literal "On" (`sympl-toggle.js`) — so the label is a sibling span
+ * and the component's own text is hidden rather than fought with.
+ */
+.settings-toggle ::ng-deep .sympl-toggle-text {
+  display: none;
+}
+
+/* ------------------------------------------------------------------------- *
+ * Tab strip — Figma `Left Tabs + Icons` (17639:132029).
+ *
+ * Only the strip is styled here; nothing inside a tab panel is touched.
+ * `::ng-deep` is required because Alloy tabs render into light DOM.
+ *
+ * Design vs. Alloy's defaults:
+ *   - label        Body/Large 16/24 on `text/strong`  → Alloy sizes 16px but
+ *                  leaves line-height to the flex box, so the tier is applied
+ *                  explicitly (`bodylg` / `bodylgbold`).
+ *   - selected     Bold, i.e. `bodylgbold` — Alloy keeps it Regular.
+ *   - tab box      4px top / 5px bottom over a 24px label, 16px sides → 34px
+ *                  tall; Alloy's default is 36px.
+ *   - underline    a single 2px `Border/strong` rule. Alloy already draws that
+ *                  as the selected tab's bottom border, then stacks a redundant
+ *                  1px `::after` on top of it, which reads as 3px.
+ * ------------------------------------------------------------------------- */
+/*
+ * The tab strip is not inside a card. `module-form.scss`'s global `.form-area` puts a
+ * `border-subtle` box around both the row that holds the strip and the tab-panel column, which
+ * enclosed the strip *and* its content. The design has no box here at either level: in the UX
+ * prototype the only box on this screen belongs to the Fields grid.
+ */
+.Fields-container.form-area,
+#form-def-tabpanel.form-area {
+  border: 0;
+}
+
+/*
+ * `.br-1` separates the tab panel from the Preview panel beside it. At `col-lg-12` there is no
+ * panel beside it (Focus Definition, and the iPad layouts), so the separator would read as a
+ * stray right-hand edge of the box just removed.
+ */
+#form-def-tabpanel.col-lg-12.br-1 {
+  border-right: 0;
+}
+
+/*
+ * The panel scrolls, and it is the panel — not its content — that is sized.
+ *
+ * Alloy's `sympl-tabs` and `sympl-segment` are inline-level custom elements, so the panel took its
+ * box from whatever the tab happened to render. That is what put the bottom border in the wrong
+ * place: it traced the content's intrinsic box instead of the region the panel occupies. This flex
+ * chain, from the tab-panel column down to the segment, makes the panel fill the column and take
+ * the overflow — so the border follows the panel and the content scrolls inside it.
+ *
+ * `min-height: 0` at each level is what lets a flex child shrink below its content and actually
+ * scroll, rather than pushing the border past the bottom of the column.
+ */
+#form-def-tabpanel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.Tabwidth {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+}
+
+:host ::ng-deep sympl-tabs {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  width: 100%;
+}
+
+:host ::ng-deep .sympl-tabs__content {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/*
+ * The panel itself carries **no** border. In the UX prototype the box belongs to the Fields grid,
+ * not to the tab panel, and giving the grid its own card is out of scope here — so a border on the
+ * panel would be a stand-in for a box the design puts somewhere else.
+ *
+ * `sympl-tab` renders a `sympl-segment`, and it is that segment's host that carries
+ * `.sympl-tab--selected` (`display: block; padding: 1rem`) — hence the selector.
+ */
+:host ::ng-deep sympl-segment.sympl-tab--selected {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  width: 100%;
+}
+
+:host ::ng-deep .sympl-tabs__header {
+  .sympl-tab__header {
+    height: 2.125rem;
+    padding: 0 1rem;
+  }
+
+  .sympl-tab__header__name {
+    @include typography-content(bodylg, --alloy-alias-color-text-strong);
+  }
+
+  .sympl-tab__header--selected {
+    border-color: var(--alloy-alias-color-border-strong);
+
+    .sympl-tab__header__name {
+      @include typography-content(bodylgbold, --alloy-alias-color-text-strong);
+    }
+
+    /* The 2px bottom border above is the design's whole underline. */
+    &::after {
+      content: none;
+    }
+  }
 }
