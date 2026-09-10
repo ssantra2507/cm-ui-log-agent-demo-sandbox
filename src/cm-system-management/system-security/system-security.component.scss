@@ -152,7 +152,7 @@ cm-system-security {
          `:not()` needs the corrected class name to exclude anything, and this rule has to keep
          out-specifying Alloy's own `.sympl-tabs__header .sympl-tab__header:hover`, which fills every
          tab including the selected one. */
-      &:hover:not(.sympl-tab__header--selected) {
+      &:hover {
         background-color: var(--alloy-alias-color-background-primary-light);
       }
     }

@@ -756,7 +756,7 @@ describe('SystemSecurityComponent', () => {
         responseButtons: { text: string }[];
       };
       expect(shown.message).toContain('You have changes in multiple tabs. Do you want to save all changes?');
-      expect(shown.message).toContain('System Parameters, Confidentiality Statement Definition');
+      expect(shown.message).toContain('Security Parameters, Confidentiality Statement Definition');
       expect(shown.responseButtons.map((button) => button.text)).toEqual(['Cancel', 'Continue']);
 
       resolveModal('Continue');
@@ -841,7 +841,7 @@ describe('SystemSecurityComponent', () => {
       component.saveForm(true);
       resolveModal('Continue');
 
-      expect(toastService.genericToast).toHaveBeenCalledWith('Changes saved', 'Saved: System Parameters.', 'success');
+      expect(toastService.genericToast).toHaveBeenCalledWith('Changes saved', 'Saved: Security Parameters.', 'success');
       expect(toastService.genericToast).toHaveBeenCalledWith(
         'Some changes could not be saved',
         jasmine.stringMatching('Confidentiality Statement Definition'),
@@ -863,7 +863,7 @@ describe('SystemSecurityComponent', () => {
 
       expect(toastService.genericToast).toHaveBeenCalledWith(
         'Some changes could not be saved',
-        jasmine.stringMatching('System Parameters'),
+        jasmine.stringMatching('Security Parameters'),
         'error'
       );
     });
