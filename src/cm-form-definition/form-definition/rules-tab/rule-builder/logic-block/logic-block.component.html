@@ -40,6 +40,7 @@
             [dictDisplayFields]="'Name'"
             dictInput="?"
             [maxToReturn]="10000"
+            [extraLocalTerms]="condExtraLocalTerms"
             fieldLabelText="Field name"
             [value]="fieldTerm"
             [readonly]="readOnly"
@@ -68,9 +69,10 @@
       @if (!needsNoValue) {
         <div class="cm-fd-block-row">
           @if (hasComparisonChoice) {
-            <!-- Legacy's rbValue/rbField pair. Only date-like response types offer it; for everything
-                 else `IsValue` stays at its default rather than exposing a choice legacy never had. The
-                 prototype's always-on Value/Field radio is directional only — legacy restriction wins. -->
+            <!-- Legacy's rbValue/rbField pair. Offered for the response types the Rules spec marks with
+                 both Value=Y and Field=Y (Date, Combined Date/Time, Numeric, Text, Time, Dropdown Single
+                 Select, Single Select — see `COMPARISON_CHOICE_RESPONSE_TYPES`); for every other type
+                 `IsValue` stays at its default rather than exposing a choice that has no Field target. -->
             <div class="cm-fd-block-comparison">
               <sympl-radio-group
                 label="Comparison"
@@ -104,6 +106,7 @@
                       fieldLabelText="Field"
                       [value]="valueFieldTerm($index)"
                       [readonly]="readOnly"
+                      [cmclass]="valuesMissing && valuesArray?.touched ? 'form-icon-field-invalid' : ''"
                       (changed)="onValueFieldChange($index, $event)"
                     ></cm-dictionarylocal>
                   }
@@ -117,7 +120,7 @@
                       [Isdisabled]="readOnly ? true : null"
                       [searchable]="true"
                       [showClear]="false"
-                      className="cm-fd-dropdown"
+                      [className]="valuesMissing && valuesArray?.touched ? 'cm-fd-dropdown form-icon-field-invalid' : 'cm-fd-dropdown'"
                       (dropdownValueChanged)="onDictionaryValueChange($index, $event.detail)"
                     ></cm-staticdropdown>
                   }
@@ -143,7 +146,7 @@
                       [setTooltip]="false"
                       class="inputstyle"
                       [Isdisabled]="readOnly ? true : null"
-                      [cmclass]="valueGroup?.get('UserEntered')?.invalid ? 'form-icon-field-invalid' : ''"
+                      [cmclass]="valuesMissing && valuesArray?.touched ? 'form-icon-field-invalid' : ''"
                     ></cm-text>
                   }
                   @default {
@@ -156,7 +159,7 @@
                       [setTooltip]="false"
                       class="inputstyle"
                       [Isdisabled]="readOnly ? true : null"
-                      [cmclass]="valueGroup?.get('UserEntered')?.invalid ? 'form-icon-field-invalid' : ''"
+                      [cmclass]="valuesMissing && valuesArray?.touched ? 'form-icon-field-invalid' : ''"
                     ></cm-text>
                   }
                 }
@@ -182,6 +185,12 @@
                 icon="si-plus-circle"
                 (click)="addValue()"
               ></sympl-secondary-button>
+            }
+
+            @if (valuesMissing && valuesArray?.touched) {
+              <span class="d-block hasTexError text-invalid"
+                >A Condition {{ valueKindWord }} is mandatory for Field {{ valueFieldName }}.</span
+              >
             }
           </div>
         </div>
