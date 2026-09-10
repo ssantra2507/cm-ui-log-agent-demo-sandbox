@@ -9,6 +9,7 @@ import { CCMService } from './api/cCM.service';
 import { CPMSService } from './api/cPMS.service';
 import { CoreService } from './api/core.service';
 import { DashboardService } from './api/dashboard.service';
+import { DictionaryService } from './api/dictionary.service';
 import { DocumentListService } from './api/documentList.service';
 import { DocumentViewerService } from './api/documentViewer.service';
 import { EmployeeService } from './api/employee.service';
@@ -44,6 +45,7 @@ import { WorklistService } from './api/worklist.service';
     CPMSService,
     CoreService,
     DashboardService,
+    DictionaryService,
     DocumentListService,
     DocumentViewerService,
     EmployeeService,
