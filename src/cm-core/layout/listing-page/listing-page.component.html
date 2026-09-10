@@ -111,7 +111,7 @@
         [keyExpr]="rowKey()"
         [showBorders]="false"
         [showRowLines]="true"
-        [showColumnLines]="true"
+        [showColumnLines]="false"
         [hoverStateEnabled]="true"
         [columnAutoWidth]="false"
         [wordWrapEnabled]="false"
@@ -138,12 +138,13 @@
         }
         @if (rowActionMode() !== 'none') {
         <!-- Figma 17639:112283's actions cell is `flex-[1_0_0]` — it absorbs whatever's left of the
-             grid after the data columns, ~18.8% for this screen's five-column layout. -->
+             grid after the data columns. No `[width]` is set so dx-data-grid auto-sizes it with
+             whatever the `columns()` input's widths don't already claim, regardless of how many
+             data columns a given consumer configures. -->
         <dxi-column
           name="listingActions"
           caption="Actions"
           cssClass="actions-column"
-          [width]="'18.8%'"
           [allowSorting]="false"
           [allowReordering]="false"
           [allowResizing]="false"
