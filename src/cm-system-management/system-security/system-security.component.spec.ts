@@ -176,7 +176,7 @@ describe('SystemSecurityComponent', () => {
         'getTraversalIndex',
         'getPreviousAvailablePill',
       ],
-      { pillCloseEvent: new Subject(), accessArray: [], loadAction: null }
+      { pillCloseEvent: new Subject(), pillTabSwitch: new Subject(), accessArray: [], loadAction: null }
     );
     openItemsService.getItemList.and.returnValue([]);
     openItemsService.registerItem.and.returnValue(0);
@@ -229,7 +229,13 @@ describe('SystemSecurityComponent', () => {
           provide: PatientService,
           useValue: patientService,
         },
-        { provide: Router, useValue: jasmine.createSpyObj('Router', ['navigate'], { events: new Subject() }) },
+        {
+          provide: Router,
+          useValue: jasmine.createSpyObj('Router', ['navigate', 'currentNavigation'], {
+            events: new Subject(),
+            routeReuseStrategy: { shouldReuseRoute: () => true },
+          }),
+        },
         {
           provide: ActivatedRoute,
           useValue: {

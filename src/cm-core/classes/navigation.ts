@@ -26,6 +26,11 @@ const PILL_TAB_SWITCH_FUNCTION_CODE_GROUPS: { shell: string; codes: MidasFunctio
       codes: [MidasFunctions.FLOAD, MidasFunctions.LOAD, MidasFunctions.FM, MidasFunctions.IFDM, MidasFunctions.OUTB],
       mountedRoutePrefix: '/files-interfaces',
     },
+    {
+      shell: 'SystemSecurity',
+      codes: [MidasFunctions.SD, MidasFunctions.SCM, MidasFunctions.CS],
+      mountedRoutePrefix: '/system-security',
+    },
   ];
 
 /** Navigation class used for centralizing navigation functionality. */
