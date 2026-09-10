@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, HostListener, OnInit } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, HostListener, OnInit, Output } from '@angular/core';
 import {
   AbstractControl,
   FormsModule,
@@ -234,6 +234,14 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
   /** Family convention: instantiated, not injected — `CMValidators` is `@Injectable()` but is used
    * directly wherever a component needs it (`tab-component.ts:70`, `referrals.component.ts:79`). */
   public customValidators = new CMValidators();
+
+  /**
+   * Fired on a successful save, mirroring `dictionary-data-load.component.ts` and
+   * `outbound-interface-export.component.ts`. The parent shell's `logInterfaceMappingSave()` is the
+   * only place that posts this tab's (IFDM) save audit log and flips `DataSaved` on its exit access
+   * log — this component does not talk to `AccessLogService` itself; see that method's doc.
+   */
+  @Output() dataSaved = new EventEmitter<void>();
 
   public theForm: UntypedFormGroup;
 
@@ -1018,6 +1026,7 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
           this.submittedInvalid = false;
           this.theForm.markAsPristine();
           this.toastService.successToast();
+          this.dataSaved.emit();
 
           // Re-read: the server may have materialised its own rows via `DefaultUnmappedCodes`.
           // `silent` — background refresh, not a user pick.
@@ -1068,6 +1077,7 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
           }
 
           this.toastService.successToast();
+          this.dataSaved.emit();
 
           // Close the module itself, not this component's own cancelForm.
           onClosed();

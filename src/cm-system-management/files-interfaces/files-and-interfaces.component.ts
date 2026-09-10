@@ -3,7 +3,7 @@ import { Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, DoCheck, OnDestroy, OnIn
 import { ActivatedRoute, Router } from '@angular/router';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { MidasFunctions } from 'projects/cm-midas-api';
+import { AccessLogAction, MidasFunctions } from 'projects/cm-midas-api';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
@@ -118,11 +118,11 @@ export class FilesAndInterfacesComponent
    * lands back on, so the code in the URL always matches the tab on screen.
    */
   private readonly tabToFunctionCode: Record<string, MidasFunctions> = {
-    [FILES_AND_INTERFACES_TABS.dictionaryDataLoad]: 'FLOAD' as MidasFunctions,
-    [FILES_AND_INTERFACES_TABS.patientDataLoad]: 'LOAD' as MidasFunctions,
-    [FILES_AND_INTERFACES_TABS.fileManager]: 'FM' as MidasFunctions,
-    [FILES_AND_INTERFACES_TABS.interfaceMapping]: 'IFDM' as MidasFunctions,
-    [FILES_AND_INTERFACES_TABS.outboundInterfaceExport]: 'OUTB' as MidasFunctions,
+    [FILES_AND_INTERFACES_TABS.dictionaryDataLoad]: MidasFunctions.FLOAD,
+    [FILES_AND_INTERFACES_TABS.patientDataLoad]: MidasFunctions.LOAD,
+    [FILES_AND_INTERFACES_TABS.fileManager]: MidasFunctions.FM,
+    [FILES_AND_INTERFACES_TABS.interfaceMapping]: MidasFunctions.IFDM,
+    [FILES_AND_INTERFACES_TABS.outboundInterfaceExport]: MidasFunctions.OUTB,
   };
 
   /**
@@ -142,6 +142,13 @@ export class FilesAndInterfacesComponent
    * Used to set DataSaved=true on exit for those tabs.
    */
   private readonly tabsWithDataSaved = new Set<MidasFunctions>();
+
+  /**
+   * Tabs whose access log has already been posted immediately by {@link logInterfaceMappingSave} —
+   * `logAllTabsExit` skips them on session close so the same `accessLogId` doesn't get a second,
+   * redundant post.
+   */
+  private readonly tabsAlreadyExitLogged = new Set<MidasFunctions>();
 
   constructor(
     openItemsService: OpenitemsService,
@@ -416,9 +423,14 @@ export class FilesAndInterfacesComponent
 
     let accessLog = GetDefaultAccessLog();
 
-    // Entry log fields - manually set instead of using setAccessLogAction
+    // Entry log fields - manually set instead of using setAccessLogAction. Action is only meaningful
+    // for Interface Mapping (IFDM) — the one tab with its own per-save Modify/Access audit contract
+    // (task 18.33). Legacy never sets Action for any of these five system-level (Process/None level)
+    // functions — General.SetAccessLogAction is only invoked for Patient/Encounter level functions
+    // (FormFunctions/General.vb:55-73) — so the other four tabs keep Action null, matching legacy,
+    // same as before the entry-log Action fix was (over-broadly) applied to every tab.
     accessLog.FunctionCode = functionCode;
-    accessLog.Action = null; // No action - just logging entry/exit times
+    accessLog.Action = functionCode === MidasFunctions.IFDM ? AccessLogAction.Access : null; // TODO AccessLogAction.Access
     accessLog.DataSaved = false;
     accessLog.EntryLog = true;
     accessLog.OID = 0;
@@ -443,13 +455,62 @@ export class FilesAndInterfacesComponent
   }
 
   /**
-   * Logs exit for ALL tabs that were accessed during this module session.
+   * Updates one tab's entry log row with an exit/save snapshot — the one POST both
+   * {@link logAllTabsExit} (session close, looping every accessed tab) and
+   * {@link logInterfaceMappingSave} (immediate, right on Save) make. Requires the entry log's id to
+   * already have resolved (`tabAccessLogIds`, populated by {@link logTabEntry}'s response), same as
+   * before this was extracted.
+   *
+   * Returns whether it actually posted. `logInterfaceMappingSave` only marks a tab as
+   * `tabsAlreadyExitLogged` when this returns true — if the entry log's id hasn't resolved yet
+   * (Save fired before `logTabEntry`'s POST came back), nothing was posted here, and marking the tab
+   * anyway would make `logAllTabsExit` skip it at session close too, losing that save's audit row
+   * entirely.
+   */
+  private postTabAccessLog(functionCode: MidasFunctions, dataSaved: boolean): boolean {
+    const accessLogId = this.tabAccessLogIds.get(functionCode);
+    if (!accessLogId) {
+      return false;
+    }
+
+    let accessLog = GetDefaultAccessLog();
+
+    // Exit log fields - manually set instead of using setAccessLogAction. Action is only meaningful
+    // for Interface Mapping (IFDM), same reasoning as the entry log above: Modify when a save
+    // happened, Access when the tab was only viewed. The other four tabs keep Action null, matching
+    // legacy — none of FileLoad.vb, PatDataBatchLoad.vb or FileManager.vb's exit-log code (the only
+    // three of the five with any explicit AccessLog handling) ever sets .Action, only .DataSaved,
+    // .EntryLog and .OID.
+    accessLog.FunctionCode = functionCode;
+    accessLog.Action = functionCode === MidasFunctions.IFDM ? (dataSaved ? AccessLogAction.Modify : AccessLogAction.Access) : null; // TODO dataSaved ? AccessLogAction.Modify : AccessLogAction.Access;
+    accessLog.DataSaved = dataSaved;
+    accessLog.EntryLog = false; // Exit log
+    accessLog.OID = accessLogId; // Identifies which record to update
+
+    // System-level functions: no patient/encounter/employee. GenericID carries the function code.
+    accessLog.GenericID = functionCode;
+    accessLog.EncounterOID = 0;
+    accessLog.PatientOID = 0;
+    accessLog.EmployeeOID = 0;
+    accessLog.IncorrectPatientOID = 0;
+    accessLog.NonPatientName = null;
+
+    // Fire-and-forget: not tied to subSink so navigation doesn't cancel an in-flight log.
+    this.accessLogService.addAuditLog(accessLog).subscribe({
+      error: (err) => {
+        console.error(`Failed to create access log for ${functionCode}:`, err);
+      }
+    });
+
+    return true;
+  }
+
+  /**
+   * Logs exit for ALL tabs that were accessed during this module session, except any already posted
+   * immediately by {@link logInterfaceMappingSave}.
    * Called ONLY from ngOnDestroy() which fires for all exit paths (Close button → navigation → destroy,
    * pill X → destroy, app close → destroy).
    * Updates each accessed tab's entry log with exit time and DataSaved flag.
-   *
-   * Always uses AccessLogAction.Modify for exit (matching System Security pattern) - the
-   * DataSaved flag (true/false) distinguishes whether data was actually saved.
    */
   private logAllTabsExit(): void {
     if (this.accessedTabs.size === 0) {
@@ -462,35 +523,10 @@ export class FilesAndInterfacesComponent
     }
 
     for (const functionCode of this.accessedTabs) {
-      const accessLogId = this.tabAccessLogIds.get(functionCode);
-      if (!accessLogId) {
+      if (this.tabsAlreadyExitLogged.has(functionCode)) {
         continue;
       }
-
-      const dataSaved = this.tabsWithDataSaved.has(functionCode);
-      let accessLog = GetDefaultAccessLog();
-
-      // Exit log fields - manually set instead of using setAccessLogAction
-      accessLog.FunctionCode = functionCode;
-      accessLog.Action = null; // No action - just logging entry/exit times
-      accessLog.DataSaved = dataSaved;
-      accessLog.EntryLog = false; // Exit log
-      accessLog.OID = accessLogId; // Identifies which record to update
-
-      // System-level functions: no patient/encounter/employee. GenericID carries the function code.
-      accessLog.GenericID = functionCode;
-      accessLog.EncounterOID = 0;
-      accessLog.PatientOID = 0;
-      accessLog.EmployeeOID = 0;
-      accessLog.IncorrectPatientOID = 0;
-      accessLog.NonPatientName = null;
-
-      // Fire-and-forget: not tied to subSink so navigation doesn't cancel in-flight exit logs
-      this.accessLogService.addAuditLog(accessLog).subscribe({
-        error: (err) => {
-          console.error(`Failed to create exit access log for ${functionCode}:`, err);
-        }
-      });
+      this.postTabAccessLog(functionCode, this.tabsWithDataSaved.has(functionCode));
     }
   }
 
@@ -503,6 +539,27 @@ export class FilesAndInterfacesComponent
     const functionCode = this.tabToFunctionCode[this.activeTab];
     if (functionCode) {
       this.tabsWithDataSaved.add(functionCode);
+    }
+  }
+
+  /**
+   * Interface Mapping's own `(dataSaved)` handler. Unlike the other three save-capable tabs — which
+   * only flip a flag consumed once, at session exit, via {@link markDataSavedOnCurrentTab} — this
+   * form's task (18.33) requires a Modify audit row **per save**, not just a `DataSaved` flag folded
+   * into one exit row. Reuses {@link postTabAccessLog}, the exact POST `logAllTabsExit` already makes,
+   * so there is no second implementation of the same call; `tabsAlreadyExitLogged` then stops
+   * `logAllTabsExit` from posting a redundant second row against the same `accessLogId` at session
+   * close.
+   */
+  public logInterfaceMappingSave(): void {
+    const functionCode = this.tabToFunctionCode[FILES_AND_INTERFACES_TABS.interfaceMapping];
+    if (!functionCode || !(this.authenticationService.isUserLoggedIn() || this.authenticationService.loggedIn)) {
+      return;
+    }
+
+    this.tabsWithDataSaved.add(functionCode);
+    if (this.postTabAccessLog(functionCode, true)) {
+      this.tabsAlreadyExitLogged.add(functionCode);
     }
   }
 
