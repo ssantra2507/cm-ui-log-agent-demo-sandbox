@@ -8,7 +8,9 @@ import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import { PillEntity } from 'src/cm-model/core';
+import { GetDefaultAccessLog } from 'src/cm-model/public-api';
 import { AuthenticationService, OpenitemsService, PatientService } from 'src/cm-services/public-api';
+import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { DictionaryDataLoadComponent } from './dictionary-data-load/dictionary-data-load.component';
@@ -123,6 +125,24 @@ export class FilesAndInterfacesComponent
     [FILES_AND_INTERFACES_TABS.outboundInterfaceExport]: 'OUTB' as MidasFunctions,
   };
 
+  /**
+   * Access logging - tracks which function codes (tabs) have been accessed this session.
+   * Set synchronously when logging begins, so fast double-access can't log twice.
+   */
+  private readonly accessedTabs = new Set<MidasFunctions>();
+
+  /**
+   * Access logging - maps function code to its entry access log ID.
+   * Used when updating the record on module close.
+   */
+  private readonly tabAccessLogIds = new Map<MidasFunctions, number>();
+
+  /**
+   * Access logging - tracks which tabs had data saved.
+   * Used to set DataSaved=true on exit for those tabs.
+   */
+  private readonly tabsWithDataSaved = new Set<MidasFunctions>();
+
   constructor(
     openItemsService: OpenitemsService,
     modalService: BsModalService,
@@ -133,7 +153,8 @@ export class FilesAndInterfacesComponent
     private authenticationService: AuthenticationService,
     private patientService: PatientService,
     private helpService: HelpService,
-    private location: Location
+    private location: Location,
+    private accessLogService: AccessLogService
   ) {
     super(openItemsService, modalService, router, fieldRulesService, sessionStorage);
   }
@@ -215,6 +236,11 @@ export class FilesAndInterfacesComponent
     // Update the pill description to show the active tab name on the second line.
     this.updateMyFooter({ description: this.activeTab || this.title });
 
+    // Log entry for the active tab (FLOAD, LOAD, or OUTB - the tabs with file processing)
+    if (this.activeTab && this.tabToFunctionCode[this.activeTab]) {
+      this.logTabEntry(this.tabToFunctionCode[this.activeTab]);
+    }
+
     // CF-005: subscribe on both the found-pill and new-pill paths. Closing the pill from the footer
     // has to tear this page down; wiring it inside the `if (foundPill)` branch leaves a freshly
     // opened pill unable to close itself.
@@ -285,9 +311,13 @@ export class FilesAndInterfacesComponent
     if (!tab || this.activeTab === tab || !this.tabToFunctionCode[tab]) {
       return;
     }
+
     this.activeTab = tab;
     this.updateMyFooter({ description: this.activeTab });
     this.rewriteURL(this.tabToFunctionCode[tab]);
+
+    // Log entry into new tab (first access only)
+    this.logTabEntry(this.tabToFunctionCode[tab]);
   }
 
   /**
@@ -328,6 +358,7 @@ export class FilesAndInterfacesComponent
    */
   cancelForm(): void {
     // Real close (not a pill switch) — clear the facility selection instead of persisting it.
+    // Exit logging happens in ngOnDestroy() which fires after navigation.
     this.interfaceMappingComponent?.markPillClosing();
     this.purgeSelf();
     this.router.navigate([this.getReturnRoute()]);
@@ -384,7 +415,115 @@ export class FilesAndInterfacesComponent
     return { Title: this.title, ActiveTab: this.activeTab, InterfaceMappingInvalid: this.interfaceMappingInvalid };
   }
 
+  /**
+   * Logs entry into a tab on first access only. Guards on `accessedTabs` (set synchronously)
+   * so a fast double-access can't log twice while the first request is in flight.
+   * Mirrors System Security's logTabAccessOnce pattern.
+   */
+  private logTabEntry(functionCode: MidasFunctions): void {
+    if (!functionCode || this.accessedTabs.has(functionCode)) {
+      return;
+    }
+
+    // Mark accessed immediately to prevent double-logging
+    this.accessedTabs.add(functionCode);
+
+    let accessLog = GetDefaultAccessLog();
+
+    // Entry log fields - manually set instead of using setAccessLogAction
+    accessLog.FunctionCode = functionCode;
+    accessLog.Action = null; // No action - just logging entry/exit times
+    accessLog.DataSaved = false;
+    accessLog.EntryLog = true;
+    accessLog.OID = 0;
+
+    // System-level functions: no patient/encounter/employee. GenericID carries the function code
+    // so the tabs are distinguishable in the audit trail (mirrors System Security pattern).
+    accessLog.GenericID = functionCode;
+    accessLog.EncounterOID = 0;
+    accessLog.PatientOID = 0;
+    accessLog.EmployeeOID = 0;
+    accessLog.IncorrectPatientOID = 0;
+    accessLog.NonPatientName = null;
+
+    this.subSink.sink = this.accessLogService.addAuditLog(accessLog).subscribe({
+      next: (logId: number) => {
+        this.tabAccessLogIds.set(functionCode, logId);
+      },
+      error: (err) => {
+        console.error('Failed to create entry access log:', err);
+      }
+    });
+  }
+
+  /**
+   * Logs exit for ALL tabs that were accessed during this module session.
+   * Called ONLY from ngOnDestroy() which fires for all exit paths (Close button → navigation → destroy,
+   * pill X → destroy, app close → destroy).
+   * Updates each accessed tab's entry log with exit time and DataSaved flag.
+   *
+   * Always uses AccessLogAction.Modify for exit (matching System Security pattern) - the
+   * DataSaved flag (true/false) distinguishes whether data was actually saved.
+   */
+  private logAllTabsExit(): void {
+    if (this.accessedTabs.size === 0) {
+      return;
+    }
+
+    // Check if user is logged in (matches System Security pattern)
+    if (!(this.authenticationService.isUserLoggedIn() || this.authenticationService.loggedIn)) {
+      return;
+    }
+
+    for (const functionCode of this.accessedTabs) {
+      const accessLogId = this.tabAccessLogIds.get(functionCode);
+      if (!accessLogId) {
+        continue;
+      }
+
+      const dataSaved = this.tabsWithDataSaved.has(functionCode);
+      let accessLog = GetDefaultAccessLog();
+
+      // Exit log fields - manually set instead of using setAccessLogAction
+      accessLog.FunctionCode = functionCode;
+      accessLog.Action = null; // No action - just logging entry/exit times
+      accessLog.DataSaved = dataSaved;
+      accessLog.EntryLog = false; // Exit log
+      accessLog.OID = accessLogId; // Identifies which record to update
+
+      // System-level functions: no patient/encounter/employee. GenericID carries the function code.
+      accessLog.GenericID = functionCode;
+      accessLog.EncounterOID = 0;
+      accessLog.PatientOID = 0;
+      accessLog.EmployeeOID = 0;
+      accessLog.IncorrectPatientOID = 0;
+      accessLog.NonPatientName = null;
+
+      // Fire-and-forget: not tied to subSink so navigation doesn't cancel in-flight exit logs
+      this.accessLogService.addAuditLog(accessLog).subscribe({
+        error: (err) => {
+          console.error(`Failed to create exit access log for ${functionCode}:`, err);
+        }
+      });
+    }
+  }
+
+  /**
+   * Marks that data was saved on the current tab. Called by child components (Dictionary Data Load,
+   * Patient Data Load, Outbound Interface Export) when they successfully process files.
+   * Records against the current active tab's function code for exit logging.
+   */
+  public markDataSavedOnCurrentTab(): void {
+    const functionCode = this.tabToFunctionCode[this.activeTab];
+    if (functionCode) {
+      this.tabsWithDataSaved.add(functionCode);
+    }
+  }
+
   override ngOnDestroy(): void {
+    // Log exit for ALL accessed tabs when destroying - user is navigating away or closing the pill
+    this.logAllTabsExit();
+
     // OpenComponent.ngOnDestroy only unsubscribes — the pill's session-storage write is the derived
     // class's job, so the active tab survives navigating away and back.
     this.saveDataToSessionStorage();

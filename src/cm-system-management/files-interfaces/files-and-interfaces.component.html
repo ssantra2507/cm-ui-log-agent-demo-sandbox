@@ -37,14 +37,14 @@
               <!-- Tab 1 — Dictionary Data Load (FLOAD, engg-task 18.40) -->
               @if (tabAccess.dictionaryDataLoad) {
               <sympl-tab [name]="tabs.dictionaryDataLoad" [selected]="activeTab === tabs.dictionaryDataLoad">
-                <cm-dictionary-data-load></cm-dictionary-data-load>
+                <cm-dictionary-data-load (dataSaved)="markDataSavedOnCurrentTab()"></cm-dictionary-data-load>
               </sympl-tab>
               }
 
               <!-- Tab 2 — Patient Data Load (LOAD, engg-task 18.30) -->
               @if (tabAccess.patientDataLoad) {
               <sympl-tab [name]="tabs.patientDataLoad" [selected]="activeTab === tabs.patientDataLoad">
-                <cm-patient-data-load></cm-patient-data-load>
+                <cm-patient-data-load (dataSaved)="markDataSavedOnCurrentTab()"></cm-patient-data-load>
               </sympl-tab>
               }
 
@@ -69,7 +69,7 @@
               <!-- Tab 5 — Outbound Interface Export (OUTB, engg-task 18.34) -->
               @if (tabAccess.outboundInterfaceExport) {
               <sympl-tab [name]="tabs.outboundInterfaceExport" [selected]="activeTab === tabs.outboundInterfaceExport">
-                <cm-outbound-interface-export></cm-outbound-interface-export>
+                <cm-outbound-interface-export (dataSaved)="markDataSavedOnCurrentTab()"></cm-outbound-interface-export>
               </sympl-tab>
               }
             </sympl-tabs>

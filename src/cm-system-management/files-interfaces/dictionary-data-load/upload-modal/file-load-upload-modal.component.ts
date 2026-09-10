@@ -119,6 +119,9 @@ export class FileLoadUploadModalComponent extends CleanUpComponent implements On
   /** The clicked row's name. Shown read-only; it is never edited here. */
   public dictionaryName: string = '';
 
+  /** Callback to notify parent when data is successfully saved. Set through `initialState`. Used for access logging. */
+  public onDataSaved?: () => void;
+
   /** The specification's default disk-file name. Legacy pre-fills the box with it (FileLoad.vb:524). */
   public suggestedFilename: string = '';
 
@@ -379,6 +382,12 @@ export class FileLoadUploadModalComponent extends CleanUpComponent implements On
         this.isBusy = false;
         const message = started ? FILE_LOAD_MESSAGES.processStarted : FILE_LOAD_MESSAGES.processProblem;
         this.showMessage('Midas', message, started ? MessageIcon.info : MessageIcon.warning);
+
+        // Notify parent of successful processing for access logging
+        if (started && this.onDataSaved) {
+          this.onDataSaved();
+        }
+
         // Clean up the uploaded temp file after processing
         this.cleanupUploadedFile();
         // Legacy closes the form after starting the job, whether or not the start reported a
