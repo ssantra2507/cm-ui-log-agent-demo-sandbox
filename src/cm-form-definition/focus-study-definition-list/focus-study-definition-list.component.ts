@@ -268,8 +268,9 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
       type: 'link',
       width: '52%',
       dataType: 'string',
-      // The trailing '@' is a storage-level status flag; the Status column is what tells the user.
-      value: (row: unknown) => this.displayName(row as FocusDefnRow),
+      // The stored name is shown verbatim, trailing '@' included — the '@' is the Deactivated
+      // storage flag (the Status column states it in words), but the grid shows the real stored name.
+      value: (row: unknown) => (row as FocusDefnRow)?.Name ?? '',
     },
     { field: 'Type', header: 'Type', type: 'text', width: '14.5%', dataType: 'string' },
     { field: 'LastUpdate', header: 'Last Modified', type: 'date', width: '14.5%', dataType: 'date' },
