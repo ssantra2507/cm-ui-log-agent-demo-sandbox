@@ -1,8 +1,10 @@
 import { CommonModule, Location } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, DoCheck, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, DoCheck, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
+import { filter } from 'rxjs';
 import { MidasFunctions } from 'projects/cm-midas-api';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { HelpService } from 'src/cm-help/service/help.service';
@@ -154,7 +156,8 @@ export class FilesAndInterfacesComponent
     private patientService: PatientService,
     private helpService: HelpService,
     private location: Location,
-    private accessLogService: AccessLogService
+    private accessLogService: AccessLogService,
+    private destroyRef: DestroyRef
   ) {
     super(openItemsService, modalService, router, fieldRulesService, sessionStorage);
   }
@@ -181,37 +184,14 @@ export class FilesAndInterfacesComponent
     const routeParams = moduleFunction.GetRouteParams(moduleFunction.DefaultRoute, this.functionCode, 0);
     const newRoute = routeParams.join('');
 
-    // This shell's five tabs are five distinct function codes with distinct pill keys (kept in sync
-    // with whichever tab is active by rewriteURL below), so Navigation.renavigate's own pill-reuse
-    // lookup — keyed on the *launching* code — only ever matches when a user re-launches the exact
-    // tab that's already active. A Favorite/mega-menu click for a *different* tab of an already-open
-    // pill therefore looks like "nothing open" to Navigation, which correctly falls through to its
-    // normal routeToPage navigation using that tab's own function code — the URL lands right. Left
-    // alone, though, getOrInitializePill below would still register a *second*, duplicate footer pill
-    // for the same screen, since neither this route nor this componentKey matches the one already
-    // open. Detect that case ourselves — entirely local to this component, no shared navigation code
-    // touched — and adopt the sibling pill's slot instead of registering a new one.
-    const siblingCode = Object.values(this.tabToFunctionCode).find(
-      (code) => code !== this.functionCode && this.openItemsService.getItemIndexByProp('componentKey', code) > -1
-    );
-    const siblingIndex = siblingCode ? this.openItemsService.getItemIndexByProp('componentKey', siblingCode) : -1;
-
-    let foundPill: boolean;
-    if (siblingIndex > -1) {
-      this.footerItemIndex = siblingIndex;
-      this.openItemsService.selectItem(siblingIndex);
-      this.openItemsService.accessArray.push(this.footerItemIndex);
-      this.openItemsService.setItemKey(this.footerItemIndex, pillKey);
-      this.openItemsService.setItemRoute(this.footerItemIndex, newRoute);
-      foundPill = true;
-    } else {
-      foundPill = this.getOrInitializePill({
-        Name: this.title,
-        Description: this.activeTab || this.title,
-        Route: newRoute,
-        componentKey: pillKey,
-      });
-    }
+    // Navigation.renavigate() now detects an open sibling tab itself and emits on pillTabSwitch
+    // instead of navigating here, so a plain getOrInitializePill is enough.
+    const foundPill = this.getOrInitializePill({
+      Name: this.title,
+      Description: this.activeTab || this.title,
+      Route: newRoute,
+      componentKey: pillKey,
+    });
 
     if (foundPill) {
       const storedData = this.getStoredData();
@@ -249,6 +229,22 @@ export class FilesAndInterfacesComponent
         this.cancelForm();
       }
     });
+
+    // Mirrors UserReportProcessComponent's pillTabSwitch subscription — switches tabs in place when
+    // Navigation emits for a sibling tab of this shell.
+    this.openItemsService.pillTabSwitch
+      .pipe(
+        filter((code) => Object.values(this.tabToFunctionCode).includes(code as MidasFunctions)),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe((code) => {
+        const tab = Object.keys(this.tabToFunctionCode).find(
+          (t) => this.tabToFunctionCode[t] === (code as MidasFunctions)
+        );
+        if (tab) {
+          this.onTabSelect(tab);
+        }
+      });
   }
 
   /**

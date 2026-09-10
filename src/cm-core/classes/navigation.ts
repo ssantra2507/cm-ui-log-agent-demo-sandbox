@@ -8,6 +8,15 @@ import { Utilities, ModalResponseButton } from 'src/cm-core/classes/utilities';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from '../modal/message/message.component';
 
+/** Sibling MidasFunctions codes per multi-tab shell (each tab has its own pill key). Add an entry here for a new shell — don't match on DefaultRoute, it's reused by unrelated entries too. */
+const PILL_TAB_SWITCH_FUNCTION_CODE_GROUPS: { shell: string; codes: MidasFunctions[] }[] = [
+  { shell: 'Reports', codes: [MidasFunctions.RSPRE, MidasFunctions.SR, MidasFunctions.GRPT] },
+  {
+    shell: 'FilesAndInterfaces',
+    codes: [MidasFunctions.FLOAD, MidasFunctions.LOAD, MidasFunctions.FM, MidasFunctions.IFDM, MidasFunctions.OUTB],
+  },
+];
+
 /** Navigation class used for centralizing navigation functionality. */
 export class Navigation {
   /** function code */
@@ -166,12 +175,17 @@ export class Navigation {
 
     const openPill = this.openitemsService.getItemByProp('componentKey', pillkey)?.route;
 
-    if (
+    // Sibling tab of an already-open shell (Reports RSPRE/SR/GRPT, Files and Interfaces
+    // FLOAD/LOAD/FM/IFDM/OUTB) switches in place via pillTabSwitch instead of opening a duplicate pill.
+    const siblingShell = PILL_TAB_SWITCH_FUNCTION_CODE_GROUPS.find((group) => group.codes.includes(this.functioncode));
+    const siblingPillOpen =
       !openPill &&
-      (this.functioncode === (MidasFunctions.RSPRE as MidasFunctions) ||
-        this.functioncode === (MidasFunctions.GRPT as MidasFunctions)) &&
-      this.router.url.includes('reporting/userreportprocessing')
-    ) {
+      !!siblingShell &&
+      this.openitemsService.cmItemList?.OpenItems?.some((item) =>
+        siblingShell.codes.includes(item?.componentKey as MidasFunctions)
+      );
+
+    if (siblingPillOpen) {
       this.openitemsService.pillTabSwitch?.next(this.functioncode);
       this.close();
       return;
