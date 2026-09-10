@@ -2315,10 +2315,9 @@ export const injectStructuredGrids = (
       rows.length > 0 ? describeItemKeys(rows[0], mapping.columnDictionaries, mapping.dropdownColumns) : [];
     // Marked `hidden`, not dropped: the row still needs a real control for this key so the value travels
     // with its own row on Add/Remove — see `StructuredItemKey.hidden`'s own doc comment for why.
-    if (mapping.excludeKeys?.length) {
-      itemKeys = itemKeys.map((itemKey) =>
-        mapping.excludeKeys!.includes(itemKey.key) ? { ...itemKey, hidden: true } : itemKey
-      );
+    const excludeKeys = mapping.excludeKeys;
+    if (excludeKeys?.length) {
+      itemKeys = itemKeys.map((itemKey) => (excludeKeys.includes(itemKey.key) ? { ...itemKey, hidden: true } : itemKey));
     }
 
     // `emptyRowKeys` is the mapping's own full column list — always unioned in, not just when there are
