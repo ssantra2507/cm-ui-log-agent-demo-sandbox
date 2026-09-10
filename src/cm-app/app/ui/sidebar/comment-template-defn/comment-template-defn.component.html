@@ -22,6 +22,13 @@
       <div class="col-auto pe-0 popout-section">
         <sympl-tertiary-button
           type="button"
+          icon="si-arrow-up-right"
+          aria-label="Popout"
+          text="Pop out"
+          (click)="popOutPanel()"
+        ></sympl-tertiary-button>
+        <sympl-tertiary-button
+          type="button"
           icon="si-x"
           aria-label="close"
           (click)="closePanel()"
@@ -65,7 +72,9 @@
 
       <!-- Areas where available -->
       <div class="ctd-panel-field">
-        <label class="ctd-panel-label">Areas where available</label>
+        <label class="ctd-panel-label">
+          Areas where available <span class="text-danger req-color">*</span>
+        </label>
         <button type="button" class="ctd-panel-select-button" (click)="openCommentTemplateAreasLookup()">
           <span>Select areas where available...</span>
           <sympl-icon name="si-search" size="sm"></sympl-icon>

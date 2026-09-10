@@ -64,6 +64,8 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
   /** The drawer is popped out over the page rather than sitting in the sidebar column. */
   @Input() popOut: boolean = false;
 
+  /** Pop out and close are the sidebar's to carry out — it holds the page-level classes and the status. */
+  @Output() popOutRequested = new EventEmitter<void>();
   @Output() closed = new EventEmitter<void>();
 
   public commentTemplateDetails: CommentTemplateSidebarDetails | null = null;
@@ -286,6 +288,11 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
       })),
     };
     this.sidebarCommentStatus.requestCommentTemplateSave(request);
+  }
+
+  /** Pop out and close both belong to the sidebar; this only reports that they were asked for. */
+  popOutPanel(): void {
+    this.popOutRequested.emit();
   }
 
   closePanel(): void {

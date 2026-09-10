@@ -16,7 +16,6 @@
                 ? 'form-control form-icon-field-invalid'
                 : 'form-control form-icon-field'
             "
-          (keypress)="$event.charCode >= 48 && $event.charCode <= 57 || $event.preventDefault()"
         ></cm-text>
         @if (theForm.get('numberOfDays').invalid && theForm.get('numberOfDays').touched) {
           <div class="text-invalid mt-1 error-required">

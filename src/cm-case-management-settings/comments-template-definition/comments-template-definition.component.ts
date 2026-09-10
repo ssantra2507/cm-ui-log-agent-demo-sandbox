@@ -383,6 +383,7 @@ export class CommentsTemplateDefinitionComponent
       const lockMessage = detailed.Detail?.LockMessage?.trim();
       if (lockMessage) {
         this.toastService.ErrorToast('Record is locked', lockMessage);
+        return; // AB#1749709: Prevent editing when template is locked by another user
       }
       this.panelMode.set('edit');
       this.editingOID.set(detailed.OID);
