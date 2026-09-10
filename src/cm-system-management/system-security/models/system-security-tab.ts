@@ -64,7 +64,7 @@ export interface SystemSecurityTabDescriptor {
 export const SYSTEM_SECURITY_TABS: readonly SystemSecurityTabDescriptor[] = [
   {
     id: SystemSecurityTabId.SecurityDefinition,
-    label: 'System Parameters',
+    label: 'Security Parameters',
     functionCode: MidasFunctions.SD,
     locks: false,
     helpDocumentKey: '',

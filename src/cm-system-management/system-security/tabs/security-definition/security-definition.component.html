@@ -7,7 +7,7 @@
   class="container-fluid form-section text-wrap pt-1 over-flow-x-hidden security-definition-info"
   [attr.data-testid]="testIds.form"
 >
-  <p class="required pt-2 pb-2 asterisk-text">{{ asterisksMessage }}</p>
+  <p class="required ps-2 py-2 asterisk-text">{{ asterisksMessage }}</p>
   <!-- Top row: Password Complexity (left) + Login Security (right) -->
   <div class="row g-3">
     <!-- Section 1: Password Complexity -->
@@ -135,7 +135,7 @@
                 class="ms-1 field-info-icon"
                 [popover]="fieldInfo[controls.numberPasswordAttempts]"
                 triggers="mouseenter:mouseleave"
-                placement="right"
+                placement="left"
                 container="body"
                 [adaptivePosition]="true"
               ></sympl-icon>
