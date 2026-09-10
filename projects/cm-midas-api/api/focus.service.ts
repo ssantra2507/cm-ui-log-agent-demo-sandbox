@@ -24,6 +24,8 @@ import { FocusCriteriaDefnDeleteIndicators } from '../model/focusCriteriaDefnDel
 import { FocusCriteriaDefnList } from '../model/focusCriteriaDefnList';
 import { FocusCriteriaDefnResponseCodeNext } from '../model/focusCriteriaDefnResponseCodeNext';
 import { FocusDefnCriteriaOrigin } from '../model/focusDefnCriteriaOrigin';
+import { FocusImportRequest } from '../model/focusImportRequest';
+import { FocusImportResult } from '../model/focusImportResult';
 import { FocusLookupByIDAllTypesResult } from '../model/focusLookupByIDAllTypesResult';
 import { ListOfUserFieldItems } from '../model/listOfUserFieldItems';
 import { MidasPlusProduct } from '../model/midasPlusProduct';
@@ -345,19 +347,31 @@ export class FocusService {
     /**
      * 
      * 
-     * @param origin 
+     * @param origin
+     * @param curPage
+     * @param pageSize
+     * @param search
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public getFocusCriteriaDefnList(origin?: FocusDefnCriteriaOrigin, observe?: 'body', reportProgress?: boolean): Observable<FocusCriteriaDefnList>;
-    public getFocusCriteriaDefnList(origin?: FocusDefnCriteriaOrigin, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<FocusCriteriaDefnList>>;
-    public getFocusCriteriaDefnList(origin?: FocusDefnCriteriaOrigin, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<FocusCriteriaDefnList>>;
-    public getFocusCriteriaDefnList(origin?: FocusDefnCriteriaOrigin, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+    public getFocusCriteriaDefnList(origin?: FocusDefnCriteriaOrigin, curPage?: number, pageSize?: number, search?: string, observe?: 'body', reportProgress?: boolean): Observable<FocusCriteriaDefnList>;
+    public getFocusCriteriaDefnList(origin?: FocusDefnCriteriaOrigin, curPage?: number, pageSize?: number, search?: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<FocusCriteriaDefnList>>;
+    public getFocusCriteriaDefnList(origin?: FocusDefnCriteriaOrigin, curPage?: number, pageSize?: number, search?: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<FocusCriteriaDefnList>>;
+    public getFocusCriteriaDefnList(origin?: FocusDefnCriteriaOrigin, curPage?: number, pageSize?: number, search?: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
 
         let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
         if (origin !== undefined && origin !== null) {
             queryParameters = queryParameters.set('origin', <any>origin);
+        }
+        if (curPage !== undefined && curPage !== null) {
+            queryParameters = queryParameters.set('curPage', <any>curPage);
+        }
+        if (pageSize !== undefined && pageSize !== null) {
+            queryParameters = queryParameters.set('pageSize', <any>pageSize);
+        }
+        if (search !== undefined && search !== null) {
+            queryParameters = queryParameters.set('search', <any>search);
         }
 
         let headers = this.defaultHeaders;
@@ -1249,6 +1263,238 @@ export class FocusService {
         return this.httpClient.request<number>('post',`${this.basePath}/api/Focus/SetUserFormDefinition`,
             {
                 body: body,
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param focusName
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public focusExport(focusName?: string, observe?: 'body', reportProgress?: boolean): Observable<Blob>;
+    public focusExport(focusName?: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<Blob>>;
+    public focusExport(focusName?: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<Blob>>;
+    public focusExport(focusName?: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (focusName !== undefined && focusName !== null) {
+            queryParameters = queryParameters.set('focusName', <any>focusName);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request('get',`${this.basePath}/api/Focus/FocusExport`,
+            {
+                responseType: "blob",
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param file
+     * @param originalFileName
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public focusImportFileUpload(file?: Blob, originalFileName?: string, observe?: 'body', reportProgress?: boolean): Observable<number>;
+    public focusImportFileUpload(file?: Blob, originalFileName?: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<number>>;
+    public focusImportFileUpload(file?: Blob, originalFileName?: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<number>>;
+    public focusImportFileUpload(file?: Blob, originalFileName?: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+
+        let headers = this.defaultHeaders;
+        if (originalFileName !== undefined && originalFileName !== null) {
+            headers = headers.set('originalFileName', String(originalFileName));
+        }
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'multipart/form-data'
+        ];
+
+        const canConsumeForm = this.canConsumeForm(consumes);
+
+        let formParams: { append(param: string, value: any): void; };
+        let useForm = false;
+        let convertFormParamsToString = false;
+        // use FormData to transmit files using content-type "multipart/form-data"
+        // see https://stackoverflow.com/questions/4007969/application-x-www-form-urlencoded-or-multipart-form-data
+        useForm = canConsumeForm;
+        if (useForm) {
+            formParams = new FormData();
+        } else {
+            formParams = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        }
+
+        if (file !== undefined) {
+            formParams = formParams.append('file', <any>file) as any || formParams;
+        }
+
+        return this.httpClient.request<number>('post',`${this.basePath}/api/Focus/FocusImportFileUpload`,
+            {
+                body: convertFormParamsToString ? formParams.toString() : formParams,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param body
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public focusImport(body?: FocusImportRequest, observe?: 'body', reportProgress?: boolean): Observable<FocusImportResult>;
+    public focusImport(body?: FocusImportRequest, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<FocusImportResult>>;
+    public focusImport(body?: FocusImportRequest, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<FocusImportResult>>;
+    public focusImport(body?: FocusImportRequest, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<FocusImportResult>('post',`${this.basePath}/api/Focus/FocusImport`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param focusOID
+     * @param newFocusType
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public userFormDefnCopy(focusOID?: number, newFocusType?: string, observe?: 'body', reportProgress?: boolean): Observable<FocusCriteriaDefn>;
+    public userFormDefnCopy(focusOID?: number, newFocusType?: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<FocusCriteriaDefn>>;
+    public userFormDefnCopy(focusOID?: number, newFocusType?: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<FocusCriteriaDefn>>;
+    public userFormDefnCopy(focusOID?: number, newFocusType?: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (focusOID !== undefined && focusOID !== null) {
+            queryParameters = queryParameters.set('focusOID', <any>focusOID);
+        }
+        if (newFocusType !== undefined && newFocusType !== null) {
+            queryParameters = queryParameters.set('newFocusType', <any>newFocusType);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<FocusCriteriaDefn>('post',`${this.basePath}/api/Focus/UserFormDefnCopy`,
+            {
                 params: queryParameters,
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,

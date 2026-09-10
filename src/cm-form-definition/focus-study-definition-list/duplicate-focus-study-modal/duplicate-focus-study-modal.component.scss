@@ -1,0 +1,17 @@
+.duplicate-focus-study {
+  padding: 0 1.5rem 0.5rem;
+
+  .modal-header {
+    border: 0;
+    padding-left: 0;
+  }
+
+  .info-line {
+    color: var(--alloy-alias-color-text-subdued, #4b5563);
+  }
+
+  .text-invalid {
+    color: var(--alloy-alias-color-status-critical-midtone, #b3261e);
+    font-size: 0.75rem;
+  }
+}

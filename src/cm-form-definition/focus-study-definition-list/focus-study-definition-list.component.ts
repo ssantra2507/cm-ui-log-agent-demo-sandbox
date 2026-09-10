@@ -1,0 +1,938 @@
+import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
+import { saveAs } from 'file-saver';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { ToastrService } from 'ngx-toastr';
+import { FocusCriteriaDefn, FocusDefnCriteriaOrigin, FocusImportResult, MidasFunctions } from 'projects/cm-midas-api';
+import { EMPTY, Subject, catchError, map, of, switchMap, take } from 'rxjs';
+import { finalize } from 'rxjs/operators';
+import { Navigation } from 'src/cm-core/classes/navigation';
+import { quickMenu } from 'src/cm-core/classes/constant';
+import { ModalResponseButton, Utilities } from 'src/cm-core/classes/utilities';
+import { OpenComponent } from 'src/cm-core/classes/opencomponent';
+import { ListingPageComponent } from 'src/cm-core/layout/listing-page/listing-page.component';
+import {
+  ListingAction,
+  ListingColumn,
+  ListingPageEvent,
+  ListingPaging,
+  ListingRowMenuItem,
+  ListingSort,
+  ListingTagSeverity,
+} from 'src/cm-core/layout/listing-page/listing-page.types';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
+import { PillEntity } from 'src/cm-model/core';
+import { AuthenticationService, EncounterService, LockingService, OpenitemsService } from 'src/cm-services/public-api';
+import { FocusService } from 'src/cm-services/core/focus.service';
+import { HelpService } from 'src/cm-help/service/help.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
+import { QualifyingCreteriaModalComponent } from '../form-definition/qualifying-creteria-modal/qualifying-creteria-modal.component';
+import { allocateNewDefinitionSlot } from './new-definition-slot';
+import {
+  DuplicateFocusStudyModalComponent,
+  DuplicateFocusStudyResult,
+} from './duplicate-focus-study-modal/duplicate-focus-study-modal.component';
+
+/** One listing row. The list call returns the same DTO the editor reads, so no row type of our own. */
+export type FocusDefnRow = FocusCriteriaDefn;
+
+/**
+ * Fields of a `UserFormDefnCopy` response that must be dropped before the copy is saved as a new
+ * definition. See `buildDuplicateSavePayload` for the legacy citations.
+ *
+ * The first three are existing-focus-only in legacy (`UserFormDefinition.vb:6950-6956`); the rest
+ * are server-owned (audit stamps and read-only lock reporting).
+ */
+export const DUPLICATE_SAVE_OMITTED_FIELDS = [
+  'SystemCode',
+  'SystemFocus',
+  'SaveValidation',
+  'LastUpdate',
+  'UpdateBy',
+  'LockMessage',
+  'LockItems',
+] as const satisfies readonly (keyof FocusCriteriaDefn)[];
+
+/** What survives a pill switch-away (spec-02 §6.1). */
+export interface FocusStudyDefnListEntity extends PillEntity {
+  /** The page of rows that was on screen — restored as-is, so a switch-back refetches nothing. */
+  pageRows: FocusDefnRow[];
+  total: number;
+  pageCount: number;
+  searchTerm: string;
+  currentPage: number;
+  pageSize: number;
+  sort: ListingSort | null;
+}
+
+/**
+ * **spec-02 Q31 — Import is gated on `FDI`** (directed 2026-09-10; supersedes the earlier reading
+ * that had Import riding on `FDE`).
+ *
+ * The function family is `FD`, `FDE`, `FDI` (`projects/cm-midas-api/model/midasFunctions.ts:184-186`,
+ * mirrored in the WebAPI's `Security/Permissions.cs:179-183`). `FDI` is the Import node for the Focus
+ * Study Definition listing; `FDE` gates Export only, and `FD` is too wide (it would show Import to
+ * anyone who can edit a definition).
+ *
+ * Legacy is not the authority here: `Focus\UserFormDefinition.vb:9051-9057` reads `FDE` for the whole
+ * Utilities button and `FocusExportImport.vb` checks nothing inside the dialog (`mbFocusImport` is
+ * declared at `:5713` and never assigned), so legacy has one gate where the AC wants two. The
+ * separate `FDI` gate is a **divergence from legacy**, by direction.
+ *
+ * Mirrored on the server: `FocusController.FocusImportFileUpload` / `FocusImport` carry
+ * `[RequiredPermissions(MidasFunctions.FDI)]`.
+ */
+export const FOCUS_IMPORT_CODE = MidasFunctions.FDI;
+
+/**
+ * Focus Study Definition listing (spec-02).
+ *
+ * Replaces the `Focus Definition` lookup **modal** with a listing **pill**: search, sort, page,
+ * open a definition in the editor, create a new one, and the four row actions
+ * (Duplicate · Deactivate/Activate · Export · View qualifying criteria).
+ *
+ * Division of labour with `cm-listing-page` (spec-01 §8a): the shared component owns presentation
+ * and interaction only. Fetching, permissions, locking, the pill lifecycle, toasts and modals are
+ * all here.
+ */
+@Component({
+  selector: 'cm-app-focus-study-definition-list',
+  standalone: true,
+  imports: [ListingPageComponent],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  templateUrl: './focus-study-definition-list.component.html',
+  styleUrl: './focus-study-definition-list.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyDefnListEntity> implements OnInit {
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly focusService = inject(FocusService);
+  private readonly authService = inject(AuthenticationService);
+  private readonly lockingService = inject(LockingService);
+  private readonly helpService = inject(HelpService);
+  private readonly toastService = inject(ToastNotificationService);
+  private readonly toastr = inject(ToastrService);
+  private readonly encounterService = inject(EncounterService);
+
+  /** Hidden file picker — Import has no visible input of its own. */
+  private readonly importInput = viewChild<ElementRef<HTMLInputElement>>('importFile');
+
+  // ---- state ----
+  /**
+   * The **current page only**, exactly as the API returned it — paging and search are server-side
+   * (`GetFocusCriteriaDefnList?curPage=&pageSize=&search=`). Never sorted in place (§6.6).
+   */
+  public readonly pageRows = signal<FocusDefnRow[]>([]);
+  /** Matching rows across all pages, from the response's `TotalCount` — never `pageRows().length`. */
+  public readonly total = signal(0);
+  /** The response's `PageCount`; used to clamp after a reload shrinks the list. */
+  public readonly pageCount = signal(0);
+  public readonly searchTerm = signal('');
+  public readonly currentPage = signal(1);
+  public readonly pageSize = signal(10);
+  public readonly sort = signal<ListingSort | null>(null);
+  public readonly loading = signal(false);
+  public readonly loadError = signal('');
+
+  /** Every list read is an emission here — see `wireListStream` for why it is a stream and not a call. */
+  private readonly listRequest$ = new Subject<number>();
+
+  /** `Navigation`, not `router.navigate` — it performs the pre-navigation `lockCheck` (§6.2). */
+  private readonly nv: Navigation;
+
+  /** `Navigation` needs these three; the listing itself raises no message modal. */
+  private messageRef: BsModalRef = null;
+  private navModalRef: BsModalRef = null;
+  private navParams = {};
+
+  constructor(
+    openItemsService: OpenitemsService,
+    modalService: BsModalService,
+    router: Router,
+    sessionStorage: SessionStorageService
+  ) {
+    super(openItemsService, modalService, router, null, sessionStorage);
+    this.nv = new Navigation(
+      this.toastr,
+      this.toastService,
+      this.router,
+      this.authService,
+      this.modalService,
+      this.openItemsService,
+      this.lockingService,
+      this.encounterService
+    );
+    this.wireListStream();
+  }
+
+  /**
+   * **One list request in flight, ever.** Every read goes through this subject and a `switchMap`,
+   * so a superseded request is *unsubscribed* rather than merely ignored.
+   *
+   * Why it has to be `switchMap` and not a fresh `subscribe` per call: search is debounced in the
+   * child (`listing-page.component.ts:164` — `debounceTime` + `distinctUntilChanged`), but a debounce
+   * only thins the emissions, it does not order the responses. Typing `b` → `be` → `bet` past the
+   * 300 ms window, or paging 1 → 2 → 3 quickly, fires overlapping `GetFocusCriteriaDefnList` calls,
+   * and the *last response* wins the grid rather than the *last request* — leaving rows for "be" under
+   * a search box reading "bet". `switchMap` cancels the earlier HTTP subscription, so the stale
+   * response can never reach `pageRows`.
+   *
+   * `catchError` is inside the `switchMap`, mapping the failure to a sentinel instead of letting it
+   * reach the outer subscriber: an error on the outer stream would tear the pipeline down and every
+   * later search/page would silently do nothing.
+   */
+  private wireListStream(): void {
+    this.subSink.sink = this.listRequest$
+      .pipe(
+        switchMap((requestedPage) =>
+          this.focusService
+            .getFocusCriteriaDefnList(
+              FocusDefnCriteriaOrigin.Focus,
+              requestedPage,
+              this.pageSize(),
+              this.searchTerm().trim()
+            )
+            .pipe(
+              map((response) => ({ requestedPage, response, failed: false })),
+              catchError(() => of({ requestedPage, response: null, failed: true }))
+            )
+        )
+      )
+      .subscribe(({ requestedPage, response, failed }) => {
+        if (failed) {
+          this.pageRows.set([]);
+          this.total.set(0);
+          this.pageCount.set(0);
+          this.loading.set(false);
+          this.loadError.set('Focus study definitions could not be loaded.');
+          this.toastService.genericToast('Unable to load focus study definitions', '', 'warning');
+          return;
+        }
+
+        const pages = response?.PageCount ?? 0;
+
+        // A reload can shrink the list under us (a definition deactivated in an editor pill, a
+        // narrower search): asking for page 4 of a now-2-page list returns an empty page, so
+        // re-request the last real page instead of showing "no definitions found" over live data.
+        // Re-entering the subject is safe — the inner it would cancel has already completed.
+        if (pages > 0 && requestedPage > pages) {
+          this.listRequest$.next(pages);
+          return;
+        }
+
+        this.pageRows.set(response?.FocusCriteriaDefnList ?? []);
+        this.total.set(response?.TotalCount ?? 0);
+        this.pageCount.set(pages);
+        this.currentPage.set(requestedPage);
+        this.loading.set(false);
+      });
+  }
+
+  // ---- derived ----
+
+  /** Menu access and every definition write. */
+  private readonly canDefine = computed(() =>
+    this.authService.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.FD, true, false, false, true)
+  );
+
+  /**
+   * Export has its own AC node: Focus Study → Utilities > Export → `FDE` (legacy `:9051`).
+   *
+   * `moduleFunction` is **false**: `FDE` is a button-level capability, not a navigable function, so
+   * it is deliberately absent from `CareManagementFunctions.functionList` (adding it there would put
+   * "Export" in the mega menu). With `moduleFunction = true` the check ANDs in `isFunctionSupported`,
+   * which is `isInList('FDE')` → `false`, so the action stayed hidden even for a role that has the
+   * permission. Same shape as `DLDEL` (`document-list.component.ts:321`) and `ESCM`
+   * (`avoidable-denied.component.ts:692`).
+   */
+  private readonly canExport = computed(() =>
+    this.authService.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.FDE, true, false, false, false)
+  );
+
+  /** Import has its own node — `FDI`, see `FOCUS_IMPORT_CODE`. Button-level, so `moduleFunction = false`. */
+  private readonly canImport = computed(() =>
+    this.authService.hasFunctionOrWorklistFunctionSecurity(FOCUS_IMPORT_CODE, true, false, false, false)
+  );
+
+  public readonly columns: ListingColumn[] = [
+    {
+      field: 'Name',
+      header: 'Name',
+      type: 'link',
+      width: '52%',
+      dataType: 'string',
+      // The trailing '@' is a storage-level status flag; the Status column is what tells the user.
+      value: (row: unknown) => this.displayName(row as FocusDefnRow),
+    },
+    { field: 'Type', header: 'Type', type: 'text', width: '14.5%', dataType: 'string' },
+    { field: 'LastUpdate', header: 'Last Modified', type: 'date', width: '14.5%', dataType: 'date' },
+    {
+      field: 'Status',
+      header: 'Status',
+      type: 'status-tag',
+      width: '14.5%',
+      dataType: 'string',
+      // Server-supplied since the Cache pagination change; `statusText` falls back to the local
+      // derivation only when the field is absent (§6.5 contract rule 3).
+      value: (row: unknown) => this.statusText(row as FocusDefnRow),
+      tagSeverity: (_value: unknown, row: unknown) => this.statusSeverity(row as FocusDefnRow),
+    },
+  ];
+
+  /**
+   * `debounceMs` is stated rather than left to the child's default: it is the keystroke coalescer for
+   * a server-side search, so it belongs next to the fetch it throttles. The out-of-order protection
+   * is separate and lives in `wireListStream` — a debounce alone cannot give it.
+   */
+  public readonly search = { label: 'Search by name', placeholder: 'Search hint text', debounceMs: 300 };
+
+  public readonly toolbarActions = computed<ListingAction[]>(() => [
+    ...(this.canImport() ? [{ id: 'import', text: 'Import', variant: 'link' as const }] : []),
+    ...(this.canDefine()
+      ? [{ id: 'create', text: 'Create Focus Study', icon: 'si-plus', variant: 'primary' as const }]
+      : []),
+    { id: 'help', text: 'Help', icon: 'si-help-circle', slot: 'title' as const },
+  ]);
+
+  public readonly rowMenu = computed<ListingRowMenuItem[]>(() => [
+    // The one row action that is not an immediate write — it opens the §3a modal first.
+    { id: 'duplicate', text: 'Duplicate', icon: 'si-copy', hidden: () => !this.canDefine() },
+
+    // The label flips on the ACTIVE flag, not on the displayed status: a Draft row still carries
+    // an underlying active/deactivated state, so binding to the status would show the wrong verb.
+    {
+      id: 'toggle-active',
+      text: (row: unknown) => (this.isDeactivated(row as FocusDefnRow) ? 'Activate' : 'Deactivate'),
+      icon: (row: unknown) => (this.isDeactivated(row as FocusDefnRow) ? 'si-power' : 'si-power-off'),
+      hidden: () => !this.canDefine(),
+      disabled: (row: unknown) => !!(row as FocusDefnRow)?.SystemFocus,
+    },
+
+    // Visibility is `FDE` only. Draft is a *state* gate, not a permission gate: a Draft definition
+    // still shows Export, but read-only (disabled) — a Draft has nothing publishable to export yet, and
+    // hiding it would make the action look permission-denied. AC: Draft + `FDE` → present, read-only.
+    {
+      id: 'export',
+      text: 'Export',
+      icon: 'si-download',
+      hidden: () => !this.canExport(),
+      disabled: (row: unknown) => this.statusText(row as FocusDefnRow) === 'Draft',
+    },
+    { id: 'view-criteria', text: 'View qualifying criteria', icon: 'si-list-checks' },
+  ]);
+
+  public readonly paging = computed<ListingPaging>(() => ({
+    currentPage: this.currentPage(),
+    pageSize: this.pageSize(),
+    total: this.total(),
+    showTotal: false,
+  }));
+
+  public readonly emptyMessage = computed(() =>
+    this.searchTerm().trim()
+      ? `No focus study definitions match "${this.searchTerm().trim()}".`
+      : 'No focus study definitions found.'
+  );
+
+  // ---- lifecycle / pill ----
+
+  public ngOnInit(): void {
+    // `initializePageTracking` fetches only when there is nothing to restore.
+    this.initializePageTracking();
+  }
+
+  protected override initializePageTracking(): void {
+    const route = this.router.url;
+    const fromStorage = this.getOrInitializePill({
+      Name: 'Focus Study Definition',
+      Description: '',
+      Route: route,
+      componentKey: 'FD|',
+    });
+
+    let restored = false;
+
+    if (fromStorage) {
+      const stored = this.getStoredData();
+      if (stored) {
+        // Restore the *view* state so a switch-back lands where the user left.
+        this.searchTerm.set(stored.searchTerm ?? '');
+        this.currentPage.set(stored.currentPage || 1);
+        this.pageSize.set(stored.pageSize || 10);
+        this.sort.set(stored.sort ?? null);
+
+        // **And the rows.** Switching pills must not re-hit the API: the snapshot is replayed
+        // exactly as it was, the same way the Avoidable/Denied Days form restores `theData` from
+        // storage instead of re-reading it (`modulecomponent.ts:1977-1990` — the `fromStorage`
+        // branch fetches nothing, and the `else` branch is the only one that calls the server).
+        // `restored` is gated on rows actually being present, so a snapshot written before the
+        // first response landed still triggers the initial fetch rather than showing an empty grid.
+        this.pageRows.set(stored.pageRows ?? []);
+        this.total.set(stored.total ?? 0);
+        this.pageCount.set(stored.pageCount ?? 0);
+        restored = (stored.pageRows?.length ?? 0) > 0;
+      }
+      this.openItemsService.setItemRoute(this.footerItemIndex, route);
+    }
+
+    this.openItemsService.pillCloseEvent.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((event) => {
+      if (event?.id === this.footerItemIndex) {
+        this.closeForm();
+      }
+    });
+
+    // Anything that changes a definition (Duplicate, Activate/Deactivate, Import) calls `loadList`
+    // itself, so the restored page is only ever stale with respect to edits made in an *editor*
+    // pill — refreshed by the user's next page, search or action, and by Refresh on the browser.
+    if (!restored) {
+      this.loadList();
+    }
+  }
+
+  protected getDataToStore(): FocusStudyDefnListEntity {
+    return {
+      pageRows: this.pageRows(),
+      total: this.total(),
+      pageCount: this.pageCount(),
+      searchTerm: this.searchTerm(),
+      currentPage: this.currentPage(),
+      pageSize: this.pageSize(),
+      sort: this.sort(),
+    } as FocusStudyDefnListEntity;
+  }
+
+  /**
+   * Snapshots the page on the way out — **this is what makes a pill switch free.**
+   *
+   * A pill switch is a route change, and `shouldReuseRoute` is forced to `false`
+   * (`modulecomponent.ts:1943`), so this component is destroyed and a brand-new instance is
+   * constructed on the way back. `ngOnDestroy` is therefore the only hook that still has the state,
+   * which is exactly where `ModuleComponent` saves it (`modulecomponent.ts:892`) — Avoidable/Denied
+   * Days retains its data because it inherits that. This component extends `OpenComponent`, whose
+   * `ngOnDestroy` only unsubscribes, so without this override the snapshot would be written **only**
+   * by Open-a-definition and Create (which call `saveDataToSessionStorage` themselves) and a plain
+   * footer pill switch would fall through to a refetch.
+   */
+  public override ngOnDestroy(): void {
+    // Guarded like `ModuleComponent.pageCleanup`: `closeForm` has already purged the storage key,
+    // and saving after that would resurrect a closed pill's data under the same index.
+    if (!this.pageCleanup) {
+      this.saveDataToSessionStorage();
+    }
+    super.ngOnDestroy();
+  }
+
+  /** Set by `closeForm` so the `ngOnDestroy` snapshot is skipped for a pill that is going away. */
+  private pageCleanup = false;
+
+  private closeForm(): void {
+    this.pageCleanup = true;
+    this.purgeSelf();
+    this.router.navigate([this.getReturnRoute()]);
+  }
+
+  // ---- read ----
+
+  /**
+   * Fetches **one page**. The server does the filtering and the paging, so the page number, page
+   * size and search term all travel with the request and the response's `TotalCount` / `PageCount`
+   * drive the pager.
+   *
+   * The list call takes **no** lock — do not call `lockCheck` on load (§6.1).
+   *
+   * @param page the 1-based page to fetch; defaults to the page currently shown
+   */
+  public loadList(page: number = this.currentPage()): void {
+    this.loading.set(true);
+    this.loadError.set('');
+    // Emit, don't subscribe — `wireListStream`'s `switchMap` owns the in-flight request and cancels
+    // whatever it supersedes.
+    this.listRequest$.next(Math.max(1, page));
+  }
+
+  // ---- derivations ----
+
+  /** Display name — the trailing `@` stripped. Kept on the model: Activate strips it, Deactivate must not double-append. */
+  public displayName(row: FocusDefnRow): string {
+    return (row?.Name ?? '').replace(/@+$/, '');
+  }
+
+  /** `Deactivated` is encoded as a trailing `@` on `Name` — this is the **Active flag**. */
+  public isDeactivated(row: FocusDefnRow): boolean {
+    return (row?.Name ?? '').endsWith('@');
+  }
+
+  /**
+   * Status comes from the server (`FocusCriteriaDefn.Status` — `Active` | `Draft` | `Deactivated`),
+   * which applies the same truth table the AC states and **Draft wins** over Active/Deactivated.
+   *
+   * The local derivation is kept as a fallback, not as a second source of truth: `UserFormDefnCopy`
+   * and `UserFormDefnGet` return the same DTO **without** `Status` (only the list method derives it),
+   * so a row that did not come from the list call would otherwise render an empty tag.
+   *
+   * Alloy casing, never upper-case.
+   */
+  public statusText(row: FocusDefnRow): string {
+    const fromServer = (row?.Status ?? '').trim();
+    if (fromServer) {
+      return fromServer;
+    }
+    if (row?.Draft) {
+      return 'Draft';
+    }
+    return this.isDeactivated(row) ? 'Deactivated' : 'Active';
+  }
+
+  /**
+   * `severity` is the only thing that varies — no class, no icon, no colour override. Keyed off the
+   * resolved status **text**, so the tag colour can never disagree with the word next to it.
+   */
+  public statusSeverity(row: FocusDefnRow): ListingTagSeverity {
+    switch (this.statusText(row)) {
+      case 'Draft':
+        return 'draft';
+      case 'Deactivated':
+        return 'primary';
+      default:
+        return 'success';
+    }
+  }
+
+  // ---- child events ----
+
+  /** Server-side search: a new term is a new first page. The debounce lives in `cm-listing-page`. */
+  public onSearch(term: string): void {
+    // Stored trimmed, because trimmed is what goes to the server — otherwise "bet " followed by
+    // "bet" reads as a change and spends a second request on an identical query.
+    const next = (term ?? '').trim();
+    if (next === this.searchTerm()) {
+      return; // the child re-emits on blur; don't spend a request on an unchanged term
+    }
+    this.searchTerm.set(next);
+    this.loadList(1);
+  }
+
+  public onPage(event: ListingPageEvent): void {
+    if (event?.pageSize && event.pageSize !== this.pageSize()) {
+      // A page-size change invalidates the page numbering, so go back to page 1 rather than
+      // trying to keep the user's position across two different griddings of the same list.
+      this.pageSize.set(event.pageSize);
+      this.loadList(1);
+      return;
+    }
+    const page = event?.page || 1;
+    if (page === this.currentPage()) {
+      return;
+    }
+    this.loadList(page);
+  }
+
+  /**
+   * Sorting itself happens in the child; the host only persists it for the pill restore.
+   *
+   * ⚠ **Known limitation, not an oversight:** with paging now server-side, the child sorts only the
+   * page it holds — sorting page 1 will not pull a row up from page 3. Cache's
+   * `getFocusCriteriaDefnList` accepts `CurPage`/`PageSize` but no sort field, so this cannot be
+   * fixed client-side; it needs a sort parameter added alongside the pagination ones.
+   */
+  public onSort(sort: ListingSort): void {
+    this.sort.set(sort);
+  }
+
+  public onAction(id: string): void {
+    switch (id) {
+      case 'create':
+        this.createDefinition();
+        break;
+      case 'import':
+        this.chooseImportFile();
+        break;
+      case 'help':
+        this.helpService.loadHelpDocument('');
+        break;
+    }
+  }
+
+  public onRowMenu(event: { id: string; row: unknown }): void {
+    const row = event?.row as FocusDefnRow;
+    switch (event?.id) {
+      case 'duplicate':
+        this.duplicate(row);
+        break;
+      case 'toggle-active':
+        if (this.isDeactivated(row)) {
+          this.activate(row);
+        } else {
+          this.deactivate(row);
+        }
+        break;
+      case 'export':
+        this.exportDefinition(row);
+        break;
+      case 'view-criteria':
+        this.viewQualifyingCriteria(row);
+        break;
+    }
+  }
+
+  // ---- navigation ----
+
+  /** `CF-024` — never navigate a row with a non-positive OID: `navigation.ts:118-120` uses `formOID` **as** the lock id. */
+  public onRowActivate(row: unknown): void {
+    const definition = row as FocusDefnRow;
+    if (!definition?.OID || definition.OID <= 0) {
+      return;
+    }
+    this.saveDataToSessionStorage();
+    this.nv.navigate(
+      MidasFunctions.FD,
+      0,
+      0,
+      0,
+      '',
+      this.messageRef,
+      this.navModalRef,
+      this.navParams,
+      definition.OID
+    );
+  }
+
+  /**
+   * Every Create opens a **new, additional** pill (directed 2026-09-04). The pill key for an
+   * unsaved definition would otherwise be `FD|0|0|0|0` for all of them, so a synthetic negative
+   * `FormOID` slot keeps the keys distinct without touching `GetPillKey` or `Navigation`.
+   * The editor treats `formOID <= 0` as new mode and sends `0` to the server.
+   */
+  private createDefinition(): void {
+    this.saveDataToSessionStorage();
+    this.openItemsService.newPageStatus = true;
+    const slot = allocateNewDefinitionSlot(this.openItemsService.getItemList(), MidasFunctions.FD);
+    this.nv.navigate(MidasFunctions.FD, 0, 0, 0, '', this.messageRef, this.navModalRef, this.navParams, slot);
+  }
+
+  private viewQualifyingCriteria(row: FocusDefnRow): void {
+    if (!row?.OID || row.OID <= 0) {
+      return;
+    }
+    const modalOptions = Utilities.getModalOptions<QualifyingCreteriaModalComponent>(
+      {
+        title: quickMenu.qcDisplay + this.displayName(row),
+        FocusID: row.OID,
+      },
+      'qualifying-criteria-modal modal-dialog-centered'
+    );
+    modalOptions.ignoreBackdropClick = false;
+    this.modalService.show(QualifyingCreteriaModalComponent, modalOptions);
+  }
+
+  // ---- mutations ----
+
+  /**
+   * Get → mutate → save → **always** unlock.
+   *
+   * The GET acquires a record lock that nothing else releases — a listing has no pill to own it —
+   * so the `finalize` is load-bearing, not defensive (G6). It runs on success, on error, and on
+   * the `LockMessage` abort.
+   */
+  private mutateDefinition(oid: number, mutate: (dto: FocusCriteriaDefn) => FocusCriteriaDefn, successMsg: string): void {
+    if (!oid || oid <= 0) {
+      return; // CF-024 — never act on a non-positive OID
+    }
+    this.loading.set(true);
+    let lockId = 0;
+
+    this.subSink.sink = this.focusService
+      .getUserFormDefinition(oid, false)
+      .pipe(
+        switchMap((dto) => {
+          // Captured BEFORE the branch: the abort path still holds a lock and still releases it.
+          lockId = dto?.LockID ?? 0;
+
+          // Deactivate/Activate write the SOURCE row, so committing over another user's
+          // in-progress edit is real data loss. Q15a — this abort is deliberately kept for these
+          // two actions only; Duplicate/Export/Import do not consult LockMessage at all.
+          if (dto?.LockMessage) {
+            this.toastService.genericToast('Cannot complete action', dto.LockMessage, 'warning');
+            return EMPTY;
+          }
+          return this.focusService.setUserFormDefinition(mutate(dto), 0);
+        }),
+        finalize(() => {
+          if (lockId > 0) {
+            this.lockingService.removeLock(lockId);
+          }
+          this.loading.set(false);
+        })
+      )
+      .subscribe({
+        next: () => {
+          this.toastService.genericToast(successMsg, '', 'success');
+          this.loadList(); // reload, never patch (§6.5 contract rule 4)
+        },
+        error: () => this.toastService.genericToast('Action failed', '', 'warning'),
+      });
+  }
+
+  /** Duplicate is modal-first: nothing is requested until the user confirms. */
+  private duplicate(row: FocusDefnRow): void {
+    if (!row?.OID || row.OID <= 0) {
+      return;
+    }
+    const modalRef = this.modalService.show(
+      DuplicateFocusStudyModalComponent,
+      Utilities.getModalOptions<DuplicateFocusStudyModalComponent>(
+        {
+          sourceName: this.displayName(row),
+          // Uppercased up front so the prefill matches what the editor's ValidateFormName
+          // would store, and NOT truncated — the full value is shown; over 35 characters the modal blocks
+          // Duplicate and shows a validation message instead.
+          proposedName: `COPY OF ${this.displayName(row)}`.toUpperCase(),
+          sourceType: row.Type,
+          authentication: !!row.AuthenticationRequired,
+          displayDeactivatedItems: !!row.DisplayDeactivatedItems,
+          preview: !!row.Preview,
+        },
+        'duplicate-focus-study-modal modal-dialog-centered'
+      )
+    );
+
+    this.subSink.sink = modalRef.content.confirmed
+      .pipe(take(1))
+      .subscribe((result: DuplicateFocusStudyResult) => this.commitDuplicate(row, result));
+  }
+
+  /**
+   * Mirrors legacy exactly: Cache copies the definition (`UserFormDefnCopy`), the client overrides
+   * the name, then an ordinary Set persists it (`UserFormDefinition.vb:6484-6489`, then `:7085`).
+   *
+   * Deliberately **not** routed through `mutateDefinition` — that helper aborts on `LockMessage`,
+   * and Duplicate does not verify lock status at all (directed; legacy agrees at `:6555-6560`,
+   * because the middle tier thinks the *copier* holds the source). The unlock obligation is
+   * unaffected: the copy call returns a `LockID`, so it gets its own `finalize`.
+   */
+  private commitDuplicate(row: FocusDefnRow, result: DuplicateFocusStudyResult): void {
+    this.loading.set(true);
+    let lockId = 0;
+
+    this.subSink.sink = this.focusService
+      // Type is static in the modal — always the SOURCE's type, never a user choice.
+      .userFormDefnCopy(row.OID, row.Type)
+      .pipe(
+        switchMap((copy) => {
+          // `UserFormDefnCopy` returns a scratch object with `OID: 0` and `LockID: 0` — a copy is
+          // saved as a NEW definition, so there is nothing to lock and nothing to release. Legacy
+          // agrees: `Me.LockID = mobjFocDefn.OID` is 0 (`UserFormDefinition.vb:6555`), the
+          // `OID <> 0` branch at `:6950` is skipped, and `objFocDefnSave.LockID` goes out as 0
+          // (`:6971`). This stays only so the `finalize` is harmless if Cache ever starts
+          // returning a real lock.
+          lockId = copy?.LockID ?? 0;
+          return this.focusService.setUserFormDefinition(this.buildDuplicateSavePayload(copy, result), 0);
+        }),
+        finalize(() => {
+          if (lockId > 0) {
+            this.lockingService.removeLock(lockId);
+          }
+          this.loading.set(false);
+        })
+      )
+      .subscribe({
+        next: () => {
+          // The copy is LISTED, not opened — no new pill.
+          this.toastService.genericToast('Focus study duplicated', '', 'success');
+          this.loadList();
+        },
+        error: () => this.toastService.genericToast('Duplicate failed', '', 'warning'),
+      });
+  }
+
+  /**
+   * Builds the `UserFormDefnSet` payload for a duplicate the way legacy builds it.
+   *
+   * **The copy DTO must not be echoed back wholesale.** Legacy never sends the object Cache handed
+   * it — `FormDataSave` allocates a *fresh, empty* `ServerClasses.FocusCriteriaDefn` and copies over
+   * only a whitelist, and says why in its own header comment
+   * (`Focus/UserFormDefinition.vb:6905-6909`): the fields it re-sets are the ones "that can't be
+   * changed in .NET, but are needed in Cache when saved."
+   *
+   * The three that matter here are gated behind `If mobjFocDefn.OID <> 0` at `:6950-6956`, commented
+   * "These system focus properties must be preserved **only on an existing focus**":
+   * `SystemCode`, `SystemFocus`, `SaveValidation`. A duplicate is a NEW definition (`OID: 0`), so
+   * legacy sends none of the three — while `{...copy}` forwarded all of them, inherited from the
+   * source. Alongside those, `LastUpdate` / `UpdateBy` are audit fields Cache stamps itself and
+   * legacy never populates, and `LockMessage` / `LockItems` are read-only lock reporting.
+   *
+   * Everything legacy DOES always send is preserved from the copy (`:6970-6979`): `LockID`,
+   * `Origin`, `StandardFileNumber`, `Type`, `WorkID`, `Preview` — plus the definition's actual
+   * content (`Criteria`, `Rules`, `QualifyingCriteria`, …), which in legacy comes from the editor's
+   * controls but here can only come from what Cache's copy produced.
+   */
+  private buildDuplicateSavePayload(
+    copy: FocusCriteriaDefn,
+    result: DuplicateFocusStudyResult
+  ): FocusCriteriaDefn {
+    const content: FocusCriteriaDefn = { ...(copy ?? {}) };
+    for (const field of DUPLICATE_SAVE_OMITTED_FIELDS) {
+      delete content[field];
+    }
+
+    return {
+      ...content,
+      // A duplicate is always a new record. Stated rather than inherited so the OID can never
+      // ride in from the copy DTO and turn an insert into an overwrite of the source.
+      OID: 0,
+      Name: result.name,
+      // Set explicitly: `UserFormDefnCopy` is not `UserFormDefnNew`, so it may well
+      // inherit the source's Draft value rather than defaulting to true.
+      Draft: true,
+      AuthenticationRequired: result.authentication,
+      DisplayDeactivatedItems: result.displayDeactivatedItems,
+      Preview: result.preview,
+    };
+  }
+
+  private deactivate(row: FocusDefnRow): void {
+    this.mutateDefinition(
+      row?.OID,
+      (dto) => ({ ...dto, Name: (dto?.Name ?? '').endsWith('@') ? dto.Name : `${dto?.Name ?? ''}@` }),
+      'Focus study deactivated'
+    );
+  }
+
+  private activate(row: FocusDefnRow): void {
+    this.mutateDefinition(
+      row?.OID,
+      (dto) => ({ ...dto, Name: (dto?.Name ?? '').replace(/@+$/, '') }),
+      'Focus study activated'
+    );
+  }
+
+  // ---- export / import ----
+
+  /**
+   * The XML is generated server-side; the client only saves the bytes. The download name must
+   * equal the focus **stored** name — legacy's import identifies the definition from the file name
+   * (the substring between the last `\` and the last `.`), so the `@` is part of the identity and
+   * is deliberately not stripped here.
+   *
+   * The Draft check repeats the row menu's `disabled` on purpose — the menu item is the only visible
+   * path today, but the handler is what actually spends the request.
+   */
+  private exportDefinition(row: FocusDefnRow): void {
+    if (!row?.OID || row.OID <= 0 || !row?.Name || this.statusText(row) === 'Draft') {
+      return;
+    }
+    this.loading.set(true);
+    this.subSink.sink = this.focusService
+      .focusExport(row.Name)
+      .pipe(finalize(() => this.loading.set(false)))
+      .subscribe({
+        next: (blob) => {
+          if (!blob) {
+            this.toastService.genericToast('Export failed', '', 'warning');
+            return;
+          }
+          // The saved file keeps the STORED name (`@` and all) because import identifies the focus by
+          // file name; the toast uses the DISPLAY name, which is what the user sees in the grid.
+          saveAs(blob, `${row.Name}.xml`);
+          // The browser's own download chrome is not feedback we control — with a suppressed download
+          // bar the user gets no confirmation at all — so this toast is the only reliable signal.
+          this.toastService.genericToast(`${this.displayName(row)} successfully exported`, '', 'success');
+        },
+        error: () => this.toastService.genericToast('Export failed', '', 'warning'),
+      });
+  }
+
+  private chooseImportFile(): void {
+    const input = this.importInput()?.nativeElement;
+    if (input) {
+      input.value = ''; // so re-picking the same file still raises `change`
+      input.click();
+    }
+  }
+
+  public onImportFileSelected(event: Event): void {
+    const input = event?.target as HTMLInputElement;
+    const file = input?.files?.[0];
+    if (!file) {
+      return;
+    }
+    if (!/\.xml$/i.test(file.name)) {
+      this.toastService.genericToast('Import requires an XML file', `${file.name} is not an .xml file.`, 'warning');
+      input.value = '';
+      return;
+    }
+    this.confirmImport(file);
+  }
+
+  /** Import is destructive — legacy prompts *"This action cannot be undone."* Keep the confirmation. */
+  private confirmImport(file: File): void {
+    const buttons: ModalResponseButton[] = [
+      { text: 'Import', value: 'Import', buttonType: MessageButtonType.primary, action: MessageAction.save },
+      { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+    ];
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Import focus study definition',
+        message: `Import ${file.name}? This action cannot be undone.`,
+        icon: MessageIcon.warning,
+        responseButtons: buttons,
+      },
+      'message-dialog'
+    );
+    const messageRef = this.modalService.show(MessageComponent, modalOptions);
+    const hidden = this.modalService.onHidden.subscribe(() => {
+      hidden.unsubscribe();
+      if (messageRef.content?.formsaved && messageRef.content?.value === 'Import') {
+        this.runImport(file);
+      }
+    });
+  }
+
+  /**
+   * Upload then import. The server identifies the focus from the **file name**, so the original
+   * name travels with both calls. The proxy returns a typed DTO rather than legacy's
+   * `*****`-delimited string, so the outcome is read from `Success` / `Message`, not parsed.
+   */
+  /**
+   * The subject of the "successfully imported" toast: the focus name(s) Cache reports it created,
+   * comma-joined when the XML carried several. Falls back to the file name with `.xml` stripped,
+   * which is how legacy itself derives the name (`FocusExportImport.vb` takes the substring between
+   * the last `\` and the last `.`), so the sentence never reads "  successfully imported".
+   */
+  private importedNames(result: FocusImportResult, file: File): string {
+    const names = (result?.ImportedFocusNames ?? []).map((name) => this.displayName({ Name: name })).filter(Boolean);
+    return names.length ? names.join(', ') : file.name.replace(/\.xml$/i, '');
+  }
+
+  private runImport(file: File): void {
+    this.loading.set(true);
+    this.subSink.sink = this.focusService
+      .focusImportFileUpload(file, file.name)
+      .pipe(
+        switchMap((fileOID) => this.focusService.focusImport({ FileOID: fileOID, FocusFileName: file.name })),
+        finalize(() => this.loading.set(false))
+      )
+      .subscribe({
+        next: (result) => {
+          if (result?.Success) {
+            // Same sentence shape as Export. The name comes from the server's `ImportedFocusNames`
+            // (what Cache actually created — it can differ from the file name, and a single XML can
+            // carry more than one focus); the file name minus `.xml` is the fallback, since legacy
+            // derives the focus name from exactly that substring.
+            this.toastService.genericToast(`${this.importedNames(result, file)} successfully imported`, '', 'success');
+            this.loadList();
+          } else {
+            this.toastService.genericToast('Import failed', result?.Message ?? '', 'warning');
+          }
+        },
+        error: () => this.toastService.genericToast('Import failed', '', 'warning'),
+      });
+  }
+}
