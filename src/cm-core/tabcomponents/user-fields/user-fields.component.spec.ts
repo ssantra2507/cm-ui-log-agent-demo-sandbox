@@ -3593,6 +3593,33 @@ describe('UserFieldsComponent', () => {
       (component as any).timerSubscription?.unsubscribe();
     }));
 
+    it('should not wipe the form via assignVariablesOnChange/getFields when finishInit already built it', fakeAsync(() => {
+      component.tabUFLoadedForModule = true;
+      component.enteredTab = true;
+      component.patchCompleted = true;
+      component.UFLoadedForModule = true;
+      (component as any).UFloadedReady = false;
+      component.formRawData = { Name: 'testForm', RootField: { Fields: [] }, Data: [], Rules: [] } as any;
+      component.hasRunonLoad = false;
+      component.hasRun = false;
+      (component as any).deferRenderUntilSelected = false;
+
+      spyOn(component as any, 'finishInit').and.callFake(() => {
+        component.theForm = new UntypedFormGroup({ Field1: new UntypedFormControl('') });
+      });
+      spyOn(component, 'assignVariablesOnChange');
+      spyOn(component, 'getFields');
+
+      (component as any).checkAndTriggerFinishInit(true);
+      tick(600);
+
+      expect((component as any).finishInit).toHaveBeenCalled();
+      expect(component.isFormBuilt()).toBeTrue();
+      expect(component.assignVariablesOnChange).not.toHaveBeenCalled();
+      expect(component.getFields).not.toHaveBeenCalled();
+      (component as any).timerSubscription?.unsubscribe();
+    }));
+
     it('should not trigger finishInit when UFloadedReady is true', fakeAsync(() => {
       component.tabUFLoadedForModule = true;
       component.enteredTab = true;
