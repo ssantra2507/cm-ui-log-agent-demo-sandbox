@@ -211,6 +211,14 @@ export class FilesAndInterfacesComponent
       }
     }
 
+    // Covers both the live-switch case (this shell already mounted) and the not-mounted case, where
+    // Navigation.renavigate() had to re-navigate here to this pill's OWN route and carry the
+    // actually-requested sibling tab via nav state instead — otherwise a Favorite click for e.g.
+    // Interface Mapping while File Manager's pill was open would land back on File Manager. Called
+    // here, before the footer/access-log calls below, so a not-mounted-case correction lands before
+    // they run against the still-uncorrected activeTab.
+    this.listenForSiblingTabSwitch(this.tabToFunctionCode, (tab) => this.onTabSelect(tab), this.destroyRef);
+
     // Update the pill description to show the active tab name on the second line.
     this.updateMyFooter({ description: this.activeTab || this.title });
 
@@ -227,9 +235,6 @@ export class FilesAndInterfacesComponent
         this.cancelForm();
       }
     });
-
-    // Switches tabs in place when Navigation emits for a sibling tab of this shell.
-    this.listenForSiblingTabSwitch(this.tabToFunctionCode, (tab) => this.onTabSelect(tab), this.destroyRef);
   }
 
   /**

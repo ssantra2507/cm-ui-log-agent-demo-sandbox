@@ -28,6 +28,18 @@ export abstract class OpenComponent<S extends PillEntity> implements OnDestroy {
 
   protected subSink = new SubSink();
 
+  /**
+   * When Navigation.renavigate()'s siblingItem branch had to re-navigate here (this shell wasn't
+   * mounted) instead of emitting on `pillTabSwitch`, it carries the actually-requested sibling
+   * function code via nav state instead. Captured here, in the base constructor, rather than in each
+   * host component's own ngOnInit: this class is used from lazy (`loadComponent`) routes, and by the
+   * time ngOnInit runs for a lazy-loaded component the router's `currentNavigation` signal has already
+   * gone null (it clears on `NavigationEnd`). `listenForSiblingTabSwitch` replays this value through
+   * the same `onMatch` callback used for the live, already-mounted case, so a host component only
+   * needs the one call to cover both delivery paths.
+   */
+  protected readonly requestedSiblingFunctionCode: MidasFunctions | undefined;
+
   /** Constructor for the OpenItems Abstract class.
    * @param openItemsService is the Open Items Service
    * @param modalService is the service for modal pop-ups
@@ -42,6 +54,8 @@ export abstract class OpenComponent<S extends PillEntity> implements OnDestroy {
     protected fieldRulesService: FieldRulesService = null,
     protected sessionStorage: SessionStorageService = new SessionStorageService()
   ) {
+    this.requestedSiblingFunctionCode = router.currentNavigation()?.extras?.state?.navParams
+      ?.pillTabSwitchFunctionCode as MidasFunctions | undefined;
     if (this.fieldRulesService) {
       this.fieldRulesService.showRules$.subscribe((value) => {
         this.isShowRules = value;
@@ -282,12 +296,17 @@ export abstract class OpenComponent<S extends PillEntity> implements OnDestroy {
   }
 
   /**
-   * Switches tabs in place when Navigation emits `pillTabSwitch` for a sibling tab of this shell
-   * (an already-open multi-tab pill re-launched on a different tab). Shared by any tab-shell
+   * Switches tabs in place for a sibling tab of this shell (an already-open multi-tab pill
+   * re-launched on a different tab). Covers both ways Navigation.renavigate() can deliver that
+   * request: a live `pillTabSwitch` emission when this shell was already mounted, and a synchronous
+   * replay of `requestedSiblingFunctionCode` (captured at construction — see its doc comment) when
+   * Navigation instead had to re-navigate here because this shell wasn't mounted. Call once, early in
+   * ngOnInit (before any footer/access-log calls that read the tab still resolved from the route's own
+   * function code), so a not-mounted-case correction lands before those run. Shared by any tab-shell
    * component whose tabs each own a distinct function code — e.g. files-and-interfaces.component.ts
    * and user-report-processing.component.ts.
    * @param tabToFunctionCode - map of this shell's tab identifiers to their function code
-   * @param onMatch - called with the tab identifier whose function code matches the emitted code
+   * @param onMatch - called with the tab identifier whose function code matches the emitted/replayed code
    * @param destroyRef - the calling component's DestroyRef, to unsubscribe on destroy
    */
   protected listenForSiblingTabSwitch<TTab extends string>(
@@ -295,19 +314,27 @@ export abstract class OpenComponent<S extends PillEntity> implements OnDestroy {
     onMatch: (tab: TTab) => void,
     destroyRef: DestroyRef
   ): void {
+    const findTab = (code: MidasFunctions): TTab | undefined =>
+      (Object.keys(tabToFunctionCode) as TTab[]).find((t) => tabToFunctionCode[t] === code);
+
     this.subSink.sink = this.openItemsService.pillTabSwitch
       .pipe(
         filter((code) => Object.values(tabToFunctionCode).includes(code as MidasFunctions)),
         takeUntilDestroyed(destroyRef)
       )
       .subscribe((code) => {
-        const tab = (Object.keys(tabToFunctionCode) as TTab[]).find(
-          (t) => tabToFunctionCode[t] === (code as MidasFunctions)
-        );
+        const tab = findTab(code as MidasFunctions);
         if (tab) {
           onMatch(tab);
         }
       });
+
+    if (this.requestedSiblingFunctionCode) {
+      const tab = findTab(this.requestedSiblingFunctionCode);
+      if (tab) {
+        onMatch(tab);
+      }
+    }
   }
 
   /** Close all modals */
