@@ -93,8 +93,8 @@
  * row's menu is open, at the cost of square corners being visible for that moment.
  */
 .listing-table-wrapper {
-  /* Matches the reference prototype's table radius (ux-research: `border-radius: 12px`). */
-  border-radius: 8px;
+  /* Figma 17639:112273: header sits flush (square top corners), only the bottom two corners round. */
+  border-radius: 0 0 4px 4px;
   /* Reference prototype's outer frame: `border border-[var(--alloy-comp-color-table-border-default)]`. */
   border: 1px solid var(--alloy-comp-color-table-border-default);
   overflow: hidden;
@@ -141,21 +141,31 @@
     .dx-datagrid-headers {
       border-bottom: 0;
 
-      /* Reference prototype header cell (ux-research): Lato Bold 13/19.5 in #2D4460, which is
-         exactly --alloy-alias-color-text-strong. */
+      /* Figma 17639:112273 header cell: Lato Bold 12/18 in #405670 ($table-header-color), ~30px
+         band height from 6px vertical padding + the 18px line-height alone. */
       .dx-header-row > td {
         background: var(--alloy-comp-color-table-background-subtle);
-        color: var(--alloy-alias-color-text-strong);
-        font-size: 0.8125rem;
+        color: $table-header-color;
+        font-size: 0.75rem;
         font-weight: 700;
         line-height: 1.125rem;
-        height: 43.5px;
         padding: 6px 8px;
         vertical-align: middle;
         /* dx.light.css puts its own (darker, thicker) border-bottom on the header `<td>` itself —
            `.dx-datagrid-headers { border-bottom: 0 }` above doesn't reach it, hence the heavy line
            sitting between the header and the first row. */
         border-bottom: 0 !important;
+      }
+
+      /* dx nests header content in an `inline-block` `.dx-datagrid-text-content` wrapping a
+         `.dx-template-wrapper`, both shrink-to-fit — so `.listing-header-cell`'s own `width: 100%`
+         resolved to the caption's width (61px for "Name") and the sort icon sat beside the text
+         instead of at the column's far edge. Stretching both to the cell gives the flex row the
+         free space Figma's `flex-[1_0_0]` label is meant to absorb. */
+      .dx-header-row > td .dx-datagrid-text-content,
+      .dx-header-row > td .dx-template-wrapper {
+        display: block;
+        width: 100%;
       }
     }
 
@@ -169,8 +179,11 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      /* Matches the reference prototype's label-to-icon spacing (ux-research: `gap-3` = 0.75rem). */
-      gap: 0.75rem;
+      /* Only effective together with the `.dx-datagrid-text-content` stretch above — see there. */
+      width: 100%;
+      /* Figma I17639:112283;1853:113329 is `gap-[16px]` with a `flex-[1_0_0]` label, so 16px is the
+         *minimum* caption-to-icon distance; `space-between` above spends the rest of the column. */
+      gap: 16px;
     }
 
     .listing-header-cell__sort-icon {
@@ -244,17 +257,15 @@
     }
 
     .actions-column {
-      text-align: right;
-      /* Figma 10138:141739's trailing cell is 40px wide around the 24px meatball icon. */
-      width: 60px;
+      /* dx sets its own inline `text-align` on the header `<td>` too (not just body rows), so this
+         needs `!important` the same way `.dx-data-row .actions-column` below does. */
+      text-align: center !important;
       overflow: visible;
       position: relative;
       z-index: 1;
 
-      /* This column has no custom `headerCellTemplate`, so its caption renders through dx's own
-         `.dx-datagrid-text-content`, which truncates with an ellipsis at 40px ("Act..."). The
-         column itself must stay narrow for the meatball icon, so the header text is let to overflow
-         past the cell rather than widening the column. */
+      /* dx's own `.dx-datagrid-text-content` truncates the "Actions" caption with an ellipsis;
+         kept visible/nowrap so it never clips. */
       .dx-datagrid-text-content {
         overflow: visible;
         text-overflow: clip;
@@ -288,24 +299,32 @@
        * other actions-menu in the app.
        */
       .sympl-contextual-menu {
+        /* floating-ui's inline `left` and this element's own `width: max-content` are both definite,
+           so leaving `left` set would over-constrain the box and the browser would drop `right` and
+           position from `left` + `width` instead — reproduced live: the panel drifted off the button
+           whenever the grid narrowed (sidebar open) or the actions column widened. */
         left: auto !important;
         /* `right: 0` lines up with the `<td>`'s own border, not the meatball button — the cell's
-           8px padding (`.dx-data-row > td` above) plus the button's own inset sit between them,
-           so the menu must come in by that same amount to sit flush with the button instead. */
+           own 16px right padding (`.dx-data-row .actions-column` below) sits between them, so the
+           menu must come in by that same 16px to sit flush with the button instead. */
         right: 16px !important;
       }
     }
 
-    /* The header keeps `.actions-column`'s own `text-align: right` above (its caption overflows
-       leftward past the narrow column); the row's meatball button centers within the cell
-       instead. Written as a sibling of `.actions-column`, not nested inside it — nesting under
+    /* Figma 17639:112283's meatball button sits flush against the grid's right edge, unlike the
+       "Actions" header caption above, which is centered in the same (now ~18.8% wide) column.
+       Written as a sibling of `.actions-column`, not nested inside it — nesting under
        `.dx-data-row &` there would expand to `.dx-data-row .listing-table .actions-column`,
        which can never match since `.dx-data-row` is a *descendant* of `.listing-table`, not an
        ancestor. dx also sets its own inline `style="text-align: left"` on every body `<td>`,
        which otherwise wins over a plain stylesheet rule regardless of selector specificity —
        hence `!important`. */
     .dx-data-row .actions-column {
-      text-align: center !important;
+      text-align: right !important;
+      /* Figma 17639:112283 insets the meatball button 16px from the cell's right edge, not the
+         generic 8px `.dx-data-row > td` gives every other column — and it's this 16px that the
+         quick-menu's own `right: 16px` below is measured against. */
+      padding-right: 16px !important;
     }
 
     /*
