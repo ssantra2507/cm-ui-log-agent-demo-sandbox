@@ -3,7 +3,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { of, throwError } from 'rxjs';
 import { CommentTemplate, Dictionary, HCMService, IndicatorProfileService } from 'projects/cm-midas-api';
-import { CommentsTemplateDefinitionComponent } from './comments-template-definition.component';
+import { CommentsTemplateDefinitionComponent, CommentsTemplateDefinitionStorageEntity } from './comments-template-definition.component';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { DictionaryService, OpenitemsService, AuthenticationService } from 'src/cm-services/public-api';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
@@ -192,7 +192,7 @@ describe('CommentsTemplateDefinitionComponent - save wiring', () => {
     component.openNewPanel();
     tick();
 
-    sidebarService.requestCommentTemplateSave({ name: 'Auto coded', code: '', functions: [], prompts: [] });
+    sidebarService.requestCommentTemplateSave({ name: 'Auto coded', code: '', functions: [{ OID: 7, Name: 'Avoidable/Denied Days', Code: 'AD' }], prompts: [] });
     tick();
 
     expect(dictionaryService.getAutoAssignCode).toHaveBeenCalled();
@@ -235,7 +235,7 @@ describe('CommentsTemplateDefinitionComponent - save wiring', () => {
     sidebarService.requestCommentTemplateCode();
     tick();
 
-    sidebarService.requestCommentTemplateSave({ name: 'Auto coded', code: '13', functions: [], prompts: [] });
+    sidebarService.requestCommentTemplateSave({ name: 'Auto coded', code: '13', functions: [{ OID: 7, Name: 'Avoidable/Denied Days', Code: 'AD' }], prompts: [] });
     tick();
 
     expect(hcmService.codeCheckDuplicate).not.toHaveBeenCalled();
@@ -315,7 +315,7 @@ describe('CommentsTemplateDefinitionComponent - save wiring', () => {
     component.openNewPanel();
     tick();
 
-    sidebarService.requestCommentTemplateSave({ name: 'qwqw', code: '12', functions: [], prompts: [] });
+    sidebarService.requestCommentTemplateSave({ name: 'qwqw', code: '12', functions: [{ OID: 7, Name: 'Avoidable/Denied Days', Code: 'AD' }], prompts: [] });
     tick();
 
     expect(hcmService.hCMCmtTemplDefnSet).not.toHaveBeenCalled();
@@ -335,7 +335,7 @@ describe('CommentsTemplateDefinitionComponent - save wiring', () => {
     component.openNewPanel();
     tick();
 
-    sidebarService.requestCommentTemplateSave({ name: 'qwqw', code: '17', functions: [], prompts: [] });
+    sidebarService.requestCommentTemplateSave({ name: 'qwqw', code: '17', functions: [{ OID: 7, Name: 'Avoidable/Denied Days', Code: 'AD' }], prompts: [] });
     tick();
 
     expect(toastService.ErrorToast).toHaveBeenCalledWith('Unable to save the template', 'Template is locked by ADMIN.');
@@ -445,7 +445,7 @@ describe('CommentsTemplateDefinitionComponent - state preservation (AB#1749793)'
     tick();
 
     expect(sessionStorageService.setItem).toHaveBeenCalled();
-    const savedData = sessionStorageService.setItem.calls.mostRecent().args[1];
+    const savedData = sessionStorageService.setItem.calls.mostRecent().args[1] as CommentsTemplateDefinitionStorageEntity;
     expect(savedData.panelOpen).toBe(true);
     expect(savedData.panelMode).toBe('new');
     expect(savedData.editingOID).toBeNull();
@@ -460,7 +460,7 @@ describe('CommentsTemplateDefinitionComponent - state preservation (AB#1749793)'
     tick();
 
     expect(sessionStorageService.setItem).toHaveBeenCalled();
-    const savedData = sessionStorageService.setItem.calls.mostRecent().args[1];
+    const savedData = sessionStorageService.setItem.calls.mostRecent().args[1] as CommentsTemplateDefinitionStorageEntity;
     expect(savedData.panelOpen).toBe(true);
     expect(savedData.panelMode).toBe('edit');
     expect(savedData.editingOID).toBe(12);
@@ -481,7 +481,7 @@ describe('CommentsTemplateDefinitionComponent - state preservation (AB#1749793)'
     expect(component.panelMode()).toBe('new');
     expect(component.editingOID()).toBeNull();
     // Verify sidebar was reopened
-    expect(sidebarService.getCommentTemplateSidebarStatus()).toBeTruthy();
+    expect(sidebarService.showCommentTemplateSidebar.value).toBeTruthy();
   }));
 
   it('restores edit panel state and reopens the template after load', fakeAsync(() => {
@@ -541,7 +541,7 @@ describe('CommentsTemplateDefinitionComponent - state preservation (AB#1749793)'
     expect(sidebarService['commentTemplateDetails'].value).toBeNull();
     // Cleared state should be saved
     expect(sessionStorageService.setItem).toHaveBeenCalled();
-    const savedData = sessionStorageService.setItem.calls.mostRecent().args[1];
+    const savedData = sessionStorageService.setItem.calls.mostRecent().args[1] as CommentsTemplateDefinitionStorageEntity;
     expect(savedData.panelOpen).toBe(false);
   }));
 
@@ -559,7 +559,7 @@ describe('CommentsTemplateDefinitionComponent - state preservation (AB#1749793)'
 
     // Should have saved state
     expect(sessionStorageService.setItem).toHaveBeenCalled();
-    const savedData = sessionStorageService.setItem.calls.mostRecent().args[1];
+    const savedData = sessionStorageService.setItem.calls.mostRecent().args[1] as CommentsTemplateDefinitionStorageEntity;
     // Panel should still be marked as open in saved state
     expect(savedData.panelOpen).toBe(true);
     expect(savedData.panelMode).toBe('new');
@@ -623,6 +623,6 @@ describe('CommentsTemplateDefinitionComponent - state preservation (AB#1749793)'
     // Panel should NOT be opened
     expect(component.panelOpen()).toBe(false);
     // Sidebar should NOT be opened
-    expect(sidebarService.getCommentTemplateSidebarStatus()).toBeFalsy();
+    expect(sidebarService.showCommentTemplateSidebar.value).toBeFalsy();
   }));
 });
