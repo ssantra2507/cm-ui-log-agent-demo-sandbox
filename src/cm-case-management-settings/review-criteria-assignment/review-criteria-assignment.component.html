@@ -69,8 +69,12 @@
                   <thead>
                     <tr>
                       <th class="rca-table-header rca-th-facility">Facility</th>
+                        @if (showInterQualColumn) {
                         <th class="rca-table-header rca-th-checkbox" [class.rca-th-last]="!showMCGColumn">InterQual</th>
+                        }
+                        @if (showMCGColumn) {
                         <th class="rca-table-header rca-th-checkbox rca-th-last">MCG</th>
+                        }
                     </tr>
                   </thead>
                   <tbody>
