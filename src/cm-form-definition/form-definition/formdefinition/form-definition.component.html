@@ -19,10 +19,6 @@
         'content-wrapper-sidebar-open-form-definition': authenticationService.getSideBarState()
       }"
     >
-      <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 pt-3 pb-3 pl-0">
-        <cm-app-bread-crumb [breadCrumbData]="breadCrumbValues"></cm-app-bread-crumb>
-      </div>
-
       <div class="d-flex flex-column main-content-body-height col-lg-12 col-md-12 col-sm-12 col-xs-12 pl-0">
         <div class="flex-grow-1 d-flex flex-column h-100">
           <!-- main form pane -->
@@ -37,229 +33,176 @@
               #headerheight
               class="col-lg-12 col-md-12 col-sm-12 col-xs-12 bg-white form-area p-3 border-radius-4 border"
             >
-              @if (!formDefinitionService?.enableEditInfo) {
-              <div id="readBInfo">
-                <div class="col-lg-14 p-relative row">
-                  <div class="col-9 row flex-grow">
-                    <div class="d-flex flex-column">
-                      <div class="d-flex flex-row">
-                        <div class="col-auto definition-name pe-lg-2 pe-md-0 pe-sm-0 pe-xs-0 pl-1 pt-2">
-                          {{ name }}
-                        </div>
+              <!--
+                Read-only header + tools bar. The old inline `Edit`/`Apply` panel is gone: name and
+                type are edited in the `Focus study details` modal, and the four display options
+                moved into the `Settings` popover. `formDefinitionService.enableEditInfo` therefore
+                stays false for the lifetime of this screen — it is still read by the tabs' height
+                classes and by the session snapshot, so it has not been removed.
+              -->
+              <div id="readBInfo" class="study-header d-flex align-items-center justify-content-between">
+                <div class="d-flex align-items-center flex-wrap study-header-identity">
+                  <!--
+                    The stored name is shown verbatim, trailing `@` included: the marker is part of
+                    the name the user typed and is not hidden from the header. The Deactivated chip
+                    below is derived from it, it does not replace it.
+                  -->
+                  <span class="definition-name">{{ theForm?.getRawValue()?.name }}</span>
+                  @if (functionCode !== 'ESD' && deftype) {
+                  <span class="type-chip">{{ deftype }}</span>
+                  }
+                  <!--
+                    Status is derived, not stored as a flag: a definition is deactivated when its name
+                    carries a trailing `@` (see `isDeactivated`). `Active` is plain green text and
+                    `Deactivated` a filled chip, per the design.
+                  -->
+                  @if (showStatusChip) { @if (isDeactivated) {
+                  <span class="status-chip-deactivated">Deactivated</span>
+                  } @else {
+                  <span class="status-text-active">Active</span>
+                  } } @if (draft) {
+                  <span class="draftcheckbox">Draft</span>
+                  } @if (authentication && functionCode !== 'ESD') {
+                  <span class="option">Authentication</span>
+                  } @if (displayDeactivatedItems) {
+                  <span class="option">Display inactive items</span>
+                  } @if (preview) {
+                  <span class="option">Disable rules in preview</span>
+                  }
+                </div>
+
+                <div class="d-flex align-items-center study-header-tools">
+                  <sympl-tertiary-button
+                    id="studydetailslnk"
+                    icon="si-edit"
+                    [text]="detailsToolLabel"
+                    class="mirror-sympl-tools-menu"
+                    [attr.aria-label]="detailsToolLabel"
+                    [disabled]="isInquiryMode ? true : false"
+                    (click)="openStudyDetails()"
+                  >
+                  </sympl-tertiary-button>
+                  <span class="tools-divider" aria-hidden="true">|</span>
+                  <sympl-tertiary-button
+                    id="studyhelplnk"
+                    icon="si-help-circle"
+                    text="Help"
+                    class="mirror-sympl-tools-menu"
+                    aria-label="Open Help Document"
+                    (click)="loadHelpDocument()"
+                  >
+                  </sympl-tertiary-button>
+                  @if (canDelete) {
+                  <span class="tools-divider" aria-hidden="true">|</span>
+                  <sympl-tertiary-button
+                    id="studydeletelnk"
+                    icon="si-trash-2"
+                    text="Delete"
+                    class="mirror-sympl-tools-menu tools-destructive"
+                    aria-label="Delete form"
+                    [disabled]="isInquiryMode ? true : false"
+                    (click)="deleteForm()"
+                  >
+                  </sympl-tertiary-button>
+                  }
+                  <!--
+                    Settings popover: `sympl-overlay-panel`, not `sympl-quick-menu`. A quick/contextual
+                    menu takes a flat `{text, icon, key}` list and cannot host a section heading, a
+                    checkbox or a toggle. The precedent is the Scheduled Reports calendar filter
+                    (`cm-reporting/scheduled-report-tab/report-calendar`), which shows/hides the panel
+                    the same way through a `@ViewChild`.
+                  -->
+                  <span class="tools-divider" aria-hidden="true">|</span>
+                  <div class="settings-anchor">
+                    <sympl-tertiary-button
+                      #settingsBtn
+                      id="studysettingslnk"
+                      icon="si-settings"
+                      text="Settings"
+                      class="mirror-sympl-tools-menu"
+                      aria-label="Display options"
+                      (click)="toggleSettingsPopup()"
+                    >
+                    </sympl-tertiary-button>
+                    <sympl-overlay-panel #settingsOverlay direction="bottom">
+                      <div class="settings-panel-content">
+                        <h4 class="settings-section-title">DISPLAY OPTIONS</h4>
+                        <label class="settings-option" for="chkDraft">
+                          <input
+                            class="form-check-input mt-0 checkbox"
+                            type="checkbox"
+                            name="chkDraft"
+                            id="chkDraft"
+                            formControlName="draft"
+                            [attr.disabled]="isInquiryMode ? true : null"
+                            (change)="onSettingChanged()"
+                          />
+                          <span class="settings-option-name">Draft</span>
+                        </label>
                         @if (functionCode !== 'ESD') {
-                        <div class="col-auto secondary-content pt-2 pr-2 pb-2 pl-2">|</div>
-                        } @if (functionCode !== 'ESD') {
-                        <div class="col-auto secondary-content pt-2 pr-0 pb-2 pl-0 ps-0 pe-0">
-                          {{ deftype }}
-                        </div>
+                        <label class="settings-option" for="chkAuthentication">
+                          <input
+                            class="form-check-input mt-0 checkbox"
+                            type="checkbox"
+                            name="chkAuthentication"
+                            id="chkAuthentication"
+                            formControlName="authentication"
+                            [attr.disabled]="isInquiryMode ? true : null"
+                            (change)="onSettingChanged()"
+                          />
+                          <span class="settings-option-name">Authentication</span>
+                        </label>
                         }
-                      </div>
-                      <div class="col-auto">
-                        <div class="row row-cols-4">
-                          @if (draft) {
-                          <div class="col-auto draftcheckbox mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center">
-                            Draft
-                          </div>
-                          } @if (authentication && functionCode !== 'ESD') {
-                          <div class="col-auto option mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center">
-                            Authentication
-                          </div>
-                          } @if (displayDeactivatedItems) {
-                          <div class="col-auto option mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center">
-                            Display deactivated items
-                          </div>
-                          } @if (preview) {
-                          <div class="col-auto option mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center">
-                            Disable rules in preview
-                          </div>
-                          }
+                        <div class="settings-option">
+                          <span class="settings-option-name">Display inactive items</span>
+                          <sympl-toggle
+                            name="chkDisplayDeactivatedItems"
+                            class="settings-toggle"
+                            read-only="false"
+                            [disabled]="isInquiryMode ? true : false"
+                            [value]="displayDeactivatedItems"
+                            (symplvalue)="onSettingToggle('displayDeactivatedItems', $event)"
+                          ></sympl-toggle>
+                        </div>
+                        <div class="settings-option">
+                          <span class="settings-option-name">Disable rules in preview</span>
+                          <sympl-toggle
+                            name="chkPreview"
+                            class="settings-toggle"
+                            read-only="false"
+                            [disabled]="isInquiryMode ? true : false"
+                            [value]="preview"
+                            (symplvalue)="onSettingToggle('preview', $event)"
+                          ></sympl-toggle>
                         </div>
                       </div>
-                    </div>
+                    </sympl-overlay-panel>
                   </div>
-                  <div class="col-3 row-cols-2 gx-4 px-2 mt-2 d-flex align-items-center justify-content-end">
-                    <div class="enableEditBInfo px-4 p-pe-4 col-auto">
-                      <sympl-secondary-button
-                        id="editbasiclnk"
-                        (click)="enableEditBInfo()"
-                        [disabled]="isInquiryMode ? true : false"
-                        size="sm"
-                        type="button"
-                        text="Edit"
-                        icon="si-edit"
-                      >
-                      </sympl-secondary-button>
-                    </div>
-                    <div class="quick-action-menu px-2 col-auto">
-                      <sympl-quick-menu
-                        [items]="headerContextMenu"
-                        directional-hint="bottom-end"
-                        (selected)="onHeaderMenu($event)"
-                        [disabled]="isInquiryMode ? true : false"
-                        (menuOpen)="setHeaderItems()"
-                      >
-                      </sympl-quick-menu>
-                    </div>
-                  </div>
+                  @if (canToggleActivation) {
+                  <span class="tools-divider" aria-hidden="true">|</span>
+                  <sympl-tertiary-button
+                    id="studyactivationlnk"
+                    [icon]="isDeactivated ? 'si-play' : 'si-pause'"
+                    [text]="isDeactivated ? 'Activate' : 'Deactivate'"
+                    class="mirror-sympl-tools-menu"
+                    [attr.aria-label]="isDeactivated ? 'Activate form' : 'Deactivate form'"
+                    [disabled]="isInquiryMode ? true : false"
+                    (click)="toggleActivation()"
+                  >
+                  </sympl-tertiary-button>
+                  }
+                  <span class="tools-divider" aria-hidden="true">|</span>
+                  <sympl-tertiary-button
+                    id="studypreviewlnk"
+                    icon="si-eye"
+                    text="Preview"
+                    class="mirror-sympl-tools-menu"
+                    aria-label="Preview form"
+                    (click)="onPreview()"
+                  >
+                  </sympl-tertiary-button>
                 </div>
               </div>
-              } @if (formDefinitionService?.enableEditInfo) {
-              <div class="form-def-view-Panel p-relative border-0" id="editBInfo">
-                <div class="col-12">
-                  <div class="row pb-3">
-                    <div class="col-6 pr-0 position-relative">
-                      <label class="pb-1 ControlLabel required">{{ constantRDE.Name }}</label>
-                      <cm-text
-                        [placeholder]="'Form name here'"
-                        name="name"
-                        id="formname"
-                        ngDefaultControl
-                        formControlName="name"
-                        [ngClass]="{
-                          form_type_border:
-                            (!theForm?.controls?.name?.valid && functionCode !== 'ESD') || isDuplicateName
-                        }"
-                        [disabled]="isEsd"
-                        [readonly]="isEsd"
-                        (focusout)="ValidateFormName($event)"
-                        (input)="onFormNameChange($event)"
-                        [maxlength]="maxcount"
-                        [showMaxLengthError]="false"
-                        [setTooltip]="false"
-                        [hasError]="theForm?.controls?.name?.errors"
-                      ></cm-text>
-                      @if ((!theForm?.controls?.name?.valid && functionCode !== 'ESD') || isDuplicateName) {
-                      <span class="text-invalid position-absolute">
-                        {{ validationError(theForm?.get('name')) }}
-                        {{ DuplicateErrorMessage }}
-                      </span>
-                      }
-                    </div>
-                    <div class="col-4 pl-3">
-                      @if (functionCode !== 'ESD') {
-                      <label class="pb-1 ControlLabel required">Type</label>
-                      }
-                      <div class="drop-down-align">
-                        @if (functionCode !== 'ESD') {
-                        <p-dropdown
-                          #formType
-                          id="formType"
-                          [ngClass]="{
-                            formtypeclass: isEdit,
-                            readonly: isEdit,
-                            form_type_border:
-                              !theForm?.controls?.focusDefnType?.valid && functionCode !== 'ESD' && deftype === null
-                          }"
-                          appendTo="body"
-                          class="p-0 form-control formType border-rounded"
-                          name="focusDefnType"
-                          optionValue="type"
-                          optionLabel="type"
-                          [options]="fdList"
-                          [placeholder]="this.deftype ? this.deftype : 'Select type'"
-                          optionLabel="type"
-                          formControlName="focusDefnType"
-                          [readonly]="isEdit"
-                          (click)="getFocusDefinitionType()"
-                          (onChange)="updatefocusDefn($event)"
-                          panelStyleClass="tabFieldsDropDown"
-                        ></p-dropdown>
-                        }
-                      </div>
-                      @if (functionCode !== 'ESD' && deftype === null) {
-                      <span class="text-invalid position-absolute">
-                        {{ validationError(theForm?.get('focusDefnType')) }}
-                      </span>
-                      }
-                    </div>
-                    <div class="col-2 pr-2">
-                      <div class="mt-0 quick-action-menu d-flex justify-content-end pr-2">
-                        <sympl-quick-menu
-                          [items]="headerContextMenu"
-                          directional-hint="bottom-end"
-                          (selected)="onHeaderMenu($event)"
-                          [disabled]="isInquiryMode ? true : false"
-                          (menuOpen)="setHeaderItems()"
-                        >
-                        </sympl-quick-menu>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="row d-flex align-items-center">
-                    <div class="col mt-1 pb-1">
-                      <label class="ControlLabel">Options</label>
-                    </div>
-                  </div>
-                  <div class="row d-flex align-items-center p-relative col-gap">
-                    <div class="checkbox-layout pr-0 col-auto d-flex justify-content-center">
-                      <input
-                        class="form-check-input checkbox"
-                        type="checkbox"
-                        name="chkDraft"
-                        id="chkDraft"
-                        value="draft"
-                        formControlName="draft"
-                      />
-                      <label class="checkbox-label-style" for="chkDraft">Draft</label>
-                    </div>
-                    @if (functionCode !== 'ESD') {
-                    <div class="check-layout col-auto d-flex justify-content-center">
-                      <input
-                        class="form-check-input checkbox"
-                        type="checkbox"
-                        name="chkAuthentication"
-                        id="chkAuthentication"
-                        [value]="authentication"
-                        formControlName="authentication"
-                      />
-                      <label class="checkbox-label-style" for="chkAuthentication">Authentication</label>
-                    </div>
-                    }
-                    <div class="check-layout col-auto d-flex justify-content-center">
-                      <input
-                        class="form-check-input checkbox"
-                        type="checkbox"
-                        name="chkDisplayDeactivatedItems"
-                        id="chkDisplayDeactivatedItems"
-                        [value]="displayDeactivatedItems"
-                        formControlName="displayDeactivatedItems"
-                      />
-                      <label class="checkbox-label-style" for="chkDisplayDeactivatedItems"
-                        >Display deactivated items</label
-                      >
-                    </div>
-                    <div class="check-layout col-auto d-flex justify-content-center">
-                      <input
-                        class="form-check-input checkbox"
-                        type="checkbox"
-                        name="chkPreview"
-                        id="chkPreview"
-                        [value]="preview"
-                        formControlName="preview"
-                      />
-                      <label class="checkbox-label-style" for="chkPreview">Disable rules in preview</label>
-                    </div>
-                    <div class="col border-0">
-                      <div class="d-flex justify-content-end applybtn pr-0 mt-0">
-                        <sympl-secondary-button
-                          id="applychangebasiclnk"
-                          (click)="applyChange()"
-                          text="Apply"
-                          icon="si-check-circle"
-                          [disabled]="
-                            (!(functionCode === 'ESD' || functionCode === 'ESDI') &&
-                              (isDuplicateName || !theForm?.controls?.name?.valid)) ||
-                            !theForm?.controls?.focusDefnType?.valid
-                          "
-                          type="button"
-                        >
-                        </sympl-secondary-button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              }
             </div>
           </div>
           <div
@@ -685,7 +628,12 @@
               }
             </div>
           </div>
-          <div class="col d-sm-flex d-xs-none d-md-flex mt-5"></div>
+          <!--
+            The action strip sits 24px below the tab panel (Figma). That 24px is `.pad`'s own
+            `padding-top` in `cm-app-buttons`; this spacer used to add `mt-5` (48px) on top of it,
+            which is the gap the design does not have.
+          -->
+          <div class="col d-sm-flex d-xs-none d-md-flex"></div>
         </div>
       </div>
     </div>
