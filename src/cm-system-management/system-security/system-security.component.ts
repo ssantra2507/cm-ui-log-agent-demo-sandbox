@@ -5,6 +5,8 @@ import {
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
   computed,
+  DestroyRef,
+  inject,
   OnDestroy,
   OnInit,
   signal,
@@ -139,6 +141,20 @@ export class SystemSecurityComponent
 
   /** Every tab, in the fixed order. Never re-sorted — see SYSTEM_SECURITY_TABS. */
   readonly allTabs = SYSTEM_SECURITY_TABS;
+
+  /**
+   * Tab -> function code, for `OpenComponent.listenForSiblingTabSwitch` (see `initializePageTracking`):
+   * SD/SCM/CS now each key their own pill entry (`CMFunctionsTree.SystemSecurity.GetPillKey` etc.), so
+   * a Favorite/mega-menu click on a *different* code while this screen is already open arrives here as
+   * a `pillTabSwitch` emission (or, if this shell wasn't mounted yet, a replayed
+   * `requestedSiblingFunctionCode`) rather than a route change — mirrors
+   * `files-and-interfaces.component.ts`'s `tabToFunctionCode`.
+   */
+  private readonly tabToFunctionCode: Record<SystemSecurityTabId, MidasFunctions> = Object.fromEntries(
+    SYSTEM_SECURITY_TABS.map((tab) => [tab.id, tab.functionCode])
+  ) as Record<SystemSecurityTabId, MidasFunctions>;
+
+  private readonly destroyRef = inject(DestroyRef);
 
   /**
    * The tabs this user may see, filtered out of `allTabs` **in place**. The template renders from
@@ -447,6 +463,13 @@ export class SystemSecurityComponent
   // ---------------------------------------------------------------------------
 
   ngOnInit(): void {
+    // Without this, Angular reuses this instance when a Favorite/mega-menu link re-navigates here
+    // with a different FunctionCode while the route path itself hasn't changed — the URL updates but
+    // ngOnInit never re-runs. SD/SCM/CS now each key their own pill entry (see
+    // `CMFunctionsTree.SystemSecurity.GetPillKey`), so that re-navigation is the normal same-shell
+    // path, not just the sibling-pill-switch one below. Mirrors files-and-interfaces.component.ts:171.
+    this.router.routeReuseStrategy.shouldReuseRoute = () => false;
+
     this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
 
     // CF-030: a system-level screen must drop any patient the previous pill left in the service, or
@@ -488,6 +511,16 @@ export class SystemSecurityComponent
       componentKey,
     });
 
+    // Covers both the live-switch case (this shell already mounted, a different code just clicked —
+    // arrives as a `pillTabSwitch` emission) and the not-mounted case (this instance was just
+    // constructed for the click because `Navigation.renavigate()` had to re-navigate here to the
+    // sibling pill's OWN route, carrying the actually-requested code via nav state instead — replayed
+    // synchronously by `listenForSiblingTabSwitch` itself). Called here, before the access-log call
+    // below reads `activeTabId()`, so a not-mounted-case correction lands before it — otherwise a
+    // Favorite click for e.g. CS while SD's pill was open would log Access against SD. Mirrors
+    // files-and-interfaces.component.ts:220.
+    this.listenForSiblingTabSwitch(this.tabToFunctionCode, (tabId) => this.focusSiblingTab(tabId), this.destroyRef);
+
     if (fromStorage) {
       const stored = this.getStoredData();
       if (stored) {
@@ -520,6 +553,26 @@ export class SystemSecurityComponent
         this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
       }
     });
+  }
+
+  /**
+   * Switches to `tabId`'s tab exactly as a real click on it would (see `onTabSelect`) — the
+   * `listenForSiblingTabSwitch` callback for both delivery paths (a live `pillTabSwitch` emission, or
+   * a replayed `requestedSiblingFunctionCode` at construction). `setActiveTab()` is a safe no-op when
+   * called before `ngAfterViewInit` (the not-mounted-case replay runs synchronously during
+   * construction, before the view exists) — the corrected `selectedTab` set here is what
+   * `ngAfterViewInit`'s own `setActiveTab()` call then picks up once the view is ready.
+   */
+  private focusSiblingTab(tabId: SystemSecurityTabId): void {
+    const tab = this.accessibleTabs.find((candidate) => candidate.id === tabId);
+    if (!tab || tab.id === this.activeTabId()) {
+      return;
+    }
+    this.activeTabId.set(tab.id);
+    this.selectedTab = tab.label;
+    this.updateMyFooter({ description: tab.label });
+    this.ensureTabLoaded(tab.id);
+    this.setActiveTab();
   }
 
   /** Restores the tab the user left, after the base's `selectTab(0)`. */
