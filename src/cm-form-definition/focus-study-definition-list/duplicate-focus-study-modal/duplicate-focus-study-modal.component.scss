@@ -1,3 +1,5 @@
+@use 'src/cm-app/commonmixins' as *;
+
 .duplicate-focus-study {
   padding: 0 1.5rem 0.5rem;
 
@@ -6,12 +8,19 @@
     padding-left: 0;
   }
 
-  .info-line {
-    color: var(--alloy-alias-color-text-subdued, #4b5563);
+  /* The prototype's hint line is smaller and lighter than the body text above it (12px vs 14px),
+     which is the same `bodysm` + `text-midtone` pairing `.time-stamp`/`.counter-qualifying span`
+     (styles.scss:1866/1607) already use — reused here instead of the prototype's raw hex. */
+  .info-line__text {
+    @include typography-content('bodysm', --alloy-alias-color-text-midtone);
   }
 
-  .text-invalid {
-    color: var(--alloy-alias-color-status-critical-midtone, #b3261e);
-    font-size: 0.75rem;
+  /* sympl-check-box's label carries a default top padding meant to offset a top label this usage
+     doesn't have, pushing the text below the checkbox glyph's centre (same override as
+     emergency-room/general.component.scss). Its default typography also isn't the app's `bodymd`
+     body text, which is what the prototype's checkbox labels use. */
+  ::ng-deep sympl-check-box label {
+    padding-top: 0;
+    @include typography-content('bodymd', --alloy-alias-color-text-default);
   }
 }

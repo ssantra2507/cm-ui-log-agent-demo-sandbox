@@ -41,6 +41,8 @@ export interface ListingAction {
   /** 'toolbar' = the row above the grid; 'title' = right of the h1 */
   slot?: 'toolbar' | 'title'; // default 'toolbar'
   disabled?: boolean;
+  /** button size */
+  size?: 'sm' | 'md' | 'lg'; // default 'sm'
 }
 
 export interface ListingRowMenuItem {

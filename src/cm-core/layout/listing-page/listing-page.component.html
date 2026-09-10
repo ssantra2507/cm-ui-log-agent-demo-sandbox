@@ -12,6 +12,7 @@
         @for (action of titleActions(); track action.id) {
         <sympl-tertiary-button
           [attr.icon]="action.icon"
+          [attr.size]="action.size ?? 'sm'"
           [text]="action.text"
           [disabled]="!!action.disabled"
           [attr.data-testid]="'listing-action-' + action.id"
@@ -47,6 +48,7 @@
       @switch (action.variant) { @case ('primary') {
       <sympl-primary-button
         [attr.icon]="action.icon"
+        [attr.size]="action.size ?? 'sm'"
         [text]="action.text"
         [disabled]="!!action.disabled"
         [attr.data-testid]="'listing-action-' + action.id"
@@ -55,6 +57,7 @@
       } @case ('secondary') {
       <sympl-secondary-button
         [attr.icon]="action.icon"
+        [attr.size]="action.size ?? 'sm'"
         [text]="action.text"
         [disabled]="!!action.disabled"
         [attr.data-testid]="'listing-action-' + action.id"
@@ -77,6 +80,7 @@
       } @default {
       <sympl-tertiary-button
         [attr.icon]="action.icon"
+        [attr.size]="action.size ?? 'sm'"
         [text]="action.text"
         [disabled]="!!action.disabled"
         [attr.data-testid]="'listing-action-' + action.id"
@@ -133,11 +137,13 @@
         ></dxi-column>
         }
         @if (rowActionMode() !== 'none') {
+        <!-- Figma 17639:112283's actions cell is `flex-[1_0_0]` — it absorbs whatever's left of the
+             grid after the data columns, ~18.8% for this screen's five-column layout. -->
         <dxi-column
           name="listingActions"
           caption="Actions"
           cssClass="actions-column"
-          [width]="48"
+          [width]="'18.8%'"
           [allowSorting]="false"
           [allowReordering]="false"
           [allowResizing]="false"
