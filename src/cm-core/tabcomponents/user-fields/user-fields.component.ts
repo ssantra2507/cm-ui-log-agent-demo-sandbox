@@ -314,6 +314,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   }
 
   private checkAndTriggerFinishInit(status: boolean = true): void {
+    if (this.finishInitTriggered) return;
     status = this.UFLoadedForModule ? false : true;
     if (
       this.tabUFLoadedForModule !== false &&
@@ -325,8 +326,9 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
       this.timerSubscription = timer(500).subscribe(() => {
         if (!this.UFloadedReady) {
           this.finishInit(true);
-          // Call these methods after finishInit completes when genericUF is true
-          if (this.UFLoadedForModule) {
+          // Only redo the canonical build (site parameters, dictionaries) if finishInit didn't
+          // already produce a real form - otherwise this wipes the just-built (possibly invalid) form.
+          if (this.UFLoadedForModule && !this.isFormBuilt()) {
             this.assignVariablesOnChange();
             this.getFields(false);
           }
