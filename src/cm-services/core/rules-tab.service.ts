@@ -234,10 +234,41 @@ const CATEGORICAL_RESPONSE_TYPES = [
   'SET',
 ];
 
+/** Fixed value-dropdown items for the Yes/No family and Checkbox response types — legacy's `cboCondValue`
+ * items, transcribed verbatim from `UserFormDefinition.vb:14479-14503` (note `N/A` with the slash and the
+ * literal `<blank>`). These are value-only types (Equal / Not Equal only, no Field comparison); legacy
+ * persists the selected item's display text directly to `UserEntered` (save `:15578`, load `:16889`), so
+ * the option key === text === stored literal — the same slot the free-text value box already writes. */
+const FIXED_VALUE_OPTIONS: Record<string, string[]> = {
+  'YES/NO': ['Yes', 'No'],
+  'YES/NO/BLANK': ['Yes', 'No', '<blank>'],
+  'YES/NO/NA/BLANK': ['Yes', 'No', 'N/A', '<blank>'],
+  'YES/NO/UNKNOWN': ['Yes', 'No', 'Unknown'],
+  'YES/NO/UNKNOWN/BLANK': ['Yes', 'No', 'Unknown', '<blank>'],
+  CHECKBOX: ['True', 'False'],
+};
+
 /** The kind of editor the condition value slot must render, resolved from the field's response type and
  * the chosen comparison. Legacy's `PositionConditionControls` swaps between these; the target renders
- * one control per kind rather than a single text box (the "date/categorical value saves blank" gap). */
-export type ConditionValueKind = 'none' | 'field' | 'dictionary' | 'numeric' | 'date' | 'datetime' | 'text';
+ * one control per kind rather than a single text box (the "date/categorical value saves blank" gap).
+ * `'select'` is a fixed-list dropdown that writes `UserEntered` (Yes/No family, Checkbox); `'dictionary'`
+ * is a coded dropdown that writes `DictionaryTerm` (Categorical, Radio Group, Single Select …). */
+export type ConditionValueKind =
+  | 'none'
+  | 'field'
+  | 'dictionary'
+  | 'select'
+  | 'userrole'
+  | 'numeric'
+  | 'date'
+  | 'datetime'
+  | 'text';
+
+/** The name of the special "Current User and Role" system condition field. Its value is picked from a
+ * users/roles dictionary rather than a typed literal or a customization list — legacy renders the standard
+ * `dicCondValue` dictionary picker for it (`UserFormDefinition.vb`, help "Defining an If Statement with
+ * Users and Roles"). Matched case-insensitively on the field name. */
+const USER_ROLE_CONDITION_FIELD = 'CURRENT USER AND ROLE';
 
 /** Empty `DictTerm`, matching `MidasTabComponent.emptyDictEntry`. */
 const EMPTY_DICT: DictTerm = { OID: 0, Code: '', Name: '' };
@@ -877,6 +908,28 @@ export class RulesTabService {
     return CATEGORICAL_RESPONSE_TYPES.includes((responseType ?? '').toUpperCase());
   }
 
+  /** True for the value-only response types whose value is a **fixed-list dropdown** (Yes/No family,
+   * Checkbox) rather than a coded dictionary or a free text box — legacy's `cboCondValue`. */
+  public responseTypeHasFixedValueList(responseType: string): boolean {
+    return !!FIXED_VALUE_OPTIONS[(responseType ?? '').toUpperCase()];
+  }
+
+  /** The fixed value-dropdown options for a Yes/No-family or Checkbox field ({@link FIXED_VALUE_OPTIONS}).
+   * The option key equals its display text — legacy stores that literal in `UserEntered`. Empty for any
+   * other response type. */
+  public getFixedValueOptions(responseType: string): RuleOption[] {
+    return (FIXED_VALUE_OPTIONS[(responseType ?? '').toUpperCase()] ?? []).map((v) => ({ key: v, text: v }));
+  }
+
+  /** True for the special "Current User and Role" system condition field ({@link USER_ROLE_CONDITION_FIELD}).
+   * Its value is picked from the field's own users/roles dictionary — a `SELECT SINGLE` field with no
+   * customization value list — so the coded-dictionary editor ('dictionary'), which reads a local
+   * categorical option list, would render blank; the value slot must be a live dictionary lookup instead.
+   * Matched case-insensitively on the field's display name (there is no distinct DTO flag for it). */
+  public isUserRoleConditionField(fieldName: string): boolean {
+    return (fieldName ?? '').trim().toUpperCase() === USER_ROLE_CONDITION_FIELD;
+  }
+
   /** Which editor the condition value slot must render, given the field's response type, the chosen
    * operator, and the `IsValue` comparison choice. This is the target's `PositionConditionControls`:
    * legacy shows a date picker for a DATE field, a coded dropdown for a CATEGORICAL, a numeric box for a
@@ -896,6 +949,9 @@ export class RulesTabService {
       return 'field';
     }
     const rt = (responseType ?? '').toUpperCase();
+    if (this.responseTypeHasFixedValueList(rt)) {
+      return 'select';
+    }
     if (this.responseTypeIsCategorical(rt)) {
       return 'dictionary';
     }

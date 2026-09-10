@@ -124,6 +124,38 @@
                       (dropdownValueChanged)="onDictionaryValueChange($index, $event.detail)"
                     ></cm-staticdropdown>
                   }
+                  @case ('userrole') {
+                    <!-- "Current User and Role" system field: the value is a user or security role picked
+                         from the field's own dictionary (legacy `dicCondValue.Dictionary = CondObj.Dictionary`,
+                         `UserFormDefinition.vb:14213`). The picked term is written to `DictionaryTerm`
+                         (OID + Name) — the slot legacy's SELECT-SINGLE Value save persists (:15413). -->
+                    <cm-dictionary
+                      [id]="blockId + '-valuserrole-' + $index"
+                      [dictionary]="userRoleDictionary"
+                      [dictLookupID]="userRoleLookupID"
+                      [displayFields]="['Name']"
+                      [dictDisplayFields]="'Name'"
+                      fieldLabelText="User or role"
+                      [value]="userRoleValueTerm($index)"
+                      [readonly]="readOnly"
+                      [cmclass]="valuesMissing && valuesArray?.touched ? 'form-icon-field-invalid' : ''"
+                      (changed)="onUserRoleValueChange($index, $event)"
+                    ></cm-dictionary>
+                  }
+                  @case ('select') {
+                    <!-- YES/NO family + CHECKBOX: a fixed-list dropdown (legacy `cboCondValue`,
+                         `UserFormDefinition.vb:14468-14503`). The picked display literal is written to
+                         `UserEntered` (not `DictionaryTerm`) — the slot legacy persists (:15578 / :16889). -->
+                    <cm-staticdropdown
+                      [Id]="blockId + '-valselect-' + $index"
+                      [optionList]="fixedValueOptions"
+                      [value]="selectValueKey($index)"
+                      [Isdisabled]="readOnly ? true : null"
+                      [showClear]="false"
+                      [className]="valuesMissing && valuesArray?.touched ? 'cm-fd-dropdown form-icon-field-invalid' : 'cm-fd-dropdown'"
+                      (dropdownValueChanged)="onSelectValueChange($index, $event.detail)"
+                    ></cm-staticdropdown>
+                  }
                   @case ('date') {
                     <cm-date formControlName="UserEntered"></cm-date>
                   }
