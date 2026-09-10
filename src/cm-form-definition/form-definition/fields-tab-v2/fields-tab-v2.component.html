@@ -1,39 +1,12 @@
-<!--
-  Fields tab (v2) — built on the DevExtreme DataGrid (`dx-data-grid`), which the app already ships
-  and styles globally (`dx.light.css` in styles.scss).
 
-  The grid is a *renderer only*: it never owns the data. Every cell edits the row's FormGroup
-  directly through `formControlName`, so `fieldsTab` (the FormArray the shell saves) stays the single
-  source of truth. Grid editing (`dxo-editing`) is therefore deliberately not enabled — enabling it
-  would give DevExtreme its own row cache to diff against the form and the two would drift.
+<div class="fields-tab-v2" [class.fields-tab-v2--empty]="hasNoFields()">
 
-  What the grid does provide, and why it was chosen over a hand-rolled table:
-   - `dxo-scrolling mode="virtual"` for large definitions, switched on only past a threshold;
-   - `dxo-row-dragging` for reordering, with per-row veto through `onDragStart`;
-   - `dxo-master-detail` for the per-field response-type configuration panel;
-   - `dxo-selection mode="single"` for the row highlight, which also marks the row that shows editors.
-
-  Cells come in two forms — plain text, or an editor — switched on `isRowActive()`. That is the same
-  display/edit split the legacy Fields tab gets from PrimeNG's `p-cellEditor` (`fields-tab.component.html`
-  pairs an `alloylink` output template with a `form-control` input template), reproduced here without
-  taking on `p-table`'s row-edit mode.
--->
-<div class="fields-tab-v2" [class.fields-tab-v2--empty]="hasNoFields">
-  <!--
-    `height` is a binding rather than the literal `100%` because of the empty state. Filled, the grid
-    must own a definite height so its own scroller appears (see the stylesheet); empty, it must shrink
-    to just its header row so the empty-state block below sits directly under the column captions
-    instead of being pushed past the bottom of a full-height grid.
-
-    `noDataText` is blank for the same reason: the empty state is that block, not a line of grid text.
-    DevExtreme's DataGrid has no `noDataTemplate` — only `noDataText`, which it writes in with
-    `.text()` — so a message carrying two buttons cannot live inside the grid.
-  -->
   <dx-data-grid
     id="tblFieldsTabV2"
     class="fields-tab-v2__grid"
-    [height]="hasNoFields ? 'auto' : '100%'"
-    [dataSource]="rows"
+    [height]="hasNoFields() ? 'auto' : '100%'"
+    [dataSource]="rows()"
+    keyExpr="__gridRowKey"
     [showBorders]="true"
     [showRowLines]="true"
     [showColumnLines]="false"
@@ -42,6 +15,7 @@
     [wordWrapEnabled]="false"
     [noDataText]="''"
     [rowDragging]="rowDragging"
+    (onInitialized)="onGridInitialized($event)"
     (onSelectionChanged)="onSelectionChanged($event)"
     (onRowExpanding)="onRowExpanding()"
     (onRowExpanded)="onRowExpanded($event)"
@@ -49,25 +23,52 @@
     (onRowPrepared)="onRowPrepared($event)"
   >
     <!--
-      Virtual row rendering is safe here precisely because the cells are form-bound: a recycled row
-      re-renders from its FormGroup, so nothing is lost when it scrolls out of the window.
+      The virtualisation, and the one thing about this grid most likely to be "corrected" back.
+
+      `rowRenderingMode` is the option that does the work; `mode` is deliberately left `standard`:
+
+       - `rowRenderingMode="virtual"` is *DOM* windowing — only the rows near the viewport exist as
+         elements, ~15 visible plus the buffer `onGridInitialized` sets, whatever the definition
+         size. Virtual row rendering is safe here precisely because the cells are form-bound: a rebuilt
+         row re-renders from its FormGroup, so nothing is lost when it scrolls out of the window.
+       - `mode` is *data* virtualisation — it pages the data source internally. It buys nothing (one
+         `GetUserFormDefinition` hydrates the whole FormArray, so there is nothing to fetch) and it
+         actively breaks the grid two ways. It forces paging back on regardless of `dxo-paging`
+         (`m_data_controller` — `paginate = pagingEnabled || virtualMode || appendMode`), so the grid
+         renders one 20-row page at a time instead of a viewport window. And it introduces a
+         "not loaded yet" state for data that has been in memory since hydration.
+
+      Note what is *not* a difference between the two: the "changes only" render path
+      (`m_virtual_scrolling.loadViewport` → `updateItems({repaintChangesOnly: true})` →
+      `m_data_controller._applyChangesOnly`) is taken under `rowRenderingMode` alone as well —
+      `loadViewport` runs it for `isVirtualRowRendering(...)`, not just for virtual paging. That path
+      identifies rows by `JSON.stringify(row.key)`, which is why this grid must declare a `keyExpr`
+      (see the grid element). An earlier revision blamed `mode` for that crash; it was ours.
+
+      Both are *static attributes*, and that is deliberate: writing anything under `scrolling` after the
+      grid is up reaches the data controller as a change to `scrolling` itself, which it answers by
+      resetting outright (`m_data_controller` — `case 'scrolling': that.reset()`, which empties `_items`
+      and re-refreshes). So `rowRenderingMode` is not switched on at a row-count threshold any more:
+      that flip was one such write, it fired on the transition from an empty FormArray to a hydrated
+      one, and a reset there tears down the render window just as the rows arrive. Windowing a short
+      definition costs nothing, so there is nothing to gain by switching it. See
+      `onGridInitialized` for the same reason applied to the two buffer options.
+
+      `preloadEnabled` is not set: it only applies to the virtual/infinite *data* modes.
+
+      `renderAsync="false"` pins the viewport update to the scroll event that caused it. Left unset,
+      `getScrollingTimeout()` (`m_virtual_scrolling_core`) debounces it by
+      `min(scrolling.timeout=300, changingDuration())` whenever the last render took longer than
+      `renderingThreshold` (100ms) — which these rows do — and the timer is cleared by each further
+      scroll event, so a continuous drag renders nothing until it stops.
     -->
-    <dxo-scrolling
-      [mode]="enableVirtualScroll ? 'virtual' : 'standard'"
-      [rowRenderingMode]="enableVirtualScroll ? 'virtual' : 'standard'"
-      [preloadEnabled]="true"
-    ></dxo-scrolling>
-    <!--
-      Paging is off, and must stay explicitly off: the grid's own default is `enabled: true` with
-      `pageSize: 20`, so leaving this element out silently cuts a definition of 21+ fields into pages
-      (and `pager.visible: 'auto'` then draws a pager). That is not just cosmetic here — the fields
-      list is one ordered whole. Rows on another page are absent from the DOM, so reordering a field
-      past the page boundary, selecting a row, and scrolling to an invalid row all break.
-      Enabled again under virtual scrolling because that is how the virtual scroller loads its
-      windows; the pager is hidden in that mode regardless.
-    -->
-    <dxo-paging [enabled]="enableVirtualScroll"></dxo-paging>
+    <dxo-scrolling mode="standard" rowRenderingMode="virtual" [renderAsync]="false"></dxo-scrolling>
+
+    <dxo-paging [enabled]="false"></dxo-paging>
     <dxo-pager [visible]="false"></dxo-pager>
+    <!-- Nothing is ever fetched — the FormArray is hydrated before the grid renders — so a scroll must
+         not be able to flash a spinner over rows that are merely being built. -->
+    <dxo-load-panel [enabled]="false"></dxo-load-panel>
     <dxo-selection mode="single"></dxo-selection>
     <!--
       Row dragging is configured as a single object (see `rowDragging`) rather than as a
@@ -77,20 +78,6 @@
     -->
     <dxo-master-detail [enabled]="true" template="fieldConfig"></dxo-master-detail>
 
-    <!--
-      NOTE: there is deliberately no `<dxi-column type="detailExpand" [visible]="false">` here. It looks
-      like the way to drop the master-detail chevron, but it does nothing: `masterDetail.enabled` makes
-      DevExtreme push its own `detailExpand` onto the *generated* expand columns, which never consults
-      the declared column list. The chevron is removed in the stylesheet instead (`.dx-command-expand`),
-      and `toggleConfig()` from the row's overflow menu drives expansion.
-    -->
-
-    <!--
-      The reorder grip is our own column rather than DevExtreme's built-in drag icon, so it can use the
-      same `si-grip-vertical` glyph the legacy Fields tab and `categorical-tab` already use. Dragging is
-      restricted to it through `rowDragging.handle` (see `rowDragging`), which is also why
-      `showDragIcons` is off — otherwise there would be two handles.
-    -->
     <dxi-column caption="" cellTemplate="dragCell" [width]="32" [allowResizing]="false"></dxi-column>
 
     <!--
@@ -98,6 +85,11 @@
       equally (29 / 28 / 28 %) and the two checkboxes plus the overflow menu take only what their
       contents need. The checkbox columns are wider than the design's ~40px because "Required" has to
       fit its header at the design system's body-sm size rather than the prototype's smaller type.
+
+      `columnAutoWidth` is off (see the grid element) and every width is fixed for the same reason the
+      row height is: auto-width makes the grid measure content to size columns, which means touching
+      rows windowing would otherwise never lay out, and it is what makes column edges shift as new rows
+      scroll in.
     -->
     <dxi-column
       caption="Field Name"
@@ -143,13 +135,7 @@
       }
     </div>
 
-    <!--
-      Only the active row shows editors; every other row is plain text. This is the display/edit split
-      the design has, and the same one the legacy tab gets from PrimeNG's `p-cellEditor`
-      (`fields-tab.component.html` — an `alloylink` span for output, a `form-control` input for input).
-      Rendering it as two templates rather than as an always-present editor with its border hidden is
-      what makes a saved row read as a list entry: there is no input chrome in the DOM to reveal.
-    -->
+   
     <div *dxTemplate="let cell of 'nameCell'" [formGroup]="cell.data" class="fields-tab-v2__cell fields-tab-v2__cell--name">
       @if (isRowActive(cell.data)) {
       <dx-text-box
@@ -162,15 +148,7 @@
         (onFocusOut)="onFieldNameChange(cell.data)"
       ></dx-text-box>
       } @else {
-      <!--
-        `alloylink` is the app-wide link tier (styles.scss), the same class the legacy tab's output template uses.
 
-        The `[tooltip]` is not decoration: `__value` truncates with an ellipsis (see the stylesheet) so row
-        heights stay uniform, and truncation without a way to read the full value is a defect in its own right
-        (CF-022). Field names run well past this column's 29%. `container="body"` keeps the bubble out of the
-        grid's own clipping/scrolling context, which is what the reference implementation in
-        `avoidable-denied/grid` needs it for too.
-      -->
       <span
         class="fields-tab-v2__value"
         [class.alloylink]="cell.data?.get('Criteria')?.valid"
@@ -334,15 +312,15 @@
       ></sympl-quick-menu>
       }
     </div>
-
     <div *dxTemplate="let detail of 'fieldConfig'" class="fields-tab-v2__config">
-      <!-- Per-field configuration is the existing shared component; not reimplemented here. -->
+      @if (configReady()) {
       <cm-app-response-type-subtab-config
         [defGridRowData]="detail.data"
-        [isInquiryMode]="isInquiryMode"
+        [isInquiryMode]="isInquiryMode()"
         [index]="indexOf(detail.data)"
         [selectedResponse]="detail.data?.get('ResponseValidation')?.get('Name')?.value"
       ></cm-app-response-type-subtab-config>
+      }
     </div>
   </dx-data-grid>
 
@@ -356,13 +334,13 @@
     to make — so it calls `addRow()` directly. "Copy fields from" opens the
     focus-definition dictionary to pick the definition to copy (see `openCopyFieldsLookup`).
   -->
-  @if (hasNoFields) {
+  @if (hasNoFields()) {
   <div class="fields-tab-v2__empty" data-testid="fields-tab-v2-empty">
     <p class="fields-tab-v2__empty-text">
       No fields added yet. You can copy fields from an existing focus study or start a new fresh one.
     </p>
     <!-- Inquiry mode can read the message but has nothing to act on. -->
-    @if (!isInquiryMode) {
+    @if (!isInquiryMode()) {
     <div class="fields-tab-v2__empty-actions">
       <sympl-secondary-button
         id="fieldsV2CopyFields"

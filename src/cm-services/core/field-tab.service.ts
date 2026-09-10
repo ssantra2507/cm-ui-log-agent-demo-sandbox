@@ -321,7 +321,20 @@ export class FieldTabService {
     }
   }
 
-  public isParentDeactivated(selectedField, fieldsTab): boolean {
+  /**
+   * Whether the field's container is deactivated.
+   *
+   * `deactivatedFieldNames` is an optional precomputed set of the deactivated fields' names. Callers
+   * that ask this for many rows at once — hydrating a large definition, or re-evaluating every row after
+   * an Active toggle — should pass it: without it each call scans the whole `fieldsTab`, so the pass as a
+   * whole is quadratic in the number of fields. The answer is identical either way; only the lookup
+   * differs. Left optional so existing callers are unaffected.
+   */
+  public isParentDeactivated(selectedField, fieldsTab, deactivatedFieldNames?: Set<string>): boolean {
+    if (deactivatedFieldNames) {
+      const parentName = selectedField?.value?.MemberOf?.Name;
+      return !!parentName && deactivatedFieldNames.has(parentName);
+    }
     let isParentDeactivated: boolean = false;
     fieldsTab?.controls?.forEach((rowData) => {
       if (

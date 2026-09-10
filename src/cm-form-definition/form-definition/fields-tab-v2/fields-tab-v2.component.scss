@@ -195,6 +195,26 @@ $grid-height-esd-small: calc(100vh - 26.4rem);
     }
 
     /**
+     * Blank out DevExtreme's placeholder texture on the virtual spacer row.
+     *
+     * `rowRenderingMode: 'virtual'` covers the part of the scroll range it has not built with a single
+     * `.dx-virtual-row`, and `dx.light.css` gives that row's cells a `::before` carrying a base64 PNG
+     * of grey bars — a drawing of a row of content. That is the "skeleton" seen mid-scroll, and it is
+     * misleading here: nothing is loading (the FormGroups are already in memory — see
+     * `virtualThreshold`), the row simply has no DOM yet. `prerenderedRowCount` is what keeps that row
+     * out of the viewport in the first place; blanking the texture is for the case a buffer cannot
+     * cover — a scrollbar fling — so that frame reads as empty grid rather than as content that never
+     * resolves.
+     *
+     * `!important` because DevExtreme's own selector
+     * (`.dx-datagrid .dx-datagrid-rowsview .dx-virtual-row > td:not(.dx-datagrid-group-space)::before`)
+     * carries more classes than anything reachable from inside this component's `&__grid` nesting.
+     */
+    .dx-datagrid-rowsview .dx-virtual-row > td::before {
+      background-image: none !important;
+    }
+
+    /**
      * The design rules *between* the header captions but not between the data cells, so the vertical
      * lines are put on the header cells rather than switched on grid-wide with `showColumnLines`.
      * Weight and token follow the legacy header divider (`.p-datatable-thead tr th.p-element` gets
@@ -629,6 +649,32 @@ $grid-height-esd-small: calc(100vh - 26.4rem);
       flex: 0 0 9.25rem;
       max-width: 9.25rem;
     }
+  }
+
+  /**
+   * Stand-in for the Customizations panel during the one frame between a row expanding and the panel
+   * being built (see the `fieldConfig` template and `deferConfigPanel`).
+   *
+   * Laid out to the panel's own metrics — the caption line, then the tab strip, then the 9.25rem field
+   * pitch the Layout and Prompt tabs use — so the expanded row is the same height before and after the
+   * swap and nothing below it moves. Padding is *not* set here: this block sits inside `__config`, which
+   * already owns the panel's padding and its accent border, so the skeleton appears inside the same
+   * outlined surface the real panel will occupy.
+   *
+   * No colours and no animation of its own — `sympl-skeleton` brings both, which is the point of using
+   * it rather than hand-rolling grey divs.
+   */
+  &__config-skeleton {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  &__config-skeleton-tabs,
+  &__config-skeleton-fields {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
   }
 
   &__error {
