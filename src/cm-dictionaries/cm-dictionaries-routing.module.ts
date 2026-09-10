@@ -9,6 +9,14 @@ import { CanDeactivateGuard } from 'src/cm-core/guards/canDeactivate.guard';
  * [baseRoute, functionCode], which Navigation turns into /system-management/DE.
  */
 export const dictionariesRoutes: Routes = [
+  {
+    // CPMS Mapping (Comparative Database Dictionary). Must precede the generic
+    // :FunctionCode routes below — otherwise their two-segment matcher greedily
+    // shadows cpms-mapping/:FunctionCode since Angular matches routes in array order.
+    path: 'cpms-mapping/:FunctionCode',
+    loadComponent: () => import('./cpms-mapping/cpms-mapping.component').then(m => m.CpmsMappingComponent),
+    canDeactivate: [CanDeactivateGuard],
+  },
   /**
    * One dictionary's terms, opened from the picker as its **own** pill.
    *
@@ -28,12 +36,6 @@ export const dictionariesRoutes: Routes = [
     path: ':FunctionCode',
     loadComponent: () =>
       import('./dictionary-maintenance/dictionary-maintenance.component').then((m) => m.DictionaryMaintenanceComponent),
-    canDeactivate: [CanDeactivateGuard],
-  },
-  {
-    // CPMS Mapping (Comparative Database Dictionary)
-    path: 'cpms-mapping/:FunctionCode',
-    loadComponent: () => import('./cpms-mapping/cpms-mapping.component').then(m => m.CpmsMappingComponent),
     canDeactivate: [CanDeactivateGuard],
   },
   { path: '**', redirectTo: '/home', pathMatch: 'full' },
