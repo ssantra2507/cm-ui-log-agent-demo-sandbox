@@ -110,6 +110,7 @@ export class ObservationComponent
 
   /** Generate Documents / Document List state (documentLength/valueData/storageListener come from the base) */
   public documentSidebarEnabled: boolean = false;
+  private lastDocumentStatus = false;
   public moduleInfo: ModuleInfo;
   /** which generate-document action was chosen (single vs group), pending a successful save */
   public documentGenerateSelected: string = null;
@@ -257,6 +258,7 @@ export class ObservationComponent
   }
 
   ngOnDestroy(): void {
+    this.lastDocumentStatus = this.documentSidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.documentSidebarEnabled = false;
     this.sidebarCommentService.setDocumentSidebarStatus(false);
@@ -388,6 +390,7 @@ export class ObservationComponent
       theData: this.theData,
       extScreenData: this.extScreenData,
       commentSidebarState: this.sidebarEnabled,
+      documentSidebarState: this.lastDocumentStatus,
     };
   }
 
@@ -402,6 +405,7 @@ export class ObservationComponent
       this.extScreenData = storedData.extScreenData;
       this.patient = storedData.patient;
       this.sidebarEnabled = storedData?.commentSidebarState ?? false;
+      this.documentSidebarEnabled = storedData?.documentSidebarState ?? false;
       this.multiSelectData.DischargeDiagnosis = this.theData?.DischargeDiagnosis ?? [];
       this.multiSelectData.Procedures = this.theData?.Procedures ?? [];
     }
@@ -621,6 +625,7 @@ export class ObservationComponent
 
   /** Registers for the document sidebar status stream and syncs the document list */
   public override registerForSidebarDocument(): void {
+    const reopenPanel = this.documentSidebarEnabled;
     this.subSink.sink = this.sidebarCommentService
       .getDocumentSidebarStatus()
       .pipe(
@@ -641,6 +646,9 @@ export class ObservationComponent
         })
       )
       .subscribe();
+    if (reopenPanel) {
+      this.sidebarCommentService.setDocumentSidebarStatus(true);
+    }
   }
 
   /** Called by cm-app-generate-documents when a document is selected - saves then generates */

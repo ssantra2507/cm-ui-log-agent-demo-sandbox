@@ -6,6 +6,7 @@ import { HttpClient } from '@angular/common/http';
 import { AuthService } from './api/auth.service';
 import { BEEIntegrationService } from './api/bEEIntegration.service';
 import { CCMService } from './api/cCM.service';
+import { CPMSService } from './api/cPMS.service';
 import { CoreService } from './api/core.service';
 import { DashboardService } from './api/dashboard.service';
 import { DictionaryService } from './api/dictionary.service';
@@ -30,6 +31,7 @@ import { ReporTrackService } from './api/reporTrack.service';
 import { RiskService } from './api/risk.service';
 import { ScheduleReportingService } from './api/scheduleReporting.service';
 import { StandardReportService } from './api/standardReport.service';
+import { SystemSecurityService } from './api/systemSecurity.service';
 import { WorklistService } from './api/worklist.service';
 
 @NgModule({
@@ -40,6 +42,7 @@ import { WorklistService } from './api/worklist.service';
     AuthService,
     BEEIntegrationService,
     CCMService,
+    CPMSService,
     CoreService,
     DashboardService,
     DictionaryService,
@@ -64,6 +67,7 @@ import { WorklistService } from './api/worklist.service';
     RiskService,
     ScheduleReportingService,
     StandardReportService,
+    SystemSecurityService,
     WorklistService ]
 })
 export class ApiModule {

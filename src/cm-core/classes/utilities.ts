@@ -1265,8 +1265,15 @@ export class Utilities {
       let bValue;
 
       if (config?.isDictionary) {
-        aValue = a instanceof FormGroup && a.get(field) ? a.get(field)?.value?.Name : a?.Name;
-        bValue = b instanceof FormGroup && b.get(field) ? b.get(field)?.value?.Name : b?.Name;
+        const aDict = a instanceof FormGroup && a.get(field) ? a.get(field)?.value : a;
+        const bDict = b instanceof FormGroup && b.get(field) ? b.get(field)?.value : b;
+        /* AB#1730xxx (Medications grid sort) - the collapsed cell shows `DisplayValue` ahead of `Name`
+         * whenever the column opts into `preferDisplayValue` (see `grid.component.html`'s cell template
+         * and `dictionarylocal.component.ts`'s `onSelect`/`writeValue`). Sorting by `Name` alone while
+         * the visible text is `DisplayValue` made the sort order look scrambled against what the user
+         * actually sees, so this mirrors that same precedence here. */
+        aValue = (config?.preferDisplayValue && aDict?.DisplayValue) || aDict?.Name;
+        bValue = (config?.preferDisplayValue && bDict?.DisplayValue) || bDict?.Name;
       } else {
         aValue = (a as FormGroup).get(field)?.value;
         bValue = (b as FormGroup).get(field)?.value;
@@ -1318,7 +1325,12 @@ export class Utilities {
       // b is null? last
       return -1;
     else {
-      return a.localeCompare(b);
+      /* AB#1730xxx (Medications grid sort) - plain lexicographic compare put '10mg' before '2mg' before
+       * '5mg' for free-text values like Dose that mix digits with units. `numeric: true` makes
+       * `localeCompare` treat embedded digit runs as numbers, so it sorts '2mg' < '5mg' < '10mg' - what
+       * a user scanning the column actually expects - while still sorting purely alphabetic values as
+       * before. */
+      return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
     }
   }
 

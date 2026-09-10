@@ -1,0 +1,13 @@
+/* Modal title, matching the weight the other dialogs use for their header text. */
+.patient-data-title {
+  font-weight: 600;
+}
+
+.patient-data-hint {
+  color: var(--alloy-alias-color-text-subtle);
+}
+
+/* Room for the absolutely-positioned footer strip the shared .btn-footer class provides. */
+#PatientDataUploadContainer {
+  padding-bottom: 5rem;
+}

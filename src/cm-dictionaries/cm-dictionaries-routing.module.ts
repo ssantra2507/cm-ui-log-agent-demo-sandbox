@@ -30,5 +30,11 @@ export const dictionariesRoutes: Routes = [
       import('./dictionary-maintenance/dictionary-maintenance.component').then((m) => m.DictionaryMaintenanceComponent),
     canDeactivate: [CanDeactivateGuard],
   },
+  {
+    // CPMS Mapping (Comparative Database Dictionary)
+    path: 'cpms-mapping/:FunctionCode',
+    loadComponent: () => import('./cpms-mapping/cpms-mapping.component').then(m => m.CpmsMappingComponent),
+    canDeactivate: [CanDeactivateGuard],
+  },
   { path: '**', redirectTo: '/home', pathMatch: 'full' },
 ];

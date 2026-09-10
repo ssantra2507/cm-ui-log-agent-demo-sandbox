@@ -6,6 +6,8 @@ import { RegistrationService } from './registration.service';
 import {
   RegistrationService as ApiRegistrationService,
   EncounterEncounterIDNumbers,
+  MedicalHistory,
+  MedicalHistoryExtendedScreenTuple,
   Patient,
   PatientExtendedScreenTuple,
   PatientPatientIDNumbers,
@@ -67,6 +69,74 @@ describe('RegistrationService', () => {
         Data: patient,
         ExtScreenData: extScreenData,
         SaveOnly: saveOnly,
+      });
+    });
+  });
+
+  describe('getMedicalHistory', () => {
+    // getMedicalHistory always passes inquiryMode=false - it takes no functionCode today,
+    // unlike getPatientRegistration's REGI branch.
+    it('should call apiRegistrationService.getMedicalHistory with inquiryMode=false', () => {
+      const mockResponse: MedicalHistoryExtendedScreenTuple = {} as any;
+      const spy = spyOn(apiRegistrationService, 'getMedicalHistory').and.returnValue(of(mockResponse) as any);
+
+      service.getMedicalHistory(123).subscribe((result) => {
+        expect(result).toEqual(mockResponse);
+      });
+
+      expect(spy).toHaveBeenCalledWith(123, false);
+    });
+
+    it('should call apiRegistrationService.getMedicalHistory with inquiryMode=false regardless of patientOID', () => {
+      const spy = spyOn(apiRegistrationService, 'getMedicalHistory').and.returnValue(of({}) as any);
+
+      service.getMedicalHistory(456).subscribe();
+
+      expect(spy).toHaveBeenCalledWith(456, false);
+    });
+  });
+
+  describe('saveMedicalHistory', () => {
+    // saveOnly=1 means the user pressed Save (stay on the screen)
+    it('should call apiRegistrationService.saveMedicalHistory with correct payload for Save', () => {
+      const medicalHistory: MedicalHistory = { OID: 1, PatientOID: 1 } as any;
+      const extScreenData: UserFormForm = { FormOID: 10 } as any;
+      const saveOnly = 1;
+      const spy = spyOn(apiRegistrationService, 'saveMedicalHistory').and.returnValue(of(1) as any);
+
+      service.saveMedicalHistory(medicalHistory, extScreenData, saveOnly).subscribe((result) => {
+        expect(result).toBe(1);
+      });
+
+      expect(spy).toHaveBeenCalledWith({
+        Data: medicalHistory,
+        ExtScreenData: extScreenData,
+        SaveOnly: saveOnly,
+      });
+    });
+
+    // saveOnly=null means the user pressed Save & close (redirect after save)
+    it('should call apiRegistrationService.saveMedicalHistory with saveOnly=null for Save & close', () => {
+      const medicalHistory: MedicalHistory = { OID: 1, PatientOID: 1 } as any;
+      const extScreenData: UserFormForm = {} as any;
+      const spy = spyOn(apiRegistrationService, 'saveMedicalHistory').and.returnValue(of(1) as any);
+
+      service.saveMedicalHistory(medicalHistory, extScreenData, null).subscribe();
+
+      expect(spy).toHaveBeenCalledWith({
+        Data: medicalHistory,
+        ExtScreenData: extScreenData,
+        SaveOnly: null,
+      });
+    });
+
+    // a negative return means the save failed - the service passes the raw number through unchanged
+    it('should pass through a negative save result unchanged', () => {
+      const medicalHistory: MedicalHistory = {} as any;
+      spyOn(apiRegistrationService, 'saveMedicalHistory').and.returnValue(of(-1) as any);
+
+      service.saveMedicalHistory(medicalHistory, {} as any, 1).subscribe((result) => {
+        expect(result).toBe(-1);
       });
     });
   });
