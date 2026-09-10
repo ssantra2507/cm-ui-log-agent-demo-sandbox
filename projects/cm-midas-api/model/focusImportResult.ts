@@ -17,5 +17,4 @@ export interface FocusImportResult {
     Status?: FocusImportStatus;
     Message?: string;
     Discrepancies?: Array<FocusImportDiscrepancy>;
-    ImportedFocusNames?: Array<string>;
 }
