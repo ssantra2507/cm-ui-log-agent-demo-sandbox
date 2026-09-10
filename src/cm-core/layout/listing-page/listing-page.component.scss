@@ -123,15 +123,15 @@
     }
 
     /*
-     * `showColumnLines="true"` turns the vertical cell divider on; it matches the reference
-     * prototype's `border-r border-[var(--alloy-comp-color-table-border-default)]`. Header and body
-     * cells draw the identical line, so it is written once here. The last column skips it — that
-     * edge already gets `.listing-table-wrapper`'s outer border, and stacking both made the outer
-     * frame read thicker than the reference's single line.
+     * Figma's header (`gap-[2px]` between the "Name"/"Type"/"Last Modify"/"Status" blocks) does not
+     * use the same #c0c7cf divider as the body — each header cell is its own filled block and the
+     * page's white background shows through a 2px seam between them. A colored border here reads
+     * as a visible line the design doesn't have, so the divider is drawn in the page background
+     * colour instead, at the 2px width the gap actually is. The body has no vertical divider at
+     * all — only the header does — so `.dx-data-row > td` gets no `border-right` rule.
      */
-    .dx-header-row > td,
-    .dx-data-row > td {
-      border-right: 0.8px solid var(--alloy-comp-color-table-border-default) !important;
+    .dx-header-row > td {
+      border-right: 2px solid var(--alloy-alias-color-background-default) !important;
 
       &:last-child {
         border-right: 0 !important;
@@ -219,8 +219,8 @@
          above plus the wrapper's outer border, so the `<td>`s together read as one outlined row.
          Matches the reference prototype's
          `divide-y divide-[var(--alloy-comp-color-table-border-default)]`. */
-      border-top: 0.8px solid var(--alloy-comp-color-table-border-default) !important;
-      border-bottom: 0.8px solid var(--alloy-comp-color-table-border-default) !important;
+      border-top: 1px solid var(--alloy-comp-color-table-border-default) !important;
+      border-bottom: 1px solid var(--alloy-comp-color-table-border-default) !important;
     }
 
     /* The last row's bottom edge doubles with the wrapper's own outer border for the same
