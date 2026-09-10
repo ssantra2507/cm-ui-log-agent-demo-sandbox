@@ -457,11 +457,17 @@ export class FilesAndInterfacesComponent
    * {@link logInterfaceMappingSave} (immediate, right on Save) make. Requires the entry log's id to
    * already have resolved (`tabAccessLogIds`, populated by {@link logTabEntry}'s response), same as
    * before this was extracted.
+   *
+   * Returns whether it actually posted. `logInterfaceMappingSave` only marks a tab as
+   * `tabsAlreadyExitLogged` when this returns true — if the entry log's id hasn't resolved yet
+   * (Save fired before `logTabEntry`'s POST came back), nothing was posted here, and marking the tab
+   * anyway would make `logAllTabsExit` skip it at session close too, losing that save's audit row
+   * entirely.
    */
-  private postTabAccessLog(functionCode: MidasFunctions, dataSaved: boolean): void {
+  private postTabAccessLog(functionCode: MidasFunctions, dataSaved: boolean): boolean {
     const accessLogId = this.tabAccessLogIds.get(functionCode);
     if (!accessLogId) {
-      return;
+      return false;
     }
 
     let accessLog = GetDefaultAccessLog();
@@ -489,6 +495,8 @@ export class FilesAndInterfacesComponent
         console.error(`Failed to create access log for ${functionCode}:`, err);
       }
     });
+
+    return true;
   }
 
   /**
@@ -544,8 +552,9 @@ export class FilesAndInterfacesComponent
     }
 
     this.tabsWithDataSaved.add(functionCode);
-    this.postTabAccessLog(functionCode, true);
-    this.tabsAlreadyExitLogged.add(functionCode);
+    if (this.postTabAccessLog(functionCode, true)) {
+      this.tabsAlreadyExitLogged.add(functionCode);
+    }
   }
 
   override ngOnDestroy(): void {
