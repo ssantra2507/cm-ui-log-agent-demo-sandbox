@@ -3,7 +3,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { of, throwError } from 'rxjs';
 import { CommentTemplate, Dictionary, HCMService, IndicatorProfileService } from 'projects/cm-midas-api';
-import { CommentsTemplateDefinitionComponent } from './comments-template-definition.component';
+import { CommentsTemplateDefinitionComponent, CommentsTemplateDefinitionStorageEntity } from './comments-template-definition.component';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { DictionaryService, OpenitemsService, AuthenticationService } from 'src/cm-services/public-api';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
@@ -192,7 +192,7 @@ describe('CommentsTemplateDefinitionComponent - save wiring', () => {
     component.openNewPanel();
     tick();
 
-    sidebarService.requestCommentTemplateSave({ name: 'Auto coded', code: '', functions: [], prompts: [] });
+    sidebarService.requestCommentTemplateSave({ name: 'Auto coded', code: '', functions: [{ OID: 7, Name: 'Avoidable/Denied Days', Code: 'AD' }], prompts: [] });
     tick();
 
     expect(dictionaryService.getAutoAssignCode).toHaveBeenCalled();
@@ -235,7 +235,7 @@ describe('CommentsTemplateDefinitionComponent - save wiring', () => {
     sidebarService.requestCommentTemplateCode();
     tick();
 
-    sidebarService.requestCommentTemplateSave({ name: 'Auto coded', code: '13', functions: [], prompts: [] });
+    sidebarService.requestCommentTemplateSave({ name: 'Auto coded', code: '13', functions: [{ OID: 7, Name: 'Avoidable/Denied Days', Code: 'AD' }], prompts: [] });
     tick();
 
     expect(hcmService.codeCheckDuplicate).not.toHaveBeenCalled();
@@ -315,7 +315,7 @@ describe('CommentsTemplateDefinitionComponent - save wiring', () => {
     component.openNewPanel();
     tick();
 
-    sidebarService.requestCommentTemplateSave({ name: 'qwqw', code: '12', functions: [], prompts: [] });
+    sidebarService.requestCommentTemplateSave({ name: 'qwqw', code: '12', functions: [{ OID: 7, Name: 'Avoidable/Denied Days', Code: 'AD' }], prompts: [] });
     tick();
 
     expect(hcmService.hCMCmtTemplDefnSet).not.toHaveBeenCalled();
@@ -335,9 +335,294 @@ describe('CommentsTemplateDefinitionComponent - save wiring', () => {
     component.openNewPanel();
     tick();
 
-    sidebarService.requestCommentTemplateSave({ name: 'qwqw', code: '17', functions: [], prompts: [] });
+    sidebarService.requestCommentTemplateSave({ name: 'qwqw', code: '17', functions: [{ OID: 7, Name: 'Avoidable/Denied Days', Code: 'AD' }], prompts: [] });
     tick();
 
     expect(toastService.ErrorToast).toHaveBeenCalledWith('Unable to save the template', 'Template is locked by ADMIN.');
+  }));
+});
+
+/**
+ * AB#1749793: Tests for panel state preservation across navigation.
+ * When a user opens Add/Edit panel, navigates to another module, and returns,
+ * the panel should reopen with all data intact.
+ */
+describe('CommentsTemplateDefinitionComponent - state preservation (AB#1749793)', () => {
+  let fixture: ComponentFixture<CommentsTemplateDefinitionComponent>;
+  let component: CommentsTemplateDefinitionComponent;
+  let sidebarService: SidebarCommentsService;
+  let sessionStorageService: jasmine.SpyObj<SessionStorageService>;
+  let hcmService: jasmine.SpyObj<HCMService>;
+  let dictionaryService: jasmine.SpyObj<DictionaryService>;
+
+  const detail: CommentTemplate = {
+    OID: 12,
+    LockID: 99,
+    Name: 'Denial',
+    Code: '4',
+    Functions: [{ CTFunction: { OID: 7, Name: 'Avoidable/Denied Days', Code: 'AD' } }],
+    Prompts: [{ Comments: 'Existing text', Lines: '0' }],
+  };
+
+  beforeEach(async () => {
+    hcmService = jasmine.createSpyObj<HCMService>('HCMService', [
+      'hCMCmtTemplDefnGet',
+      'hCMCmtTemplDefnSet',
+      'codeCheckDuplicate',
+    ]);
+    hcmService.hCMCmtTemplDefnGet.and.returnValue(of(detail) as never);
+
+    dictionaryService = jasmine.createSpyObj<DictionaryService>('DictionaryService', [
+      'getDictionary',
+      'getAutoAssignCode',
+      'cancelAutoAssignCode',
+    ]);
+    dictionaryService.getDictionary.and.returnValue(
+      of({
+        ColumnHeaders: ['Name', 'Code'],
+        Results: { Dict: [{ OID: 12, Name: 'Denial', Code: '4' }] },
+      }) as never
+    );
+    dictionaryService.cancelAutoAssignCode.and.returnValue(of(true) as never);
+
+    sessionStorageService = jasmine.createSpyObj<SessionStorageService>('SessionStorageService', [
+      'getItemAsValue',
+      'getItemAsString',
+      'setItem',
+      'removeItem',
+    ]);
+    sessionStorageService.getItemAsValue.and.returnValue(null);
+
+    await TestBed.configureTestingModule({
+      imports: [CommentsTemplateDefinitionComponent],
+      providers: [
+        { provide: HCMService, useValue: hcmService },
+        { provide: DictionaryService, useValue: dictionaryService },
+        {
+          provide: IndicatorProfileService,
+          useValue: { smartMenuUpdateCount: () => of(42) },
+        },
+        {
+          provide: ToastNotificationService,
+          useValue: jasmine.createSpyObj('ToastNotificationService', ['genericToast', 'ErrorToast', 'successToast']),
+        },
+        { provide: HelpService, useValue: { loadHelpDocument: jasmine.createSpy('loadHelpDocument') } },
+        {
+          provide: AuthenticationService,
+          useValue: { getSideBarState: () => true, setSideBarState: jasmine.createSpy('setSideBarState') },
+        },
+        {
+          provide: OpenitemsService,
+          useValue: {
+            pillCloseEvent: of(null),
+            accessArray: [],
+            getItemList: () => [{ name: 'Home' }],
+            getItemIndexByProp: () => 0,
+            registerItem: () => 0,
+            selectItem: jasmine.createSpy('selectItem'),
+            setItemRoute: jasmine.createSpy('setItemRoute'),
+            removeItem: jasmine.createSpy('removeItem'),
+          },
+        },
+        { provide: BsModalService, useValue: { show: jasmine.createSpy('show'), onHidden: of(null) } },
+        { provide: Router, useValue: { navigate: jasmine.createSpy('navigate'), url: '/' } },
+        { provide: FieldRulesService, useValue: { showRules$: of(false), setShowRules: () => undefined } },
+        { provide: SessionStorageService, useValue: sessionStorageService },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: new Map([['FunctionCode', 'HCMCT']]) } } },
+      ],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(CommentsTemplateDefinitionComponent);
+    component = fixture.componentInstance;
+    sidebarService = TestBed.inject(SidebarCommentsService);
+  });
+
+  it('saves panel state to session storage when opening new panel', fakeAsync(() => {
+    fixture.detectChanges();
+    tick();
+
+    component.openNewPanel();
+    tick();
+
+    expect(sessionStorageService.setItem).toHaveBeenCalled();
+    const savedData = sessionStorageService.setItem.calls.mostRecent().args[1] as CommentsTemplateDefinitionStorageEntity;
+    expect(savedData.panelOpen).toBe(true);
+    expect(savedData.panelMode).toBe('new');
+    expect(savedData.editingOID).toBeNull();
+  }));
+
+  it('saves panel state to session storage when opening edit panel', fakeAsync(() => {
+    fixture.detectChanges();
+    tick();
+
+    const row = component.templates()[0];
+    component.openEditPanel(row as never);
+    tick();
+
+    expect(sessionStorageService.setItem).toHaveBeenCalled();
+    const savedData = sessionStorageService.setItem.calls.mostRecent().args[1] as CommentsTemplateDefinitionStorageEntity;
+    expect(savedData.panelOpen).toBe(true);
+    expect(savedData.panelMode).toBe('edit');
+    expect(savedData.editingOID).toBe(12);
+  }));
+
+  it('restores new panel state from session storage on return', fakeAsync(() => {
+    sessionStorageService.getItemAsValue.and.returnValue({
+      Title: 'Comments Template Definition',
+      panelOpen: true,
+      panelMode: 'new',
+      editingOID: null,
+    });
+
+    fixture.detectChanges();
+    tick();
+
+    expect(component.panelOpen()).toBe(true);
+    expect(component.panelMode()).toBe('new');
+    expect(component.editingOID()).toBeNull();
+    // Verify sidebar was reopened
+    expect(sidebarService.showCommentTemplateSidebar.value).toBeTruthy();
+  }));
+
+  it('restores edit panel state and reopens the template after load', fakeAsync(() => {
+    sessionStorageService.getItemAsValue.and.returnValue({
+      Title: 'Comments Template Definition',
+      panelOpen: true,
+      panelMode: 'edit',
+      editingOID: 12,
+    });
+
+    fixture.detectChanges();
+    tick();
+
+    // Panel state signals should be restored
+    expect(component.panelOpen()).toBe(true);
+    expect(component.panelMode()).toBe('edit');
+    expect(component.editingOID()).toBe(12);
+
+    // Template details should have been fetched to reopen the edit panel
+    expect(hcmService.hCMCmtTemplDefnGet).toHaveBeenCalledWith(12);
+  }));
+
+  it('does not call closePanel when sidebar status becomes false (navigation)', fakeAsync(() => {
+    fixture.detectChanges();
+    tick();
+
+    component.openNewPanel();
+    tick();
+
+    const detailsBeforeHide = sidebarService['commentTemplateDetails'].value;
+
+    // Simulate navigation away - sidebar status becomes false
+    sidebarService.setCommentTemplateSidebarStatus(false);
+    tick();
+
+    // Panel signals should still be set (not cleared)
+    expect(component.panelOpen()).toBe(true);
+    expect(component.panelMode()).toBe('new');
+    // Service details should NOT have been cleared
+    expect(sidebarService['commentTemplateDetails'].value).toBe(detailsBeforeHide);
+  }));
+
+  it('clears panel state when explicitly calling closePanel', fakeAsync(() => {
+    fixture.detectChanges();
+    tick();
+
+    component.openNewPanel();
+    tick();
+
+    component.closePanel();
+    tick();
+
+    // Panel signals should be cleared
+    expect(component.panelOpen()).toBe(false);
+    expect(component.editingOID()).toBeNull();
+    // Service details should be cleared
+    expect(sidebarService['commentTemplateDetails'].value).toBeNull();
+    // Cleared state should be saved
+    expect(sessionStorageService.setItem).toHaveBeenCalled();
+    const savedData = sessionStorageService.setItem.calls.mostRecent().args[1] as CommentsTemplateDefinitionStorageEntity;
+    expect(savedData.panelOpen).toBe(false);
+  }));
+
+  it('saves state on ngOnDestroy without clearing panel', fakeAsync(() => {
+    fixture.detectChanges();
+    tick();
+
+    component.openNewPanel();
+    tick();
+
+    sessionStorageService.setItem.calls.reset();
+
+    component.ngOnDestroy();
+    tick();
+
+    // Should have saved state
+    expect(sessionStorageService.setItem).toHaveBeenCalled();
+    const savedData = sessionStorageService.setItem.calls.mostRecent().args[1] as CommentsTemplateDefinitionStorageEntity;
+    // Panel should still be marked as open in saved state
+    expect(savedData.panelOpen).toBe(true);
+    expect(savedData.panelMode).toBe('new');
+  }));
+
+  it('calls saveDataToSessionStorage on pagehide event', fakeAsync(() => {
+    fixture.detectChanges();
+    tick();
+
+    component.openNewPanel();
+    tick();
+
+    sessionStorageService.setItem.calls.reset();
+
+    // Trigger pagehide handler
+    component.pagehideHandler();
+    tick();
+
+    expect(sessionStorageService.setItem).toHaveBeenCalled();
+  }));
+
+  it('preserves panel state across multiple navigation cycles', fakeAsync(() => {
+    fixture.detectChanges();
+    tick();
+
+    // Open new panel
+    component.openNewPanel();
+    tick();
+    expect(component.panelOpen()).toBe(true);
+
+    // Navigate away (simulate by destroying and recreating)
+    component.ngOnDestroy();
+    tick();
+
+    // Get the saved state
+    const savedState = sessionStorageService.setItem.calls.mostRecent().args[1];
+    sessionStorageService.getItemAsValue.and.returnValue(savedState);
+
+    // Navigate back (recreate component)
+    const newFixture = TestBed.createComponent(CommentsTemplateDefinitionComponent);
+    const newComponent = newFixture.componentInstance;
+    newFixture.detectChanges();
+    tick();
+
+    // Panel should be restored
+    expect(newComponent.panelOpen()).toBe(true);
+    expect(newComponent.panelMode()).toBe('new');
+  }));
+
+  it('does not restore panel when stored state has panelOpen false', fakeAsync(() => {
+    sessionStorageService.getItemAsValue.and.returnValue({
+      Title: 'Comments Template Definition',
+      panelOpen: false,
+      panelMode: 'new',
+      editingOID: null,
+    });
+
+    fixture.detectChanges();
+    tick();
+
+    // Panel should NOT be opened
+    expect(component.panelOpen()).toBe(false);
+    // Sidebar should NOT be opened
+    expect(sidebarService.showCommentTemplateSidebar.value).toBeFalsy();
   }));
 });

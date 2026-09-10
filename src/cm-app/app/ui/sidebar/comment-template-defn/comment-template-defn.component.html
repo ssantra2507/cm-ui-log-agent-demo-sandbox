@@ -16,7 +16,7 @@
     <div class="row review-heading-border ctd-panel-heading d-flex align-items-center">
       <div class="col px-0">
         <div class="body-lg--bold mb-0 review-comments">
-          {{ commentTemplateIsNew ? 'New Template' : 'Edit Template' }}
+          {{ commentTemplateIsReadOnly ? 'View Template' : (commentTemplateIsNew ? 'New Template' : 'Edit Template') }}
         </div>
       </div>
       <div class="col-auto pe-0 popout-section">
@@ -75,7 +75,7 @@
         <label class="ctd-panel-label">
           Areas where available <span class="text-danger req-color">*</span>
         </label>
-        <button type="button" class="ctd-panel-select-button" (click)="openCommentTemplateAreasLookup()">
+        <button type="button" class="ctd-panel-select-button" (click)="openCommentTemplateAreasLookup()" [disabled]="commentTemplateIsReadOnly">
           <span>Select areas where available...</span>
           <sympl-icon name="si-search" size="sm"></sympl-icon>
         </button>
@@ -84,13 +84,15 @@
             @for (area of commentTemplateFunctions; track area.OID) {
               <div class="ctd-chip">
                 <span>{{ area.Name }}</span>
-                <sympl-icon
-                  name="si-x"
-                  size="sm"
-                  class="cursor-pointer ctd-chip-remove"
-                  [attr.aria-label]="'Remove ' + area.Name"
-                  (click)="removeCommentTemplateFunction(area.OID)"
-                ></sympl-icon>
+                @if (!commentTemplateIsReadOnly) {
+                  <sympl-icon
+                    name="si-x"
+                    size="sm"
+                    class="cursor-pointer ctd-chip-remove"
+                    [attr.aria-label]="'Remove ' + area.Name"
+                    (click)="removeCommentTemplateFunction(area.OID)"
+                  ></sympl-icon>
+                }
               </div>
             }
           </div>
@@ -101,7 +103,7 @@
       <div class="ctd-panel-content" formArrayName="Prompts">
         <div class="ctd-panel-content-header">
           <label class="ctd-panel-label">Content</label>
-          <sympl-secondary-button size="sm" text="+ Add" (click)="addCommentTemplatePrompt()"></sympl-secondary-button>
+          <sympl-secondary-button size="sm" text="+ Add" (click)="addCommentTemplatePrompt()" [disabled]="commentTemplateIsReadOnly"></sympl-secondary-button>
         </div>
 
         @if (getCommentTemplatePromptControls().length === 0) {
@@ -142,7 +144,7 @@
                   Empty lines after text
                 </label>
               </div>
-              <button type="button" class="ctd-content-remove" (click)="removeCommentTemplatePrompt(i)">
+              <button type="button" class="ctd-content-remove" (click)="removeCommentTemplatePrompt(i)" [disabled]="commentTemplateIsReadOnly">
                 <sympl-icon name="si-trash-2" size="sm"></sympl-icon>
                 Remove
               </button>
@@ -170,16 +172,18 @@
     <div class="ctd-panel-footer">
       <sympl-tertiary-button
         type="button"
-        text="Cancel"
+        [text]="commentTemplateIsReadOnly ? 'Close' : 'Cancel'"
         class="text-nowrap button-pad"
         (click)="closePanel()"
       ></sympl-tertiary-button>
-      <sympl-primary-button
-        type="button"
-        [text]="commentTemplateIsNew ? 'Save Template' : 'Save Changes'"
-        class="text-nowrap button-pad"
-        (click)="saveCommentTemplate()"
-      ></sympl-primary-button>
+      @if (!commentTemplateIsReadOnly) {
+        <sympl-primary-button
+          type="button"
+          [text]="commentTemplateIsNew ? 'Save Template' : 'Save Changes'"
+          class="text-nowrap button-pad"
+          (click)="saveCommentTemplate()"
+        ></sympl-primary-button>
+      }
     </div>
   </div>
 </div>
