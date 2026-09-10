@@ -1,4 +1,4 @@
-import { DictMaint, FocusCriteriaDefnCriteria, MidasFunctions } from 'projects/cm-midas-api';
+import { DictMaint, FocusCriteriaDefnCriteria, MidasFunctions, UserFormDefnRule } from 'projects/cm-midas-api';
 import { FormArray, FormControl, FormGroup } from '@angular/forms';
 import { PillEntity } from './core';
 
@@ -15,7 +15,7 @@ export interface FormDefinitionStorageEntity extends PillEntity {
   Criteria?: [];
   /** The Rules tab's rules, so a restored pill keeps unsaved rule edits (D-12). Untyped like `Criteria`
    * beside it, because what goes to storage is the raw FormArray value, not the API DTO. */
-  Rules?: [];
+  Rules?: UserFormDefnRule[];
   /** The rule row that was selected when the pill was minimised, so the user returns to the same rule. */
   selectedRuleIndex?: number;
   focusRestrictionFeild?: string;

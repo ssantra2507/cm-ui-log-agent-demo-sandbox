@@ -181,6 +181,19 @@ export class RuleBuilderComponent implements OnChanges {
   public onDone(): void {
     const responseTypes = this.rulesTabService.buildResponseTypeMap(this.criteria);
     this.blockMessage = this.rulesTabService.getRowChangeBlockMessage(this.rule, responseTypes);
+    // Legacy's row-change gate validates the conditions and the action, but NOT the mandatory grid
+    // fields (`Rule Name`, `Apply Rule`). Without this check a rule with an empty name passed Done and
+    // sat in View while its `required` control kept the whole definition form Angular-invalid — the
+    // "Cannot Save Form / a problem was found" with no cue but the blank grid cell. Blocking Done here
+    // keeps the rule in Edit until the name is supplied, so it can never become an unsaveable View row.
+    if (!this.blockMessage && this.rule?.get('Name')?.invalid) {
+      this.blockMessage = this.rule.get('Name')?.hasError('duplicate')
+        ? `A rule named ${this.rule.get('Name')?.value} already exists.`
+        : 'A Rule Name is required.';
+    }
+    if (!this.blockMessage && this.rule?.get('EventType')?.invalid) {
+      this.blockMessage = 'An Apply Rule value is required.';
+    }
     if (this.blockMessage) {
       this.rule?.markAllAsTouched();
       this.scrollFirstProblemIntoView();

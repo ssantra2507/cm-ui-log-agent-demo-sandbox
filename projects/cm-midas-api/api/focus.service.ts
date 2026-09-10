@@ -24,11 +24,14 @@ import { FocusCriteriaDefnDeleteIndicators } from '../model/focusCriteriaDefnDel
 import { FocusCriteriaDefnList } from '../model/focusCriteriaDefnList';
 import { FocusCriteriaDefnResponseCodeNext } from '../model/focusCriteriaDefnResponseCodeNext';
 import { FocusDefnCriteriaOrigin } from '../model/focusDefnCriteriaOrigin';
+import { FocusDefnType } from '../model/focusDefnType';
 import { FocusLookupByIDAllTypesResult } from '../model/focusLookupByIDAllTypesResult';
 import { ListOfUserFieldItems } from '../model/listOfUserFieldItems';
 import { MidasPlusProduct } from '../model/midasPlusProduct';
 import { ProcessFocusLUParams } from '../model/processFocusLUParams';
 import { ProcessFocusLUResults } from '../model/processFocusLUResults';
+import { UserFormDefnCondDataBaseFields } from '../model/userFormDefnCondDataBaseFields';
+import { UserFormDefnRuleActionAvailAppVars } from '../model/userFormDefnRuleActionAvailAppVars';
 import { UserFormForm } from '../model/userFormForm';
 import { UserFormGetParams } from '../model/userFormGetParams';
 
@@ -606,9 +609,63 @@ export class FocusService {
     }
 
     /**
-     * 
-     * 
-     * @param productCode 
+     * Stages the per-session `FocusDefnConditions` on-the-fly dictionary for the definition and returns the
+     * WorkID it was staged under, so the Rules-tab field-name picker can look it up by SessionID.WorkID.
+     * @param body
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public buildUserFormDefnCondDict(body?: FocusCriteriaDefn, observe?: 'body', reportProgress?: boolean): Observable<number>;
+    public buildUserFormDefnCondDict(body?: FocusCriteriaDefn, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<number>>;
+    public buildUserFormDefnCondDict(body?: FocusCriteriaDefn, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<number>>;
+    public buildUserFormDefnCondDict(body?: FocusCriteriaDefn, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<number>('post',`${this.basePath}/api/Focus/BuildUserFormDefnCondDict`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param productCode
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
@@ -646,6 +703,122 @@ export class FocusService {
         ];
 
         return this.httpClient.request<ListOfUserFieldItems>('get',`${this.basePath}/api/Focus/GetUserFieldDefinitionList`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * Rule Condition "Field" comparison dictionary: the database / app-var fields usable as same-type
+     * comparison targets for a condition.
+     *
+     * @param name The definition name
+     * @param origin The definition origin
+     * @param type The definition type
+     * @param standardFileNumber The definition standard file number
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getUserFormDefnCondDBFields(name?: string, origin?: FocusDefnCriteriaOrigin, type?: FocusDefnType, standardFileNumber?: string, observe?: 'body', reportProgress?: boolean): Observable<UserFormDefnCondDataBaseFields>;
+    public getUserFormDefnCondDBFields(name?: string, origin?: FocusDefnCriteriaOrigin, type?: FocusDefnType, standardFileNumber?: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<UserFormDefnCondDataBaseFields>>;
+    public getUserFormDefnCondDBFields(name?: string, origin?: FocusDefnCriteriaOrigin, type?: FocusDefnType, standardFileNumber?: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<UserFormDefnCondDataBaseFields>>;
+    public getUserFormDefnCondDBFields(name?: string, origin?: FocusDefnCriteriaOrigin, type?: FocusDefnType, standardFileNumber?: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (name !== undefined && name !== null) {
+            queryParameters = queryParameters.set('name', <any>name);
+        }
+        if (origin !== undefined && origin !== null) {
+            queryParameters = queryParameters.set('origin', <any>origin);
+        }
+        if (type !== undefined && type !== null) {
+            queryParameters = queryParameters.set('type', <any>type);
+        }
+        if (standardFileNumber !== undefined && standardFileNumber !== null) {
+            queryParameters = queryParameters.set('standardFileNumber', <any>standardFileNumber);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<UserFormDefnCondDataBaseFields>('get',`${this.basePath}/api/Focus/GetUserFormDefnCondDBFields`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * Rule Action target-field app-vars (Focus origin only): the static "Completed" and "Focus ID Number"
+     * fields available as action targets in addition to the definition's own criteria.
+     *
+     * @param focusName The focus name
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getUserFormDefnActionAppVars(focusName?: string, observe?: 'body', reportProgress?: boolean): Observable<UserFormDefnRuleActionAvailAppVars>;
+    public getUserFormDefnActionAppVars(focusName?: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<UserFormDefnRuleActionAvailAppVars>>;
+    public getUserFormDefnActionAppVars(focusName?: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<UserFormDefnRuleActionAvailAppVars>>;
+    public getUserFormDefnActionAppVars(focusName?: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (focusName !== undefined && focusName !== null) {
+            queryParameters = queryParameters.set('focusName', <any>focusName);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<UserFormDefnRuleActionAvailAppVars>('get',`${this.basePath}/api/Focus/GetUserFormDefnActionAppVars`,
             {
                 params: queryParameters,
                 withCredentials: this.configuration.withCredentials,

@@ -10,7 +10,9 @@
         <span class="cm-fd-when-inline">{{ leadingLabel }}</span>
       }
       <cm-fd-logic-pill [text]="fieldLabel" treatment="field"></cm-fd-logic-pill>
-      <span class="cm-fd-block-operator-text">{{ operatorLabel }}</span>
+      <!-- The operator is a grey `value`-treatment pill, not plain text: the design renders the condition
+           and the value as grey chips and only the field reference as a teal chip. -->
+      <cm-fd-logic-pill [text]="operatorLabel" treatment="value" [showTooltip]="false"></cm-fd-logic-pill>
       @for (pill of valuePills; track $index) {
         <cm-fd-logic-pill [text]="pill.text" [treatment]="pill.treatment"></cm-fd-logic-pill>
       }
@@ -20,26 +22,31 @@
       <div class="cm-fd-block-row">
         <div class="cm-fd-block-field">
           <label class="cm-fd-label" [attr.for]="blockId + '-field'">Field name</label>
-          <!-- Field name is a LOCAL dictionary lookup, fed by `fieldDict` (the definition's own criteria,
-               built by `getConditionFieldOptions` with legacy's `FocusDefnNotMemberOfGrid` "On Save"
-               filter). Legacy's `dicCondField` is nominally a *server* `FocusDefnConditions` lookup, but
-               that lookup only returns rows after the client stages `^TPO(...,"COND")` via
-               `UserFormDefnBuildCondDict` — and no WebAPI endpoint exposes that staging, so the server
-               lookup is empty. The local list is the same population legacy stages *from*, so it yields the
-               identical fields. Matches the action Fields picker (`dicActionField.UseLocalDataSource`). The
-               picked term is reconciled back to the local criteria `FieldID` in `onFieldChange`. -->
-          <cm-dictionarylocal
+          <!-- Field name is legacy's `dicCondField` — a SERVER `FocusDefnConditions` lookup. It returns the
+               COMBINED population: the definition's own Fields-tab fields PLUS the underlying database
+               comparison fields (e.g. `PATIENT:RACES:Race`), which is why a local criteria-only list is
+               insufficient. The server stages the on-the-fly per-session dictionary keyed by
+               `LookupID = SessionID.WorkID` (`UserFormDefnBuildCondDict`, `UserFormDefinition.vb:12770`);
+               `FunctionCode` scopes it to this definition type. The picked term is reconciled back to the
+               definition's own `FieldID` in `onFieldChange` (OID, then Criteria name) since every downstream
+               join — response type, operators, the D-3(b) cascade, the save payload — keys on the local
+               FieldID, not the dictionary OID. -->
+          <cm-dictionary
             [id]="blockId + '-field'"
-            [dictdata]="fieldDict"
-            [forceLocalLookup]="true"
+            dictionary="FocusDefnConditions"
+            [dictLookupID]="condDictLookupID()"
+            [functionCode]="condFunctionCode"
             [displayFields]="['Name']"
+            [dictDisplayFields]="'Name'"
+            dictInput="?"
+            [maxToReturn]="10000"
             fieldLabelText="Field name"
             [value]="fieldTerm"
             [readonly]="readOnly"
-            [cmclass]="!condition?.get('FieldID')?.value && condition?.get('FieldID')?.touched ? 'form-icon-field-invalid' : ''"
+            [cmclass]="!hasFieldSelected && condition?.get('FieldID')?.touched ? 'form-icon-field-invalid' : ''"
             (changed)="onFieldChange($event)"
-          ></cm-dictionarylocal>
-          @if (!condition?.get('FieldID')?.value && condition?.get('FieldID')?.touched) {
+          ></cm-dictionary>
+          @if (!hasFieldSelected && condition?.get('FieldID')?.touched) {
             <span class="d-block hasTexError text-invalid">A Field entry is mandatory for a Condition.</span>
           }
         </div>
@@ -85,12 +92,13 @@
                      model member it writes. A single text box silently dropped coded/temporal values. -->
                 @switch (valueKind) {
                   @case ('field') {
-                    <!-- Comparison = Field: the value slot is another Focus field, not a literal. Same
-                         LOCAL `fieldDict` as the condition field picker, reconciled back to the local
-                         criteria `FieldID` in `onValueFieldChange`. -->
+                    <!-- Comparison = Field: the value slot is another Focus field, not a literal. Uses the
+                         LOCAL `valueFieldDict` — the definition's criteria plus the underlying database
+                         comparison fields (`UserFormDefnCondDBFieldsGet`) — reconciled back to the local
+                         `FieldID` in `onValueFieldChange`. -->
                     <cm-dictionarylocal
                       [id]="blockId + '-valfield-' + $index"
-                      [dictdata]="fieldDict"
+                      [dictdata]="valueFieldDict"
                       [forceLocalLookup]="true"
                       [displayFields]="['Name']"
                       fieldLabelText="Field"

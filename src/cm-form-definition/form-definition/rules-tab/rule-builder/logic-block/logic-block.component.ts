@@ -1,10 +1,14 @@
 import { CommonModule } from '@angular/common';
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
+  computed,
   CUSTOM_ELEMENTS_SCHEMA,
+  effect,
   Input,
   OnChanges,
+  Signal,
   SimpleChanges,
 } from '@angular/core';
 import { FormArray, FormGroup, ReactiveFormsModule } from '@angular/forms';
@@ -12,6 +16,7 @@ import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import {
   DictTerm,
   FocusCriteriaDefnCriteria,
+  MidasFunctions,
   RuleOperator,
   UserFormDefnRuleConditionValue,
 } from 'projects/cm-midas-api';
@@ -19,6 +24,8 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { SymplBindingModule, SymplFormBindingModule } from '@symplr-ux/alloy-ng';
 import { ConditionValueKind, RuleOption, RulesTabService } from 'src/cm-services/core/rules-tab.service';
+import { AuthenticationService } from 'src/cm-services/public-api';
+import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { LogicPillComponent } from '../logic-pill/logic-pill.component';
 
 /**
@@ -76,42 +83,200 @@ export class LogicBlockComponent implements OnChanges {
     { key: 'field', text: 'Field' },
   ];
 
+  /** The local condition-field domain — the definition's criteria plus the async DB appvar fields — used
+   * only to *reconcile* a picked server term back to its definition `FieldID` and to resolve the response
+   * type / operator / categorical-value chain. The Field-name picker itself is a SERVER
+   * `FocusDefnConditions` lookup (see the template), so this list no longer feeds a control. */
   public fieldOptions: RuleOption[] = [];
-  /** The condition/value Field pickers' domain, wrapped for `cm-dictionarylocal`. Legacy's `dicCondField`
-   * is a *server* `FocusDefnConditions` lookup, but that lookup is only ever populated after the client
-   * stages the `^TPO(...,"COND")` node via `UserFormDefnBuildCondDict` — and no WebAPI endpoint exposes
-   * that staging call, so the server lookup returns empty. The definition's own criteria list is the same
-   * source legacy stages *from* (its `CreateConditionObj` walks `grdFocus`), and `getConditionFieldOptions`
-   * already reproduces legacy's `FocusDefnNotMemberOfGrid` "On Save" filter — so a local dictionary yields
-   * the identical field list without the missing round-trip. Mirrors the action Fields picker
-   * (`dicActionField.UseLocalDataSource = True`, `logic-container.component.html`). */
-  public fieldDict: DictLookupAndLookupResults = { Results: { Results: [], ColumnHeaders: ['Name'] } };
+  /** The domain for a `Comparison = Field` value picker. Legacy's `dicCondValueField` offers the
+   * definition's own criteria **plus** the underlying database comparison fields
+   * (`UserFormDefnCondDBFieldsGet`), so this is a superset of {@link fieldOptions} —
+   * `getComparisonFieldOptions` builds it. */
+  public valueFieldOptions: RuleOption[] = [];
+  public valueFieldDict: DictLookupAndLookupResults = { Results: { Results: [], ColumnHeaders: ['Name'] } };
   public operatorOptions: RuleOption[] = [];
   /** Coded value domain for a CATEGORICAL / RADIO-GROUP / SELECT field (empty for other types). */
   public categoricalValueOptions: RuleOption[] = [];
   public responseType: string = '';
 
-  constructor(public rulesTabService: RulesTabService) {}
+  constructor(
+    public rulesTabService: RulesTabService,
+    private cdRef: ChangeDetectorRef,
+    private authService: AuthenticationService,
+    private fieldTabService: FieldTabService
+  ) {
+    // The `Field name` picker's domain includes the definition's underlying database appvar fields
+    // (`UserFormDefnCondDBFieldsGet`), which arrive from an async fetch that usually resolves *after* this
+    // block has already prebuilt its pickers in `ngOnChanges`. `condComparisonFields` is a signal, so react
+    // to it here and rebuild the domains when the fetch lands — otherwise the picker stays on the
+    // criteria-only list and the DB appvar fields (e.g. `PATIENT:RACES:Race`) never appear. Reads the signal
+    // so this effect re-runs only when those supplemental fields actually change.
+    effect(() => {
+      this.rulesTabService.condComparisonFields();
+      this.rebuildPickerDomains();
+      this.cdRef.markForCheck();
+    });
+  }
+
+  /** The full condition field-name domain — the definition's own criteria plus the `^MIDIC(2044)`
+   * database application-variable fields legacy adds to the same picker. Response type, operators,
+   * categorical values and the picked-field reconciliation must all resolve against this combined list,
+   * not `criteria` alone, or a picked DB appvar field would resolve to a blank response type and offer
+   * no operators. */
+  private get conditionFields(): FocusCriteriaDefnCriteria[] {
+    return this.effectiveConditionFields;
+  }
+
+  /** The condition's own selected field, synthesized as a criteria row from what the rule already
+   * stores: the `FieldTerm`/`ApplicationVariable` (name + id — legacy's `dicCondField`, populated from
+   * either at `UserFormDefinition.vb:12854-12861`) and the `FieldType` response type the GET returns.
+   *
+   * A Database Appvar condition field (e.g. `PATIENT:RACES:Race`) is absent from the base domain until
+   * the async `UserFormDefnCondDBFieldsGet` supplemental fetch resolves — and never on a pill/tab restore
+   * path, which skips that fetch entirely. Without this row a hydrated condition's Field-name picker,
+   * operator list and value editor all render blank in edit mode even though the rule carries the data.
+   * Returns `undefined` for an unhydrated (new) condition, which has no field yet. */
+  private get selectedFieldRow(): FocusCriteriaDefnCriteria | undefined {
+    const term = this.condition?.get('FieldTerm')?.value as DictTerm;
+    const appVar = this.condition?.get('ApplicationVariable')?.value as DictTerm;
+    // The field's display name may be carried on `FieldTerm` OR `ApplicationVariable`, and the GET often
+    // populates `FieldTerm.Name` while leaving its `OID` at 0 (the id lives in `FieldID`). Keying `source`
+    // off `.OID` therefore dropped a name-only `FieldTerm`, so the row wasn't synthesized and the Edit
+    // picker rendered blank even though the View pane — which reads `FieldTerm.Name` directly — showed it.
+    // Select by whichever member actually carries a name.
+    const name = term?.Name || appVar?.Name || '';
+    const fieldId = this.effectiveFieldId;
+    if (!fieldId || !name) {
+      return undefined;
+    }
+    const responseType = (this.condition?.get('FieldType')?.value as DictTerm)?.Name ?? '';
+    return {
+      FieldID: fieldId,
+      Criteria: name,
+      ResponseValidation: { OID: 0, Code: '', Name: responseType },
+      SystemField: false,
+    } as FocusCriteriaDefnCriteria;
+  }
+
+  /** The base condition-field domain (criteria + supplemental DB appvar fields) with the condition's own
+   * selected field guaranteed present — so response type, operators, categorical values and the picked
+   * field always resolve against a list that contains the field the rule points at. */
+  private get effectiveConditionFields(): FocusCriteriaDefnCriteria[] {
+    const domain = this.rulesTabService.getConditionFieldDomain(this.criteria, this.eventType);
+    const self = this.selectedFieldRow;
+    if (self && !domain.some((c) => Number(c?.FieldID) === Number(self.FieldID))) {
+      return [...domain, self];
+    }
+    return domain;
+  }
 
   public ngOnChanges(changes: SimpleChanges): void {
     if (changes?.criteria || changes?.eventType || changes?.condition) {
-      // The criteria list is still the authoritative domain — it drives the response-type / operator /
-      // value chain and the D-3(b) cascade, and it is what a server-picked term is reconciled against.
-      this.fieldOptions = this.rulesTabService.getConditionFieldOptions(this.criteria, this.eventType);
-      this.fieldDict = this.rulesTabService.toLocalFieldDict(this.fieldOptions);
-      this.refreshOperators();
-      this.refreshCategoricalOptions();
+      this.rebuildPickerDomains();
     }
   }
 
-  /** The `DictTerm` the condition's field picker shows — the persisted `FieldTerm`, or one resolved from
-   * `FieldID` when only the id is present (a hydrated rule). */
+  /** Rebuilds every picker domain from `effectiveConditionFields` — the criteria + supplemental DB appvar
+   * fields *plus* the condition's own selected field — so a hydrated DB Appvar condition resolves even
+   * before (or without) the async supplemental fetch, and the picker gains the DB appvar fields once that
+   * fetch lands (driven from the `condComparisonFields` effect). */
+  private rebuildPickerDomains(): void {
+    this.fieldOptions = this.toFieldOptions(this.effectiveConditionFields);
+    this.valueFieldOptions = this.fieldOptions;
+    this.valueFieldDict = this.rulesTabService.toLocalFieldDict(this.valueFieldOptions);
+    this.refreshOperators();
+    this.refreshCategoricalOptions();
+  }
+
+  /** Maps a condition-field domain to `{ key, text }` picker options (legacy `dicCondField`). */
+  private toFieldOptions(fields: FocusCriteriaDefnCriteria[]): RuleOption[] {
+    return (fields ?? []).map((c) => ({ key: String(c.FieldID), text: c.Criteria }));
+  }
+
+  /** The `DictTerm` the condition's field picker shows — the persisted `FieldTerm`, the
+   * `ApplicationVariable` (a Database Appvar field like `PATIENT:RACES:Race`, which legacy stores there
+   * rather than in `FieldTerm` — `UserFormDefinition.vb:12854-12861`), or one resolved from `FieldID`
+   * when only the id is present (a hydrated rule). */
   public get fieldTerm(): DictTerm {
     const term = this.condition?.get('FieldTerm')?.value as DictTerm;
     if (term?.OID) {
       return term;
     }
-    return this.rulesTabService.fieldTermForId(this.condition?.get('FieldID')?.value, this.fieldOptions);
+    const appVar = this.condition?.get('ApplicationVariable')?.value as DictTerm;
+    if (appVar?.OID) {
+      return appVar;
+    }
+    // A term with a name but `OID === 0` still carries the picked field — but `cm-dictionary`'s value
+    // setter blanks any `OID === 0` term, so it renders empty on re-entering Edit even though the model
+    // holds the name (the "field name doesn't retain / doesn't append for mapped data" symptom). Backfill
+    // a non-zero OID: the condition's own `FieldID`, else the id matched from the field domain by name
+    // (recovering data an earlier save wrote with both ids at 0). Only when no id can be found anywhere
+    // does the raw term fall through unchanged.
+    const resolvedId = this.effectiveFieldId || this.fieldIdForName(term?.Name);
+    if (term?.Name) {
+      return { ...term, OID: resolvedId || term.OID };
+    }
+    return this.rulesTabService.fieldTermForId(resolvedId, this.fieldOptions);
+  }
+
+  /** Resolves a field's `FieldID` from its display name against the condition-field domain — a last-resort
+   * id source for a hydrated term that carries only a `Name` (no usable OID). Matches case-insensitively
+   * on the criteria `Criteria`, exactly as `resolveCriteriaFieldId` does for a picked term. */
+  private fieldIdForName(name: string): number {
+    const key = (name ?? '').trim().toUpperCase();
+    if (!key) {
+      return 0;
+    }
+    const match = this.conditionFields.find((c) => (c?.Criteria ?? '').trim().toUpperCase() === key);
+    return Number(match?.FieldID) || 0;
+  }
+
+  /** `LookupID` for the `FocusDefnConditions` field-name lookup — legacy sends `SessionID.WorkID`
+   * (`UserFormDefinition.vb:12770`, `UserFormDefnBuildCondDict(ConditionObj, SessionID, WorkID)`), which
+   * scopes the on-the-fly per-session dictionary the server stages for this open definition. `WorkID` is
+   * the definition's work id (`FieldTabService.workId`, set from the GET in `form-definition.component`);
+   * empty until the definition has loaded, in which case the lookup is deliberately not issued.
+   *
+   * `SessionID` is the *server session* that staged the dictionary — the current user's session id
+   * (`AuthenticationService.getSessionId()`, i.e. `MidasUser.SessionID`, the same value the sibling
+   * Fields-tab pickers use at `categorical-tab.component.ts:40` / `elapsed.component.ts:32`). The staged
+   * `FocusDefnConditions.<SessionID>.<WorkID>` dictionary is keyed on this session id; an empty/wrong
+   * session id produced an unstaged key → empty list → HTTP 500. */
+  public readonly condDictLookupID: Signal<string> = computed(() => {
+    // Use the WorkID the `BuildUserFormDefnCondDict` endpoint staged the dictionary under (published to
+    // `RulesTabService.condDictWorkId`), not the GET's raw WorkID — so the lookup only fires against a
+    // dictionary the server has actually staged. `0` until staging lands; the lookup is suppressed until then.
+    const workId = this.rulesTabService.condDictWorkId();
+    if (!workId) {
+      return '';
+    }
+    return `${this.authService.getSessionId()}.${workId}`;
+  });
+
+  /** The definition's MIDAS function code (FD / ESD / RDED…), sent on the `FocusDefnConditions` lookup so
+   * the server scopes it to this definition type — legacy's `dicCondField.FunctionCode`. */
+  public get condFunctionCode(): MidasFunctions {
+    return this.fieldTabService.functionCode;
+  }
+
+  /** The field id that drives the response-type / operator / categorical-value lookups, mirroring
+   * legacy's `dicCondField.OID`: the condition's own `FieldID`, or — for a Database Appvar field, which
+   * legacy stores in `ApplicationVariable` rather than `FieldTerm` (`UserFormDefinition.vb:12858-12860`,
+   * OID = `LFN + 50000`) — the application variable's OID. Without this an appvar condition resolves to a
+   * blank response type and offers no operators. */
+  private get effectiveFieldId(): number {
+    const fieldId = Number(this.condition?.get('FieldID')?.value) || 0;
+    if (fieldId) {
+      return fieldId;
+    }
+    // Fall back to whichever term carries the id — the appvar's OID, or the persisted `FieldTerm.OID`
+    // (a criteria condition hydrated with the id on the term rather than in `FieldID`). Without this a
+    // condition that stores its id only on the term resolves to a blank response type and no operators.
+    return (
+      Number((this.condition?.get('ApplicationVariable')?.value as DictTerm)?.OID) ||
+      Number((this.condition?.get('FieldTerm')?.value as DictTerm)?.OID) ||
+      0
+    );
   }
 
   /** The `DictTerm` a `Comparison = Field` value row shows. */
@@ -121,11 +286,20 @@ export class LogicBlockComponent implements OnChanges {
     if (term?.OID) {
       return term;
     }
-    return this.rulesTabService.fieldTermForId(group?.get('FieldID')?.value, this.fieldOptions);
+    return this.rulesTabService.fieldTermForId(group?.get('FieldID')?.value, this.valueFieldOptions);
   }
 
   public get valuesArray(): FormArray {
     return this.condition?.get('Values') as FormArray;
+  }
+
+  /** Whether a condition field is actually selected, for the mandatory-field validation. Mirrors
+   * {@link effectiveFieldId} rather than reading the raw `FieldID` control: a hydrated Database Appvar
+   * condition (e.g. `PATIENT:RACES:Race`) carries its id on `ApplicationVariable.OID`/`FieldTerm.OID`
+   * with `FieldID` left at 0, so keying the "A Field entry is mandatory" error off `FieldID` alone fired
+   * a false error on re-entering Edit and clicking Done without changes. */
+  public get hasFieldSelected(): boolean {
+    return this.effectiveFieldId > 0;
   }
 
   /** The operator's own semantics decide the value slot, so the template asks these rather than
@@ -161,15 +335,46 @@ export class LogicBlockComponent implements OnChanges {
     // first, then Criteria name) — the operator/value chain and the D-3(b) cascade join on the local
     // FieldID, not the dictionary OID, so a picked term is stored as its reconciled definition FieldID.
     const fieldId = this.resolveCriteriaFieldId(term);
+    // The `FocusDefnConditions` server dictionary is an on-the-fly, per-session list that commonly returns
+    // name-only terms with `OID = 0`, and `resolveCriteriaFieldId` returns 0 when such a term also fails to
+    // match a local criteria row by name. Keep the *display* OID non-zero by falling back to the picked
+    // term's own OID — otherwise `cm-dictionary`'s value setter blanks any `OID === 0` term on the next
+    // `[value]` bind (re-entering Edit after Done), so the field name "doesn't retain".
+    const displayOid = fieldId || Number(term?.OID) || 0;
     // `cm-dictionary` emits `changed` when its `[value]` is first bound, so a hydrated condition entering
     // edit mode would otherwise re-run the full field-change cascade against the field it already holds —
-    // and `resetValues()` would wipe the values the user is trying to edit. Bail when the (reconciled)
-    // field id is unchanged; only a genuine re-pick should reset the operator and value slots.
-    if (fieldId === (Number(this.condition.get('FieldID')?.value) || 0)) {
+    // and `resetValues()` would wipe the value the reload just restored. Bail when the re-bind echoes the
+    // field already held; only a genuine re-pick should reset the operator and value slots.
+    //
+    // The echo test differs by whether a field is ALREADY held:
+    //  - Hydrated condition (`effectiveFieldId > 0`): an **id match alone** is an echo. The display name
+    //    is NOT reliable here — a DB Appvar field (e.g. `ENCOUNTER:Admitting Physician`) can round-trip
+    //    with its name on `ApplicationVariable`, or blank on `FieldTerm`, while the echo's `term.Name` is
+    //    the name the picker *resolved* from the loaded domain. Requiring the name to match too (the prior
+    //    behaviour) let that mismatch fall through and `resetValues()` wiped the value on reopen — the
+    //    "value empty (sometimes) after save" symptom, "sometimes" being whether the async DB-fields fetch
+    //    had resolved the name in time to break the name check.
+    //  - New condition (`effectiveFieldId === 0`): fall back to id+name so a real first pick that
+    //    reconciles to id 0 (a name-only server term) isn't mistaken for the empty-field echo.
+    const heldFieldId = this.effectiveFieldId;
+    const storedName =
+      (this.condition.get('FieldTerm')?.value as DictTerm)?.Name ||
+      (this.condition.get('ApplicationVariable')?.value as DictTerm)?.Name ||
+      '';
+    const echoesHeldField =
+      heldFieldId > 0 ? fieldId === heldFieldId : fieldId === heldFieldId && (term?.Name ?? '') === storedName;
+    if (echoesHeldField) {
+      // The reload may have returned the field with a blank/idless `FieldTerm` (server carried the DB
+      // appvar on `ApplicationVariable`). Backfill the resolved display name/OID onto `FieldTerm` so the
+      // picker keeps rendering it AND the next save re-persists it — without running the reset cascade.
+      const heldTerm = this.condition.get('FieldTerm')?.value as DictTerm;
+      if (term?.Name && displayOid && (!heldTerm?.Name || !heldTerm?.OID)) {
+        this.condition.get('FieldTerm')?.setValue({ OID: displayOid, Code: '', Name: term.Name });
+      }
       return;
     }
     this.condition.get('FieldID')?.setValue(fieldId);
-    this.condition.get('FieldTerm')?.setValue({ OID: fieldId, Code: '', Name: term?.Name ?? '' });
+    this.condition.get('FieldTerm')?.setValue({ OID: displayOid, Code: '', Name: term?.Name ?? '' });
     this.refreshOperators();
     this.refreshCategoricalOptions();
     // A response-type change can invalidate the selected operator; fall back to the first legal one
@@ -208,8 +413,8 @@ export class LogicBlockComponent implements OnChanges {
     const serverId = Number(term?.OID) || 0;
     const name = (term?.Name ?? '').trim().toUpperCase();
     const match =
-      (!!serverId && (this.criteria ?? []).find((c) => Number(c?.FieldID) === serverId)) ||
-      (!!name && (this.criteria ?? []).find((c) => (c?.Criteria ?? '').trim().toUpperCase() === name));
+      (!!serverId && this.conditionFields.find((c) => Number(c?.FieldID) === serverId)) ||
+      (!!name && this.conditionFields.find((c) => (c?.Criteria ?? '').trim().toUpperCase() === name));
     return Number((match as FocusCriteriaDefnCriteria)?.FieldID) || serverId;
   }
 
@@ -303,20 +508,37 @@ export class LogicBlockComponent implements OnChanges {
       .filter((p) => !!p.text);
   }
 
+  /** The read-only summary's field name. Mirrors {@link fieldTerm}: a hydrated condition often arrives with
+   * only `FieldID` set (the GET populates the value's `DictionaryTerm.Name` and the action's `FieldTerm`,
+   * but leaves the *condition* field's `FieldTerm.Name` blank), so fall back to resolving the id against the
+   * field options — otherwise the View pane renders "When <blank> Equal <value>". */
   public get fieldLabel(): string {
-    return ((this.condition?.get('FieldTerm')?.value as DictTerm)?.Name as string) || '';
+    const stored = (this.condition?.get('FieldTerm')?.value as DictTerm)?.Name as string;
+    return stored || (this.fieldTerm?.Name as string) || '';
   }
 
   private refreshOperators(): void {
-    const fieldId = this.condition?.get('FieldID')?.value;
+    const fieldId = this.effectiveFieldId;
     this.responseType =
-      (this.criteria ?? []).find((c) => c?.FieldID === fieldId)?.ResponseValidation?.Name ?? '';
+      this.conditionFields.find((c) => Number(c?.FieldID) === fieldId)?.ResponseValidation?.Name ?? '';
     this.operatorOptions = this.rulesTabService.getOperatorsForResponseType(this.responseType);
   }
 
   private refreshCategoricalOptions(): void {
-    const fieldId = this.condition?.get('FieldID')?.value;
-    this.categoricalValueOptions = this.rulesTabService.getCategoricalValueOptions(fieldId, this.criteria);
+    const fieldId = this.effectiveFieldId;
+    const options = this.rulesTabService.getCategoricalValueOptions(fieldId, this.conditionFields) ?? [];
+    // A DB Appvar dictionary field's coded-value domain isn't returned by the supplemental fetch, so a
+    // stored value (e.g. `Caucasian`) would have no matching option and the dropdown would read blank.
+    // Guarantee every already-selected coded value is displayable by folding it into the option list.
+    const merged = [...options];
+    (this.valuesArray?.controls ?? []).forEach((c) => {
+      const term = (c as FormGroup)?.get('DictionaryTerm')?.value as DictTerm;
+      const key = term?.Code ? String(term.Code) : '';
+      if (key && !merged.some((o) => o.key === key)) {
+        merged.push({ key, text: term?.Name ?? key });
+      }
+    });
+    this.categoricalValueOptions = merged;
   }
 
   private resetValues(): void {
