@@ -14,6 +14,7 @@ import {
 import { FormArray, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import {
+  Dictionary,
   DictTerm,
   FocusCriteriaDefnCriteria,
   MidasFunctions,
@@ -104,6 +105,9 @@ export class LogicBlockComponent implements OnChanges {
   public operatorOptions: RuleOption[] = [];
   /** Coded value domain for a CATEGORICAL / RADIO-GROUP / SELECT field (empty for other types). */
   public categoricalValueOptions: RuleOption[] = [];
+  /** Fixed value-dropdown options for the Yes/No family and Checkbox response types (legacy's
+   * `cboCondValue` items). The selected option's literal is written to `UserEntered`. Empty otherwise. */
+  public fixedValueOptions: RuleOption[] = [];
   public responseType: string = '';
 
   constructor(
@@ -202,6 +206,7 @@ export class LogicBlockComponent implements OnChanges {
       this.effectiveFieldId
     );
     this.valueFieldDict = this.rulesTabService.toLocalFieldDict(this.valueFieldOptions);
+    this.fixedValueOptions = this.rulesTabService.getFixedValueOptions(this.responseType);
     this.refreshCategoricalOptions();
   }
 
@@ -373,14 +378,45 @@ export class LogicBlockComponent implements OnChanges {
     return this.rulesTabService.responseTypeHasComparisonChoice(this.responseType);
   }
 
+  /** Whether the selected condition field is the special "Current User and Role" system field, whose value
+   * is a live users/roles dictionary lookup rather than a coded customization list or a typed literal
+   * (`UserFormDefinition.vb:14232-14225` — a `SELECT SINGLE` field bound to `CondObj.Dictionary`). */
+  public get isUserRoleField(): boolean {
+    return this.rulesTabService.isUserRoleConditionField(this.valueFieldName);
+  }
+
+  /** The dictionary the "Current User and Role" value picker searches — the field's own `DictionaryNumber`,
+   * exactly as legacy binds `dicCondValue.Dictionary = CondObj.Dictionary` (`UserFormDefinition.vb:14213`).
+   * The server populates it on the condition-field domain row for this system field. Empty when the domain
+   * row hasn't been resolved yet (the picker is then inert rather than pointed at a wrong dictionary). */
+  public get userRoleDictionary(): Dictionary | '' {
+    const row = this.conditionFields.find((c) => Number(c?.FieldID) === this.effectiveFieldId);
+    return (row?.DictionaryNumber as Dictionary) ?? '';
+  }
+
+  /** `DictLookupID` fallback for the user/role picker — the field's `DictionaryNo`, sent when the dictionary
+   * isn't a `^MIDIC(0` enum member (legacy's `Dictionary.NotDefinedInEnum` → `dicCondValue.DictLookupID =
+   * CondObj.LookupID`, `UserFormDefinition.vb:14216-14218`). */
+  public get userRoleLookupID(): string {
+    const row = this.conditionFields.find((c) => Number(c?.FieldID) === this.effectiveFieldId);
+    const no = Number(row?.DictionaryNo) || 0;
+    return no ? no.toString() : '';
+  }
+
   /** Which editor the value slot renders — the target's `PositionConditionControls`. `IsValue === false`
-   * (legacy `rbField`) forces the field-comparison editor regardless of response type. */
+   * (legacy `rbField`) forces the field-comparison editor regardless of response type. The "Current User
+   * and Role" system field overrides the coded/text editors with a live dictionary lookup ('userrole'),
+   * since it carries no local customization list to populate the coded dropdown. */
   public get valueKind(): ConditionValueKind {
-    return this.rulesTabService.conditionValueKind(
+    const kind = this.rulesTabService.conditionValueKind(
       this.responseType,
       this.condition?.get('Operator')?.value as RuleOperator,
       this.condition?.get('IsValue')?.value !== false
     );
+    if (kind !== 'none' && kind !== 'field' && this.isUserRoleField) {
+      return 'userrole';
+    }
+    return kind;
   }
 
   /** Field pick → keep `FieldID` and `FieldTerm` in step, then re-derive the operator domain.
@@ -432,8 +468,12 @@ export class LogicBlockComponent implements OnChanges {
     }
     this.condition.get('FieldID')?.setValue(fieldId);
     this.condition.get('FieldTerm')?.setValue({ OID: displayOid, Code: '', Name: term?.Name ?? '' });
-    this.refreshOperators();
-    this.refreshCategoricalOptions();
+    // Rebuild EVERY picker domain, not just operators + categorical values: the new field's response type
+    // also decides the fixed-value dropdown (`fixedValueOptions` — Yes/No family, Checkbox) and the
+    // `Comparison = Field` picker (`valueFieldOptions`/`valueFieldDict`). Refreshing only operators left
+    // those two stale from the pre-selection build, so a freshly-picked CHECKBOX field rendered its
+    // `@case ('select')` value dropdown empty ("No results found") and the Field picker offered nothing.
+    this.rebuildPickerDomains();
     // A response-type change can invalidate the selected operator; fall back to the first legal one
     // rather than leaving an operator the new field cannot evaluate.
     const current = this.condition.get('Operator')?.value;
@@ -494,6 +534,51 @@ export class LogicBlockComponent implements OnChanges {
   public dictionaryValueKey(index: number): string {
     const term = (this.valuesArray?.at(index) as FormGroup)?.get('DictionaryTerm')?.value as DictTerm;
     return term?.Code ? term.Code.toString() : '';
+  }
+
+  /** The `DictTerm` a "Current User and Role" value row shows — the persisted `DictionaryTerm` (a user or
+   * role picked from the field's dictionary). */
+  public userRoleValueTerm(index: number): DictTerm {
+    return (this.valuesArray?.at(index) as FormGroup)?.get('DictionaryTerm')?.value as DictTerm;
+  }
+
+  /** A "Current User and Role" value pick — a user or security role from the field's own dictionary,
+   * written to `DictionaryTerm` (OID + display name, no `Code`) to mirror legacy's SELECT-SINGLE Value save
+   * `dic.OID = dicCondValue.OID; dic.Name = dicCondValue.Text; RuleCondval.DictionaryTerm = dic`
+   * (`UserFormDefinition.vb:15400-15414`) — the same slot the load reads back, so it round-trips. */
+  public onUserRoleValueChange(index: number, term: DictTerm): void {
+    const group = this.valuesArray?.at(index) as FormGroup;
+    const oid = Number(term?.OID) || 0;
+    const held = group?.get('DictionaryTerm')?.value as DictTerm;
+    // Ignore `cm-dictionary`'s initial `[value]`-bind echo (see `onFieldChange`): re-entering Edit re-binds
+    // the held term, and re-writing it would needlessly dirty the rule. Only a genuine re-pick proceeds.
+    if (oid === (Number(held?.OID) || 0) && (term?.Name ?? '') === (held?.Name ?? '')) {
+      return;
+    }
+    group?.get('DictionaryTerm')?.setValue({ OID: oid, Code: '', Name: term?.Name ?? '' });
+    group?.get('UserEntered')?.setValue('');
+    this.condition.markAsDirty();
+  }
+
+  /** A fixed-list value pick (Yes/No family, Checkbox) — writes the selected display literal to
+   * `UserEntered`, mirroring legacy's `RuleCondval.UserEntered = cboCondValue.Text`
+   * (`UserFormDefinition.vb:15578`). */
+  public onSelectValueChange(index: number, key: string): void {
+    // Ignore `sympl-dropdown`'s empty re-bind echo (see `onOperatorChange`): an empty echo on re-entering
+    // Edit would blank the persisted value. `showClear` is off, so a real pick is never empty, and the
+    // `<blank>` option is a non-empty literal, so it is not swallowed here.
+    const group = this.valuesArray?.at(index) as FormGroup;
+    if (!key || key === (group?.get('UserEntered')?.value ?? '')) {
+      return;
+    }
+    group?.get('UserEntered')?.setValue(key);
+    this.condition.markAsDirty();
+  }
+
+  /** The currently-selected literal for a fixed-list value row, for the dropdown's `[value]` — read from
+   * `UserEntered`, the slot legacy persists (`UserFormDefinition.vb:16889`). */
+  public selectValueKey(index: number): string {
+    return ((this.valuesArray?.at(index) as FormGroup)?.get('UserEntered')?.value ?? '').toString();
   }
 
   public onOperatorChange(key: string): void {
