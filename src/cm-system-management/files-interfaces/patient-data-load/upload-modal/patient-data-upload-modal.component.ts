@@ -433,8 +433,7 @@ export class PatientDataUploadModalComponent extends CleanUpComponent implements
   }
 
   /**
-   * Handles file selection from the Browse button. Uploads the file to the server and populates
-   * the DiskFile field with the returned server path.
+   * Handles file selection from the Browse button. Validates file type, then stores for upload.
    */
   public onFileSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
@@ -443,6 +442,20 @@ export class PatientDataUploadModalComponent extends CleanUpComponent implements
     }
 
     const file = input.files[0];
+
+    // Validate file extension - only .txt and .csv allowed
+    const fileName = file.name.toLowerCase();
+    const allowedExtensions = ['.txt', '.csv'];
+    const hasValidExtension = allowedExtensions.some(ext => fileName.endsWith(ext));
+
+    if (!hasValidExtension) {
+      // Reset the input
+      input.value = '';
+      // Show error message
+      this.showMessage('Midas', 'Please upload a file of type .csv, .txt', MessageIcon.error);
+      return;
+    }
+
     // Store the file for upload when Process Now is clicked
     this.pendingFileToUpload = file;
     // Show the local filename in the DiskFile field
