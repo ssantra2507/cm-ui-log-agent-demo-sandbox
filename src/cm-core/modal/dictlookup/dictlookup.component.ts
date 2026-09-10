@@ -383,15 +383,18 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
    * @return JSON representation of the dictionary row
    */
   private parseRowForDisplay(dictRow, dictHeaders: string[]): DictTerm {
-    // The OID is always the first piece of the row.
-    let displayEntry = '{"OID":"' + dictRow.OID + '"';
+    // Seed Name from DisplayValue as a fallback; a real Description/Name header later overwrites it.
+    let displayEntry =
+      '{"OID":"' + dictRow.OID + '","Name":"' + String(dictRow.DisplayValue ?? '').replace(/"/g, '') + '"';
     for (let header of dictHeaders) {
       displayEntry += ',';
       const dictHeader = JSON.stringify(this.logicalName(header).replace(/[^A-Za-z0-9_]/g, ''));
+      // ReporTrack-group dictionaries' "Report Name" column raw value is the OID; DisplayValue is the real name.
+      const cellValue = header === 'Report Name' ? dictRow.DisplayValue : dictRow[header];
       displayEntry =
-        dictRow[header] && dictRow[header].indexOf('"') !== -1
-          ? displayEntry.concat(dictHeader, ':', JSON.stringify(dictRow[header]))
-          : (displayEntry = displayEntry.concat(dictHeader, ':"', dictRow[header].replace(/\"/g, ''), '"'));
+        cellValue && cellValue.indexOf('"') !== -1
+          ? displayEntry.concat(dictHeader, ':', JSON.stringify(cellValue))
+          : (displayEntry = displayEntry.concat(dictHeader, ':"', cellValue.replace(/\"/g, ''), '"'));
     }
     displayEntry += '}';
     // JT 2020-04-14 remove non-printable characters from displayEntry.

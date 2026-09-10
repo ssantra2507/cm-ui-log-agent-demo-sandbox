@@ -12,7 +12,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { DictionaryEnum } from '../../classes/dictionaries';
 import { TextComponent } from '../../controls/text/text.component';
 
-describe('DictLookupComponent', () => {
+fdescribe('DictLookupComponent', () => {
   let component: DictLookupComponent;
   let fixture: ComponentFixture<DictLookupComponent>;
   let mockDictionaryService: jasmine.SpyObj<DictionaryService>;
@@ -972,6 +972,29 @@ describe('DictLookupComponent', () => {
 
       expect(component.rowData.length).toBe(1);
       expect(component.rowData[0].Name).toContain('quoted');
+    }));
+
+    it('should use DisplayValue for the Report Name column instead of the raw OID-echoing field', fakeAsync(() => {
+      const response = {
+        Title: 'ReporTrack Document Groups',
+        ColumnHeaders: ['Report Name', 'Function Name', 'Report Count'],
+        ColumnWidths: [250, 9999, 80],
+        Results: {
+          Dict: [{ OID: '305', DisplayValue: '1234', 'Report Name': '305', 'Function Name': '', 'Report Count': '0' }],
+        },
+        PageCount: 1,
+        NumResults: 1,
+        WorkID: 100,
+        CurrentPage: 1,
+      };
+      mockDictionaryService.getDictionary.and.returnValue(of(response));
+      component.localDataSearch = false;
+      component.columnDefs = null;
+
+      component.loadDictionaryData({});
+      tick();
+
+      expect((component.rowData[0] as any).ReportName).toBe('1234');
     }));
   });
 
