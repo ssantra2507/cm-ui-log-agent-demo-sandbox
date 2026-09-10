@@ -16,11 +16,16 @@
   }
 
   /* sympl-check-box's label carries a default top padding meant to offset a top label this usage
-     doesn't have, pushing the text below the checkbox glyph's centre (same override as
-     emergency-room/general.component.scss). Its default typography also isn't the app's `bodymd`
-     body text, which is what the prototype's checkbox labels use. */
+     doesn't have (same override as emergency-room/general.component.scss), and its default
+     typography isn't the app's `bodymd` body text the prototype's checkbox labels use. The glyph
+     row (`.sympl-checkbox`) is `inline-flex` with no `align-items`, so it also needs `center`
+     to actually line up the glyph and label instead of defaulting to `stretch`. */
   ::ng-deep sympl-check-box label {
     padding-top: 0;
     @include typography-content('bodymd', --alloy-alias-color-text-default);
+  }
+
+  ::ng-deep .sympl-checkbox {
+    align-items: center;
   }
 }
