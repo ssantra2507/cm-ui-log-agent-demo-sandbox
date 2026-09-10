@@ -78,7 +78,7 @@
   flex: 0 0 auto;
   display: flex;
   flex-wrap: nowrap;
-  justify-content: flex-end;
+  justify-content: center;
   align-items: center;
   padding: 0.5rem 0.5rem 1rem;
   border-top: 1px solid var(--alloy-alias-color-border-subtle, #c0c7cf);
@@ -90,17 +90,23 @@
   }
 }
 
-// `display: flex` on `td`/`th` replaces block layout inside the cell, allowing flexbox centering.
-// `sympl-check-box` renders as a block element so `text-align: center` alone has no effect.
+// `vertical-align: middle` needs a real table-cell box to center against the row's full height — a
+// flex td sizes to its own content and top-aligns in a tall row instead (visible on the 3-line body row).
 .select-col {
   width: 3rem;
   vertical-align: middle;
 }
 
-td.select-col, th.select-col {
+td.select-col sympl-check-box, th.select-col sympl-check-box {
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+// ::ng-deep: .sympl-icon is Stencil-rendered, so emulated encapsulation never scopes it to match here.
+::ng-deep td.select-col .sympl-virtual-checkbox__box .sympl-icon {
+  height: 1.125rem;
+  width: 1.125rem;
 }
 
 .actions-col {
