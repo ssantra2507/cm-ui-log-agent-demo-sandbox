@@ -15,6 +15,7 @@ export type MedicalRecordsResponseKind =
   | 'time'
   | 'datetime'
   | 'lookup'
+  | 'multi'
   | 'list'
   | 'yesno'
   | 'checkbox'
@@ -87,6 +88,10 @@ export const responseKind = (field: BaseField): MedicalRecordsResponseKind => {
     case BaseFieldTypes.SingleEpisode:
     case BaseFieldTypes.SingleProvider:
       return 'lookup';
+    case BaseFieldTypes.SelectMultipleFromLookup:
+    case BaseFieldTypes.MultipleEpisodes:
+    case BaseFieldTypes.MultipleProviders:
+      return 'multi';
     case BaseFieldTypes.SelectSingleFromList:
       return 'list';
     case BaseFieldTypes.YesNo:
@@ -108,8 +113,8 @@ export const responseKind = (field: BaseField): MedicalRecordsResponseKind => {
     case BaseFieldTypes.Computed:
       return 'text';
     default:
-      // Grid-backed multiples (SelectMultipleFrom*, TextMultiple, NumericMultiple, DateMultiple,
-      // MultipleEpisodes, MultipleProviders, Encounter, Patient, Set, Group, Grid, Tab, RadioGroup,
+      // Grid-backed multiples with no dictionary behind them (SelectMultipleFromList, TextMultiple,
+      // NumericMultiple, DateMultiple, Encounter, Patient, Set, Group, Grid, Tab, RadioGroup,
       // RadioButton, Image, FileSelect*) — no inline editor here. Rendered read-only so an existing
       // value is visible and round-trips untouched rather than being silently blanked.
       return 'unsupported';
@@ -149,6 +154,42 @@ export const optionsFor = (field: BaseField): readonly MedicalRecordsOption[] =>
  */
 export const lookupFilterFor = (field: BaseField): DictFilter =>
   field?.DictFilter ? DictFilter.BaseFieldFilter : DictFilter.DefaultValue;
+
+/** The control name each chosen term sits under inside `cm-dictionarymultr`. The control derives its
+ *  own display control from it by suffixing `Name`, so the template item has to carry both. */
+export const MULTI_TERM_KEY = 'Term';
+
+/** MULTI_TEMPLATE_ITEM is the empty-row shape `cm-dictionarymultr` clones for every multi row. */
+export const MULTI_TEMPLATE_ITEM: Record<string, unknown> = {
+  [MULTI_TERM_KEY]: [''],
+  [`${MULTI_TERM_KEY}Name`]: '',
+};
+
+/** multiArrayName is the key a multi criterion's FormArray takes on the ROOT form.
+ *  `cm-dictionarymultr` resolves `ControlContainer` to the root `FormGroupDirective` and registers its
+ *  FormArray there, so it CANNOT live inside the row's group — each row needs its own root-level name.
+ * @param index the criteria row index
+ */
+export const multiArrayName = (index: number): string => `CriteriaMulti${index}`;
+
+/** selectedTerms drops the empty rows `cm-dictionarymultr` always keeps at the end and normalises what
+ *  is left down to Name + OID.
+ * @param values the raw terms
+ */
+export const selectedTerms = (values: Array<DictTerm>): Array<DictTerm> =>
+  (values ?? []).filter((value) => !!value?.OID).map((value) => ({ Name: value?.Name ?? '', OID: value.OID }));
+
+/** multiRowsFrom seeds `cm-dictionarymultr`'s `parentArray` from a criterion's stored values.
+ * @param values the criterion's `BaseField.Values`
+ */
+export const multiRowsFrom = (values: Array<DictTerm>): Array<Record<string, DictTerm>> =>
+  selectedTerms(values).map((term) => ({ [MULTI_TERM_KEY]: term }));
+
+/** multiTermsFrom reads `cm-dictionarymultr`'s emitted rows back into the row's chosen terms.
+ * @param rows the FormArray value the control emits
+ */
+export const multiTermsFrom = (rows: Array<Record<string, DictTerm | string>>): Array<DictTerm> =>
+  selectedTerms((rows ?? []).map((row) => row?.[MULTI_TERM_KEY] as DictTerm));
 
 /** Reverse index of `DictionaryEnum`: cm-midas-api hands back the dictionary VALUE ('Providers_1'),
  *  while `cm-dictionary` resolves its `[dictionary]` input through `DictionaryEnum[key]` — a KEY
@@ -223,6 +264,8 @@ export const buildValuesForRow = (field: BaseField, group: UntypedFormGroup): Ar
     }
     case 'lookup':
       return term?.OID ? [{ Name: term.Name ?? '', OID: term.OID }] : [];
+    case 'multi':
+      return selectedTerms(group?.get('ResponseTerms')?.value as Array<DictTerm>);
     default: {
       const text = (response as string) ?? '';
       return text ? [{ Name: text, OID: 0 }] : [];

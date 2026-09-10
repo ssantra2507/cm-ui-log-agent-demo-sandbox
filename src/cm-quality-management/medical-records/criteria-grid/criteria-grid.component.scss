@@ -6,6 +6,17 @@
   width: 33.33%;
 }
 
+/* PrimeNG's scrollable table sizes its columns from cell CONTENT (table-layout: auto), so a wide
+   response editor stretches the table past the wrapper and forces a horizontal scrollbar. Pinning
+   the layout to the widths above keeps every column — and the wrapper — at 100%. */
+:host ::ng-deep .p-datatable-wrapper {
+  overflow-x: hidden;
+}
+
+:host ::ng-deep .p-datatable-scrollable-table {
+  table-layout: fixed;
+}
+
 /* Boxed per row, not per cell: the design draws one outline around a criterion and no vertical rules
    between its cells, which `border-collapse: collapse` gives from a border on the row. */
 .criteria-row,
@@ -28,6 +39,25 @@
 
 .criteria-help {
   vertical-align: middle;
+}
+
+/* A multi-select criterion holds an unbounded list, so the ROW is pinned to a fixed height and the
+   response cell scrolls its own list instead — otherwise one criterion pushes the rest of the grid out
+   of view. The typeahead dropdown is appended to body by the control, so the scroll does not clip it. */
+.criteria-multi-row td {
+  height: 7rem;
+  vertical-align: top;
+}
+
+.criteria-multi-frame {
+  position: relative;
+  height: 6.25rem;
+  overflow-x: hidden;
+  overflow-y: auto;
+
+  ::ng-deep .multi-dict-item:first-child {
+    margin-top: 0;
+  }
 }
 
 /* Literal / Space / HTMLCode criteria are section headings inside the criteria list, not questions:

@@ -15,7 +15,6 @@ import {
   EncounterService as ApiEncounterService,
   HelpService as ApiHelpService,
   HomeService as ApiHomeService,
-  NeonatalService as ApiNeonatalService,
   PatientService as ApiPatientService,
   QMService as ApiQMService,
   BaseFieldTypes,
@@ -208,13 +207,7 @@ describe('MedicalRecordsComponent', () => {
         HelpService,
         CMValidators,
         { provide: MedicalRecordsService, useValue: medicalRecordsServiceMock },
-        // LockingService (reached via OpenitemsService) injects the generated QMService and
-        // NeonatalService; without them the whole DI chain fails NG0201.
         { provide: ApiQMService, useValue: jasmine.createSpyObj('QMService', ['getObstetricsLockStatus']) },
-        {
-          provide: ApiNeonatalService,
-          useValue: jasmine.createSpyObj('NeonatalService', ['getNeonatalLockStatus']),
-        },
         { provide: RDEService, useValue: jasmine.createSpyObj('RDEService', ['getUserFormLibrary', 'getUserForm']) },
         { provide: RdeService, useValue: jasmine.createSpyObj('RdeService', ['getRdeFormStateParams']) },
         {

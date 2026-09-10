@@ -21,7 +21,8 @@
         <tr
           formGroupName="{{ index }}"
           class="criteria-row"
-          [class.criteria-literal-row]="responseKind(row?.Field) === 'literal'">
+          [class.criteria-literal-row]="responseKind(row?.Field) === 'literal'"
+          [class.criteria-multi-row]="responseKind(row?.Field) === 'multi'">
           <!-- Criteria text is display-only (legacy renders it as a label, never an editor). The full
                text is kept in the title attribute so a wrapped or clipped cell still reveals its
                value (CF-022 — a clipped cell must not hide what it holds). -->
@@ -127,6 +128,26 @@
                   [cmclass]="
                     hasError(errorControl(index, row?.Field)) ? 'form-icon-field-invalid' : 'form-icon-field'
                   "></cm-dictionary>
+              }
+              @case ('multi') {
+                <!-- Fixed-height cell with its own scroll: a criterion can hold many terms and the row
+                     must not grow the grid one line at a time. `cm-dictionarymultr` is NOT bound with
+                     formControlName — it registers its own FormArray on the root form under fgName and
+                     reports the selection back through (changed). -->
+                <div class="criteria-multi-frame">
+                  <cm-dictionarymultr
+                    [fgName]="multiArrayName(index)"
+                    [dictionary]="dictionaryKeyFor(row?.Field)"
+                    [dictLookupID]="row?.Field?.DictLookupID ?? ''"
+                    [filter]="lookupFilterFor(row?.Field)"
+                    [filterParameter]="row?.Field?.DictFilter ?? ''"
+                    [parentArray]="multiSeeds()[index]"
+                    [templateItem]="multiTemplateItem"
+                    [fieldLabelText]="row?.Field?.Label"
+                    [applyInvalidClass]="hasError(errorControl(index, row?.Field))"
+                    [disabled]="isInquiry() || !!row?.Field?.ReadOnly"
+                    (changed)="onMultiChanged(index, $event)"></cm-dictionarymultr>
+                </div>
               }
               @case ('list') {
                 <cm-staticdropdown

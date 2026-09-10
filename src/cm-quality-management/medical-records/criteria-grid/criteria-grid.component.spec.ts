@@ -13,7 +13,6 @@ import {
   EncounterService as ApiEncounterService,
   HelpService as ApiHelpService,
   HomeService as ApiHomeService,
-  NeonatalService as ApiNeonatalService,
   PatientService as ApiPatientService,
   QMService as ApiQMService,
   BaseField,
@@ -30,11 +29,14 @@ import {
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { DictionaryComponent } from 'src/cm-core/controls/dictionary/dictionary.component';
+import { DictionaryMultRComponent } from 'src/cm-core/controls/dictionarymultr/dictionarymultr.component';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RdeService } from 'src/cm-services/core/rde.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
+
+import { selectedTerms } from '../criteria-field';
 
 import { CriteriaGridComponent } from './criteria-grid.component';
 
@@ -53,15 +55,17 @@ describe('CriteriaGridComponent', () => {
   const row = (field: BaseField, over: Partial<FocusFocusField> = {}): FocusFocusField =>
     ({ Field: field, Provider: { Name: '', OID: 0 }, ...over } as FocusFocusField);
 
-  /** Builds the parent form the grid binds to, one `Fields` group per supplied criterion. */
+  /** Builds the parent form the grid binds to, one `Fields` group per supplied criterion. Seeded the way
+   *  `MedicalRecordsComponent.buildFieldRows` seeds it, so the multi mirror starts in sync. */
   const formFor = (rows: Array<FocusFocusField>): UntypedFormGroup =>
     fb.group({
       Fields: fb.array(
-        rows.map(() =>
+        rows.map((row) =>
           fb.group({
             Response: [''],
             Response2: [''],
             ResponseTerm: [null],
+            ResponseTerms: [selectedTerms(row?.Field?.Values ?? [])],
             Provider: [null],
           })
         )
@@ -72,6 +76,10 @@ describe('CriteriaGridComponent', () => {
   const responseLookup = (): DictionaryComponent =>
     fixture.debugElement.query(By.css('cm-dictionary[formControlName="ResponseTerm"]'))
       .componentInstance as DictionaryComponent;
+
+  /** The response-column multi-select control of the first row. */
+  const responseMulti = (): DictionaryMultRComponent =>
+    fixture.debugElement.query(By.css('cm-dictionarymultr')).componentInstance as DictionaryMultRComponent;
 
   /** Renders the grid against a set of criteria and returns the parent form. */
   const render = (rows: Array<FocusFocusField>): UntypedFormGroup => {
@@ -114,13 +122,7 @@ describe('CriteriaGridComponent', () => {
         RulesService,
         HelpService,
         CMValidators,
-        // LockingService (reached through the shared control DI chain) injects the generated
-        // QMService and NeonatalService; without them the chain fails NG0201.
         { provide: ApiQMService, useValue: jasmine.createSpyObj('QMService', ['getObstetricsLockStatus']) },
-        {
-          provide: ApiNeonatalService,
-          useValue: jasmine.createSpyObj('NeonatalService', ['getNeonatalLockStatus']),
-        },
         { provide: RDEService, useValue: jasmine.createSpyObj('RDEService', ['getUserFormLibrary', 'getUserForm']) },
         { provide: RdeService, useValue: jasmine.createSpyObj('RdeService', ['getRdeFormStateParams']) },
         provideNoopAnimations(),
@@ -258,11 +260,86 @@ describe('CriteriaGridComponent', () => {
     });
   });
 
+  describe('multi-select criteria', () => {
+    const multiCriterion = (over: Partial<BaseField> = {}): BaseField =>
+      criterion({
+        FieldType: BaseFieldTypes.SelectMultipleFromLookup,
+        Label: 'Reviewers',
+        Dictionary: 'Providers_1',
+        ...over,
+      });
+
+    it('should render a multi-select editor restricted to the criterion shortlist', () => {
+      render([row(multiCriterion({ DictLookupID: '27~4', DictFilter: '$$SUBCRIT^MEDREC(1,2)' }))]);
+
+      const multi = responseMulti();
+
+      expect(multi.dictLookupID).toBe('27~4');
+      expect(multi.filter).toBe(DictFilter.BaseFieldFilter);
+      expect(multi.filterParameter).toBe('$$SUBCRIT^MEDREC(1,2)');
+    });
+
+    it('should give each multi row its own FormArray on the ROOT form, not inside the row group', () => {
+      const form = render([row(multiCriterion()), row(criterion()), row(multiCriterion({ Label: 'Second' }))]);
+
+      expect(form.get(component.multiArrayName(0))).toBeTruthy();
+      expect(form.get(component.multiArrayName(2))).toBeTruthy();
+      expect(form.get('Fields.0.CriteriaMulti0')).toBeFalsy();
+    });
+
+    it('should seed the control from the stored terms without dirtying the row', () => {
+      const form = render([
+        row(multiCriterion({ Values: [{ Name: 'Smith,John', OID: 42 }, { Name: 'Doe,Jane', OID: 43 }] })),
+      ]);
+
+      expect(responseMulti().fa.length).toBe(3);
+      expect(form.get('Fields.0.ResponseTerms').value).toEqual([
+        { Name: 'Smith,John', OID: 42 },
+        { Name: 'Doe,Jane', OID: 43 },
+      ]);
+      expect(form.get('Fields.0.ResponseTerms').pristine).toBe(true);
+    });
+
+    it('should mirror a new selection onto the row and dirty it', () => {
+      const form = render([row(multiCriterion())]);
+
+      component.onMultiChanged(0, [
+        { Term: { Name: 'Smith,John', OID: 42 }, TermName: 'Smith,John' },
+        { Term: '', TermName: '' },
+      ]);
+
+      expect(form.get('Fields.0.ResponseTerms').value).toEqual([{ Name: 'Smith,John', OID: 42 }]);
+      expect(form.get('Fields.0.ResponseTerms').dirty).toBe(true);
+    });
+
+    it('should leave the row alone when the control re-emits an unchanged selection', () => {
+      const form = render([row(multiCriterion({ Values: [{ Name: 'Smith,John', OID: 42 }] }))]);
+
+      component.onMultiChanged(0, [
+        { Term: { Name: 'Smith,John', OID: 42 }, TermName: 'Smith,John' },
+        { Term: '', TermName: '' },
+      ]);
+
+      expect(form.get('Fields.0.ResponseTerms').pristine).toBe(true);
+    });
+
+    it('should pin the row height and scroll the selection inside the cell', () => {
+      render([row(multiCriterion())]);
+
+      const frame = fixture.nativeElement.querySelector('tr.criteria-multi-row .criteria-multi-frame') as HTMLElement;
+
+      expect(frame).toBeTruthy();
+      expect(getComputedStyle(frame).overflowY).toBe('auto');
+      expect(frame.clientHeight).toBeGreaterThan(0);
+    });
+  });
+
   describe('errorControl', () => {
-    it('should route a lookup criterion to ResponseTerm and everything else to Response', () => {
+    it('should route a lookup to ResponseTerm, a multi to ResponseTerms and everything else to Response', () => {
       const form = render([
         row(criterion({ FieldType: BaseFieldTypes.SelectSingleFromLookup })),
         row(criterion({ FieldType: BaseFieldTypes.TextSingle })),
+        row(criterion({ FieldType: BaseFieldTypes.SelectMultipleFromLookup })),
       ]);
 
       expect(component.errorControl(0, criterion({ FieldType: BaseFieldTypes.SelectSingleFromLookup }))).toBe(
@@ -270,6 +347,9 @@ describe('CriteriaGridComponent', () => {
       );
       expect(component.errorControl(1, criterion({ FieldType: BaseFieldTypes.TextSingle }))).toBe(
         form.get('Fields.1.Response')
+      );
+      expect(component.errorControl(2, criterion({ FieldType: BaseFieldTypes.SelectMultipleFromLookup }))).toBe(
+        form.get('Fields.2.ResponseTerms')
       );
     });
 
@@ -284,6 +364,9 @@ describe('CriteriaGridComponent', () => {
   describe('isMandatory', () => {
     it('should mark a mandatory editable criterion as required', () => {
       expect(component.isMandatory(criterion({ Mandatory: true }))).toBe(true);
+      expect(
+        component.isMandatory(criterion({ Mandatory: true, FieldType: BaseFieldTypes.SelectMultipleFromLookup }))
+      ).toBe(true);
     });
 
     it('should never mark a literal or grid-backed criterion required — it has no editor', () => {

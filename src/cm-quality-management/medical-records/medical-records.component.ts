@@ -17,6 +17,7 @@ import {
   UntypedFormBuilder,
   UntypedFormGroup,
   ValidationErrors,
+  ValidatorFn,
   Validators,
 } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -66,7 +67,7 @@ import { PatientService } from 'src/cm-services/core/patient.service';
 import { MedicalRecordsService } from 'src/cm-services/qm/medical-records.service';
 
 import { CriteriaGridComponent } from './criteria-grid/criteria-grid.component';
-import { buildValuesForRow, responseKind } from './criteria-field';
+import { buildValuesForRow, responseKind, selectedTerms } from './criteria-field';
 import { MedicalRecordsTestIds } from './medical-records.testids';
 
 /**
@@ -536,6 +537,13 @@ export class MedicalRecordsComponent
       // `BaseField.ReadOnly`) — the form-level required set is Structure + Date ONLY, so a required
       // criterion must be enforced per row rather than assumed.
       const isMandatory = !!row?.Field?.Mandatory && kind !== 'literal' && kind !== 'unsupported';
+      const multiValidators: ValidatorFn[] = [];
+      if (kind === 'multi') {
+        multiValidators.push(this.noDuplicateTermsValidator());
+        if (isMandatory) {
+          multiValidators.push(Validators.required);
+        }
+      }
       const group = this.fb.group({
         // Response holds the scalar/internal value; ResponseTerm holds a DictTerm for lookups;
         // Response2 holds the time half of a CombinedDateTime.
@@ -548,6 +556,10 @@ export class MedicalRecordsComponent
           values[0]?.OID ? ({ Name: values[0]?.Name, OID: values[0]?.OID } as DictTerm) : null,
           isMandatory && kind === 'lookup' ? [this.customValidators.dictionaryRequiredValidator()] : [],
         ],
+        // ResponseTerms mirrors the multi-select control's chosen terms. The control itself registers
+        // its FormArray on the ROOT form (see criteria-field#multiArrayName), so the row keeps its own
+        // copy and the save encoder stays a pure row-group read.
+        ResponseTerms: [kind === 'multi' ? selectedTerms(values) : [], multiValidators],
         Provider: [row?.Provider?.OID ? row.Provider : null],
       });
       if (row?.Field?.ReadOnly) {
@@ -555,6 +567,17 @@ export class MedicalRecordsComponent
       }
       arr.push(group);
     }
+  }
+
+  /** noDuplicateTermsValidator rejects the same dictionary term chosen twice in one multi criterion.
+   *  Shares the `duplicates` error key with `CMValidators.noDuplicateValidator` so the shared message
+   *  ("Duplicate entries found") is what the row shows; that validator reads the multi control's own row
+   *  shape, while this one reads the flattened terms the row keeps. */
+  private noDuplicateTermsValidator(): ValidatorFn {
+    return (control: AbstractControl): ValidationErrors | null => {
+      const oids = ((control?.value as Array<DictTerm>) ?? []).map((term) => term?.OID).filter((oid) => !!oid);
+      return new Set(oids).size === oids.length ? null : { duplicates: true };
+    };
   }
 
   /** onCompletedToggled bridges the non-CVA `sympl-toggle` onto the Completed control.

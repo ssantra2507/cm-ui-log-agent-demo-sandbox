@@ -1,14 +1,24 @@
-import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, CUSTOM_ELEMENTS_SCHEMA, input, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AbstractControl, ReactiveFormsModule, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { TableModule } from 'primeng/table';
 
-import { BaseField, DictFilter, FocusFocusField } from 'projects/cm-midas-api';
+import { BaseField, DictFilter, DictTerm, FocusFocusField } from 'projects/cm-midas-api';
 
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 
-import { dictionaryKeyFor, displayValueFor, lookupFilterFor, optionsFor, responseKind } from '../criteria-field';
+import {
+  dictionaryKeyFor,
+  displayValueFor,
+  lookupFilterFor,
+  MULTI_TEMPLATE_ITEM,
+  multiArrayName,
+  multiRowsFrom,
+  multiTermsFrom,
+  optionsFor,
+  responseKind,
+} from '../criteria-field';
 
 /**
  * The Medical Records criteria panel — one row per `Focus.Fields` entry.
@@ -65,6 +75,15 @@ export class CriteriaGridComponent {
   readonly displayValueFor = displayValueFor;
   readonly dictionaryKeyFor = dictionaryKeyFor;
   readonly lookupFilterFor = lookupFilterFor;
+  readonly multiArrayName = multiArrayName;
+  readonly multiTemplateItem = MULTI_TEMPLATE_ITEM;
+
+  /** One `parentArray` seed per row, by index — null for a row that is not a multi criterion.
+   *  Held in a computed so each seed keeps its identity: `cm-dictionarymultr` rebuilds itself (losing
+   *  anything typed but not yet chosen) on every `parentArray` reference change. */
+  readonly multiSeeds = computed<Array<Array<Record<string, DictTerm>> | null>>(() =>
+    this.fields().map((row) => (responseKind(row?.Field) === 'multi' ? multiRowsFrom(row?.Field?.Values ?? []) : null))
+  );
 
   private get fieldsArray(): UntypedFormArray {
     return this.theForm()?.get('Fields') as UntypedFormArray;
@@ -78,12 +97,14 @@ export class CriteriaGridComponent {
   }
 
   /** errorControl returns the row control that carries the validation error for this criterion:
-   *  a lookup validates on `ResponseTerm` (a DictTerm), everything else on `Response`.
+   *  a lookup validates on `ResponseTerm` (a DictTerm), a multi on `ResponseTerms` (its chosen terms),
+   *  everything else on `Response`.
    * @param index the criteria row index
    * @param field the criterion's BaseField
    */
   errorControl(index: number, field: BaseField): AbstractControl {
-    const name = this.responseKind(field) === 'lookup' ? 'ResponseTerm' : 'Response';
+    const kind = this.responseKind(field);
+    const name = kind === 'lookup' ? 'ResponseTerm' : kind === 'multi' ? 'ResponseTerms' : 'Response';
     return this.rowGroup(index)?.get(name);
   }
 
@@ -125,6 +146,27 @@ export class CriteriaGridComponent {
     }
     control?.setValue(value);
     control?.markAsDirty();
+  }
+
+  /** onMultiChanged mirrors the multi-select control's chosen terms onto the row's `ResponseTerms`.
+   *  The control keeps its FormArray on the ROOT form, so this is what makes the row — and therefore the
+   *  save encoder and the row's validation — see the selection. It emits on every rebuild too, hence the
+   *  no-op guard: re-filing an unchanged selection would dirty the form on load.
+   * @param index the criteria row index
+   * @param rows the FormArray value the control emits, trailing empty row included
+   */
+  onMultiChanged(index: number, rows: Array<Record<string, DictTerm | string>>): void {
+    const control = this.rowGroup(index)?.get('ResponseTerms');
+    if (!control) {
+      return;
+    }
+    const terms = multiTermsFrom(rows);
+    const current = (control.value as Array<DictTerm>) ?? [];
+    if (current.length === terms.length && current.every((term, i) => term?.OID === terms[i]?.OID)) {
+      return;
+    }
+    control.setValue(terms, { emitEvent: false });
+    control.markAsDirty();
   }
 
   /** hasError determines if the control is in error. */

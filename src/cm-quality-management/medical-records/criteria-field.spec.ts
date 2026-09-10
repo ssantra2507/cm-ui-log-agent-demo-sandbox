@@ -1,5 +1,5 @@
 import { UntypedFormBuilder } from '@angular/forms';
-import { BaseField, BaseFieldTypes, DictFilter } from 'projects/cm-midas-api';
+import { BaseField, BaseFieldTypes, DictFilter, DictTerm } from 'projects/cm-midas-api';
 
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 
@@ -9,8 +9,14 @@ import {
   dictionaryKeyFor,
   displayValueFor,
   lookupFilterFor,
+  MULTI_TEMPLATE_ITEM,
+  MULTI_TERM_KEY,
+  multiArrayName,
+  multiRowsFrom,
+  multiTermsFrom,
   optionsFor,
   responseKind,
+  selectedTerms,
   TRUE_FALSE_BLANK_OPTIONS,
   YES_NO_BLANK_OPTIONS,
   YES_NO_NA_BLANK_OPTIONS,
@@ -30,11 +36,19 @@ describe('criteria-field helpers', () => {
   const field = (over: Partial<BaseField> = {}): BaseField => ({ FieldType: BaseFieldTypes.TextSingle, ...over } as BaseField);
 
   /** a row group shaped exactly like `MedicalRecordsComponent.buildFieldRows` builds it */
-  const rowGroup = (values: { Response?: unknown; Response2?: string; ResponseTerm?: unknown } = {}) =>
+  const rowGroup = (
+    values: {
+      Response?: unknown;
+      Response2?: string;
+      ResponseTerm?: unknown;
+      ResponseTerms?: Array<DictTerm>;
+    } = {}
+  ) =>
     fb.group({
       Response: [values.Response ?? ''],
       Response2: [values.Response2 ?? ''],
       ResponseTerm: [values.ResponseTerm ?? null],
+      ResponseTerms: [values.ResponseTerms ?? []],
     });
 
   describe('responseKind', () => {
@@ -52,6 +66,9 @@ describe('criteria-field helpers', () => {
       expect(responseKind(field({ FieldType: BaseFieldTypes.CombinedDateTime }))).toBe('datetime');
       expect(responseKind(field({ FieldType: BaseFieldTypes.SelectSingleFromLookup }))).toBe('lookup');
       expect(responseKind(field({ FieldType: BaseFieldTypes.SingleProvider }))).toBe('lookup');
+      expect(responseKind(field({ FieldType: BaseFieldTypes.SelectMultipleFromLookup }))).toBe('multi');
+      expect(responseKind(field({ FieldType: BaseFieldTypes.MultipleProviders }))).toBe('multi');
+      expect(responseKind(field({ FieldType: BaseFieldTypes.MultipleEpisodes }))).toBe('multi');
       expect(responseKind(field({ FieldType: BaseFieldTypes.SelectSingleFromList }))).toBe('list');
       expect(responseKind(field({ FieldType: BaseFieldTypes.YesNoNABlank }))).toBe('yesno');
       expect(responseKind(field({ FieldType: BaseFieldTypes.CheckBox }))).toBe('checkbox');
@@ -59,8 +76,8 @@ describe('criteria-field helpers', () => {
       expect(responseKind(field({ FieldType: BaseFieldTypes.TextSingle }))).toBe('text');
     });
 
-    it('should fall back to unsupported for grid-backed multi-value criteria', () => {
-      expect(responseKind(field({ FieldType: BaseFieldTypes.SelectMultipleFromLookup }))).toBe('unsupported');
+    it('should fall back to unsupported for multi-value criteria with no dictionary behind them', () => {
+      expect(responseKind(field({ FieldType: BaseFieldTypes.SelectMultipleFromList }))).toBe('unsupported');
       expect(responseKind(field({ FieldType: BaseFieldTypes.TextMultiple }))).toBe('unsupported');
     });
 
@@ -137,6 +154,45 @@ describe('criteria-field helpers', () => {
       expect(lookupFilterFor(field({ DictFilter: '' }))).toBe(DictFilter.DefaultValue);
       expect(lookupFilterFor(field())).toBe(DictFilter.DefaultValue);
       expect(lookupFilterFor(null)).toBe(DictFilter.DefaultValue);
+    });
+  });
+
+  describe('multi-select plumbing', () => {
+    it('should give every row its own root-level FormArray name — the control cannot nest in the row group', () => {
+      expect(multiArrayName(0)).toBe('CriteriaMulti0');
+      expect(multiArrayName(7)).not.toBe(multiArrayName(0));
+    });
+
+    it('should carry both the term control and the display control the multi control derives from it', () => {
+      expect(Object.keys(MULTI_TEMPLATE_ITEM)).toEqual([MULTI_TERM_KEY, `${MULTI_TERM_KEY}Name`]);
+    });
+
+    it('should seed the control from the criterion values, keyed the way the control reads them', () => {
+      expect(multiRowsFrom([{ Name: 'One', OID: 1 }, { Name: 'Two', OID: 2 }])).toEqual([
+        { [MULTI_TERM_KEY]: { Name: 'One', OID: 1 } },
+        { [MULTI_TERM_KEY]: { Name: 'Two', OID: 2 } },
+      ]);
+    });
+
+    it('should drop the trailing empty row the control always keeps', () => {
+      const rows = [
+        { [MULTI_TERM_KEY]: { Name: 'One', OID: 1 }, [`${MULTI_TERM_KEY}Name`]: 'One' },
+        { [MULTI_TERM_KEY]: '', [`${MULTI_TERM_KEY}Name`]: '' },
+      ];
+
+      expect(multiTermsFrom(rows)).toEqual([{ Name: 'One', OID: 1 }]);
+    });
+
+    it('should not throw on an absent selection', () => {
+      expect(multiTermsFrom(null)).toEqual([]);
+      expect(multiRowsFrom(null)).toEqual([]);
+      expect(selectedTerms(undefined)).toEqual([]);
+    });
+
+    it('should normalise a stored selection down to Name + OID', () => {
+      expect(selectedTerms([{ Name: 'One', OID: 1, Code: 'C1' } as DictTerm, { Name: 'Blank', OID: 0 }])).toEqual([
+        { Name: 'One', OID: 1 },
+      ]);
     });
   });
 
@@ -235,6 +291,25 @@ describe('criteria-field helpers', () => {
 
       expect(buildValuesForRow(lookup, rowGroup())).toEqual([]);
       expect(buildValuesForRow(lookup, rowGroup({ ResponseTerm: { Name: '', OID: 0 } }))).toEqual([]);
+    });
+
+    it('should carry every chosen term of a multi criterion, in the order they were chosen', () => {
+      const result = buildValuesForRow(
+        field({ FieldType: BaseFieldTypes.SelectMultipleFromLookup }),
+        rowGroup({ ResponseTerms: [{ Name: 'One', OID: 1 }, { Name: 'Two', OID: 2 }] })
+      );
+
+      expect(result).toEqual([
+        { Name: 'One', OID: 1 },
+        { Name: 'Two', OID: 2 },
+      ]);
+    });
+
+    it('should write an EMPTY array for a multi criterion with nothing chosen', () => {
+      const multi = field({ FieldType: BaseFieldTypes.SelectMultipleFromLookup, Values: [{ Name: 'Stale', OID: 9 }] });
+
+      expect(buildValuesForRow(multi, rowGroup())).toEqual([]);
+      expect(buildValuesForRow(multi, rowGroup({ ResponseTerms: [{ Name: '', OID: 0 }] }))).toEqual([]);
     });
 
     it('should persist the internal value of a list criterion as typed', () => {
