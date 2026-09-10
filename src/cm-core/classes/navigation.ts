@@ -8,6 +8,31 @@ import { Utilities, ModalResponseButton } from 'src/cm-core/classes/utilities';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from '../modal/message/message.component';
 
+/**
+ * Sibling MidasFunctions codes per multi-tab shell (each tab has its own pill key). Add an entry here
+ * for a new shell — don't match on DefaultRoute, it's reused by unrelated entries too.
+ *
+ * `mountedRoutePrefix`, when set, gates the in-place `pillTabSwitch` shortcut on that shell actually
+ * being the currently active route: the shortcut only emits onto a live subscriber, so a shell whose
+ * component can be unmounted (navigated away from, e.g. back to Home) needs this or the shortcut
+ * silently no-ops — see the `siblingItem` handling below. Omit it (as Reports currently does) to keep
+ * the always-in-place-switch behavior; add it once that shell is confirmed to need the same guard.
+ */
+const PILL_TAB_SWITCH_FUNCTION_CODE_GROUPS: { shell: string; codes: MidasFunctions[]; mountedRoutePrefix?: string }[] =
+  [
+    { shell: 'Reports', codes: [MidasFunctions.RSPRE, MidasFunctions.SR, MidasFunctions.GRPT] },
+    {
+      shell: 'FilesAndInterfaces',
+      codes: [MidasFunctions.FLOAD, MidasFunctions.LOAD, MidasFunctions.FM, MidasFunctions.IFDM, MidasFunctions.OUTB],
+      mountedRoutePrefix: '/files-interfaces',
+    },
+    {
+      shell: 'SystemSecurity',
+      codes: [MidasFunctions.SD, MidasFunctions.SCM, MidasFunctions.CS],
+      mountedRoutePrefix: '/system-security',
+    },
+  ];
+
 /** Navigation class used for centralizing navigation functionality. */
 export class Navigation {
   /** function code */
@@ -128,7 +153,14 @@ export class Navigation {
           break;
         }
         case FeatureLevel.Patient: {
-          lockCheckID = this.patientOID;
+          if (
+            globref === 'MIDMR' &&
+            (this.functioncode === MidasFunctions.MRELE || this.functioncode === MidasFunctions.MRELI)
+          ) {
+            lockCheckID = this.episodeOID || this.patientOID;
+          } else {
+            lockCheckID = this.patientOID;
+          }
           break;
         }
         case FeatureLevel.Employee: {
@@ -159,9 +191,35 @@ export class Navigation {
 
     const openPill = this.openitemsService.getItemByProp('componentKey', pillkey)?.route;
 
-    if (!openPill && (this.functioncode === (MidasFunctions.RSPRE as MidasFunctions) || this.functioncode === (MidasFunctions.GRPT as MidasFunctions))
-      && this.router.url.includes('reporting/userreportprocessing')) {
-      this.openitemsService.pillTabSwitch?.next(this.functioncode);
+    // Sibling tab of an already-open shell (Reports RSPRE/SR/GRPT, Files and Interfaces
+    // FLOAD/LOAD/FM/IFDM/OUTB) switches in place via pillTabSwitch instead of opening a duplicate pill.
+    const siblingShell = PILL_TAB_SWITCH_FUNCTION_CODE_GROUPS.find((group) => group.codes.includes(this.functioncode));
+    const siblingItem =
+      !openPill && !!siblingShell
+        ? this.openitemsService.cmItemList?.OpenItems?.find(
+            (item) => !item?.isHidden && siblingShell.codes.includes(item?.componentKey as MidasFunctions)
+          )
+        : undefined;
+
+    if (siblingItem) {
+      // A shell without a configured mountedRoutePrefix (e.g. Reports today) keeps the original
+      // always-in-place-switch behavior. One that has it (e.g. FilesAndInterfaces) only takes that
+      // shortcut while actually mounted there; from elsewhere (e.g. Home) pillTabSwitch has no live
+      // subscriber and would silently no-op.
+      const shellMounted =
+        !siblingShell.mountedRoutePrefix || this.router.url.includes(siblingShell.mountedRoutePrefix);
+      if (shellMounted) {
+        this.openitemsService.pillTabSwitch?.next(this.functioncode);
+      } else {
+        // Re-navigate to the EXISTING pill's own route (not a route computed for this.functioncode) so
+        // OpenComponent.getOrInitializePill (opencomponent.ts:73) matches it on re-mount instead of
+        // registering a duplicate pill; OpenComponent captures navParams.pillTabSwitchFunctionCode from
+        // nav state at construction (opencomponent.ts:41,57) and listenForSiblingTabSwitch
+        // (opencomponent.ts:~300) replays it to land the shell on the requested sibling tab.
+        this.router.navigate([siblingItem.route], {
+          state: { navParams: { pillTabSwitchFunctionCode: this.functioncode } },
+        });
+      }
       this.close();
       return;
     }

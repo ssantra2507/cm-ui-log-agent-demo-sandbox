@@ -983,7 +983,7 @@ describe('DictionaryComponent', () => {
       component.searchIndices = 'Code' as any;
       spyOn(Utilities, 'getModalOptions').and.returnValue({} as any);
       const modalService = TestBed.inject(BsModalService);
-      spyOn(modalService, 'show').and.returnValue({ content: {} } as any);
+      spyOn(modalService, 'show').and.returnValue({ content: {}, onHide: new Subject<void>().asObservable() } as any);
 
       component.openDictionarySearch();
 
@@ -995,7 +995,7 @@ describe('DictionaryComponent', () => {
       component.searchIndices = 'CodeName' as any;
       spyOn(Utilities, 'getModalOptions').and.returnValue({} as any);
       const modalService = TestBed.inject(BsModalService);
-      spyOn(modalService, 'show').and.returnValue({ content: {} } as any);
+      spyOn(modalService, 'show').and.returnValue({ content: {}, onHide: new Subject<void>().asObservable() } as any);
 
       component.openDictionarySearch();
 
@@ -1007,7 +1007,7 @@ describe('DictionaryComponent', () => {
       component.searchIndices = 'Name' as any;
       spyOn(Utilities, 'getModalOptions').and.returnValue({} as any);
       const modalService = TestBed.inject(BsModalService);
-      spyOn(modalService, 'show').and.returnValue({ content: {} } as any);
+      spyOn(modalService, 'show').and.returnValue({ content: {}, onHide: new Subject<void>().asObservable() } as any);
 
       component.openDictionarySearch();
 
@@ -1019,7 +1019,7 @@ describe('DictionaryComponent', () => {
       component.searchIndices = null;
       spyOn(Utilities, 'getModalOptions').and.returnValue({} as any);
       const modalService = TestBed.inject(BsModalService);
-      spyOn(modalService, 'show').and.returnValue({ content: {} } as any);
+      spyOn(modalService, 'show').and.returnValue({ content: {}, onHide: new Subject<void>().asObservable() } as any);
 
       component.openDictionarySearch();
 

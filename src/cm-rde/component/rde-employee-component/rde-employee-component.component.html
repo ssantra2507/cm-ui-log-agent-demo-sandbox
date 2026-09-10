@@ -38,8 +38,8 @@
           <tr class="employee-table-data-row tr-custom-border-bottom" [pSelectableRow]="employee">
             <td>
               <span
-                class="employee-table-data__employee-name"
-                [tooltip]="employee?.Name"
+                [ngClass]="employee?.Name === '<Blocked>' ? 'private' : 'employee-table-data__employee-name'"
+                [tooltip]="employee?.Name === '<Blocked>' ? 'Private' : employee?.Name"
                 [placement]="+rowIndex === 0 ? 'right' : 'top'"
                 container="body"
                 [adaptivePosition]="false"
@@ -48,17 +48,26 @@
               </span>
             </td>
             <td>
-              <span>
+              <span
+                [ngClass]="employee.Code === '<Blocked>' ? 'private' : ''"
+                [tooltip]="employee.Code === '<Blocked>' ? 'Private' : ''"
+              >
                 {{ fieldMarkupText(employee.Code) }}
               </span>
             </td>
             <td>
-              <span>
+              <span
+                [ngClass]="employee.Department === '<Blocked>' ? 'private' : ''"
+                [tooltip]="employee.Department === '<Blocked>' ? 'Private' : ''"
+              >
                 {{ fieldMarkupText(employee.Department) }}
               </span>
             </td>
             <td>
-              <span>
+              <span
+                [ngClass]="employee.JobTitle === '<Blocked>' ? 'private' : ''"
+                [tooltip]="employee.JobTitle === '<Blocked>' ? 'Private' : ''"
+              >
                 {{ fieldMarkupText(employee.JobTitle) }}
               </span>
             </td>

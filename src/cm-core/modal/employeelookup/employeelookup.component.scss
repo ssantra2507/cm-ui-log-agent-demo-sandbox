@@ -43,10 +43,21 @@
 
   .employeelookupMainContent {
     padding-top: 16px;
-    // The content region takes the remaining height and scrolls internally so the footer never moves.
+    // The content region takes the remaining height, but does NOT scroll itself — the search fields,
+    // search actions and status message stay static. Only `.employee-grid-wrapper` (the results grid)
+    // scrolls, via the flex column below.
     flex: 1 1 auto;
     min-height: 0;
-    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+
+    // Wraps the results grid so it — and nothing else in the main content — scrolls.
+    .employee-grid-wrapper {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+    }
 
     .lookup-tabs {
       border-bottom: 1px solid var(--alloy-alias-color-border-subtle, #c0c7cf);

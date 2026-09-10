@@ -1,0 +1,12 @@
+/*
+ * Cells truncate rather than wrap; the full text is on the tooltip each cell already carries.
+ * Same rule as .dict-maint-grid — max-width: 0 is what makes text-overflow work inside a table cell.
+ */
+.file-load-grid {
+  td.text-ellipsis {
+    max-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

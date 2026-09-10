@@ -5,6 +5,7 @@ import {
   Dictionary,
   MidasFunctions,
 } from 'projects/cm-midas-api';
+import { DictionaryService as ApiDictionaryService } from 'projects/cm-midas-api/api/dictionary.service';
 import { of } from 'rxjs';
 import { FavoritesService } from 'src/cm-services/public-api';
 import { AuthenticationService } from './authentication.service';
@@ -55,6 +56,10 @@ describe('DictionaryService', () => {
         { provide: ApiCoreService, useValue: apiCoreMock },
         { provide: AuthenticationService, useValue: authServiceMock },
         { provide: FavoritesService, useValue: favoriteServiceMock },
+        // The generated API client's own `DictionaryService` (aliased here) — plain @Injectable(),
+        // not providedIn: 'root', so it must be supplied explicitly or the wrapper's constructor
+        // can't resolve its 4th param.
+        { provide: ApiDictionaryService, useValue: jasmine.createSpyObj('ApiDictionaryService', ['dictMaintGet']) },
       ],
     });
 
@@ -595,7 +600,7 @@ describe('DictionaryService', () => {
     it('should rename GIND label to "Indicator" (FunctionCode path)', () => {
       const data = [{ FunctionCode: MidasFunctions.GIND, ButtonText: 'Indicator Graphs' }];
       const result = service.updateFavoriteList(data, 'FunctionCode', 'ButtonText') as any[];
-      expect(result[0].ButtonText).toBe('Indicator');
+      expect(result[0].ButtonText).toBe('Indicators');
     });
 
     it('should rename RIND label to "Indicator" and convert code to GIND when GIND is absent (FunctionCode path)', () => {
@@ -603,7 +608,7 @@ describe('DictionaryService', () => {
       const result = service.updateFavoriteList(data, 'FunctionCode', 'ButtonText') as any[];
       expect(result.length).toBe(1);
       expect(result[0].FunctionCode).toBe(MidasFunctions.GIND);
-      expect(result[0].ButtonText).toBe('Indicator');
+      expect(result[0].ButtonText).toBe('Indicators');
     });
 
     it('should filter out RIND when GIND is also present (FunctionCode path)', () => {
@@ -621,7 +626,7 @@ describe('DictionaryService', () => {
       const result = service.updateFavoriteList(data, 'Code', 'Name') as any[];
       expect(result.length).toBe(1);
       expect(result[0].Code).toBe(MidasFunctions.GIND);
-      expect(result[0].Name).toBe('Indicator');
+      expect(result[0].Name).toBe('Indicators');
     });
 
     it('should filter out RIND when GIND is also present (Code/dictionary path)', () => {

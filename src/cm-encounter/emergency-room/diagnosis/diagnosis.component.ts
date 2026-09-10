@@ -1,5 +1,4 @@
 import {
-  ChangeDetectorRef,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
   Input,
@@ -9,7 +8,7 @@ import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
+import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { EmergencyRoom } from 'src/cm-model/emergency-room';
 import { DiagnosisTestIds } from './diagnosis.testids';
 
@@ -27,7 +26,7 @@ import { DiagnosisTestIds } from './diagnosis.testids';
   imports: [CommonModule, ReactiveFormsModule, CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class EmergencyRoomDiagnosisComponent extends MidasTabPushComponent<EmergencyRoom> {
+export class EmergencyRoomDiagnosisComponent extends MidasTabComponent<EmergencyRoom> {
   readonly testIds: Readonly<Record<string, string>> = DiagnosisTestIds;
 
 
@@ -41,7 +40,7 @@ export class EmergencyRoomDiagnosisComponent extends MidasTabPushComponent<Emerg
    * change-detection passes and the control's templateItem setter isn't re-run on every check. */
   public dischargeDiagnosisTemplate = { DischargeDiagnosis: [''], DischargeDiagnosisName: '' };
 
-  constructor(modalService: BsModalService, cdRef: ChangeDetectorRef) {
-    super(modalService, cdRef);
+  constructor(modalService: BsModalService) {
+    super(modalService);
   }
 }

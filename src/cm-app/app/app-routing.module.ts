@@ -69,6 +69,32 @@ export const routes: Routes = [
     canActivate: [AuthenticationGuard],
     runGuardsAndResolvers: 'pathParamsChange',
   },
+  /*
+   * Files and Interfaces (System Management -> System Management Utilities). Its own top-level path
+   * rather than a child of 'system-management': that route's children are a bare ':FunctionCode'
+   * catch-all, so any code added under it would be swallowed by the dictionaries component.
+   */
+  {
+    path: 'files-interfaces',
+    loadChildren: () =>
+      import('src/cm-system-management/cm-system-management-routing.module').then((m) => m.systemManagementRoutes),
+    canActivate: [AuthenticationGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+  },
+  /*
+   * System Security (System Management -> System/User Securities). Top-level for the same reason
+   * files-interfaces is: 'system-management' children are a bare ':FunctionCode' catch-all owned by
+   * the dictionaries screen, so SD / SCM / CS would be swallowed by it.
+   */
+  {
+    path: 'system-security',
+    loadChildren: () =>
+      import('src/cm-system-management/system-security/system-security-routing.module').then(
+        (m) => m.systemSecurityRoutes
+      ),
+    canActivate: [AuthenticationGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+  },
   {
     path: 'preview',
     loadChildren: () => import('src/cm-form-preview/cm-form-preview.module').then((m) => m.CmFormPreviewModule),

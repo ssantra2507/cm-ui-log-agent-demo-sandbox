@@ -1,0 +1,253 @@
+/**
+ * Shared two-panel layout pattern for navigation/tree-based screens.
+ *
+ * Usage:
+ * 1. Apply `.two-panel-container` to the root component host
+ * 2. Use `.two-panel-header` for the header section
+ * 3. Use `.two-panel-content` for the main content area with `.left-panel` and `.right-panel`
+ * 4. Optionally use `.two-panel-footer` for footer sections
+ *
+ * Example structure:
+ * <div class="two-panel-container">
+ *   <div class="two-panel-header">...</div>
+ *   <div class="two-panel-content">
+ *     <div class="left-panel">...</div>
+ *     <div class="right-panel">...</div>
+ *   </div>
+ *   <div class="two-panel-footer">...</div>
+ * </div>
+ */
+
+// Container with full viewport height and proper background
+.two-panel-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--Alias-Background-default, #F2F6FA);
+  padding: 1.5rem 3.5rem 1.5rem;
+  overflow: hidden;
+}
+
+// Header section with consistent styling and spacing
+.two-panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 0 0;
+  flex-shrink: 0;
+
+  .header-title {
+    h1 {
+      font-size: var(--alloy-alias-type-headingmd-size);
+      line-height: var(--alloy-alias-type-headingmd-height);
+      letter-spacing: var(--alloy-alias-type-headingmd-spacing);
+      font-weight: var(--alloy-alias-type-headingmd-weight);
+      color: var(--alloy-alias-color-text-strong) !important;
+      margin: 0;
+    }
+  }
+
+  .header-actions {
+    display: flex;
+    gap: var(--sympl-spacing-md, 12px);
+    align-items: center;
+  }
+}
+
+// Main content area with grid layout for two panels
+.two-panel-content {
+  display: grid;
+  grid-template-columns: 70% 1fr;
+  gap: var(--sympl-spacing-md, 12px);
+  flex: 1;
+  overflow: hidden;
+  padding: 8px 0;
+  position: relative;
+  min-height: 0; // Allows flex children to shrink below content size
+
+  // Alternative: flexible ratio with specific widths
+  &.fixed-right {
+    grid-template-columns: 1fr 320px;
+  }
+
+  // Alternative: equal width panels
+  &.equal-panels {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+// Left panel - typically contains tree/navigation
+.left-panel {
+  border: 1px solid var(--sympl-color-border-default, #e0e0e0);
+  border-radius: 4px;
+  background-color: var(--sympl-color-background-default, #ffffff);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+
+  // Search section at the top
+  .panel-search {
+    padding: var(--sympl-spacing-md, 12px);
+    border-bottom: 1px solid var(--sympl-color-border-default, #e0e0e0);
+    background-color: var(--sympl-color-background-default, #ffffff);
+    flex-shrink: 0;
+  }
+
+  // Scrollable content area
+  .panel-scroll {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    min-height: 0;
+  }
+}
+
+// Right panel - typically contains details/actions
+.right-panel {
+  border: 1px solid var(--sympl-color-border-default, #e0e0e0);
+  border-radius: 4px;
+  background-color: var(--sympl-color-background-default, #ffffff);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+
+  // Optional padding for content
+  &.padded {
+    padding: var(--sympl-spacing-md, 12px);
+  }
+}
+
+// Footer section (optional, for form-based screens with save/cancel)
+.two-panel-footer {
+  flex-shrink: 0;
+  margin-top: auto;
+  padding-top: var(--sympl-spacing-md, 12px);
+}
+
+// Empty state pattern
+.panel-empty-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sympl-spacing-lg, 16px);
+  flex: 1;
+  min-height: 200px;
+
+  .empty-state-content {
+    text-align: center;
+    max-width: 400px;
+
+    .empty-state-icon {
+      display: block;
+      margin: 0 auto var(--sympl-spacing-md, 12px);
+      --sympl-icon-color: var(--sympl-color-text-tertiary, #9e9e9e);
+    }
+
+    .empty-state-title {
+      margin: 0 0 var(--sympl-spacing-sm, 8px) 0;
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: var(--sympl-color-text-strong, #212121);
+    }
+
+    .empty-state-message {
+      margin: 0 0 var(--sympl-spacing-sm, 8px) 0;
+      font-size: var(--sympl-font-size-sm, 12px);
+      color: var(--sympl-color-text-default, #424242);
+    }
+
+    .empty-state-hint {
+      margin: 0 0 var(--sympl-spacing-md, 12px) 0;
+      font-size: var(--sympl-font-size-xs, 11px);
+      color: var(--sympl-color-text-tertiary, #9e9e9e);
+    }
+  }
+}
+
+// Error state pattern
+.panel-error-state {
+  @extend .panel-empty-state;
+
+  .error-state-content {
+    @extend .empty-state-content;
+
+    .error-state-icon {
+      @extend .empty-state-icon;
+      --sympl-icon-color: var(--sympl-color-text-error, #d32f2f);
+    }
+
+    .error-state-title {
+      @extend .empty-state-title;
+    }
+
+    .error-state-message {
+      @extend .empty-state-message;
+    }
+
+    .error-state-hint {
+      @extend .empty-state-hint;
+    }
+  }
+}
+
+// Loading state pattern (simple overlay)
+.panel-loading {
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(255, 255, 255, 0.8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+  }
+}
+
+// Utility: Section header styling
+.panel-section-header {
+  font-size: 0.75rem;
+  font-weight: var(--alloy-alias-type-headingsm-weight, 600);
+  letter-spacing: 0.05em;
+  color: var(--alloy-alias-color-text-subtle, #5b6b7b);
+  margin-bottom: 0.5rem;
+  text-transform: uppercase;
+}
+
+// Utility: Card-style content blocks within panels
+.panel-card {
+  background: var(--alloy-alias-color-background-default, #ffffff);
+  border: 1px solid var(--alloy-alias-color-border-subtle, #e0e0e0);
+  border-radius: 0.375rem;
+  padding: 1rem;
+  margin-bottom: 0.75rem;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+}
+
+// Utility: Badge/pill styling
+.panel-badge {
+  display: inline-block;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  border-radius: 0.25rem;
+  background: var(--alloy-alias-color-background-subtle, #e8eef3);
+  color: var(--alloy-alias-color-text-subtle, #5b6b7b);
+}
+
+// Utility: Helper text styling
+.panel-helper-text {
+  font-size: 0.875rem;
+  color: var(--alloy-alias-color-text-subtle, #5b6b7b);
+  margin-bottom: 0.75rem;
+}

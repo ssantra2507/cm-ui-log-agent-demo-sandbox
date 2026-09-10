@@ -123,6 +123,7 @@ export class ClaimsMgmtComponent
   /** Document-list side panel state. Deliberately separate from the inherited `sidebarEnabled`, which
    *  the Comments panel owns — sharing one flag leaves the other panel's link stale (AB#1711880). */
   public isDocumentSidebarEnabled = false;
+  private lastDocumentStatus = false;
   /** Site param "CLAIMS CLOSED DATE RESETS RESERVES TO 0" — set once by wireSummaryTotals() and read
    * by recalcSummaryTotals() (AB#1722250). */
   private resetReservesOnClose = false;
@@ -309,6 +310,7 @@ export class ClaimsMgmtComponent
   }
 
   ngOnDestroy(): void {
+    this.lastDocumentStatus = this.isDocumentSidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
     // Reset the document panel too, or a newly opened form inherits this one's open state (AB#1711880).
     this.sidebarCommentService.setDocumentSidebarStatus(false);
@@ -444,7 +446,7 @@ export class ClaimsMgmtComponent
     this.wireCrossFieldDateRevalidation();
     this.registerForSidebarComments();
     this.registerForSidebarDocument();
-    if (!fromStorage && this.claimsEvent?.OID !== 0) {
+    if (!fromStorage) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.claimsEvent);
     }
   }
@@ -530,6 +532,7 @@ export class ClaimsMgmtComponent
    * entry code, so an inquiry launch must query with the translated edit code — the same field the
    * count query uses, so count and list can never disagree. */
   public registerForSidebarDocument(): void {
+    const reopenPanel = this.isDocumentSidebarEnabled;
     this.subSink.sink = this.sidebarCommentService
       .getDocumentSidebarStatus()
       .pipe(
@@ -552,6 +555,9 @@ export class ClaimsMgmtComponent
         })
       )
       .subscribe();
+    if (reopenPanel) {
+      this.sidebarCommentService.setDocumentSidebarStatus(true);
+    }
   }
 
   /** Opens/closes the app-wide Document list side panel from the header link (AB#1711880).
@@ -1125,6 +1131,11 @@ export class ClaimsMgmtComponent
       this.claimsEvent.ExtScreen = this.extScreenData;
       this.coreService.cleanupSecureCommentsFrom(this.claimsEvent.ExtScreen);
     }
+    // Post the audit-log entry BEFORE the save request goes out, so it has a head start over the
+    // Save & Close navigation below (which destroys this component and cancels any still-in-flight
+    // subSink subscription, including a post-save audit POST) - AB#1733989, mirrors AB#1731676/PR #7101,
+    // hoisted into ModuleComponent.logAccessOnSave so it's shared rather than duplicated per form.
+    const loggedAction = this.logAccessOnSave(this.claimsEvent);
     this.subSink.sink = this.claimsService
       .saveClaims(this.claimsEvent, this.claimsEvent.ExtScreen, this.saveOnly)
       .subscribe(
@@ -1132,12 +1143,9 @@ export class ClaimsMgmtComponent
           if (response) {
             this.claimsForm.get('OID')?.setValue(response);
             this.toastService.successToast();
-            if (this.claimsEvent.OID === 0) {
-              this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.claimsEvent);
-            } else {
-              this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.claimsEvent);
-            }
-            this.AccessLogSaved = true;
+            // Marks the save logged before the document-generate branch below, which returns early.
+            // Also promotes formState, which the pre-existing bare `AccessLogSaved = true` did not.
+            this.afterAccessLoggedSave(loggedAction);
 
             this.linkWorkersCompEpisode(response);
 
@@ -1147,6 +1155,11 @@ export class ClaimsMgmtComponent
                 this.generateDocumentsComponent.loadSingleDocument();
               } else if (this.documentGenerateSelected === 'groupDocument') {
                 this.generateDocumentsComponent.loadGroupDocument();
+              }
+              // The Create entry above was posted with OID 0 (record didn't exist yet); now that the
+              // save returned the real OID, follow up so the audit trail carries it instead of 0.
+              if (loggedAction === AccessLogAction.Create) {
+                this.postAccessLogUpdate(AccessLogAction.Modify, response);
               }
               this.documentGenerateSelected = null;
               return;
@@ -1413,6 +1426,7 @@ export class ClaimsMgmtComponent
           this.patientService.setPatient(this.patient);
         }
         this.isDirty = storedData.isDirty;
+        this.isDocumentSidebarEnabled = storedData.documentSidebarState ?? false;
         this.subSink.sink = timer(0).pipe(take(1)).subscribe(() => this.assignFields(fromStorage));
       }
     } else {
@@ -1461,6 +1475,7 @@ export class ClaimsMgmtComponent
       userfieldsClicked: this.renderedUF,
       isDirty: this.claimsForm.dirty,
       selectedTabIndex: this.selectedTabIndex,
+      documentSidebarState: this.lastDocumentStatus,
     };
   }
 
@@ -1744,7 +1759,7 @@ export class ClaimsMgmtComponent
         ],
       ],
       ClosureMethod: [this.emptyDictEntry],
-      AmtSettled: ['', [this.customValidators.noInvalidCacheCharacters(), this.customValidators.validNumber()]],
+      AmtSettled: ['', [this.customValidators.noInvalidCacheCharacters(), this.customValidators.currency(18)]],
       // Episode-level attachments. Required by Filefunctions.AttachFile/CountFiles — without this
       // FormArray the header "Attachments" button silently no-ops (mirrors employee-health.component.ts).
       Files: this.fb.array([]),

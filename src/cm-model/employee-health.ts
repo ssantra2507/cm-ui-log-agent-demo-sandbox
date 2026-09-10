@@ -85,4 +85,7 @@ export interface EmployeeHealthStorageEntity extends PillEntity {
   invalidTabAndFields: Map<string, Set<string>>;
   userfieldsClicked?: boolean;
   selectedTabIndex?: number;
+  /** Document-list side panel open/closed state, captured at destroy time (mirrors risk-event's
+   * `documentSidebarState`) so a pill switch-away-and-back restores it (AB#1736153). */
+  documentSidebarState?: boolean;
 }
