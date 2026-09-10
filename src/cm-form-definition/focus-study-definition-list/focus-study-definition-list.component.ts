@@ -315,15 +315,16 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
       disabled: (row: unknown) => !!(row as FocusDefnRow)?.SystemFocus,
     },
 
-    // Visibility is `FDE` only. Draft is a *state* gate, not a permission gate: a Draft definition
-    // still shows Export, but read-only (disabled) — a Draft has nothing publishable to export yet, and
-    // hiding it would make the action look permission-denied. AC: Draft + `FDE` → present, read-only.
+    // Visibility is `FDE` only — a *permission* gate. Status is a separate *state* gate: only an
+    // **Active** definition is exportable. Draft has nothing published to export yet and Deactivated
+    // is out of service, so both render Export read-only (disabled) rather than hidden — hiding it
+    // would read as permission-denied, and the row's own Status tag already says why it is inert.
     {
       id: 'export',
       text: 'Export',
       icon: 'si-download',
       hidden: () => !this.canExport(),
-      disabled: (row: unknown) => this.statusText(row as FocusDefnRow) === 'Draft',
+      disabled: (row: unknown) => !this.isExportable(row as FocusDefnRow),
     },
     { id: 'view-criteria', text: 'View qualifying criteria', icon: 'si-list-checks' },
   ]);
@@ -488,6 +489,18 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
       return 'Draft';
     }
     return this.isDeactivated(row) ? 'Deactivated' : 'Active';
+  }
+
+  /**
+   * Only an **Active** definition can be exported — Draft and Deactivated cannot.
+   *
+   * Keyed off the resolved status **text**, the same single source the tag is keyed off, so the
+   * greyed-out Export can never disagree with the status the user is reading on that row. Written as
+   * an allow-list (`=== 'Active'`) rather than a deny-list of the two blocked words: if the server
+   * ever returns a fourth status, a deny-list would silently make it exportable.
+   */
+  public isExportable(row: FocusDefnRow): boolean {
+    return this.statusText(row) === 'Active';
   }
 
   /**
@@ -821,11 +834,11 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
    * (the substring between the last `\` and the last `.`), so the `@` is part of the identity and
    * is deliberately not stripped here.
    *
-   * The Draft check repeats the row menu's `disabled` on purpose — the menu item is the only visible
-   * path today, but the handler is what actually spends the request.
+   * The `isExportable` check repeats the row menu's `disabled` on purpose — the menu item is the only
+   * visible path today, but the handler is what actually spends the request.
    */
   private exportDefinition(row: FocusDefnRow): void {
-    if (!row?.OID || row.OID <= 0 || !row?.Name || this.statusText(row) === 'Draft') {
+    if (!row?.OID || row.OID <= 0 || !row?.Name || !this.isExportable(row)) {
       return;
     }
     this.loading.set(true);
