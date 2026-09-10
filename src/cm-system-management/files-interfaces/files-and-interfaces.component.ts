@@ -423,11 +423,14 @@ export class FilesAndInterfacesComponent
 
     let accessLog = GetDefaultAccessLog();
 
-    // Entry log fields - manually set instead of using setAccessLogAction. Action is Access, same as
-    // every other entry log in the app (e.g. system-security.component.ts's logTabAccessLog) — leaving
-    // it null sent a bare null Action to the API instead of 'Access'.
+    // Entry log fields - manually set instead of using setAccessLogAction. Action is only meaningful
+    // for Interface Mapping (IFDM) — the one tab with its own per-save Modify/Access audit contract
+    // (task 18.33). Legacy never sets Action for any of these five system-level (Process/None level)
+    // functions — General.SetAccessLogAction is only invoked for Patient/Encounter level functions
+    // (FormFunctions/General.vb:55-73) — so the other four tabs keep Action null, matching legacy,
+    // same as before the entry-log Action fix was (over-broadly) applied to every tab.
     accessLog.FunctionCode = functionCode;
-    accessLog.Action = AccessLogAction.Access;
+    accessLog.Action = functionCode === MidasFunctions.IFDM ? AccessLogAction.Access : null; // TODO AccessLogAction.Access
     accessLog.DataSaved = false;
     accessLog.EntryLog = true;
     accessLog.OID = 0;
@@ -472,11 +475,14 @@ export class FilesAndInterfacesComponent
 
     let accessLog = GetDefaultAccessLog();
 
-    // Exit log fields - manually set instead of using setAccessLogAction. Action reflects whether
-    // data was actually saved on this tab: Modify when a save happened (immediate Interface Mapping
-    // save, or DataSaved folded in at session exit), Access when the tab was only viewed.
+    // Exit log fields - manually set instead of using setAccessLogAction. Action is only meaningful
+    // for Interface Mapping (IFDM), same reasoning as the entry log above: Modify when a save
+    // happened, Access when the tab was only viewed. The other four tabs keep Action null, matching
+    // legacy — none of FileLoad.vb, PatDataBatchLoad.vb or FileManager.vb's exit-log code (the only
+    // three of the five with any explicit AccessLog handling) ever sets .Action, only .DataSaved,
+    // .EntryLog and .OID.
     accessLog.FunctionCode = functionCode;
-    accessLog.Action = dataSaved ? AccessLogAction.Modify : AccessLogAction.Access;
+    accessLog.Action = functionCode === MidasFunctions.IFDM ? (dataSaved ? AccessLogAction.Modify : AccessLogAction.Access) : null; // TODO dataSaved ? AccessLogAction.Modify : AccessLogAction.Access;
     accessLog.DataSaved = dataSaved;
     accessLog.EntryLog = false; // Exit log
     accessLog.OID = accessLogId; // Identifies which record to update
