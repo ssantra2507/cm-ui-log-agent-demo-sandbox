@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { saveAs } from 'file-saver';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
-import { FocusCriteriaDefn, FocusDefnCriteriaOrigin, MidasFunctions } from 'projects/cm-midas-api';
+import { FocusCriteriaDefn, FocusDefnCriteriaOrigin, FocusImportResult, MidasFunctions } from 'projects/cm-midas-api';
 import { EMPTY, Subject, catchError, map, of, switchMap, take } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 import { Navigation } from 'src/cm-core/classes/navigation';
@@ -73,24 +73,23 @@ export interface FocusStudyDefnListEntity extends PillEntity {
 }
 
 /**
- * ⚠ **spec-02 Q31 — Import carries no code of its own; it rides on `FDE`, exactly as legacy does.**
+ * **spec-02 Q31 — Import is gated on `FDI`** (directed 2026-09-10; supersedes the earlier reading
+ * that had Import riding on `FDE`).
  *
- * The AC describes Import as an independent security node (*Focus Study → Utilities > Import*), but
- * no such function code exists anywhere: the whole family is `FD`, `FDE`, `FDI`
- * (`projects/cm-midas-api/model/midasFunctions.ts:184-186`, mirrored in the WebAPI's
- * `Security/Permissions.cs:179-183`).
+ * The function family is `FD`, `FDE`, `FDI` (`projects/cm-midas-api/model/midasFunctions.ts:184-186`,
+ * mirrored in the WebAPI's `Security/Permissions.cs:179-183`). `FDI` is the Import node for the Focus
+ * Study Definition listing; `FDE` gates Export only, and `FD` is too wide (it would show Import to
+ * anyone who can edit a definition).
  *
- * Legacy has **one** gate, not two. `Focus\UserFormDefinition.vb:9051-9057` reads `FDE` and uses it
- * to show/hide the *entire* Utilities button; inside the dialog, `FocusExportImport.vb` has zero
- * permission checks — `mbFocusImport` is declared at `:5713` and never assigned, and the `mSecurity`
- * that `SetSecurity` writes is never read. So `FDE` in practice unlocks Export **and** Import.
+ * Legacy is not the authority here: `Focus\UserFormDefinition.vb:9051-9057` reads `FDE` for the whole
+ * Utilities button and `FocusExportImport.vb` checks nothing inside the dialog (`mbFocusImport` is
+ * declared at `:5713` and never assigned), so legacy has one gate where the AC wants two. The
+ * separate `FDI` gate is a **divergence from legacy**, by direction.
  *
- * `FD` is wrong (it would show Import to anyone who can edit a definition) and `FDI` is the
- * **Inquiry** code (it would hand a destructive write to read-only users). If Product does add a
- * distinct Import node, only the Cache function dictionary knows its code — read it off the login
- * response's `AuthFunctionsObj` for a role with the checkbox set, then change this one line.
+ * Mirrored on the server: `FocusController.FocusImportFileUpload` / `FocusImport` carry
+ * `[RequiredPermissions(MidasFunctions.FDI)]`.
  */
-export const FOCUS_IMPORT_CODE = MidasFunctions.FDE;
+export const FOCUS_IMPORT_CODE = MidasFunctions.FDI;
 
 /**
  * Focus Study Definition listing (spec-02).
@@ -257,7 +256,7 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
     this.authService.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.FDE, true, false, false, false)
   );
 
-  /** Import has its own node too — ⚠ Q31, see `FOCUS_IMPORT_CODE`. Button-level, so `moduleFunction = false`. */
+  /** Import has its own node — `FDI`, see `FOCUS_IMPORT_CODE`. Button-level, so `moduleFunction = false`. */
   private readonly canImport = computed(() =>
     this.authService.hasFunctionOrWorklistFunctionSecurity(FOCUS_IMPORT_CODE, true, false, false, false)
   );
@@ -316,7 +315,16 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
       disabled: (row: unknown) => !!(row as FocusDefnRow)?.SystemFocus,
     },
 
-    { id: 'export', text: 'Export', icon: 'si-download', hidden: () => !this.canExport() },
+    // Visibility is `FDE` only. Draft is a *state* gate, not a permission gate: a Draft definition
+    // still shows Export, but read-only (disabled) — a Draft has nothing publishable to export yet, and
+    // hiding it would make the action look permission-denied. AC: Draft + `FDE` → present, read-only.
+    {
+      id: 'export',
+      text: 'Export',
+      icon: 'si-download',
+      hidden: () => !this.canExport(),
+      disabled: (row: unknown) => this.statusText(row as FocusDefnRow) === 'Draft',
+    },
     { id: 'view-criteria', text: 'View qualifying criteria', icon: 'si-list-checks' },
   ]);
 
@@ -812,9 +820,12 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
    * equal the focus **stored** name — legacy's import identifies the definition from the file name
    * (the substring between the last `\` and the last `.`), so the `@` is part of the identity and
    * is deliberately not stripped here.
+   *
+   * The Draft check repeats the row menu's `disabled` on purpose — the menu item is the only visible
+   * path today, but the handler is what actually spends the request.
    */
   private exportDefinition(row: FocusDefnRow): void {
-    if (!row?.OID || row.OID <= 0 || !row?.Name) {
+    if (!row?.OID || row.OID <= 0 || !row?.Name || this.statusText(row) === 'Draft') {
       return;
     }
     this.loading.set(true);
@@ -827,7 +838,12 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
             this.toastService.genericToast('Export failed', '', 'warning');
             return;
           }
+          // The saved file keeps the STORED name (`@` and all) because import identifies the focus by
+          // file name; the toast uses the DISPLAY name, which is what the user sees in the grid.
           saveAs(blob, `${row.Name}.xml`);
+          // The browser's own download chrome is not feedback we control — with a suppressed download
+          // bar the user gets no confirmation at all — so this toast is the only reliable signal.
+          this.toastService.genericToast(`${this.displayName(row)} successfully exported`, '', 'success');
         },
         error: () => this.toastService.genericToast('Export failed', '', 'warning'),
       });
@@ -884,6 +900,17 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
    * name travels with both calls. The proxy returns a typed DTO rather than legacy's
    * `*****`-delimited string, so the outcome is read from `Success` / `Message`, not parsed.
    */
+  /**
+   * The subject of the "successfully imported" toast: the focus name(s) Cache reports it created,
+   * comma-joined when the XML carried several. Falls back to the file name with `.xml` stripped,
+   * which is how legacy itself derives the name (`FocusExportImport.vb` takes the substring between
+   * the last `\` and the last `.`), so the sentence never reads "  successfully imported".
+   */
+  private importedNames(result: FocusImportResult, file: File): string {
+    const names = (result?.ImportedFocusNames ?? []).map((name) => this.displayName({ Name: name })).filter(Boolean);
+    return names.length ? names.join(', ') : file.name.replace(/\.xml$/i, '');
+  }
+
   private runImport(file: File): void {
     this.loading.set(true);
     this.subSink.sink = this.focusService
@@ -895,7 +922,11 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
       .subscribe({
         next: (result) => {
           if (result?.Success) {
-            this.toastService.genericToast('Focus study imported', result?.Message ?? '', 'success');
+            // Same sentence shape as Export. The name comes from the server's `ImportedFocusNames`
+            // (what Cache actually created — it can differ from the file name, and a single XML can
+            // carry more than one focus); the file name minus `.xml` is the fallback, since legacy
+            // derives the focus name from exactly that substring.
+            this.toastService.genericToast(`${this.importedNames(result, file)} successfully imported`, '', 'success');
             this.loadList();
           } else {
             this.toastService.genericToast('Import failed', result?.Message ?? '', 'warning');
