@@ -380,6 +380,9 @@ export interface DictMaintRenderField {
    * structured SAVE payload instead, via `collectStructuredPayload`.
    */
   structuredKey?: string;
+  /** See `ExistingFieldStructuredSpec.structuredBoolean`'s own doc comment — a `'radio'`/`'tristate'`
+   * control whose structured counterpart is a real boolean, not the control's own string domain. */
+  structuredBoolean?: boolean;
   /** `'grid'` only: the row shape and data read from the structured GET. */
   gridItemKeys?: StructuredItemKey[];
   /** `'grid'` only: renders each row as a collapsible `sympl-accordion-item` — see
@@ -652,13 +655,13 @@ interface GridFieldSpec {
   labelPattern: RegExp;
   structuredKey: string;
   /**
-   * Columns present on the real row data that should never render an input — e.g. Cred Specialty's own
-   * flattened `Category` (from `mergeSpecialtyPrivilegeRows`, master/detail carried onto every row so
-   * the round trip can rebuild `Categories`) has no configured dictionary and no business showing as an
-   * unattached lookup input in the accordion. Marked `hidden` on the resulting `StructuredItemKey`
-   * (`StructuredItemKey.hidden`), not dropped from it — the row's own control still exists and still
-   * saves, so the value survives Add/Remove without depending on positional bookkeeping against the
-   * original rows the way omitting the key from the row's own `FormGroup` entirely would.
+   * Columns present on the real row data that should never render an input — e.g. Payer's own Version
+   * Items rows carry `Dictionary` purely as internal grouping data `buildPayerVersionSavePayload` needs
+   * to reconstruct `PayerVersionDataSet`'s own nested shape, not something a user picks per row. Marked
+   * `hidden` on the resulting `StructuredItemKey` (`StructuredItemKey.hidden`), not dropped from it —
+   * the row's own control still exists and still saves, so the value survives Add/Remove without
+   * depending on positional bookkeeping against the original rows the way omitting the key from the
+   * row's own `FormGroup` entirely would.
    */
   excludeKeys?: string[];
   /**
@@ -808,6 +811,7 @@ const DICT_GRID_FIELD_MAP: Partial<Record<Dictionary, GridFieldSpec[]>> = {
       summaryHeaders: ['Contact', 'Type'],
       emptyRowKeys: ['Contact', 'ContactType', 'ContactPhone', 'ContactFax'],
       columnDictionaries: { ContactType: 'AgencyContactType_549' as Dictionary },
+      columnLabels: { ContactPhone: 'Phone', ContactFax: 'Fax' },
     },
     // Row shape confirmed live: `{ ContractID, Contracts: DictTermRef }` — the term column's own wrapper
     // key is literally "Contracts", the *same* word as the structuredKey, not "Contract" (singular) as
@@ -845,9 +849,17 @@ const DICT_GRID_FIELD_MAP: Partial<Record<Dictionary, GridFieldSpec[]>> = {
       label: 'Other Identifiers',
       labelPattern: /other\s*identifiers?/i,
       structuredKey: 'OtherIds',
+      // `FacilityIDTypes_508` — a strong name match ("Facility [Other] ID Types"), not independently
+      // confirmed live against a real `DictLookupExecute` call the way most other lookups in this file
+      // are; no other candidate in the `Dictionary` enum matches this field's own name as closely.
+      columnDictionaries: { OtherIDType: 'FacilityIDTypes_508' as Dictionary },
       expandable: true,
       summaryKeys: ['OtherIDType', 'OtherID'],
       summaryHeaders: ['Identifier Name', 'Identifier'],
+      // Without this, a brand-new term (Add Term, no rows yet) had no column set at all to derive from
+      // (`describeItemKeys` only reads a real row's own keys) — "Add" created a row with nowhere for
+      // either value to go, which is why neither ever reached the save.
+      emptyRowKeys: ['OtherIDType', 'OtherID'],
     },
   ],
   // Genuinely absent from dictMaintGet, same as Agency/Facility's own missing grids — confirmed absent
@@ -870,18 +882,29 @@ const DICT_GRID_FIELD_MAP: Partial<Record<Dictionary, GridFieldSpec[]>> = {
         FacilityService: 'Services_2' as Dictionary,
         FacilitySpecialty: 'Specialties_4' as Dictionary,
       },
+      columnLabels: {
+        FacilitySpecialty: 'Specialty',
+        FacilityStartDate: 'Start Date',
+        FacilityEndDate: 'End Date',
+        FacilityStatit: 'Statit',
+      },
       // Matches the reference design's own "FACILITY" / "SERVICE" summary columns exactly — same pattern
       // as CME/Agency Contacts/Contract, and these two column keys are already confirmed above.
       expandable: true,
-      summaryKeys: ['RestrictToFacility', 'FacilityService', 'StartDate', 'EndDate'],
+      summaryKeys: ['RestrictToFacility', 'FacilityService'],
       summaryHeaders: ['Facility', 'Service'],
       // Full column set, unioned into *every* row's own itemKeys now (`injectStructuredGrids`), not just
-      // an empty grid's: confirmed live that a real row's own first sample can itself omit StartDate/
-      // EndDate/Status (blank values dropped from the response), which used to mean "Add" on a row *within*
-      // an existing Edit term inherited that same incomplete shape even though "Add" on a brand-new term
-      // (no rows yet) already got every column from this list.
-      emptyRowKeys: ['RestrictToFacility', 'FacilityService', 'FacilitySpecialty', 'StartDate', 'EndDate', 'Status'],
-      checkboxKeys: ['Status'],
+      // an empty grid's: confirmed live that a real row's own first sample can itself omit
+      // FacilityStartDate/FacilityEndDate/FacilityStatit (blank values dropped from the response), which
+      // used to mean "Add" on a row *within* an existing Edit term inherited that same incomplete shape
+      // even though "Add" on a brand-new term (no rows yet) already got every column from this list.
+      // `FacilityStartDate`/`FacilityEndDate`/`FacilityStatit` — not the bare `StartDate`/`EndDate`/
+      // `Status` this used to list — confirmed live from the legacy XML's own row shape
+      // (`<FacilityStartDate/><FacilityEndDate/><FacilityStatit>false</FacilityStatit>`). The bare names
+      // never matched a real row's own keys, so they silently unioned in as extra, disconnected columns
+      // with no data behind them — the reported "field data is not saved" for exactly these three.
+      emptyRowKeys: ['RestrictToFacility', 'FacilityService', 'FacilitySpecialty', 'FacilityStartDate', 'FacilityEndDate', 'FacilityStatit'],
+      checkboxKeys: ['FacilityStatit'],
     },
     // Confirmed live: the top-level key is `Numbers`, not `ProviderNumbers` as first guessed, and each
     // row is `{ ProviderNumberType: DictTermRef, ProviderNumber: string }` — no wrapper around the row
@@ -980,6 +1003,7 @@ const DICT_GRID_FIELD_MAP: Partial<Record<Dictionary, GridFieldSpec[]>> = {
       labelPattern: /base\s*rate/i,
       structuredKey: 'BaseRate',
       columnDictionaries: { Facility: 'Facility_501' as Dictionary },
+      columnLabels: { StartDate: 'Start Date', EndDate: 'End Date' },
       expandable: true,
       // Collapsed header shows only the identifying pair (Facility/Base Rate); Start/End Date still get
       // a control in the expanded row via `emptyRowKeys` below.
@@ -1010,6 +1034,7 @@ const DICT_GRID_FIELD_MAP: Partial<Record<Dictionary, GridFieldSpec[]>> = {
       // confirmed live (`DictLookupExecute`'s own `DictNum` for this exact column's own picker) — see
       // `VersionedDictionaries`' own doc comment for the pair these two form.
       columnDictionaries: { Version: 'DictionaryVersions' as Dictionary },
+      columnLabels: { EndDate: 'End Date' },
       // `Dictionary` on each row is which master dictionary (e.g. "DRG") this version belongs to —
       // internal grouping data `buildPayerVersionSavePayload` needs to reconstruct `PayerVersionDataSet`'s
       // own nested shape, not something a user picks per version row (that's "Versioned Dictionary"
@@ -1145,14 +1170,16 @@ const DICT_GRID_FIELD_MAP: Partial<Record<Dictionary, GridFieldSpec[]>> = {
       structuredKey: SPECIALTY_PRIVILEGE_ROWS_KEY,
       columnDictionaries: {
         IndividualPrivilege: 'CredIndividualPriv_126' as Dictionary,
+        // `Category` was hidden — legacy's own "Major Privilege Category" multi-select
+        // (`MAJOR_PRIVILEGE_CATEGORIES_KEY`) was assumed to be the only place a category is picked, on
+        // the theory that one specialty has one category. Confirmed live wrong with more than one
+        // category picked: `buildSpecialtyCategories` groups rows by this column's own OID, so with no
+        // picker here every row a brand-new term's privileges belong to was ambiguous between them and
+        // got dropped (`finalizeStructuredPayload`'s own single-pick fallback only resolves the
+        // one-category case). `CredMajorPrivilege_127` is confirmed by the row data's own label text
+        // ("... 127_Cred-major Privilege Qcs").
+        Category: 'CredMajorPrivilege_127' as Dictionary,
       },
-      // `Category` rides along on every flattened row (`mergeSpecialtyPrivilegeRows`) purely so the save
-      // side can rebuild the nested `Categories` for a row that already has one — not a column this
-      // accordion shows; the dictionary's own separate "Major Privilege Category" multi-select (native
-      // `dictMaintGet` field, see `MAJOR_PRIVILEGE_CATEGORIES_KEY`) is where a category is picked.
-      // Hidden, not dropped from `itemKeys` — the row still gets a real control for it (`StructuredItemKey.
-      // hidden`), so the value travels correctly with its own row through Add/Remove.
-      excludeKeys: ['Category'],
       // `SpecialtyType` is legacy's own Core/Exemption flag. `MinNumOfProcedures` is a free-text string on
       // the model, so it stays a text cell rather than an invented fixed 1-10 option list.
       dropdownColumns: {
@@ -1164,7 +1191,7 @@ const DICT_GRID_FIELD_MAP: Partial<Record<Dictionary, GridFieldSpec[]>> = {
       expandable: true,
       summaryKeys: [ 'IndividualPrivilege', 'SpecialtyType'],
       summaryHeaders: [ 'Individual Privilege', 'Core/Exemption'],
-      emptyRowKeys: ['IndividualPrivilege', 'SpecialtyType', 'MinNumOfProcedures'],
+      emptyRowKeys: ['Category', 'IndividualPrivilege', 'SpecialtyType', 'MinNumOfProcedures'],
     },
   ],
 };
@@ -1220,6 +1247,11 @@ const DICT_MISSING_FIELD_MAP: Partial<Record<Dictionary, MissingFieldSpec[]>> = 
     { label: 'Website/URL', structuredKey: 'Website', kind: 'text' },
     { label: 'Standard UTC Offset Hours', structuredKey: 'StandardUtcOffsetHours', kind: 'lookup', isTerm: true, dictionaryId: 'StandardUtcOffsetHours_2200' as Dictionary },
     { label: 'Daylight Savings Time Observed', structuredKey: 'DaylightTime', kind: 'checkbox' },
+    // Confirmed live (`"MidasLive": false` on a real `dictMaintFacilityGet` response) — genuinely
+    // absent from `dictMaintGet` like every other field in this list, so it needs synthesizing the same
+    // way; `SPECIAL_DICT_SECTION_PATTERNS.Facility_501`'s own `/midas\s*live/i` pattern was already
+    // waiting for a field with this label, but nothing ever added one.
+    { label: 'Midas Live', structuredKey: 'MidasLive', kind: 'checkbox' },
     // Start Date/End Date removed from General per explicit request ("not required") — they were
     // synthesized here with no confirmed real use on this dictionary's own General section.
   ],
@@ -1643,6 +1675,16 @@ interface ExistingFieldStructuredSpec {
    * native, not synthesized, so it has to be configured instead.
    */
   wrapperKey?: string;
+  /**
+   * True when the structured API's own value for this field is a real boolean, but the native
+   * `dictMaintGet` field is a `'radio'`/`'tristate'` control storing a string domain (`'Y'`/`'N'`/`'U'`/
+   * `''`) — Payer's own Priority Class/Precert Required/Report Missing HCM Data, confirmed live: the
+   * structured GET sends `Priority`/`Precert`/`MissingHCMData` as `true`/`false`, but without this the
+   * raw `'Y'`/`'N'` string went into the structured payload unconverted, and the server read anything
+   * that wasn't a real boolean as `false` — every option saved as whichever was `'N'` (`YesNo`'s own
+   * second position), regardless of what the user picked.
+   */
+  structuredBoolean?: boolean;
 }
 
 /**
@@ -1666,7 +1708,11 @@ const DICT_EXISTING_FIELD_STRUCTURED_MAP: Partial<Record<Dictionary, ExistingFie
     { label: 'Fax', structuredKey: 'Fax' },
     { label: 'Last Visit By', structuredKey: 'LastVisitBy' },
     { label: 'Date', structuredKey: 'DateLastVisit' },
-    { label: 'Accredited By', structuredKey: 'AccreditedBy' },
+    // Not "Accredited By" — that real native field never worked (confirmed live: showed up twice
+    // alongside the working "Accreditation" grid, renamed to the same display label by
+    // `DICT_LABEL_OVERRIDES`, and only the grid's own save actually persisted anything). Removed here
+    // and hidden below (`DICT_HIDDEN_FIELD_LABELS`) rather than kept — this map only adds a
+    // `structuredKey`, it does not explain why the field itself never saved.
     { label: 'Total Beds', structuredKey: 'TotalBeds' },
     { label: 'Medicare Beds', structuredKey: 'MedicareBeds' },
     { label: 'Private Beds', structuredKey: 'PrivateBeds' },
@@ -1698,6 +1744,49 @@ const DICT_EXISTING_FIELD_STRUCTURED_MAP: Partial<Record<Dictionary, ExistingFie
     { label: 'Provider Email', structuredKey: 'ProviderEmail' },
     { label: 'Professional Suffix', structuredKey: 'ProfessionalSuffix' },
   ],
+  // Facility is a special-maintenance dictionary (`STRUCTURED_DICT_HANDLERS.Facility_501`) that saves
+  // *only* through its own structured SET call (`saveDictMaintFacility`) — the generic
+  // `saveDictionaryEntry` is never called for it at all (see `saveSidebarPayload`'s own comment). Every
+  // one of these is a real, already-rendering `dictMaintGet` field (confirmed by
+  // `SPECIAL_DICT_SECTION_PATTERNS.Facility_501`'s own section patterns), which is exactly why they
+  // looked fine on screen but never actually saved: with no `structuredKey`, the edited value never
+  // reached the structured body, in Add Term *or* Edit Term alike. Every key below confirmed live from a
+  // real `dictMaintFacilityGet` response. The `structuredBoolean` entries are `'radio'`/`'tristate'`
+  // controls (`'Y'`/`'N'` string domain) whose structured counterpart is a real boolean — same bug and
+  // same fix as `Payer_31`'s own Priority Class/Precert Required/Report Missing HCM Data, just below.
+  // Confirmed live for "Block Dx...ALL Functions" too: without it, the server rejected the save outright
+  // ("Could not convert string to boolean: Y") rather than silently keeping the old value.
+  Facility_501: [
+    { label: 'Default ID Type for Lookup', structuredKey: 'DefaultLookupIDType' },
+    { label: 'First Patient ID Type Displayed', structuredKey: 'FirstPatientIDDisplayed' },
+    { label: 'Second Patient ID Type Displayed', structuredKey: 'SecondPatientIDDisplayed' },
+    { label: 'Encounter ID Type Displayed', structuredKey: 'EncounterIDTypeToDisplay' },
+    { label: 'First Provider Type Displayed', structuredKey: 'FirstProviderTypeToDisplay' },
+    { label: 'Second Provider Type Displayed', structuredKey: 'SecondProviderTypeToDisplay' },
+    { label: 'Block Dx in Pt./Enc. Lookup, ALL Functions', structuredKey: 'BlockDxEncLookupAllFuncts', structuredBoolean: true },
+    { label: 'Facility ID on Report Headers', structuredKey: 'FacilityIDForReports' },
+    // "JCAHO" is the Joint Commission on Accreditation of Healthcare Organizations' old name — legacy's
+    // own field label is "The Joint Commission ID Number".
+    { label: 'The Joint Commission ID Number', structuredKey: 'JCAHOIDNumber' },
+    // Same "IDs" section, same bug — added proactively rather than waiting for another report, since
+    // both are confirmed top-level keys on the same response and match
+    // `SPECIAL_DICT_SECTION_PATTERNS.Facility_501`'s own "IDs" patterns exactly.
+    { label: 'National Provider Identifier', structuredKey: 'NationalProviderIdentifier' },
+    { label: 'Medicare Provider Number', structuredKey: 'MedicareProviderNumber' },
+    { label: 'Facility is a Health Plan', structuredKey: 'HealthPlan', structuredBoolean: true },
+    { label: 'Create Encounter from Auth. Interface', structuredKey: 'CreateEncFromAuthInterface', structuredBoolean: true },
+    { label: 'Create Encounter from Auth. Entry', structuredKey: 'CreateEncFromAuthEntry', structuredBoolean: true },
+    // Confirmed live: `AuthInterfaceEncounterTypes` is `[{ AuthInterfaceEncounterTypes: DictTerm }]` — a
+    // native `SelectMultipleFromLookup` field, wrapped for the structured save the same way Provider's
+    // own "Group"/"Other No." are (`wrapperKey`), just with the row's own wrapper key identically named
+    // to the top-level array key rather than a shorter one.
+    { label: 'Auth. Interface Encounter Types', structuredKey: 'AuthInterfaceEncounterTypes', wrapperKey: 'AuthInterfaceEncounterTypes' },
+    // Confirmed live: the top-level key is `Functions`, not a name matching the field's own label the
+    // way `AuthInterfaceEncounterTypes` above happened to — each row wraps its term as
+    // `{ BlockDxInEncounterLookUp: DictTerm }`, the specific-functions-list counterpart to "...ALL
+    // Functions" above.
+    { label: 'Block Dx in Pt./Enc. Lookup in Functions', structuredKey: 'Functions', wrapperKey: 'BlockDxInEncounterLookUp' },
+  ],
   // Payer's own "Facility (Primary)" is a real `dictMaintGet` field (matched by
   // `SPECIAL_DICT_SECTION_PATTERNS.Payer_31`'s own `/facility\s*\(primary\)/i`), same single-lookup shape
   // as Provider's — without this entry the control's value never reached `saveDictMaintPayer`'s own
@@ -1715,6 +1804,13 @@ const DICT_EXISTING_FIELD_STRUCTURED_MAP: Partial<Record<Dictionary, ExistingFie
     { label: 'Phone', structuredKey: 'Insphon' },
     { label: 'Fax', structuredKey: 'Insfax' },
     { label: 'URL', structuredKey: 'PayerUrl' },
+    // Confirmed live: these three real `dictMaintGet` radio/tristate fields ('Y'/'N' string domain) each
+    // have a real *boolean* structured counterpart (`Priority`/`Precert`/`MissingHCMData`) — without
+    // `structuredBoolean`, the raw 'Y'/'N' string went into the structured payload unconverted and the
+    // server read it as `false` regardless of which option was picked (`YesNo`'s own second position).
+    { label: 'Priority Class', structuredKey: 'Priority', structuredBoolean: true },
+    { label: 'Pre-Cert required?', structuredKey: 'Precert', structuredBoolean: true },
+    { label: 'Report Missing HCM Data?', structuredKey: 'MissingHCMData', structuredBoolean: true },
   ],
   // CredIndividualPriv's own "System" is a real, already-rendering `dictMaintGet` field (unlike
   // `ExcludedOrganizations`, which is genuinely absent — see `DICT_GRID_FIELD_MAP` above) — but its true
@@ -1834,6 +1930,13 @@ const existingFieldStructuredValues = (
   if (kind === 'lookup') {
     // A single lookup field's whole Values[0] is the term itself, not a { Name } wrapper.
     return [(raw as DictTerm | null) ?? { OID: 0, Name: '', Code: '' }];
+  }
+
+  if (spec.structuredBoolean) {
+    // A real boolean read as a `'radio'`/`'tristate'` control's own string domain — `String(raw)` would
+    // otherwise produce `"true"`/`"false"`, which matches none of that control's own `'Y'`/`'N'` options,
+    // leaving nothing selected on load.
+    return [{ Name: raw ? 'Y' : 'N' }];
   }
 
   return [{ Name: raw != null ? String(raw) : '' }];
@@ -2037,6 +2140,7 @@ export const attachMissingFieldMetadata = (
       return {
         ...renderField,
         structuredKey: existingSpec.structuredKey,
+        structuredBoolean: existingSpec.structuredBoolean,
         gridItemKeys,
         field: structuredValues ? { ...renderField.field, Values: structuredValues } : renderField.field,
       };
@@ -2082,7 +2186,19 @@ const DICT_HIDDEN_FIELD_LABELS: Partial<Record<Dictionary, RegExp[]>> = {
   // is now safe: the grid's own label was changed to "Contract List" specifically so it can never collide
   // with them (see `DICT_GRID_FIELD_MAP.Agency_513`'s own comment) — the first attempt at this hid the
   // grid too, because both it and the real field were then labeled plain "Contract".
-  Agency_513: [/^contact$/i, /^contact\s*type$/i, /^contact\s*phone$/i, /^contact\s*fax$/i, /^contract$/i, /^contract\s*id$/i],
+  // "Accredited By" is a real native `dictMaintGet` field that confirmed live never actually saved,
+  // duplicating the working "Accreditation" grid (renamed to the same display label — see
+  // `DICT_LABEL_OVERRIDES.Agency_513`). Matched here against the raw label ("Accredited By"), before
+  // that rename runs, so it can never catch the grid's own raw label ("Accreditation") instead.
+  Agency_513: [
+    /^contact$/i,
+    /^contact\s*type$/i,
+    /^contact\s*phone$/i,
+    /^contact\s*fax$/i,
+    /^contract$/i,
+    /^contract\s*id$/i,
+    /^accredited\s*by$/i,
+  ],
   // "Payer"/"Payer ID" are the same story on Providers' own Payers tab — real, separate flat fields
   // dictMaintGet also carries, duplicating the same two columns the "Payers" grid (DICT_GRID_FIELD_MAP)
   // now shows in full. No label-collision risk here the way Agency's "Contract" had: the grid's own
@@ -2095,7 +2211,11 @@ const DICT_HIDDEN_FIELD_LABELS: Partial<Record<Dictionary, RegExp[]>> = {
   // same duplicate-field story as Agency's "Contact"/Providers' "Payer" above. The synthetic grid
   // (`DICT_GRID_FIELD_MAP.Payer_31`) already has `structuredKey` set by the time this runs, so only the
   // real, unmapped duplicate — the one this hides — matches.
-  Payer_31: [/^restrict\s*to\s*facilit/i],
+  // Two more real, blank-labeled `dictMaintGet` fields — a degraded duplicate of Address Line 2/3
+  // (`Insadr2`/`Insadr3`, already rendered with real labels via `DICT_MISSING_FIELD_MAP`). An empty
+  // `Label` never matches any section pattern, so `injectSpecialDictSections` fell back to General —
+  // matched here by the blank label itself, since there is no text to match otherwise.
+  Payer_31: [/^restrict\s*to\s*facilit/i, /^$/],
   // Legacy's own real "Tax ID No." flat field duplicates `DICT_MISSING_FIELD_MAP.CredContractType_651`'s
   // own synthesized "Tax ID" (`TaxIDNo`) — same duplicate-field story as above. The synthetic one already
   // has `structuredKey` set, so only the real, unmapped duplicate matches here.
@@ -2595,6 +2715,10 @@ export const collectStructuredPayload = (
       }
     } else if (renderField.kind === 'checkbox') {
       result[renderField.structuredKey] = !!formValue;
+    } else if (renderField.structuredBoolean) {
+      // See `ExistingFieldStructuredSpec.structuredBoolean`'s own doc comment — the control's own value
+      // is `'Y'`/`'N'`/`'U'`/`''` (its string domain), not a real boolean.
+      result[renderField.structuredKey] = formValue === 'Y';
     } else if (renderField.kind === 'staticlist') {
       // Dropdown (staticlist) values are plain strings (e.g., "Letter", "Email", "Fax")
       result[renderField.structuredKey] = formValue ?? '';
@@ -2884,8 +3008,25 @@ export const finalizeStructuredPayload = (
   const payload: StructuredDictResponse = { ...collected };
 
   if (dictNum === 'CredSpecialty_245') {
-    const rowDrivenCategories = buildSpecialtyCategories(collected);
     const picks = (collected[MAJOR_PRIVILEGE_CATEGORIES_KEY] as { Category?: DictTermRef }[]) ?? [];
+    // A "Qualified Privilege" row has no category picker of its own (see that `GridFieldSpec`'s own
+    // comment) — its `Category` only ever arrives pre-filled from *existing* server data
+    // (`mergeSpecialtyPrivilegeRows`). On a brand-new term (Add Term) there is no existing data, so every
+    // row the user adds carries no `Category` at all, and `buildSpecialtyCategories` — correctly, for the
+    // case where a row's own category really is ambiguous — drops any row without one. Confirmed live:
+    // this silently discarded every "Qualified Privilege" row on Add Term. With exactly one category
+    // picked (the common case: one specialty, one privilege category), that's unambiguous — fall back to
+    // it for any row missing its own `Category` before grouping, rather than dropping the row.
+    const rows = (collected[SPECIALTY_PRIVILEGE_ROWS_KEY] as { Category?: DictTermRef }[] | undefined) ?? [];
+    const fallbackCategory = picks.length === 1 ? picks[0]?.Category : undefined;
+    const patchedCollected =
+      fallbackCategory && rows.some((row) => !row?.Category?.OID)
+        ? {
+            ...collected,
+            [SPECIALTY_PRIVILEGE_ROWS_KEY]: rows.map((row) => (row?.Category?.OID ? row : { ...row, Category: fallbackCategory })),
+          }
+        : collected;
+    const rowDrivenCategories = buildSpecialtyCategories(patchedCollected);
     payload.Categories = mergeMajorPrivilegeCategoryPicks(rowDrivenCategories, picks);
   }
 
