@@ -99,3 +99,18 @@
     cursor: default;
   }
 }
+
+// COMBINED DATE/TIME value: a Date control above a Time control (mirrors legacy's stacked
+// `Date:` / `Time:` layout, `UserFormDefinition.vb:13938-13952`).
+.cm-fd-datetime-value {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  .cm-fd-sublabel {
+    font-size: 12px;
+    line-height: 16px;
+    color: #5f6268;
+    margin: 0;
+  }
+}

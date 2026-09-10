@@ -581,6 +581,56 @@ export class LogicBlockComponent implements OnChanges {
     return ((this.valuesArray?.at(index) as FormGroup)?.get('UserEntered')?.value ?? '').toString();
   }
 
+  /** Splits a COMBINED DATE/TIME row's persisted `UserEntered` into its `[date, time]` parts. Legacy joins
+   * the two controls as `datCondValue.Text & "#" & timCondValue.Text` (`UserFormDefinition.vb:15104`) and
+   * splits back on '#' when loading (:16357-16360). A value with no '#' (e.g. a date saved by the earlier
+   * date-only editor) is treated as the date part, so old data still shows. */
+  private dateTimeParts(index: number): [string, string] {
+    const raw = ((this.valuesArray?.at(index) as FormGroup)?.get('UserEntered')?.value ?? '').toString();
+    const hashIdx = raw.indexOf('#');
+    if (hashIdx < 0) {
+      return [raw, ''];
+    }
+    return [raw.substring(0, hashIdx), raw.substring(hashIdx + 1)];
+  }
+
+  /** The date portion of a COMBINED DATE/TIME value row, for the `cm-date`'s `[value]`. */
+  public dateTimeDatePart(index: number): string {
+    return this.dateTimeParts(index)[0];
+  }
+
+  /** The time portion of a COMBINED DATE/TIME value row, for the `cm-time`'s `[value]`. */
+  public dateTimeTimePart(index: number): string {
+    return this.dateTimeParts(index)[1];
+  }
+
+  /** Recombines the date + time parts into the one persisted `UserEntered` slot as `date#time` — matching
+   * legacy's save format (`UserFormDefinition.vb:15104`). When both parts are empty the slot is cleared to
+   * `''` (not a bare `'#'`), so the mandatory-value check ({@link valueMissing}) still treats it as empty. */
+  private setDateTime(index: number, date: string, time: string): void {
+    const group = this.valuesArray?.at(index) as FormGroup;
+    const d = date ?? '';
+    const t = time ?? '';
+    const combined = d || t ? `${d}#${t}` : '';
+    // Ignore the initial `[value]`-bind echo: a control re-emits `changed` on bind, and rewriting the same
+    // value would needlessly dirty the rule.
+    if (combined === (group?.get('UserEntered')?.value ?? '')) {
+      return;
+    }
+    group?.get('UserEntered')?.setValue(combined);
+    this.condition.markAsDirty();
+  }
+
+  /** `cm-date` change for a COMBINED DATE/TIME row — preserves the existing time part. */
+  public onDateTimeDateChange(index: number, date: string): void {
+    this.setDateTime(index, date, this.dateTimeParts(index)[1]);
+  }
+
+  /** `cm-time` change for a COMBINED DATE/TIME row — preserves the existing date part. */
+  public onDateTimeTimeChange(index: number, time: string): void {
+    this.setDateTime(index, this.dateTimeParts(index)[0], time);
+  }
+
   public onOperatorChange(key: string): void {
     // `sympl-dropdown` re-emits `symplvalue` whenever its `[value]` is re-bound — which happens every time
     // the edit controls are recreated (re-entering Edit after Done rebuilds the `@else` branch). That echo

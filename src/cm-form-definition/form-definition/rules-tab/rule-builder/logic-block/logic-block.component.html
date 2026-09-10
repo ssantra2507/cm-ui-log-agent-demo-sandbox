@@ -160,13 +160,31 @@
                     <cm-date formControlName="UserEntered"></cm-date>
                   }
                   @case ('datetime') {
-                    <!-- COMBINED DATE/TIME: legacy shows re-texted `Date:` / `Time:` controls, but the
-                         value model (`UserFormDefnRuleConditionValue`) carries a single `UserEntered`
-                         string and the Cache-side serialization of the combined value is unverifiable
-                         from either repo. Rather than invent an unmapped time control that would silently
-                         drop on save, the combined date+time is captured in the one persisted slot; the
-                         time-of-day sub-editor is an open item (see the task's Open questions). -->
-                    <cm-date formControlName="UserEntered"></cm-date>
+                    <!-- COMBINED DATE/TIME: legacy shows a `Date:` and a `Time:` control
+                         (`datCondValue` / `timCondValue`, `UserFormDefinition.vb:13932-13952`) and persists
+                         both into the single `UserEntered` slot joined by '#'
+                         (`UserEntered = datCondValue.Text & "#" & timCondValue.Text`, :15104); the load
+                         splits on '#' back into the two controls (:16357-16360). The date and time bind via
+                         `[value]`/`(changed)` (not `formControlName`) so the two controls compose that one
+                         `date#time` string without adding transient controls to the persisted DTO. -->
+                    <div class="cm-fd-datetime-value">
+                      <label class="cm-fd-sublabel" [attr.for]="blockId + '-valdate-' + $index">Date</label>
+                      <cm-date
+                        [id]="blockId + '-valdate-' + $index"
+                        [value]="dateTimeDatePart($index)"
+                        [readonly]="readOnly"
+                        [cmclass]="valuesMissing && valuesArray?.touched ? 'form-icon-field-invalid' : ''"
+                        (changed)="onDateTimeDateChange($index, $event)"
+                      ></cm-date>
+                      <label class="cm-fd-sublabel" [attr.for]="blockId + '-valtime-' + $index">Time</label>
+                      <cm-time
+                        [id]="blockId + '-valtime-' + $index"
+                        [value]="dateTimeTimePart($index)"
+                        [readonly]="readOnly"
+                        placeholder="00:00 AM"
+                        (changed)="onDateTimeTimeChange($index, $event)"
+                      ></cm-time>
+                    </div>
                   }
                   @case ('numeric') {
                     <cm-text
