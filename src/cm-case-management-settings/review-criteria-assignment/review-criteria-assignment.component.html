@@ -69,12 +69,12 @@
                   <thead>
                     <tr>
                       <th class="rca-table-header rca-th-facility">Facility</th>
-                      @if (showInterQualColumn) {
+                        @if (showInterQualColumn) {
                         <th class="rca-table-header rca-th-checkbox" [class.rca-th-last]="!showMCGColumn">InterQual</th>
-                      }
-                      @if (showMCGColumn) {
+                        }
+                        @if (showMCGColumn) {
                         <th class="rca-table-header rca-th-checkbox rca-th-last">MCG</th>
-                      }
+                        }
                     </tr>
                   </thead>
                   <tbody>
@@ -88,7 +88,7 @@
                         </td>
 
                         <ng-container [formGroup]="criteriaGroupFor(row.control)">
-                          @if (showInterQualColumn) {
+
                             <td class="rca-table-cell rca-checkbox-cell rca-cell-bordered">
                               <input
                                 type="checkbox"
@@ -98,9 +98,7 @@
                                 (change)="onCriteriaChanged(row.control)"
                               />
                             </td>
-                          }
-
-                          @if (showMCGColumn) {
+                          
                             <td class="rca-table-cell rca-checkbox-cell rca-cell-bordered">
                               <input
                                 type="checkbox"
@@ -110,7 +108,6 @@
                                 (change)="onCriteriaChanged(row.control)"
                               />
                             </td>
-                          }
                         </ng-container>
                       </tr>
                     }
