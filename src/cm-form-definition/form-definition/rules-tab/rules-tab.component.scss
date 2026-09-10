@@ -1,5 +1,18 @@
+@use 'src/cm-app/variables' as *;
+
 .rules-tab-wrapper {
   min-height: 0;
+}
+
+/* `Rule Name` and `Apply Rule` are mandatory. The asterisk rule lives in the sibling Fields-tab's
+   scoped styles, so it never reached this component — the `required-table-header-col` class on those
+   two `<th>`s rendered no marker. Restated here so both mandatory columns carry the `*`. */
+.required-table-header-col::after {
+  content: '*';
+  color: $error;
+  display: inline;
+  margin-right: 0.125rem;
+  position: relative;
 }
 
 /* Master/detail (prototype MCM-AWS-Proto-2026-06 parity): the rule list holds a comfortable, stable

@@ -63,9 +63,6 @@ export class LogicContainerComponent implements OnChanges {
   /** The action-field domain wrapped for `cm-dictionarylocal` — legacy `dicActionField.UseLocalDataSource
    * = True` / `DictDataSource = mActionHideVisList`; the "dictionary" is the definition's own criteria. */
   public actionFieldDict: DictLookupAndLookupResults = { Results: { Results: [], ColumnHeaders: ['Name'] } };
-  /** Bound value of the Fields picker for a field-list action. Cleared after each add so the control
-   * empties for the next selection (matching the worklist-config add-column pattern). */
-  public fieldToAdd: DictTerm = { OID: 0, Code: '', Name: '' };
 
   constructor(public rulesTabService: RulesTabService) {}
 
@@ -79,6 +76,13 @@ export class LogicContainerComponent implements OnChanges {
   /** The `DictTerm` the `Set Value` focus-field picker shows. */
   public get setValueFieldTerm(): DictTerm {
     const term = this.actionGroup?.get('FieldTerm')?.value as DictTerm;
+    return term?.OID ? term : { OID: 0, Code: '', Name: '' };
+  }
+
+  /** The `DictTerm` the field-list action's picker shows inside its input. A field-list action targets a
+   * single field, held as `FieldIDs[0]`, so this is the selected field (or empty). */
+  public get actionFieldTerm(): DictTerm {
+    const term = this.fieldIds?.at(0)?.value as DictTerm;
     return term?.OID ? term : { OID: 0, Code: '', Name: '' };
   }
 
@@ -159,26 +163,18 @@ export class LogicContainerComponent implements OnChanges {
     this.treeChanged.emit();
   }
 
-  /** Adds a target field to a field-list action, ignoring duplicates. The picker is a dictionary control,
-   * so the selection arrives as a `DictTerm`; the control is cleared afterwards so it's ready for the
-   * next add. */
-  public addActionField(term: DictTerm): void {
+  /** Field-list action's single target field. The picker shows the selection inside its input (no chip
+   * row), so a pick replaces `FieldIDs[0]`. Mirrors `onSetValueFieldChange`: `cm-dictionarylocal` emits
+   * `changed` when its `[value]` is first bound, so ignore an echo of the field already held. */
+  public onActionFieldChange(term: DictTerm): void {
     const oid = Number(term?.OID) || 0;
-    if (!oid) {
+    if (oid === (Number((this.fieldIds?.at(0)?.value as DictTerm)?.OID) || 0)) {
       return;
     }
-    const existing = (this.fieldIds?.value ?? []) as DictTerm[];
-    if (!existing.some((f) => f?.OID === oid)) {
+    this.fieldIds?.clear();
+    if (oid) {
       this.fieldIds?.push(new FormControl<DictTerm>({ OID: oid, Code: '', Name: term?.Name ?? '' }));
-      this.rule?.markAsDirty();
-      this.treeChanged.emit();
     }
-    // Empty the picker for the next selection (see worklist-config's add-column).
-    this.fieldToAdd = { OID: 0, Code: '', Name: '' };
-  }
-
-  public removeActionField(index: number): void {
-    this.fieldIds?.removeAt(index);
     this.rule?.markAsDirty();
     this.treeChanged.emit();
   }

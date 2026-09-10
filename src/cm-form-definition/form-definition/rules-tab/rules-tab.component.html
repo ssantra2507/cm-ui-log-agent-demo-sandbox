@@ -120,9 +120,14 @@
                       [value]="rulesArray?.at(index)?.get('EventType')?.value"
                       [Isdisabled]="isRowReadOnly(index) ? true : null"
                       [showClear]="false"
-                      className="cm-fd-dropdown"
+                      [className]="hasError(rulesArray?.at(index)?.get('EventType')) ? 'cm-fd-dropdown form-icon-field-invalid' : 'cm-fd-dropdown'"
                       (dropdownValueChanged)="onEventTypeChange(index, $event.detail)"
                     ></cm-staticdropdown>
+                    @if (hasError(rulesArray?.at(index)?.get('EventType'))) {
+                    <span class="d-block hasTexError text-invalid">
+                      {{ validationError(rulesArray?.at(index)?.get('EventType'), 'Apply Rule') }}
+                    </span>
+                    }
                   </td>
 
                   <!-- Active. `sympl-check-box` + formControlName rather than the sibling Fields tab's raw
@@ -190,7 +195,7 @@
         </div>
 
         <!-- ============================================================== RIGHT: rule builder -->
-        <div class="rules-tab-builder">
+        <div class="rules-tab-builder pr-2">
           <cm-fd-rule-builder
             [rule]="selectedRule"
             [criteria]="criteria"

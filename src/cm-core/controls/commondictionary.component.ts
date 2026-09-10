@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { AbstractControl } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
-import { DictFilter, DictLookupParameters, DictLookupResults, DictSearchIndices, DictTerm, MidasFunctions, SortColumnDirection } from 'projects/cm-midas-api';
+import { DictDisplayFields, DictFilter, DictLookupParameters, DictLookupResults, DictSearchIndices, DictTerm, MidasFunctions, SortColumnDirection } from 'projects/cm-midas-api';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { DictionaryService } from 'src/cm-services/public-api';
@@ -139,6 +139,25 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
   /** dictLookupID getter */
   public get dictLookupID(): string {
     return this._dictLookupID;
+  }
+
+  /** dictDisplayFields attribute declaration — opt-in override for the payload's `DisplayFields`.
+   * The `displayFields` array input above only composes the *client-side* display text; the server
+   * `DisplayFields` is otherwise always sent as `DefaultValue` (see `DictionaryService.getDictionary`).
+   * Some on-the-fly dictionaries (e.g. `FocusDefnConditions`, legacy `dicCondField.DisplayFields = "Name"`)
+   * return nothing under `DefaultValue` and must ask for a specific display column. Left unset, behavior
+   * is unchanged. */
+  @HostBinding('attr.dictDisplayFields') protected _dictDisplayFields: DictDisplayFields = null;
+
+  /** dictDisplayFields setter */
+  @Input()
+  public set dictDisplayFields(value: DictDisplayFields) {
+    this._dictDisplayFields = value;
+  }
+
+  /** dictDisplayFields getter */
+  public get dictDisplayFields(): DictDisplayFields {
+    return this._dictDisplayFields;
   }
 
   /** dictEncounterOID attribute declaration */
@@ -487,6 +506,9 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
     }
     if (this.dictInput) {
       addlParams.Input = this.dictInput;
+    }
+    if (this.dictDisplayFields) {
+      addlParams.DisplayFields = this.dictDisplayFields;
     }
 
     const maxToReturn = this.maxToReturn();

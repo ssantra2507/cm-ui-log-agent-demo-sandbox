@@ -154,11 +154,18 @@ export class RulesTabComponent extends MidasTabPushComponent<UserFormDefnRule[]>
     return this.rulesTabService.getAddRuleMenuItems(this.parentDisabled, this.selectedIndex >= 0);
   }
 
-  /** True when the currently-selected rule cannot be left as-is — legacy's row-change gate fails, or an
-   * Angular validator (name required/duplicate) is unsatisfied. The single source of truth for the
-   * add-rule popup guard. */
-  private isSelectedRuleBlocked(): boolean {
-    return this.isRuleBlocked(this.selectedIndex);
+  /** The first rule row that cannot be left as-is — legacy's row-change gate fails, or an Angular
+   * validator (Rule Name / Apply Rule required, duplicate name, Action required) is unsatisfied — or
+   * `-1` when every row is complete. Scans the whole grid, not just the selected row, so a still-blank
+   * row the user scrolled away from still blocks (and gets scrolled back to) rather than being missed. */
+  private firstInvalidRuleIndex(): number {
+    const count = this.rulesArray?.length ?? 0;
+    for (let i = 0; i < count; i++) {
+      if (this.isRuleBlocked(i)) {
+        return i;
+      }
+    }
+    return -1;
   }
 
   /** Whether the rule at `index` can't be left/copied as-is — legacy's row-change gate fails, or an
@@ -248,9 +255,16 @@ export class RulesTabComponent extends MidasTabPushComponent<UserFormDefnRule[]>
     if (this.parentDisabled) {
       return;
     }
-    // Confirmed UX: the "Unresolved errors" popup appears when starting a NEW rule while the one being
-    // edited is still invalid — the one place adding is blocked, and it says why rather than a dead menu.
-    if (this.isSelectedRuleBlocked()) {
+    // Confirmed UX: the "Unresolved errors" popup appears when starting a NEW rule while any existing
+    // row is still invalid — the one place adding is blocked. Beyond the popup, surface the offending
+    // row's inline errors (`blockedRowErrors` flips the required/duplicate messages on) and scroll it
+    // into view, so the user is taken straight to the row they have to fix rather than left hunting.
+    const blockedIndex = this.firstInvalidRuleIndex();
+    if (blockedIndex >= 0) {
+      this.blockedRowErrors = true;
+      this.rulesArray?.at(blockedIndex)?.markAllAsTouched();
+      this.detectChanges();
+      this.scrollRuleRowIntoView(blockedIndex);
       showUnresolvedErrorsModal(this.modalService);
       return;
     }
@@ -294,6 +308,10 @@ export class RulesTabComponent extends MidasTabPushComponent<UserFormDefnRule[]>
     // CF-021: the menu item is enabled, but copying a row that is itself invalid would stack bad data —
     // so the click reports through the shared "Unresolved errors" popup (as Add rule does) instead.
     if (this.isRuleBlocked(index)) {
+      this.blockedRowErrors = true;
+      this.rulesArray?.at(index)?.markAllAsTouched();
+      this.detectChanges();
+      this.scrollRuleRowIntoView(index);
       showUnresolvedErrorsModal(this.modalService);
       return;
     }
@@ -468,10 +486,15 @@ export class RulesTabComponent extends MidasTabPushComponent<UserFormDefnRule[]>
   }
 
   private scrollSelectedRowIntoView(): void {
-    // Defer a frame so the new row is in the DOM before it is measured.
+    this.scrollRuleRowIntoView(this.selectedIndex);
+  }
+
+  /** Brings a specific rule row into view. Deferred a frame so a just-inserted row (or a just-rendered
+   * inline error span that shifts layout) is in the DOM before it is measured. */
+  private scrollRuleRowIntoView(index: number): void {
     setTimeout(() => {
       document
-        .getElementById(`cm_ruleRowId${this.selectedIndex}`)
+        .getElementById(`cm_ruleRowId${index}`)
         ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       this.detectChanges();
     }, 0);

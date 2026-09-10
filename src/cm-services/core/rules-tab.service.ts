@@ -1,12 +1,14 @@
-import { Injectable } from '@angular/core';
+import { Injectable, Signal, signal } from '@angular/core';
 import { FormArray, FormControl, FormGroup, Validators } from '@angular/forms';
 import {
   DictTerm,
   FocusCriteriaDefnCriteria,
   RuleAction,
   RuleOperator,
+  UserFormDefnCondDataBaseFields,
   UserFormDefnRule,
   UserFormDefnRuleAction,
+  UserFormDefnRuleActionAvailAppVars,
   UserFormDefnRuleCondition,
   UserFormDefnRuleConditionValue,
 } from 'projects/cm-midas-api';
@@ -17,6 +19,15 @@ import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 export interface RuleOption {
   key: string;
   text: string;
+}
+
+/** One application-variable action field, mapped from `UserFormDefnRuleActionAppVar`. `responseType` is
+ * the app-var's field type name (`AppVarFieldType.Name`), used to run the same per-action response-type
+ * exclusion the definition's criteria go through. */
+export interface RuleActionAppVarField {
+  fieldId: number;
+  name: string;
+  responseType: string;
 }
 
 /** The two `EventType` strings the legacy resx value list stores — NOT the `RuleEvent` enum names.
@@ -186,6 +197,19 @@ const ALLOW_BLANK_SET_VALUE = [
  * shows `lblComparison` + the `rbField`/`rbValue` pair for exactly these). */
 const DATE_LIKE_RESPONSE_TYPES = ['DATE', 'COMBINED DATE/TIME'];
 
+/** Response types legacy excludes from the condition field-name picker — a field of one of these types
+ * can never be a rule condition (`CreateConditionObj`, `UserFormDefinition.vb:12645`). */
+const CONDITION_INELIGIBLE_RESPONSE_TYPES = [
+  'HTML CODE',
+  'LINE',
+  'LABEL',
+  'IMAGE',
+  'GRID',
+  'GROUP',
+  'SPACE',
+  'TAB',
+];
+
 /** Response types that carry a **dictionary/coded** value domain — legacy fills the condition value slot
  * from the field's own value list (`CondObj.DictDataValueSource`, `PositionConditionControls`:13771)
  * rather than a free-text box. A value here is a coded `DictionaryTerm`, not a typed string. */
@@ -221,6 +245,50 @@ const EMPTY_DICT: DictTerm = { OID: 0, Code: '', Name: '' };
 @Injectable({ providedIn: 'root' })
 export class RulesTabService {
   private customValidators = new CMValidators();
+
+  // ---------------------------------------------------------------------------------------------
+  // Supplemental field domains (fetched per definition on load)
+  // ---------------------------------------------------------------------------------------------
+
+  /** Extra comparison targets for a condition's **field-to-field** value slot. Legacy fetches these via
+   * `UserFormDefnCondDBFieldsGet` (`UserFormDefinition.vb:11388`) — the definition's underlying database
+   * fields, grouped by response type — and offers them alongside the definition's own criteria when the
+   * condition compares one field against another. Populated by {@link setCondComparisonFields}; empty
+   * until the definition loads. These are synthetic criteria rows carrying `FieldID` (from the term
+   * `OID`), `Criteria` (the term name) and a `ResponseValidation.Name` so the value-editor kind resolves
+   * the same way a real criteria row's does.
+   *
+   * **Reactive on purpose.** These arrive from the async `UserFormDefnCondDBFieldsGet` fetch, which
+   * typically resolves *after* the rule builder's condition blocks have already rendered and prebuilt
+   * their `Field name` picker domains. A plain array would leave those pickers stuck on the criteria-only
+   * list (the DB appvar fields never appearing), so this is a signal: consumers that prebuild a picker in
+   * `ngOnChanges` also react to this signal and rebuild when the fetch lands, matching legacy's single
+   * combined `FocusDefnConditions` dictionary that already carries both sets. */
+  private readonly _condComparisonFields = signal<FocusCriteriaDefnCriteria[]>([]);
+  public readonly condComparisonFields: Signal<FocusCriteriaDefnCriteria[]> =
+    this._condComparisonFields.asReadonly();
+
+  /** The WorkID the per-session `FocusDefnConditions` on-the-fly dictionary was **staged** under — the value
+   * returned by the `BuildUserFormDefnCondDict` endpoint (legacy `UserFormDefnBuildCondDict`), set once the
+   * server has actually built the dictionary. The Rules-tab field-name picker composes its lookup key as
+   * `SessionID.WorkID` from this, so the lookup only fires against a dictionary that has been staged — not
+   * merely the WorkID the GET happened to return. `0` until staging completes; the picker suppresses the
+   * lookup until then. Reactive so the picker's `condDictLookupID` getter recomputes when staging lands. */
+  private readonly _condDictWorkId = signal<number>(0);
+  public readonly condDictWorkId: Signal<number> = this._condDictWorkId.asReadonly();
+
+  /** Records the WorkID the `FocusDefnConditions` dictionary was staged under (see {@link condDictWorkId}). */
+  public setCondDictWorkId(workId: number): void {
+    this._condDictWorkId.set(workId ?? 0);
+  }
+
+  /** Extra `Field name` options for a rule **action**. Legacy fetches these via
+   * `UserFormDefnActionAppVarsGet` (`UserFormDefinition.vb:11743`, Focus origin only) — application
+   * variables such as `:COMPLETED` and `:FOCUS ID NUMBER` — and merges them into the action field lists
+   * via `AddActionToFieldsLists`, with per-variable action restrictions (`:COMPLETED` can never be
+   * mandatory; `:FOCUS ID NUMBER` is mandatory/not-mandatory only). Populated by
+   * {@link setActionAppVarFields}; empty until the definition loads. */
+  public actionAppVarFields: RuleActionAppVarField[] = [];
 
   // ---------------------------------------------------------------------------------------------
   // Form model
@@ -530,26 +598,142 @@ export class RulesTabService {
     systemFocus: boolean = false
   ): RuleOption[] {
     const filter = this.getActionFieldFilter(action);
-    return (criteria ?? [])
+    const criteriaOptions = (criteria ?? [])
       .filter((c) => !!c?.FieldID && !!c?.Criteria)
       // Legacy's `AddActionToFieldsLists` excludes system fields when the whole focus is a system focus.
       .filter((c) => !(systemFocus && c?.SystemField))
       .filter((c) => !filter.includes((c?.ResponseValidation?.Name ?? '').toUpperCase()))
       .map((c) => ({ key: String(c.FieldID), text: c.Criteria }));
+
+    // Legacy `AddActionToFieldsLists` also merges the Focus application variables (`:COMPLETED`,
+    // `:FOCUS ID NUMBER`) into the action field lists, subject to the same response-type filter plus
+    // per-variable action restrictions (`UserFormDefinition.vb:11753-11763`).
+    const appVarOptions = (this.actionAppVarFields ?? [])
+      .filter((v) => !!v?.fieldId && !!v?.name)
+      .filter((v) => !filter.includes((v.responseType ?? '').toUpperCase()))
+      .filter((v) => this.appVarAllowedForAction(v.name, action))
+      .map((v) => ({ key: String(v.fieldId), text: v.name }));
+
+    return [...criteriaOptions, ...appVarOptions];
   }
 
-  /** The `Field name` options for a condition. Legacy uses the `FocusDefnConditions` dictionary with a
-   * `DictFilter` switch, but the same criteria list is the authoritative domain and keeps `FieldID`
-   * exact; the `FocusDefnNotMemberOfGrid` restriction for `On Save` is applied by
-   * `RuleConditionsAreGridMembers`-equivalent filtering on `MemberOf`. */
+  /** Per-variable action restrictions from legacy `AddActionToFieldsLists`
+   * (`UserFormDefinition.vb:11753-11763`): `:COMPLETED` (a Yes/No field) can never be made mandatory or
+   * non-mandatory; `:FOCUS ID NUMBER` is offered **only** for the mandatory/not-mandatory actions. Any
+   * other app-var falls through the response-type filter alone. */
+  private appVarAllowedForAction(name: string, action: RuleAction): boolean {
+    const upper = (name ?? '').toUpperCase();
+    const isMandatoryAction = action === RuleAction.Mandatory || action === RuleAction.NotMandatory;
+    if (upper.includes('COMPLETED')) {
+      return !isMandatoryAction;
+    }
+    if (upper.includes('FOCUS ID NUMBER')) {
+      return isMandatoryAction;
+    }
+    return true;
+  }
+
+  /** The full **condition field-name domain** — the rows that populate the `dicCondField` picker and are
+   * the authoritative source for a picked field's response type, operators and categorical values.
+   *
+   * Legacy builds this dictionary in `UserFormDefnBuildCondDict` (`UserFormDefinition.vb:12770`) as the
+   * definition's own criteria **plus** the eligible `^MIDIC(2044)` database application-variable fields
+   * (`UserFormDefinition.vb:12160-12161` — a Field Name's `OID` is its `FieldID` for a user-defined field
+   * *or* `LFN + 50000` for a Database Appvar field). Those are the same DB fields
+   * `UserFormDefnCondDBFieldsGet` returns, merged in {@link setCondComparisonFields}. The criteria half is
+   * subject to the `FocusDefnNotMemberOfGrid` `On Save` restriction (`:16993`); the DB appvar fields are
+   * never grid members and are always offered. Response types legacy excludes from conditions
+   * (HTML CODE, LINE, LABEL, IMAGE, GRID, GROUP, SPACE, TAB — `:12645`) are dropped. */
+  public getConditionFieldDomain(
+    criteria: FocusCriteriaDefnCriteria[] = [],
+    eventType: string = RULE_EVENT_ON_LOAD_CHANGE
+  ): FocusCriteriaDefnCriteria[] {
+    const eligibleCriteria = (criteria ?? [])
+      .filter((c) => !!c?.FieldID && !!c?.Criteria)
+      .filter((c) => !CONDITION_INELIGIBLE_RESPONSE_TYPES.includes((c?.ResponseValidation?.Name ?? '').toUpperCase()))
+      .filter((c) => eventType !== RULE_EVENT_ON_SAVE || !this.isGridMember(c, criteria));
+    const dbFields = (this.condComparisonFields() ?? []).filter((c) => !!c?.FieldID && !!c?.Criteria);
+    return [...eligibleCriteria, ...dbFields];
+  }
+
+  /** The `Field name` options for a condition — the definition's own criteria **plus** the `^MIDIC(2044)`
+   * database application-variable fields legacy adds to the same picker (see {@link getConditionFieldDomain}).
+   * The complaint "the field dropdown only shows the field defined on the Fields tab" was this list being
+   * built from `criteria` alone; the DB appvar fields (from `UserFormDefnCondDBFieldsGet`) belong here too. */
   public getConditionFieldOptions(
     criteria: FocusCriteriaDefnCriteria[] = [],
     eventType: string = RULE_EVENT_ON_LOAD_CHANGE
   ): RuleOption[] {
-    return (criteria ?? [])
-      .filter((c) => !!c?.FieldID && !!c?.Criteria)
-      .filter((c) => eventType !== RULE_EVENT_ON_SAVE || !this.isGridMember(c, criteria))
-      .map((c) => ({ key: String(c.FieldID), text: c.Criteria }));
+    return this.getConditionFieldDomain(criteria, eventType).map((c) => ({
+      key: String(c.FieldID),
+      text: c.Criteria,
+    }));
+  }
+
+  /** The `Field name` options for a condition's **field-to-field comparison value** slot. Legacy's value
+   * picker (`dicCondValueField`) draws from the same combined domain as the condition field-name picker —
+   * the definition's criteria plus the database comparison fields — so a condition can compare against
+   * either another criteria field or a raw DB field. Delegates to {@link getConditionFieldOptions}. */
+  public getComparisonFieldOptions(
+    criteria: FocusCriteriaDefnCriteria[] = [],
+    eventType: string = RULE_EVENT_ON_LOAD_CHANGE
+  ): RuleOption[] {
+    return this.getConditionFieldOptions(criteria, eventType);
+  }
+
+  /** Stores the underlying-database comparison fields for the current definition, flattening the
+   * `UserFormDefnCondDBFieldsGet` response (`UserFormDefinition.vb:11388`) into synthetic criteria rows.
+   * Each response-type bucket becomes rows whose `ResponseValidation.Name` carries the legacy type
+   * literal, so {@link ConditionValueKind} resolution behaves identically to a real criteria row. */
+  public setCondComparisonFields(dbFields?: UserFormDefnCondDataBaseFields): void {
+    this._condComparisonFields.set(this.condDbFieldsToCriteria(dbFields));
+  }
+
+  /** Stores the Focus application-variable action fields for the current definition, mapping the
+   * `UserFormDefnActionAppVarsGet` response (`UserFormDefinition.vb:11743`). */
+  public setActionAppVarFields(appVars?: UserFormDefnRuleActionAvailAppVars): void {
+    this.actionAppVarFields = (appVars?.AppVars ?? [])
+      .filter((v) => !!v?.AppVarFieldID && !!v?.AppVarName)
+      .map((v) => ({
+        fieldId: v.AppVarFieldID ?? 0,
+        name: v.AppVarName ?? '',
+        responseType: v.AppVarFieldType?.Name ?? '',
+      }));
+  }
+
+  /** Flattens a `UserFormDefnCondDataBaseFields` payload into synthetic criteria rows, tagging each
+   * bucket with the legacy response-type literal its {@link ConditionValueKind} resolves from. */
+  private condDbFieldsToCriteria(dbFields?: UserFormDefnCondDataBaseFields): FocusCriteriaDefnCriteria[] {
+    if (!dbFields) {
+      return [];
+    }
+    const rows: FocusCriteriaDefnCriteria[] = [];
+    const push = (term: DictTerm | undefined, responseType: string): void => {
+      if (!term?.OID || !term?.Name) {
+        return;
+      }
+      rows.push({
+        FieldID: term.OID,
+        Criteria: term.Name,
+        ResponseValidation: { OID: 0, Code: '', Name: responseType },
+        SystemField: false,
+      } as FocusCriteriaDefnCriteria);
+    };
+    (dbFields.Dates ?? []).forEach((d) => push(d?.Date, 'DATE'));
+    (dbFields.Times ?? []).forEach((t) => push(t?.Time, 'TIME'));
+    (dbFields.CombDateTimes ?? []).forEach((cd) => push(cd?.CombDateTime, 'COMBINED DATE/TIME'));
+    (dbFields.Numerics ?? []).forEach((n) => push(n?.Numeric, 'NUMERIC'));
+    (dbFields.Texts ?? []).forEach((t) => push(t?.Text, 'TEXT'));
+    (dbFields.Dictionaries ?? []).forEach((d) => push(d?.Dictionary, 'CATEGORICAL'));
+    return rows;
+  }
+
+  /** Resets the supplemental field domains — called before (re)loading a definition so stale fields from
+   * a previously opened definition never leak into the pickers. */
+  public clearSupplementalFields(): void {
+    this._condComparisonFields.set([]);
+    this.actionAppVarFields = [];
+    this._condDictWorkId.set(0);
   }
 
   /** True when the criteria row is a member of a GRID field — the population legacy's
@@ -793,11 +977,15 @@ export class RulesTabService {
         }
         continue;
       }
-      // (2) MandatoryCondValues
-      if (!condition?.FieldID) {
+      // (2) MandatoryCondValues — a Database Appvar condition (e.g. `PATIENT:RACES:Race`) carries its id on
+      // `ApplicationVariable.OID`/`FieldTerm.OID` with `FieldID` left at 0, so keying the mandatory-field
+      // gate off `FieldID` alone falsely blocked Done on re-entering Edit with no changes. Resolve the
+      // effective id the same way `LogicBlockComponent.effectiveFieldId` does.
+      const effectiveFieldId = this.conditionFieldId(condition);
+      if (!effectiveFieldId) {
         return RuleMessages.condFieldMandatory;
       }
-      const fieldName = condition?.FieldTerm?.Name || String(condition.FieldID);
+      const fieldName = condition?.FieldTerm?.Name || condition?.ApplicationVariable?.Name || String(effectiveFieldId);
       if (!condition?.Operator || condition.Operator === RuleOperator.None) {
         return RuleMessages.condMandatoryForField(fieldName);
       }
@@ -806,6 +994,19 @@ export class RulesTabService {
       }
     }
     return '';
+  }
+
+  /** The condition's effective field id — its own `FieldID`, else the id carried on `ApplicationVariable`
+   * (a Database Appvar field like `PATIENT:RACES:Race`, whose id legacy stores there, not in `FieldID`) or
+   * on the persisted `FieldTerm`. Mirrors `LogicBlockComponent.effectiveFieldId` so the mandatory-field
+   * gate and the picker agree on whether a field is selected. */
+  private conditionFieldId(condition: UserFormDefnRuleCondition): number {
+    return (
+      Number(condition?.FieldID) ||
+      Number(condition?.ApplicationVariable?.OID) ||
+      Number(condition?.FieldTerm?.OID) ||
+      0
+    );
   }
 
   private conditionHasValue(condition: UserFormDefnRuleCondition): boolean {

@@ -41,16 +41,18 @@
 
           @if (isFieldListAction) {
             @for (name of actionFieldPills; track $index) {
-              <cm-fd-logic-pill [text]="name" treatment="value"></cm-fd-logic-pill>
+              <!-- A Focus-field reference — teal, per the pill spec (only literals/values are grey). -->
+              <cm-fd-logic-pill [text]="name" treatment="field"></cm-fd-logic-pill>
             }
           }
           @if (isMessageAction && actionGroup?.get('Message')?.value) {
             <cm-fd-logic-pill [text]="actionGroup?.get('Message')?.value" treatment="value"></cm-fd-logic-pill>
           }
           @if (isSetValueAction) {
+            <!-- Set Value's target is a Focus-field reference — teal; its literal value below stays grey. -->
             <cm-fd-logic-pill
               [text]="actionGroup?.get('FieldTerm')?.value?.Name || ''"
-              treatment="value"
+              treatment="field"
             ></cm-fd-logic-pill>
             <span class="cm-fd-action-operator-text">to</span>
             <cm-fd-logic-pill [text]="actionGroup?.get('Value')?.value || ''" treatment="value"></cm-fd-logic-pill>
@@ -76,34 +78,18 @@
             <div class="cm-fd-action-payload">
               <label class="cm-fd-label" for="cm-fd-action-fields">Fields</label>
               <!-- Dictionary control fed from a LOCAL data source (the definition's own criteria), not a
-                   dropdown — legacy `dicActionField.UseLocalDataSource = True`. Selecting appends a chip
-                   and clears the control for the next pick. -->
+                   dropdown — legacy `dicActionField.UseLocalDataSource = True`. The selected field shows
+                   inside the input (single target field, held as `FieldIDs[0]`). -->
               <cm-dictionarylocal
                 id="cm-fd-action-fields"
                 [dictdata]="actionFieldDict"
                 [forceLocalLookup]="true"
                 [displayFields]="['Name']"
                 fieldLabelText="Fields"
-                [value]="fieldToAdd"
+                [value]="actionFieldTerm"
                 [readonly]="readOnly"
-                (changed)="addActionField($event)"
+                (changed)="onActionFieldChange($event)"
               ></cm-dictionarylocal>
-
-              <div class="cm-fd-action-chips">
-                @for (field of fieldIds?.value; track $index) {
-                  <span class="cm-fd-chip">
-                    <span class="cm-fd-chip-text" [tooltip]="field?.Name" container="body">{{ field?.Name }}</span>
-                    <button
-                      type="button"
-                      class="cm-fd-chip-remove"
-                      [attr.aria-label]="'Remove ' + field?.Name"
-                      (click)="removeActionField($index)"
-                    >
-                      <i class="si-close si-xs"></i>
-                    </button>
-                  </span>
-                }
-              </div>
 
               @if (!fieldIds?.length && rule?.get('Actions')?.touched) {
                 <span class="d-block hasTexError text-invalid">A value is mandatory for Action {{ actionLabel }}.</span>
