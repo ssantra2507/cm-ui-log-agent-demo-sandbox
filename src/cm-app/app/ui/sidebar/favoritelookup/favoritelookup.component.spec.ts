@@ -23,6 +23,7 @@ import {
   HomeService as ApiHomeService,
   HelpService as ApiHelpService,
 } from 'projects/cm-midas-api';
+import { DictionaryService as ApiDictionaryService } from 'projects/cm-midas-api/api/dictionary.service';
 
 describe('FavoriteLookupComponent', () => {
   let favoriteLookupRef: BsModalRef;
@@ -64,6 +65,7 @@ describe('FavoriteLookupComponent', () => {
         ApiCoreService,
         ApiAuthService,
         ApiHelpService,
+        ApiDictionaryService,
       ],
     }).compileComponents();
   });
