@@ -264,17 +264,18 @@ export class DynamicPanelComponent {
     return this.expandedGridRows.get(renderField.key) ?? [];
   }
 
-  onGridRowExpand(renderField: DictMaintRenderField, event: CustomEvent<number>): void {
+  /**
+   * toggleGridRow drives the hand-rolled collapsible header below — `sympl-accordion-item`'s own
+   * `header` is a plain string (confirmed against Alloy's own component doc, and empirically: a
+   * `slot="header"` div rendered `hidden` in the live DOM), so it can never show a real two-column
+   * summary line aligned with `.dict-maint-grid-summary-header`'s own columns above it. The `<button>`
+   * below reads `gridSummaryValue` directly instead.
+   */
+  toggleGridRow(renderField: DictMaintRenderField, index: number): void {
     const indices = this.expandedGridIndices(renderField);
-    if (!indices.includes(event.detail)) {
-      this.expandedGridRows.set(renderField.key, [...indices, event.detail]);
-    }
-  }
-
-  onGridRowCollapse(renderField: DictMaintRenderField, event: CustomEvent<number>): void {
     this.expandedGridRows.set(
       renderField.key,
-      this.expandedGridIndices(renderField).filter((i) => i !== event.detail)
+      indices.includes(index) ? indices.filter((i) => i !== index) : [...indices, index]
     );
   }
 
@@ -289,15 +290,5 @@ export class DynamicPanelComponent {
     const itemKey = renderField.gridItemKeys?.find((k) => k.key === key);
     const value = this.gridCellControl(row, key)?.value;
     return itemKey?.lookupDictionary ? ((value as { Name?: string })?.Name ?? '') : String(value ?? '');
-  }
-
-  /** gridRowSummaryText is `sympl-accordion-item`'s own plain-string `header` fallback — used only if it
-   * turns out not to read a "header" slot at all (unconfirmed, see the template's own comment). No dash
-   * between columns this time, since that was flagged as unwanted on the joined-string version before. */
-  gridRowSummaryText(renderField: DictMaintRenderField, row: AbstractControl): string {
-    return (renderField.gridSummaryKeys ?? [])
-      .map((key) => this.gridSummaryValue(renderField, row, key))
-      .filter((part) => !!part)
-      .join('  ');
   }
 }
