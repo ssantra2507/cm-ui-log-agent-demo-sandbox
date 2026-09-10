@@ -80,6 +80,7 @@ import {
   buildRenderFields,
   buildPayerVersionSavePayload,
   collectStructuredPayload,
+  applyLabelOverrides,
   descriptionFieldIndexFor,
   finalizeStructuredPayload,
   hideConfiguredFields,
@@ -1606,6 +1607,7 @@ export class DictionaryMaintenanceComponent
     renderFields = injectStructuredChecklists(dictNum, renderFields, structuredResponse);
     renderFields = attachMissingFieldMetadata(dictNum, renderFields, structuredResponse);
     renderFields = hideConfiguredFields(dictNum, renderFields);
+    renderFields = applyLabelOverrides(dictNum, renderFields);
     const lockMessage = response.LockMessage ?? '';
 
     // The cascades mutate Mandatory/ReadOnly/Values/options, so they run *before* the form is built —

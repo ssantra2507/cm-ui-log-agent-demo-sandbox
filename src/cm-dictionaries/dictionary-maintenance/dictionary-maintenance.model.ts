@@ -391,6 +391,9 @@ export interface DictMaintRenderField {
   /** `'grid'` only, alongside `gridSummaryKeys`: human-readable header for each of those columns, same
    * order — printed once above the whole list. */
   gridSummaryHeaders?: string[];
+  /** `'grid'` only: human-readable label for a column outside `gridSummaryKeys` — see
+   * `GridFieldSpec.columnLabels`'s own doc comment. */
+  gridColumnLabels?: Partial<Record<string, string>>;
   /** `'grid'`/`'checklist'`: the raw rows read from the structured GET, in the order the server sent them
    * — a `'checklist'` save reconstructs each row around whatever its own checkbox becomes. */
   gridRows?: Record<string, unknown>[];
@@ -519,7 +522,10 @@ const SPECIAL_DICT_SECTION_PATTERNS: Partial<
     // here at all. Doesn't collide with `Type/Region`'s own `/contract/i` — "contact" and "contract" are
     // spelled differently (no "r").
     { heading: 'Address', patterns: [/^address/i, /^phone$/i, /^fax$/i, /contact/i] },
-    { heading: 'Details', patterns: [/beds?\b/i, /last.?visit/i, /^date$/i, /other.?name/i, /accredit/i] },
+    { heading: 'Details', patterns: [/last.?visit/i, /^date$/i, /other.?name/i, /accredit/i] },
+    // Split out of Details' own catch-all so the four bed counts get their own header, positioned
+    // right after Details rather than mixed in among the other fields there.
+    { heading: 'Bed Count', patterns: [/beds?\b/i] },
   ],
   Providers_1: [
     { heading: 'General', patterns: [] },
@@ -560,9 +566,10 @@ const SPECIAL_DICT_SECTION_PATTERNS: Partial<
     // Anchored, not a loose substring match: the Seeker tab has its own "Minimum Characters..." pair
     // (qualified "(Seeker)"), which a loose `/minimum\s*characters/i` would catch here first — `General`
     // is checked before `Seeker` in this array, since it doubles as the fallback bucket.
-    { heading: 'General', patterns: [/^minimum\s*characters\s*required\s*for\s*(last|first)\s*name\s*lookup$/i, /^users\s*with\s*this\s*profile$/i] },
-    { heading: 'Care Management', patterns: [/care\s*management\s*block\s*list/i, /id\s*types?\s*for\s*patient\s*lookup/i, /id\s*types?\s*to\s*block/i, /provider\s*types?\s*to\s*block/i] },
-    { heading: 'Seeker', patterns: [/seeker\s*block\s*list/i, /\(seeker\)/i, /provider\s*staff\s*type/i, /primary\s*svc/i, /^specialties/i] },
+    // Both block lists moved here per explicit request — previously under Care Management/Seeker.
+    { heading: 'General', patterns: [/^minimum\s*characters\s*required\s*for\s*(last|first)\s*name\s*lookup$/i, /^users\s*with\s*this\s*profile$/i, /care\s*management\s*block\s*list/i, /seeker\s*block\s*list/i] },
+    { heading: 'Care Management', patterns: [/id\s*types?\s*for\s*patient\s*lookup/i, /id\s*types?\s*to\s*block/i, /provider\s*types?\s*to\s*block/i] },
+    { heading: 'Seeker', patterns: [/\(seeker\)/i, /provider\s*staff\s*type/i, /primary\s*svc/i, /^specialties/i] },
   ],
   // Confirmed from a real `maintContractTypeGet` response: dictMaintGet supplies nothing at all for this
   // dictionary, so every field on all three legacy tabs is synthesized (`DICT_MISSING_FIELD_MAP`).
@@ -704,6 +711,13 @@ interface GridFieldSpec {
    * keeps the generic `'grid'` cell's plain-text/`.Name`-only behaviour.
    */
   columnDictionaries?: Partial<Record<string, Dictionary>>;
+  /**
+   * Human-readable label for a column not already covered by `summaryHeaders` (which only names the
+   * collapsed row's own subset) — `gridCellLabel` falls back to the raw structured key otherwise (e.g.
+   * Provider's own `ProviderEmail`/`ProviderZIP`), which is legacy's real property name, not a caption
+   * meant for display.
+   */
+  columnLabels?: Partial<Record<string, string>>;
   /**
    * Renders this multi-column grid's rows as collapsible `sympl-accordion-item`s (one summary line per
    * row, expand to edit every column) instead of the generic `'grid'`'s always-expanded flat rows —
@@ -896,16 +910,27 @@ const DICT_GRID_FIELD_MAP: Partial<Record<Dictionary, GridFieldSpec[]>> = {
       columnDictionaries: { ProviderState: 'StateAbbreviations_163' as Dictionary },
       expandable: true,
       summaryKeys: ['ProviderAddress1', 'ProviderCity'],
-      summaryHeaders: ['Address', 'City'],
+      summaryHeaders: ['Office Address 1', 'City'],
+      columnLabels: {
+        ProviderAddress2: 'Office Address 2',
+        ProviderState: 'State',
+        ProviderZIP: 'Zip',
+        ProviderPhone: 'Phone',
+        ProviderFax: 'Fax',
+        ProviderEmail: 'Email',
+      },
       // Full column set, for Add Term's blank row — a real row (Edit) derives every column from the
       // server's own response regardless (`describeItemKeys`), so a wrong guess here only affects a
       // brand-new row's own field set, not existing data.
+      // `ProviderZIP`, not `ProviderZip` — confirmed live (`maintProviderGet`'s own `<ProviderZIP/>`);
+      // the casing mismatch used to union in a second, separate key alongside the real one, showing the
+      // field twice on a populated row.
       emptyRowKeys: [
         'ProviderAddress1',
         'ProviderAddress2',
         'ProviderCity',
         'ProviderState',
-        'ProviderZip',
+        'ProviderZIP',
         'ProviderPhone',
         'ProviderFax',
         'ProviderEmail',
@@ -985,6 +1010,12 @@ const DICT_GRID_FIELD_MAP: Partial<Record<Dictionary, GridFieldSpec[]>> = {
       // confirmed live (`DictLookupExecute`'s own `DictNum` for this exact column's own picker) — see
       // `VersionedDictionaries`' own doc comment for the pair these two form.
       columnDictionaries: { Version: 'DictionaryVersions' as Dictionary },
+      // `Dictionary` on each row is which master dictionary (e.g. "DRG") this version belongs to —
+      // internal grouping data `buildPayerVersionSavePayload` needs to reconstruct `PayerVersionDataSet`'s
+      // own nested shape, not something a user picks per version row (that's "Versioned Dictionary"
+      // above, one level up). `excludeKeys` still saves it (`StructuredItemKey.hidden`), just hides the
+      // control.
+      excludeKeys: ['Dictionary'],
       expandable: true,
       // Same fix as Base Rate above: collapsed header shows only the identifying column (Version);
       // Start/End Date still get a control in the expanded row via `emptyRowKeys` below.
@@ -1053,6 +1084,7 @@ const DICT_GRID_FIELD_MAP: Partial<Record<Dictionary, GridFieldSpec[]>> = {
       expandable: true,
       summaryKeys: ['CMECourseDate', 'CMECourse'],
       summaryHeaders: ['Date', 'CME Course'],
+      columnLabels: { CMECategory: 'Category', CMECredits: 'Credits', CMETitle: 'Title' },
       emptyRowKeys: ['CMECourseDate', 'CMECourse', 'CMETitle', 'CMECredits', 'CMECategory', 'CME'],
     },
   ],
@@ -1188,8 +1220,8 @@ const DICT_MISSING_FIELD_MAP: Partial<Record<Dictionary, MissingFieldSpec[]>> = 
     { label: 'Website/URL', structuredKey: 'Website', kind: 'text' },
     { label: 'Standard UTC Offset Hours', structuredKey: 'StandardUtcOffsetHours', kind: 'lookup', isTerm: true, dictionaryId: 'StandardUtcOffsetHours_2200' as Dictionary },
     { label: 'Daylight Savings Time Observed', structuredKey: 'DaylightTime', kind: 'checkbox' },
-    { label: 'Start Date', structuredKey: 'StartDate', kind: 'date' },
-    { label: 'End Date', structuredKey: 'EndDate', kind: 'date' },
+    // Start Date/End Date removed from General per explicit request ("not required") — they were
+    // synthesized here with no confirmed real use on this dictionary's own General section.
   ],
   // Confirmed live from a real `maintProviderGet`/`dictMaintGet` pair: this term's own generic Fields
   // array has exactly 10 dynamic fields (Code, Name, Specialty, Other No., Primary Service, Group, Payer,
@@ -1220,8 +1252,8 @@ const DICT_MISSING_FIELD_MAP: Partial<Record<Dictionary, MissingFieldSpec[]>> = 
   PrivacyProfile_558: [
     { label: 'Minimum Characters Required for Last Name Lookup', structuredKey: 'MinCharsForLastnameLookup', kind: 'text' },
     { label: 'Minimum Characters Required for First Name Lookup', structuredKey: 'MinCharsForFirstnameLookup', kind: 'text' },
-    { label: 'Minimum Characters for First Name Lookup (Seeker)', structuredKey: 'SkrMinCharsForFstnmLookup', kind: 'text' },
-    { label: 'Minimum Characters for Last Name Lookup (Seeker)', structuredKey: 'SkrMinCharsForLstnmLookup', kind: 'text' },
+    // The Seeker-qualified pair (`SkrMinCharsFor{Fstnm,Lstnm}Lookup`) removed per explicit request —
+    // only the General pair above should show at all, not a second, Seeker-specific pair alongside it.
   ],
   // Confirmed from a real `maintHCMRuleGet` response: dictMaintGet supplies nothing at all for this
   // dictionary beyond Code/Name. `AssignVar1`/`AssignVar2`/`AssignVar3`/`AssignVar4` are lookup terms
@@ -1263,6 +1295,9 @@ const DICT_MISSING_FIELD_MAP: Partial<Record<Dictionary, MissingFieldSpec[]>> = 
   // `collectStructuredPayload` reads them into the save. Real dictMaintGet fields that also need
   // structured save are in DICT_EXISTING_FIELD_STRUCTURED_MAP instead (Address Data section).
   CredContractType_651: [
+    // Present in `DICT_EXISTING_FIELD_STRUCTURED_MAP` (below) but never here — dead code with nothing
+    // to tag until now, same story as Provider Email/Professional Suffix had.
+    { label: 'Online Verification Other Info.', structuredKey: 'OnlineVerificationOtherInfo', kind: 'text' },
     { label: 'Credentialing Contact Title', structuredKey: 'CredentialingContactTitle', kind: 'text' },
     { label: 'Credentialing Contact Fax', structuredKey: 'CredentialingContactFax', kind: 'text' },
   {
@@ -2061,6 +2096,10 @@ const DICT_HIDDEN_FIELD_LABELS: Partial<Record<Dictionary, RegExp[]>> = {
   // (`DICT_GRID_FIELD_MAP.Payer_31`) already has `structuredKey` set by the time this runs, so only the
   // real, unmapped duplicate — the one this hides — matches.
   Payer_31: [/^restrict\s*to\s*facilit/i],
+  // Legacy's own real "Tax ID No." flat field duplicates `DICT_MISSING_FIELD_MAP.CredContractType_651`'s
+  // own synthesized "Tax ID" (`TaxIDNo`) — same duplicate-field story as above. The synthetic one already
+  // has `structuredKey` set, so only the real, unmapped duplicate matches here.
+  CredContractType_651: [/^tax\s*id\s*no\.?$/i],
 };
 
 /**
@@ -2083,6 +2122,51 @@ export const hideConfiguredFields = (dictNum: Dictionary, renderFields: DictMain
       ? { ...renderField, hidden: true }
       : renderField
   );
+};
+
+/**
+ * Purely cosmetic display-name requests against legacy's own field wording — e.g. Agency's
+ * "Accreditation" read better as "Accredited By" on the new panel. Matched against `renderField.label`
+ * (already colon-suffixed by `buildRenderFields`), which is why every pattern here ends `:?$` rather than
+ * `$` — anchoring the *word*, not the colon `buildRenderFields` always appends.
+ */
+const DICT_LABEL_OVERRIDES: Partial<Record<Dictionary, { labelPattern: RegExp; newLabel: string }[]>> = {
+  Agency_513: [
+    { labelPattern: /^accreditation:?$/i, newLabel: 'Accredited By' },
+    { labelPattern: /^total\s*beds:?$/i, newLabel: 'Total' },
+    { labelPattern: /^medicare\s*beds:?$/i, newLabel: 'Medicare' },
+    { labelPattern: /^private\s*beds:?$/i, newLabel: 'Private' },
+    { labelPattern: /^indigent\s*beds:?$/i, newLabel: 'Indigent' },
+  ],
+  Providers_1: [
+    { labelPattern: /^primary\s*service:?$/i, newLabel: 'Default Service' },
+    { labelPattern: /^facility\s*\(primary\):?$/i, newLabel: 'Default Facility' },
+    { labelPattern: /^specialty:?$/i, newLabel: 'Default Specialty' },
+    { labelPattern: /^group:?$/i, newLabel: 'Groups' },
+    { labelPattern: /^other\s*no\.?:?$/i, newLabel: 'Other Nos.' },
+  ],
+  Payer_31: [
+    { labelPattern: /^pre-?cert\s*required\?:?$/i, newLabel: 'Precert required' },
+    { labelPattern: /^restrict\s*to\s*facilities:?$/i, newLabel: 'Restrict to Facility' },
+  ],
+};
+
+/**
+ * applyLabelOverrides renames `renderField.label` per `DICT_LABEL_OVERRIDES` — display-only, and run last
+ * in `acceptSidebarPayload`'s own pipeline so every label-pattern-driven mechanism before it
+ * (`injectSpecialDictSections`, `injectStructuredGrids`/`Checklists`, `attachMissingFieldMetadata`,
+ * `hideConfiguredFields`) still matches against legacy's own real wording, not the renamed one.
+ */
+export const applyLabelOverrides = (dictNum: Dictionary, renderFields: DictMaintRenderField[]): DictMaintRenderField[] => {
+  const overrides = DICT_LABEL_OVERRIDES[dictNum];
+  if (!overrides?.length) {
+    return renderFields;
+  }
+
+  return renderFields.map((renderField) => {
+    const match = overrides.find((o) => o.labelPattern.test(renderField.label));
+    return match ? { ...renderField, label: `${match.newLabel}:` } : renderField;
+  });
 };
 
 /* ----------------------------------------------------------------------------------------------
@@ -2364,6 +2448,7 @@ export const injectStructuredGrids = (
       gridExpandable: !!mapping.expandable,
       gridSummaryKeys: mapping.summaryKeys,
       gridSummaryHeaders: mapping.summaryHeaders,
+      gridColumnLabels: mapping.columnLabels,
     };
   });
 };

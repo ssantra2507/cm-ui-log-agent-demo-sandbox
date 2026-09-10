@@ -180,7 +180,10 @@ export class DynamicPanelComponent {
    * so the expanded fields read consistently with the collapsed summary line above them. */
   gridCellLabel(renderField: DictMaintRenderField, itemKey: StructuredItemKey): string {
     const index = renderField.gridSummaryKeys?.indexOf(itemKey.key) ?? -1;
-    return index >= 0 ? renderField.gridSummaryHeaders?.[index] ?? itemKey.key : itemKey.key;
+    if (index >= 0) {
+      return renderField.gridSummaryHeaders?.[index] ?? itemKey.key;
+    }
+    return renderField.gridColumnLabels?.[itemKey.key] ?? itemKey.key;
   }
 
   /**
