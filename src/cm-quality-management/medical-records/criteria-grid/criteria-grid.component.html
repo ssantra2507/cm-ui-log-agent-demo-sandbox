@@ -62,6 +62,9 @@
                 <span>&nbsp;</span>
               }
               @case ('comment') {
+                <!-- (onblur) — not (blur): the control only re-emits its OWN inner textarea's blur
+                     under that name; a plain (blur) on the host tag never fires (blur doesn't bubble
+                     and the host itself is never the focused element). -->
                 <cm-comment
                   formControlName="Response"
                   [id]="'criteriaComment' + index"
@@ -71,9 +74,12 @@
                   [viewonly]="isInquiry()"
                   [showNewCommentLabel]="false"
                   [commentRows]="2"
-                  (blur)="responseBlur.emit(index)"></cm-comment>
+                  (onblur)="responseBlur.emit(index)"></cm-comment>
               }
               @case ('date') {
+                <!-- (onblur), not (changed): cm-date's `changed` only fires once a value COMMITS
+                     (Enter / calendar pick), so tabbing away from typed text without committing would
+                     silently skip the criterion's special validation. `onblur` fires on every blur. -->
                 <cm-date
                   formControlName="Response"
                   [readonly]="isInquiry()"
@@ -81,8 +87,23 @@
                   [cmclass]="
                     hasError(errorControl(index, row?.Field)) ? 'form-icon-field-invalid' : 'form-icon-field'
                   "
-                  (changed)="responseBlur.emit(index)"
+                  (onblur)="responseBlur.emit(index)"
                   ngDefaultControl></cm-date>
+              }
+              @case ('numeric') {
+                <!-- Same plain textbox as 'text' (FieldProcessingBaseForm.vb:2535-2593) — MaxLength 30,
+                     not 60 — with a numeric-format validator attached in medical-records.component.ts. -->
+                <cm-text
+                  formControlName="Response"
+                  [name]="'criteriaText' + index"
+                  [readonly]="isInquiry()"
+                  [disabled]="isInquiry()"
+                  [maxlength]="30"
+                  [cmclass]="
+                    hasError(errorControl(index, row?.Field)) ? 'form-icon-field-invalid' : 'form-icon-field'
+                  "
+                  (onblur)="responseBlur.emit(index)"
+                  ngDefaultControl></cm-text>
               }
               @case ('time') {
                 <cm-time
@@ -92,11 +113,13 @@
                   [cmclass]="
                     hasError(errorControl(index, row?.Field)) ? 'form-icon-field-invalid' : 'form-icon-field'
                   "
-                  (changed)="responseBlur.emit(index)"
+                  (onblur)="responseBlur.emit(index)"
                   ngDefaultControl></cm-time>
               }
               @case ('datetime') {
-                <!-- CombinedDateTime writes TWO Values elements: [0] date, [1] time. -->
+                <!-- CombinedDateTime writes TWO Values elements: [0] date, [1] time. Legacy validates
+                     the two halves independently (FieldProcessingBaseForm.vb:4027-4130), so each gets
+                     its own (onblur). -->
                 <div class="d-flex gap-1">
                   <cm-date
                     formControlName="Response"
@@ -105,13 +128,16 @@
                     [cmclass]="
                       hasError(errorControl(index, row?.Field)) ? 'form-icon-field-invalid' : 'form-icon-field'
                     "
-                    (changed)="responseBlur.emit(index)"
+                    (onblur)="responseBlur.emit(index)"
                     ngDefaultControl></cm-date>
                   <cm-time
                     formControlName="Response2"
                     [readonly]="isInquiry()"
                     [disabled]="isInquiry()"
-                    [cmclass]="'form-icon-field'"
+                    [cmclass]="
+                      hasError(rowGroup(index)?.get('Response2')) ? 'form-icon-field-invalid' : 'form-icon-field'
+                    "
+                    (onblur)="responseBlur.emit(index)"
                     ngDefaultControl></cm-time>
                 </div>
               }
@@ -185,23 +211,28 @@
                 }}</span>
               }
               @default {
+                <!-- TextSingle / Categorical / Computed / YearField / MonthField (FieldProcessingBaseForm.vb:2559 — MaxLength 60). -->
                 <cm-text
                   formControlName="Response"
                   [name]="'criteriaText' + index"
                   [readonly]="isInquiry()"
                   [disabled]="isInquiry()"
+                  [maxlength]="60"
                   [cmclass]="
                     hasError(errorControl(index, row?.Field)) ? 'form-icon-field-invalid' : 'form-icon-field'
                   "
-                  (blur)="responseBlur.emit(index)"
+                  (onblur)="responseBlur.emit(index)"
                   ngDefaultControl></cm-text>
               }
             }
-            <!-- Named per criterion so "<criterion> is required" points at the offending row (AC 3.6). -->
             @if (hasError(errorControl(index, row?.Field))) {
-              <span class="d-block text-invalid">{{
-                validationError(errorControl(index, row?.Field), row?.Field?.Label)
-              }}</span>
+              <span class="d-block text-invalid">{{ validationError(errorControl(index, row?.Field)) }}</span>
+            }
+            <!-- Response2 (the time half of a CombinedDateTime) validates independently of Response
+                 (its date half — FieldProcessingBaseForm.vb:4027-4130) and errorControl only ever
+                 resolves to Response, so its own message needs a second slot. -->
+            @if (responseKind(row?.Field) === 'datetime' && hasError(rowGroup(index)?.get('Response2'))) {
+              <span class="d-block text-invalid">{{ validationError(rowGroup(index)?.get('Response2')) }}</span>
             }
           </td>
         </tr>

@@ -30,6 +30,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { DictionaryComponent } from 'src/cm-core/controls/dictionary/dictionary.component';
 import { DictionaryMultRComponent } from 'src/cm-core/controls/dictionarymultr/dictionarymultr.component';
+import { TextComponent } from 'src/cm-core/controls/text/text.component';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
@@ -260,6 +261,63 @@ describe('CriteriaGridComponent', () => {
     });
   });
 
+  describe('response blur wiring', () => {
+    // cm-text/cm-comment/cm-date only re-emit their OWN inner control's blur under `onblur` — a
+    // plain (blur) on the host tag never fires (blur does not bubble, and the host itself is never
+    // the focused element). This proves the actual DOM event reaches `responseBlur`, not just that
+    // the template compiles.
+    it('should raise responseBlur when the rendered text input actually blurs', () => {
+      render([row(criterion({ FieldType: BaseFieldTypes.TextSingle }))]);
+      const emitted: number[] = [];
+      component.responseBlur.subscribe((index) => emitted.push(index));
+
+      fixture.debugElement.query(By.css('cm-text input')).nativeElement.dispatchEvent(new Event('blur'));
+      fixture.detectChanges();
+
+      expect(emitted).toEqual([0]);
+    });
+
+    it('should raise responseBlur when the rendered numeric input actually blurs', () => {
+      render([row(criterion({ FieldType: BaseFieldTypes.Numeric }))]);
+      const emitted: number[] = [];
+      component.responseBlur.subscribe((index) => emitted.push(index));
+
+      fixture.debugElement.query(By.css('cm-text input')).nativeElement.dispatchEvent(new Event('blur'));
+      fixture.detectChanges();
+
+      expect(emitted).toEqual([0]);
+    });
+
+    it('should raise responseBlur when the rendered date input actually blurs', () => {
+      render([row(criterion({ FieldType: BaseFieldTypes.DateField }))]);
+      const emitted: number[] = [];
+      component.responseBlur.subscribe((index) => emitted.push(index));
+
+      fixture.debugElement.query(By.css('cm-date input')).nativeElement.dispatchEvent(new Event('blur'));
+      fixture.detectChanges();
+
+      expect(emitted).toEqual([0]);
+    });
+  });
+
+  describe('numeric criteria', () => {
+    it('should render the numeric response with MaxLength 30, not 60 (FieldProcessingBaseForm.vb:2576)', () => {
+      render([row(criterion({ FieldType: BaseFieldTypes.Numeric }))]);
+
+      const text = fixture.debugElement.query(By.css('cm-text')).componentInstance as TextComponent;
+
+      expect(text.maxlength).toBe(30);
+    });
+
+    it('should render a plain text response with MaxLength 60 (FieldProcessingBaseForm.vb:2559)', () => {
+      render([row(criterion({ FieldType: BaseFieldTypes.TextSingle }))]);
+
+      const text = fixture.debugElement.query(By.css('cm-text')).componentInstance as TextComponent;
+
+      expect(text.maxlength).toBe(60);
+    });
+  });
+
   describe('multi-select criteria', () => {
     const multiCriterion = (over: Partial<BaseField> = {}): BaseField =>
       criterion({
@@ -460,7 +518,7 @@ describe('CriteriaGridComponent', () => {
       expect(component.hasError(form.get('Fields.0.Response'))).toBe(false);
     });
 
-    it('should name the criterion in its own message so the offending row is identifiable (AC 3.6)', () => {
+    it('should show a plain "Required" rather than a per-criterion message — the row it renders under already identifies the criterion', () => {
       const form = render([row(criterion({ Mandatory: true, Label: 'Discharge summary present' }))]);
       const control = form.get('Fields.0.Response');
       control.setErrors({ required: true });
@@ -468,9 +526,7 @@ describe('CriteriaGridComponent', () => {
       fixture.detectChanges();
 
       expect(component.hasError(control)).toBe(true);
-      expect(String(component.validationError(control, 'Discharge summary present'))).toContain(
-        'Discharge summary present'
-      );
+      expect(fixture.nativeElement.querySelector('.text-invalid').textContent.trim()).toBe('Required');
     });
   });
 });

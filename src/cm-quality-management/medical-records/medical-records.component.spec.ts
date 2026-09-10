@@ -545,6 +545,147 @@ describe('MedicalRecordsComponent', () => {
       expect(component.rowGroup(1).get('Response').invalid).toBeFalse();
     });
 
+    it('should reject a text criterion carrying a Cache-reserved character, same as FocusIDNumber', () => {
+      medicalRecordsServiceMock.getMedicalRecords.and.returnValue(
+        of(
+          buildFocus({
+            Fields: [criterionRow({}, { FieldType: BaseFieldTypes.TextSingle, Values: [{ Name: 'a~b', OID: 0 }] })],
+          })
+        )
+      );
+
+      component.loadMedicalRecords(55, 77, false);
+
+      expect(component.rowGroup(0).get('Response').hasError('invalidCacheCharacters')).toBeTrue();
+    });
+
+    it('should reject a non-numeric Numeric criterion with "Enter a number"', () => {
+      medicalRecordsServiceMock.getMedicalRecords.and.returnValue(
+        of(
+          buildFocus({
+            Fields: [criterionRow({}, { FieldType: BaseFieldTypes.Numeric, Values: [{ Name: 'abc', OID: 0 }] })],
+          })
+        )
+      );
+
+      component.loadMedicalRecords(55, 77, false);
+
+      expect(component.rowGroup(0).get('Response').hasError('invalidNumber')).toBeTrue();
+    });
+
+    it('should reject a negative NonNegitiveNumeric criterion', () => {
+      medicalRecordsServiceMock.getMedicalRecords.and.returnValue(
+        of(
+          buildFocus({
+            Fields: [
+              criterionRow({}, { FieldType: BaseFieldTypes.NonNegitiveNumeric, Values: [{ Name: '-5', OID: 0 }] }),
+            ],
+          })
+        )
+      );
+
+      component.loadMedicalRecords(55, 77, false);
+
+      expect(component.rowGroup(0).get('Response').hasError('invalidNonNegativeNumeric')).toBeTrue();
+    });
+
+    it('should accept a well-formed positive Numeric criterion', () => {
+      medicalRecordsServiceMock.getMedicalRecords.and.returnValue(
+        of(
+          buildFocus({
+            Fields: [criterionRow({}, { FieldType: BaseFieldTypes.Numeric, Values: [{ Name: '42', OID: 0 }] })],
+          })
+        )
+      );
+
+      component.loadMedicalRecords(55, 77, false);
+
+      expect(component.rowGroup(0).get('Response').valid).toBeTrue();
+    });
+
+    it('should reject a DateField criterion with unparseable syntax', () => {
+      medicalRecordsServiceMock.getMedicalRecords.and.returnValue(
+        of(
+          buildFocus({
+            Fields: [criterionRow({}, { FieldType: BaseFieldTypes.DateField, Values: [{ Name: 'not a date', OID: 0 }] })],
+          })
+        )
+      );
+
+      component.loadMedicalRecords(55, 77, false);
+
+      expect(component.rowGroup(0).get('Response').hasError('dateSyntax')).toBeTrue();
+    });
+
+    it('should reject a TimeField criterion with unparseable syntax', () => {
+      medicalRecordsServiceMock.getMedicalRecords.and.returnValue(
+        of(
+          buildFocus({
+            Fields: [criterionRow({}, { FieldType: BaseFieldTypes.TimeField, Values: [{ Name: 'not a time', OID: 0 }] })],
+          })
+        )
+      );
+
+      component.loadMedicalRecords(55, 77, false);
+
+      expect(component.rowGroup(0).get('Response').hasError('invalidTime')).toBeTrue();
+    });
+
+    it('should accept a well-formed TimeField criterion in any of the legacy-accepted shorthands', () => {
+      medicalRecordsServiceMock.getMedicalRecords.and.returnValue(
+        of(
+          buildFocus({
+            Fields: [criterionRow({}, { FieldType: BaseFieldTypes.TimeField, Values: [{ Name: '930p', OID: 0 }] })],
+          })
+        )
+      );
+
+      component.loadMedicalRecords(55, 77, false);
+
+      expect(component.rowGroup(0).get('Response').valid).toBeTrue();
+    });
+
+    it('should require BOTH halves of a mandatory CombinedDateTime criterion, independently', () => {
+      medicalRecordsServiceMock.getMedicalRecords.and.returnValue(
+        of(
+          buildFocus({
+            Fields: [criterionRow({}, { FieldType: BaseFieldTypes.CombinedDateTime, Mandatory: true, Values: [] })],
+          })
+        )
+      );
+
+      component.loadMedicalRecords(55, 77, false);
+
+      expect(component.rowGroup(0).get('Response').hasError('required')).toBeTrue();
+      expect(component.rowGroup(0).get('Response2').hasError('required')).toBeTrue();
+    });
+
+    it('should validate the time half of a CombinedDateTime independently of the date half', () => {
+      medicalRecordsServiceMock.getMedicalRecords.and.returnValue(
+        of(
+          buildFocus({
+            Fields: [
+              criterionRow(
+                {},
+                {
+                  FieldType: BaseFieldTypes.CombinedDateTime,
+                  Values: [
+                    { Name: '09/01/2026', OID: 0 },
+                    { Name: 'not a time', OID: 0 },
+                  ],
+                }
+              ),
+            ],
+          })
+        )
+      );
+
+      component.loadMedicalRecords(55, 77, false);
+
+      expect(component.rowGroup(0).get('Response').valid).toBeTrue();
+      expect(component.rowGroup(0).get('Response2').hasError('invalidTime')).toBeTrue();
+    });
+
     it('should never require a Literal row even when the definition marks it mandatory', () => {
       medicalRecordsServiceMock.getMedicalRecords.and.returnValue(
         of(buildFocus({ Fields: [criterionRow({}, { Mandatory: true, FieldType: BaseFieldTypes.Literal })] }))

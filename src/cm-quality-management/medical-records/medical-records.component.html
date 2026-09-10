@@ -83,9 +83,7 @@
                       hasError(medicalRecordsForm.get('Structure')) ? 'form-icon-field-invalid' : 'form-icon-field'
                     "></cm-dictionary>
                   @if (hasError(medicalRecordsForm.get('Structure'))) {
-                    <span class="text-invalid mb-2">{{
-                      validationError(medicalRecordsForm.get('Structure'), 'Structure')
-                    }}</span>
+                    <span class="text-invalid mb-2">{{ validationError(medicalRecordsForm.get('Structure')) }}</span>
                   }
                 </div>
 
@@ -97,16 +95,14 @@
                     formControlName="DateOfFocus"
                     [readonly]="isInquiry()"
                     [disabled]="isInquiry()"
-                    [currentDateError]="validationError(medicalRecordsForm.get('DateOfFocus'), 'Date')"
+                    [currentDateError]="validationError(medicalRecordsForm.get('DateOfFocus'))"
                     [cmclass]="
                       hasError(medicalRecordsForm.get('DateOfFocus')) ? 'form-icon-field-invalid' : 'form-icon-field'
                     "
                     (changed)="onDateBlur()"
                     ngDefaultControl></cm-date>
                   @if (hasError(medicalRecordsForm.get('DateOfFocus'))) {
-                    <span class="text-invalid mb-2">{{
-                      validationError(medicalRecordsForm.get('DateOfFocus'), 'Date')
-                    }}</span>
+                    <span class="text-invalid mb-2">{{ validationError(medicalRecordsForm.get('DateOfFocus')) }}</span>
                   }
                 </div>
 

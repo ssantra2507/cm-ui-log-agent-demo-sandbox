@@ -31,6 +31,7 @@ import { catchError, map, switchMap, take, tap } from 'rxjs/operators';
 import {
   AccessLogAction,
   BaseField,
+  BaseFieldTypes,
   DictFilter,
   DictTerm,
   Focus,
@@ -530,9 +531,11 @@ export class MedicalRecordsComponent
     while (arr.length > 0) {
       arr.removeAt(0);
     }
+    const cv = this.customValidators;
     for (const row of fields) {
       const kind = responseKind(row?.Field);
       const values = row?.Field?.Values ?? [];
+      const label = row?.Field?.Label;
       // The criterion definition owns its own mandatory / read-only state (`BaseField.Mandatory`,
       // `BaseField.ReadOnly`) — the form-level required set is Structure + Date ONLY, so a required
       // criterion must be enforced per row rather than assumed.
@@ -544,14 +547,49 @@ export class MedicalRecordsComponent
           multiValidators.push(Validators.required);
         }
       }
+
+      // Format validators mirror FieldProcessingBaseForm's per-type FieldValidator / DateTextBox /
+      // TimeTextbox checks (FieldProcessingBaseForm.vb:2535-2683, 3288-3420): legacy blocks on blur
+      // with a revert-and-message-box; here the same rule blocks SAVE with an inline message, the
+      // same way every other criterion validator in this row already displays.
+      const responseValidators: ValidatorFn[] = [];
+      if (isMandatory && kind !== 'lookup') {
+        responseValidators.push(Validators.required);
+      }
+      if (kind === 'numeric') {
+        responseValidators.push(
+          row?.Field?.FieldType === BaseFieldTypes.NonNegitiveNumeric ? cv.nonNegativeNumeric() : cv.validNumber()
+        );
+      }
+      if (kind === 'date' || kind === 'datetime') {
+        responseValidators.push(cv.dateSyntaxValidator(label));
+      }
+      if (kind === 'time') {
+        responseValidators.push(cv.validateTime());
+      }
+      if (kind === 'text') {
+        responseValidators.push(cv.noInvalidCacheCharacters());
+      }
+
+      // Response2 only ever carries the time half of a CombinedDateTime. Legacy marks BOTH halves
+      // mandatory when the criterion is (FieldProcessingBaseForm.vb:4056-4114) — Response alone was
+      // enforcing it before.
+      const response2Validators: ValidatorFn[] = [];
+      if (kind === 'datetime') {
+        response2Validators.push(cv.validateTime());
+        if (isMandatory) {
+          response2Validators.push(Validators.required);
+        }
+      }
+
       const group = this.fb.group({
         // Response holds the scalar/internal value; ResponseTerm holds a DictTerm for lookups;
         // Response2 holds the time half of a CombinedDateTime.
         Response: [
           kind === 'checkbox' ? (values[0]?.Name ?? '').toUpperCase() === 'Y' : (values[0]?.Name ?? ''),
-          isMandatory && kind !== 'lookup' ? [Validators.required] : [],
+          responseValidators,
         ],
-        Response2: [values[1]?.Name ?? ''],
+        Response2: [values[1]?.Name ?? '', response2Validators],
         ResponseTerm: [
           values[0]?.OID ? ({ Name: values[0]?.Name, OID: values[0]?.OID } as DictTerm) : null,
           isMandatory && kind === 'lookup' ? [this.customValidators.dictionaryRequiredValidator()] : [],

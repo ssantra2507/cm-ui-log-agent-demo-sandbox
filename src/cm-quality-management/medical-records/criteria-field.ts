@@ -136,11 +136,15 @@ export const optionsFor = (field: BaseField): readonly MedicalRecordsOption[] =>
       return YES_NO_UNKNOWN_OPTIONS;
     case BaseFieldTypes.YesNoUnknownBlank:
       return YES_NO_UNKNOWN_BLANK_OPTIONS;
-    case BaseFieldTypes.SelectSingleFromList:
-      return (field?.SelectItems ?? []).map((item) => ({
-        key: item?.InternalValue ?? '',
-        text: item?.ExternalValue ?? '',
-      }));
+    case BaseFieldTypes.SelectSingleFromList: {
+      // FieldProcessingBaseForm.vb:3818-3824 appends "<blank>" whenever SelectItems is defined at
+      // all (even empty) — not only when the list is non-empty — and never when it is absent.
+      const items = field?.SelectItems;
+      if (!items) {
+        return [];
+      }
+      return [...items.map((item) => ({ key: item?.InternalValue ?? '', text: item?.ExternalValue ?? '' })), BLANK_OPTION];
+    }
     default:
       return YES_NO_OPTIONS;
   }

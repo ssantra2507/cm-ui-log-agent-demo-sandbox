@@ -123,7 +123,7 @@ describe('criteria-field helpers', () => {
       expect(buildValuesForRow(naBlank, rowGroup({ Response: 'NA' }))).toEqual([{ Name: 'NA', OID: 0 }]);
     });
 
-    it('should project SelectItems onto internal value / external label for a list criterion', () => {
+    it('should project SelectItems onto internal value / external label for a list criterion, plus a trailing <blank>', () => {
       const options = optionsFor(
         field({
           FieldType: BaseFieldTypes.SelectSingleFromList,
@@ -137,10 +137,17 @@ describe('criteria-field helpers', () => {
       expect(options).toEqual([
         { key: '1', text: 'First' },
         { key: '2', text: 'Second' },
+        BLANK_OPTION,
       ]);
     });
 
-    it('should return an empty list rather than throwing when SelectItems is absent', () => {
+    it('should offer only <blank> for a list criterion whose SelectItems is a defined but empty array', () => {
+      expect(
+        optionsFor(field({ FieldType: BaseFieldTypes.SelectSingleFromList, SelectItems: [] } as Partial<BaseField>))
+      ).toEqual([BLANK_OPTION]);
+    });
+
+    it('should return an empty list rather than throwing when SelectItems is absent entirely', () => {
       expect(optionsFor(field({ FieldType: BaseFieldTypes.SelectSingleFromList }))).toEqual([]);
     });
   });
