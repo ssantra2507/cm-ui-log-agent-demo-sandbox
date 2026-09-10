@@ -1,5 +1,5 @@
 import { CommonModule, Location } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, DoCheck, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, DoCheck, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -154,7 +154,8 @@ export class FilesAndInterfacesComponent
     private patientService: PatientService,
     private helpService: HelpService,
     private location: Location,
-    private accessLogService: AccessLogService
+    private accessLogService: AccessLogService,
+    private destroyRef: DestroyRef
   ) {
     super(openItemsService, modalService, router, fieldRulesService, sessionStorage);
   }
@@ -181,37 +182,14 @@ export class FilesAndInterfacesComponent
     const routeParams = moduleFunction.GetRouteParams(moduleFunction.DefaultRoute, this.functionCode, 0);
     const newRoute = routeParams.join('');
 
-    // This shell's five tabs are five distinct function codes with distinct pill keys (kept in sync
-    // with whichever tab is active by rewriteURL below), so Navigation.renavigate's own pill-reuse
-    // lookup — keyed on the *launching* code — only ever matches when a user re-launches the exact
-    // tab that's already active. A Favorite/mega-menu click for a *different* tab of an already-open
-    // pill therefore looks like "nothing open" to Navigation, which correctly falls through to its
-    // normal routeToPage navigation using that tab's own function code — the URL lands right. Left
-    // alone, though, getOrInitializePill below would still register a *second*, duplicate footer pill
-    // for the same screen, since neither this route nor this componentKey matches the one already
-    // open. Detect that case ourselves — entirely local to this component, no shared navigation code
-    // touched — and adopt the sibling pill's slot instead of registering a new one.
-    const siblingCode = Object.values(this.tabToFunctionCode).find(
-      (code) => code !== this.functionCode && this.openItemsService.getItemIndexByProp('componentKey', code) > -1
-    );
-    const siblingIndex = siblingCode ? this.openItemsService.getItemIndexByProp('componentKey', siblingCode) : -1;
-
-    let foundPill: boolean;
-    if (siblingIndex > -1) {
-      this.footerItemIndex = siblingIndex;
-      this.openItemsService.selectItem(siblingIndex);
-      this.openItemsService.accessArray.push(this.footerItemIndex);
-      this.openItemsService.setItemKey(this.footerItemIndex, pillKey);
-      this.openItemsService.setItemRoute(this.footerItemIndex, newRoute);
-      foundPill = true;
-    } else {
-      foundPill = this.getOrInitializePill({
-        Name: this.title,
-        Description: this.activeTab || this.title,
-        Route: newRoute,
-        componentKey: pillKey,
-      });
-    }
+    // Navigation.renavigate() now detects an open sibling tab itself and emits on pillTabSwitch
+    // instead of navigating here, so a plain getOrInitializePill is enough.
+    const foundPill = this.getOrInitializePill({
+      Name: this.title,
+      Description: this.activeTab || this.title,
+      Route: newRoute,
+      componentKey: pillKey,
+    });
 
     if (foundPill) {
       const storedData = this.getStoredData();
@@ -232,6 +210,14 @@ export class FilesAndInterfacesComponent
         // which branch found the pill).
       }
     }
+
+    // Covers both the live-switch case (this shell already mounted) and the not-mounted case, where
+    // Navigation.renavigate() had to re-navigate here to this pill's OWN route and carry the
+    // actually-requested sibling tab via nav state instead — otherwise a Favorite click for e.g.
+    // Interface Mapping while File Manager's pill was open would land back on File Manager. Called
+    // here, before the footer/access-log calls below, so a not-mounted-case correction lands before
+    // they run against the still-uncorrected activeTab.
+    this.listenForSiblingTabSwitch(this.tabToFunctionCode, (tab) => this.onTabSelect(tab), this.destroyRef);
 
     // Update the pill description to show the active tab name on the second line.
     this.updateMyFooter({ description: this.activeTab || this.title });

@@ -5,7 +5,10 @@
   affordance, the tabset and the footer strip. All five tabs are populated as of 18.34, each gated on
   its own function code.
 -->
-<div class="files-interfaces-page position-relative">
+<div
+  class="files-interfaces-page position-relative"
+ [class.overrideVerticalScroll]="activeTab === tabs.fileManager"
+>
   <div class="d-flex flex-column pt-4 scrollbar files-interfaces-content">
     <div class="flex-grow-1 d-flex flex-column col-md-12 padding-content">
       <div class="container-fluid form-top-bar">

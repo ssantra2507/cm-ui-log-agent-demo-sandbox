@@ -11,12 +11,20 @@
   tooltip, because a document name is exactly the value that overflows.
 -->
 <!--
-  `[style.max-height.px]` overrides the CSS estimate in file-manager.component.scss with the exact,
+  `[style.height.px]` overrides the CSS estimate in file-manager.component.scss with the exact,
   runtime-measured space down to `.sympl-tabs__content`'s bottom edge — see
   FileManagerComponent.recalculateMaxHeight. `null` until first measured, so that CSS fallback governs
   the very first paint.
+
+  A firm `height`, not `max-height`: `max-height` alone is only a cap — with short content (few
+  folders, an empty "select a folder" message) the browser sizes `.file-manager` to that content
+  instead of the available space, and the `flex: 1 1 auto` / `height: 100%` chain below (`.fm-main-row`,
+  `.fm-pane`, `.fm-table-wrapper`) then has nothing real to stretch against, so it collapses to its own
+  short content too — the panes and the grid box both end up visibly shorter than the tab, with blank
+  space beneath, until enough data arrives to fill them. Forcing an actual height here makes every pane
+  (and the grid inside the Files pane) consistently fill the tab from the very first paint.
 -->
-<div class="container-fluid no-padding file-manager" [style.max-height.px]="maxHeightPx">
+<div class="container-fluid no-padding file-manager" [style.height.px]="maxHeightPx">
   <div class="row fm-main-row">
     <!-- ============================ Folders (divergence D-2) ============================ -->
     <div class="col-md-3">
