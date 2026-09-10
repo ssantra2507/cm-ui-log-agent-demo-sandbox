@@ -246,8 +246,9 @@
             `gridItemKeys` entry, same repeating-block framing as `lookupmulti`/`textmulti` above.
 
             `gridExpandable` (CredAttendeesOthers' own CME history, so far — see
-            `GridFieldSpec.expandable`) wraps the same cells in a collapsible `sympl-accordion-item`
-            instead of always showing every column open; every other `'grid'` field keeps the flat rows.
+            `GridFieldSpec.expandable`) wraps the same cells in a collapsible row (hand-rolled, see
+            `toggleGridRow`'s own doc comment for why not `sympl-accordion-item`) instead of always
+            showing every column open; every other `'grid'` field keeps the flat rows.
           -->
           @case ('grid') {
           <div
@@ -264,30 +265,35 @@
               }
             </div>
             }
-            <sympl-accordion multiple="true" [expandedIndex]="expandedGridIndices(renderField)"
-              (onExpand)="onGridRowExpand(renderField, $event)" (onCollapse)="onGridRowCollapse(renderField, $event)">
-              @for (row of arrayFor(renderField).controls; track $index; let i = $index) {
-              <sympl-accordion-item [header]="gridRowSummaryText(renderField, row)">
-                <!-- Attempt at a real two-column header (matching gridSummaryHeaders' own columns)
-                     instead of the plain-string `header` above — unconfirmed against Alloy's own docs
-                     whether this component actually reads a "header" slot at all; if it doesn't, this
-                     projects into the body instead and needs a different approach entirely. -->
-                <div slot="header" class="dict-maint-accordion-header">
+            <!-- Hand-rolled, not `sympl-accordion`/`sympl-accordion-item`: that component's own `header`
+                 is a plain string (confirmed against Alloy's own component doc, and empirically — a
+                 `slot="header"` div rendered `hidden` in the live DOM), so it can never show a real
+                 two-column summary aligned with `.dict-maint-grid-summary-header`'s own columns above. -->
+            @for (row of arrayFor(renderField).controls; track $index; let i = $index) {
+            <div class="dict-maint-accordion-item">
+              <button type="button" class="dict-maint-accordion-item-header"
+                [attr.aria-expanded]="expandedGridIndices(renderField).includes(i)"
+                (click)="toggleGridRow(renderField, i)">
+                <div class="dict-maint-accordion-header">
                   @for (key of renderField.gridSummaryKeys; track key) {
                   <span>{{ gridSummaryValue(renderField, row, key) }}</span>
                   }
                 </div>
-                <div [formGroupName]="i" class="dict-maint-grid-row dict-maint-grid-row--expandable">
-                  <ng-container *ngTemplateOutlet="gridCells; context: { renderField, row, i }"></ng-container>
-                  @if (!isInquiry && !renderField.field?.ReadOnly) {
-                  <sympl-tertiary-button text="Delete" icon="si-minus-circle" size="sm"
-                    [attr.data-testid]="'dict-maint-grid-remove-' + renderField.index + '-' + i"
-                    (click)="removeGridRow(renderField, i)"></sympl-tertiary-button>
-                  }
-                </div>
-              </sympl-accordion-item>
+                <sympl-icon [name]="expandedGridIndices(renderField).includes(i) ? 'si-chevron-down' : 'si-chevron-right'"
+                  size="sm"></sympl-icon>
+              </button>
+              @if (expandedGridIndices(renderField).includes(i)) {
+              <div [formGroupName]="i" class="dict-maint-grid-row dict-maint-grid-row--expandable">
+                <ng-container *ngTemplateOutlet="gridCells; context: { renderField, row, i }"></ng-container>
+                @if (!isInquiry && !renderField.field?.ReadOnly) {
+                <sympl-tertiary-button text="Delete" icon="si-minus-circle" size="sm"
+                  [attr.data-testid]="'dict-maint-grid-remove-' + renderField.index + '-' + i"
+                  (click)="removeGridRow(renderField, i)"></sympl-tertiary-button>
+                }
+              </div>
               }
-            </sympl-accordion>
+            </div>
+            }
             } @else {
             @for (row of arrayFor(renderField).controls; track $index; let i = $index) {
             <div [formGroupName]="i" class="dict-maint-grid-row">
@@ -353,10 +359,11 @@
                `@default` as direct children, so this has to sit outside it. -->
           <ng-template #gridCells let-renderField="renderField" let-row="row" let-i="i">
             @for (itemKey of renderField.gridItemKeys; track itemKey.key) {
+            @if (!itemKey.hidden) {
             <div class="dict-maint-grid-cell">
               <!-- A single-column grid's own row already reads clearly under the field's own label
                    ("Users with This Profile:") — the raw property name would only repeat it. -->
-              @if (renderField.gridItemKeys.length > 1) {
+              @if (visibleGridItemKeys(renderField).length > 1) {
               <label class="dict-maint-grid-cell-label ControlLabel">{{ gridCellLabel(renderField, itemKey) }}</label>
               }
               @if (itemKey.lookupDictionary) {
@@ -375,14 +382,14 @@
                 [formControl]="gridCellControl(row, itemKey.key)"
                 [disabled]="isInquiry || renderField.field?.ReadOnly"></sympl-check-box>
               } @else if (itemKey.kind === 'dropdown') {
-              <select [id]="renderField.key + '-' + i + '-' + itemKey.key"
-                class="form-control"
-                [formControl]="gridCellControl(row, itemKey.key)">
-                <option value="">-- Select --</option>
-                @for (option of itemKey.options; track option.key) {
-                <option [value]="option.key">{{ option.text }}</option>
-                }
-              </select>
+              <cm-staticdropdown
+                [Id]="renderField.key + '-' + i + '-' + itemKey.key"
+                [optionList]="itemKey.options"
+                [value]="gridCellControl(row, itemKey.key)?.value"
+                [Isdisabled]="isInquiry || renderField.field?.ReadOnly"
+                showClear="true"
+                (dropdownValueChanged)="onGridDropdownChange(row, itemKey.key, $event)"
+              ></cm-staticdropdown>
               } @else {
               <cm-text [id]="renderField.key + '-' + i + '-' + itemKey.key"
                 [formControl]="gridCellControl(row, itemKey.key)"
@@ -390,6 +397,7 @@
                 class="w-100"></cm-text>
               }
             </div>
+            }
             }
           </ng-template>
 

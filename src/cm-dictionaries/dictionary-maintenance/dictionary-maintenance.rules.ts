@@ -27,10 +27,18 @@ export interface SecureCommentState {
 /**
  * resolveSecureComments resolves the secured state of each comment field on the term.
  *
- * The id is *derived* — `<SQLTableOrView>.<SQLColumn>` uppercased — and a field that cannot produce
- * one is treated as secured, because a wrong id answers `Secured: false` indistinguishably from "not
- * configured" and the answer is cached for the session (CF-006). A failed lookup fails closed for
- * the same reason.
+ * The id is *derived* — `<SQLTableOrView>.<SQLColumn>` uppercased. A field whose lookup genuinely
+ * *fails* (network/server error) fails closed to secured, because a wrong answer of `Secured: false`
+ * there is indistinguishable from "not configured" and the answer is cached for the session (CF-006).
+ *
+ * A field with **no** `SQLTableOrView`/`SQLColumn` at all is different, not merely unresolved: every
+ * special-maintenance dictionary's own `dictMaintGet` response sends both as empty strings for every
+ * field (confirmed live, CredIndividualPriv_126's own "Description from notes"), so there is no
+ * `<table>.<column>` identity that could ever have been assigned a secure-comment definition in the
+ * first place — treating it as secured anyway is not a safe default, it actively breaks the save: the
+ * legacy secure-comment format `cm-comment` then writes (a leading control character plus a
+ * "--- date by user ---" header) is meaningless to a plain `Comments` column, and the structured SET
+ * call (`maintIndividualPrivilegeSet`, confirmed live) 500s on it.
  *
  * Emits once, with every flag resolved: the panel reads the map per field, so a partially-filled map
  * would render some comments as secured purely because their lookup had not landed yet.
@@ -56,7 +64,7 @@ export const resolveSecureComments = (
     const column = renderField.field?.SQLColumn ?? '';
 
     if (!table || !column) {
-      flags[renderField.index] = true;
+      flags[renderField.index] = false;
       return of(null as void);
     }
 

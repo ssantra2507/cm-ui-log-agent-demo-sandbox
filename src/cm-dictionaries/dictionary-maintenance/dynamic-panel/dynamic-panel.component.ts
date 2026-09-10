@@ -138,6 +138,14 @@ export class DynamicPanelComponent {
     control?.markAsDirty();
   }
 
+  /** onGridDropdownChange is `onDropdownChange`'s own counterpart for a `'grid'` row's own dropdown
+   * cell — same manual-write bridge, just against that cell's control instead of the field's own. */
+  onGridDropdownChange(row: AbstractControl, key: string, event: CustomEvent): void {
+    const control = this.gridCellControl(row, key);
+    control?.setValue(event?.detail ?? '');
+    control?.markAsDirty();
+  }
+
   /**
    * The term set for a lookup field comes from the payload at runtime — never hardcoded (CF-015).
    *
@@ -172,7 +180,10 @@ export class DynamicPanelComponent {
    * so the expanded fields read consistently with the collapsed summary line above them. */
   gridCellLabel(renderField: DictMaintRenderField, itemKey: StructuredItemKey): string {
     const index = renderField.gridSummaryKeys?.indexOf(itemKey.key) ?? -1;
-    return index >= 0 ? renderField.gridSummaryHeaders?.[index] ?? itemKey.key : itemKey.key;
+    if (index >= 0) {
+      return renderField.gridSummaryHeaders?.[index] ?? itemKey.key;
+    }
+    return renderField.gridColumnLabels?.[itemKey.key] ?? itemKey.key;
   }
 
   /**
@@ -200,6 +211,13 @@ export class DynamicPanelComponent {
   /** gridCellControl resolves one `'grid'` row's own control for a given `gridItemKeys` entry. */
   gridCellControl(row: AbstractControl, key: string): UntypedFormControl {
     return row?.get(key) as UntypedFormControl;
+  }
+
+  /** visibleGridItemKeys is `gridItemKeys` minus any `hidden` column (`StructuredItemKey.hidden`) —
+   * used for the single-column label-suppression check, so a hidden column doesn't itself count toward
+   * "more than one column, so each cell needs its own label". */
+  visibleGridItemKeys(renderField: DictMaintRenderField): StructuredItemKey[] {
+    return (renderField.gridItemKeys ?? []).filter((itemKey) => !itemKey.hidden);
   }
 
   /** checklistControl resolves one `'checklist'` item's own boolean control, by its position in
@@ -246,17 +264,18 @@ export class DynamicPanelComponent {
     return this.expandedGridRows.get(renderField.key) ?? [];
   }
 
-  onGridRowExpand(renderField: DictMaintRenderField, event: CustomEvent<number>): void {
+  /**
+   * toggleGridRow drives the hand-rolled collapsible header below — `sympl-accordion-item`'s own
+   * `header` is a plain string (confirmed against Alloy's own component doc, and empirically: a
+   * `slot="header"` div rendered `hidden` in the live DOM), so it can never show a real two-column
+   * summary line aligned with `.dict-maint-grid-summary-header`'s own columns above it. The `<button>`
+   * below reads `gridSummaryValue` directly instead.
+   */
+  toggleGridRow(renderField: DictMaintRenderField, index: number): void {
     const indices = this.expandedGridIndices(renderField);
-    if (!indices.includes(event.detail)) {
-      this.expandedGridRows.set(renderField.key, [...indices, event.detail]);
-    }
-  }
-
-  onGridRowCollapse(renderField: DictMaintRenderField, event: CustomEvent<number>): void {
     this.expandedGridRows.set(
       renderField.key,
-      this.expandedGridIndices(renderField).filter((i) => i !== event.detail)
+      indices.includes(index) ? indices.filter((i) => i !== index) : [...indices, index]
     );
   }
 
@@ -271,15 +290,5 @@ export class DynamicPanelComponent {
     const itemKey = renderField.gridItemKeys?.find((k) => k.key === key);
     const value = this.gridCellControl(row, key)?.value;
     return itemKey?.lookupDictionary ? ((value as { Name?: string })?.Name ?? '') : String(value ?? '');
-  }
-
-  /** gridRowSummaryText is `sympl-accordion-item`'s own plain-string `header` fallback — used only if it
-   * turns out not to read a "header" slot at all (unconfirmed, see the template's own comment). No dash
-   * between columns this time, since that was flagged as unwanted on the joined-string version before. */
-  gridRowSummaryText(renderField: DictMaintRenderField, row: AbstractControl): string {
-    return (renderField.gridSummaryKeys ?? [])
-      .map((key) => this.gridSummaryValue(renderField, row, key))
-      .filter((part) => !!part)
-      .join('  ');
   }
 }
