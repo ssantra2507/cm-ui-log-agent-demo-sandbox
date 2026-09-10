@@ -117,7 +117,7 @@
                     id="cm_DateOfOnset"
                     [readonly]="isInquiryMode"
                     [cmclass]="hasError(theForm?.get('DateOfOnset')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-                    (onblur)="validateOnsetDate()"
+                    (changed)="validateOnsetDate()"
                     [attr.data-testid]="testIds.dateOfOnset"
                   ></cm-date>
                   @if (hasError(theForm?.get('DateOfOnset'))) {

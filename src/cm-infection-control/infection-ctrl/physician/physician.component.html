@@ -327,7 +327,7 @@
                 formControlName="DateOfSurgery"
                 id="cm_DateOfSurgery"
                 [readonly]="surgeryReadOnly()"
-                (onblur)="surgeryDateChanged.emit()"
+                (changed)="surgeryDateChanged.emit()"
                 [attr.data-testid]="testIds.dateOfSurgery"
               ></cm-date>
 

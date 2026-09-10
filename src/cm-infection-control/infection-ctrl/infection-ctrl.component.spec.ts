@@ -1044,6 +1044,28 @@ describe('InfectionCtrlComponent', () => {
 
       expect(component.theForm.get('Physician')?.get('DateOfSurgery')?.value).toBe('2026-01-15');
     }));
+
+    it('should not show the cross-date warning when validateSurgeryDate replays synchronously off the link patch, even though the linked date (2026-01-15) is after the already-entered Onset Date (2026-01-01)', fakeAsync(() => {
+      // Regression: `cm-date`'s (changed) output fires synchronously off `physician.patchValue()`'s
+      // internal writeValue call for DateOfSurgery — reaching (surgeryDateChanged)="validateSurgeryDate()"
+      // DURING the patch. lastValidSurgeryDate used to be seeded AFTER patchValue, so that synchronous
+      // replay ran the cross-date check against the stale pre-link snapshot ('') and could show the
+      // warning on a link the user never touched Surgery Date for. Seeding from the linked surgery's own
+      // date BEFORE patchValue means the replay already matches and bails out via validateSurgeryDate's
+      // own early-return guard. `template: ''` in this spec's TestBed override means the real cm-date
+      // component never renders to fire (changed) itself, so the synchronous replay is simulated
+      // directly via `valueChanges`, which Angular also emits synchronously during patchValue.
+      component.theForm.get('DateOfOnset')?.setValue('2026-01-01');
+      const physician = component.theForm.get('Physician') as UntypedFormGroup;
+      const surgSub = physician.get('DateOfSurgery')?.valueChanges.subscribe(() => component.validateSurgeryDate());
+      spyOn(component, 'openMessage');
+
+      component.linkSurgery(789);
+      tick();
+
+      surgSub?.unsubscribe();
+      expect(component.openMessage).not.toHaveBeenCalled();
+    }));
   });
 
   describe('unlinkSurgery', () => {
@@ -1748,6 +1770,31 @@ describe('InfectionCtrlComponent', () => {
       component['onAssignedField'](false);
 
       expect(mockSpinner.hide).toHaveBeenCalled();
+    });
+
+    it('should not show the cross-date warning when Onset/Surgery validation replays synchronously off the load patch, even for a loaded record whose Surgery Date is after its Onset Date', () => {
+      // Regression: `cm-date`'s (changed) output fires synchronously off patchValue()'s internal
+      // writeValue call for a control whose value actually transitions (e.g. '' -> a loaded date) —
+      // reaching (changed)="validateOnsetDate()" / (surgeryDateChanged)="validateSurgeryDate()" DURING
+      // the patch. The last-valid snapshots used to be seeded AFTER patchValue, so that synchronous
+      // replay ran the cross-date check against a stale '' baseline and could show the warning (and
+      // even blank the field) on a load that never touched either control. Seeding from `theData`
+      // BEFORE patchValue means the replay already matches its own seeded value and bails out via
+      // validateOnsetDate/validateSurgeryDate's own early-return guard. `template: ''` in this spec's
+      // TestBed override means the real cm-date components never render to fire (changed) themselves,
+      // so the synchronous replay is simulated directly via `valueChanges`, which Angular also emits
+      // synchronously during patchValue.
+      component.theData = { ...mockInfectionData, DateOfOnset: '2026-01-01', DateOfSurgery: '2026-01-15' };
+      const physician = component.theForm.get('Physician') as UntypedFormGroup;
+      const onsetSub = component.theForm.get('DateOfOnset')?.valueChanges.subscribe(() => component.validateOnsetDate());
+      const surgSub = physician.get('DateOfSurgery')?.valueChanges.subscribe(() => component.validateSurgeryDate());
+      spyOn(component, 'openMessage');
+
+      component['onAssignedField'](false);
+
+      onsetSub?.unsubscribe();
+      surgSub?.unsubscribe();
+      expect(component.openMessage).not.toHaveBeenCalled();
     });
 
     it('should not raise its own lock notice when record is locked by another user (AB#1746352)', () => {
@@ -4392,6 +4439,10 @@ describe('InfectionCtrlComponent', () => {
       component.extScreenData = userFieldsData as any;
       component.child = { userFieldsData: () => userFieldsData } as any;
       component.theForm = component.getDefaultForm();
+      // hasVisibleMandatoryUserFields() only delegates to the checker once the locally-corrected
+      // flags already found something unmet — see its JSDoc for why (MandatoryFieldChecker's own
+      // static walk isn't rule-condition-aware).
+      component.hasMandatoryUserFields = true;
       const checkerSpy = spyOn(MandatoryFieldChecker, 'hasVisibleMandatoryFields').and.returnValue(true);
 
       expect(component['hasVisibleMandatoryUserFields']()).toBeTrue();
