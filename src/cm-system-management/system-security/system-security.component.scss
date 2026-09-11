@@ -99,6 +99,17 @@ cm-system-security {
     padding: 0.5rem 0px;
   }
 
+  /* Help button pinned to the top-right of the tab strip — mirrors indicator-landing's pattern. */
+  .tabs-with-help {
+    position: relative;
+  }
+
+  .help-action {
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
+
   /* Tab chrome — the same result Member Relations gets: bold label + 2px underline on the active tab,
      regular + 1px on the rest, and a hover fill on the inactive tabs only.
 
