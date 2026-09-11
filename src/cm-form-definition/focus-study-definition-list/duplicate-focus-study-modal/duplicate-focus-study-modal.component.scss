@@ -28,4 +28,20 @@
   ::ng-deep .sympl-checkbox {
     align-items: center;
   }
+
+  /* Alloy hides sympl-check-box's native proxy input with `.sympl-checkbox--hidden`
+     (position: absolute, 1px box), but the app's global `input[type='checkbox']`
+     (controls.scss:926) is more specific and puts it back in flow at 1.125rem plus
+     0.5rem margin-right — 26px of invisible width that indented the glyph and its label
+     away from the column edge. Restored here rather than with dashboard's
+     `display: none !important`, which would also drop the input (and the `checkbox` role
+     its label points at) from the accessibility tree. */
+  ::ng-deep .sympl-checkbox--hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    border: 0;
+    padding: 0;
+  }
 }
