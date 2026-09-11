@@ -323,8 +323,15 @@
               <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('PromptType')) }}</span>
             }
           </div>
+          <!-- Both SQL fields are mandatory-CONDITIONAL: required on every prompt type EXCEPT 2 (Label)
+               and 5 (UP), which have no SQL source at all — `grdQuestions_RowColChange`
+               (`UserReportDefn.vb`:1327-1352) and `CheckLastRowBeforeSave` (:1611-1621) both require grid
+               columns 0-3 on any other row. So the asterisk is conditional too, off the same
+               `isSqlRequired(grid)` the validators key on, and the invalid state + error span match the
+               Prompt/Type cells above (CF-001 — a required field with no error affordance blocks the save
+               without saying which field is at fault). -->
           <div class="form-group col-md-3 form-icon-wrapper">
-            <label class="field-label">SQL View Name</label>
+            <label class="field-label" [class.required]="isSqlRequired(grid)">SQL View Name</label>
             <cm-dictionary
               formControlName="SQLViewName"
               [dictionary]="sqlViewDictionary"
@@ -334,11 +341,15 @@
               [functionCode]="functionCode"
               [maxToReturn]="dictionaryMaxToReturn"
               [id]="'cm_SQLViewName' + index"
+              [cmclass]="grid?.get('SQLViewName')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
               (changed)="onQuestionFieldChanged(grid)"
             ></cm-dictionary>
+            @if (grid?.get('SQLViewName')?.invalid) {
+              <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('SQLViewName')) }}</span>
+            }
           </div>
           <div class="form-group col-md-3 form-icon-wrapper">
-            <label class="field-label">SQL Column Name</label>
+            <label class="field-label" [class.required]="isSqlRequired(grid)">SQL Column Name</label>
             <cm-dictionary
               formControlName="SQLColumnName"
               [dictionary]="sqlColumnDictionary"
@@ -348,9 +359,13 @@
               [functionCode]="functionCode"
               [maxToReturn]="dictionaryMaxToReturn"
               [id]="'cm_SQLColumnName' + index"
+              [cmclass]="grid?.get('SQLColumnName')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
               (focusin)="onSqlColumnFocus(grid)"
               (changed)="onQuestionFieldChanged(grid)"
             ></cm-dictionary>
+            @if (grid?.get('SQLColumnName')?.invalid) {
+              <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('SQLColumnName')) }}</span>
+            }
           </div>
         </div>
         <div class="row">
