@@ -39,6 +39,18 @@ $active-row-outline: var(--alloy-comp-color-table-border-strong);
 $active-row-background: var(--alloy-comp-color-table-background-light);
 
 /**
+ * One height for every single-line field in the Customizations panel, because the controls it lines up
+ * side by side size themselves in different ways and so drift apart: the Prompt tab's Alignment is a
+ * `p-dropdown` whose inner box has an explicit height, while Numbering next to it is a `cm-text` input
+ * left to `.form-control`'s font metrics plus padding. Two independent sums, two different bottom edges.
+ *
+ * 2.375rem is 38px, the height `.form-control` computes today from `bodymd`'s 1.5rem line box and
+ * Bootstrap's 0.375rem vertical padding inside a 1px border. Pinning it makes that the contract rather
+ * than a coincidence — a token change to the line height cannot pull the two fields apart again.
+ */
+$config-field-height: 2.375rem;
+
+/**
  * Draw the active row's outline with insets rather than real borders, so moving the highlight between
  * rows never changes a row's height. `$edge` adds the vertical shadow that closes the outline off at
  * the row's first or last cell.
@@ -180,6 +192,26 @@ $grid-height-esd-small: calc(100vh - 26.4rem);
       > * {
         display: none;
       }
+    }
+
+    /**
+     * Blank out DevExtreme's placeholder texture on the virtual spacer row.
+     *
+     * `rowRenderingMode: 'virtual'` covers the part of the scroll range it has not built with a single
+     * `.dx-virtual-row`, and `dx.light.css` gives that row's cells a `::before` carrying a base64 PNG
+     * of grey bars — a drawing of a row of content. That is the "skeleton" seen mid-scroll, and it is
+     * misleading here: nothing is loading (the FormGroups are already in memory — see
+     * `virtualThreshold`), the row simply has no DOM yet. `prerenderedRowCount` is what keeps that row
+     * out of the viewport in the first place; blanking the texture is for the case a buffer cannot
+     * cover — a scrollbar fling — so that frame reads as empty grid rather than as content that never
+     * resolves.
+     *
+     * `!important` because DevExtreme's own selector
+     * (`.dx-datagrid .dx-datagrid-rowsview .dx-virtual-row > td:not(.dx-datagrid-group-space)::before`)
+     * carries more classes than anything reachable from inside this component's `&__grid` nesting.
+     */
+    .dx-datagrid-rowsview .dx-virtual-row > td::before {
+      background-image: none !important;
     }
 
     /**
@@ -483,10 +515,10 @@ $grid-height-esd-small: calc(100vh - 26.4rem);
         margin-right: 0;
       }
 
-      // Separate the strip from its panel, the way a tab strip reads everywhere else in the app.
-      ul.nav.nav-tabs {
-        @include border(--alloy-comp-color-table-border-light, 'bottom');
-      }
+      // // Separate the strip from its panel, the way a tab strip reads everywhere else in the app.
+      // ul.nav.nav-tabs {
+      //   @include border(--alloy-comp-color-table-border-light, 'bottom');
+      // }
     }
 
     /**
@@ -518,6 +550,82 @@ $grid-height-esd-small: calc(100vh - 26.4rem);
       max-width: 30rem;
     }
 
+
+    /**
+     * The Alignment dropdown's chevron sat a third of the way across its box instead of at the right edge.
+     *
+     * `<p-dropdown class="form-control p-0 align-dropdown">` puts the field chrome — `form-control`'s
+     * border, radius and background — on the *component host*. PrimeNG's `.p-dropdown` is the container
+     * div it renders inside that host, and the theme makes it `inline-flex`, so it shrinks to its content:
+     * with nothing selected that is an empty label plus the 2.357rem trigger, about 55px, which ended
+     * well short of the host's right border and took the chevron with it. `p-0` on the host says the inner
+     * box is meant to fill it; nothing was making it do so.
+     *
+     * The legacy tab never shows this because it stretches the inner box under `#tblFieldsTab .p-dropdown`
+     * — this grid is `#tblFieldsTabV2`, so none of that id's rules reach here.
+     *
+     * The inner box's own border and fill are dropped rather than left to sit inside the host's: both are
+     * 1px of the same colour on adjacent edges, which reads as a 2px border. `box-shadow` is deliberately
+     * left alone so the theme's `.p-focus` ring still appears.
+     *
+     * Height is set here and not on the host: Bootstrap 5's `.form-control` carries no height, only
+     * padding, and `p-0` removes that — so the host is only ever as tall as this box. Hence the inner box
+     * gets `$config-field-height` *less the host's two 1px borders*, which is what brings the host itself
+     * to the shared height and puts it on one bottom edge with the Numbering input beside it.
+     * `display: flex` rather than the theme's `inline-flex` for the same reason: an inline box would add
+     * the line-box descender gap under it inside the host.
+     */
+    .p-dropdown {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      height: calc(#{$config-field-height} - 0.126rem);
+      border: 0;
+      background: transparent;
+
+      .p-dropdown-label {
+        padding-left: 0.375rem;
+        padding-right: 0;
+        @include typography-content('bodymd', --alloy-alias-color-text-default);
+      }
+    }
+
+    /**
+     * The other half of that pairing: the single-line inputs on the same two tabs (Numbering, and Layout's
+     * prompt width / field width / row / column / field height) take the shared height explicitly instead
+     * of whatever `.form-control` happens to compute, so Numbering's bottom edge meets Alignment's.
+     *
+     * Set on the input rather than on the `cm-text` host: the host also emits the clear-X button and the
+     * max-length message as siblings of the input's wrapper, and a height on the host would either clip
+     * the message or reserve room for a button that is `display: none` until focus.
+     */
+    cm-app-layout-tab,
+    cm-app-prompt-tab {
+      cm-text .form-control {
+        height: $config-field-height;
+      }
+    }
+
+    /**
+     * The 1px vertical tick that appeared immediately after the "Prompt" label.
+     *
+     * It is the `cm-comment` host's own border. The host carries `form-area` (a full 1px border plus a
+     * fill, from `cm-core/styles/module-form.scss`) and `br-1` (`border-right`, from the module's sheet),
+     * but nothing gives the host a `display` — so it is an *inline* box sitting right after the label,
+     * whose only content is a block-level `<form>`. That splits the inline into fragments around the
+     * block, and the empty leading fragment still paints its border edges: zero width, one line tall,
+     * beside the label. The textarea's own `form-control` border is the field the design actually wants,
+     * so the host's chrome is dropped rather than tidied up.
+     *
+     * Dropped instead of `display: block`, which would have removed the fragment too but would also let
+     * the host's dormant `col-lg-6` take effect and halve the textarea's width. Nothing else about the
+     * layout moves: an inline box with no border contributes nothing to paint. Only the border is reset —
+     * the host's `bg-white` fill needs no answer, because a zero-width fragment has no area to fill.
+     */
+    cm-comment {
+      border: 0;
+    }
+
     /**
      * The short fields on the Layout and Prompt tabs — prompt width, field width, row, column, alignment,
      * numbering — which the design sizes to their content and packs to the left, two per line at 136px
@@ -541,6 +649,32 @@ $grid-height-esd-small: calc(100vh - 26.4rem);
       flex: 0 0 9.25rem;
       max-width: 9.25rem;
     }
+  }
+
+  /**
+   * Stand-in for the Customizations panel during the one frame between a row expanding and the panel
+   * being built (see the `fieldConfig` template and `deferConfigPanel`).
+   *
+   * Laid out to the panel's own metrics — the caption line, then the tab strip, then the 9.25rem field
+   * pitch the Layout and Prompt tabs use — so the expanded row is the same height before and after the
+   * swap and nothing below it moves. Padding is *not* set here: this block sits inside `__config`, which
+   * already owns the panel's padding and its accent border, so the skeleton appears inside the same
+   * outlined surface the real panel will occupy.
+   *
+   * No colours and no animation of its own — `sympl-skeleton` brings both, which is the point of using
+   * it rather than hand-rolling grey divs.
+   */
+  &__config-skeleton {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  &__config-skeleton-tabs,
+  &__config-skeleton-fields {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
   }
 
   &__error {
