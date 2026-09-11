@@ -124,6 +124,9 @@ export class FilesAndInterfacesComponent
   /** Last dirty state pushed to the pill; OpenComponent has no auto dirty->pill propagation. */
   private interfaceMappingWasDirty = false;
 
+  /** Drives the tab's alert-triangle icon while a submitted-invalid save is outstanding. */
+  protected interfaceMappingInvalid = false;
+
   /**
    * Tab label -> function code. Drives both the URL rewrite on tab change and which pill the user
    * lands back on, so the code in the URL always matches the tab on screen.
@@ -482,13 +485,20 @@ export class FilesAndInterfacesComponent
     this.helpService.loadHelpDocument(HELP_DOCUMENT_KEY_TODO);
   }
 
-  /** Mirrors Interface Mapping's dirty state onto this page's pill. */
+  /** Mirrors Interface Mapping's dirty/invalid state onto this page's pill and tab icon. */
   ngDoCheck(): void {
-    const childForm = this.interfaceMappingComponent?.theForm;
+    const child = this.interfaceMappingComponent;
+    const childForm = child?.theForm;
     const isDirty = childForm?.dirty ?? false;
     if (isDirty !== this.interfaceMappingWasDirty) {
       this.interfaceMappingWasDirty = isDirty;
       this.openItemsService.setItemIsDirty(this.footerItemIndex, isDirty);
+    }
+
+    // Gated on !isLoading to skip the brief window before a fresh instance's restore resolves.
+    // No tab-retain-on-reopen here (that's not needed) — this only drives the tab's alert icon.
+    if (child && !child.isLoading) {
+      this.interfaceMappingInvalid = child.submittedInvalid;
     }
   }
 
