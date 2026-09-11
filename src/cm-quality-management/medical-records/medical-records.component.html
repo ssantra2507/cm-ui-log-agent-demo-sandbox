@@ -66,7 +66,7 @@
 
             <div class="medical-records-content">
               <div class="row g-3">
-                <div class="col-12 col-md-6 form-icon-wrapper">
+                <div class="col-12 col-md-6 form-icon-wrapper validated-field">
                   <label class="pb-1 pt-0 required" for="dicStructure">Structure</label>
                   <cm-dictionary
                     [attr.data-testid]="testIds.structure"
@@ -87,7 +87,7 @@
                   }
                 </div>
 
-                <div class="col-6 col-md-3 form-icon-wrapper">
+                <div class="col-6 col-md-3 form-icon-wrapper validated-field">
                   <label class="pb-1 pt-0 required" for="datDate">Date</label>
                   <cm-date
                     [attr.data-testid]="testIds.dateOfFocus"
@@ -107,7 +107,7 @@
                 </div>
 
                 <!-- Focus ID is NOT mandatory in legacy (SetMandatory(..., False)) and MaxLength is 25. -->
-                <div class="col-6 col-md-3 form-icon-wrapper">
+                <div class="col-6 col-md-3 form-icon-wrapper validated-field">
                   <label class="pb-1 pt-0" for="txtFocusID">ID</label>
                   <cm-text
                     [attr.data-testid]="testIds.focusIdNumber"
@@ -134,7 +134,7 @@
                   }
                 </div>
 
-                <div class="col-12 col-md-6 form-icon-wrapper">
+                <div class="col-12 col-md-6 form-icon-wrapper validated-field">
                   <label class="pb-1 pt-0" for="dicService">Service</label>
                   <cm-dictionary
                     [attr.data-testid]="testIds.service"
@@ -148,7 +148,7 @@
                     [cmclass]="'form-icon-field'"></cm-dictionary>
                 </div>
 
-                <div class="col-12 col-md-6 form-icon-wrapper">
+                <div class="col-12 col-md-6 form-icon-wrapper validated-field">
                   <label class="pb-1 pt-0" for="dicLocation">Location</label>
                   <cm-dictionary
                     [attr.data-testid]="testIds.location"

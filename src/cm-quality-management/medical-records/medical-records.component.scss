@@ -81,6 +81,18 @@ cm-form-footer {
   resize: none;
 }
 
+/* Structure / Date / ID are the only top-row fields that can show a validation message beneath them
+   (Service and Location never do), and they share one flex line (Bootstrap's `.row.g-3`, which
+   stretches every column in a line to match the tallest). Without this, one field's message growing
+   its own column height stretched the whole line — and shoved Service/Location, the criteria grid,
+   Comments and the footer down with it. A fixed height + `overflow: hidden` caps each of these three
+   columns regardless of whether their message is showing, the same fix already applied to the
+   criteria grid's per-row cells. */
+.validated-field {
+  height: 5rem;
+  overflow: hidden;
+}
+
 .completed-section {
   /* 1rem gap to Cancel, the same as `.button-pad` puts between the buttons. */
   margin-right: 1rem;
