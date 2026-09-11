@@ -9,9 +9,9 @@ import { PopoverModule } from 'ngx-bootstrap/popover';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { HelpService } from 'src/cm-help/service/help.service';
+import { isIOSDevice } from 'src/cm-core/classes/utilities';
 import { SECURITY_DEFINITION_CONTROLS, SECURITY_DEFINITION_GROUP_ERRORS } from './security-definition.validators';
 import { SecurityDefinitionTestIds } from './security-definition.testids';
-import { isIOSDevice } from 'src/cm-core/classes/utilities';
 
 /**
  * Tab 1 of System Security — the system-wide password and login parameters (legacy
