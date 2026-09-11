@@ -344,41 +344,24 @@ export class CrystalFileMaintenanceComponent implements OnInit {
   }
 
   exportOne(row: FileRowState): void {
+    this.beginBusy();
     this.fileService
       .fileGet(row.name)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (item) => {
-          const blob = CrystalFileMaintenanceComponent.toBlob(item?.FileStream ?? '');
-          if (!blob) {
+        next: (blob) => {
+          this.endBusy();
+          if (!blob?.size) {
             this.toastService.ErrorToast(`Unable to export ${row.name}`, 'The server returned no file content.');
             return;
           }
-          saveAs(blob, item?.Name || row.name);
+          saveAs(blob, row.name);
         },
-        error: () => this.toastService.ErrorToast(`Unable to export ${row.name}`, 'Please try again.'),
+        error: () => {
+          this.endBusy();
+          this.toastService.ErrorToast(`Unable to export ${row.name}`, 'Please try again.');
+        },
       });
-  }
-
-  /**
-   * `FileItem.FileStream` is base64 (the endpoint returns the bytes inline, not a binary response), so
-   * it is decoded here. There is no shared helper for this in the repo — `document-viewer` gets a real
-   * `Blob` back from its own endpoint and does not need one.
-   */
-  private static toBlob(base64: string): Blob | null {
-    if (!base64) {
-      return null;
-    }
-    try {
-      const binary = atob(base64);
-      const bytes = new Uint8Array(binary.length);
-      for (let i = 0; i < binary.length; i++) {
-        bytes[i] = binary.charCodeAt(i);
-      }
-      return new Blob([bytes], { type: 'application/octet-stream' });
-    } catch {
-      return null;
-    }
   }
 
   // --- Rename / Delete ---------------------------------------------------------------------------

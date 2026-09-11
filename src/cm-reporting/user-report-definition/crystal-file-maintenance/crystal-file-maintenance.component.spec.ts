@@ -630,30 +630,21 @@ describe('CrystalFileMaintenanceComponent (17.1 Crystal File Maintenance drawer)
       saveAsSpy = spyOn(fileSaver, 'saveAs');
     });
 
-    /** Verifies a base64 FileStream is decoded and handed to saveAs under the server's own name. */
-    it('should decode the base64 stream and save it under the server file name', () => {
-      fileService.fileGet.and.returnValue(of({ Name: 'server.rpt', FileStream: btoa('hello') }) as never);
+    /** Verifies the blob is passed straight to saveAs under the row name (no base64 decode step). */
+    it('should pass the blob directly to saveAs under the row name', () => {
+      const blob = new Blob(['hello'], { type: 'application/octet-stream' });
+      fileService.fileGet.and.returnValue(of(blob) as never);
       initWithTwoRows();
 
       component.exportOne(component.rows()[0]);
 
       expect(fileService.fileGet).toHaveBeenCalledWith('a.rpt');
-      expect(saveAsSpy).toHaveBeenCalledWith(jasmine.any(Blob), 'server.rpt');
+      expect(saveAsSpy).toHaveBeenCalledWith(blob, 'a.rpt');
     });
 
-    /** Verifies the `item?.Name || row.name` fallback when the server names nothing. */
-    it('should fall back to the row name when the server returns no name', () => {
-      fileService.fileGet.and.returnValue(of({ FileStream: btoa('hello') }) as never);
-      initWithTwoRows();
-
-      component.exportOne(component.rows()[0]);
-
-      expect(saveAsSpy).toHaveBeenCalledWith(jasmine.any(Blob), 'a.rpt');
-    });
-
-    /** Verifies the empty-stream path toasts instead of saving a zero-byte file. */
-    it('should toast and not save when the server returns no content', () => {
-      fileService.fileGet.and.returnValue(of({ Name: 'a.rpt', FileStream: '' }) as never);
+    /** Verifies the empty-blob path toasts instead of saving a zero-byte file. */
+    it('should toast and not save when the server returns an empty blob', () => {
+      fileService.fileGet.and.returnValue(of(new Blob([])) as never);
       initWithTwoRows();
 
       component.exportOne(component.rows()[0]);
@@ -663,17 +654,6 @@ describe('CrystalFileMaintenanceComponent (17.1 Crystal File Maintenance drawer)
         'Unable to export a.rpt',
         'The server returned no file content.'
       );
-    });
-
-    /** Verifies the catch arm of the base64 decode — malformed content must not throw. */
-    it('should toast and not save when the stream is not valid base64', () => {
-      fileService.fileGet.and.returnValue(of({ Name: 'a.rpt', FileStream: '!!!not base64!!!' }) as never);
-      initWithTwoRows();
-
-      component.exportOne(component.rows()[0]);
-
-      expect(saveAsSpy).not.toHaveBeenCalled();
-      expect(toastService.ErrorToast).toHaveBeenCalled();
     });
 
     /** Verifies the transport-error arm. */
@@ -691,7 +671,7 @@ describe('CrystalFileMaintenanceComponent (17.1 Crystal File Maintenance drawer)
 
     /** Verifies the multi-select export legacy allows — one fetch per ticked row. */
     it('should export every selected row', () => {
-      fileService.fileGet.and.returnValue(of({ Name: 'x.rpt', FileStream: btoa('h') }) as never);
+      fileService.fileGet.and.returnValue(of(new Blob(['h'])) as never);
       initWithTwoRows();
       component.toggleAll();
 
@@ -713,7 +693,7 @@ describe('CrystalFileMaintenanceComponent (17.1 Crystal File Maintenance drawer)
   describe('onRowMenu', () => {
     /** Verifies `Open` shares the export path — a browser cannot launch a desktop Crystal install. */
     it('should route open to the export path', () => {
-      fileService.fileGet.and.returnValue(of({ Name: 'a.rpt', FileStream: btoa('h') }) as never);
+      fileService.fileGet.and.returnValue(of(new Blob(['h'])) as never);
       initWithTwoRows();
 
       component.onRowMenu({ detail: 'open' }, component.rows()[0]);

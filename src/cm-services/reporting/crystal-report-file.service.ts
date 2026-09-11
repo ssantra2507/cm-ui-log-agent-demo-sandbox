@@ -1,11 +1,12 @@
 import { Injectable, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
 import { Observable, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { ReporTrackService } from 'projects/cm-midas-api/api/reporTrack.service';
+import { BASE_PATH } from 'projects/cm-midas-api/variables';
 import { CrystalReportFileImportResult } from 'projects/cm-midas-api/model/crystalReportFileImportResult';
 import { CrystalReportFileRenameResult } from 'projects/cm-midas-api/model/crystalReportFileRenameResult';
 import { FileFolder } from 'projects/cm-midas-api/model/fileFolder';
-import { FileItem } from 'projects/cm-midas-api/model/fileItem';
 
 /** One file row in the Crystal File Maintenance drawer. */
 export interface CrystalReportFileRow {
@@ -38,6 +39,8 @@ export interface CrystalReportFolder {
 @Injectable({ providedIn: 'root' })
 export class CrystalReportFileService {
   private reporTrackService = inject(ReporTrackService);
+  private httpClient = inject(HttpClient);
+  private basePath = inject(BASE_PATH, { optional: true }) ?? '';
 
   /** List the Reports folder. `filename` is an optional server-side name filter. */
   public folderGet(filename: string = ''): Observable<CrystalReportFolder> {
@@ -54,9 +57,17 @@ export class CrystalReportFileService {
     );
   }
 
-  /** Download one file (legacy Export). The caller turns `FileStream` into a browser download. */
-  public fileGet(filename: string): Observable<FileItem> {
-    return this.reporTrackService.crystalReportFileGet(filename);
+  /**
+   * Download one file (legacy Export) as a raw `Blob`.
+   *
+   * The endpoint now returns a binary stream (`FileContentResult`) rather than a JSON-wrapped
+   * `FileItem`, so the generated client (which hardcodes JSON Accept headers) is bypassed in favour
+   * of a direct `HttpClient` call with `responseType: 'blob'`. Auth headers are added by
+   * `TokenInterceptorService` automatically (AB#1712496).
+   */
+  public fileGet(filename: string): Observable<Blob> {
+    const url = `${this.basePath}/api/ReporTrack/CrystalReportFileGet/${encodeURIComponent(filename)}`;
+    return this.httpClient.get(url, { responseType: 'blob' });
   }
 
   /**
