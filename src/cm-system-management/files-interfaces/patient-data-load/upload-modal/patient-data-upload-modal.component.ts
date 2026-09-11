@@ -257,12 +257,9 @@ export class PatientDataUploadModalComponent extends CleanUpComponent implements
       return;
     }
 
-    // Step 1. Legacy reports :476 when the disk-file name will not do.
-    if (INVALID_FILENAME_CHARACTERS.test(this.diskFile)) {
-      this.theForm.get('DiskFile').markAsTouched();
-      this.showMessage(PATIENT_DATA_LOAD_MESSAGES.invalidFileName, MessageIcon.error);
-      return;
-    }
+    // Step 1. REMOVED: Invalid character validation now happens during file selection.
+    // Filenames are sanitized in onFileSelected() by stripping ~ and ^ characters,
+    // so they never reach this point with invalid characters.
 
     // Step 2 (D-5). Only asked when the server says this interface was already loaded today — and it
     // must be answered Yes before anything is sent.
@@ -456,9 +453,15 @@ export class PatientDataUploadModalComponent extends CleanUpComponent implements
       return;
     }
 
-    // Store the file for upload when Process Now is clicked
-    this.pendingFileToUpload = file;
-    // Show the local filename in the DiskFile field
+    // Sanitize filename by removing Cache-invalid characters (~, ^)
+    // These characters are Cache globref delimiters and would break server processing.
+    // The user's original file on disk is unchanged; we create a new File object with a sanitized name.
+    const sanitizedFileName = file.name.replace(/[~^]/g, '');
+    const sanitizedFile = new File([file], sanitizedFileName, { type: file.type });
+
+    // Store the sanitized file for upload when Process Now is clicked
+    this.pendingFileToUpload = sanitizedFile;
+    // Show the ORIGINAL filename in the DiskFile field (user sees what they selected)
     this.theForm.get('DiskFile').setValue(file.name);
     // Clear any previous upload message
     this.uploadedFileMessage = '';

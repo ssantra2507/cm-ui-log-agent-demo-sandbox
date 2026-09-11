@@ -464,21 +464,6 @@ export class FilesAndInterfacesComponent
     this.location.go(newUrl);
   }
 
-  /**
-   * Closes the page. There is no lock to release: none of the five legacy forms takes a record lock
-   * (FileLoad.vb serialises the load through the interface message queue instead), so nothing here
-   * calls lockRequest and nothing has to call cleanupPage. Navigation's pre-navigation check still
-   * runs, but FeatureLevel.System pins its lockCheckID to the constant 1 — see
-   * CMFunctionsTree.FilesAndInterfaces.
-   */
-  cancelForm(): void {
-    // Real close (not a pill switch) — clear the facility selection instead of persisting it.
-    // Exit logging happens in ngOnDestroy() which fires after navigation.
-    this.interfaceMappingComponent?.markPillClosing();
-    this.purgeSelf();
-    this.router.navigate([this.getReturnRoute()]);
-  }
-
   onHelp(): void {
     // See HELP_DOCUMENT_KEY_TODO — an empty key opens the help root; a guessed topic name would
     // silently open the wrong document.
@@ -514,17 +499,95 @@ export class FilesAndInterfacesComponent
 
   /** Calls saveAndClose on Interface Mapping component, closing the module on success. */
   public saveAndCloseInterfaceMapping(): void {
-    this.interfaceMappingComponent?.saveAndClose(() => this.cancelForm());
+    this.interfaceMappingComponent?.saveAndClose(() => this.originalCancelForm());
   }
 
   /**
-   * Calls cancel on Interface Mapping component. Same shape as CpmsMappingComponent's Cancel button,
-   * which calls its own inherited ModuleComponent.cancelForm() directly (cpms-mapping.component.ts:366)
-   * — InterfaceMappingComponent.cancelForm() owns its own dirty gate and shared discard-confirmation
-   * modal, so this shell doesn't duplicate that decision here.
+   * Calls cancel on Interface Mapping component. Checks for unsaved changes first and prompts
+   * the user to save/discard before clearing the form.
    */
   public cancelInterfaceMapping(): void {
+    // Check if form is dirty before allowing cancel
+    if (this.interfaceMappingComponent?.theForm?.dirty) {
+      this.confirmDiscardInterfaceMappingChangesOnCancel();
+      return;
+    }
+
+    // Form is clean, proceed with cancel
     this.interfaceMappingComponent?.cancelInterfaceMapping();
+  }
+
+  /**
+   * Shows unsaved changes modal when user clicks Cancel on a dirty Interface Mapping form.
+   * Cancel button only resets the form (back to unselected state), doesn't close the module.
+   */
+  private confirmDiscardInterfaceMappingChangesOnCancel(): void {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Unsaved Changes',
+        message: 'You have unsaved changes. What would you like to do?',
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.tertiary, action: MessageAction.close },
+          {
+            text: 'Discard Changes',
+            value: 'Discard',
+            buttonType: MessageButtonType.secondary,
+            action: MessageAction.save,
+          },
+          { text: 'Save Changes', value: 'Save', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ],
+      },
+      'message-dialog'
+    );
+
+    const modalRef = this.modalService.show(MessageComponent, modalOptions);
+    const hideSub = modalRef.onHide.subscribe(() => {
+      hideSub.unsubscribe();
+
+      const choice = modalRef.content?.value;
+
+      if (choice === 'Discard') {
+        // Discard changes and reset form to unselected state (same pattern as tab switching)
+        if (this.interfaceMappingComponent) {
+          // Reload from server to discard unsaved edits
+          this.interfaceMappingComponent.discardChanges();
+          // Reset to unselected state
+          this.interfaceMappingComponent.cancelInterfaceMapping();
+        }
+        return;
+      }
+
+      if (choice === 'Save') {
+        if (!this.interfaceMappingComponent) {
+          return;
+        }
+
+        // Subscribe to both success and failure
+        let successSub: Subscription;
+        let failureSub: Subscription;
+
+        successSub = this.interfaceMappingComponent.dataSaved.pipe(take(1)).subscribe(() => {
+          successSub?.unsubscribe();
+          failureSub?.unsubscribe();
+          // Save succeeded, now reset to unselected state
+          if (this.interfaceMappingComponent) {
+            this.interfaceMappingComponent.cancelInterfaceMapping();
+          }
+        });
+
+        failureSub = this.interfaceMappingComponent.saveFailed.pipe(take(1)).subscribe(() => {
+          successSub?.unsubscribe();
+          failureSub?.unsubscribe();
+          // Save failed, leave user on the form to fix issues
+        });
+
+        this.interfaceMappingComponent.saveForm();
+        return;
+      }
+
+      // 'Cancel', or the modal dismissed without a button (backdrop/ESC) — stay on the form
+    });
   }
 
   protected getDataToStore(): FilesAndInterfacesStorageEntity {
@@ -684,6 +747,88 @@ export class FilesAndInterfacesComponent
     if (this.postTabAccessLog(functionCode, true)) {
       this.tabsAlreadyExitLogged.add(functionCode);
     }
+  }
+
+  /**
+   * Override cancelForm to check for unsaved changes on Interface Mapping tab before closing.
+   * Called by pill close (X button) and Close button on non-Interface-Mapping tabs.
+   * Original cancelForm implementation is at line 474 - calls markPillClosing, purgeSelf, and navigates.
+   */
+  private originalCancelForm(): void {
+    // Real close (not a pill switch) — clear the facility selection instead of persisting it.
+    // Exit logging happens in ngOnDestroy() which fires after navigation.
+    this.interfaceMappingComponent?.markPillClosing();
+    this.purgeSelf();
+    this.router.navigate([this.getReturnRoute()]);
+  }
+
+  cancelForm(): void {
+    // If on Interface Mapping tab and form is dirty, prompt before closing
+    if (this.activeTab === FILES_AND_INTERFACES_TABS.interfaceMapping && this.interfaceMappingComponent?.theForm?.dirty) {
+      this.confirmDiscardInterfaceMappingChangesOnClose();
+      return;
+    }
+
+    // Otherwise proceed with normal close
+    this.originalCancelForm();
+  }
+
+  /**
+   * Shows unsaved changes modal when user tries to close module with dirty Interface Mapping form.
+   * Similar to {@link confirmDiscardInterfaceMappingChanges} but for module close instead of tab switch.
+   */
+  private confirmDiscardInterfaceMappingChangesOnClose(): void {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Unsaved Changes',
+        message: 'You have unsaved changes. What would you like to do?',
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.tertiary, action: MessageAction.close },
+          {
+            text: 'Discard Changes',
+            value: 'Discard',
+            buttonType: MessageButtonType.secondary,
+            action: MessageAction.save,
+          },
+          { text: 'Save Changes', value: 'Save', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ],
+      },
+      'message-dialog'
+    );
+
+    const modalRef = this.modalService.show(MessageComponent, modalOptions);
+    const hideSub = modalRef.onHide.subscribe(() => {
+      hideSub.unsubscribe();
+
+      const choice = modalRef.content?.value;
+
+      if (choice === 'Discard') {
+        // Discard changes and close module - mark form pristine first
+        if (this.interfaceMappingComponent?.theForm) {
+          this.interfaceMappingComponent.theForm.markAsPristine();
+        }
+        // Mark pill as closing and navigate away
+        this.interfaceMappingComponent?.markPillClosing();
+        this.purgeSelf();
+        this.router.navigate([this.getReturnRoute()]);
+        return;
+      }
+
+      if (choice === 'Save') {
+        // Save then close
+        if (this.interfaceMappingComponent) {
+          this.interfaceMappingComponent.saveAndClose(() => {
+            this.interfaceMappingComponent?.markPillClosing();
+            this.purgeSelf();
+            this.router.navigate([this.getReturnRoute()]);
+          });
+        }
+        return;
+      }
+
+      // 'Cancel', or the modal dismissed without a button (backdrop/ESC) — stay on the form
+    });
   }
 
   override ngOnDestroy(): void {
