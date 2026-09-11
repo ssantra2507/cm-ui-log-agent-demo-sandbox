@@ -847,9 +847,9 @@ export class MedicalRecordsComponent
       EpisodeOID: this.recordOID(),
       FocusOID: this.formOID(),
       DateOfFocus: (value.DateOfFocus as string) ?? '',
-      // Persisted AS TYPED. Legacy MedRecQA.vb:594 writes `txtFocusID.Text` verbatim and only
-      // uppercases for the duplicate check (:930-935) — uppercasing here would silently rewrite the
-      // value the WinForms client reads back.
+      // Whatever the control currently holds. `duplicateFocusIDValidator` already uppercases it in
+      // place on blur (matching legacy `txtFocusID_Validating`), so by save time it is uppercase
+      // unless the user never blurred the field after typing.
       FocusIDNumber: (value.FocusIDNumber as string) ?? '',
       Service: { Name: service?.Name ?? '', OID: service?.OID ?? 0 },
       Location: { Name: location?.Name ?? '', OID: location?.OID ?? 0 },

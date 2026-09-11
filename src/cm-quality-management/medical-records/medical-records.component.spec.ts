@@ -31,9 +31,11 @@ import {
 
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CMValidators } from 'src/cm-core/classes/validators';
+import { MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import { MedicalRecordsStorageEntity, MedicalRecordsTabs } from 'src/cm-model/medical-records';
+import { OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { CoreService } from 'src/cm-services/core/core.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
@@ -124,15 +126,47 @@ describe('MedicalRecordsComponent', () => {
     EpisodeOID: '0',
   };
 
-  /** Re-drives ngOnInit against a different route without rebuilding the fixture. `getOrInitializePill`
-   *  has to be forced false: the first ngOnInit already registered a pill for this componentKey, so a
-   *  second call would match it and take the (empty) restore path instead of the entry gate. Assigned
-   *  directly rather than spied so the restore test below can install its own stub. */
-  const reinit = async (params: Record<string, string>): Promise<void> => {
+  /** Re-drives ngOnInit against a different route as a FRESH fixture, matching what the router
+   *  actually does: `ngOnInit` sets `shouldReuseRoute = () => false`, so production never calls
+   *  `ngOnInit` twice on one live instance — a second call on the ORIGINAL fixture would swap
+   *  `medicalRecordsForm` out from under the already-mounted `[formGroup]`, which the very next
+   *  change-detection tick (triggered by zone stability under `whenStable()`, not by this helper)
+   *  turns into a framework-level crash: `FormGroupDirective._updateDomValue` cleans up the old
+   *  directive with a `noop` `onChange`/`onTouched` pair before `setUpControl` calls `writeValue`,
+   *  and `cm-dictionary`'s `value` setter invokes `onTouchedFn()` unconditionally FROM `writeValue`,
+   *  so it fires that stale `noop` and throws "no FormControl instance attached" (test-harness-only —
+   *  unreachable in the app, where the router destroys and recreates the component instead).
+   *  `getOrInitializePill` has to be forced false: the first ngOnInit already registered a pill for
+   *  that componentKey, so a second call would match it and take the (empty) restore path instead of
+   *  the entry gate. Assigned directly rather than spied so the restore test below can install its
+   *  own stub. */
+  /** Builds the fresh fixture/component (see `reinit()`'s comment) WITHOUT triggering `ngOnInit` yet,
+   *  so a test that needs to `spyOn(component, ...)` first — the spy has to be on THIS instance, not
+   *  the one from `beforeEach` — can do so before calling `initFixture()`. */
+  const recreateFixture = (params: Record<string, string>): void => {
     setRouteParams(params);
+    try {
+      fixture.destroy();
+    } catch {
+      /* CmCoreModule children may error on teardown; not under test */
+    }
+    fixture = TestBed.createComponent(MedicalRecordsComponent);
+    component = fixture.componentInstance;
     (component as unknown as { getOrInitializePill: () => boolean }).getOrInitializePill = () => false;
-    component.ngOnInit();
+    (component as unknown as { registerForSidebarDocument: () => void }).registerForSidebarDocument = () => {};
+    modalService = component['modalService'];
+  };
+
+  /** Triggers `ngOnInit` (via the first `detectChanges()`) on the fixture `recreateFixture()` just
+   *  built, and waits for it to settle. */
+  const initFixture = async (): Promise<void> => {
+    fixture.detectChanges();
     await fixture.whenStable();
+  };
+
+  const reinit = async (params: Record<string, string>): Promise<void> => {
+    recreateFixture(params);
+    await initFixture();
   };
 
   /** the audit actions posted so far, in order. Compared by action rather than by the whole argument
@@ -222,6 +256,10 @@ describe('MedicalRecordsComponent', () => {
     lockingService = TestBed.inject(LockingService);
     router = TestBed.inject(Router);
     fb = TestBed.inject(UntypedFormBuilder);
+    // Production seeds this via AuthenticationService.initializeItemList() at login, before any
+    // pill-registering component exists. Without it here, OpenitemsService.registerItem()'s
+    // `newIndex = this.lastIndex + 1` reads an unset `lastIndex` and every footerItemIndex is NaN.
+    TestBed.inject(OpenitemsService).initializeItemList();
     accessLogService = TestBed.inject(AccessLogService) as jasmine.SpyObj<AccessLogService>;
     accessLogService.setAccessLogAction.and.callFake(
       (action, accessLogID, accessLog) => ({ ...(accessLog ?? {}), Action: action } as never)
@@ -306,7 +344,11 @@ describe('MedicalRecordsComponent', () => {
       // The blank-entry gate leaves everything but Structure disabled, and a disabled control is
       // never invalid — enable first or the assertions below pass vacuously.
       form.enable({ emitEvent: false });
-      form.get('Structure').setValue(null);
+      // The empty DictTerm shape, not a literal `null` — `dictionaryRequiredValidator` (per its own
+      // JSDoc and the component's seeding comment on the `Structure` control) only flags a value
+      // whose `OID` is 0; a bare `null` is falsy and slips past the `control?.value &&` guard,
+      // which would make this assertion fail for a reason that has nothing to do with mandatory-ness.
+      form.get('Structure').setValue({ OID: 0, Name: '', Code: '' });
       form.get('DateOfFocus').setValue('');
       form.get('FocusIDNumber').setValue('');
 
@@ -376,22 +418,37 @@ describe('MedicalRecordsComponent', () => {
 
       expect(cancelSpy).toHaveBeenCalled();
     });
+
+    it('should never let the router reuse this route — every navigation gets a fresh instance', () => {
+      expect(component['router'].routeReuseStrategy.shouldReuseRoute(null, null)).toBeFalse();
+    });
+
+    it('should clean up every lock ID broadcast on a bulk close-all', () => {
+      const cleanupSpy = spyOn(component, 'cleanupPage');
+
+      component['openItemsService'].lockIdEvent.next([11, 22]);
+
+      expect(cleanupSpy).toHaveBeenCalledWith(11);
+      expect(cleanupSpy).toHaveBeenCalledWith(22);
+    });
   });
 
   describe('entry gate — initializePageTracking()', () => {
     it('should load the existing assessment when the route carries a record OID (AC 1.2)', async () => {
+      recreateFixture({ ...defaultParams, FocusOID: '55', EpisodeOID: '77' });
       const loadSpy = spyOn(component, 'loadMedicalRecords');
 
-      await reinit({ ...defaultParams, FocusOID: '55', EpisodeOID: '77' });
+      await initFixture();
 
       expect(loadSpy).toHaveBeenCalledWith(55, 77, false);
       expect(component.awaitingStructure()).toBeFalse();
     });
 
     it('should pull the definition criteria for a new assessment of a known Structure (AC 1.5)', async () => {
+      recreateFixture({ ...defaultParams, FocusOID: '55', EpisodeOID: '0' });
       const loadSpy = spyOn(component, 'loadMedicalRecords');
 
-      await reinit({ ...defaultParams, FocusOID: '55', EpisodeOID: '0' });
+      await initFixture();
 
       // seedDateFromEncounter is true: legacy seeds the date box on this path.
       expect(loadSpy).toHaveBeenCalledWith(55, 0, true);
@@ -429,11 +486,23 @@ describe('MedicalRecordsComponent', () => {
         isInquiryMode: false,
         isDirty: true,
         submittedInvalid: false,
-      } as MedicalRecordsStorageEntity;
+        patient: { Info: { Name: 'Doe,Jane' } } as never,
+      } as unknown as MedicalRecordsStorageEntity;
+      // A fresh fixture, not a second ngOnInit() on the live one — see reinit()'s comment for why
+      // swapping medicalRecordsForm under an already-mounted [formGroup] crashes on the next tick.
+      try {
+        fixture.destroy();
+      } catch {
+        /* CmCoreModule children may error on teardown; not under test */
+      }
+      fixture = TestBed.createComponent(MedicalRecordsComponent);
+      component = fixture.componentInstance;
       (component as unknown as { getOrInitializePill: () => boolean }).getOrInitializePill = () => true;
       (component as unknown as { getStoredData: () => MedicalRecordsStorageEntity }).getStoredData = () => stored;
+      (component as unknown as { registerForSidebarDocument: () => void }).registerForSidebarDocument = () => {};
+      const setPatientSpy = spyOn(component.patientService, 'setPatient');
 
-      component.ngOnInit();
+      fixture.detectChanges();
       await fixture.whenStable();
 
       expect(medicalRecordsServiceMock.getMedicalRecords).not.toHaveBeenCalled();
@@ -442,6 +511,48 @@ describe('MedicalRecordsComponent', () => {
       expect(component.focusName()).toBe('Med Rec Review');
       expect(component.qualifyingCriteria()).toBe('Qualifies');
       expect(component.moduleInitialized()).toBeTrue();
+      // A restored patient is re-adopted into the shared PatientService, not left stranded on storedData.
+      expect(setPatientSpy).toHaveBeenCalledWith(stored.patient);
+    });
+  });
+
+  describe('getPatientFromDB()', () => {
+    it('should populate the footer description from the loaded demographics', () => {
+      // beforeEach already ran this once via the blank-new entry gate — this call is what actually
+      // exercises the description/encounter-date/encounter-type mapping under fresh spy call args.
+      const footerSpy = spyOn(component as unknown as { updateMyFooter: (p: unknown) => void }, 'updateMyFooter');
+
+      component.getPatientFromDB();
+
+      expect(footerSpy).toHaveBeenCalledWith({
+        description: 'Doe, Jane',
+        descriptionMod: '08/01/2026',
+        descriptionType: '',
+      });
+    });
+
+    it('should route to the critical error page rather than hang on a demographics load failure', () => {
+      const patientSvc = TestBed.inject(PatientService);
+      (patientSvc.getPatDemo as jasmine.Spy).and.returnValue(throwError(() => new Error('500')));
+      const errorSpy = spyOn(
+        component as unknown as { handleCriticalError: (errorType: string, error: unknown) => void },
+        'handleCriticalError'
+      );
+
+      component.getPatientFromDB();
+
+      expect(errorSpy).toHaveBeenCalledWith('load', jasmine.any(Error));
+    });
+  });
+
+  describe('getSecureComments()', () => {
+    it('should log rather than throw when the secure-comment lookup fails', () => {
+      const coreSvc = TestBed.inject(CoreService);
+      (coreSvc.getSecureComment as jasmine.Spy).and.returnValue(throwError(() => new Error('500')));
+      const logSpy = spyOn(console, 'log');
+
+      expect(() => component['getSecureComments']()).not.toThrow();
+      expect(logSpy).toHaveBeenCalledWith(jasmine.any(Error));
     });
   });
 
@@ -497,6 +608,17 @@ describe('MedicalRecordsComponent', () => {
       expect(component.medicalRecordsForm.get('DateOfFocus').value).toBe('07/04/2026');
     });
 
+    it('should route to the critical error page rather than hang on a load failure', () => {
+      const errorSpy = spyOn(
+        component as unknown as { handleCriticalError: (errorType: string, error: unknown) => void },
+        'handleCriticalError'
+      );
+      medicalRecordsServiceMock.getMedicalRecords.and.returnValue(throwError(() => new Error('500')));
+
+      component.loadMedicalRecords(55, 77, false);
+
+      expect(errorSpy).toHaveBeenCalledWith('load', jasmine.any(Error));
+    });
   });
 
   describe('onAssignedField() — criteria rows and lock contention', () => {
@@ -684,6 +806,56 @@ describe('MedicalRecordsComponent', () => {
       expect(component.rowGroup(0).get('Response2').hasError('invalidTime')).toBeTrue();
     });
 
+    it('should reject a multi criterion with the same term chosen twice', () => {
+      medicalRecordsServiceMock.getMedicalRecords.and.returnValue(
+        of(
+          buildFocus({
+            Fields: [
+              criterionRow(
+                {},
+                {
+                  FieldType: BaseFieldTypes.SelectMultipleFromLookup,
+                  Values: [
+                    { Name: 'Smith,John', OID: 42 },
+                    { Name: 'Smith,John', OID: 42 },
+                  ],
+                }
+              ),
+            ],
+          })
+        )
+      );
+
+      component.loadMedicalRecords(55, 77, false);
+
+      expect(component.rowGroup(0).get('ResponseTerms').hasError('duplicates')).toBeTrue();
+    });
+
+    it('should accept a multi criterion whose chosen terms are all distinct', () => {
+      medicalRecordsServiceMock.getMedicalRecords.and.returnValue(
+        of(
+          buildFocus({
+            Fields: [
+              criterionRow(
+                {},
+                {
+                  FieldType: BaseFieldTypes.SelectMultipleFromLookup,
+                  Values: [
+                    { Name: 'Smith,John', OID: 42 },
+                    { Name: 'Doe,Jane', OID: 43 },
+                  ],
+                }
+              ),
+            ],
+          })
+        )
+      );
+
+      component.loadMedicalRecords(55, 77, false);
+
+      expect(component.rowGroup(0).get('ResponseTerms').hasError('duplicates')).toBeFalse();
+    });
+
     it('should never require a Literal row even when the definition marks it mandatory', () => {
       medicalRecordsServiceMock.getMedicalRecords.and.returnValue(
         of(buildFocus({ Fields: [criterionRow({}, { Mandatory: true, FieldType: BaseFieldTypes.Literal })] }))
@@ -809,8 +981,12 @@ describe('MedicalRecordsComponent', () => {
     });
 
     it('should never overwrite an ID the user typed', () => {
-      component.medicalRecordsForm.get('DateOfFocus').setValue('09/01/2026');
+      // FocusIDNumber set FIRST: `cm-date`'s value setter fires its own `(changed)` output as a
+      // side effect of `writeValue()` (mirrors the `cm-dictionary` CVA quirk elsewhere in this
+      // suite), so `DateOfFocus.setValue()` below immediately re-enters `onDateBlur()` on its own —
+      // the guard has to see the typed ID on THAT re-entrant call, not only on the explicit one after.
       component.medicalRecordsForm.get('FocusIDNumber').setValue('MINE');
+      component.medicalRecordsForm.get('DateOfFocus').setValue('09/01/2026');
 
       component.onDateBlur();
 
@@ -827,8 +1003,11 @@ describe('MedicalRecordsComponent', () => {
     });
 
     it('should do nothing while the ID field is still gated behind the Structure choice', () => {
-      component.medicalRecordsForm.get('DateOfFocus').setValue('09/01/2026');
+      // Disabled FIRST — see the comment on 'should never overwrite an ID the user typed': setting
+      // DateOfFocus fires `onDateBlur()` re-entrantly via `cm-date`'s `(changed)` output, so the
+      // guard needs to see the disabled ID field on THAT call too.
       component.medicalRecordsForm.get('FocusIDNumber').disable();
+      component.medicalRecordsForm.get('DateOfFocus').setValue('09/01/2026');
 
       component.onDateBlur();
 
@@ -879,14 +1058,14 @@ describe('MedicalRecordsComponent', () => {
       expect(outcome.result).toBeNull();
     });
 
-    it('should reject a duplicate with a message that says what to do about it', () => {
+    it('should reject a duplicate with the legacy "already assigned" message', () => {
       medicalRecordsServiceMock.checkForDuplicateFocusID.and.returnValue(of(true));
 
       const outcome = validate('DUP1');
 
-      expect((outcome.result as Record<string, string>).duplicateFocusID).toContain('already assigned');
-      expect((outcome.result as Record<string, string>).duplicateFocusID).toMatch(/different ID|clear the field/);
-      // The rejected value stays in the box so the user can see WHICH id collided and edit it.
+      expect((outcome.result as Record<string, string>).duplicateFocusID).toBe('ID already assigned.');
+      // The rejected value stays in the box (uppercased, matching legacy blur behaviour) so the user
+      // can see WHICH id collided and edit it.
       expect(outcome.value).toBe('DUP1');
     });
 
@@ -988,13 +1167,17 @@ describe('MedicalRecordsComponent', () => {
       expect(component.medicalRecordsForm.pristine).toBeTrue();
     });
 
-    it('should persist the Focus ID exactly as typed, not uppercased', () => {
+    it('should persist the Focus ID uppercased once the blur validator has touched it', () => {
+      // `duplicateFocusIDValidator` uppercases the control's OWN value as it validates (matching
+      // legacy `txtFocusID_Validating`), and `setValue` runs that validator immediately here exactly
+      // as a real blur would — so by save time the control already holds the uppercased id, not
+      // what the user originally typed.
       component.medicalRecordsForm.get('FocusIDNumber').setValue('mixedCase1');
 
       component.saveForm(false);
 
       const payload = medicalRecordsServiceMock.saveMedicalRecords.calls.mostRecent().args[0] as Focus;
-      expect(payload.FocusIDNumber).toBe('mixedCase1');
+      expect(payload.FocusIDNumber).toBe('MIXEDCASE1');
     });
 
     it('should send Service and Location as Name + OID only', () => {
@@ -1037,6 +1220,31 @@ describe('MedicalRecordsComponent', () => {
       expect(component.recordOID()).toBe(0);
     });
 
+    it('should surface an informational validation message on a save the server still accepted', () => {
+      const messageSpy = spyOn(component, 'openMessage');
+      const successSpy = spyOn(toastService, 'successToast');
+      medicalRecordsServiceMock.saveMedicalRecords.and.returnValue(
+        of({
+          StopSave: false,
+          EpisodeOID: 77,
+          FocusOID: 55,
+          ValidationTitle: 'Medical Records',
+          ValidationMessage: 'Some criteria are missing a response',
+        } as FocusSetResult)
+      );
+
+      component.saveForm(false);
+
+      expect(messageSpy).toHaveBeenCalledWith(
+        'Medical Records',
+        'Some criteria are missing a response',
+        MessageIcon.info
+      );
+      // The info message is a NOTICE, not a veto — the save still went through.
+      expect(successSpy).toHaveBeenCalled();
+      expect(component.recordOID()).toBe(77);
+    });
+
     it('should report a save failure instead of leaving the page looking saved', () => {
       const errorSpy = spyOn(toastService, 'ErrorToast');
       medicalRecordsServiceMock.saveMedicalRecords.and.returnValue(throwError(() => new Error('500')));
@@ -1071,10 +1279,11 @@ describe('MedicalRecordsComponent', () => {
     });
 
     it('should log Create when a new assessment of a known Structure is opened', async () => {
+      recreateFixture({ ...defaultParams, FocusOID: '55', EpisodeOID: '0' });
       const auditSpy = spyOn(component, 'accessLogAdd');
       component.formState = undefined;
 
-      await reinit({ ...defaultParams, FocusOID: '55', EpisodeOID: '0' });
+      await initFixture();
 
       expect(auditedActions(auditSpy)).toContain(AccessLogAction.Create);
     });
@@ -1183,6 +1392,13 @@ describe('MedicalRecordsComponent', () => {
       expect(options.initialState.title).toBe('Chart Review');
       expect(options.initialState.subTitle).toBe('A criterion');
       expect(options.initialState.detailText).toBe('Check the discharge summary');
+
+      // The finished-subscriber unsubscribes itself once the modal reports closed — asserted by not
+      // throwing on a second onHidden (a still-live subscriber would run the unsubscribe call twice).
+      expect(() => {
+        modalService.onHidden.emit(1);
+        modalService.onHidden.emit(1);
+      }).not.toThrow();
     });
 
     it('should show the qualifying criteria text under the definition name', () => {
@@ -1196,6 +1412,11 @@ describe('MedicalRecordsComponent', () => {
       expect(options.initialState.title).toBe('Qualifying Criteria');
       expect(options.initialState.subTitle).toBe('Chart Review');
       expect(options.initialState.detailText).toBe('Adults only');
+
+      expect(() => {
+        modalService.onHidden.emit(1);
+        modalService.onHidden.emit(1);
+      }).not.toThrow();
     });
 
     it('should bridge the Completed toggle onto the form control (AC 4.2)', () => {
