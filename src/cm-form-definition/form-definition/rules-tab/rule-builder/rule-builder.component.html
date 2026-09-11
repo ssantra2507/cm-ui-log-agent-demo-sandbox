@@ -66,12 +66,6 @@
         </div>
       }
 
-      @if (blockMessage) {
-        <!-- D-22: a blocked Done reports inline and scrolls the offending node into view — never a modal
-             the user must dismiss before fixing it. -->
-        <div class="cm-fd-builder-error" role="alert">{{ blockMessage }}</div>
-      }
-
       <cm-fd-logic-container
         [rule]="rule"
         [criteria]="criteria"

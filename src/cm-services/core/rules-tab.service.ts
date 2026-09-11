@@ -193,9 +193,21 @@ const ALLOW_BLANK_SET_VALUE = [
   'RADIO GROUP',
 ];
 
-/** Response types whose condition value slot is a **date** (legacy `PositionConditionControls`:13771
- * shows `lblComparison` + the `rbField`/`rbValue` pair for exactly these). */
-const DATE_LIKE_RESPONSE_TYPES = ['DATE', 'COMBINED DATE/TIME'];
+/** Response types that offer the `Value` / `Field` comparison choice — legacy's `lblComparison` +
+ * `rbValue`/`rbField` pair (`PositionConditionControls`:13771). Per the Rules spec (Rules.xlsx,
+ * "Condition Comparison": these are the rows where both `Value = Y` and `Field = Y`), the comparison can
+ * target another Focus field of a compatible type, so the radio is shown. Every other response type is
+ * value-only and shows no radio. `Focus Number of Episodes` is a system field that reports a `NUMERIC`
+ * response type, so it is covered by `NUMERIC`. */
+const COMPARISON_CHOICE_RESPONSE_TYPES = [
+  'DATE',
+  'COMBINED DATE/TIME',
+  'NUMERIC',
+  'TEXT',
+  'TIME',
+  'DROP DOWN SINGLE SELECT',
+  'SELECT SINGLE',
+];
 
 /** Response types legacy excludes from the condition field-name picker — a field of one of these types
  * can never be a rule condition (`CreateConditionObj`, `UserFormDefinition.vb:12645`). */
@@ -222,10 +234,48 @@ const CATEGORICAL_RESPONSE_TYPES = [
   'SET',
 ];
 
+/** Fixed value-dropdown items for the Yes/No family and Checkbox response types — legacy's `cboCondValue`
+ * items, transcribed verbatim from `UserFormDefinition.vb:14479-14503` (note `N/A` with the slash and the
+ * literal `<blank>`). These are value-only types (Equal / Not Equal only, no Field comparison); legacy
+ * persists the selected item's display text directly to `UserEntered` (save `:15578`, load `:16889`), so
+ * the option key === text === stored literal — the same slot the free-text value box already writes. */
+const FIXED_VALUE_OPTIONS: Record<string, string[]> = {
+  'YES/NO': ['Yes', 'No'],
+  'YES/NO/BLANK': ['Yes', 'No', '<blank>'],
+  'YES/NO/NA/BLANK': ['Yes', 'No', 'N/A', '<blank>'],
+  'YES/NO/UNKNOWN': ['Yes', 'No', 'Unknown'],
+  'YES/NO/UNKNOWN/BLANK': ['Yes', 'No', 'Unknown', '<blank>'],
+  CHECKBOX: ['True', 'False'],
+};
+
 /** The kind of editor the condition value slot must render, resolved from the field's response type and
  * the chosen comparison. Legacy's `PositionConditionControls` swaps between these; the target renders
- * one control per kind rather than a single text box (the "date/categorical value saves blank" gap). */
-export type ConditionValueKind = 'none' | 'field' | 'dictionary' | 'numeric' | 'date' | 'datetime' | 'text';
+ * one control per kind rather than a single text box (the "date/categorical value saves blank" gap).
+ * `'select'` is a fixed-list dropdown that writes `UserEntered` (Yes/No family, Checkbox); `'dictionary'`
+ * is a coded dropdown that writes `DictionaryTerm` from a **local** coded list (Categorical, Radio Group);
+ * `'dictlookup'` is a live **dictionary lookup** bound to the field's own dictionary, also writing
+ * `DictionaryTerm` (Select Single, Drop Down Single Select — legacy's `dicCondValue` with
+ * `Dictionary = CondObj.Dictionary`, `UserFormDefinition.vb:14290-14309`). */
+export type ConditionValueKind =
+  | 'none'
+  | 'field'
+  | 'dictionary'
+  | 'dictlookup'
+  | 'select'
+  | 'numeric'
+  | 'date'
+  | 'datetime'
+  | 'time'
+  | 'integer'
+  | 'elapsedtime'
+  | 'elapsedcombined'
+  | 'text';
+
+/** The name of the special "Current User and Role" system condition field. Its value is picked from a
+ * users/roles dictionary rather than a typed literal or a customization list — legacy renders the standard
+ * `dicCondValue` dictionary picker for it (`UserFormDefinition.vb`, help "Defining an If Statement with
+ * Users and Roles"). Matched case-insensitively on the field name. */
+const USER_ROLE_CONDITION_FIELD = 'CURRENT USER AND ROLE';
 
 /** Empty `DictTerm`, matching `MidasTabComponent.emptyDictEntry`. */
 const EMPTY_DICT: DictTerm = { OID: 0, Code: '', Name: '' };
@@ -814,7 +864,53 @@ export class RulesTabService {
   /** True for the response types whose value slot offers legacy's `rbValue`/`rbField` comparison
    * choice (and therefore writes `IsValue`). */
   public responseTypeHasComparisonChoice(responseType: string): boolean {
-    return DATE_LIKE_RESPONSE_TYPES.includes((responseType ?? '').toUpperCase());
+    return COMPARISON_CHOICE_RESPONSE_TYPES.includes((responseType ?? '').toUpperCase());
+  }
+
+  /** The response types a `Comparison = Field` value picker may target, for a field of `responseType` —
+   * the compatible-type group from the Rules spec (Rules.xlsx "Condition Comparison" → "Response Type
+   * for Field"): a field compares only against other fields of a like type (a date against date fields,
+   * a numeric against numeric fields, a single-select against the select family). Returns an empty list
+   * for any response type that offers no field comparison. */
+  public comparisonFieldTypesFor(responseType: string): string[] {
+    switch ((responseType ?? '').toUpperCase()) {
+      case 'DATE':
+        return ['DATE'];
+      case 'COMBINED DATE/TIME':
+        return ['COMBINED DATE/TIME'];
+      case 'NUMERIC':
+        return ['NUMERIC'];
+      case 'TEXT':
+        return ['TEXT'];
+      case 'TIME':
+        return ['TIME'];
+      case 'DROP DOWN SINGLE SELECT':
+      case 'SELECT SINGLE':
+        return ['DROP DOWN SINGLE SELECT', 'SELECT SINGLE', 'SELECT MULTIPLE'];
+      default:
+        return [];
+    }
+  }
+
+  /** The `Comparison = Field` value-picker options for a field of `responseType` — the definition's
+   * fields filtered to {@link comparisonFieldTypesFor}'s compatible-type group, with the condition's own
+   * field excluded so a field is never compared against itself. Empty when the response type offers no
+   * field comparison. */
+  public getTypedComparisonFieldOptions(
+    fields: FocusCriteriaDefnCriteria[] = [],
+    responseType: string,
+    excludeFieldId?: number
+  ): RuleOption[] {
+    const allowed = this.comparisonFieldTypesFor(responseType);
+    if (!allowed.length) {
+      return [];
+    }
+    const exclude = Number(excludeFieldId) || 0;
+    return (fields ?? [])
+      .filter((c) => !!c?.FieldID && !!c?.Criteria)
+      .filter((c) => allowed.includes((c.ResponseValidation?.Name ?? '').toUpperCase()))
+      .filter((c) => Number(c.FieldID) !== exclude)
+      .map((c) => ({ key: String(c.FieldID), text: c.Criteria }));
   }
 
   /** True when legacy exempts a `Set Value` action on this response type from needing a value
@@ -826,6 +922,28 @@ export class RulesTabService {
   /** True for the response types whose value is coded (a `DictionaryTerm`), not typed free text. */
   public responseTypeIsCategorical(responseType: string): boolean {
     return CATEGORICAL_RESPONSE_TYPES.includes((responseType ?? '').toUpperCase());
+  }
+
+  /** True for the value-only response types whose value is a **fixed-list dropdown** (Yes/No family,
+   * Checkbox) rather than a coded dictionary or a free text box — legacy's `cboCondValue`. */
+  public responseTypeHasFixedValueList(responseType: string): boolean {
+    return !!FIXED_VALUE_OPTIONS[(responseType ?? '').toUpperCase()];
+  }
+
+  /** The fixed value-dropdown options for a Yes/No-family or Checkbox field ({@link FIXED_VALUE_OPTIONS}).
+   * The option key equals its display text — legacy stores that literal in `UserEntered`. Empty for any
+   * other response type. */
+  public getFixedValueOptions(responseType: string): RuleOption[] {
+    return (FIXED_VALUE_OPTIONS[(responseType ?? '').toUpperCase()] ?? []).map((v) => ({ key: v, text: v }));
+  }
+
+  /** True for the special "Current User and Role" system condition field ({@link USER_ROLE_CONDITION_FIELD}).
+   * Its value is picked from the field's own users/roles dictionary — a `SELECT SINGLE` field with no
+   * customization value list — so the coded-dictionary editor ('dictionary'), which reads a local
+   * categorical option list, would render blank; the value slot must be a live dictionary lookup instead.
+   * Matched case-insensitively on the field's display name (there is no distinct DTO flag for it). */
+  public isUserRoleConditionField(fieldName: string): boolean {
+    return (fieldName ?? '').trim().toUpperCase() === USER_ROLE_CONDITION_FIELD;
   }
 
   /** Which editor the condition value slot must render, given the field's response type, the chosen
@@ -847,17 +965,51 @@ export class RulesTabService {
       return 'field';
     }
     const rt = (responseType ?? '').toUpperCase();
+    if (this.responseTypeHasFixedValueList(rt)) {
+      return 'select';
+    }
+    // SELECT SINGLE / DROP DOWN SINGLE SELECT / SELECT MULTIPLE are dictionary-backed: their value
+    // comparison is a live dictionary lookup against the field's own dictionary, not a local coded list —
+    // legacy renders the `dicCondValue` DictLookup (`UserFormDefinition.vb:14206-14225` for SELECT MULTIPLE,
+    // :14290-14309 for SELECT SINGLE / DROP DOWN SINGLE SELECT). A field of one of these types has no local
+    // `CategoricalFields`/`RadioGroups` list, so the coded `'dictionary'` dropdown would render empty; route
+    // it to the dictionary-lookup editor instead. (SELECT MULTIPLE is value-only — no Field/Value radio.)
+    if (rt === 'SELECT SINGLE' || rt === 'DROP DOWN SINGLE SELECT' || rt === 'SELECT MULTIPLE') {
+      return 'dictlookup';
+    }
     if (this.responseTypeIsCategorical(rt)) {
       return 'dictionary';
     }
     if (rt === 'COMBINED DATE/TIME') {
       return 'datetime';
     }
+    // A TIME field's value is a single time control (legacy `timCondValue`, `UserFormDefinition.vb:14446-14451`)
+    // persisted to `UserEntered` (:15560) — not a free-text box, which accepted any string.
+    if (rt === 'TIME') {
+      return 'time';
+    }
     if (rt === 'DATE') {
       return 'date';
     }
     if (rt === 'COMPUTED' || rt === 'NUMERIC') {
       return 'numeric';
+    }
+    // ELAPSED DAYS is a single integer value box (legacy `txtCondValue`,
+    // `FieldValidator1.SetFieldType(txtCondValue, FieldTypeConstants.Integer)`, `UserFormDefinition.vb:14024`),
+    // persisted straight to `UserEntered` (:15249) — a plain text box accepted any string.
+    if (rt === 'ELAPSED DAYS') {
+      return 'integer';
+    }
+    // ELAPSED TIME / ELAPSED COMBINED DAYS/TIME each render TWO value boxes (legacy `txtCondHour` +
+    // `txtCondMinute`, `UserFormDefinition.vb:14050-14079`): Hours+Minutes (both Integer) for ELAPSED TIME,
+    // Days (Integer)+Hours (Numeric) for ELAPSED COMBINED DAYS/TIME. The two are composed into the single
+    // `UserEntered` total on save (`hours*60+minutes` :15211 / `days*24+hours` :15224) and decomposed back on
+    // load (:16466-16508) — a single text box showed only one field and dropped the second.
+    if (rt === 'ELAPSED TIME') {
+      return 'elapsedtime';
+    }
+    if (rt === 'ELAPSED COMBINED DAYS/TIME') {
+      return 'elapsedcombined';
     }
     return 'text';
   }

@@ -99,3 +99,21 @@
     cursor: default;
   }
 }
+
+// COMBINED DATE/TIME value: a Date control above a Time control (mirrors legacy's stacked
+// `Date:` / `Time:` layout, `UserFormDefinition.vb:13938-13952`).
+// ELAPSED TIME / ELAPSED COMBINED DAYS/TIME reuse the same stacked layout for their two boxes
+// (Hours/Minutes or Days/Hours), mirroring legacy's stacked `lblCondHour`/`lblCondMinute` (`:14064-14079`).
+.cm-fd-datetime-value,
+.cm-fd-elapsed-value {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  .cm-fd-sublabel {
+    font-size: 12px;
+    line-height: 16px;
+    color: #5f6268;
+    margin: 0;
+  }
+}

@@ -88,6 +88,7 @@
                 fieldLabelText="Fields"
                 [value]="actionFieldTerm"
                 [readonly]="readOnly"
+                [cmclass]="!fieldIds?.length && rule?.get('Actions')?.touched ? 'form-icon-field-invalid' : ''"
                 (changed)="onActionFieldChange($event)"
               ></cm-dictionarylocal>
 
@@ -111,7 +112,7 @@
                 [setTooltip]="false"
                 class="inputstyle"
                 [Isdisabled]="readOnly ? true : null"
-                [cmclass]="actionGroup?.get('Message')?.invalid ? 'form-icon-field-invalid' : ''"
+                [cmclass]="!actionGroup?.get('Message')?.value && actionGroup?.get('Message')?.touched ? 'form-icon-field-invalid' : ''"
               ></cm-text>
               @if (!actionGroup?.get('Message')?.value && actionGroup?.get('Message')?.touched) {
                 <span class="d-block hasTexError text-invalid">A value is mandatory for Action {{ actionLabel }}.</span>
@@ -130,6 +131,7 @@
                 fieldLabelText="Focus field"
                 [value]="setValueFieldTerm"
                 [readonly]="readOnly"
+                [cmclass]="!actionGroup?.get('FieldTerm')?.value?.OID && actionGroup?.get('Action')?.touched ? 'form-icon-field-invalid' : ''"
                 (changed)="onSetValueFieldChange($event)"
               ></cm-dictionarylocal>
               @if (!actionGroup?.get('FieldTerm')?.value?.OID && actionGroup?.get('Action')?.touched) {
