@@ -412,12 +412,22 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private buildSearchQuery(additionalParameters: any): string {
     let searchQuery = '';
-    if (
-      additionalParameters !== null &&
-      additionalParameters?.Input !== '' &&
-      additionalParameters?.Input !== undefined
-    ) {
-      searchQuery = additionalParameters.Input;
+    const hasExplicitSearch = !!this.dictBeginsWith?.trim() || !!this.dictContains?.trim();
+
+    // The caller's seed `Input` (e.g. the Focus rules-tab staged-dictionary "?" that loads every term on
+    // open, `logic-block.component.html` `dictInput="?"`) is the UNFILTERED-view fallback only. It must NOT
+    // be prepended to a Begins With / Contains query: doing so sent the server "?[abc" instead of "[abc",
+    // which matched nothing, so a Contains search on the field/value dictionaries came back empty. When the
+    // user has typed a filter, the query is built purely from that filter.
+    if (!hasExplicitSearch) {
+      if (
+        additionalParameters !== null &&
+        additionalParameters?.Input !== '' &&
+        additionalParameters?.Input !== undefined
+      ) {
+        searchQuery = additionalParameters.Input;
+      }
+      return searchQuery;
     }
 
     if (this.dictBeginsWith) {

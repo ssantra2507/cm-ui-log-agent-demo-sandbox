@@ -11,7 +11,7 @@ import {
   Signal,
   SimpleChanges,
 } from '@angular/core';
-import { FormArray, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { AbstractControl, FormArray, FormControl, FormGroup, ReactiveFormsModule, ValidatorFn } from '@angular/forms';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import {
   Dictionary,
@@ -22,7 +22,9 @@ import {
   UserFormDefnRuleConditionValue,
 } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
+import { CMValidators } from 'src/cm-core/classes/validators';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { SymplBindingModule, SymplFormBindingModule } from '@symplr-ux/alloy-ng';
 import { ConditionValueKind, RuleOption, RulesTabService } from 'src/cm-services/core/rules-tab.service';
 import { AuthenticationService } from 'src/cm-services/public-api';
@@ -55,6 +57,7 @@ import { LogicPillComponent } from '../logic-pill/logic-pill.component';
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [CMValidators],
   templateUrl: './logic-block.component.html',
   styleUrls: ['./logic-block.component.scss'],
 })
@@ -114,7 +117,8 @@ export class LogicBlockComponent implements OnChanges {
     public rulesTabService: RulesTabService,
     private cdRef: ChangeDetectorRef,
     private authService: AuthenticationService,
-    private fieldTabService: FieldTabService
+    private fieldTabService: FieldTabService,
+    private customValidators: CMValidators
   ) {
     // The `Field name` picker's domain includes the definition's underlying database appvar fields
     // (`UserFormDefnCondDBFieldsGet`), which arrive from an async fetch that usually resolves *after* this
@@ -208,6 +212,90 @@ export class LogicBlockComponent implements OnChanges {
     this.valueFieldDict = this.rulesTabService.toLocalFieldDict(this.valueFieldOptions);
     this.fixedValueOptions = this.rulesTabService.getFixedValueOptions(this.responseType);
     this.refreshCategoricalOptions();
+    this.syncValueValidators();
+  }
+
+  /** Keeps each value row's reactive validators in step with the current editor kind — the target's
+   * equivalent of legacy's `FieldValidator1.SetFieldType` calls in `PositionConditionControls`
+   * (`UserFormDefinition.vb:14024`, :14053-14061). Applied via FormControl validators (never on the shared
+   * `cm-*` controls), mirroring the CCM Time fields (`concurrent-review-entry.component.ts:1028`).
+   *
+   * The editor kind is dynamic (a re-pick of the field, operator or Value/Field comparison can change it), so
+   * this runs on every domain rebuild rather than once at build time:
+   *  - `time`   → `validateTime()` on `UserEntered` (single time control).
+   *  - `integer`→ `integer()` on `UserEntered` (ELAPSED DAYS single integer box).
+   *  - `elapsedtime` / `elapsedcombined` → the two transient `ElapsedPart1`/`ElapsedPart2` box controls
+   *    carry the validators (Hours/Minutes both Integer; Days Integer + Hours Numeric); `UserEntered` holds
+   *    only the composed total and stays unvalidated.
+   *  - anything else → validators cleared and any elapsed part controls removed.
+   * `UserEntered` carries no other reactive validators, so clearing is safe. */
+  private syncValueValidators(): void {
+    const kind = this.valueKind;
+    const isElapsedTwoBox = kind === 'elapsedtime' || kind === 'elapsedcombined';
+    (this.valuesArray?.controls ?? []).forEach((g, index) => {
+      const group = g as FormGroup;
+      const userEntered = group?.get('UserEntered');
+      if (!userEntered) {
+        return;
+      }
+      if (kind === 'time') {
+        userEntered.setValidators([this.customValidators.validateTime() as ValidatorFn]);
+      } else if (kind === 'integer') {
+        userEntered.setValidators([this.customValidators.integer() as ValidatorFn]);
+      } else {
+        userEntered.clearValidators();
+      }
+      userEntered.updateValueAndValidity({ emitEvent: false });
+
+      if (isElapsedTwoBox) {
+        this.ensureElapsedControls(group, index, kind);
+      } else {
+        this.removeElapsedControls(group);
+      }
+    });
+  }
+
+  /** Adds (or refreshes) the two transient box controls a two-box ELAPSED editor binds to. On first add the
+   * parts are seeded from the stored total (the round-trip load, {@link decomposeElapsed}); on later syncs
+   * only the validators are refreshed so an in-progress edit isn't clobbered. The parts are NOT in the save
+   * DTO (`toConditionValueDto` reads only `UserEntered`/`DictionaryTerm`/…), so they never reach the server —
+   * `UserEntered` alone carries the composed total, exactly as legacy persists it. Part1 (Days/Hours) is
+   * always Integer; Part2 is Integer for ELAPSED TIME (Minutes) and Numeric for ELAPSED COMBINED (Hours). */
+  private ensureElapsedControls(group: FormGroup, index: number, kind: ConditionValueKind): void {
+    const part1Validators = [this.customValidators.integer() as ValidatorFn];
+    const part2Validators = [
+      (kind === 'elapsedtime'
+        ? this.customValidators.integer()
+        : this.customValidators.validNumber()) as ValidatorFn,
+    ];
+    if (!group.get('ElapsedPart1')) {
+      const [p1, p2] = this.decomposeElapsed(index);
+      group.addControl('ElapsedPart1', new FormControl(p1, part1Validators));
+      group.addControl('ElapsedPart2', new FormControl(p2, part2Validators));
+    } else {
+      group.get('ElapsedPart1')?.setValidators(part1Validators);
+      group.get('ElapsedPart2')?.setValidators(part2Validators);
+      group.get('ElapsedPart1')?.updateValueAndValidity({ emitEvent: false });
+      group.get('ElapsedPart2')?.updateValueAndValidity({ emitEvent: false });
+    }
+  }
+
+  /** Removes the transient elapsed box controls when the editor kind is no longer a two-box ELAPSED type,
+   * so a value group that switched away (e.g. a new field of a different response type) doesn't leave stale
+   * controls the template no longer binds. */
+  private removeElapsedControls(group: FormGroup): void {
+    if (group.get('ElapsedPart1')) {
+      group.removeControl('ElapsedPart1');
+    }
+    if (group.get('ElapsedPart2')) {
+      group.removeControl('ElapsedPart2');
+    }
+  }
+
+  /** Inline validation message for a value control (e.g. the TIME editor's `invalidTime` → "Invalid time"),
+   * mirroring the CCM general tab's `validationError` (`general-tab.component.ts:65`). */
+  public validationError(field: AbstractControl | null): string | boolean {
+    return field ? Utilities.validationError(field) : '';
   }
 
   /** Maps a condition-field domain to `{ key, text }` picker options (legacy `dicCondField`). */
@@ -385,28 +473,77 @@ export class LogicBlockComponent implements OnChanges {
     return this.rulesTabService.isUserRoleConditionField(this.valueFieldName);
   }
 
-  /** The dictionary the "Current User and Role" value picker searches — the field's own `DictionaryNumber`,
-   * exactly as legacy binds `dicCondValue.Dictionary = CondObj.Dictionary` (`UserFormDefinition.vb:14213`).
-   * The server populates it on the condition-field domain row for this system field. Empty when the domain
-   * row hasn't been resolved yet (the picker is then inert rather than pointed at a wrong dictionary). */
-  public get userRoleDictionary(): Dictionary | '' {
+  /** The selected field's own dictionary as a cm-midas-api `Dictionary` VALUE (e.g. `'RiskEventTypes_8'`) —
+   * legacy's `CondObj.Dictionary = dicObj.DictNum` (`UserFormDefinition.vb:12491`). Prefers the condition's
+   * own persisted `Dictionary` (legacy's `CondObj.Dictionary = RuleCond.Dictionary`) and falls back to the
+   * field-domain row's `DictionaryNumber`. Empty when neither is resolved yet. */
+  private get valueDictionaryValue(): Dictionary | '' {
+    const condDict = this.condition?.get('Dictionary')?.value as Dictionary;
+    if (condDict) {
+      return condDict;
+    }
     const row = this.conditionFields.find((c) => Number(c?.FieldID) === this.effectiveFieldId);
     return (row?.DictionaryNumber as Dictionary) ?? '';
   }
 
-  /** `DictLookupID` fallback for the user/role picker — the field's `DictionaryNo`, sent when the dictionary
-   * isn't a `^MIDIC(0` enum member (legacy's `Dictionary.NotDefinedInEnum` → `dicCondValue.DictLookupID =
-   * CondObj.LookupID`, `UserFormDefinition.vb:14216-14218`). */
-  public get userRoleLookupID(): string {
+  /** Reverse-maps a `Dictionary` VALUE to a `DictionaryEnum` KEY. `cm-dictionary` resolves its `[dictionary]`
+   * input through `DictionaryEnum[key]` (`commondictionary.component.ts:565`,
+   * `getDictionary(this.dictionaryList[this.dictionary], …)`), so the input must be a KEY, not a value —
+   * passing a raw `Dictionary` value produced `DictionaryEnum['RiskEventTypes_8'] === undefined` and an
+   * HTTP 500. Returns `undefined` for a value that isn't a `^MIDIC(0` enum member (a DataVision dict, or the
+   * `NotDefinedInEnum` sentinel), which routes to the LookupID path below. */
+  private dictionaryEnumKeyFor(value: Dictionary): string | undefined {
+    return Object.keys(DictionaryEnum).find(
+      (k) => DictionaryEnum[k as keyof typeof DictionaryEnum] === value
+    );
+  }
+
+  /** True when the field's dictionary isn't a known `^MIDIC(0` enum member and so must be resolved by the
+   * server from a session-staged LookupID — legacy's `CondObj.Dictionary = Dictionary.NotDefinedInEnum`
+   * branch (`UserFormDefinition.vb:12493`, and the DataVision `DictionaryNo > 0` branch :12496-12502). */
+  private get valueDictIsNotInEnum(): boolean {
+    const value = this.valueDictionaryValue;
+    if (!value || value === Dictionary.NotDefinedInEnum) {
+      return true;
+    }
+    return !this.dictionaryEnumKeyFor(value);
+  }
+
+  /** The `DictionaryEnum` KEY the `'dictlookup'` value picker searches — legacy binds
+   * `dicCondValue.Dictionary = CondObj.Dictionary` (`UserFormDefinition.vb:14213`, :14296). Shared by the
+   * "Current User and Role" system field and every Select Single / Drop Down Single Select field, whose
+   * Value comparison is a live dictionary lookup rather than a local coded list. A known enum dictionary is
+   * passed by its key; a non-enum / DataVision dictionary falls back to the `NotDefinedInEnum` key and is
+   * resolved by {@link valueDictLookupID} instead (legacy `UserFormDefinition.vb:12493`, :12501). Empty when
+   * the field's dictionary isn't resolved yet, so the picker is inert rather than pointed at a wrong one. */
+  public get valueDictionary(): string {
+    const value = this.valueDictionaryValue;
+    if (!value) {
+      return '';
+    }
+    return this.dictionaryEnumKeyFor(value) ?? DictionaryEnum.NotDefinedInEnum;
+  }
+
+  /** `DictLookupID` for a `'dictlookup'` picker whose dictionary isn't a `^MIDIC(0` enum member — legacy's
+   * `CondObj.LookupID = MidasObj.SessionID.ToString & "." & objDependent.DictionaryNo.ToString`
+   * (`UserFormDefinition.vb:12494`, :12502), surfaced onto `dicCondValue.DictLookupID` in the
+   * `NotDefinedInEnum` branch (:14216-14218, :14299-14301). It is the server session id joined to the field's
+   * `DictionaryNo` (the same `SessionID.<n>` shape the field-name picker uses at {@link condDictLookupID}),
+   * NOT the bare number — sending `DictionaryNo` alone was the second cause of the 500. Empty for an enum
+   * dictionary (legacy sets no LookupID there) or before the field's `DictionaryNo` is resolved. */
+  public get valueDictLookupID(): string {
+    if (!this.valueDictIsNotInEnum) {
+      return '';
+    }
     const row = this.conditionFields.find((c) => Number(c?.FieldID) === this.effectiveFieldId);
     const no = Number(row?.DictionaryNo) || 0;
-    return no ? no.toString() : '';
+    return no ? `${this.authService.getSessionId()}.${no}` : '';
   }
 
   /** Which editor the value slot renders — the target's `PositionConditionControls`. `IsValue === false`
    * (legacy `rbField`) forces the field-comparison editor regardless of response type. The "Current User
-   * and Role" system field overrides the coded/text editors with a live dictionary lookup ('userrole'),
-   * since it carries no local customization list to populate the coded dropdown. */
+   * and Role" system field carries no local customization list, so it too resolves to the live dictionary
+   * lookup ('dictlookup') rather than a coded/text editor. */
   public get valueKind(): ConditionValueKind {
     const kind = this.rulesTabService.conditionValueKind(
       this.responseType,
@@ -414,7 +551,7 @@ export class LogicBlockComponent implements OnChanges {
       this.condition?.get('IsValue')?.value !== false
     );
     if (kind !== 'none' && kind !== 'field' && this.isUserRoleField) {
-      return 'userrole';
+      return 'dictlookup';
     }
     return kind;
   }
@@ -468,6 +605,12 @@ export class LogicBlockComponent implements OnChanges {
     }
     this.condition.get('FieldID')?.setValue(fieldId);
     this.condition.get('FieldTerm')?.setValue({ OID: displayOid, Code: '', Name: term?.Name ?? '' });
+    // Persist the field's own dictionary onto the condition (legacy `CondObj.Dictionary =
+    // RuleCond.Dictionary`) so a dictionary-backed value (Select Single / Drop Down Single Select) round-
+    // trips — the value editor and the legacy client both read the condition's `Dictionary` to know which
+    // dictionary the coded `DictionaryTerm` came from. Cleared for a field that carries none.
+    const pickedRow = this.conditionFields.find((c) => Number(c?.FieldID) === fieldId);
+    this.condition.get('Dictionary')?.setValue((pickedRow?.DictionaryNumber as Dictionary) ?? null);
     // Rebuild EVERY picker domain, not just operators + categorical values: the new field's response type
     // also decides the fixed-value dropdown (`fixedValueOptions` — Yes/No family, Checkbox) and the
     // `Comparison = Field` picker (`valueFieldOptions`/`valueFieldDict`). Refreshing only operators left
@@ -515,38 +658,66 @@ export class LogicBlockComponent implements OnChanges {
     return Number((match as FocusCriteriaDefnCriteria)?.FieldID) || serverId;
   }
 
-  /** A coded value pick (CATEGORICAL / RADIO GROUP / SELECT) — writes the `DictionaryTerm` legacy stores,
-   * not `UserEntered`. `Code` carries the coded value the evaluator joins on; `Name` is the display. */
-  public onDictionaryValueChange(index: number, key: string): void {
-    // Ignore `sympl-dropdown`'s re-bind echo (see `onOperatorChange`): an empty echo on re-entering Edit
-    // would blank the persisted coded value. `showClear` is off, so a real pick is never empty.
-    if (!key || key === this.dictionaryValueKey(index)) {
+  /** The field's own coded-value domain as a local `cm-dictionarylocal` data source — legacy's
+   * `CondObj.DictDataValueSource` fed to `dicCondValue` with `UseLocalDataSource = True`
+   * (`UserFormDefinition.vb:13861-13868`, :14160-14167). Each option gets a **stable synthetic OID**
+   * (its 1-based index): `cm-dictionarylocal` blanks any term whose `OID === 0` (`dictionarylocal.component
+   * .ts:320-322`), so a code-only value (RADIO GROUP / CATEGORICAL values have no server OID) would never
+   * display without one. The OID is display-only — the coded value persists via `DictionaryTerm.Code`. */
+  public get categoricalValueDict(): DictLookupAndLookupResults {
+    return {
+      Results: {
+        Title: '',
+        ColumnHeaders: ['Name'],
+        NumResults: this.categoricalValueOptions.length,
+        Results: this.categoricalValueOptions.map((o, i) => ({ OID: i + 1, Code: o.key, Name: o.text })),
+      },
+    };
+  }
+
+  /** The `DictTerm` a `'dictionary'` (CATEGORICAL / RADIO GROUP) value row shows — the persisted coded value
+   * (`DictionaryTerm.Code`) resolved back to its option so `cm-dictionarylocal` can render it, carrying the
+   * matching synthetic OID (see {@link categoricalValueDict}) so the control doesn't treat it as blank. */
+  public dictLocalValueTerm(index: number): DictTerm {
+    const held = (this.valuesArray?.at(index) as FormGroup)?.get('DictionaryTerm')?.value as DictTerm;
+    const code = held?.Code ? String(held.Code) : '';
+    if (!code) {
+      return { OID: 0, Code: '', Name: '' };
+    }
+    const i = this.categoricalValueOptions.findIndex((o) => o.key === code);
+    return { OID: i >= 0 ? i + 1 : 0, Code: code, Name: held?.Name ?? '' };
+  }
+
+  /** A `'dictionary'` (CATEGORICAL / RADIO GROUP) value pick from the local dictionary lookup — writes the
+   * coded value to `DictionaryTerm` (`Code` = the coded value the evaluator joins on, `Name` = display),
+   * exactly the slot the previous dropdown wrote, so the round-trip is unchanged. */
+  public onDictLocalValueChange(index: number, term: DictTerm): void {
+    const code = term?.Code ? String(term.Code) : '';
+    const group = this.valuesArray?.at(index) as FormGroup;
+    const held = group?.get('DictionaryTerm')?.value as DictTerm;
+    // Ignore `cm-dictionarylocal`'s `[value]`-bind echo on re-entering Edit: re-writing the held code
+    // would needlessly dirty the rule. A genuine re-pick has a different code and proceeds.
+    if (code === (held?.Code ? String(held.Code) : '')) {
       return;
     }
-    const option = this.categoricalValueOptions.find((o) => o.key === key);
-    const group = this.valuesArray?.at(index) as FormGroup;
-    group?.get('DictionaryTerm')?.setValue({ OID: 0, Code: key, Name: option?.text ?? key });
+    group?.get('DictionaryTerm')?.setValue({ OID: 0, Code: code, Name: term?.Name ?? '' });
     group?.get('UserEntered')?.setValue('');
     this.condition.markAsDirty();
   }
 
-  /** The currently-selected coded value key for a value row, for the dropdown's `[value]`. */
-  public dictionaryValueKey(index: number): string {
-    const term = (this.valuesArray?.at(index) as FormGroup)?.get('DictionaryTerm')?.value as DictTerm;
-    return term?.Code ? term.Code.toString() : '';
-  }
-
-  /** The `DictTerm` a "Current User and Role" value row shows — the persisted `DictionaryTerm` (a user or
-   * role picked from the field's dictionary). */
-  public userRoleValueTerm(index: number): DictTerm {
+  /** The `DictTerm` a `'dictlookup'` value row shows — the persisted `DictionaryTerm` (a dictionary term
+   * picked from the field's own dictionary; a user/role for the system field, a coded term for a Select
+   * Single / Drop Down Single Select field). */
+  public dictLookupValueTerm(index: number): DictTerm {
     return (this.valuesArray?.at(index) as FormGroup)?.get('DictionaryTerm')?.value as DictTerm;
   }
 
-  /** A "Current User and Role" value pick — a user or security role from the field's own dictionary,
-   * written to `DictionaryTerm` (OID + display name, no `Code`) to mirror legacy's SELECT-SINGLE Value save
-   * `dic.OID = dicCondValue.OID; dic.Name = dicCondValue.Text; RuleCondval.DictionaryTerm = dic`
-   * (`UserFormDefinition.vb:15400-15414`) — the same slot the load reads back, so it round-trips. */
-  public onUserRoleValueChange(index: number, term: DictTerm): void {
+  /** A `'dictlookup'` value pick — a term from the field's own dictionary (a user/role, or a Select Single /
+   * Drop Down Single Select coded term), written to `DictionaryTerm` (OID + display name, no `Code`) to
+   * mirror legacy's SELECT-SINGLE Value save `dic.OID = dicCondValue.OID; dic.Name = dicCondValue.Text;
+   * RuleCondval.DictionaryTerm = dic` (`UserFormDefinition.vb:15400-15414`) — the same slot the load reads
+   * back, so it round-trips. */
+  public onDictLookupValueChange(index: number, term: DictTerm): void {
     const group = this.valuesArray?.at(index) as FormGroup;
     const oid = Number(term?.OID) || 0;
     const held = group?.get('DictionaryTerm')?.value as DictTerm;
@@ -578,7 +749,7 @@ export class LogicBlockComponent implements OnChanges {
   /** The currently-selected literal for a fixed-list value row, for the dropdown's `[value]` — read from
    * `UserEntered`, the slot legacy persists (`UserFormDefinition.vb:16889`). */
   public selectValueKey(index: number): string {
-    return ((this.valuesArray?.at(index) as FormGroup)?.get('UserEntered')?.value ?? '').toString();
+    return String((this.valuesArray?.at(index) as FormGroup)?.get('UserEntered')?.value ?? '');
   }
 
   /** Splits a COMBINED DATE/TIME row's persisted `UserEntered` into its `[date, time]` parts. Legacy joins
@@ -586,7 +757,7 @@ export class LogicBlockComponent implements OnChanges {
    * splits back on '#' when loading (:16357-16360). A value with no '#' (e.g. a date saved by the earlier
    * date-only editor) is treated as the date part, so old data still shows. */
   private dateTimeParts(index: number): [string, string] {
-    const raw = ((this.valuesArray?.at(index) as FormGroup)?.get('UserEntered')?.value ?? '').toString();
+    const raw = String((this.valuesArray?.at(index) as FormGroup)?.get('UserEntered')?.value ?? '');
     const hashIdx = raw.indexOf('#');
     if (hashIdx < 0) {
       return [raw, ''];
@@ -631,6 +802,85 @@ export class LogicBlockComponent implements OnChanges {
     this.setDateTime(index, this.dateTimeParts(index)[0], time);
   }
 
+  /** The first box's label for a two-box ELAPSED editor — legacy's `lblCondHour`
+   * (`UserFormDefinition.vb:14051`, :14058): "Days" for ELAPSED COMBINED DAYS/TIME, "Hours" for ELAPSED TIME. */
+  public get elapsedPart1Label(): string {
+    return this.valueKind === 'elapsedtime' ? 'Hours' : 'Days';
+  }
+
+  /** The second box's label for a two-box ELAPSED editor — legacy's `lblCondMinute`
+   * (`UserFormDefinition.vb:14052`, :14059): "Hours" for ELAPSED COMBINED DAYS/TIME, "Minutes" for ELAPSED TIME. */
+  public get elapsedPart2Label(): string {
+    return this.valueKind === 'elapsedtime' ? 'Minutes' : 'Hours';
+  }
+
+  /** Splits a two-box ELAPSED row's stored `UserEntered` total into its `[part1, part2]` display values,
+   * mirroring legacy's load math (`UserFormDefinition.vb:16466-16508`). ELAPSED TIME stores total minutes
+   * (`hours*60 + minutes`), so it splits back to `[hours, minutes]`; ELAPSED COMBINED DAYS/TIME stores total
+   * hours (`days*24 + hours`, possibly decimal), splitting to `[days, hours]` with the fractional hours
+   * preserved. An unparseable total falls through to `[raw, '']` so nothing is silently discarded. */
+  private decomposeElapsed(index: number): [string, string] {
+    const raw: string = ((this.valuesArray?.at(index) as FormGroup)?.get('UserEntered')?.value ?? '')
+      .toString()
+      .trim();
+    if (!raw) {
+      return ['', ''];
+    }
+    if (this.valueKind === 'elapsedtime') {
+      const totalMinutes = parseInt(raw, 10);
+      if (isNaN(totalMinutes)) {
+        return [raw, ''];
+      }
+      return [String(Math.trunc(totalMinutes / 60)), String(totalMinutes % 60)];
+    }
+    // ELAPSED COMBINED DAYS/TIME — total hours (integer or decimal). Legacy splits the whole-hours part into
+    // days/hours and re-appends the decimal fraction onto the hours box (`UserFormDefinition.vb:16477-16507`).
+    if (raw.indexOf('.') >= 0) {
+      const [left, right] = raw.split('.');
+      const leftNum = parseInt(left, 10);
+      if (!isNaN(leftNum)) {
+        return [String(Math.trunc(leftNum / 24)), `${leftNum % 24}.${right}`];
+      }
+      return ['0', `0.${right}`];
+    }
+    const totalHours = parseInt(raw, 10);
+    if (isNaN(totalHours)) {
+      return [raw, ''];
+    }
+    return [String(Math.trunc(totalHours / 24)), String(totalHours % 24)];
+  }
+
+  /** Recomposes the two ELAPSED box controls into the single stored `UserEntered` total, mirroring legacy's
+   * save math (`UserFormDefinition.vb:15205-15228`): ELAPSED TIME → `hours*60 + minutes`; ELAPSED COMBINED
+   * DAYS/TIME → `days*24 + hours`. Both boxes empty clears the slot to `''` (not `'0'`) so the mandatory-value
+   * check ({@link valueMissing}) still treats the row as empty. A non-numeric part is left uncomposed so the
+   * box control's own integer/numeric validator surfaces the error rather than storing `NaN`. The two boxes
+   * bind by `formControlName` to the transient `ElapsedPart1`/`ElapsedPart2` controls (validated per box); only
+   * the composed `UserEntered` reaches the save DTO. */
+  public onElapsedPartChange(index: number): void {
+    const group = this.valuesArray?.at(index) as FormGroup;
+    const p1 = (group?.get('ElapsedPart1')?.value ?? '').toString().trim();
+    const p2 = (group?.get('ElapsedPart2')?.value ?? '').toString().trim();
+    let combined = '';
+    if (p1 !== '' || p2 !== '') {
+      const n1 = Number(p1 || 0);
+      const n2 = Number(p2 || 0);
+      if (isNaN(n1) || isNaN(n2)) {
+        // Leave the raw value in place; the part controls' Integer/Numeric validators flag it inline.
+        combined = p1 || p2;
+      } else if (this.valueKind === 'elapsedtime') {
+        combined = String(Math.trunc(n1) * 60 + n2);
+      } else {
+        combined = String(Math.trunc(n1) * 24 + n2);
+      }
+    }
+    if (combined === (group?.get('UserEntered')?.value ?? '')) {
+      return;
+    }
+    group?.get('UserEntered')?.setValue(combined, { emitEvent: false });
+    this.condition.markAsDirty();
+  }
+
   public onOperatorChange(key: string): void {
     // `sympl-dropdown` re-emits `symplvalue` whenever its `[value]` is re-bound — which happens every time
     // the edit controls are recreated (re-entering Edit after Done rebuilds the `@else` branch). That echo
@@ -653,6 +903,9 @@ export class LogicBlockComponent implements OnChanges {
         this.valuesArray.removeAt(this.valuesArray.length - 1);
       }
     }
+    // A `Has Any/No Value` ↔ value-taking operator switch changes the value editor kind; keep the TIME
+    // validator in step even on the paths above that don't call `resetValues`.
+    this.syncValueValidators();
     this.condition.markAsDirty();
   }
 
@@ -673,6 +926,8 @@ export class LogicBlockComponent implements OnChanges {
 
   public addValue(): void {
     this.valuesArray?.push(this.rulesTabService.buildConditionValueGroup());
+    // A newly-added row's `UserEntered` needs the TIME validator too when the editor kind is 'time'.
+    this.syncValueValidators();
     this.condition.markAsDirty();
   }
 
@@ -736,5 +991,6 @@ export class LogicBlockComponent implements OnChanges {
   private resetValues(): void {
     this.valuesArray?.clear();
     this.valuesArray?.push(this.rulesTabService.buildConditionValueGroup());
+    this.syncValueValidators();
   }
 }

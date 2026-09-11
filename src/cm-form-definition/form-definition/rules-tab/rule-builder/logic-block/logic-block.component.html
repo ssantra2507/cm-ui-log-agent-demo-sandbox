@@ -111,35 +111,44 @@
                     ></cm-dictionarylocal>
                   }
                   @case ('dictionary') {
-                    <!-- CATEGORICAL / RADIO GROUP / SELECT: a coded value from the field's own domain,
-                         written to `DictionaryTerm` (not `UserEntered`). -->
-                    <cm-staticdropdown
-                      [Id]="blockId + '-valdict-' + $index"
-                      [optionList]="categoricalValueOptions"
-                      [value]="dictionaryValueKey($index)"
-                      [Isdisabled]="readOnly ? true : null"
-                      [searchable]="true"
-                      [showClear]="false"
-                      [className]="valuesMissing && valuesArray?.touched ? 'cm-fd-dropdown form-icon-field-invalid' : 'cm-fd-dropdown'"
-                      (dropdownValueChanged)="onDictionaryValueChange($index, $event.detail)"
-                    ></cm-staticdropdown>
-                  }
-                  @case ('userrole') {
-                    <!-- "Current User and Role" system field: the value is a user or security role picked
-                         from the field's own dictionary (legacy `dicCondValue.Dictionary = CondObj.Dictionary`,
-                         `UserFormDefinition.vb:14213`). The picked term is written to `DictionaryTerm`
-                         (OID + Name) — the slot legacy's SELECT-SINGLE Value save persists (:15413). -->
-                    <cm-dictionary
-                      [id]="blockId + '-valuserrole-' + $index"
-                      [dictionary]="userRoleDictionary"
-                      [dictLookupID]="userRoleLookupID"
+                    <!-- CATEGORICAL / RADIO GROUP: a coded value from the field's OWN coded-value domain
+                         (`CategoricalFields[]` / `RadioGroups[]`), picked from a dictionary-lookup control
+                         over a LOCAL data source — legacy renders `dicCondValue` with
+                         `UseLocalDataSource = True` + `DictDataSource = CondObj.DictDataValueSource`
+                         (`UserFormDefinition.vb:13861-13868` CATEGORICAL, :14160-14167 RADIO GROUP), NOT a
+                         plain combobox. The coded value round-trips via `DictionaryTerm.Code` (the same slot
+                         the previous dropdown wrote); the local rows carry a stable synthetic OID only so
+                         `cm-dictionarylocal` (which blanks any `OID === 0` term) can display them. -->
+                    <cm-dictionarylocal
+                      [id]="blockId + '-valdict-' + $index"
+                      [dictdata]="categoricalValueDict"
+                      [forceLocalLookup]="true"
                       [displayFields]="['Name']"
-                      [dictDisplayFields]="'Name'"
-                      fieldLabelText="User or role"
-                      [value]="userRoleValueTerm($index)"
+                      fieldLabelText="Value"
+                      [value]="dictLocalValueTerm($index)"
                       [readonly]="readOnly"
                       [cmclass]="valuesMissing && valuesArray?.touched ? 'form-icon-field-invalid' : ''"
-                      (changed)="onUserRoleValueChange($index, $event)"
+                      (changed)="onDictLocalValueChange($index, $event)"
+                    ></cm-dictionarylocal>
+                  }
+                  @case ('dictlookup') {
+                    <!-- SELECT SINGLE / DROP DOWN SINGLE SELECT (and the "Current User and Role" system
+                         field): the value is a term picked from the field's OWN dictionary via a live
+                         dictionary lookup, not a local coded list — legacy renders `dicCondValue` with
+                         `dicCondValue.Dictionary = CondObj.Dictionary` (`UserFormDefinition.vb:14290-14309`,
+                         :14213). The picked term is written to `DictionaryTerm` (OID + Name) — the slot
+                         legacy's SELECT-SINGLE Value save persists (:15413). -->
+                    <cm-dictionary
+                      [id]="blockId + '-valdictlookup-' + $index"
+                      [dictionary]="valueDictionary"
+                      [dictLookupID]="valueDictLookupID"
+                      [displayFields]="['Name']"
+                      [dictDisplayFields]="'Name'"
+                      fieldLabelText="Value"
+                      [value]="dictLookupValueTerm($index)"
+                      [readonly]="readOnly"
+                      [cmclass]="valuesMissing && valuesArray?.touched ? 'form-icon-field-invalid' : ''"
+                      (changed)="onDictLookupValueChange($index, $event)"
                     ></cm-dictionary>
                   }
                   @case ('select') {
@@ -186,6 +195,32 @@
                       ></cm-time>
                     </div>
                   }
+                  @case ('time') {
+                    <!-- TIME response type: legacy shows a single `timCondValue` time control
+                         (`UserFormDefinition.vb:14446-14451`) and persists its text straight to `UserEntered`
+                         (:15560, load :16867). Bound with `formControlName` so the `CMValidators.validateTime`
+                         validator (attached to `UserEntered` while the value kind is 'time') flags an invalid
+                         time inline — a plain text box accepted any string. -->
+                    <div class="form-icon-wrapper">
+                      <cm-time
+                        [id]="blockId + '-valtimeonly-' + $index"
+                        formControlName="UserEntered"
+                        [readonly]="readOnly"
+                        placeholder="00:00 AM"
+                        [cmclass]="
+                          valueGroup?.get('UserEntered')?.invalid ||
+                          (valuesMissing && valuesArray?.touched)
+                            ? 'form-icon-field-invalid'
+                            : 'form-icon-field'
+                        "
+                      ></cm-time>
+                      @if (valueGroup?.get('UserEntered')?.invalid) {
+                        <span class="d-block hasTexError text-invalid">{{
+                          validationError(valueGroup?.get('UserEntered'))
+                        }}</span>
+                      }
+                    </div>
+                  }
                   @case ('numeric') {
                     <cm-text
                       type="number"
@@ -198,6 +233,157 @@
                       [Isdisabled]="readOnly ? true : null"
                       [cmclass]="valuesMissing && valuesArray?.touched ? 'form-icon-field-invalid' : ''"
                     ></cm-text>
+                  }
+                  @case ('integer') {
+                    <!-- ELAPSED DAYS: a single integer value box (legacy `txtCondValue`,
+                         `FieldValidator1.SetFieldType(txtCondValue, FieldTypeConstants.Integer)`,
+                         `UserFormDefinition.vb:14024`), persisted straight to `UserEntered` (:15249). The
+                         `integer()` validator (attached to `UserEntered` while the value kind is 'integer')
+                         flags a non-integer inline — the previous default text box accepted any string. -->
+                    <div class="form-icon-wrapper">
+                      <cm-text
+                        [id]="blockId + '-valinteger-' + $index"
+                        type="number"
+                        formControlName="UserEntered"
+                        [placeholder]="'Value'"
+                        maxlength="240"
+                        [showMaxLengthError]="false"
+                        [setTooltip]="false"
+                        class="inputstyle"
+                        [Isdisabled]="readOnly ? true : null"
+                        [cmclass]="
+                          valueGroup?.get('UserEntered')?.invalid || (valuesMissing && valuesArray?.touched)
+                            ? 'form-icon-field-invalid'
+                            : 'form-icon-field'
+                        "
+                      ></cm-text>
+                      @if (valueGroup?.get('UserEntered')?.invalid) {
+                        <span class="d-block hasTexError text-invalid">{{
+                          validationError(valueGroup?.get('UserEntered'))
+                        }}</span>
+                      }
+                    </div>
+                  }
+                  @case ('elapsedtime') {
+                    <!-- ELAPSED TIME: two integer boxes Hours + Minutes (legacy `txtCondHour`/`txtCondMinute`,
+                         both `FieldTypeConstants.Integer`, `UserFormDefinition.vb:14058-14061`). Composed into
+                         the single `UserEntered` total (`hours*60 + minutes`, :15211) on change and split back
+                         on load (:16467-16473) — see the two-box editor below. -->
+                    <div class="cm-fd-elapsed-value">
+                      <label class="cm-fd-sublabel" [attr.for]="blockId + '-elapsed1-' + $index">{{
+                        elapsedPart1Label
+                      }}</label>
+                      <div class="form-icon-wrapper">
+                        <cm-text
+                          [id]="blockId + '-elapsed1-' + $index"
+                          type="number"
+                          formControlName="ElapsedPart1"
+                          [placeholder]="elapsedPart1Label"
+                          [showMaxLengthError]="false"
+                          [setTooltip]="false"
+                          class="inputstyle"
+                          [Isdisabled]="readOnly ? true : null"
+                          (changed)="onElapsedPartChange($index)"
+                          [cmclass]="
+                            valueGroup?.get('ElapsedPart1')?.invalid || (valuesMissing && valuesArray?.touched)
+                              ? 'form-icon-field-invalid'
+                              : 'form-icon-field'
+                          "
+                        ></cm-text>
+                        @if (valueGroup?.get('ElapsedPart1')?.invalid) {
+                          <span class="d-block hasTexError text-invalid">{{
+                            validationError(valueGroup?.get('ElapsedPart1'))
+                          }}</span>
+                        }
+                      </div>
+                      <label class="cm-fd-sublabel" [attr.for]="blockId + '-elapsed2-' + $index">{{
+                        elapsedPart2Label
+                      }}</label>
+                      <div class="form-icon-wrapper">
+                        <cm-text
+                          [id]="blockId + '-elapsed2-' + $index"
+                          type="number"
+                          formControlName="ElapsedPart2"
+                          [placeholder]="elapsedPart2Label"
+                          [showMaxLengthError]="false"
+                          [setTooltip]="false"
+                          class="inputstyle"
+                          [Isdisabled]="readOnly ? true : null"
+                          (changed)="onElapsedPartChange($index)"
+                          [cmclass]="
+                            valueGroup?.get('ElapsedPart2')?.invalid || (valuesMissing && valuesArray?.touched)
+                              ? 'form-icon-field-invalid'
+                              : 'form-icon-field'
+                          "
+                        ></cm-text>
+                        @if (valueGroup?.get('ElapsedPart2')?.invalid) {
+                          <span class="d-block hasTexError text-invalid">{{
+                            validationError(valueGroup?.get('ElapsedPart2'))
+                          }}</span>
+                        }
+                      </div>
+                    </div>
+                  }
+                  @case ('elapsedcombined') {
+                    <!-- ELAPSED COMBINED DAYS/TIME: two boxes Days (Integer) + Hours (Numeric) (legacy
+                         `txtCondHour`/`txtCondMinute`, `UserFormDefinition.vb:14051-14054`). Composed into the
+                         single `UserEntered` total (`days*24 + hours`, :15224) on change and split back on load
+                         (:16474-16507). Same two-box editor as ELAPSED TIME; the labels and Part2 validator
+                         differ by value kind. -->
+                    <div class="cm-fd-elapsed-value">
+                      <label class="cm-fd-sublabel" [attr.for]="blockId + '-elapsed1-' + $index">{{
+                        elapsedPart1Label
+                      }}</label>
+                      <div class="form-icon-wrapper">
+                        <cm-text
+                          [id]="blockId + '-elapsed1-' + $index"
+                          type="number"
+                          formControlName="ElapsedPart1"
+                          [placeholder]="elapsedPart1Label"
+                          [showMaxLengthError]="false"
+                          [setTooltip]="false"
+                          class="inputstyle"
+                          [Isdisabled]="readOnly ? true : null"
+                          (changed)="onElapsedPartChange($index)"
+                          [cmclass]="
+                            valueGroup?.get('ElapsedPart1')?.invalid || (valuesMissing && valuesArray?.touched)
+                              ? 'form-icon-field-invalid'
+                              : 'form-icon-field'
+                          "
+                        ></cm-text>
+                        @if (valueGroup?.get('ElapsedPart1')?.invalid) {
+                          <span class="d-block hasTexError text-invalid">{{
+                            validationError(valueGroup?.get('ElapsedPart1'))
+                          }}</span>
+                        }
+                      </div>
+                      <label class="cm-fd-sublabel" [attr.for]="blockId + '-elapsed2-' + $index">{{
+                        elapsedPart2Label
+                      }}</label>
+                      <div class="form-icon-wrapper">
+                        <cm-text
+                          [id]="blockId + '-elapsed2-' + $index"
+                          type="number"
+                          formControlName="ElapsedPart2"
+                          [placeholder]="elapsedPart2Label"
+                          [showMaxLengthError]="false"
+                          [setTooltip]="false"
+                          class="inputstyle"
+                          [Isdisabled]="readOnly ? true : null"
+                          (changed)="onElapsedPartChange($index)"
+                          [cmclass]="
+                            valueGroup?.get('ElapsedPart2')?.invalid || (valuesMissing && valuesArray?.touched)
+                              ? 'form-icon-field-invalid'
+                              : 'form-icon-field'
+                          "
+                        ></cm-text>
+                        @if (valueGroup?.get('ElapsedPart2')?.invalid) {
+                          <span class="d-block hasTexError text-invalid">{{
+                            validationError(valueGroup?.get('ElapsedPart2'))
+                          }}</span>
+                        }
+                      </div>
+                    </div>
                   }
                   @default {
                     <cm-text
