@@ -51,7 +51,7 @@ import {
 } from 'rxjs';
 
 /** Column the employee grid is sorted by. */
-type EmployeeSortColumn = 'code' | 'name' | 'department';
+export type EmployeeSortColumn = 'code' | 'name' | 'department';
 
 /** A row of the employee grid. */
 interface EmployeeGridRow {
@@ -59,6 +59,21 @@ interface EmployeeGridRow {
   code: string;
   name: string;
   department: string;
+}
+
+/**
+ * Tab state handed to the pill for session storage, and read back from it. Restoring the selected
+ * employee and any unsaved rule edits lets a pill switch or browser refresh land back where the user
+ * left off, the way the other Concurrent Review Staff Assignment tabs already do.
+ */
+export interface StaffWorkAssignmentStorageEntity {
+  filterText?: string;
+  sortColumn?: EmployeeSortColumn;
+  sortAscending?: boolean;
+  currentPage?: number;
+  selectedEmployeeOID?: number;
+  /** `editedNodes` entries - a `Map` is not session-storage serializable, so it travels as a tuple array. */
+  editedNodes?: [string, WorkAssignmentNode[]][];
 }
 
 /**
@@ -198,6 +213,12 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
    */
   isInquiryMode = false;
 
+  /**
+   * Tab state read back from session storage, held until the employee list this restores onto has
+   * actually loaded - restoring the selection any earlier would have nothing to select against.
+   */
+  private restoreState: StaffWorkAssignmentStorageEntity | null = null;
+
   private readonly selectionChanged = new Subject<void>();
 
   constructor(
@@ -232,6 +253,59 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
     this.releaseLock();
     this.sidebarCommentsService.setWorkAssignmentSidebarStatus(false);
     super.ngOnDestroy();
+  }
+
+  /** Tab state for the pill to hand to session storage when it is left. */
+  getDataToStore(): StaffWorkAssignmentStorageEntity {
+    return {
+      filterText: this.filterText,
+      sortColumn: this.sortColumn,
+      sortAscending: this.sortAscending,
+      currentPage: this.currentPage,
+      selectedEmployeeOID: this.selectedEmployeeOID || undefined,
+      editedNodes: this.editedNodes.size ? [...this.editedNodes.entries()] : undefined,
+    };
+  }
+
+  /**
+   * Hands the tab back its filter, sort, page, and — once the employee list this restores onto has
+   * loaded — the employee it had open along with any unsaved rule edits. The employee list is read
+   * asynchronously in `ngOnInit`, so a restore arriving first is held in `restoreState` until
+   * `loadEmployees` has something to select against.
+   */
+  assignDataFromStorage(state: StaffWorkAssignmentStorageEntity | undefined): void {
+    if (!state) {
+      return;
+    }
+    this.filterText = state.filterText ?? this.filterText;
+    this.sortColumn = state.sortColumn ?? this.sortColumn;
+    this.sortAscending = state.sortAscending ?? this.sortAscending;
+    this.currentPage = state.currentPage ?? this.currentPage;
+    this.restoreState = state;
+    if (this.employees.length) {
+      this.applyRestoreState();
+    }
+  }
+
+  /**
+   * Reselects the employee the tab had open and reapplies any unsaved rule edits. `selectEmployee`
+   * clears both edit maps as soon as it sees a different employee than the one already open — which,
+   * on a fresh pill, is every employee — so the edits are restored after that call rather than before.
+   */
+  private applyRestoreState(): void {
+    const state = this.restoreState;
+    this.restoreState = null;
+    if (!state) {
+      return;
+    }
+    const row = state.selectedEmployeeOID
+      ? this.employees.find((employee) => employee.oid === state.selectedEmployeeOID)
+      : null;
+    if (row) {
+      this.selectEmployee(row);
+    }
+    state.editedNodes?.forEach(([key, nodes]) => this.editedNodes.set(key, nodes));
+    this.cdr.markForCheck();
   }
 
   // ── Employee grid ───────────────────────────────────────────────────────────
@@ -360,6 +434,9 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
           department: departmentKey ? this.readColumn(term, departmentKey) : '',
         }));
         this.clampPage();
+        if (this.restoreState) {
+          this.applyRestoreState();
+        }
         this.cdr.markForCheck();
       });
   }
