@@ -33,6 +33,7 @@
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area mt-2">
           <div class="tabs-container">
             <sympl-tabs
+              #ifiTabsRef
               has-separator="true"
               has-extended-separator="false"
               (selectedTabWithInfo)="onTabSelect($event.detail.name)"
@@ -60,11 +61,7 @@
 
               <!-- Tab 4 — Interface Mapping (IFDM, engg-task 18.33) -->
               @if (tabAccess.interfaceMapping) {
-              <sympl-tab
-                [name]="tabs.interfaceMapping"
-                [selected]="activeTab === tabs.interfaceMapping"
-                [icon]="interfaceMappingInvalid ? 'si-alert-triangle' : ''"
-              >
+              <sympl-tab [name]="tabs.interfaceMapping" [selected]="activeTab === tabs.interfaceMapping">
                 <cm-interface-mapping (dataSaved)="logInterfaceMappingSave()"></cm-interface-mapping>
               </sympl-tab>
               }

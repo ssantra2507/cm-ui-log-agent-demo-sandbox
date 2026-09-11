@@ -243,6 +243,9 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
    */
   @Output() dataSaved = new EventEmitter<void>();
 
+  /** Fired when {@link saveForm} refuses or fails to save; the shell's tab-switch gate uses this to keep the user on this tab. */
+  @Output() saveFailed = new EventEmitter<void>();
+
   public theForm: UntypedFormGroup;
 
   /**
@@ -279,11 +282,6 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
 
   public isLoading: boolean = false;
   public isSaving: boolean = false;
-
-  /** True when the last Save was rejected; drives the tab's `si-alert-triangle` icon (CF-031). */
-  public get isInvalidAfterSubmit(): boolean {
-    return this.submittedInvalid && (this.theForm?.invalid ?? false);
-  }
 
   /**
    * Gates the `required` inline messages, exactly as `Utilities.validationError` expects
@@ -995,6 +993,7 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
     }
 
     if (this.guardMissingPair()) {
+      this.saveFailed.emit();
       return;
     }
 
@@ -1004,6 +1003,7 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
 
     if (this.theForm.invalid) {
       this.focusInvalidField = true;
+      this.saveFailed.emit();
       return;
     }
 
@@ -1022,6 +1022,7 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
 
           if (!result?.OK) {
             this.showMessage(result?.ErrorMessage || INTERFACE_MAPPING_MESSAGES.saveFailed, MessageIcon.error);
+            this.saveFailed.emit();
             return;
           }
 
@@ -1037,6 +1038,7 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
         error: () => {
           this.isSaving = false;
           this.showMessage(INTERFACE_MAPPING_MESSAGES.saveFailed, MessageIcon.error);
+          this.saveFailed.emit();
         },
       });
   }
@@ -1089,6 +1091,20 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
           this.showMessage(INTERFACE_MAPPING_MESSAGES.saveFailed, MessageIcon.error);
         },
       });
+  }
+
+  /**
+   * Discards unsaved edits by re-reading the loaded pair from the server. Unlike
+   * {@link cancelInterfaceMapping}, this leaves the Facility/Directory selection in place — only the
+   * in-progress row edits are thrown away, since the user is switching tabs, not closing the pair.
+   */
+  public discardChanges(): void {
+    if (!this.pairLoaded || !this.loadedMidicNum || !this.facilityOID) {
+      this.theForm?.markAsPristine();
+      return;
+    }
+
+    this.loadMappings(this.facilityOID, this.directoryOID, this.loadedMidicNum);
   }
 
   /**

@@ -29,6 +29,11 @@
   }
 }
 
+.group-row .group-badge,
+.term-badge {
+    color: var(--alloy-alias-color-text-subtle);
+}
+
 .term-row {
   padding-left: 3.5rem;
 
