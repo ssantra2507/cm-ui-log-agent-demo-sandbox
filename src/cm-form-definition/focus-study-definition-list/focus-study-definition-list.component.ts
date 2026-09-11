@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { saveAs } from 'file-saver';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
-import { FocusCriteriaDefn, FocusDefnCriteriaOrigin, FocusImportResult, MidasFunctions } from 'projects/cm-midas-api';
+import { FocusCriteriaDefn, FocusDefnCriteriaOrigin, MidasFunctions } from 'projects/cm-midas-api';
 import { EMPTY, Subject, catchError, map, of, switchMap, take } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 import { Navigation } from 'src/cm-core/classes/navigation';
@@ -280,7 +280,9 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
       field: 'Status',
       header: 'Status',
       type: 'status-tag',
-      width: '14.5%',
+      // Figma's own Status cell is 170px; the extra width here stands in for the 'In Use' column
+      // the design has and this data set does not, keeping the buffer before Actions.
+      width: '33.35%',
       dataType: 'string',
       // Server-supplied since the Cache pagination change; `statusText` falls back to the local
       // derivation only when the field is absent (§6.5 contract rule 3).
@@ -916,17 +918,6 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
    * name travels with both calls. The proxy returns a typed DTO rather than legacy's
    * `*****`-delimited string, so the outcome is read from `Success` / `Message`, not parsed.
    */
-  /**
-   * The subject of the "successfully imported" toast: the focus name(s) Cache reports it created,
-   * comma-joined when the XML carried several. Falls back to the file name with `.xml` stripped,
-   * which is how legacy itself derives the name (`FocusExportImport.vb` takes the substring between
-   * the last `\` and the last `.`), so the sentence never reads "  successfully imported".
-   */
-  private importedNames(result: FocusImportResult, file: File): string {
-    const names = (result?.ImportedFocusNames ?? []).map((name) => this.displayName({ Name: name })).filter(Boolean);
-    return names.length ? names.join(', ') : file.name.replace(/\.xml$/i, '');
-  }
-
   private runImport(file: File): void {
     this.loading.set(true);
     this.subSink.sink = this.focusService
@@ -938,11 +929,11 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
       .subscribe({
         next: (result) => {
           if (result?.Success) {
-            // Same sentence shape as Export. The name comes from the server's `ImportedFocusNames`
-            // (what Cache actually created — it can differ from the file name, and a single XML can
-            // carry more than one focus); the file name minus `.xml` is the fallback, since legacy
-            // derives the focus name from exactly that substring.
-            this.toastService.genericToast(`${this.importedNames(result, file)} successfully imported`, '', 'success');
+            // Legacy parity: a fixed sentence, no focus name. `FocusExportImport.vb` shows
+            // "File Imported Successfully" and never asks the server which focus it created —
+            // `FocusImportResults` is a session-wide accumulator of *every* imported focus, so
+            // naming the subject from it listed unrelated definitions.
+            this.toastService.genericToast('File Imported Successfully', '', 'success');
             this.loadList();
           } else {
             this.toastService.genericToast('Import failed', result?.Message ?? '', 'warning');
