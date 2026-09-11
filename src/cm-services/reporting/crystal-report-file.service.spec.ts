@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { HttpClient } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
 import { ReporTrackService } from 'projects/cm-midas-api/api/reporTrack.service';
-import { BASE_PATH } from 'projects/cm-midas-api/variables';
+import { Configuration } from 'projects/cm-midas-api/configuration';
 import { CrystalReportFileService, CrystalReportFolder } from './crystal-report-file.service';
 
 /**
@@ -34,7 +34,7 @@ describe('CrystalReportFileService (17.1 Crystal File Maintenance)', () => {
         CrystalReportFileService,
         { provide: ReporTrackService, useValue: reporTrack },
         { provide: HttpClient, useValue: httpClient },
-        { provide: BASE_PATH, useValue: 'http://localhost' },
+        { provide: Configuration, useValue: new Configuration({ basePath: 'http://localhost' }) },
       ],
     });
     service = TestBed.inject(CrystalReportFileService);
