@@ -906,7 +906,6 @@ export class FormDefinitionComponent
     }
     this.setBreadCrumbValues();
     this.cdRef.detectChanges();
-    this.spinner.hide();
   }
 
 
