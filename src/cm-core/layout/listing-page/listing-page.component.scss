@@ -1,6 +1,5 @@
 @use 'src/cm-app/commonmixins' as *;
 @use 'src/cm-app/variables' as *;
-@use 'src/cm-app/variables' as *;
 
 /*
  * Row hover / selected state IS written here — a divergence from spec-01 §6a, which assumed a
@@ -31,12 +30,10 @@
 
 .subtitle {
   @include typography-content('bodymd', --alloy-alias-color-text-default);
-  @include typography-content('bodymd', --alloy-alias-color-text-default);
 }
 
 .listing-toolbar {
   min-height: 56px;
-  margin-bottom: 16px;
   margin-bottom: 16px;
 }
 
@@ -73,25 +70,7 @@
   line-height: 1.125rem;
 }
 
-/* Toolbar-level link (e.g. Import) sits beside the 44px CTA, so it takes the larger body size. */
-.listing-link-action {
-  @include typography-content('bodylg', --alloy-comp-color-action-link-text-default);
-}
-
-/*
- * In-row links follow Figma 10138:141739's cell spec — Lato Regular 14/18 in #00586c
- * (`$table-content-color`), not the teal action-link colour the toolbar link uses.
- */
-.listing-link {
-  color: $table-content-color;
-  font-family: $alloy-font-family, sans-serif;
-  font-size: 0.875rem;
-  font-weight: 400;
-  line-height: 1.125rem;
-}
-
 .empty-message {
-  @include typography-content('bodymd', --alloy-alias-color-text-default);
   @include typography-content('bodymd', --alloy-alias-color-text-default);
 }
 
@@ -167,7 +146,6 @@
       .dx-header-row > td {
         background: var(--alloy-comp-color-table-background-subtle);
         color: $table-header-color;
-        color: $table-header-color;
         font-size: 0.75rem;
         font-weight: 700;
         line-height: 1.125rem;
@@ -231,10 +209,6 @@
      */
     .dx-data-row > td {
       background: var(--alloy-alias-color-background-light);
-      color: var(--alloy-alias-color-text-default);
-      font-size: 0.875rem;
-      line-height: 1.125rem;
-      height: 57px;
       color: var(--alloy-alias-color-text-default);
       font-size: 0.875rem;
       line-height: 1.125rem;
