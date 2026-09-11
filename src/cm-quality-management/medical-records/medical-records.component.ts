@@ -25,7 +25,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { Observable, of } from 'rxjs';
-import { catchError, map, take, tap } from 'rxjs/operators';
+import { catchError, map, take } from 'rxjs/operators';
 
 import {
   AccessLogAction,
@@ -42,15 +42,13 @@ import { constantRDE } from 'src/cm-core/classes/constant';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { Utilities, updateFormValidity } from 'src/cm-core/classes/utilities';
-import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import { MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { DetailMessageComponent } from 'src/cm-core/modal/detailmessage/detailmessage.component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { FormHeaderComponent } from 'src/cm-core/layout/form-header/form-header.component';
 import { FormFooterComponent } from 'src/cm-core/layout/form-footer/form-footer.component';
-
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import { MedicalRecordsStorageEntity, MedicalRecordsTabs } from 'src/cm-model/medical-records';
-
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
@@ -65,7 +63,6 @@ import { HelpService } from 'src/cm-help/service/help.service';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { MedicalRecordsService } from 'src/cm-services/qm/medical-records.service';
-
 import { CriteriaGridComponent } from './criteria-grid/criteria-grid.component';
 import { buildValuesForRow, responseKind, selectedTerms } from './criteria-field';
 import { MedicalRecordsTestIds } from './medical-records.testids';
