@@ -164,7 +164,6 @@
                             (ngModelChange)="onMidasTermChanged(row)"
                             [cmclass]="rowError(row, 'MidasTerm', 'Midas Code') ? 'form-icon-field-invalid' : 'form-icon-field'"
                             [attr.data-testid]="'interface-mapping-midas-code-' + rowIndex"
-                            [tooltip]="isMidasCodeLocked(row) ? blockingRowErrorFacilityMessage : ''"
                           ></cm-dictionarylocal>
                           @if (rowError(row, 'MidasTerm', 'Midas Code')) {
                           <span class="text-invalid pt-0 ps-0 prompt-required-error">{{ rowError(row, 'MidasTerm', 'Midas Code') }}</span>
