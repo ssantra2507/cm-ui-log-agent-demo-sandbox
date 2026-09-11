@@ -71,6 +71,16 @@ cm-form-footer {
   --cm-form-footer-padding-right-tablet: 3.5rem;
 }
 
+/* Comments: pinned to a fixed height so a long entry scrolls inside the box instead of growing the
+   card past the viewport, mirroring the criteria grid's multi-select response cell. */
+:host ::ng-deep #wpComments textarea {
+  height: 8.5rem;
+  min-height: 8.5rem;
+  max-height: 8.5rem;
+  overflow-y: auto;
+  resize: none;
+}
+
 .completed-section {
   /* 1rem gap to Cancel, the same as `.button-pad` puts between the buttons. */
   margin-right: 1rem;

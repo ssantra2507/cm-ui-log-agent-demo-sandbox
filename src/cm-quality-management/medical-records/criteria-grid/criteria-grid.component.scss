@@ -65,6 +65,16 @@
   }
 }
 
+/* Per-criterion comment response: same fixed-height/scroll treatment as the page-level Comments field,
+   so a long response scrolls inside its own box rather than expanding the row. */
+:host ::ng-deep [id^='criteriaComment'] textarea {
+  height: 5.5rem;
+  min-height: 5.5rem;
+  max-height: 5.5rem;
+  overflow-y: auto;
+  resize: none;
+}
+
 /* Literal / Space / HTMLCode criteria are section headings inside the criteria list, not questions:
    they carry no Response and no Provider, so they read as a divider rather than an empty row. */
 .criteria-literal-row td {
