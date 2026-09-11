@@ -31,7 +31,7 @@
           size="sm"
           type="button"
           text="Load Cases"
-          [disabled]="!theForm.get('Reviewer')?.value || theForm.get('Date')?.invalid"
+          [disabled]="theForm.get('Date')?.invalid"
           (click)="loadPendingCases()"
         ></sympl-secondary-button>
       </div>
