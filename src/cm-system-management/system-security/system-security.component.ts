@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import {
   AfterViewInit,
   ChangeDetectorRef,
@@ -238,7 +238,8 @@ export class SystemSecurityComponent
     spinner: NgxSpinnerService,
     helpService: HelpService,
     toastService: ToastNotificationService,
-    private readonly systemSecurity: SystemSecurityService
+    private readonly systemSecurity: SystemSecurityService,
+    private readonly location: Location
   ) {
     super(
       authenticationService,
@@ -571,8 +572,46 @@ export class SystemSecurityComponent
     this.activeTabId.set(tab.id);
     this.selectedTab = tab.label;
     this.updateMyFooter({ description: tab.label });
+    this.syncPillToTab(tab.functionCode);
     this.ensureTabLoaded(tab.id);
     this.setActiveTab();
+  }
+
+  /**
+   * Keeps the URL and this pill's own `componentKey`/`route` in step with the active tab — mirrors
+   * `files-and-interfaces.component.ts`'s `rewriteURL`.
+   *
+   * `CMFunctionsTree.SystemSecurity`'s three entries each return their own launching function code
+   * from `GetPillKey` now (not a shared constant), so `Navigation.renavigate()`'s `openPill` lookup
+   * resolves "already open" by matching that code against this pill's `componentKey` — see
+   * `navigation.ts`'s `pillkey`/`openPill`. Without this, `componentKey` stays fixed at whichever
+   * code first launched the pill: switching tabs in-page (via a click or a sibling Favorite) never
+   * moves it, so a *later* Favorite click on that same original code finds `openPill` truthy against
+   * the **current** URL — which also never changed — and `router.navigate()` to an identical URL is a
+   * silent no-op; the screen stays on whatever tab happened to be showing instead of switching back.
+   * Only the tab that originally opened the pill was ever affected; every other tab always missed the
+   * `componentKey` match and fell through to the (working) `pillTabSwitch` sibling path — this is a
+   * general fix for the tab currently holding the componentKey, not one code specifically.
+   *
+   * The `componentKey` update is unconditional and does not wait on the URL rewrite below succeeding
+   * — `Navigation.renavigate()`'s lookup is what this bug is actually about, and it does not care
+   * whether the address bar was also updated. The URL/address-bar rewrite is a separate, best-effort
+   * refinement (so a refresh or the browser back button lands back on the right tab) and degrades
+   * gracefully when the current URL has no parseable segment to rewrite.
+   */
+  private syncPillToTab(functionCode: MidasFunctions): void {
+    this.functionCode = functionCode;
+    this.updateMyFooter({ componentKey: functionCode });
+
+    const currentUrlTree = this.router?.parseUrl(this.router.url);
+    const segments = currentUrlTree?.root?.children?.primary?.segments;
+    if (!segments?.length) {
+      return;
+    }
+    segments[segments.length - 1].path = functionCode;
+    const newUrl = this.router?.serializeUrl(currentUrlTree);
+    this.updateMyFooter({ route: newUrl });
+    this.location.go(newUrl);
   }
 
   /** Restores the tab the user left, after the base's `selectTab(0)`. */
@@ -622,6 +661,7 @@ export class SystemSecurityComponent
     this.activeTabId.set(tab.id);
     this.selectedTab = tab.label;
     this.updateMyFooter({ description: tab.label });
+    this.syncPillToTab(tab.functionCode);
     this.ensureTabLoaded(tab.id);
   }
 
