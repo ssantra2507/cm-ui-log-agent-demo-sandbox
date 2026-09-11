@@ -692,7 +692,19 @@ export class DefinitionDetailComponent {
     return String(term?.OID ?? '');
   }
 
-  /** Prompt Type 2/5 lock. Applied on edit AND re-applied on load, so a stored row is not editable. */
+  /**
+   * Prompt Type 2/5 lock. Applied on edit AND re-applied on load, so a stored row is not editable.
+   *
+   * It also owns the two SQL fields' **mandatory** state, because legacy keys both off the same prompt
+   * type: `grdQuestions_RowColChange` (`UserReportDefn.vb`:1327-1352) and `CheckLastRowBeforeSave`
+   * (:1611-1621) require grid columns 0-3 — Prompt, Type, SQL View Name, SQL Column Name — on every row
+   * whose prompt type is not 2 (Label) or 5 (UP), and require only Prompt on the two that are. Enablement
+   * alone is not that rule: a disabled control is excluded from the group's validity either way, so
+   * without the validators the row stayed valid with both SQL fields empty and Save went through
+   * (CF-001). Both validators are needed — `Validators.required` misses a `cm-dictionary` cleared to
+   * `{ OID: 0, Name: '' }` (a truthy object), and `dictionaryRequiredValidator()` misses a null value and
+   * a loaded row, whose term deliberately carries no `OID` at all (see `toTerm`).
+   */
   private applyPromptTypeLock(row: UntypedFormGroup): void {
     const code = this.promptTypeOid(row);
     const locked = code === '2' || code === '5';
@@ -701,12 +713,41 @@ export class DefinitionDetailComponent {
       if (!control) {
         return;
       }
+      // Array form, never `Validators.compose` (common-validator-pattern.md §2).
+      control.setValidators(locked ? [] : [Validators.required, this.customValidators.dictionaryRequiredValidator()]);
+      control.updateValueAndValidity({ emitEvent: false });
       if (locked && control.enabled) {
         control.disable({ emitEvent: false });
       } else if (!locked && control.disabled) {
         control.enable({ emitEvent: false });
       }
     });
+  }
+
+  /**
+   * Is this row's SQL View / SQL Column mandatory? Drives the template's asterisk off the SAME prompt-type
+   * reading `applyPromptTypeLock` validates against, so the label and the validator cannot disagree.
+   */
+  isSqlRequired(row: UntypedFormGroup | null | undefined): boolean {
+    if (!row) {
+      return false;
+    }
+    const code = this.promptTypeOid(row);
+    return code !== '2' && code !== '5';
+  }
+
+  /**
+   * Does any question row fail the row-completeness rule? Used only to pick the save-blocked WORDING —
+   * legacy's own "Every row must be complete." (`CheckLastRowBeforeSave`, `UserReportDefn.vb`:1611-1621)
+   * instead of the generic pair. Scoped to `required`-class errors so a different row error (e.g.
+   * `invalidCacheCharacters` on Prompt) still falls through to the generic message.
+   */
+  private hasIncompleteQuestionRow(): boolean {
+    return this.userQuestions.controls.some((row) =>
+      ['Prompt', 'PromptType', 'SQLViewName', 'SQLColumnName'].some((name) =>
+        (row as UntypedFormGroup).get(name)?.hasError('required')
+      )
+    );
   }
 
   /**
@@ -1195,6 +1236,17 @@ export class DefinitionDetailComponent {
       return;
     }
     if (this.theForm.invalid) {
+      // An incomplete question row gets legacy's own wording rather than the generic pair — it is the
+      // message the rule has always raised (`UserReportDefn.vb`:1611-1621) and it says WHICH rule failed,
+      // where "One or more problems found" over a collapsed grid says nothing.
+      if (this.isCrystal() && this.hasIncompleteQuestionRow()) {
+        this.toastService.genericToast(
+          'Cannot Save Form',
+          'Every row must be complete.\nAny changes made to the data on this form were not saved.',
+          'error'
+        );
+        return;
+      }
       // The repo-standard failed-validation pair. This component has no ModuleComponent and no tabs
       // enum, so it raises the toast `processInvalidSave` would have raised rather than calling it.
       this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
