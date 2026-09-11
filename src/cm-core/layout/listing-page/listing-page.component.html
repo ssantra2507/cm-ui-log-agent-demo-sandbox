@@ -46,9 +46,7 @@
     <div class="d-flex align-items-center gap-3">
       @for (action of toolbarActions(); track action.id) {
       @switch (action.variant) { @case ('primary') {
-      <!-- `size="lg"` (44px) is the design's toolbar CTA height; Alloy's own default is `sm` (34px). -->
       <sympl-primary-button
-        size="lg"
         [attr.icon]="action.icon"
         [attr.size]="action.size ?? 'sm'"
         [text]="action.text"
