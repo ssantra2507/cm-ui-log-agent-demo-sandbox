@@ -31,7 +31,7 @@
           >
             <div
               #headerheight
-              class="col-lg-12 col-md-12 col-sm-12 col-xs-12 bg-white form-area p-3 border-radius-4 border"
+              class="col-lg-12 col-md-12 col-sm-12 col-xs-12 bg-white form-area p-3 border-radius-4 border study-header-card"
             >
               <!--
                 Read-only header + tools bar. The old inline `Edit`/`Apply` panel is gone: name and
@@ -43,40 +43,52 @@
               <div id="readBInfo" class="study-header d-flex align-items-center justify-content-between">
                 <div class="d-flex align-items-center flex-wrap study-header-identity">
                   <!--
+                    The name and its trailing `|` are their own group: the design (`18440:24097`)
+                    spaces the name from the pipe by 12px, more tightly than the 16px it puts between
+                    the pipe and the badges and between the badges themselves. One flat gap on the row
+                    cannot express both distances.
+
                     The stored name is shown verbatim, trailing `@` included: the marker is part of
-                    the name the user typed and is not hidden from the header. The Deactivated chip
-                    below is derived from it, it does not replace it.
+                    the name the user typed and is not hidden from the header.
                   -->
-                  <span class="definition-name">{{ theForm?.getRawValue()?.name }}</span>
+                  <span class="d-flex align-items-center study-header-name">
+                    <span class="definition-name">{{ theForm?.getRawValue()?.name }}</span>
+                    <span class="identity-divider" aria-hidden="true">|</span>
+                  </span>
+                  <!--
+                    The type badge is the same teal badge as `Authentication` in the design, so it
+                    reuses `.option` rather than carrying a style of its own.
+                  -->
                   @if (functionCode !== 'ESD' && deftype) {
-                  <span class="type-chip">{{ deftype }}</span>
+                  <span class="option">{{ deftype }}</span>
                   }
                   <!--
-                    Status is derived, not stored as a flag: a definition is deactivated when its name
-                    carries a trailing `@` (see `isDeactivated`). `Active` is plain green text and
-                    `Deactivated` a filled chip, per the design.
+                    No status chip here. The design's identity row carries only the type and the
+                    display-option tags; status lives in the `Settings` popover, whose `Status options`
+                    section states it as the action it offers (`Activate study` / `Deactivate study`).
                   -->
-                  @if (showStatusChip) { @if (isDeactivated) {
-                  <span class="status-chip-deactivated">Deactivated</span>
-                  } @else {
-                  <span class="status-text-active">Active</span>
-                  } } @if (draft) {
+                  @if (draft) {
                   <span class="draftcheckbox">Draft</span>
                   } @if (authentication && functionCode !== 'ESD') {
                   <span class="option">Authentication</span>
                   } @if (displayDeactivatedItems) {
                   <span class="option">Display inactive items</span>
                   } @if (preview) {
-                  <span class="option">Disable rules in preview</span>
+                  <span class="option">Display rules in preview</span>
                   }
                 </div>
 
                 <div class="d-flex align-items-center study-header-tools">
+                  <!--
+                    `Focus study details` and `Help` are the dark pair in the design (`text-strong`);
+                    `Settings` and `Preview` keep the default tertiary teal. `.tools-strong` is what
+                    makes that distinction.
+                  -->
                   <sympl-tertiary-button
                     id="studydetailslnk"
-                    icon="si-edit"
+                    icon="si-edit-2"
                     [text]="detailsToolLabel"
-                    class="mirror-sympl-tools-menu"
+                    class="mirror-sympl-tools-menu tools-strong"
                     [attr.aria-label]="detailsToolLabel"
                     [disabled]="isInquiryMode ? true : false"
                     (click)="openStudyDetails()"
@@ -87,24 +99,17 @@
                     id="studyhelplnk"
                     icon="si-help-circle"
                     text="Help"
-                    class="mirror-sympl-tools-menu"
+                    class="mirror-sympl-tools-menu tools-strong"
                     aria-label="Open Help Document"
                     (click)="loadHelpDocument()"
                   >
                   </sympl-tertiary-button>
-                  @if (canDelete) {
+                  <!--
+                    The second and last divider. The design carries exactly two — after
+                    `Study details` and after `Help` — and `Settings` and `Preview` read as one group
+                    after it, so they are not separated from each other.
+                  -->
                   <span class="tools-divider" aria-hidden="true">|</span>
-                  <sympl-tertiary-button
-                    id="studydeletelnk"
-                    icon="si-trash-2"
-                    text="Delete"
-                    class="mirror-sympl-tools-menu tools-destructive"
-                    aria-label="Delete form"
-                    [disabled]="isInquiryMode ? true : false"
-                    (click)="deleteForm()"
-                  >
-                  </sympl-tertiary-button>
-                  }
                   <!--
                     Settings popover: `sympl-overlay-panel`, not `sympl-quick-menu`. A quick/contextual
                     menu takes a flat `{text, icon, key}` list and cannot host a section heading, a
@@ -112,7 +117,6 @@
                     (`cm-reporting/scheduled-report-tab/report-calendar`), which shows/hides the panel
                     the same way through a `@ViewChild`.
                   -->
-                  <span class="tools-divider" aria-hidden="true">|</span>
                   <div class="settings-anchor">
                     <sympl-tertiary-button
                       #settingsBtn
@@ -124,37 +128,45 @@
                       (click)="toggleSettingsPopup()"
                     >
                     </sympl-tertiary-button>
-                    <sympl-overlay-panel #settingsOverlay direction="bottom">
+                    <!-- `settings-overlay` is styled in this component's sheet — see the note there. -->
+                    <sympl-overlay-panel #settingsOverlay class="settings-overlay" direction="bottom">
                       <div class="settings-panel-content">
-                        <h4 class="settings-section-title">DISPLAY OPTIONS</h4>
-                        <label class="settings-option" for="chkDraft">
-                          <input
-                            class="form-check-input mt-0 checkbox"
-                            type="checkbox"
+                        <!--
+                          Two sections, per the design: `Display Options` (toggles) then
+                          `Status options` (actions). Every display option is a toggle with the
+                          control on the *left* and the label on the right — checkboxes and a
+                          label-left/control-right row were the previous pass's guess.
+
+                          `Draft` has no row in the design node, which shows only the three below.
+                          It is kept because it is the only way to set the flag the header's `Draft`
+                          tag reports; do not drop it to match the node.
+                        -->
+                        <h4 class="settings-section-title">Display Options</h4>
+                        <div class="settings-option">
+                          <sympl-toggle
                             name="chkDraft"
-                            id="chkDraft"
-                            formControlName="draft"
-                            [attr.disabled]="isInquiryMode ? true : null"
-                            (change)="onSettingChanged()"
-                          />
+                            class="settings-toggle"
+                            read-only="false"
+                            [disabled]="isInquiryMode ? true : false"
+                            [value]="draft"
+                            (symplvalue)="onSettingToggle('draft', $event)"
+                          ></sympl-toggle>
                           <span class="settings-option-name">Draft</span>
-                        </label>
+                        </div>
                         @if (functionCode !== 'ESD') {
-                        <label class="settings-option" for="chkAuthentication">
-                          <input
-                            class="form-check-input mt-0 checkbox"
-                            type="checkbox"
+                        <div class="settings-option">
+                          <sympl-toggle
                             name="chkAuthentication"
-                            id="chkAuthentication"
-                            formControlName="authentication"
-                            [attr.disabled]="isInquiryMode ? true : null"
-                            (change)="onSettingChanged()"
-                          />
-                          <span class="settings-option-name">Authentication</span>
-                        </label>
+                            class="settings-toggle"
+                            read-only="false"
+                            [disabled]="isInquiryMode ? true : false"
+                            [value]="authentication"
+                            (symplvalue)="onSettingToggle('authentication', $event)"
+                          ></sympl-toggle>
+                          <span class="settings-option-name">Required authentication</span>
+                        </div>
                         }
                         <div class="settings-option">
-                          <span class="settings-option-name">Display inactive items</span>
                           <sympl-toggle
                             name="chkDisplayDeactivatedItems"
                             class="settings-toggle"
@@ -163,9 +175,9 @@
                             [value]="displayDeactivatedItems"
                             (symplvalue)="onSettingToggle('displayDeactivatedItems', $event)"
                           ></sympl-toggle>
+                          <span class="settings-option-name">Display inactive items</span>
                         </div>
                         <div class="settings-option">
-                          <span class="settings-option-name">Disable rules in preview</span>
                           <sympl-toggle
                             name="chkPreview"
                             class="settings-toggle"
@@ -174,24 +186,51 @@
                             [value]="preview"
                             (symplvalue)="onSettingToggle('preview', $event)"
                           ></sympl-toggle>
+                          <!--
+                            `Display rules in preview`, per Figma `17639:116684`. The control is still
+                            the `preview` flag and its behaviour is untouched — only the wording
+                            changed, from the pre-design `Disable rules in preview`.
+                          -->
+                          <span class="settings-option-name">Display rules in preview</span>
                         </div>
+                        <!--
+                          `Status options`. These two moved off the tools bar: the design puts
+                          `Activate study` and `Delete` here, which is also why the identity row no
+                          longer carries an Active/Deactivated chip — this section *is* the status.
+                          Both are plain buttons, not toggles: they act immediately.
+                        -->
+                        @if (canToggleActivation || canDelete) {
+                        <h4 class="settings-section-title settings-section-title-divided">Status options</h4>
+                        }
+                        @if (canToggleActivation) {
+                        <button
+                          type="button"
+                          id="studyactivationlnk"
+                          class="settings-action"
+                          [attr.aria-label]="activationLabel"
+                          [disabled]="isInquiryMode"
+                          (click)="onActivationFromSettings()"
+                        >
+                          <i class="si si-power" aria-hidden="true"></i>
+                          <span class="settings-option-name">{{ activationLabel }}</span>
+                        </button>
+                        }
+                        @if (canDelete) {
+                        <button
+                          type="button"
+                          id="studydeletelnk"
+                          class="settings-action"
+                          aria-label="Delete form"
+                          [disabled]="isInquiryMode"
+                          (click)="onDeleteFromSettings()"
+                        >
+                          <i class="si si-trash-2" aria-hidden="true"></i>
+                          <span class="settings-option-name">Delete</span>
+                        </button>
+                        }
                       </div>
                     </sympl-overlay-panel>
                   </div>
-                  @if (canToggleActivation) {
-                  <span class="tools-divider" aria-hidden="true">|</span>
-                  <sympl-tertiary-button
-                    id="studyactivationlnk"
-                    [icon]="isDeactivated ? 'si-play' : 'si-pause'"
-                    [text]="isDeactivated ? 'Activate' : 'Deactivate'"
-                    class="mirror-sympl-tools-menu"
-                    [attr.aria-label]="isDeactivated ? 'Activate form' : 'Deactivate form'"
-                    [disabled]="isInquiryMode ? true : false"
-                    (click)="toggleActivation()"
-                  >
-                  </sympl-tertiary-button>
-                  }
-                  <span class="tools-divider" aria-hidden="true">|</span>
                   <sympl-tertiary-button
                     id="studypreviewlnk"
                     icon="si-eye"

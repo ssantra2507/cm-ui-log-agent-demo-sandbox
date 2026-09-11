@@ -280,7 +280,9 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
       field: 'Status',
       header: 'Status',
       type: 'status-tag',
-      width: '14.5%',
+      // Figma's own Status cell is 170px; the extra width here stands in for the 'In Use' column
+      // the design has and this data set does not, keeping the buffer before Actions.
+      width: '33.35%',
       dataType: 'string',
       // Server-supplied since the Cache pagination change; `statusText` falls back to the local
       // derivation only when the field is absent (§6.5 contract rule 3).

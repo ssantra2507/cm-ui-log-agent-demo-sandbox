@@ -1,35 +1,156 @@
 @use 'src/cm-app/commonmixins' as *;
 
+/*
+ * Every measurement below is taken from Figma `18440:23760` (Modal, 754x258). Each of the three
+ * sections carries its own 16px horizontal padding, exactly as the design's auto-layout does, so the
+ * modal itself has none — see the note in the template about why Bootstrap's grid is not used here.
+ */
 .study-details {
-  padding: 0 1.5rem 0.5rem;
+  display: flex;
+  flex-direction: column;
+}
 
-  .modal-header {
-    border: 0;
-    padding-left: 0;
+/* `18440:23761` — 754x40: an 8px/16px frame around a 24px row, title left, close flush right. */
+.study-details-header {
+  align-items: center;
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+}
+
+.study-details-title {
+  @include typography-content('headingsm', --alloy-alias-color-text-strong);
+  flex: 1 1 auto;
+  /* Alloy has no 18px heading token (`headingsm` is 20px); the design's `_Header1-Bold` is 18/24, and
+     the 24px line-height above is what makes the header exactly 40px tall. */
+  font-size: 1.125rem;
+  min-width: 0;
+}
+
+/* `I18440:23761;7393:46660` — a bare 20x20 icon box, no padding and no button chrome. */
+.study-details-close {
+  background: transparent;
+  border: 0;
+  display: flex;
+  flex-shrink: 0;
+  padding: 0;
+
+  /* `si-sm` is not a size modifier in Alloy's icon CSS, so the 20px comes from here. */
+  .si {
+    color: var(--alloy-alias-color-graphic-default);
+    font-size: 1.25rem;
+    line-height: 1.25rem;
   }
+}
 
-  /*
-   * Type is an Alloy `sympl-dropdown` (through `cm-staticdropdown`) in both states, so its look —
-   * including the disabled/locked look — comes from the design system. Only the box width is ours,
-   * so it lines up with the name field above it instead of shrinking to its content.
-   */
-  .study-details-type {
+/* `18440:23762` — 8px top, 16px sides, 16px bottom; `18440:23767` sits 16px below `18440:23766`. */
+.study-details-content {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 0.5rem 1rem 1rem;
+}
+
+/* `18440:23766` — 54px: a 16px label, 4px of gap, then a 34px input. */
+.study-details-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+
+  /* The 34px box and 8px inner padding of the design's input; Bootstrap's own vertical padding
+     already lands on 34px, so only the horizontal value and a floor are set. */
+  ::ng-deep .form-control {
+    min-height: 2.125rem;
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+  }
+}
+
+/*
+ * Type is an Alloy `sympl-dropdown` (through `cm-staticdropdown`) in both states — never a plain
+ * `div`, which gave the locked case a shape and typography no other field on this modal has.
+ * The editable look is the design system's; the box width is ours, so it lines up with the name
+ * field above it instead of shrinking to its content, and the *locked* look is corrected below.
+ */
+.study-details-type {
+  display: block;
+
+  /* `sympl-dropdown` lives inside `cm-staticdropdown`'s own template, hence `::ng-deep`. */
+  ::ng-deep sympl-dropdown {
     display: block;
-
-    /* `sympl-dropdown` lives inside `cm-staticdropdown`'s own template, hence `::ng-deep`. */
-    ::ng-deep sympl-dropdown {
-      display: block;
-      width: 100%;
-    }
+    width: 100%;
   }
 
-  .study-details-hint {
-    @include typography-content('bodysm', --alloy-alias-color-text-subtle);
-    margin-top: 0.25rem;
+  ::ng-deep .sympl-dropdown {
+    min-height: 2.125rem;
+  }
+}
+
+/*
+ * The locked type field, per Figma `18440:23767`: a 34px `background-subtle` box with a 2px radius,
+ * **no** border and **no** chevron, and the value at full contrast.
+ *
+ * Alloy's disabled dropdown is a bordered box at `opacity: 0.5` with the chevron still showing —
+ * i.e. it reads as a control the user could operate if only it were enabled. This field is not
+ * that: the type can never be changed here, so the design draws it as a filled read-only value.
+ * The component stays (see the note above); only its disabled appearance is corrected.
+ */
+.study-details-type-locked ::ng-deep {
+  .sympl-dropdown {
+    background-color: var(--alloy-alias-color-background-subtle, #e0e3e7);
+    border-color: transparent;
+    min-height: 2.125rem;
   }
 
-  .text-invalid {
-    color: var(--alloy-alias-color-status-critical-midtone, #b3261e);
-    font-size: 0.75rem;
+  /* Full contrast: the value is information here, not a dimmed control. */
+  .sympl-dropdown-disabled,
+  .sympl-dropdown input:disabled {
+    opacity: 1;
+  }
+
+  .sympl-dropdown input {
+    background-color: transparent;
+  }
+
+  /* No affordance, because there is no action. */
+  .sympl-dropdown-chevron {
+    display: none;
+  }
+}
+
+.study-details-hint {
+  @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+}
+
+.text-invalid {
+  color: var(--alloy-alias-color-status-critical-midtone, #b3261e);
+  font-size: 0.75rem;
+}
+
+/*
+ * `18440:23773` — 754x70: the separator sits 1px in (`x=16 y=1`, 722x1), then 16px of gap, then the
+ * 36px actions row, which ends 16px off the bottom.
+ */
+.study-details-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1px 1rem 1rem;
+}
+
+.study-details-separator {
+  background-color: var(--alloy-alias-color-border-midtone, #bfc0c2);
+  height: 1px;
+  width: 100%;
+}
+
+/* `I18440:23773;7689:44510` — right-aligned, 16px apart, 36px tall. */
+.study-details-actions {
+  display: flex;
+  gap: 1rem;
+  justify-content: flex-end;
+
+  ::ng-deep button {
+    min-height: 2.25rem;
   }
 }

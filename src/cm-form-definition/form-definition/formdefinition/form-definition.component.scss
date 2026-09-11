@@ -210,8 +210,12 @@
 .secondary-content {
   @include typography-content(bodylg, --alloy-alias-color-text-subtle);
 }
+/* Figma `18440:24112`/`24114` — a 24px badge: 12px text on a 16px line, 4px/8px padding, 2px border,
+   8px radius. `bodysm` carries a 20px line-height, which made the badge 28px and rounder than the
+   design, so the line-height alone is pinned back to the design's 16px. */
 .option {
   @include typography-content('bodysm', --alloy-alias-color-text-default);
+  line-height: 1rem;
   padding: 0.25rem 0.5rem;
   background: var(--alloy-alias-color-background-primary-light);
   border: 0.125rem solid var(--alloy-alias-color-border-primary-default);
@@ -370,8 +374,14 @@ body .p-dropdown {
 .flex-grow {
   flex-grow: 1;
 }
+/* The grey/draft badge. Figma asks for `#EAEAEB` on a 2px `#5F6268` border; neither hex exists as an
+   Alloy alias token, so the nearest ones are used deliberately (`background-subtle` #E0E3E7 and
+   `text-midtone` #464749 — roughly two shades off). Do not hardcode the Figma hexes here: a
+   hardcoded colour stops following a theme change, which costs more than the shade. */
 .draftcheckbox {
   @include typography-content('bodysm', --alloy-alias-color-text-default);
+  /* 16px line, not `bodysm`'s 20px — see `.option`; both badges are 24px in the design. */
+  line-height: 1rem;
   padding: 0.25rem 0.5rem;
   background-color: var(--alloy-alias-color-background-subtle);
   border: 0.125rem solid var(--alloy-alias-color-text-midtone);
@@ -387,59 +397,90 @@ body .p-dropdown {
  * the pipe separators, the destructive colour, the status/type chips and the
  * `Settings` popover's contents.
  * ------------------------------------------------------------------------- */
+/* 24px between the identity block and the tools bar (`18440:24095`), and the design's 38px content
+   row (`18440:24117`) — 38px + the card's 1rem padding is the 70px bar. The rendered card is 72px:
+   Figma strokes the 1px border *inside* the padding box, CSS puts it outside, and shaving the padding
+   to 0.9375rem to win back the 2px would trade a design token for an arbitrary number. */
 .study-header {
-  gap: 1rem;
-  min-height: 2.5rem;
+  gap: 1.5rem;
+  min-height: 2.375rem;
 }
 
+/* Figma's border colour for the card. Bootstrap's `.border` utility on the same element would
+   otherwise win with `--bs-border-color`, hence the `!important`. */
+.study-header-card {
+  border-color: var(--alloy-alias-color-border-subtle, #c0c7cf) !important;
+}
+
+/* One 16px gap for the whole identity row: `18440:24096` spaces the name group from the tag list by
+   16px and `18440:24111` spaces the tags from each other by the same 16px, so a single `gap` on the
+   flattened row reproduces both. */
 .study-header-identity {
-  gap: 0.5rem;
+  gap: 1rem;
+}
+
+/* The name and its trailing pipe are closer to each other (12px) than the group is to the badges. */
+.study-header-name {
+  gap: 0.75rem;
+}
+
+.identity-divider {
+  @include typography-content('bodylg', --alloy-alias-color-text-default);
+  user-select: none;
 }
 
 .study-header-tools {
-  gap: 0.25rem;
+  gap: 0.125rem;
   /* The tools bar must not wrap onto a second line and push the tabs down. */
   flex: 0 0 auto;
   flex-wrap: nowrap;
 }
 
+/* A hairline pipe, not a border colour: the design's divider is the pale `border-midtone` (#D9D9D9)
+   and spans the full 38px content height (`18440:24119`, a 5x38 text node), so it reads as a
+   separator rather than as text.
+ *
+ * No margin: `18440:24117` spaces every child of the tools bar by the same 2px, which
+ * `.study-header-tools`' `gap` already provides. A margin here added 2px on each side on top of
+ * that gap, so the two dividers sat in 6px channels while the buttons sat 2px apart. */
 .tools-divider {
-  color: var(--alloy-alias-color-border-default, #5f6268);
-  margin: 0 0.25rem;
+  color: var(--alloy-alias-color-border-midtone, #d9d9d9);
+  /* 16px glyph on the design's 38px row — the font size is stated rather than inherited so the
+     pipe cannot follow a container font change and desync from the buttons' height. */
+  font-size: 1rem;
+  line-height: 2.375rem;
   user-select: none;
 }
 
-/* Delete is the only destructive action in the bar; Alloy has no destructive
-   tertiary button, so the colour is overridden on the host and its icon. */
-.tools-destructive {
-  --alloy-alias-color-text-primary-default: var(--alloy-alias-color-text-critical, #c02b0a);
-  --alloy-alias-color-graphic-primary-default: var(--alloy-alias-color-graphic-critical, #c02b0a);
-
-  ::ng-deep .sympl-button__text,
-  ::ng-deep .sympl-icon {
-    color: var(--alloy-alias-color-text-critical, #c02b0a);
+/*
+ * 16px icons, per every button in `18440:24117` (`size-[16px]`). Alloy's `si-sm` is 1.125rem/18px —
+ * the next step down, `si-xs`, is 12px — so the design's size is set here rather than by picking a
+ * different `size` on the component. Both the `<i>` and its `::before` glyph box carry the size in
+ * `alloy-icons`, so both are overridden or the glyph keeps its 18px box and re-inflates the row.
+ *
+ * Scoped to this tools bar: it is a deliberate deviation from the design system's icon scale for
+ * this one header, not an app-wide change.
+ */
+:host ::ng-deep .study-header-tools .sympl-icon.si-sm {
+  &,
+  &::before {
+    height: 1rem;
+    width: 1rem;
   }
 }
 
-/* Study type: a neutral filled chip, never interactive. */
-.type-chip {
-  @include typography-content('bodysm', --alloy-alias-color-text-default);
-  padding: 0.25rem 0.5rem;
-  background-color: var(--alloy-alias-color-background-subtle);
-  border-radius: 0.25rem;
-}
+/* `Focus study details` and `Help` are the dark pair in the design; `Settings` and `Preview` keep the
+   default tertiary teal. Alloy has no per-item colour on a tertiary button, so it is overridden
+   through the host's own custom properties, with a `::ng-deep` fallback for the rendered parts. */
+.tools-strong {
+  --alloy-alias-color-text-primary-default: var(--alloy-alias-color-text-strong, #2d4460);
+  /* `text-strong`, not `graphic-strong` (#627388) — the design draws the icon in the label's colour. */
+  --alloy-alias-color-graphic-primary-default: var(--alloy-alias-color-text-strong, #2d4460);
 
-.status-text-active {
-  @include typography-content('bodysmbold', --alloy-alias-color-text-success);
-  padding: 0.25rem 0.25rem;
-}
-
-.status-chip-deactivated {
-  @include typography-content('bodysm', --alloy-alias-color-text-default);
-  padding: 0.25rem 0.5rem;
-  background-color: var(--alloy-alias-color-background-subtle);
-  border: 0.063rem solid var(--alloy-alias-color-border-default);
-  border-radius: 0.25rem;
+  ::ng-deep .sympl-button__text,
+  ::ng-deep .sympl-icon {
+    color: var(--alloy-alias-color-text-strong, #2d4460);
+  }
 }
 
 /* The overlay panel positions itself against its offset parent. */
@@ -448,32 +489,110 @@ body .p-dropdown {
   display: inline-flex;
 }
 
+/* ------------------------------------------------------------------------- *
+ * `Settings` popover — Figma `Contextual Menu` `17639:114249`, a 215x316 frame.
+ * Horizontal padding sits on each *row*, not on the panel, so a row's hover fill
+ * spans the full width. White background, 2px radius and shadow come from
+ * `sympl-overlay-panel`, whose defaults `.settings-overlay` below has to undo
+ * first — without that none of the numbers here survive.
+ * ------------------------------------------------------------------------- */
+
+/*
+ * Undoes three `sympl-overlay-panel` defaults that would otherwise override this panel's
+ * measurements: `.sympl-callout__content`'s `padding: 1rem` (a *second* 16px on rows that already pad
+ * themselves, so 32px inset and an over-wide panel) and its 18.75rem/300px caps (this menu is 316px,
+ * so it scrolled), plus `.sympl-overlay-panel-header`'s `padding-bottom`, kept even with no `header`
+ * set.
+ *
+ * `:host ::ng-deep` because these target markup the web component renders itself, which carries no
+ * emulated-encapsulation attribute. Anchoring on `:host` keeps the pierce inside this component — a
+ * leading `::ng-deep` would leak out and hit every overlay panel in the app.
+ */
+:host ::ng-deep .settings-overlay {
+  .sympl-callout__content {
+    max-height: none;
+    max-width: none;
+    padding: 0;
+  }
+
+  .sympl-overlay-panel-header {
+    display: none;
+  }
+}
 .settings-panel-content {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
-  min-width: 15rem;
-  padding: 0.75rem 1rem;
+  gap: 0.5rem;
+  /* `sympl-callout` is `width: max-content`, so without this the panel sizes to its longest label. */
+  width: 13.4375rem;
+  padding: 0.375rem 0 0.75rem;
 }
 
+/* `17639:114250` — a 34px row, its 18px text centred rather than sitting at the top. `bodymdbold` is
+   the design's Lato Bold 14/18 (`bodysmbold` is 12px), on `text-strong`. */
 .settings-section-title {
-  @include typography-content('bodysmbold', --alloy-alias-color-text-subtle);
-  letter-spacing: 0.03em;
+  @include typography-content('bodymdbold', --alloy-alias-color-text-strong);
+  align-items: center;
+  display: flex;
   margin: 0;
-  text-transform: uppercase;
+  min-height: 2.125rem;
+  padding: 0 1rem;
 }
 
+/* `Status options` is fenced off from the display options by a rule, and sits lower than the first
+   heading (16px above / 8px below, against the panel's 8px row gap). */
+.settings-section-title-divided {
+  border-top: 0.063rem solid var(--alloy-alias-color-border-midtone, #d9d9d9);
+  min-height: 0;
+  padding: 1rem 1rem 0.5rem;
+}
+
+/* A 34px row: the toggle first, then the label — the design puts the control on the left. */
 .settings-option {
   @include typography-content('bodymd', --alloy-alias-color-text-default);
   align-items: center;
   display: flex;
   gap: 0.5rem;
-  justify-content: space-between;
   margin: 0;
+  min-height: 2.125rem;
+  padding: 0.125rem 1rem;
+}
 
-  /* A checkbox row reads left-to-right; a toggle row is label-left/control-right. */
-  &[for] {
-    justify-content: flex-start;
+/*
+ * `Activate study` / `Delete` — `17639:114263` / `18437:21683`, 36px rows of 8px padding around a
+ * 20px icon. Buttons, not rows: they act on click, so they carry the affordance — but they must read
+ * as menu entries, hence the reset down to a bare, left-aligned line of text.
+ */
+.settings-action {
+  align-items: center;
+  background: none;
+  border: 0;
+  display: flex;
+  gap: 0.5rem;
+  min-height: 2.25rem;
+  padding: 0.5rem 1rem;
+  text-align: left;
+  width: 100%;
+
+  /* `si-sm` is not a size modifier in Alloy's icon CSS — it only does anything inside
+     `.sympl-icon-button-icon` — so the design's 20px is set here rather than by a class. */
+  .si {
+    color: var(--alloy-alias-color-graphic-default);
+    font-size: 1.25rem;
+    line-height: 1.25rem;
+  }
+
+  &:hover:not(:disabled) {
+    background: var(--alloy-alias-color-background-secondary-subtle);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+
+    .si,
+    .settings-option-name {
+      color: var(--alloy-alias-color-status-draft-default, #94979a) !important;
+    }
   }
 }
 
