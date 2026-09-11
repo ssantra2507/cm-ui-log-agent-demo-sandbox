@@ -1452,13 +1452,10 @@ export class SystemSecurityComponent
     return this.allTabs.find((tab) => tab.id === id);
   }
 
-  /**
-   * Help with no configured topic. `cm-form-header` only emits this when `helpDocumentKey` is empty,
-   * which is the case for all three tabs until the topic map gains a define for them; opening the
-   * help index is a better answer than a dead button.
-   */
+  /** Opens the help document for the currently active tab. Falls back to the help index when no
+   * topic is mapped yet for that tab. */
   onHelpRequested(): void {
-    this.helpService?.loadHelpDocument('');
+    this.helpService?.loadHelpDocument(this.activeTabHelpKey());
   }
 
   /** Footer Cancel / Close. The base's modal already spans all three tabs — the root group is dirty
