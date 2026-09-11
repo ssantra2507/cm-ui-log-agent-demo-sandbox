@@ -516,21 +516,42 @@ export class UserReportDefinitionComponent
       return;
     }
 
-    // Plain `Save` keeps the SURFACE open but CLEARS the form, ready for the next definition (product
-    // direction). That is why the saved record is not re-read and no lock is re-acquired: nothing is left
-    // open to lock, which also retires the CF-027 re-lock window this branch used to carry. The saved
-    // record is reached again from the list, which `listStale` above already marks for a refresh.
-    this.detailOid = 0;
-    this.detailMode = 'create';
-    this.cachedDetailState = null;
-    // A NEW object every time — the detail's seeding effect keys off the input's identity, so re-setting an
-    // equal value would not re-run and the form would keep the values just saved.
-    this.detailData.set({ mode: 'create', definition: null });
+    // Plain Save: re-fetch the saved record so the form stays open in edit mode with the saved values.
+    // `Set^mmUserReportDefn`:711 released the lock — re-acquire it here (class docstring :85–87).
+    this.showBusy();
+    this.reportingService
+      .getUserReportDefinition(result.oid)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (defn) => {
+          this.spinner.hide();
+          if (defn?.LockMessage) {
+            this.releaseLockId(defn.LockID ?? 0);
+            this.showLockMessage(defn.LockMessage);
+            this.returnToList();
+            return;
+          }
+          this.lockId = defn?.LockID ?? 0;
+          this.detailOid = defn?.OID ?? result.oid;
+          this.detailMode = 'edit';
+          this.cachedDetailState = null;
+          this.detailData.set({ mode: 'edit', definition: defn ?? { OID: result.oid } });
+        },
+        error: () => {
+          this.spinner.hide();
+          this.toastService.ErrorToast('Unable to reload the saved record');
+          this.returnToList();
+        },
+      });
   }
 
   // --- Crystal File Maintenance drawer ----------------------------------------------------------
 
   onFileMaintenanceRequested(): void {
+    if (this.drawerOpen()) {
+      this.onDrawerClosed();
+      return;
+    }
     this.drawerOpen.set(true);
     // Claim the rail in the same breath as opening. This is what closes an already-open Favorites rail —
     // without it both render over each other and the drawer's own chrome wins only by z-order.

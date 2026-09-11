@@ -358,44 +358,63 @@ describe('UserReportDefinitionComponent', () => {
       expect(mockOpenitemsService.setItemIsDirty).toHaveBeenCalledWith(3, true);
     });
 
-    /** Plain Save clears the form for the next definition instead of re-opening the saved record. */
-    it('should clear the form back to a blank create on a plain Save', () => {
-      mockReportingService.getUserReportDefinition.and.returnValue(of({ OID: 9, LockID: 555 } as any));
-      component.onRowSelected({ oid: 9 } as any);
-      mockReportingService.getUserReportDefinition.calls.reset();
-
-      component.onDetailSaved({ oid: 9, close: false });
-
-      expect(component.detailData()).toEqual({ mode: 'create', definition: null });
-      // A plain Save keeps the SURFACE open — it must not fall through to returnToList().
-      expect(component.viewMode()).toBe('detail');
-      // Nothing is left open, so the saved record is neither re-read nor re-locked.
-      expect(mockReportingService.getUserReportDefinition).not.toHaveBeenCalled();
-    });
-
-    /**
-     * The cleared surface must be a NEW object: the detail seeds off its input's identity, so re-setting an
-     * equal value would leave the values just saved on screen.
-     */
-    it('should hand the detail a fresh object on each plain Save', () => {
+    it('should re-fetch the saved record and stay in edit mode on a plain Save', () => {
       component.onNewDefinition();
-      const first = component.detailData();
+      const savedDefn = { OID: 9, LockID: 888 } as any;
+      mockReportingService.getUserReportDefinition.and.returnValue(of(savedDefn));
 
       component.onDetailSaved({ oid: 9, close: false });
 
-      expect(component.detailData()).not.toBe(first);
+      expect(mockReportingService.getUserReportDefinition).toHaveBeenCalledWith(9);
+      expect(component.detailData()).toEqual({ mode: 'edit', definition: savedDefn });
+      expect((component as any).lockId).toBe(888);
+      expect((component as any).detailOid).toBe(9);
+      // The surface stays open — must NOT fall through to returnToList.
+      expect(component.viewMode()).toBe('detail');
     });
 
-    /** `Set^mmUserReportDefn`:711 already released the lock, and nothing stays open to re-lock. */
-    it('should drop the lock without releasing it on a plain Save', () => {
-      mockReportingService.getUserReportDefinition.and.returnValue(of({ OID: 9, LockID: 555 } as any));
-      component.onRowSelected({ oid: 9 } as any);
+    it('should not call releaseDefinitionLock on the plain Save success path', () => {
+      // `Set^mmUserReportDefn`:711 already released it server-side; calling release again could release a
+      // lock someone else acquired in the interim.
+      component.onNewDefinition();
+      mockReportingService.getUserReportDefinition.and.returnValue(of({ OID: 9, LockID: 888 } as any));
       mockReportingService.releaseDefinitionLock.calls.reset();
 
       component.onDetailSaved({ oid: 9, close: false });
 
-      expect((component as any).lockId).toBe(0);
       expect(mockReportingService.releaseDefinitionLock).not.toHaveBeenCalled();
+    });
+
+    it('should surface a lock-contention message and return to list when the re-fetched record is already locked', () => {
+      component.onNewDefinition();
+      mockReportingService.getUserReportDefinition.and.returnValue(
+        of({ OID: 9, LockID: 888, LockMessage: 'Locked by someone else' } as any)
+      );
+
+      component.onDetailSaved({ oid: 9, close: false });
+
+      expect(mockReportingService.releaseDefinitionLock).toHaveBeenCalledWith(888);
+      expect(showSpy).toHaveBeenCalled();
+      expect(component.viewMode()).toBe('list');
+    });
+
+    it('should toast an error and return to list when the re-fetch fails on a plain Save', () => {
+      component.onNewDefinition();
+      mockReportingService.getUserReportDefinition.and.returnValue(throwError(() => new Error('boom')));
+
+      component.onDetailSaved({ oid: 9, close: false });
+
+      expect(mockToastService.ErrorToast).toHaveBeenCalledWith('Unable to reload the saved record');
+      expect(component.viewMode()).toBe('list');
+    });
+
+    it('should return to list without a re-fetch on Save & close', () => {
+      mockReportingService.getUserReportDefinition.calls.reset();
+
+      component.onDetailSaved({ oid: 9, close: true });
+
+      expect(mockReportingService.getUserReportDefinition).not.toHaveBeenCalled();
+      expect(component.viewMode()).toBe('list');
     });
   });
 

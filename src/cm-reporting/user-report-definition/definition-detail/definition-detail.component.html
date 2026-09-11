@@ -56,12 +56,11 @@
         Id="rpd-report-type"
         [optionList]="reportTypeOptions"
         [value]="reportType()"
+        [required]="true"
+        [errorMessage]="hasError(theForm.get('reportType')) ? validationError(theForm.get('reportType')) : ''"
         [attr.data-testid]="testIds.detailReportType"
         (dropdownValueChanged)="onReportTypeChanged($event.detail)"
       ></cm-staticdropdown>
-      @if (hasError(theForm.get('reportType'))) {
-        <span class="text-invalid pt-1 d-block mt-1">{{ validationError(theForm.get('reportType')) }}</span>
-      }
     </div>
   </div>
 
