@@ -3,7 +3,6 @@
 .secure-comments-info {
   .basic-info-helper {
     font-size: 0.8rem;
-    color: var(--alloy-alias-color-text-subtle, #6c757d);
     padding-bottom: 0.5rem;
   }
 
@@ -41,6 +40,16 @@
       .p-checkbox-icon {
         color: #fff;
         font-size: 0.75rem;
+      }
+    }
+
+    // `.p-treenode-content` is a flex row that only stretches to its own content's width, so
+    // without an explicit width the hover highlight stops short of the tree's right edge.
+    .p-treenode-content {
+      width: 100%;
+
+      &:hover {
+        background-color: var(--alloy-alias-color-background-secondary-subtle, #d2f6e8);
       }
     }
   }
