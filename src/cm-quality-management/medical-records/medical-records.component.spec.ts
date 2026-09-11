@@ -79,7 +79,6 @@ describe('MedicalRecordsComponent', () => {
     autoAssignFocusID: jasmine.createSpy('autoAssignFocusID'),
     checkForDuplicateFocusID: jasmine.createSpy('checkForDuplicateFocusID'),
     getQualifyingCriteria: jasmine.createSpy('getQualifyingCriteria'),
-    deleteMedicalRecords: jasmine.createSpy('deleteMedicalRecords'),
   };
 
   /** a criterion row as the server hands it back */
@@ -166,7 +165,6 @@ describe('MedicalRecordsComponent', () => {
     medicalRecordsServiceMock.autoAssignFocusID.and.returnValue(of('MRQ100'));
     medicalRecordsServiceMock.checkForDuplicateFocusID.and.returnValue(of(false));
     medicalRecordsServiceMock.getQualifyingCriteria.and.returnValue(of(''));
-    medicalRecordsServiceMock.deleteMedicalRecords.and.returnValue(of(true));
 
     routeStub = {
       snapshot: {
@@ -1063,93 +1061,6 @@ describe('MedicalRecordsComponent', () => {
       component.saveForm(true);
 
       expect(navSpy).toHaveBeenCalled();
-    });
-  });
-
-  describe('delete (AC 7.1-7.4)', () => {
-    beforeEach(() => {
-      medicalRecordsServiceMock.getMedicalRecords.and.returnValue(of(buildFocus({ EpisodeOID: 77, LockID: 4321 })));
-      component.loadMedicalRecords(55, 77, false);
-    });
-
-    /** stands the confirm modal up with a chosen button value */
-    const confirmWith = (value: string, formsaved = true): jasmine.Spy =>
-      spyOn(component, 'showMessage').and.callFake(() => {
-        component.saveWarningRef = { content: { formsaved, value } } as BsModalRef;
-        return of(true) as never;
-      });
-
-    it('should offer Delete only on a saved record in entry mode', () => {
-      expect(component.canDelete()).toBeTrue();
-
-      component.recordOID.set(0);
-
-      expect(component.canDelete()).toBeFalse();
-    });
-
-    it('should not offer Delete in inquiry mode — MRI is read-only by definition', () => {
-      component.isInquiry.set(true);
-
-      expect(component.canDelete()).toBeFalse();
-    });
-
-    it('should never call the endpoint when Delete is not offered', () => {
-      component.recordOID.set(0);
-
-      component.deleteMedicalRecords();
-
-      expect(medicalRecordsServiceMock.deleteMedicalRecords).not.toHaveBeenCalled();
-    });
-
-    it('should confirm before deleting, then release the lock and delete', () => {
-      const removeSpy = spyOn(lockingService, 'removeLock');
-      confirmWith('delete');
-
-      component.deleteMedicalRecords();
-
-      // Lock first: FocusDelete has no SaveOnly, so a dangling ^MIDFOC lock would leave the record
-      // unopenable after it is gone.
-      expect(removeSpy).toHaveBeenCalledWith(4321);
-      expect(medicalRecordsServiceMock.deleteMedicalRecords).toHaveBeenCalledWith(55, 77);
-    });
-
-    it('should audit the delete and leave the page on success', () => {
-      const auditSpy = spyOn(component, 'accessLogAdd');
-      const navSpy = spyOn(router, 'navigate');
-      confirmWith('delete');
-
-      component.deleteMedicalRecords();
-
-      expect(auditedActions(auditSpy)).toContain(AccessLogAction.Delete);
-      expect(navSpy).toHaveBeenCalled();
-    });
-
-    it('should leave the record untouched when the user cancels', () => {
-      confirmWith('Cancel');
-
-      component.deleteMedicalRecords();
-
-      expect(medicalRecordsServiceMock.deleteMedicalRecords).not.toHaveBeenCalled();
-    });
-
-    it('should leave the record untouched when the modal is dismissed', () => {
-      confirmWith('delete', false);
-
-      component.deleteMedicalRecords();
-
-      expect(medicalRecordsServiceMock.deleteMedicalRecords).not.toHaveBeenCalled();
-    });
-
-    it('should surface a refused delete instead of navigating away', () => {
-      const navSpy = spyOn(router, 'navigate');
-      const messageSpy = confirmWith('delete');
-      medicalRecordsServiceMock.deleteMedicalRecords.and.returnValue(of(false));
-
-      component.deleteMedicalRecords();
-
-      expect(navSpy).not.toHaveBeenCalled();
-      // showMessage is called twice: the confirm, then the failure notice.
-      expect(messageSpy.calls.count()).toBe(2);
     });
   });
 

@@ -36,18 +36,6 @@
                 aria-label="Display Qualifying Criteria"
                 (click)="openQualifyingCriteria()"></sympl-tertiary-button>
             }
-
-            <!-- Delete only exists once there is a filed record to delete, and never in inquiry mode. -->
-            @if (canDelete()) {
-              <sympl-tertiary-button
-                [attr.data-testid]="testIds.delete"
-                icon="si-trash-2"
-                text="Delete"
-                type="button"
-                class="mirror-sympl-tools-menu"
-                aria-label="Delete this Medical Records assessment"
-                (click)="deleteMedicalRecords()"></sympl-tertiary-button>
-            }
           </div>
         </cm-form-header>
       </div>

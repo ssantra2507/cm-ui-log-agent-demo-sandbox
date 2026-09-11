@@ -21,12 +21,11 @@ import {
   Validators,
 } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { HttpErrorResponse } from '@angular/common/http';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { Observable, of } from 'rxjs';
-import { catchError, map, switchMap, take, tap } from 'rxjs/operators';
+import { catchError, map, take, tap } from 'rxjs/operators';
 
 import {
   AccessLogAction,
@@ -148,10 +147,6 @@ export class MedicalRecordsComponent
 
   /** page title. Fixed: the chosen Structure names the card heading, not the page. */
   public readonly pageTitle = 'Medical Records';
-
-  /** Delete is offered only on a SAVED record in entry mode: there is nothing to delete before the
-   *  first save, and MRI is read-only by definition (AC 7.1). */
-  public readonly canDelete = computed(() => this.recordOID() > 0 && this.formOID() > 0 && !this.isInquiry());
 
   /** legacy enables `btnQualifyCriteria` on exactly `mFoc.QualifyingCriteria <> String.Empty`. */
   public readonly hasQualifyingCriteria = computed(() => this.qualifyingCriteria().trim().length > 0);
@@ -808,73 +803,6 @@ export class MedicalRecordsComponent
         finishedSubscriber.unsubscribe();
       }
     });
-  }
-
-  // --- delete -------------------------------------------------------------------------------------
-  /** deleteMedicalRecords — AC 7.1-7.4. Confirm first, then release the lock, delete, audit, and leave.
-   *  Modelled on `focus-entry.deleteFocusEntry()`, which drives the same `FocusDelete` endpoint. */
-  public deleteMedicalRecords(): void {
-    if (!this.canDelete()) {
-      return;
-    }
-    this.subSink.sink = this.showMessage(
-      'Confirm Delete',
-      'Are you sure you want to permanently delete this Medical Records assessment?',
-      MessageIcon.warning,
-      [
-        { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
-        { text: 'Delete Entry', value: 'delete', buttonType: MessageButtonType.primary, action: MessageAction.save },
-      ]
-    )
-      .pipe(
-        take(1),
-        switchMap(() => this.deleteModalActions())
-      )
-      .subscribe(
-        () => {},
-        (err: HttpErrorResponse) => this.showDeleteError(err.statusText)
-      );
-  }
-
-  /** deleteModalActions runs the delete only when the confirm modal came back with the Delete choice;
-   *  anything else (Cancel, dismiss) leaves the record untouched. */
-  private deleteModalActions(): Observable<boolean> {
-    if (!this.saveWarningRef?.content?.formsaved) {
-      this.closeEvent = null;
-      return of(false);
-    }
-    if (this.saveWarningRef.content.value !== 'delete') {
-      return of(false);
-    }
-    // The lock goes back before the delete: FocusSet/FocusDelete have no SaveOnly, so the client owns
-    // every lock release, and a deleted record with a dangling ^MIDFOC lock is unopenable.
-    this.lockingService.removeLock(this.theData?.LockID);
-    return this.medicalRecordsService.deleteMedicalRecords(this.formOID(), this.recordOID()).pipe(
-      tap((deleted) => {
-        if (!deleted) {
-          this.showDeleteError('Error deleting Medical Records assessment');
-          return;
-        }
-        this.toastService.genericToast('Medical Records assessment deleted', '', 'success');
-        this.cleanupPage();
-        this.accessLogAdd(AccessLogAction.Delete, this.accessLog, this.functionCode, this.theData);
-        this.router.navigate([this.getReturnRoute()]);
-      }),
-      take(1)
-    );
-  }
-
-  /** showDeleteError surfaces a failed delete instead of leaving the user on a page that looks saved.
-   * @param deleteMessage the server-supplied reason
-   */
-  private showDeleteError(deleteMessage: string): void {
-    this.showMessage(
-      'Delete Failed',
-      `Deleting this Medical Records assessment failed. Result: ${deleteMessage}.` +
-        ' Please try again. If this continues, please contact your System Administrator.',
-      MessageIcon.error,
-      [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.secondary, action: MessageAction.close }]
-    );
   }
 
   // --- save ---------------------------------------------------------------------------------------

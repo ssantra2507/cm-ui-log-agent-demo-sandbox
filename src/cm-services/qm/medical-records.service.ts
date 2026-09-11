@@ -15,9 +15,9 @@ import { LockingService } from '../core/locking.service';
 })
 /**
  * Medical Records service — wraps the Focus **record** endpoints on `api/Focus`
- * (`record/{pat}/{enc}/{ep}/{foc}`, `record/set`, `record/fieldvalidate`) plus the three shared
- * Focus helpers this form reuses (`ids/IDAutoAssign`, `ids/duplicateIDCheck`, `delete/…`,
- * `FocusQualifyingCriteria`), so the component never talks to the generated client directly.
+ * (`record/{pat}/{enc}/{ep}/{foc}`, `record/set`, `record/fieldvalidate`) plus the shared Focus
+ * helpers this form reuses (`ids/IDAutoAssign`, `ids/duplicateIDCheck`, `FocusQualifyingCriteria`),
+ * so the component never talks to the generated client directly.
  *
  * **Why not the modern UserForm path** (the one `focus-entry.component.ts` uses): legacy
  * `Quality/MedRecQA.vb FormDataSave` persists through
@@ -119,14 +119,6 @@ export class MedicalRecordsService {
    */
   public getQualifyingCriteria(focusOID: number): Observable<string> {
     return this.apiFocusService.focusQualifyingCriteria(focusOID);
-  }
-
-  /** deleteMedicalRecords removes the focus record.
-   * @param focusOID the focus DEFINITION OID
-   * @param episodeOID the focus RECORD OID
-   */
-  public deleteMedicalRecords(focusOID: number, episodeOID: number): Observable<boolean> {
-    return this.apiFocusService.focusDelete(focusOID, episodeOID);
   }
 
   /** removeLock releases the `^MIDFOC` record lock. `FocusSet` has no `SaveOnly` parameter, so the

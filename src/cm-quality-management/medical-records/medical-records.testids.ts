@@ -3,7 +3,6 @@ export const MedicalRecordsTestIds = {
   cmFormHeader: 'medical-records-cm-form-header',
   cardTitle: 'medical-records-card-title',
   qualifyingCriteria: 'medical-records-qualifying-criteria',
-  delete: 'medical-records-delete',
   structure: 'medical-records-structure',
   dateOfFocus: 'medical-records-date-of-focus',
   focusIdNumber: 'medical-records-focus-id-number',
