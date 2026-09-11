@@ -193,7 +193,9 @@
               "../cm-reporting/file-structure-explorer/**/*.spec.ts",
               "../cm-services/risk-mgmt/**/*.spec.ts",
               "../cm-services/claims-mgmt/**/*.spec.ts",
-              "../cm-services/reporting/file-structure-explorer.service.spec.ts"  
+              "../cm-services/reporting/file-structure-explorer.service.spec.ts",
+              "../cm-form-definition/form-definition/fields-tab-v2/**/*.spec.ts",
+              "../cm-services/core/field-tab.service.spec.ts"
             ],
             "tsConfig": "tsconfig.spec.json",
             "karmaConfig": "karma.conf.js",

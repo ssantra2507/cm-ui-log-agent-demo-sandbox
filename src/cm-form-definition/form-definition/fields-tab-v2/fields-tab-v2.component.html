@@ -1,39 +1,12 @@
-<!--
-  Fields tab (v2) — built on the DevExtreme DataGrid (`dx-data-grid`), which the app already ships
-  and styles globally (`dx.light.css` in styles.scss).
 
-  The grid is a *renderer only*: it never owns the data. Every cell edits the row's FormGroup
-  directly through `formControlName`, so `fieldsTab` (the FormArray the shell saves) stays the single
-  source of truth. Grid editing (`dxo-editing`) is therefore deliberately not enabled — enabling it
-  would give DevExtreme its own row cache to diff against the form and the two would drift.
+<div class="fields-tab-v2" [class.fields-tab-v2--empty]="hasNoFields()">
 
-  What the grid does provide, and why it was chosen over a hand-rolled table:
-   - `dxo-scrolling mode="virtual"` for large definitions, switched on only past a threshold;
-   - `dxo-row-dragging` for reordering, with per-row veto through `onDragStart`;
-   - `dxo-master-detail` for the per-field response-type configuration panel;
-   - `dxo-selection mode="single"` for the row highlight, which also marks the row that shows editors.
-
-  Cells come in two forms — plain text, or an editor — switched on `isRowActive()`. That is the same
-  display/edit split the legacy Fields tab gets from PrimeNG's `p-cellEditor` (`fields-tab.component.html`
-  pairs an `alloylink` output template with a `form-control` input template), reproduced here without
-  taking on `p-table`'s row-edit mode.
--->
-<div class="fields-tab-v2" [class.fields-tab-v2--empty]="hasNoFields">
-  <!--
-    `height` is a binding rather than the literal `100%` because of the empty state. Filled, the grid
-    must own a definite height so its own scroller appears (see the stylesheet); empty, it must shrink
-    to just its header row so the empty-state block below sits directly under the column captions
-    instead of being pushed past the bottom of a full-height grid.
-
-    `noDataText` is blank for the same reason: the empty state is that block, not a line of grid text.
-    DevExtreme's DataGrid has no `noDataTemplate` — only `noDataText`, which it writes in with
-    `.text()` — so a message carrying two buttons cannot live inside the grid.
-  -->
   <dx-data-grid
     id="tblFieldsTabV2"
     class="fields-tab-v2__grid"
-    [height]="hasNoFields ? 'auto' : '100%'"
-    [dataSource]="rows"
+    [height]="hasNoFields() ? 'auto' : '100%'"
+    [dataSource]="rows()"
+    keyExpr="__gridRowKey"
     [showBorders]="true"
     [showRowLines]="true"
     [showColumnLines]="false"
@@ -42,63 +15,26 @@
     [wordWrapEnabled]="false"
     [noDataText]="''"
     [rowDragging]="rowDragging"
+    (onInitialized)="onGridInitialized($event)"
     (onSelectionChanged)="onSelectionChanged($event)"
     (onRowExpanding)="onRowExpanding()"
     (onRowExpanded)="onRowExpanded($event)"
     (onRowCollapsed)="onRowCollapsed($event)"
     (onRowPrepared)="onRowPrepared($event)"
   >
-    <!--
-      Virtual row rendering is safe here precisely because the cells are form-bound: a recycled row
-      re-renders from its FormGroup, so nothing is lost when it scrolls out of the window.
-    -->
-    <dxo-scrolling
-      [mode]="enableVirtualScroll ? 'virtual' : 'standard'"
-      [rowRenderingMode]="enableVirtualScroll ? 'virtual' : 'standard'"
-      [preloadEnabled]="true"
-    ></dxo-scrolling>
-    <!--
-      Paging is off, and must stay explicitly off: the grid's own default is `enabled: true` with
-      `pageSize: 20`, so leaving this element out silently cuts a definition of 21+ fields into pages
-      (and `pager.visible: 'auto'` then draws a pager). That is not just cosmetic here — the fields
-      list is one ordered whole. Rows on another page are absent from the DOM, so reordering a field
-      past the page boundary, selecting a row, and scrolling to an invalid row all break.
-      Enabled again under virtual scrolling because that is how the virtual scroller loads its
-      windows; the pager is hidden in that mode regardless.
-    -->
-    <dxo-paging [enabled]="enableVirtualScroll"></dxo-paging>
+
+    <dxo-scrolling mode="standard" rowRenderingMode="virtual" [renderAsync]="false"></dxo-scrolling>
+
+    <dxo-paging [enabled]="false"></dxo-paging>
     <dxo-pager [visible]="false"></dxo-pager>
+
+    <dxo-load-panel [enabled]="false"></dxo-load-panel>
     <dxo-selection mode="single"></dxo-selection>
-    <!--
-      Row dragging is configured as a single object (see `rowDragging`) rather than as a
-      `<dxo-row-dragging>` element, because its `onDragStart`/`onReorder` options would have to be
-      *property* bindings — and Angular rejects `[on…]` property bindings outright (NG0306) wherever
-      the element isn't resolved as a directive, which is exactly the situation under test.
-    -->
+
     <dxo-master-detail [enabled]="true" template="fieldConfig"></dxo-master-detail>
 
-    <!--
-      NOTE: there is deliberately no `<dxi-column type="detailExpand" [visible]="false">` here. It looks
-      like the way to drop the master-detail chevron, but it does nothing: `masterDetail.enabled` makes
-      DevExtreme push its own `detailExpand` onto the *generated* expand columns, which never consults
-      the declared column list. The chevron is removed in the stylesheet instead (`.dx-command-expand`),
-      and `toggleConfig()` from the row's overflow menu drives expansion.
-    -->
-
-    <!--
-      The reorder grip is our own column rather than DevExtreme's built-in drag icon, so it can use the
-      same `si-grip-vertical` glyph the legacy Fields tab and `categorical-tab` already use. Dragging is
-      restricted to it through `rowDragging.handle` (see `rowDragging`), which is also why
-      `showDragIcons` is off — otherwise there would be two handles.
-    -->
     <dxi-column caption="" cellTemplate="dragCell" [width]="32" [allowResizing]="false"></dxi-column>
 
-    <!--
-      Column proportions are taken from the design: the three text columns share the width roughly
-      equally (29 / 28 / 28 %) and the two checkboxes plus the overflow menu take only what their
-      contents need. The checkbox columns are wider than the design's ~40px because "Required" has to
-      fit its header at the design system's body-sm size rather than the prototype's smaller type.
-    -->
     <dxi-column
       caption="Field Name"
       cellTemplate="nameCell"
@@ -123,33 +59,17 @@
       [minWidth]="160"
       [width]="'28%'"
     ></dxi-column>
-    <!--
-      Row actions are a cell template rather than a `type="buttons"` column for the same NG0306
-      reason: `<dxi-button>` only takes its handler as `[onClick]`. `dx-button` exposes a real
-      `onClick` *output*, so `(onClick)` here is an event binding and is always legal.
-    -->
+ 
     <dxi-column caption="" cellTemplate="actionsCell" [width]="56" alignment="right"></dxi-column>
 
     <div *dxTemplate="let cell of 'dragCell'" class="fields-tab-v2__cell fields-tab-v2__drag">
-      <!--
-        A bare `<i>` carrying the icon class, as in `fields-tab`/`categorical-tab`/`response-radiogroup`.
-        Those three also pass `icon-example si-sm`; both are dead classes (neither is defined in
-        styles.scss or in alloy-icons' icons.css, where the only `.si-sm*` rule is
-        `.si-smartphone-charging`), so they are not carried over. Sizing and colour come from the icon's
-        own rule plus `__drag`.
-      -->
+ 
       @if (!isRowReadOnly(cell.data)) {
       <i class="si-grip-vertical fields-tab-v2__drag-handle" aria-hidden="true"></i>
       }
     </div>
 
-    <!--
-      Only the active row shows editors; every other row is plain text. This is the display/edit split
-      the design has, and the same one the legacy tab gets from PrimeNG's `p-cellEditor`
-      (`fields-tab.component.html` — an `alloylink` span for output, a `form-control` input for input).
-      Rendering it as two templates rather than as an always-present editor with its border hidden is
-      what makes a saved row read as a list entry: there is no input chrome in the DOM to reveal.
-    -->
+   
     <div *dxTemplate="let cell of 'nameCell'" [formGroup]="cell.data" class="fields-tab-v2__cell fields-tab-v2__cell--name">
       @if (isRowActive(cell.data)) {
       <dx-text-box
@@ -162,15 +82,7 @@
         (onFocusOut)="onFieldNameChange(cell.data)"
       ></dx-text-box>
       } @else {
-      <!--
-        `alloylink` is the app-wide link tier (styles.scss), the same class the legacy tab's output template uses.
 
-        The `[tooltip]` is not decoration: `__value` truncates with an ellipsis (see the stylesheet) so row
-        heights stay uniform, and truncation without a way to read the full value is a defect in its own right
-        (CF-022). Field names run well past this column's 29%. `container="body"` keeps the bubble out of the
-        grid's own clipping/scrolling context, which is what the reference implementation in
-        `avoidable-denied/grid` needs it for too.
-      -->
       <span
         class="fields-tab-v2__value"
         [class.alloylink]="cell.data?.get('Criteria')?.valid"
@@ -277,9 +189,6 @@
         ></dx-select-box>
       </ng-container>
       } @else {
-      <!-- Same treatment again: a container's name is itself a user-typed field name, so it truncates for the
-           same reason and at the same width (CF-022). An empty MemberOf yields no tooltip — ngx-bootstrap
-           skips display for an empty string, so the common "not a member of anything" row is unaffected. -->
       <span
         class="fields-tab-v2__value fields-tab-v2__value--text"
         [attr.data-testid]="'fields-tab-v2-memberof-' + cell.rowIndex"
@@ -292,26 +201,6 @@
       }
     </div>
 
-    <!--
-      A single overflow menu — `sympl-quick-menu`, the Alloy row-action pattern already used by
-      `cm-eh-expandable-grid` and the legacy Fields tab — replaces the three standalone icon buttons.
-      Item keys/enablement come from `FieldTabService.setDefaultMenuItems`, the same builder the legacy tab
-      uses, so Duplicate/Customize/Delete availability rules stay identical between the two tabs; only the
-      clone item's wording differs, and `rowMenuItemsFor` says why.
-
-      While the row's Customizations panel is open the menu is replaced by a close button, in the same
-      cell. Two reasons it *replaces* rather than joins it:
-
-       - the way out of the panel was "..." → Customize, a toggle whose label does not say it closes
-         anything. `avoidable-denied/grid` — the app's other expand-in-place grid — ends its expanded row
-         with a plain "Close", so a visible dismiss is the established pattern for this shape;
-       - the actions column is 56px, sized for one control. Fitting both would either widen every row's
-         action column for a state only one row is ever in, or crowd two 32px targets into it.
-
-      Nothing is lost by the swap: Duplicate and Delete both act on a row's *identity*, and neither is a
-      sensible thing to do to the row whose response-type config is mid-edit — the menu comes straight
-      back when the panel closes.
-    -->
     <div *dxTemplate="let cell of 'actionsCell'" class="fields-tab-v2__cell fields-tab-v2__actions">
       @if (isConfigOpen(cell.data)) {
       <!-- `toggleConfig` collapses an open row, so the close path is the one the menu's Customize item
@@ -334,35 +223,25 @@
       ></sympl-quick-menu>
       }
     </div>
-
     <div *dxTemplate="let detail of 'fieldConfig'" class="fields-tab-v2__config">
-      <!-- Per-field configuration is the existing shared component; not reimplemented here. -->
+      @if (configReady()) {
       <cm-app-response-type-subtab-config
         [defGridRowData]="detail.data"
-        [isInquiryMode]="isInquiryMode"
+        [isInquiryMode]="isInquiryMode()"
         [index]="indexOf(detail.data)"
         [selectedResponse]="detail.data?.get('ResponseValidation')?.get('Name')?.value"
       ></cm-app-response-type-subtab-config>
+      }
     </div>
   </dx-data-grid>
 
-  <!--
-    Empty state — shown for a definition with no fields, which now includes a brand-new one: the tab
-    used to open with a pre-inserted blank row, and no longer does (see `getFieldsData`), so the first
-    row is always something the user asks for.
-
-    Both actions are `sympl-secondary-button`s to match the "Add Row" control the shell puts on the tab
-    strip. This "Add Row" needs no contextual menu — with no rows there is no top / bottom distinction
-    to make — so it calls `addRow()` directly. "Copy fields from" opens the
-    focus-definition dictionary to pick the definition to copy (see `openCopyFieldsLookup`).
-  -->
-  @if (hasNoFields) {
+  @if (hasNoFields()) {
   <div class="fields-tab-v2__empty" data-testid="fields-tab-v2-empty">
     <p class="fields-tab-v2__empty-text">
       No fields added yet. You can copy fields from an existing focus study or start a new fresh one.
     </p>
     <!-- Inquiry mode can read the message but has nothing to act on. -->
-    @if (!isInquiryMode) {
+    @if (!isInquiryMode()) {
     <div class="fields-tab-v2__empty-actions">
       <sympl-secondary-button
         id="fieldsV2CopyFields"

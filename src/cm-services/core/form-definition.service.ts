@@ -258,7 +258,9 @@ export class FormDefinitionService {
    */
   public isSelectedMemberOfIsGrid(memberOfItemName, fieldData, type) {
     let status: boolean = false;
-    for (let i = 0; i <= fieldData?.length; i++) {
+    // `<`, not `<=`: the last iteration read one past the end. Harmless thanks to the optional chaining
+    // below, but it is a wasted pass on every call and this is called once per row per candidate.
+    for (let i = 0; i < (fieldData?.length ?? 0); i++) {
       if (fieldData[i]?.Criteria === memberOfItemName && fieldData[i]?.ResponseValidation?.Name === type) {
         status = true;
         break;
