@@ -22,75 +22,19 @@
     (onRowCollapsed)="onRowCollapsed($event)"
     (onRowPrepared)="onRowPrepared($event)"
   >
-    <!--
-      The virtualisation, and the one thing about this grid most likely to be "corrected" back.
 
-      `rowRenderingMode` is the option that does the work; `mode` is deliberately left `standard`:
-
-       - `rowRenderingMode="virtual"` is *DOM* windowing — only the rows near the viewport exist as
-         elements, ~15 visible plus the buffer `onGridInitialized` sets, whatever the definition
-         size. Virtual row rendering is safe here precisely because the cells are form-bound: a rebuilt
-         row re-renders from its FormGroup, so nothing is lost when it scrolls out of the window.
-       - `mode` is *data* virtualisation — it pages the data source internally. It buys nothing (one
-         `GetUserFormDefinition` hydrates the whole FormArray, so there is nothing to fetch) and it
-         actively breaks the grid two ways. It forces paging back on regardless of `dxo-paging`
-         (`m_data_controller` — `paginate = pagingEnabled || virtualMode || appendMode`), so the grid
-         renders one 20-row page at a time instead of a viewport window. And it introduces a
-         "not loaded yet" state for data that has been in memory since hydration.
-
-      Note what is *not* a difference between the two: the "changes only" render path
-      (`m_virtual_scrolling.loadViewport` → `updateItems({repaintChangesOnly: true})` →
-      `m_data_controller._applyChangesOnly`) is taken under `rowRenderingMode` alone as well —
-      `loadViewport` runs it for `isVirtualRowRendering(...)`, not just for virtual paging. That path
-      identifies rows by `JSON.stringify(row.key)`, which is why this grid must declare a `keyExpr`
-      (see the grid element). An earlier revision blamed `mode` for that crash; it was ours.
-
-      Both are *static attributes*, and that is deliberate: writing anything under `scrolling` after the
-      grid is up reaches the data controller as a change to `scrolling` itself, which it answers by
-      resetting outright (`m_data_controller` — `case 'scrolling': that.reset()`, which empties `_items`
-      and re-refreshes). So `rowRenderingMode` is not switched on at a row-count threshold any more:
-      that flip was one such write, it fired on the transition from an empty FormArray to a hydrated
-      one, and a reset there tears down the render window just as the rows arrive. Windowing a short
-      definition costs nothing, so there is nothing to gain by switching it. See
-      `onGridInitialized` for the same reason applied to the two buffer options.
-
-      `preloadEnabled` is not set: it only applies to the virtual/infinite *data* modes.
-
-      `renderAsync="false"` pins the viewport update to the scroll event that caused it. Left unset,
-      `getScrollingTimeout()` (`m_virtual_scrolling_core`) debounces it by
-      `min(scrolling.timeout=300, changingDuration())` whenever the last render took longer than
-      `renderingThreshold` (100ms) — which these rows do — and the timer is cleared by each further
-      scroll event, so a continuous drag renders nothing until it stops.
-    -->
     <dxo-scrolling mode="standard" rowRenderingMode="virtual" [renderAsync]="false"></dxo-scrolling>
 
     <dxo-paging [enabled]="false"></dxo-paging>
     <dxo-pager [visible]="false"></dxo-pager>
-    <!-- Nothing is ever fetched — the FormArray is hydrated before the grid renders — so a scroll must
-         not be able to flash a spinner over rows that are merely being built. -->
+
     <dxo-load-panel [enabled]="false"></dxo-load-panel>
     <dxo-selection mode="single"></dxo-selection>
-    <!--
-      Row dragging is configured as a single object (see `rowDragging`) rather than as a
-      `<dxo-row-dragging>` element, because its `onDragStart`/`onReorder` options would have to be
-      *property* bindings — and Angular rejects `[on…]` property bindings outright (NG0306) wherever
-      the element isn't resolved as a directive, which is exactly the situation under test.
-    -->
+
     <dxo-master-detail [enabled]="true" template="fieldConfig"></dxo-master-detail>
 
     <dxi-column caption="" cellTemplate="dragCell" [width]="32" [allowResizing]="false"></dxi-column>
 
-    <!--
-      Column proportions are taken from the design: the three text columns share the width roughly
-      equally (29 / 28 / 28 %) and the two checkboxes plus the overflow menu take only what their
-      contents need. The checkbox columns are wider than the design's ~40px because "Required" has to
-      fit its header at the design system's body-sm size rather than the prototype's smaller type.
-
-      `columnAutoWidth` is off (see the grid element) and every width is fixed for the same reason the
-      row height is: auto-width makes the grid measure content to size columns, which means touching
-      rows windowing would otherwise never lay out, and it is what makes column edges shift as new rows
-      scroll in.
-    -->
     <dxi-column
       caption="Field Name"
       cellTemplate="nameCell"
@@ -115,21 +59,11 @@
       [minWidth]="160"
       [width]="'28%'"
     ></dxi-column>
-    <!--
-      Row actions are a cell template rather than a `type="buttons"` column for the same NG0306
-      reason: `<dxi-button>` only takes its handler as `[onClick]`. `dx-button` exposes a real
-      `onClick` *output*, so `(onClick)` here is an event binding and is always legal.
-    -->
+ 
     <dxi-column caption="" cellTemplate="actionsCell" [width]="56" alignment="right"></dxi-column>
 
     <div *dxTemplate="let cell of 'dragCell'" class="fields-tab-v2__cell fields-tab-v2__drag">
-      <!--
-        A bare `<i>` carrying the icon class, as in `fields-tab`/`categorical-tab`/`response-radiogroup`.
-        Those three also pass `icon-example si-sm`; both are dead classes (neither is defined in
-        styles.scss or in alloy-icons' icons.css, where the only `.si-sm*` rule is
-        `.si-smartphone-charging`), so they are not carried over. Sizing and colour come from the icon's
-        own rule plus `__drag`.
-      -->
+ 
       @if (!isRowReadOnly(cell.data)) {
       <i class="si-grip-vertical fields-tab-v2__drag-handle" aria-hidden="true"></i>
       }
@@ -255,9 +189,6 @@
         ></dx-select-box>
       </ng-container>
       } @else {
-      <!-- Same treatment again: a container's name is itself a user-typed field name, so it truncates for the
-           same reason and at the same width (CF-022). An empty MemberOf yields no tooltip — ngx-bootstrap
-           skips display for an empty string, so the common "not a member of anything" row is unaffected. -->
       <span
         class="fields-tab-v2__value fields-tab-v2__value--text"
         [attr.data-testid]="'fields-tab-v2-memberof-' + cell.rowIndex"
@@ -270,26 +201,6 @@
       }
     </div>
 
-    <!--
-      A single overflow menu — `sympl-quick-menu`, the Alloy row-action pattern already used by
-      `cm-eh-expandable-grid` and the legacy Fields tab — replaces the three standalone icon buttons.
-      Item keys/enablement come from `FieldTabService.setDefaultMenuItems`, the same builder the legacy tab
-      uses, so Duplicate/Customize/Delete availability rules stay identical between the two tabs; only the
-      clone item's wording differs, and `rowMenuItemsFor` says why.
-
-      While the row's Customizations panel is open the menu is replaced by a close button, in the same
-      cell. Two reasons it *replaces* rather than joins it:
-
-       - the way out of the panel was "..." → Customize, a toggle whose label does not say it closes
-         anything. `avoidable-denied/grid` — the app's other expand-in-place grid — ends its expanded row
-         with a plain "Close", so a visible dismiss is the established pattern for this shape;
-       - the actions column is 56px, sized for one control. Fitting both would either widen every row's
-         action column for a state only one row is ever in, or crowd two 32px targets into it.
-
-      Nothing is lost by the swap: Duplicate and Delete both act on a row's *identity*, and neither is a
-      sensible thing to do to the row whose response-type config is mid-edit — the menu comes straight
-      back when the panel closes.
-    -->
     <div *dxTemplate="let cell of 'actionsCell'" class="fields-tab-v2__cell fields-tab-v2__actions">
       @if (isConfigOpen(cell.data)) {
       <!-- `toggleConfig` collapses an open row, so the close path is the one the menu's Customize item
@@ -324,16 +235,6 @@
     </div>
   </dx-data-grid>
 
-  <!--
-    Empty state — shown for a definition with no fields, which now includes a brand-new one: the tab
-    used to open with a pre-inserted blank row, and no longer does (see `getFieldsData`), so the first
-    row is always something the user asks for.
-
-    Both actions are `sympl-secondary-button`s to match the "Add Row" control the shell puts on the tab
-    strip. This "Add Row" needs no contextual menu — with no rows there is no top / bottom distinction
-    to make — so it calls `addRow()` directly. "Copy fields from" opens the
-    focus-definition dictionary to pick the definition to copy (see `openCopyFieldsLookup`).
-  -->
   @if (hasNoFields()) {
   <div class="fields-tab-v2__empty" data-testid="fields-tab-v2-empty">
     <p class="fields-tab-v2__empty-text">
