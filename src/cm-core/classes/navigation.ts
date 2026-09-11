@@ -126,7 +126,14 @@ export class Navigation {
     const FMDictNo = moduleFunction?.MidFMNumber;
 
     const globref = moduleFunction?.GlobalReference?.length > 0 ? moduleFunction?.GlobalReference[0] : null;
-    const checkLock = this.functioncode !== moduleFunction?.IDView;
+    // System Security's SD/SCM/CS skip this pre-navigation check: they have no IDView, so a modal
+    // shown here ("Record is Locked" / "Form is Locked") would fall back to the generic "Available in
+    // desktop application only" toast on "Open as Read-Only" instead of ever reaching the screen — it
+    // already answers read-only itself, per-tab, from lock contention its own GET detects (CF-024).
+    const isSystemSecurityCode = PILL_TAB_SWITCH_FUNCTION_CODE_GROUPS.find(
+      (group) => group.shell === 'SystemSecurity'
+    )?.codes.includes(this.functioncode);
+    const checkLock = this.functioncode !== moduleFunction?.IDView && !isSystemSecurityCode;
 
     if (checkLock) {
       switch (moduleFunction?.FeatureLevel) {
