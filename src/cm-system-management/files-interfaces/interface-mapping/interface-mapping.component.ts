@@ -571,14 +571,16 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
     return !!hisCodeErrors && Object.keys(hisCodeErrors).some((key) => key !== 'required');
   }
 
-  private rowMidasCodeMissing(row: AbstractControl): boolean {
+  private rowIsIncomplete(row: AbstractControl): boolean {
     const hisCode = (row?.get('HISCode')?.value ?? '') as string;
     const midasTerm = row?.get('MidasTerm')?.value as DictTermItem;
-    return hisCode !== '' && !midasTerm?.OID;
+    // Symmetric: a row is incomplete (and thus blocking) whenever exactly one of the two mandatory
+    // columns has been filled in, regardless of which one the user filled in first.
+    return (hisCode !== '') !== !!midasTerm?.OID;
   }
 
   public rowHasBlockingError(row: AbstractControl): boolean {
-    return this.rowHasHisCodeError(row) || this.rowMidasCodeMissing(row);
+    return this.rowHasHisCodeError(row) || this.rowIsIncomplete(row);
   }
 
   /** True when any grid row is blocking, per {@link rowHasBlockingError} — gates facility/dictionary switching. */
@@ -591,7 +593,7 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
     if (this.mappings.controls.some((otherRow) => this.rowHasHisCodeError(otherRow))) {
       return true;
     }
-    return this.hasBlockingRowError && !this.rowMidasCodeMissing(row);
+    return this.hasBlockingRowError && !this.rowIsIncomplete(row);
   }
 
   /** The currently loaded facility's name, for the `{0}` in the blocking-row-error messages. */
