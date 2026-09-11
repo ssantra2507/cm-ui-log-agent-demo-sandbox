@@ -326,6 +326,57 @@ describe('SecureCommentsComponent', () => {
     });
   });
 
+  describe('suspect toggle guard (sympl-tabs churn on leaving this tab)', () => {
+    // Reproduces the reported bug: expand/collapse a node (or leave it as-is), switch away to
+    // another tab (active -> false), then navigate away from the whole page. Without this guard,
+    // the churn's spurious toggle on the way out overwrites the known-good snapshot with a
+    // corrupted one (e.g. root force-closed), and that corrupted snapshot — not the real one — is
+    // what gets persisted to pill storage and restored later.
+    it('blocks a toggle that fires while this tab is not active, reverting to the known-good value', () => {
+      component.theModel = buildModel();
+      component.ngDoCheck();
+      const root = component.nodes[0];
+      component.expandedState = { [root.key as string]: true };
+
+      // Tab was active, user is now on a different tab.
+      component.active = false;
+
+      // The churn flips the node before emitting, exactly as a genuine collapse() call would.
+      root.expanded = false;
+      component.onNodeToggle({ node: root });
+
+      expect(root.expanded).toBeTrue(); // reverted, not left at the spurious collapsed value
+    });
+
+    it('does not emit a corrupted snapshot for a toggle rejected while inactive', () => {
+      component.theModel = buildModel();
+      component.ngDoCheck();
+      const root = component.nodes[0];
+      component.expandedState = { [root.key as string]: true };
+      const emitSpy = jasmine.createSpy('expandedStateChange');
+      component.expandedStateChange.subscribe(emitSpy);
+
+      component.active = false;
+      root.expanded = false;
+      component.onNodeToggle({ node: root });
+
+      expect(emitSpy).not.toHaveBeenCalled();
+    });
+
+    it('still accepts a toggle while active, so a genuine click on the currently-visible tab is unaffected', () => {
+      component.theModel = buildModel();
+      component.ngDoCheck();
+      const root = component.nodes[0];
+      component.expandedState = { [root.key as string]: true };
+
+      component.active = true;
+      root.expanded = false;
+      component.onNodeToggle({ node: root });
+
+      expect(root.expanded).toBeFalse();
+    });
+  });
+
   describe('restoring a snapshot (pill round-trip)', () => {
     it('opens only what the snapshot says on the very first build in a fresh instance, instead of expanding everything', () => {
       component.theModel = buildModel();
