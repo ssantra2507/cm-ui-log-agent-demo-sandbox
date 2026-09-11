@@ -157,16 +157,9 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   /** The subset used when a field already stores a single-select value. */
   readonly singleResponseTypes = signal<ResponseTypeOption[]>([]);
 
-  /**
-   * Bumped by `markRowsChanged()` after every structural change to `fieldsTab`.
-   *
-   * The FormArray is the single source of truth (see the class comment) and a `FormArray` is not
-   * reactive — nothing about pushing a control notifies a signal graph. So the array's *revision* is
-   * the signal, and `rows` is a `computed` that reads it. That is what lets the grid's data source be
-   * derived rather than assigned, and it is why there is no longer a `syncRows` that both rebuilds the
-   * array and calls `detectChanges()` by hand.
-   */
+
   private readonly rowsRevision = signal(0);
+  private readonly isFieldsLoading = signal(false);
 
   readonly rows = computed<FormGroup[]>(() => {
     this.rowsRevision();
@@ -343,8 +336,12 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    * "display deactivated items" toggle shows it too.
    *
    * Not `isEmpty`: `MidasTabPushComponent` already owns that name for its `(obj) => boolean` helper.
+   *
+   * Gated on `isFieldsLoading` too: while hydration is still in flight `rows()` is empty because
+   * nothing has arrived yet, not because the definition has no fields, and the two must not read the
+   * same to the template.
    */
-  readonly hasNoFields = computed<boolean>(() => this.rows().length === 0);
+  readonly hasNoFields = computed<boolean>(() => !this.isFieldsLoading() && this.rows().length === 0);
 
   public get isRdeForm(): boolean {
     return this.fieldTabService?.isRDEForm(this.functionCode);
@@ -430,7 +427,12 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     if (!store) {
       return;
     }
+    this.isFieldsLoading.set(true);
     this.spinner?.show();
+    const finishLoading = (): void => {
+      this.isFieldsLoading.set(false);
+      this.spinner?.hide();
+    };
     const request = window?.indexedDB?.open(store);
     request.onsuccess = (event) => {
       const database = (event.target as IDBOpenDBRequest)?.result;
@@ -450,14 +452,16 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
             // Store exists but holds no field: the empty state, same as a new definition.
             this.markRowsChanged();
           }
-          this.spinner?.hide();
+          finishLoading();
         };
+        dataRequest.onerror = () => finishLoading();
       } else {
         // No store was ever written — a brand-new definition. The empty state carries it from here.
         this.markRowsChanged();
-        this.spinner?.hide();
+        finishLoading();
       }
     };
+    request.onerror = () => finishLoading();
   }
 
   
@@ -946,13 +950,14 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       return;
     }
     const index = Math.min(Math.max(at, 0), this.fieldsTab?.length ?? 0);
+    let row: FormGroup;
     this.suppressRowEvents++;
     try {
       this.fieldsTab?.insert(index, this.fieldTabService?.populateFieldTable({}));
-      const row = this.fieldsTab?.at(index);
+      row = this.fieldsTab?.at(index) as FormGroup;
       row?.get('FieldID')?.setValue(this.nextFieldId());
       row?.markAsDirty();
-      this.selectedRow.set(row as FormGroup);
+      this.selectedRow.set(row);
     } finally {
       this.suppressRowEvents--;
     }
@@ -960,6 +965,47 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     this.refreshDuplicateNames();
     this.publishTabValidity();
     this.markRowsChanged();
+    this.scheduleRevealAndFocus(row);
+  }
+
+  private scheduleRevealAndFocus(row: FormGroup): void {
+    const frame = requestAnimationFrame(() => this.revealAndFocusRow(row));
+    this.destroyRef.onDestroy(() => cancelAnimationFrame(frame));
+  }
+
+  private revealAndFocusRow(row: FormGroup): void {
+    const instance = this.grid?.instance;
+    const key = this.rowKey(row);
+    if (!instance || key === undefined) {
+      return;
+    }
+    Promise.resolve(instance.navigateToRow(key)).then(() => this.focusRowNameInput(row));
+  }
+
+  private focusRowNameInput(row: FormGroup): void {
+    const rowIndex = this.rows().indexOf(row);
+    const rowElement = rowIndex >= 0 ? (this.grid?.instance?.getRowElement(rowIndex)?.[0] as HTMLElement) : undefined;
+    const input = rowElement?.querySelector<HTMLInputElement>('.fields-tab-v2__cell--name input');
+    if (!rowElement || !input) {
+      return;
+    }
+    // navigateToRow already positioned the row; scrollIntoView only supplies the smooth animation, and
+    // only when the row isn't already fully in view.
+    if (!this.isRowFullyVisible(rowElement)) {
+      rowElement.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+    input.focus();
+  }
+
+  /** True if `rowElement` is entirely within the grid's scrollable viewport already. */
+  private isRowFullyVisible(rowElement: HTMLElement): boolean {
+    const viewport = rowElement.closest('.dx-datagrid-rowsview');
+    if (!viewport) {
+      return true;
+    }
+    const rowRect = rowElement.getBoundingClientRect();
+    const viewportRect = viewport.getBoundingClientRect();
+    return rowRect.top >= viewportRect.top && rowRect.bottom <= viewportRect.bottom;
   }
 
 
