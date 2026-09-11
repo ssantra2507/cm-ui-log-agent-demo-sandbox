@@ -643,6 +643,7 @@ export class MedicalRecordsComponent
         title: this.focusName(),
         subTitle: row?.Field?.Label,
         detailText: row?.HelpText,
+        showHelpButton: false,
       },
       'criterion-instruction'
     );
@@ -797,6 +798,7 @@ export class MedicalRecordsComponent
         title: 'Qualifying Criteria',
         subTitle: this.focusName(),
         detailText: this.qualifyingCriteria(),
+        showHelpButton: false,
       },
       'qualifying-criteria'
     );

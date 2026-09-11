@@ -31,6 +31,8 @@ export class DetailMessageComponent extends CleanUpComponent implements OnInit {
   /** this represents the OID of surgical procedure */
   public iSurgOID: number;
   public formclosed = null;
+  public showHelpButton = true;
+  public helpTopic = '';
   /** constructor method for the message dialog
    * @param modalRef is the NGX Bootstrap Modal dialog object
    * @param coreService is the core service for the Care Management application
@@ -96,6 +98,6 @@ export class DetailMessageComponent extends CleanUpComponent implements OnInit {
 
   /** Loads Help Documentation */
   loadHelpDocument() {
-    this.helpService.loadHelpDocument('');
+    this.helpService.loadHelpDocument(this.helpTopic);
   }
 }
