@@ -569,7 +569,7 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
    * pair that has never been saved) must not lock the left panel before the user ever hits Save.
    */
   public get hasBlockingRowError(): boolean {
-    return this.submittedInvalid && this.theForm.invalid;
+    return this.submittedInvalid && (this.theForm?.invalid ?? false);
   }
 
   /** The currently loaded facility's name, for the `{0}` in the blocking-row-error messages. */
