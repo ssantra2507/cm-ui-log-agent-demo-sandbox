@@ -41,6 +41,11 @@
   vertical-align: middle;
 }
 
+:host ::ng-deep .criteria-help .sympl-tertiary-button--sm:focus {
+  border-color: none !important;
+  border-style: none !important;
+}
+
 /* A multi-select criterion holds an unbounded list, so the ROW is pinned to a fixed height and the
    response cell scrolls its own list instead — otherwise one criterion pushes the rest of the grid out
    of view. The typeahead dropdown is appended to body by the control, so the scroll does not clip it. */
