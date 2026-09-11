@@ -50,6 +50,10 @@ import { HelpService } from 'src/cm-help/service/help.service';
 
 export interface CommentsTemplateDefinitionStorageEntity extends PillEntity {
   Title: string;
+  // AB#1749793: Store panel state for restoration after navigation
+  panelOpen?: boolean;
+  panelMode?: PanelMode;
+  editingOID?: number | null;
 }
 
 /** A row of the templates grid. Detail fields stay empty until the row's page is fetched. */
@@ -172,6 +176,11 @@ export class CommentsTemplateDefinitionComponent
    */
   private assignedCode = '';
 
+  /**
+   * AB#1749793: Flag to restore panel after templates load (when returning from navigation with edit panel open).
+   */
+  private restorePanelAfterLoad = false;
+
   constructor(
     openItemsService: OpenitemsService,
     modalService: BsModalService,
@@ -198,7 +207,25 @@ export class CommentsTemplateDefinitionComponent
     });
 
     if (foundPill) {
-      this.title = this.getStoredData()?.Title ?? this.title;
+      const storedData = this.getStoredData();
+      this.title = storedData?.Title ?? this.title;
+      // AB#1749793: Restore panel state if it was open when user navigated away
+      if (storedData?.panelOpen) {
+        this.panelOpen.set(true);
+        this.panelMode.set(storedData.panelMode ?? 'new');
+        this.editingOID.set(storedData.editingOID ?? null);
+        this.panelTarget = { oid: storedData.editingOID ?? null, isNew: storedData.panelMode === 'new' };
+
+        // Need to restore the template to the sidebar so the drawer has data to display
+        if (storedData.panelMode === 'new') {
+          // For new template, push empty structure
+          this.pushToSidebar({ mode: 'new', name: '', code: '', functions: [], prompts: [{ Comments: '', Lines: '' }] });
+        } else if (storedData.editingOID != null) {
+          // For edit mode, we need to re-fetch the template details and push to sidebar
+          // This will be done after loadTemplates() completes
+          this.restorePanelAfterLoad = true;
+        }
+      }
     }
 
     this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event) => {
@@ -217,16 +244,27 @@ export class CommentsTemplateDefinitionComponent
       this.dictionaryService.cancelAutoAssignCode(Dictionary.HCMCommentsTemplates531, this.assignedCode).subscribe();
       this.assignedCode = '';
     }
+    // AB#1749793: Save current state (including panel state) so it persists across navigation.
+    // DO NOT call closePanel() here - that would clear the state we just saved.
+    this.saveDataToSessionStorage();
+    // Just close the sidebar UI, but keep the service state and panel signals intact
     this.sidebarCommentsService.setCommentTemplateSidebarStatus(false);
     super.ngOnDestroy();
+  }
+
+  // AB#1749793: Save state on browser close/refresh
+  @HostListener('window:pagehide')
+  pagehideHandler(): void {
+    this.saveDataToSessionStorage();
   }
 
   /** Tracks the drawer's open state and applies whatever it hands back on save. */
   private registerForTemplateSidebar(): void {
     this.subSink.sink = this.sidebarCommentsService.getCommentTemplateSidebarStatus().subscribe((status) => {
       this.sidebarEnabled = status;
-      if (!status && this.panelOpen()) {
-        this.closePanel();
+      // AB#1749793: Don't call closePanel() on sidebar hide - preserves state across navigation.
+      // closePanel() is only called on explicit user actions (Cancel, Save, or screen unmount in ngOnDestroy).
+      if (status === false) {
         this.cdr.markForCheck();
       }
     });
@@ -369,6 +407,8 @@ export class CommentsTemplateDefinitionComponent
     this.panelOpen.set(true);
     this.panelTarget = { oid: null, isNew: true };
     this.pushToSidebar({ mode: 'new', name: '', code: '', functions: [], prompts: [{ Comments: '', Lines: '' }] });
+    // AB#1749793: Save panel state immediately so it persists across navigation
+    this.saveDataToSessionStorage();
   }
 
   /** Opens the drawer for a row, fetching its detail first when the grid has only the summary. */
@@ -377,12 +417,13 @@ export class CommentsTemplateDefinitionComponent
       if (!detailed) {
         return;
       }
-      // No lock and a message means someone else holds the record. The read still returns their data,
-      // so the drawer opens read-through and the conflict is stated rather than left to surface as a
-      // failed save later on.
+      // No lock and a message means someone else holds the record. Show modal with option to open
+      // as read-only.
       const lockMessage = detailed.Detail?.LockMessage?.trim();
       if (lockMessage) {
-        this.toastService.ErrorToast('Record is locked', lockMessage);
+        // AB#1749709: Show modal with Cancel and Open as Read-Only options
+        this.showLockedTemplateModal(lockMessage, detailed);
+        return;
       }
       this.panelMode.set('edit');
       this.editingOID.set(detailed.OID);
@@ -395,7 +436,57 @@ export class CommentsTemplateDefinitionComponent
         functions: [...detailed.Functions],
         prompts: detailed.Prompts.map((prompt) => ({ ...prompt })),
       });
+      // AB#1749793: Save panel state immediately so it persists across navigation
+      this.saveDataToSessionStorage();
       this.cdr.markForCheck();
+    });
+  }
+
+  /**
+   * Shows a modal when a template is locked by another user.
+   * Provides options to Cancel or Open as Read-Only.
+   * AB#1749709: Lock handling with read-only option
+   */
+  private showLockedTemplateModal(lockMessage: string, detailed: TemplateRow): void {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Record is Locked',
+        message: lockMessage,
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          {
+            text: 'Open as Read-Only',
+            value: 'oaro',
+            buttonType: MessageButtonType.primary,
+            action: MessageAction.save,
+          },
+        ],
+      },
+      'message-dialog'
+    );
+
+    const messageRef = this.modalService.show(MessageComponent, modalOptions);
+
+    this.subSink.sink = this.modalService.onHidden.pipe(take(1)).subscribe(() => {
+      if (messageRef.content.formclosed && messageRef.content.value === 'oaro') {
+        // User chose to open as read-only
+        this.panelMode.set('edit'); // Set to edit first (will be overridden by readonly mode in drawer)
+        this.editingOID.set(detailed.OID);
+        this.panelOpen.set(true);
+        this.panelTarget = { oid: detailed.OID, isNew: false };
+        this.pushToSidebar({
+          mode: 'readonly',
+          name: detailed.Deactivated ? `${detailed.Name}${DEACTIVATED_SUFFIX}` : detailed.Name,
+          code: detailed.Code,
+          functions: [...detailed.Functions],
+          prompts: detailed.Prompts.map((prompt): CommentTemplatePromptRow => ({ ...prompt })),
+        });
+        // AB#1749793: Save panel state immediately so it persists across navigation
+        this.saveDataToSessionStorage();
+        this.cdr.markForCheck();
+      }
+      // If Cancel was clicked or modal dismissed, do nothing (drawer stays closed)
     });
   }
 
@@ -425,6 +516,8 @@ export class CommentsTemplateDefinitionComponent
     // replay. Unguarded: the drawer can be showing a template even when this screen thinks it is not.
     this.sidebarCommentsService.setCommentTemplateDetails(null);
     this.sidebarCommentsService.setCommentTemplateSidebarStatus(false);
+    // AB#1749793: Save the cleared panel state so it doesn't reopen on return
+    this.saveDataToSessionStorage();
   }
 
   /** Validates, resolves the code, checks it for duplicates and persists what the drawer sent. */
@@ -702,6 +795,17 @@ export class CommentsTemplateDefinitionComponent
         );
         this.clampPage();
         this.loadVisibleDetails();
+
+        // AB#1749793: Restore panel after templates load if returning from navigation with edit panel open
+        if (this.restorePanelAfterLoad && this.editingOID() != null) {
+          this.restorePanelAfterLoad = false;
+          const row = this.templates().find((r) => r.OID === this.editingOID());
+          if (row) {
+            // Re-open the edit panel which will fetch details and push to sidebar
+            this.openEditPanel(row);
+          }
+        }
+
         this.cdr.markForCheck();
       });
   }
@@ -806,6 +910,12 @@ export class CommentsTemplateDefinitionComponent
   }
 
   protected getDataToStore(): CommentsTemplateDefinitionStorageEntity {
-    return { Title: this.title };
+    // AB#1749793: Store panel state for restoration after navigation
+    return {
+      Title: this.title,
+      panelOpen: this.panelOpen(),
+      panelMode: this.panelMode(),
+      editingOID: this.editingOID(),
+    };
   }
 }

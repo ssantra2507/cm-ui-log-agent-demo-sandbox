@@ -506,6 +506,11 @@
     overflow-y: auto;
     min-height: 0;
 
+    // AB#1744633: Show X button for dictionary fields in reschedule section
+    ::ng-deep cm-dictionary .form-icon.fa-times {
+      display: inline-block;
+    }
+
     label {
       display: block;
       margin-bottom: 0.25rem;

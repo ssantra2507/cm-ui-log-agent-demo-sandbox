@@ -1476,6 +1476,12 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
           if (details?.view !== 'facilities') {
             this.closeWorkAssignmentAssignCallout();
             this.workAssignmentUnassignMode = false;
+          } else if (!details?.facilities?.length) {
+            // An empty list takes the "Done" toggle down with it — the header only renders it while the
+            // employee holds a facility — so the mode has to be dropped from here. Left on, it also keeps
+            // "Assign facility" hidden, which stranded an employee whose only facility had just been
+            // unassigned: nothing on screen could turn the mode off or add a facility back.
+            this.workAssignmentUnassignMode = false;
           }
           this.workAssignmentDetails = details;
         })

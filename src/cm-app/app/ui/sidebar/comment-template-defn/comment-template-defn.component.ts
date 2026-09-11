@@ -64,6 +64,8 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
   /** The drawer is popped out over the page rather than sitting in the sidebar column. */
   @Input() popOut: boolean = false;
 
+  /** Pop out and close are the sidebar's to carry out — it holds the page-level classes and the status. */
+  @Output() popOutRequested = new EventEmitter<void>();
   @Output() closed = new EventEmitter<void>();
 
   public commentTemplateDetails: CommentTemplateSidebarDetails | null = null;
@@ -152,7 +154,7 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
   }
 
   private buildCommentTemplateForm(details?: CommentTemplateSidebarDetails | null): FormGroup {
-    return this.fb.group({
+    const form = this.fb.group({
       Name: [
         details?.name ?? '',
         [
@@ -164,6 +166,13 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
       Code: [details?.code ?? '', Validators.maxLength(COMMENT_TEMPLATE_LIMITS.codeMaxLength), ],
       Prompts: this.fb.array((details?.prompts ?? []).map((prompt) => this.buildCommentTemplatePrompt(prompt))),
     });
+
+    // AB#1749709: Disable all form controls when in read-only mode (locked by another user)
+    if (details?.mode === 'readonly') {
+      form.disable();
+    }
+
+    return form;
   }
 
   /** One content card. Used for both stored prompts and the ones "+ Add" appends. */
@@ -189,6 +198,11 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
   /** Heading and save-button label both key off whether the drawer was opened for a new template. */
   get commentTemplateIsNew(): boolean {
     return this.commentTemplateDetails?.mode === 'new';
+  }
+
+  /** AB#1749709: Check if template is opened in read-only mode (locked by another user) */
+  get commentTemplateIsReadOnly(): boolean {
+    return this.commentTemplateDetails?.mode === 'readonly';
   }
 
   get commentTemplatePromptsArray(): FormArray {
@@ -286,6 +300,11 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
       })),
     };
     this.sidebarCommentStatus.requestCommentTemplateSave(request);
+  }
+
+  /** Pop out and close both belong to the sidebar; this only reports that they were asked for. */
+  popOutPanel(): void {
+    this.popOutRequested.emit();
   }
 
   closePanel(): void {

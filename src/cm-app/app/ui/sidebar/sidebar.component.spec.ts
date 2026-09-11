@@ -11,7 +11,7 @@ import { RemindernoteService } from 'src/cm-services/app/remindernote.service';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { MenuService } from 'src/cm-services/core/menu.service';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { SidebarCommentsService, WorkAssignmentSidebarDetails } from 'src/cm-services/app/sidebar-comments.service';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
@@ -1530,6 +1530,133 @@ describe('SidebarComponent', () => {
       component.saveRescheduleReview();
 
       expect(sidebarCommentsServiceMock.requestRescheduleReviewSave).not.toHaveBeenCalled();
+    });
+  });
+
+  // ════════════════════════════════════════════
+  // Work Assignment drawer
+  // ════════════════════════════════════════════
+  // The drawer is presentation only — the Work Assignment tab owns the data and every API call — so
+  // what is covered here is the state the drawer keeps for itself: the unassign toggle and the
+  // "Assign facility" callout.
+  describe('WORK ASSIGNMENT DRAWER', () => {
+    const workAssignmentDetailsSubject = new Subject<WorkAssignmentSidebarDetails>();
+
+    /** Details as the tab pushes them, with only the fields the facility list reads filled in. */
+    const detailsFor = (
+      view: 'facilities' | 'rules' | 'rule',
+      facilityOIDs: number[],
+      assignableOIDs: number[] = []
+    ): WorkAssignmentSidebarDetails => ({
+      employeeName: 'Reviewer, One',
+      employeeNo: 'E1',
+      jobTitle: '',
+      department: '',
+      view,
+      facilities: facilityOIDs.map((facilityOID) => ({
+        facilityOID,
+        name: `Facility ${facilityOID}`,
+        rules: [],
+      })),
+      assignableFacilities: assignableOIDs.map((facilityOID) => ({
+        facilityOID,
+        name: `Facility ${facilityOID}`,
+        ruleCount: 1,
+      })),
+    });
+
+    beforeEach(() => {
+      sidebarCommentsServiceMock.getWorkAssignmentDetails.and.returnValue(
+        workAssignmentDetailsSubject.asObservable()
+      );
+      component.registerSidebarWorkAssignment();
+      workAssignmentSidebarStatusSubject.next(true);
+    });
+
+    afterEach(() => {
+      workAssignmentSidebarStatusSubject.next(false);
+      sidebarCommentsServiceMock.getWorkAssignmentDetails.and.returnValue(EMPTY);
+      sidebarCommentsServiceMock.requestWorkAssignmentFacilityChange.calls.reset();
+      authServiceMock.setSideBarState.calls.reset();
+    });
+
+    it('keeps unassign mode while the employee still holds a facility', () => {
+      workAssignmentDetailsSubject.next(detailsFor('facilities', [10, 20]));
+      component.toggleWorkAssignmentUnassignMode();
+
+      workAssignmentDetailsSubject.next(detailsFor('facilities', [20]));
+
+      expect(component.workAssignmentUnassignMode).toBeTrue();
+    });
+
+    // AB#1750611: the "Done" toggle only renders while the list has a facility, so a mode left on over
+    // an empty list could not be turned off — and it also hides "Assign facility", leaving no way to
+    // add the facility back.
+    it('leaves unassign mode once the last facility is unassigned', () => {
+      workAssignmentDetailsSubject.next(detailsFor('facilities', [10]));
+      component.toggleWorkAssignmentUnassignMode();
+      expect(component.workAssignmentUnassignMode).toBeTrue();
+
+      component.unassignWorkAssignmentFacility(10);
+      expect(sidebarCommentsServiceMock.requestWorkAssignmentFacilityChange).toHaveBeenCalledWith({
+        action: 'unassign',
+        facilityOIDs: [10],
+      });
+
+      // The tab drops the facility and pushes the list back, still on the facility view.
+      workAssignmentDetailsSubject.next(detailsFor('facilities', [], [10]));
+
+      expect(component.workAssignmentUnassignMode).toBeFalse();
+      expect(component.canAssignWorkAssignmentFacility).toBeTrue();
+    });
+
+    it('offers the unassigned facility again in the callout', () => {
+      workAssignmentDetailsSubject.next(detailsFor('facilities', [], [10, 20]));
+
+      component.toggleWorkAssignmentAssignCallout();
+      expect(component.showWorkAssignmentAssignCallout).toBeTrue();
+      expect(component.workAssignmentAssignableRows.map((row) => row.facilityOID)).toEqual([10, 20]);
+
+      component.toggleWorkAssignmentAssignSelection(10);
+      component.confirmWorkAssignmentAssign();
+
+      expect(sidebarCommentsServiceMock.requestWorkAssignmentFacilityChange).toHaveBeenCalledWith({
+        action: 'assign',
+        facilityOIDs: [10],
+      });
+      // Assigning closes the callout, so reopening it does not come back pre-ticked.
+      expect(component.showWorkAssignmentAssignCallout).toBeFalse();
+      expect(component.workAssignmentAssignCount).toBe(0);
+    });
+
+    it('drops the callout and unassign mode on the way into a facility', () => {
+      workAssignmentDetailsSubject.next(detailsFor('facilities', [10], [20]));
+      component.toggleWorkAssignmentUnassignMode();
+      component.toggleWorkAssignmentAssignCallout();
+
+      workAssignmentDetailsSubject.next(detailsFor('rules', [10], [20]));
+
+      expect(component.workAssignmentUnassignMode).toBeFalse();
+      expect(component.showWorkAssignmentAssignCallout).toBeFalse();
+    });
+
+    it('hides "Assign facility" only when the definition has nothing left to offer', () => {
+      workAssignmentDetailsSubject.next(detailsFor('facilities', [10]));
+      expect(component.canAssignWorkAssignmentFacility).toBeFalse();
+
+      // Kept while the definition is still being read, so the button does not flash in after it lands.
+      workAssignmentDetailsSubject.next({ ...detailsFor('facilities', [10]), loadingAssignable: true });
+      expect(component.canAssignWorkAssignmentFacility).toBeTrue();
+    });
+
+    it('does not act on either facility request in read-only mode', () => {
+      workAssignmentDetailsSubject.next({ ...detailsFor('facilities', [10], [20]), isReadOnly: true });
+
+      component.toggleWorkAssignmentAssignSelection(20);
+      component.confirmWorkAssignmentAssign();
+      component.unassignWorkAssignmentFacility(10);
+
+      expect(sidebarCommentsServiceMock.requestWorkAssignmentFacilityChange).not.toHaveBeenCalled();
     });
   });
 });
