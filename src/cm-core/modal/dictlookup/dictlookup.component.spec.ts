@@ -12,7 +12,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { DictionaryEnum } from '../../classes/dictionaries';
 import { TextComponent } from '../../controls/text/text.component';
 
-fdescribe('DictLookupComponent', () => {
+describe('DictLookupComponent', () => {
   let component: DictLookupComponent;
   let fixture: ComponentFixture<DictLookupComponent>;
   let mockDictionaryService: jasmine.SpyObj<DictionaryService>;
