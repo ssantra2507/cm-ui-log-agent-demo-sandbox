@@ -14,6 +14,8 @@ import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { TableModule } from 'primeng/table';
+import { Subscription } from 'rxjs';
+import { take } from 'rxjs/operators';
 import { Dictionary, MultipleDictLookupResults } from 'projects/cm-midas-api';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { DictLookupAndLookupResults, DictionaryEnum } from 'src/cm-core/classes/dictionaries';
@@ -596,23 +598,89 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
       return;
     }
 
-    if (this.selectedFacilityOID) {
-      this.captureFacilitySnapshot(this.selectedFacilityOID, this.loadedDirectoryOID);
+    // Check for unsaved changes before switching
+    if (this.theForm?.dirty) {
+      this.confirmDiscardChangesBeforeFacilitySwitch(facility);
+      return;
     }
 
+    // Proceed with facility switch
+    this.performFacilitySwitch(facility);
+  }
+
+  /**
+   * Shows unsaved changes modal when switching facilities with a dirty form.
+   */
+  private confirmDiscardChangesBeforeFacilitySwitch(targetFacility: DictTermItem): void {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Unsaved Changes',
+        message: 'You have unsaved changes. What would you like to do?',
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.tertiary, action: MessageAction.close },
+          {
+            text: 'Discard Changes',
+            value: 'Discard',
+            buttonType: MessageButtonType.secondary,
+            action: MessageAction.save,
+          },
+          { text: 'Save Changes', value: 'Save', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ],
+      },
+      'message-dialog'
+    );
+
+    const modalRef = this.modalService.show(MessageComponent, modalOptions);
+    const hideSub = modalRef.onHide.subscribe(() => {
+      hideSub.unsubscribe();
+
+      const choice = modalRef.content?.value;
+
+      if (choice === 'Discard') {
+        // Discard changes - reload from server and switch to new facility
+        this.discardChanges();
+        this.performFacilitySwitch(targetFacility);
+        return;
+      }
+
+      if (choice === 'Save') {
+        // Save then switch
+        let successSub: Subscription;
+        let failureSub: Subscription;
+
+        successSub = this.dataSaved.pipe(take(1)).subscribe(() => {
+          successSub?.unsubscribe();
+          failureSub?.unsubscribe();
+          this.performFacilitySwitch(targetFacility);
+        });
+
+        failureSub = this.saveFailed.pipe(take(1)).subscribe(() => {
+          successSub?.unsubscribe();
+          failureSub?.unsubscribe();
+          // Save failed, stay on current facility
+        });
+
+        this.saveForm();
+        return;
+      }
+
+      // 'Cancel' or dismissed — stay on current facility
+    });
+  }
+
+  /**
+   * Actually performs the facility switch. Extracted from selectFacility to allow confirmation flow.
+   * Always marks form pristine after switch since facility selection is navigation, not data editing.
+   * @param facility The facility to switch to
+   */
+  private performFacilitySwitch(facility: DictTermItem): void {
+    // Switch to new facility with no dictionary selected (user will pick one)
     this.selectedFacilityOID = facility.OID;
     this.theForm.get('Facility').setValue(facility);
     this.theForm.get('FacilityCode').setValue(facility.Code ?? '');
 
-    const lastDirectoryOID = this.facilityLastDirectory.get(facility.OID);
-    const snapshot =
-      lastDirectoryOID != null ? this.facilityStateCache.get(this.snapshotKey(facility.OID, lastDirectoryOID)) : undefined;
-    if (snapshot) {
-      this.restoreFacilitySnapshot(snapshot);
-      return;
-    }
-
-    // No snapshot for this facility — back to the unselected-pair state.
+    // Reset to unselected-pair state - no dictionary loaded yet
     this.pairLoaded = false;
     this.mappings.clear();
     this.theForm.get('Directory').setValue(EMPTY_DICT_TERM);
@@ -623,8 +691,10 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
     this.loadedMidicNum = 0;
     this.loadedDirectoryOID = 0;
     this.loadedDirectoryValue = null;
-    // Otherwise the outgoing facility's Save-rejected flag re-reddens this facility's empty Directory.
     this.submittedInvalid = false;
+
+    // Always mark pristine - facility switching is navigation, not editing
+    this.theForm.markAsPristine();
   }
 
   /** Saves the outgoing pair's state into {@link facilityStateCache}; `directoryOID` is the pair being left. */
@@ -800,18 +870,21 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
           return;
         }
 
-        this.applyLoadedSet(list, directoryOID, midicNum);
+        this.applyLoadedSet(list, directoryOID, midicNum, silent);
       },
       error: () => {
         if (!silent) {
           this.isLoading = false;
         }
-        this.showMessage(INTERFACE_MAPPING_MESSAGES.loadFailed, MessageIcon.error);
+        // Only show error modal if not a background reload
+        if (!silent) {
+          this.showMessage(INTERFACE_MAPPING_MESSAGES.loadFailed, MessageIcon.error);
+        }
       },
     });
   }
 
-  private applyLoadedSet(list: InterfaceDictMappingList, directoryOID: number, midicNum: number): void {
+  private applyLoadedSet(list: InterfaceDictMappingList, directoryOID: number, midicNum: number, silent = false): void {
     this.loadedMidicNum = midicNum;
     // The directory requested, not necessarily `this.directoryOID` now — see {@link readCodes}.
     this.loadedDirectoryOID = directoryOID;
@@ -833,21 +906,27 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
     this.theForm.markAsPristine();
     this.persistLastPair();
 
-    this.loadMidasCodeDictionary(list?.MidasCodeDictionary ?? '');
+    this.loadMidasCodeDictionary(list?.MidasCodeDictionary ?? '', silent);
   }
 
   /**
    * Fetches the terms for the Midas Code column. Legacy's equivalent is one line (:608) because its
    * grid column takes the dictionary enum directly; here the terms themselves are fetched, because
    * `cm-dictionarylocal` is a local-data control.
+   *
+   * @param dictionaryName The dictionary enum name to load
+   * @param silent If true, suppresses modal popups (for background reloads after save)
    */
-  private loadMidasCodeDictionary(dictionaryName: string): void {
+  private loadMidasCodeDictionary(dictionaryName: string, silent = false): void {
     this.midasCodeDictData = null;
     this.midasCodeDictionaryMissing = !dictionaryName;
 
     if (!dictionaryName) {
       // `Dictionary.None` — legacy leaves a lookup that can never resolve. Announced instead (CF-021).
-      this.showMessage(INTERFACE_MAPPING_MESSAGES.noMidasCodeDictionary, MessageIcon.warning);
+      // Only show modal if not a silent/background reload
+      if (!silent) {
+        this.showMessage(INTERFACE_MAPPING_MESSAGES.noMidasCodeDictionary, MessageIcon.warning);
+      }
       return;
     }
 
@@ -861,13 +940,17 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
         this.midasCodeDictData = (match ?? null) as DictLookupAndLookupResults;
         this.midasCodeDictionaryMissing = !this.midasCodeDictData;
 
-        if (this.midasCodeDictionaryMissing) {
+        // Only show modal if not a silent/background reload
+        if (this.midasCodeDictionaryMissing && !silent) {
           this.showMessage(INTERFACE_MAPPING_MESSAGES.noMidasCodeDictionary, MessageIcon.warning);
         }
       },
       error: () => {
         this.midasCodeDictionaryMissing = true;
-        this.showMessage(INTERFACE_MAPPING_MESSAGES.noMidasCodeDictionary, MessageIcon.error);
+        // Only show modal if not a silent/background reload
+        if (!silent) {
+          this.showMessage(INTERFACE_MAPPING_MESSAGES.noMidasCodeDictionary, MessageIcon.error);
+        }
       },
     });
   }
@@ -1114,7 +1197,7 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
       FacilityCode: '',
     });
     if (this.facilities?.length) {
-      this.selectFacility(this.facilities[0]);
+      this.performFacilitySwitch(this.facilities[0]);
     }
   }
 

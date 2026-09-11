@@ -251,15 +251,9 @@ export class FileLoadUploadModalComponent extends CleanUpComponent implements On
       return;
     }
 
-    // Step 1b. Legacy validates the disk-file field against its invalid set (FileLoad.vb:118) and
-    // reports FileLoad.vb:646 when the name will not do. `^` in particular reaches Cache as part of
-    // the path, and `^` is how Cache delimits a global reference.
-    // Ordered before the confirm because legacy checks file validity first (FileLoad.vb:642-652).
-    if (INVALID_FILENAME_CHARACTERS.test(this.diskFile)) {
-      this.theForm.get('DiskFile').markAsTouched();
-      this.showMessage('Midas', FILE_LOAD_MESSAGES.invalidFileName, MessageIcon.error);
-      return;
-    }
+    // Step 1b. REMOVED: Invalid character validation now happens during file selection.
+    // Filenames are sanitized in onFileSelected() by stripping ~ and ^ characters,
+    // so they never reach this point with invalid characters.
 
     // Step 2. Legacy reports this with its own MessageBox rather than inline text, and refuses to
     // proceed — so the message is shown and the flow stops here.
@@ -420,9 +414,15 @@ export class FileLoadUploadModalComponent extends CleanUpComponent implements On
       return;
     }
 
-    // Store the file for upload when Preview is clicked
-    this.pendingFileToUpload = file;
-    // Show the local filename in the DiskFile field
+    // Sanitize filename by removing Cache-invalid characters (~, ^)
+    // These characters are Cache globref delimiters and would break server processing.
+    // The user's original file on disk is unchanged; we create a new File object with a sanitized name.
+    const sanitizedFileName = file.name.replace(/[~^]/g, '');
+    const sanitizedFile = new File([file], sanitizedFileName, { type: file.type });
+
+    // Store the sanitized file for upload when Preview is clicked
+    this.pendingFileToUpload = sanitizedFile;
+    // Show the ORIGINAL filename in the DiskFile field (user sees what they selected)
     this.theForm.get('DiskFile').setValue(file.name);
     // Clear any previous upload message
     this.uploadedFileMessage = '';

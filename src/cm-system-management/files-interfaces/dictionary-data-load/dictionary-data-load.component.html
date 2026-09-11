@@ -11,12 +11,23 @@
 <div class="container-fluid no-padding">
   <div class="row mb-3">
     <div class="col-md-4">
-      <sympl-text-field
-        label="Search data load types"
-        placeholder="Search..."
-        [(ngModel)]="searchFilter"
-        [attr.data-testid]="'file-load-search'"
-      ></sympl-text-field>
+      <div class="position-relative">
+        <sympl-text-field
+          label="Search data load types"
+          placeholder="Search..."
+          [(ngModel)]="searchFilter"
+          [attr.data-testid]="'file-load-search'"
+        ></sympl-text-field>
+        @if (searchFilter) {
+          <button
+            type="button"
+            class="btn-clear-search"
+            (click)="searchFilter = ''"
+            [attr.data-testid]="'file-load-search-clear'"
+            aria-label="Clear search"
+          ></button>
+        }
+      </div>
     </div>
   </div>
   <div class="row">
