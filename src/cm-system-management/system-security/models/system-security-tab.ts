@@ -67,21 +67,24 @@ export const SYSTEM_SECURITY_TABS: readonly SystemSecurityTabDescriptor[] = [
     label: 'Security Parameters',
     functionCode: MidasFunctions.SD,
     locks: false,
-    helpDocumentKey: '',
+    // TODO(help-key): replace with the verified map define once the topic is added to CareMgmt.h
+    helpDocumentKey: 'SecurityDefinition_SecurityDefn',
   },
   {
     id: SystemSecurityTabId.SecureComments,
     label: 'Comments Security Maintenance',
     functionCode: MidasFunctions.SCM,
     locks: true,
-    helpDocumentKey: '',
+    // TODO(help-key): replace with the verified map define once the topic is added to CareMgmt.h
+    helpDocumentKey: 'SecureCommentMaintenance_SecureCommentMaint',
   },
   {
     id: SystemSecurityTabId.ConfidentialityStatement,
     label: 'Confidentiality Statement Definition',
     functionCode: MidasFunctions.CS,
     locks: true,
-    helpDocumentKey: '',
+    // TODO(help-key): replace with the verified map define once the topic is added to CareMgmt.h
+    helpDocumentKey: 'ConfidentialityStatementDefinition_ConfidentialityStatementDefn',
   },
 ] as const;
 
