@@ -50,13 +50,13 @@
    response cell scrolls its own list instead — otherwise one criterion pushes the rest of the grid out
    of view. The typeahead dropdown is appended to body by the control, so the scroll does not clip it. */
 .criteria-multi-row td {
-  height: 7rem;
+  height: 8.75rem;
   vertical-align: top;
 }
 
 .criteria-multi-frame {
   position: relative;
-  height: 6.25rem;
+  height: 8rem;
   overflow-x: hidden;
   overflow-y: auto;
 
