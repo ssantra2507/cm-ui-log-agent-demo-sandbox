@@ -25,8 +25,8 @@
                 [popover]="fieldInfo[controls.minNumberChars]"
                 triggers="mouseenter:mouseleave"
                 placement="right"
-                container="body"
-                [adaptivePosition]="true"
+                [container]="isTabDevice ? null : 'body'"
+                [adaptivePosition]="false"
               ></sympl-icon>
             </div>
             <cm-text
@@ -51,8 +51,8 @@
                 [popover]="fieldInfo[controls.maxNumberChars]"
                 triggers="mouseenter:mouseleave"
                 placement="right"
-                container="body"
-                [adaptivePosition]="true"
+                [container]="isTabDevice ? null : 'body'"
+                [adaptivePosition]="false"
               ></sympl-icon>
             </div>
             <cm-text
@@ -85,8 +85,8 @@
                   [popover]="fieldInfo[controls.requireComplexPasswords]"
                   triggers="mouseenter:mouseleave"
                   placement="right"
-                  container="body"
-                  [adaptivePosition]="true"
+                  [container]="isTabDevice ? null : 'body'"
+                  [adaptivePosition]="false"
                 ></sympl-icon>
               </div>
             </div>
@@ -102,7 +102,9 @@
         <div class="row">
           <div class="col-md-6">
             <div class="d-flex align-items-center pb-1">
-              <label [attr.for]="controls.numberGraceLogins" class="required">{{ labels[controls.numberGraceLogins] }}</label>
+              <label [attr.for]="controls.numberGraceLogins" class="required">{{
+                labels[controls.numberGraceLogins]
+              }}</label>
               <sympl-icon
                 name="si-info-square"
                 size="sm"
@@ -110,8 +112,8 @@
                 [popover]="fieldInfo[controls.numberGraceLogins]"
                 triggers="mouseenter:mouseleave"
                 placement="right"
-                container="body"
-                [adaptivePosition]="true"
+                [container]="isTabDevice ? null : 'body'"
+                [adaptivePosition]="false"
               ></sympl-icon>
             </div>
             <cm-text
@@ -128,7 +130,9 @@
           </div>
           <div class="col-md-6">
             <div class="d-flex align-items-center pb-1">
-              <label [attr.for]="controls.numberPasswordAttempts" class="required">{{ labels[controls.numberPasswordAttempts] }}</label>
+              <label [attr.for]="controls.numberPasswordAttempts" class="required">{{
+                labels[controls.numberPasswordAttempts]
+              }}</label>
               <sympl-icon
                 name="si-info-square"
                 size="sm"
@@ -136,8 +140,8 @@
                 [popover]="fieldInfo[controls.numberPasswordAttempts]"
                 triggers="mouseenter:mouseleave"
                 placement="left"
-                container="body"
-                [adaptivePosition]="true"
+                [container]="isTabDevice ? null : 'body'"
+                [adaptivePosition]="false"
               ></sympl-icon>
             </div>
             <cm-text
@@ -170,8 +174,8 @@
                   [popover]="fieldInfo[controls.displayDateLastSuccessfulLogin]"
                   triggers="mouseenter:mouseleave"
                   placement="right"
-                  container="body"
-                  [adaptivePosition]="true"
+                  [container]="isTabDevice ? null : 'body'"
+                  [adaptivePosition]="false"
                 ></sympl-icon>
               </div>
             </div>
@@ -189,7 +193,9 @@
         <div class="row">
           <div class="col-md-6">
             <div class="d-flex align-items-center pb-1">
-              <label [attr.for]="controls.daysUntilPasswordExpires" class="required">{{ labels[controls.daysUntilPasswordExpires] }}</label>
+              <label [attr.for]="controls.daysUntilPasswordExpires" class="required">{{
+                labels[controls.daysUntilPasswordExpires]
+              }}</label>
               <sympl-icon
                 name="si-info-square"
                 size="sm"
@@ -215,7 +221,9 @@
           </div>
           <div class="col-md-6">
             <div class="d-flex align-items-center pb-1">
-              <label [attr.for]="controls.daysUntilPasswordCanChange" class="required">{{ labels[controls.daysUntilPasswordCanChange] }}</label>
+              <label [attr.for]="controls.daysUntilPasswordCanChange" class="required">{{
+                labels[controls.daysUntilPasswordCanChange]
+              }}</label>
               <sympl-icon
                 name="si-info-square"
                 size="sm"
@@ -243,7 +251,9 @@
         <div class="row mt-3">
           <div class="col-md-12">
             <div class="d-flex align-items-center pb-1">
-              <label [attr.for]="controls.numberPasswordsInHistory" class="required">{{ labels[controls.numberPasswordsInHistory] }}</label>
+              <label [attr.for]="controls.numberPasswordsInHistory" class="required">{{
+                labels[controls.numberPasswordsInHistory]
+              }}</label>
               <sympl-icon
                 name="si-info-square"
                 size="sm"
