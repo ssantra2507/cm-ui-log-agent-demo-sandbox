@@ -34,7 +34,6 @@
 .criteria-label {
   overflow-wrap: break-word;
   word-break: break-word;
-  vertical-align: middle;
 }
 
 .criteria-help {
@@ -46,12 +45,50 @@
   border-style: none !important;
 }
 
+/* `min-height` on a td is only a soft floor — once the editor plus a validation message together
+   exceed it, the cell (and the row) grows anyway, which is the jump we were trying to kill. `height`
+   + `overflow: hidden` is a hard cap instead: every row of a given KIND gets ONE fixed height, sized
+   with headroom above its tallest real case (editor + message, or a wrapped two-line label), so the
+   cell can genuinely never grow or shrink no matter what toggles inside it. Equal top/bottom padding
+   and top alignment keep every column starting from the same offset. */
+.criteria-row td {
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
+  height: 5.5rem;
+  overflow: hidden;
+  vertical-align: top;
+}
+
+/* A datetime criterion can show two independent messages (date half + time half) stacked under its
+   editor, so its rows need extra reserved height. */
+.criteria-datetime-row td {
+  height: 7.5rem;
+}
+
+/* cm-comment's own fixed textarea height (5.5rem — see the [id^='criteriaComment'] rule below) is
+   already taller than the base row height, so a comment row needs its own, taller cap to still fit a
+   validation message under it without growing when one appears. */
+.criteria-comment-row td {
+  height: 9rem;
+}
+
+/* sympl-dropdown (the 'yesno' / 'list' response editors) opens its options panel as a normal DOM
+   child rather than through a body-level overlay the way cm-dictionary/cm-date do (they take a
+   `container="body"` input; sympl-dropdown has no equivalent here) — so the row's own `overflow:
+   hidden` above was clipping the open panel. The panel is absolutely positioned, so it never affects
+   this cell's layout height regardless of overflow, meaning it's safe to let it escape: the fixed
+   `height` on `.criteria-row td` still caps the row on its own. */
+.criteria-dropdown-row td {
+  overflow: visible;
+  position: relative;
+  z-index: 1;
+}
+
 /* A multi-select criterion holds an unbounded list, so the ROW is pinned to a fixed height and the
    response cell scrolls its own list instead — otherwise one criterion pushes the rest of the grid out
    of view. The typeahead dropdown is appended to body by the control, so the scroll does not clip it. */
 .criteria-multi-row td {
-  height: 8.75rem;
-  vertical-align: top;
+  height: 11.5rem;
 }
 
 .criteria-multi-frame {
@@ -73,6 +110,14 @@
   max-height: 5.5rem;
   overflow-y: auto;
   resize: none;
+}
+
+/* Sticks directly to the editor above it, like every other validation message in this app — the row
+   doesn't need to reserve a separate spot for it because the per-kind fixed height above already
+   accounts for this line, so it just fills space the row was already holding. */
+.criteria-validation-message {
+  display: block;
+  margin-top: 0.25rem;
 }
 
 /* Literal / Space / HTMLCode criteria are section headings inside the criteria list, not questions:

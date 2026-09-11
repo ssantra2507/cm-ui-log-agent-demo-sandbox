@@ -22,7 +22,12 @@
           formGroupName="{{ index }}"
           class="criteria-row"
           [class.criteria-literal-row]="responseKind(row?.Field) === 'literal'"
-          [class.criteria-multi-row]="responseKind(row?.Field) === 'multi'">
+          [class.criteria-multi-row]="responseKind(row?.Field) === 'multi'"
+          [class.criteria-datetime-row]="responseKind(row?.Field) === 'datetime'"
+          [class.criteria-comment-row]="responseKind(row?.Field) === 'comment'"
+          [class.criteria-dropdown-row]="
+            responseKind(row?.Field) === 'yesno' || responseKind(row?.Field) === 'list'
+          ">
           <!-- Criteria text is display-only (legacy renders it as a label, never an editor). The full
                text is kept in the title attribute so a wrapped or clipped cell still reveals its
                value (CF-022 — a clipped cell must not hide what it holds). -->
@@ -225,14 +230,22 @@
                   ngDefaultControl></cm-text>
               }
             }
+            <!-- Sits directly under the editor in normal flow, not floated elsewhere in the cell: the
+                 row's height doesn't move when this appears or disappears because every row of this
+                 kind already reserves room for it (see the per-kind min-height rules below), not
+                 because the message itself is pulled out of flow. -->
             @if (hasError(errorControl(index, row?.Field))) {
-              <span class="d-block text-invalid">{{ validationError(errorControl(index, row?.Field)) }}</span>
+              <span class="criteria-validation-message text-invalid">{{
+                validationError(errorControl(index, row?.Field))
+              }}</span>
             }
             <!-- Response2 (the time half of a CombinedDateTime) validates independently of Response
                  (its date half — FieldProcessingBaseForm.vb:4027-4130) and errorControl only ever
-                 resolves to Response, so its own message needs a second slot. -->
+                 resolves to Response, so its own message follows right after the first. -->
             @if (responseKind(row?.Field) === 'datetime' && hasError(rowGroup(index)?.get('Response2'))) {
-              <span class="d-block text-invalid">{{ validationError(rowGroup(index)?.get('Response2')) }}</span>
+              <span class="criteria-validation-message text-invalid">{{
+                validationError(rowGroup(index)?.get('Response2'))
+              }}</span>
             }
           </td>
         </tr>
