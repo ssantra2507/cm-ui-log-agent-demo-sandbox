@@ -563,35 +563,13 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
     }
   }
 
-  /** True for a real HIS Code error (not the merely-empty `required`). Backs {@link hasBlockingRowError}. */
-  private rowHasHisCodeError(row: AbstractControl): boolean {
-    const hisCodeErrors = row?.get('HISCode')?.errors;
-    return !!hisCodeErrors && Object.keys(hisCodeErrors).some((key) => key !== 'required');
-  }
-
-  private rowIsIncomplete(row: AbstractControl): boolean {
-    const hisCode = (row?.get('HISCode')?.value ?? '') as string;
-    const midasTerm = row?.get('MidasTerm')?.value as DictTermItem;
-    // Symmetric: a row is incomplete (and thus blocking) whenever exactly one of the two mandatory
-    // columns has been filled in, regardless of which one the user filled in first.
-    return (hisCode !== '') !== !!midasTerm?.OID;
-  }
-
-  public rowHasBlockingError(row: AbstractControl): boolean {
-    return this.rowHasHisCodeError(row) || this.rowIsIncomplete(row);
-  }
-
-  /** True when any grid row is blocking, per {@link rowHasBlockingError} — gates facility/dictionary switching. */
+  /**
+   * True only once a Save attempt has actually been made and rejected — gates facility/dictionary
+   * switching. Deliberately not just "any row has a required error": a freshly-added empty row (or a
+   * pair that has never been saved) must not lock the left panel before the user ever hits Save.
+   */
   public get hasBlockingRowError(): boolean {
-    return this.mappings.controls.some((row) => this.rowHasBlockingError(row));
-  }
-
-  /** Locks every row's Midas Code on a real HIS Code error; otherwise locks all but the row that's missing one. */
-  public isMidasCodeLocked(row: AbstractControl): boolean {
-    if (this.mappings.controls.some((otherRow) => this.rowHasHisCodeError(otherRow))) {
-      return true;
-    }
-    return this.hasBlockingRowError && !this.rowIsIncomplete(row);
+    return this.submittedInvalid && (this.theForm?.invalid ?? false);
   }
 
   /** The currently loaded facility's name, for the `{0}` in the blocking-row-error messages. */

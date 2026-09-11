@@ -151,7 +151,6 @@
 
         <!--
           Bulk action bar - Hidden since checkboxes removed per design
-        <!--
         @if (selectedFiles.length > 0) {
         <div class="d-flex align-items-center gap-2 px-2 pb-2 fm-bulkbar" [attr.data-testid]="'file-manager-bulk-bar'">
           <span class="fm-bulk-count">{{ selectedFiles.length }} selected</span>
@@ -208,6 +207,8 @@
           [sortOrder]="1"
           [scrollable]="true"
           scrollHeight="flex"
+          [virtualScroll]="true"
+          [virtualScrollItemSize]="38"
         >
           <ng-template pTemplate="header">
             <tr>
