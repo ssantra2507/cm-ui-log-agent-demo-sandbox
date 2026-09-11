@@ -1,7 +1,9 @@
 /// <reference types="jasmine" />
 import { TestBed } from '@angular/core/testing';
+import { HttpClient } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
 import { ReporTrackService } from 'projects/cm-midas-api/api/reporTrack.service';
+import { BASE_PATH } from 'projects/cm-midas-api/variables';
 import { CrystalReportFileService, CrystalReportFolder } from './crystal-report-file.service';
 
 /**
@@ -15,21 +17,24 @@ import { CrystalReportFileService, CrystalReportFolder } from './crystal-report-
 describe('CrystalReportFileService (17.1 Crystal File Maintenance)', () => {
   let service: CrystalReportFileService;
   let reporTrack: jasmine.SpyObj<ReporTrackService>;
+  let httpClient: jasmine.SpyObj<HttpClient>;
 
   beforeEach(() => {
     reporTrack = jasmine.createSpyObj('ReporTrackService', [
       'crystalReportFolderGet',
-      'crystalReportFileGet',
       'crystalReportFileImportForm',
       'crystalReportFileRename',
       'crystalReportFileDelete',
       'userReportIsReferenced',
     ]);
+    httpClient = jasmine.createSpyObj('HttpClient', ['get']);
 
     TestBed.configureTestingModule({
       providers: [
         CrystalReportFileService,
         { provide: ReporTrackService, useValue: reporTrack },
+        { provide: HttpClient, useValue: httpClient },
+        { provide: BASE_PATH, useValue: 'http://localhost' },
       ],
     });
     service = TestBed.inject(CrystalReportFileService);
@@ -152,16 +157,31 @@ describe('CrystalReportFileService (17.1 Crystal File Maintenance)', () => {
 
   // PUBLIC METHODS — fileGet
   describe('fileGet', () => {
-    /** Verifies the download passthrough hands the FileItem back untouched. */
-    it('should pass the filename through and return the server FileItem unchanged', () => {
-      const item = { Name: '855i.rpt', FileStream: 'AAA=' };
-      reporTrack.crystalReportFileGet.and.returnValue(of(item) as never);
+    /** Verifies the request goes to the right endpoint as a binary stream (not JSON). */
+    it('should GET the file as a blob from the correct endpoint URL', () => {
+      const blob = new Blob(['hello'], { type: 'application/octet-stream' });
+      httpClient.get.and.returnValue(of(blob) as never);
 
-      let result: unknown;
+      let result: Blob | undefined;
       service.fileGet('855i.rpt').subscribe((r) => (result = r));
 
-      expect(reporTrack.crystalReportFileGet).toHaveBeenCalledWith('855i.rpt');
-      expect(result).toBe(item);
+      expect(httpClient.get).toHaveBeenCalledWith(
+        'http://localhost/api/ReporTrack/CrystalReportFileGet/855i.rpt',
+        { responseType: 'blob' } as never
+      );
+      expect(result).toBe(blob);
+    });
+
+    /** Verifies special characters in the filename are percent-encoded in the URL. */
+    it('should percent-encode special characters in the filename', () => {
+      httpClient.get.and.returnValue(of(new Blob()) as never);
+
+      service.fileGet('my report (v2).rpt').subscribe();
+
+      expect(httpClient.get).toHaveBeenCalledWith(
+        jasmine.stringContaining('my%20report%20(v2).rpt'),
+        jasmine.anything()
+      );
     });
   });
 
