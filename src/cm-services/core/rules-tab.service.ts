@@ -252,16 +252,23 @@ const FIXED_VALUE_OPTIONS: Record<string, string[]> = {
  * the chosen comparison. Legacy's `PositionConditionControls` swaps between these; the target renders
  * one control per kind rather than a single text box (the "date/categorical value saves blank" gap).
  * `'select'` is a fixed-list dropdown that writes `UserEntered` (Yes/No family, Checkbox); `'dictionary'`
- * is a coded dropdown that writes `DictionaryTerm` (Categorical, Radio Group, Single Select …). */
+ * is a coded dropdown that writes `DictionaryTerm` from a **local** coded list (Categorical, Radio Group);
+ * `'dictlookup'` is a live **dictionary lookup** bound to the field's own dictionary, also writing
+ * `DictionaryTerm` (Select Single, Drop Down Single Select — legacy's `dicCondValue` with
+ * `Dictionary = CondObj.Dictionary`, `UserFormDefinition.vb:14290-14309`). */
 export type ConditionValueKind =
   | 'none'
   | 'field'
   | 'dictionary'
+  | 'dictlookup'
   | 'select'
-  | 'userrole'
   | 'numeric'
   | 'date'
   | 'datetime'
+  | 'time'
+  | 'integer'
+  | 'elapsedtime'
+  | 'elapsedcombined'
   | 'text';
 
 /** The name of the special "Current User and Role" system condition field. Its value is picked from a
@@ -952,17 +959,48 @@ export class RulesTabService {
     if (this.responseTypeHasFixedValueList(rt)) {
       return 'select';
     }
+    // SELECT SINGLE / DROP DOWN SINGLE SELECT / SELECT MULTIPLE are dictionary-backed: their value
+    // comparison is a live dictionary lookup against the field's own dictionary, not a local coded list —
+    // legacy renders the `dicCondValue` DictLookup (`UserFormDefinition.vb:14206-14225` for SELECT MULTIPLE,
+    // :14290-14309 for SELECT SINGLE / DROP DOWN SINGLE SELECT). A field of one of these types has no local
+    // `CategoricalFields`/`RadioGroups` list, so the coded `'dictionary'` dropdown would render empty; route
+    // it to the dictionary-lookup editor instead. (SELECT MULTIPLE is value-only — no Field/Value radio.)
+    if (rt === 'SELECT SINGLE' || rt === 'DROP DOWN SINGLE SELECT' || rt === 'SELECT MULTIPLE') {
+      return 'dictlookup';
+    }
     if (this.responseTypeIsCategorical(rt)) {
       return 'dictionary';
     }
     if (rt === 'COMBINED DATE/TIME') {
       return 'datetime';
     }
+    // A TIME field's value is a single time control (legacy `timCondValue`, `UserFormDefinition.vb:14446-14451`)
+    // persisted to `UserEntered` (:15560) — not a free-text box, which accepted any string.
+    if (rt === 'TIME') {
+      return 'time';
+    }
     if (rt === 'DATE') {
       return 'date';
     }
     if (rt === 'COMPUTED' || rt === 'NUMERIC') {
       return 'numeric';
+    }
+    // ELAPSED DAYS is a single integer value box (legacy `txtCondValue`,
+    // `FieldValidator1.SetFieldType(txtCondValue, FieldTypeConstants.Integer)`, `UserFormDefinition.vb:14024`),
+    // persisted straight to `UserEntered` (:15249) — a plain text box accepted any string.
+    if (rt === 'ELAPSED DAYS') {
+      return 'integer';
+    }
+    // ELAPSED TIME / ELAPSED COMBINED DAYS/TIME each render TWO value boxes (legacy `txtCondHour` +
+    // `txtCondMinute`, `UserFormDefinition.vb:14050-14079`): Hours+Minutes (both Integer) for ELAPSED TIME,
+    // Days (Integer)+Hours (Numeric) for ELAPSED COMBINED DAYS/TIME. The two are composed into the single
+    // `UserEntered` total on save (`hours*60+minutes` :15211 / `days*24+hours` :15224) and decomposed back on
+    // load (:16466-16508) — a single text box showed only one field and dropped the second.
+    if (rt === 'ELAPSED TIME') {
+      return 'elapsedtime';
+    }
+    if (rt === 'ELAPSED COMBINED DAYS/TIME') {
+      return 'elapsedcombined';
     }
     return 'text';
   }
