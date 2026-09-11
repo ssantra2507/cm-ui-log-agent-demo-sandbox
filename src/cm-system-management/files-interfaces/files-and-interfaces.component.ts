@@ -1,11 +1,24 @@
 import { CommonModule, Location } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, DoCheck, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import {
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  DestroyRef,
+  DoCheck,
+  ElementRef,
+  OnDestroy,
+  OnInit,
+  ViewChild,
+} from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
+import { Subscription } from 'rxjs';
+import { take } from 'rxjs/operators';
 import { AccessLogAction, MidasFunctions } from 'projects/cm-midas-api';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { HelpService } from 'src/cm-help/service/help.service';
+import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import { PillEntity } from 'src/cm-model/core';
 import { GetDefaultAccessLog } from 'src/cm-model/public-api';
@@ -23,8 +36,6 @@ import { PatientDataLoadComponent } from './patient-data-load/patient-data-load.
 export interface FilesAndInterfacesStorageEntity extends PillEntity {
   Title: string;
   ActiveTab: string;
-  /** See {@link FilesAndInterfacesComponent.interfaceMappingInvalid}. */
-  InterfaceMappingInvalid: boolean;
 }
 
 /**
@@ -107,11 +118,11 @@ export class FilesAndInterfacesComponent
   /** Reference to Interface Mapping component for save actions. */
   @ViewChild(InterfaceMappingComponent) interfaceMappingComponent: InterfaceMappingComponent;
 
+  /** `sympl-tabs` host handle, used to force-correct its `activeIndex` — see {@link forceTabResync}. */
+  @ViewChild('ifiTabsRef') private tabsRef: ElementRef<HTMLElement>;
+
   /** Last dirty state pushed to the pill; OpenComponent has no auto dirty->pill propagation. */
   private interfaceMappingWasDirty = false;
-
-  /** True once a rejected Interface Mapping save; survives a pill switch (CF-031 tab icon). */
-  protected interfaceMappingInvalid = false;
 
   /**
    * Tab label -> function code. Drives both the URL rewrite on tab change and which pill the user
@@ -202,19 +213,9 @@ export class FilesAndInterfacesComponent
       const storedData = this.getStoredData();
       if (storedData) {
         this.title = storedData.Title ?? this.title;
-        this.interfaceMappingInvalid = storedData.InterfaceMappingInvalid === true;
 
-        // A rejected save takes priority over whichever tab was actually requested, so the user sees
-        // it on reopen.
-        if (this.interfaceMappingInvalid && this.isTabAccessible(FILES_AND_INTERFACES_TABS.interfaceMapping)) {
-          this.activeTab = FILES_AND_INTERFACES_TABS.interfaceMapping;
-        }
-        // Otherwise activeTab is left exactly as setTabAccess() resolved it above — the tab the
-        // launching function code actually named. Restoring storedData.ActiveTab here would undo a
-        // deliberate Favorite/mega-menu click on a *different* tab of an already-open pill by falling
-        // back to whatever tab was last active instead of the one just clicked (the sibling-adoption
-        // branch above is exactly that scenario, but this restore ran unconditionally regardless of
-        // which branch found the pill).
+        // activeTab stays as setTabAccess() resolved it — restoring storedData.ActiveTab would undo a
+        // deliberate Favorite/mega-menu click on a different tab of an already-open pill.
       }
     }
 
@@ -305,12 +306,130 @@ export class FilesAndInterfacesComponent
       return;
     }
 
+    // IFDM-specific: gate a tab switch on unsaved changes with a Discard-changes confirmation.
+    // Scoped to this one tab only — System Security keeps tab switching ungated (system-security.
+    // component.ts:608-611).
+    if (this.activeTab === FILES_AND_INTERFACES_TABS.interfaceMapping && this.interfaceMappingComponent?.theForm?.dirty) {
+      // sympl-tabs already switched its own header state synchronously on click, before this handler
+      // runs, and nothing short of a direct activeIndex write undoes that — so resync back now, before
+      // the modal opens, via {@link forceTabResync}.
+      this.forceTabResync(FILES_AND_INTERFACES_TABS.interfaceMapping);
+      this.confirmDiscardInterfaceMappingChanges(tab);
+      return;
+    }
+
+    this.switchTab(tab);
+  }
+
+  /** The actual tab switch, once any dirty-state gate (see {@link onTabSelect}) has cleared. */
+  private switchTab(tab: string): void {
     this.activeTab = tab;
     this.updateMyFooter({ description: this.activeTab });
     this.rewriteURL(this.tabToFunctionCode[tab]);
 
     // Log entry into new tab (first access only)
     this.logTabEntry(this.tabToFunctionCode[tab]);
+  }
+
+  /** DOM order of the rendered `sympl-tab` children (tabAccess order, filtered to accessible tabs). Backs {@link forceTabResync}. */
+  private get renderedTabOrder(): string[] {
+    return (
+      [
+        [this.tabAccess.dictionaryDataLoad, FILES_AND_INTERFACES_TABS.dictionaryDataLoad],
+        [this.tabAccess.patientDataLoad, FILES_AND_INTERFACES_TABS.patientDataLoad],
+        [this.tabAccess.fileManager, FILES_AND_INTERFACES_TABS.fileManager],
+        [this.tabAccess.interfaceMapping, FILES_AND_INTERFACES_TABS.interfaceMapping],
+        [this.tabAccess.outboundInterfaceExport, FILES_AND_INTERFACES_TABS.outboundInterfaceExport],
+      ] as const
+    )
+      .filter(([hasAccess]) => hasAccess)
+      .map(([, name]) => name);
+  }
+
+  /**
+   * Forces `sympl-tabs` to display `tab`, correcting/completing a switch (see {@link onTabSelect}).
+   * Writes `activeIndex` directly on the element rather than an Angular binding — Angular's binding
+   * only re-pushes on a change from its own last-set value, but `sympl-tabs` already moved its
+   * internal `activeIndex` itself on click, so Angular sees no change. A direct write reaches
+   * Stencil's `@Watch('activeIndex')`, the only thing that actually re-syncs the header highlight.
+   */
+  private forceTabResync(tab: string): void {
+    const index = this.renderedTabOrder.indexOf(tab);
+    const tabsEl = this.tabsRef?.nativeElement as (HTMLElement & { activeIndex: number }) | undefined;
+    if (!tabsEl || index < 0) {
+      return;
+    }
+    tabsEl.activeIndex = index;
+  }
+
+  /**
+   * Same 3-button shape as `ModuleComponent.cancelForm()` (modulecomponent.ts:950-964), reused directly
+   * since this shell extends `OpenComponent` instead. Switches to `targetTab` only on Discard or a
+   * successful Save ({@link InterfaceMappingComponent.dataSaved}); Cancel, dismiss, or a failed save
+   * ({@link InterfaceMappingComponent.saveFailed}) leave the user on Interface Mapping.
+   */
+  private confirmDiscardInterfaceMappingChanges(targetTab: string): void {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Unsaved Changes',
+        message: 'You have unsaved changes on this tab. Would you like to save your changes before switching tabs?',
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.tertiary, action: MessageAction.close },
+          {
+            text: 'Discard Changes',
+            value: 'Discard',
+            buttonType: MessageButtonType.secondary,
+            action: MessageAction.save,
+          },
+          { text: 'Save Changes', value: 'Save', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ],
+      },
+      'message-dialog'
+    );
+
+    const modalRef = this.modalService.show(MessageComponent, modalOptions);
+    const hideSub = modalRef.onHide.subscribe(() => {
+      hideSub.unsubscribe();
+
+      const choice = modalRef.content?.value;
+
+      if (choice === 'Discard') {
+        // Reload the pair from the server so the in-progress edit (e.g. an added row) is actually
+        // thrown away, not just left dirty in a form the user is about to navigate away from.
+        this.interfaceMappingComponent.discardChanges();
+        // The tab content stays mounted across a switch (sympl-tabs doesn't destroy it), so the
+        // Facility/Directory pair on the right panel would otherwise still be showing on return.
+        // Reset it to the unselected state now, while the user is already leaving the tab.
+        this.interfaceMappingComponent.cancelInterfaceMapping();
+        this.switchTab(targetTab);
+        this.forceTabResync(targetTab);
+        return;
+      }
+
+      if (choice === 'Save') {
+        let successSub: Subscription;
+        let failureSub: Subscription;
+
+        successSub = this.interfaceMappingComponent.dataSaved.pipe(take(1)).subscribe(() => {
+          failureSub?.unsubscribe();
+          // Same reset as Discard — see comment above.
+          this.interfaceMappingComponent.cancelInterfaceMapping();
+          this.switchTab(targetTab);
+          this.forceTabResync(targetTab);
+        });
+        failureSub = this.interfaceMappingComponent.saveFailed.pipe(take(1)).subscribe(() => {
+          successSub?.unsubscribe();
+          // Already resynced onto Interface Mapping by onTabSelect — nothing further to do.
+        });
+        this.subSink.sink = successSub;
+        this.subSink.sink = failureSub;
+
+        this.interfaceMappingComponent.saveForm();
+      }
+
+      // 'Cancel', or the modal dismissed without a button (backdrop/ESC) — stay on the current tab.
+    });
   }
 
   /**
@@ -363,19 +482,13 @@ export class FilesAndInterfacesComponent
     this.helpService.loadHelpDocument(HELP_DOCUMENT_KEY_TODO);
   }
 
-  /** Mirrors Interface Mapping's dirty/invalid state onto this page's pill. */
+  /** Mirrors Interface Mapping's dirty state onto this page's pill. */
   ngDoCheck(): void {
     const childForm = this.interfaceMappingComponent?.theForm;
     const isDirty = childForm?.dirty ?? false;
     if (isDirty !== this.interfaceMappingWasDirty) {
       this.interfaceMappingWasDirty = isDirty;
       this.openItemsService.setItemIsDirty(this.footerItemIndex, isDirty);
-    }
-
-    // Gated on !isLoading to skip the brief window before a fresh instance's restore resolves.
-    const child = this.interfaceMappingComponent;
-    if (child && !child.isLoading) {
-      this.interfaceMappingInvalid = child.isInvalidAfterSubmit;
     }
   }
 
@@ -405,7 +518,7 @@ export class FilesAndInterfacesComponent
   }
 
   protected getDataToStore(): FilesAndInterfacesStorageEntity {
-    return { Title: this.title, ActiveTab: this.activeTab, InterfaceMappingInvalid: this.interfaceMappingInvalid };
+    return { Title: this.title, ActiveTab: this.activeTab };
   }
 
   /**
@@ -430,7 +543,7 @@ export class FilesAndInterfacesComponent
     // (FormFunctions/General.vb:55-73) — so the other four tabs keep Action null, matching legacy,
     // same as before the entry-log Action fix was (over-broadly) applied to every tab.
     accessLog.FunctionCode = functionCode;
-    accessLog.Action = functionCode === MidasFunctions.IFDM ? AccessLogAction.Access : null; // TODO AccessLogAction.Access
+    accessLog.Action = functionCode === MidasFunctions.IFDM ? AccessLogAction.Access : null;
     accessLog.DataSaved = false;
     accessLog.EntryLog = true;
     accessLog.OID = 0;
@@ -482,7 +595,7 @@ export class FilesAndInterfacesComponent
     // three of the five with any explicit AccessLog handling) ever sets .Action, only .DataSaved,
     // .EntryLog and .OID.
     accessLog.FunctionCode = functionCode;
-    accessLog.Action = functionCode === MidasFunctions.IFDM ? (dataSaved ? AccessLogAction.Modify : AccessLogAction.Access) : null; // TODO dataSaved ? AccessLogAction.Modify : AccessLogAction.Access;
+    accessLog.Action = functionCode === MidasFunctions.IFDM ? (dataSaved ? AccessLogAction.Modify : AccessLogAction.Access) : null;
     accessLog.DataSaved = dataSaved;
     accessLog.EntryLog = false; // Exit log
     accessLog.OID = accessLogId; // Identifies which record to update

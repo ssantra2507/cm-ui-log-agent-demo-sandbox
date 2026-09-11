@@ -95,6 +95,8 @@
         input {
           padding-left: 2rem !important;
           padding-right: 2rem !important;
+          border-radius: .25rem;
+          font-size: 13px;
         }
 
         .sympl-search-box--action-button {
@@ -335,12 +337,11 @@
       font-weight: 600;
       font-size: 0.75rem;
       padding: 0.5rem 0.75rem;
-      border-bottom: 1px solid var(--alloy-alias-color-border-default, #d9e1e9);
+      border-bottom: 1px solid var(--alloy-alias-color-border-subtle, #e8eef4);
     }
 
     .p-datatable-tbody > tr > td {
       padding: 0.625rem 0.75rem;
-      border-bottom: 1px solid var(--alloy-alias-color-border-subtle, #e8eef4);
     }
   }
 }
