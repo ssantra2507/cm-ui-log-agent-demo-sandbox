@@ -759,7 +759,7 @@ export class MedicalRecordsComponent
         take(1),
         map((isDuplicate) =>
           isDuplicate
-            ? { duplicateFocusID: 'Focus ID Number already assigned. Enter a different ID or clear the field.' }
+            ? { duplicateFocusID: 'ID already assigned.' }
             : null
         ),
         catchError(() => of(null))
