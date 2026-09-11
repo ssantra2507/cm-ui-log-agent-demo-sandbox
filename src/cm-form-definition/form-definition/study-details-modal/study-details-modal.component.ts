@@ -109,16 +109,17 @@ export class StudyDetailsModalComponent implements OnInit {
       .map((option) => ({ key: option.type, text: option.type }));
   }
 
+  /** Figma `18440:23760` titles this `Focus Study detail` — singular, and it names Focus explicitly. */
   public get headerText(): string {
-    return this.isFocusDefinition ? 'Study details' : 'Details';
+    return this.isFocusDefinition ? 'Focus Study detail' : 'Details';
   }
 
   public get nameLabel(): string {
-    return this.isFocusDefinition ? 'Study name' : 'Name';
+    return this.isFocusDefinition ? 'Focus Study name' : 'Name';
   }
 
   public get typeLabel(): string {
-    return this.isFocusDefinition ? 'Study type' : 'Type';
+    return this.isFocusDefinition ? 'Focus Study type' : 'Type';
   }
 
   /** The canonical name: trimmed and uppercased, matching the editor's `ValidateFormName`. */

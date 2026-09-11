@@ -68,13 +68,13 @@ import { FocusService as coreFocusService } from 'src/cm-services/core/focus.ser
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { HelpService } from 'src/cm-help/service/help.service';
 import { FieldsTabV2Component } from '../fields-tab-v2/fields-tab-v2.component';
 import { QualifyingCreteriaModalComponent } from '../qualifying-creteria-modal/qualifying-creteria-modal.component';
 import {
   StudyDetailsModalComponent,
   StudyDetailsResult,
 } from '../study-details-modal/study-details-modal.component';
-import { HelpService } from 'src/cm-help/service/help.service';
 import { IndexDbService } from './service/index-db.service';
 @Component({
   standalone: false,
@@ -933,12 +933,18 @@ export class FormDefinitionComponent
 
   /** The display name, `@` stripped — what the user is allowed to see and edit. */
   public get displayName(): string {
-    return (this.theForm?.getRawValue()?.name ?? '').replaceAll('@', '');
+    /* `getRawValue()` is untyped, so the name is narrowed here rather than returned as `any`. */
+    const name = this.theForm?.getRawValue()?.name as string | undefined;
+    return (name ?? '').replaceAll('@', '');
   }
 
-  /** Active/Deactivated is meaningless before the definition exists, and never applies to ESD. */
-  public get showStatusChip(): boolean {
-    return !this.isEsd && !this.isNewFormSlot;
+  /**
+   * The `Status options` entry in the `Settings` popover. The design says `Activate study`; the same
+   * shell also serves RDE and User Field definitions, where there is no study to speak of.
+   */
+  public get activationLabel(): string {
+    const verb = this.isDeactivated ? 'Activate' : 'Deactivate';
+    return this.isFD ? `${verb} study` : verb;
   }
 
   /** Same gates the header quick menu used: not ESD, and the definition must exist. */
@@ -975,14 +981,26 @@ export class FormDefinitionComponent
       },
       'study-details-modal modal-dialog-centered'
     );
-    // A new definition has nowhere to go behind this modal, so it must be dismissed deliberately.
-    modalOptions.ignoreBackdropClick = isNew;
+    // This is an edit form with a required, validated name, so it is always dismissed deliberately
+    // — through `Cancel` or the `X`. A stray backdrop click used to throw the edit away silently
+    // (and, for a new definition, leave a pill that had never been named).
+    modalOptions.ignoreBackdropClick = true;
     this.studyDetailsRef = this.modalService.show(StudyDetailsModalComponent, modalOptions);
     const content = this.studyDetailsRef?.content as StudyDetailsModalComponent;
     this.subSink.sink = content?.confirmed?.subscribe((result: StudyDetailsResult) =>
       this.onStudyDetailsSaved(result)
     );
     this.subSink.sink = content?.cancelled?.subscribe(() => this.onStudyDetailsCancelled(isNew));
+    // Escape (and any other dismissal ngx-bootstrap performs itself) hides the modal without going
+    // through the component's `cancel()`, so neither output fires. Without this the ref would stay
+    // set with a live `content` and the guard above would refuse every later open — the tools-bar
+    // entry looked dead once the modal had been dismissed rather than cancelled.
+    this.subSink.sink = this.studyDetailsRef?.onHidden?.subscribe(() => {
+      if (!this.studyDetailsRef) {
+        return; // Save/Cancel already handled it; they clear the ref before the hide animation ends.
+      }
+      this.onStudyDetailsCancelled(isNew);
+    });
   }
 
   /**
@@ -1034,11 +1052,7 @@ export class FormDefinitionComponent
 
   /** Shows/hides the `Settings` popover through the web component's own API. */
   public toggleSettingsPopup(): void {
-    const panel = this.settingsOverlay?.nativeElement as unknown as {
-      visible: boolean;
-      show(): void;
-      hide(): void;
-    };
+    const panel = this.settingsPanel;
     if (!panel) {
       return;
     }
@@ -1047,6 +1061,34 @@ export class FormDefinitionComponent
     } else {
       panel.show();
     }
+  }
+
+  /**
+   * The `Status options` actions dismiss the popover before they run.
+   *
+   * A display option leaves it open — the user is expected to set several — but these two either
+   * change the definition's status or raise a confirmation dialog, and a popover left hanging over
+   * that dialog is what made them read as tools-bar buttons in the first place.
+   */
+  public onActivationFromSettings(): void {
+    this.settingsPanel?.hide();
+    this.toggleActivation();
+  }
+
+  public onDeleteFromSettings(): void {
+    this.settingsPanel?.hide();
+    this.deleteForm();
+  }
+
+  /** `sympl-overlay-panel`'s imperative API. Typed here rather than at each call site. */
+  private get settingsPanel(): { visible: boolean; show(): void; hide(): void } | null {
+    return (
+      (this.settingsOverlay?.nativeElement as unknown as {
+        visible: boolean;
+        show(): void;
+        hide(): void;
+      }) ?? null
+    );
   }
 
   /**
@@ -1060,8 +1102,17 @@ export class FormDefinitionComponent
     this.cdRef.detectChanges();
   }
 
-  /** `sympl-toggle` emits its new value on `symplvalue`; it is not a reactive-form control. */
-  public onSettingToggle(control: 'displayDeactivatedItems' | 'preview', event: Event): void {
+  /**
+   * `sympl-toggle` emits its new value on `symplvalue`; it is not a reactive-form control.
+   *
+   * All four display options go through here. `draft` and `authentication` were checkboxes bound with
+   * `formControlName` until the design showed every row as a toggle — they are still the same form
+   * controls, only written imperatively now, so `Save` sees exactly what it saw before.
+   */
+  public onSettingToggle(
+    control: 'draft' | 'authentication' | 'displayDeactivatedItems' | 'preview',
+    event: Event
+  ): void {
     const value = !!(event as CustomEvent<boolean>)?.detail;
     if (this.isInquiryMode || value === !!this.theForm?.getRawValue()?.[control]) {
       return;
