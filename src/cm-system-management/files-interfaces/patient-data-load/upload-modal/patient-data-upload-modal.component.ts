@@ -452,7 +452,7 @@ export class PatientDataUploadModalComponent extends CleanUpComponent implements
       // Reset the input
       input.value = '';
       // Show error message
-      this.showMessage('Midas', 'Please upload a file of type .csv, .txt', MessageIcon.error);
+      this.showMessage('Please upload a file of type .csv, .txt', MessageIcon.error);
       return;
     }
 
