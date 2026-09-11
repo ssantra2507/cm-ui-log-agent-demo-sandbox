@@ -242,7 +242,7 @@ describe('SystemSecurityComponent', () => {
             }
           ),
         },
-        { provide: Location, useValue: jasmine.createSpyObj('Location', ['go']) },
+        { provide: Location, useValue: jasmine.createSpyObj('Location', ['replaceState']) },
         {
           provide: ActivatedRoute,
           useValue: {

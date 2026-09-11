@@ -596,8 +596,13 @@ export class SystemSecurityComponent
    * The `componentKey` update is unconditional and does not wait on the URL rewrite below succeeding
    * — `Navigation.renavigate()`'s lookup is what this bug is actually about, and it does not care
    * whether the address bar was also updated. The URL/address-bar rewrite is a separate, best-effort
-   * refinement (so a refresh or the browser back button lands back on the right tab) and degrades
-   * gracefully when the current URL has no parseable segment to rewrite.
+   * refinement (so a refresh lands back on the right tab) and degrades gracefully when the current
+   * URL has no parseable segment to rewrite.
+   *
+   * `replaceState`, not `go`/`pushState`: a tab switch is not a navigable event a user should be able
+   * to step through with the browser Back button — three clicks across tabs must not push three
+   * history entries that Back then walks one at a time before it ever leaves this screen. This only
+   * keeps the already-visible URL in sync with state that changed in place.
    */
   private syncPillToTab(functionCode: MidasFunctions): void {
     this.functionCode = functionCode;
@@ -611,7 +616,7 @@ export class SystemSecurityComponent
     segments[segments.length - 1].path = functionCode;
     const newUrl = this.router?.serializeUrl(currentUrlTree);
     this.updateMyFooter({ route: newUrl });
-    this.location.go(newUrl);
+    this.location.replaceState(newUrl);
   }
 
   /** Restores the tab the user left, after the base's `selectTab(0)`. */
