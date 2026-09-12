@@ -1,7 +1,7 @@
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, of } from 'rxjs';
-import { catchError, map } from 'rxjs/operators';
+import { Observable, from, of } from 'rxjs';
+import { catchError, map, switchMap } from 'rxjs/operators';
 import { EnvironmentService } from 'src/cm-services/core/environment.service';
 
 /*
@@ -559,7 +559,9 @@ export class SystemManagerService {
    * Uploads a file from the browser to the server for Dictionary Data Load.
    * Returns the server file path for use in preview/process calls.
    */
-  uploadFileLoad(file: File): Observable<{ OK: boolean; ServerFilename: string; ClientFilename: string; FileSize: number }> {
+  uploadFileLoad(
+    file: File
+  ): Observable<{ OK: boolean; ServerFilename: string; ClientFilename: string; FileSize: number }> {
     const url = `${this.baseUrl}/api/SystemManager/fileload/upload`;
     const formData = new FormData();
     formData.append('file', file);
@@ -690,7 +692,9 @@ export class SystemManagerService {
    * Uploads a file from the browser to the server for Patient Data Load.
    * Returns the server file path for use in process calls.
    */
-  uploadPatientDataFile(file: File): Observable<{ OK: boolean; ServerFilename: string; ClientFilename: string; FileSize: number }> {
+  uploadPatientDataFile(
+    file: File
+  ): Observable<{ OK: boolean; ServerFilename: string; ClientFilename: string; FileSize: number }> {
     const url = `${this.baseUrl}/api/SystemManager/patientdataload/upload`;
     const formData = new FormData();
     formData.append('file', file);
@@ -783,7 +787,7 @@ export class SystemManagerService {
         DateModifiedDisplay: response?.DateModifiedDisplay ?? '',
         Exists: response?.Exists === true,
         FileSizeDisplay: response?.FileSizeDisplay ?? '',
-        Name: response?.Name ?? (filename ?? ''),
+        Name: response?.Name ?? filename ?? '',
         OID: response?.OID ?? 0,
       }))
     );
@@ -877,6 +881,94 @@ export class SystemManagerService {
   }
 
   /**
+   * Saves one local file into a folder by sending the caller-built `ServerClasses.FileItem` shape
+   * directly — a straight wrap of `CacheFactory.FileSetFromObject(objFile, Folder)`
+   * (Midas.Models/Server/ServerFactory.vb:4438), the same RPC legacy's own `FileSet` ends in once
+   * `FileItemCreate` has read the local file (ServerFactory.vb:4404-4424: `Name`, `FileStream`,
+   * `DateModified`). Legacy's WinForms client has direct disk access and reads that file itself;
+   * here the BROWSER is what reads it (`file.arrayBuffer()`), because nothing server-side ever sees a
+   * browser-local path — so `DateModified` is set here too, from `file.lastModified`, the only place
+   * the local file's actual last-write time is visible at all. `Folder` travels as a header, matching
+   * the WebAPI side, because the request body is the `FileItem` payload itself.
+   *
+   * The caller loops its own selection, one call per file, because legacy prompts and reports per
+   * file inside its own loop (`ImportFile`, :1279-1386). No `replaceExisting` flag: like legacy's own
+   * `FileSetFromObject`, this call is unconditional — the existence check and replace confirmation
+   * are {@link getFileManagerFileInfo} and the caller's own dialog, both run BEFORE this.
+   */
+  fileSetFromObject(folder: string, file: File): Observable<FileManagerImportResult> {
+    const url = `${this.baseUrl}/api/SystemManager/filemanager/filesetfromobject`;
+
+    return from(file.arrayBuffer()).pipe(
+      switchMap((buffer) => {
+        // `FileItem.FileStream` is a .NET `Byte()`; Newtonsoft (de)serialises byte arrays as base64
+        // strings, so the bytes are base64-encoded here rather than sent as a JSON number array.
+        const bytes = new Uint8Array(buffer);
+        let binary = '';
+        for (let i = 0; i < bytes.length; i++) {
+          binary += String.fromCharCode(bytes[i]);
+        }
+
+        return this.http.post<FileManagerImportResult>(
+          url,
+          {
+            Name: file.name,
+            FileStream: window.btoa(binary),
+            // Legacy: FileItemCreate sets `obj.DateModified = File.GetLastWriteTime(Filename).ToString`
+            // (ServerFactory.vb:4421) — the WORKSTATION file's own last-write time, which only the
+            // browser can see, in legacy's exact "M/D/YYYY H:MM:SS AM/PM" shape — see
+            // {@link formatDateModified}.
+            DateModified: this.formatDateModified(new Date(file.lastModified)),
+          },
+          {
+            headers: new HttpHeaders({ folder: folder ?? '' }),
+          }
+        );
+      }),
+      map((response) => ({
+        ErrorMessage: response?.ErrorMessage ?? '',
+        FileSize: response?.FileSize ?? 0,
+        Filename: response?.Filename ?? file.name,
+        OID: response?.OID ?? 0,
+        OK: response?.OK === true,
+        StatusMessage: response?.StatusMessage ?? '',
+      })),
+      catchError(() =>
+        of({
+          ErrorMessage: 'The file could not be transferred to the server. It was not imported.',
+          FileSize: 0,
+          Filename: file.name,
+          OID: 0,
+          OK: false,
+          StatusMessage: '',
+        })
+      )
+    );
+  }
+
+  /**
+   * `"M/D/YYYY H:MM:SS AM/PM"` (local time) — legacy's own format, .NET's default en-US
+   * `DateTime.ToString()` shape: month/day/hour un-padded, minutes/seconds zero-padded, 12-hour clock,
+   * a space (not a comma) before the AM/PM suffix. Built manually rather than via `toLocaleString()`:
+   * its locale-dependent comma before the time made the receiving IRIS routine
+   * (`$$DTHDateTimeLogical^mmDate`) return null.
+   */
+  private formatDateModified(date: Date): string {
+    const pad = (value: number): string => value.toString().padStart(2, '0');
+
+    const month = date.getMonth() + 1;
+    const day = date.getDate();
+    const year = date.getFullYear();
+    const hours24 = date.getHours();
+    const hours12 = hours24 % 12 === 0 ? 12 : hours24 % 12;
+    const minutes = pad(date.getMinutes());
+    const seconds = pad(date.getSeconds());
+    const meridiem = hours24 < 12 ? 'AM' : 'PM';
+
+    return `${month}/${day}/${year} ${hours12}:${minutes}:${seconds} ${meridiem}`;
+  }
+
+  /**
    * Deletes one file. Called once per selected row, mirroring legacy's `btnDelete_Click` loop over
    * `SelectedFileOIDs` (:1689-1698); the per-file confirmation stays in the component because legacy
    * asks per file, defaulting to No (:1477-1478).
@@ -884,24 +976,22 @@ export class SystemManagerService {
   deleteFileManagerFile(folder: string, oid: number, filename: string): Observable<FileManagerDeleteResult> {
     const url = `${this.baseUrl}/api/SystemManager/filemanager/delete`;
 
-    return this.http
-      .post<FileManagerDeleteResult>(url, { Filename: filename, Folder: folder, OID: oid })
-      .pipe(
-        map((response) => ({
-          ErrorMessage: response?.ErrorMessage ?? '',
-          IsReferenced: response?.IsReferenced === true,
-          OK: response?.OK === true,
-          StatusMessage: response?.StatusMessage ?? '',
-        })),
-        catchError(() =>
-          of({
-            ErrorMessage: 'The file could not be deleted.',
-            IsReferenced: false,
-            OK: false,
-            StatusMessage: '',
-          })
-        )
-      );
+    return this.http.post<FileManagerDeleteResult>(url, { Filename: filename, Folder: folder, OID: oid }).pipe(
+      map((response) => ({
+        ErrorMessage: response?.ErrorMessage ?? '',
+        IsReferenced: response?.IsReferenced === true,
+        OK: response?.OK === true,
+        StatusMessage: response?.StatusMessage ?? '',
+      })),
+      catchError(() =>
+        of({
+          ErrorMessage: 'The file could not be deleted.',
+          IsReferenced: false,
+          OK: false,
+          StatusMessage: '',
+        })
+      )
+    );
   }
 
   /**
@@ -946,16 +1036,12 @@ export class SystemManagerService {
    * `NullValueHandling.Ignore` — a null string is ABSENT from the JSON and arrives as `undefined`,
    * not `''`, and these values are bound straight into the template.
    */
-  private mapFileManagerFileList(
-    response: unknown,
-    folder: string,
-    lookup: string
-  ): FileManagerFileList {
+  private mapFileManagerFileList(response: unknown, folder: string, lookup: string): FileManagerFileList {
     // Unwrap Results if present (standard API pattern)
     const data = (response as Record<string, unknown>)?.Results ?? response;
 
     return {
-      Files: ((data as Record<string, unknown>)?.Files as unknown[] ?? []).map((file: unknown) => {
+      Files: (((data as Record<string, unknown>)?.Files as unknown[]) ?? []).map((file: unknown) => {
         const f = file as Record<string, unknown>;
         return {
           DateModifiedDisplay: (f?.DateModifiedDisplay as string) ?? '',
@@ -968,8 +1054,8 @@ export class SystemManagerService {
           OID: (f?.OID as number) ?? 0,
         };
       }),
-      FolderName: ((data as Record<string, unknown>)?.FolderName as string) ?? (folder ?? ''),
-      Lookup: ((data as Record<string, unknown>)?.Lookup as string) ?? (lookup ?? ''),
+      FolderName: ((data as Record<string, unknown>)?.FolderName as string) ?? folder ?? '',
+      Lookup: ((data as Record<string, unknown>)?.Lookup as string) ?? lookup ?? '',
       MaxReached: (data as Record<string, unknown>)?.MaxReached === true,
       MaxReachedMessage: ((data as Record<string, unknown>)?.MaxReachedMessage as string) ?? '',
       StatusMessage: ((data as Record<string, unknown>)?.StatusMessage as string) ?? '',
@@ -1110,20 +1196,18 @@ export class SystemManagerService {
   getOutboundExportLastDate(interfaceName: string): Observable<OutboundExportLastDate> {
     const url = `${this.baseUrl}/api/SystemManager/outboundexport/lastdate`;
 
-    return this.http
-      .get(url, { params: { interfaceName: interfaceName ?? '' }, responseType: 'text' })
-      .pipe(
-        map((response: string) => ({
+    return this.http.get(url, { params: { interfaceName: interfaceName ?? '' }, responseType: 'text' }).pipe(
+      map((response: string) => ({
+        InterfaceName: interfaceName ?? '',
+        LastExportedDate: response ?? '',
+      })),
+      catchError(() =>
+        of({
           InterfaceName: interfaceName ?? '',
-          LastExportedDate: response ?? '',
-        })),
-        catchError(() =>
-          of({
-            InterfaceName: interfaceName ?? '',
-            LastExportedDate: '',
-          })
-        )
-      );
+          LastExportedDate: '',
+        })
+      )
+    );
   }
 
   /**
@@ -1134,20 +1218,18 @@ export class SystemManagerService {
   getOutboundExportDefaultDirectory(interfaceName: string): Observable<OutboundExportDefaultDirectory> {
     const url = `${this.baseUrl}/api/SystemManager/outboundexport/defaultdir`;
 
-    return this.http
-      .get(url, { params: { interfaceName: interfaceName ?? '' }, responseType: 'text' })
-      .pipe(
-        map((response: string) => ({
-          Directory: response ?? '',
+    return this.http.get(url, { params: { interfaceName: interfaceName ?? '' }, responseType: 'text' }).pipe(
+      map((response: string) => ({
+        Directory: response ?? '',
+        InterfaceName: interfaceName ?? '',
+      })),
+      catchError(() =>
+        of({
+          Directory: '',
           InterfaceName: interfaceName ?? '',
-        })),
-        catchError(() =>
-          of({
-            Directory: '',
-            InterfaceName: interfaceName ?? '',
-          })
-        )
-      );
+        })
+      )
+    );
   }
 
   /**
