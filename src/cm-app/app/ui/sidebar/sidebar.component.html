@@ -640,6 +640,7 @@
                     type="button"
                     class="rule-card__remove"
                     aria-label="Rule info"
+                    [class.rule-info-active]="isRuleInfoVisible(i)"
                     [id]="'rule-info-anchor-' + i"
                     (click)="showRuleInfo(i, $event)"
                   >
