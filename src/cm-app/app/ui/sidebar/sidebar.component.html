@@ -1157,7 +1157,7 @@
         </div>
         <div class="col-12 px-2 mb-3 form-icon-wrapper">
           <label for="inpRescheduledDate"><span class="required-asterisk">*</span>Rescheduled Date</label>
-          <cm-date id="inpRescheduledDate" formControlName="RescheduledDate" cmclass="form-icon-field"></cm-date>
+          <cm-date id="inpRescheduledDate" formControlName="RescheduledDate" cmclass="form-icon-field sidebarCalendar"></cm-date>
           @if (rescheduleReviewForm.get('RescheduledDate')?.touched && rescheduleReviewForm.get('RescheduledDate')?.hasError('pastDate')) {
             <div class="reschedule-date-error">Must not be a date in the past</div>
           }
