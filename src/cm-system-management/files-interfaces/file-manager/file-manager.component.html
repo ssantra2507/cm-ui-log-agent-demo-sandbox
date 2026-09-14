@@ -150,6 +150,47 @@
         />
 
         <!--
+          Bulk action bar - Hidden since checkboxes removed per design
+        @if (selectedFiles.length > 0) {
+        <div class="d-flex align-items-center gap-2 px-2 pb-2 fm-bulkbar" [attr.data-testid]="'file-manager-bulk-bar'">
+          <span class="fm-bulk-count">{{ selectedFiles.length }} selected</span>
+
+          <sympl-secondary-button
+            type="button"
+            size="sm"
+            text="Open"
+            icon="si-eye"
+            [disabled]="isBusy"
+            (click)="openSelected()"
+            [attr.data-testid]="'file-manager-bulk-open-btn'"
+          ></sympl-secondary-button>
+
+          <sympl-secondary-button
+            type="button"
+            size="sm"
+            text="Download"
+            icon="si-download"
+            [disabled]="isBusy"
+            (click)="downloadSelected()"
+            [attr.data-testid]="'file-manager-bulk-download-btn'"
+          ></sympl-secondary-button>
+
+          @if (canModify) {
+          <sympl-secondary-button
+            type="button"
+            size="sm"
+            text="Delete"
+            icon="si-trash"
+            [disabled]="isLocked"
+            (click)="deleteSelected()"
+            [attr.data-testid]="'file-manager-bulk-delete-btn'"
+          ></sympl-secondary-button>
+          }
+        </div>
+        }
+        -->
+
+        <!--
           The table's own scroll region — bounded by the flex chain (fm-table-wrapper below, `.fm-pane`,
           `.fm-main-row`, `.file-manager`'s own viewport-relative max-height — see file-manager.component
           .scss) rather than the tab body, so a long list scrolls in place here and does not push the
@@ -181,6 +222,8 @@
           [attr.data-testid]="'file-manager-grid'"
           [scrollable]="true"
           scrollHeight="flex"
+          [virtualScroll]="true"
+          [virtualScrollItemSize]="38"
         >
           <ng-template pTemplate="header">
             <tr>

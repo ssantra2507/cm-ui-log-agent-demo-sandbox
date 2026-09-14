@@ -1015,7 +1015,7 @@ export class CMFunctionsTree {
   public static DictionaryMaintenance: CMModuleFunction = {
     IDEdit: MidasFunctions.DE,
     FeatureLevel: FeatureLevel.System,
-    DefaultRoute: '/system-management/',
+    DefaultRoute: '/system-management/dictionary-maintenance',
     MidFMNumber: 1,
     GlobalReference: [MidasFunctions.DE],
     GetPillKey: (functionCode: MidasFunctions) => {

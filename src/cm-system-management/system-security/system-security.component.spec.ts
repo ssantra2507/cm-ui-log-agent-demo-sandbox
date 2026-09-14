@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { ChangeDetectorRef, NO_ERRORS_SCHEMA, signal } from '@angular/core';
 import { ComponentFixture, fakeAsync, flush, TestBed, tick } from '@angular/core/testing';
 import { ReactiveFormsModule } from '@angular/forms';
@@ -231,11 +232,17 @@ describe('SystemSecurityComponent', () => {
         },
         {
           provide: Router,
-          useValue: jasmine.createSpyObj('Router', ['navigate', 'currentNavigation'], {
-            events: new Subject(),
-            routeReuseStrategy: { shouldReuseRoute: () => true },
-          }),
+          useValue: jasmine.createSpyObj(
+            'Router',
+            ['navigate', 'currentNavigation', 'parseUrl', 'serializeUrl'],
+            {
+              events: new Subject(),
+              routeReuseStrategy: { shouldReuseRoute: () => true },
+              url: '/system-security/SD',
+            }
+          ),
         },
+        { provide: Location, useValue: jasmine.createSpyObj('Location', ['replaceState']) },
         {
           provide: ActivatedRoute,
           useValue: {
@@ -387,6 +394,30 @@ describe('SystemSecurityComponent', () => {
       expect(component.activeTabId()).toBe(SystemSecurityTabId.ConfidentialityStatement);
       expect(systemSecurity.getConfidentialityStatement).toHaveBeenCalledTimes(1);
       expect(systemSecurity.getSecurityDefinition).not.toHaveBeenCalled();
+    });
+
+    it("moves the pill's own componentKey to follow the active tab on a click, so a later Favorite on the tab that originally launched this pill is not silently treated as already-open-and-unchanged", () => {
+      create('SD');
+      component.ngOnInit();
+
+      selectTab(SystemSecurityTabId.SecureComments);
+
+      // Reproduces the reported bug: without this, componentKey stays 'SD' forever, so a later
+      // Favorite click on SD finds Navigation.renavigate's openPill lookup matching the (stale, still
+      // 'SD') componentKey against a URL that also never changed, and the navigation silently no-ops
+      // instead of switching back to Security Parameters.
+      expect(openItemsService.setItemKey).toHaveBeenCalledWith(component.footerItemIndex, 'SCM');
+    });
+
+    it("also moves the pill's componentKey when a sibling Favorite/mega-menu click switches tabs (not just an in-page click)", () => {
+      create('SD');
+      component.ngOnInit();
+      openItemsService.setItemKey.calls.reset();
+
+      openItemsService.pillTabSwitch.next('SCM' as any);
+
+      expect(component.activeTabId()).toBe(SystemSecurityTabId.SecureComments);
+      expect(openItemsService.setItemKey).toHaveBeenCalledWith(component.footerItemIndex, 'SCM');
     });
 
     it('contributes no form group for a tab the user cannot see', () => {
@@ -980,7 +1011,10 @@ describe('SystemSecurityComponent', () => {
 
       const stored = (component as any).getDataToStore();
 
-      expect(stored.functionCode).toBe('SD');
+      // functionCode follows the active tab (SCM here), not the code that originally launched the
+      // pill — this is what keeps Navigation.renavigate's componentKey lookup correct after an
+      // in-page tab switch (see syncPillToTab).
+      expect(stored.functionCode).toBe('SCM');
       expect(stored.loadedTabIds).toContain(SystemSecurityTabId.SecureComments);
       expect(stored.lockIds[SystemSecurityTabId.SecureComments]).toBe(55);
       expect(stored.activeTabId).toBe(SystemSecurityTabId.SecureComments);

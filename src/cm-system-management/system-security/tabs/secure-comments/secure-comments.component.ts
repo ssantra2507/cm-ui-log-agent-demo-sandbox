@@ -250,11 +250,19 @@ export class SecureCommentsComponent extends MidasTabComponent<SecureCommentInfo
    * for that node already exists, blocks that spurious event from ever overwriting the snapshot —
    * without blocking a genuine fast click on some *other* node, or blocking root itself once the
    * window has passed.
+   *
+   * The same churn fires on the **other** side of a tab switch too — leaving this tab, not just
+   * returning to it — and `active` has already flipped to `false` by the time that (asynchronous)
+   * event lands (see the `active` Input's docs on ordering). A real click cannot happen on a tab
+   * that isn't visible, so any toggle while `!active` is rejected the same way as a suspect
+   * reactivation toggle, which is what keeps a switch-away-then-navigate-away from ever persisting a
+   * corrupted (e.g. root force-closed) snapshot to pill storage in the first place.
    */
   onNodeToggle(event?: { node?: TreeNode<SecureCommentInfo> }): void {
     const node = event?.node;
     const withinSuspectWindow = this.activatedAt !== undefined && Date.now() - this.activatedAt < SUSPECT_TOGGLE_WINDOW_MS;
-    if (withinSuspectWindow && node?.key && node.key in (this.expandedState ?? {})) {
+    const isSuspect = !this.active || withinSuspectWindow;
+    if (isSuspect && node?.key && node.key in (this.expandedState ?? {})) {
       // A known-good value exists for this exact node and the toggle looks suspect — block it:
       // revert to the known value instead of accepting and re-emitting the spurious one.
       node.expanded = this.expandedState[node.key];

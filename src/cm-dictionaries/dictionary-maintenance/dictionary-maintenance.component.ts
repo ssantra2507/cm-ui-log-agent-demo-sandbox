@@ -422,7 +422,8 @@ export class DictionaryMaintenanceComponent
 
     /*
      * Everything that belongs to *one* dictionary hangs off paramMap, not off ngOnInit: two open
-     * dictionaries are two pills on the **same** route config (`:FunctionCode/:DictionaryOID`), so Angular
+     * dictionaries are two pills on the **same** route config
+     * (`dictionary-maintenance/:FunctionCode/:DictionaryOID`), so Angular
      * keeps this instance alive across a switch between them and `ngOnInit` never runs again. paramMap
      * does emit, and it emits synchronously on subscribe, so the first dictionary is still set up here.
      */
@@ -434,7 +435,8 @@ export class DictionaryMaintenanceComponent
   /**
    * enterDictionary is everything that belongs to a single dictionary, re-run on every pill switch.
    *
-   * @param routeDictionaryOID present only on the terms route (/system-management/DE/:DictionaryOID), and
+   * @param routeDictionaryOID present only on the terms route
+   * (/system-management/dictionary-maintenance/:FunctionCode/:DictionaryOID), and
    * its presence is what decides which screen this instance shows. The picker and one dictionary's terms
    * are separate pills rather than one instance swapping `screen` in place.
    */
@@ -528,10 +530,15 @@ export class DictionaryMaintenanceComponent
   /**
    * The picker's route. Also the base of every terms route, and the string `getOrInitializePill`
    * matches a pill on — so it is built here once rather than assembled differently per caller.
+   *
+   * Joined on '/', not '': `DefaultRoute` is the named segment `/system-management/dictionary-maintenance`
+   * and `GetRouteParams` returns it alongside the function code, so an empty join yields
+   * `/system-management/dictionary-maintenanceDE` — a path no route matches, which sent every row click
+   * through the module's `**` redirect to /home. Same join `cpms-mapping` uses.
    */
   private get pickerRoute(): string {
     const moduleFunction = CMFunctionsTree.DictionaryMaintenance;
-    return moduleFunction.GetRouteParams(moduleFunction.DefaultRoute, this.functionCode, 0).join('');
+    return moduleFunction.GetRouteParams(moduleFunction.DefaultRoute, this.functionCode, 0).join('/');
   }
 
   /* ----------------------------------------------------------------------------------------------
