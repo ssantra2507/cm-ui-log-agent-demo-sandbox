@@ -30,10 +30,7 @@ import {
   FileManagerFolder,
   SystemManagerService,
 } from 'src/cm-services/system-manager/system-manager.service';
-import {
-  FileManagerAction,
-  FileManagerActionsComponent,
-} from './file-manager-actions/file-manager-actions.component';
+import { FileManagerAction, FileManagerActionsComponent } from './file-manager-actions/file-manager-actions.component';
 
 /**
  * One row of the folder panel. The server sends a flat `FileManagerFolder[]` with a `ParentName`; this
@@ -154,12 +151,13 @@ const FILE_MANAGER_MESSAGES = {
  *   instead would search only the capped page and silently miss matches beyond it. The prototype's
  *   folder-tree search box is dropped (D-8): Care Management surfaces at most three folders, so a
  *   name filter over the tree is pointless.
- * - **D-4 per-row actions, and legacy's multi-select KEPT.** Legacy's Open, Export and Delete are all
+ * - **D-4 per-row actions; legacy's multi-select DROPPED.** Legacy's Open, Export and Delete are all
  *   bulk over the selection (`OpenAllListViewFileItems` :1112-1120, `ExportListViewFileItem`
- *   :1225-1233, `btnDelete_Click` :1689-1698); Rename is single-row by contract (:1766). So the grid
- *   has row checkboxes and a bulk action bar as well as per-row icons — dropping multi-select would
- *   have removed a capability, and D-4 asked for the per-row affordance, not for the loss of the
- *   global one.
+ *   :1225-1233, `btnDelete_Click` :1689-1698); Rename is single-row by contract (:1766). The grid is
+ *   single-select here: one row's Name click (`selectOnly`) both moves the preview and is what the
+ *   right-panel Open/Export/Rename/Delete act on (`selectedOID`, a single nullable OID rather than a
+ *   `Set`) — no row checkboxes, no bulk action bar. A folder can hold 2,000-5,000 files, and per-row
+ *   bulk bookkeeping over that many rows buys nothing the single-select model doesn't already cover.
  * - **D-5 Rename as click-to-edit** on the Name cell, gated on `FMD`, rather than legacy's separate
  *   Rename button plus ListView label edit. Same server call, same guard, same messages.
  *
@@ -254,8 +252,13 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
   /** True while an import/delete/rename batch is running, so the actions cannot be re-entered. */
   public isBusy: boolean = false;
 
-  /** OIDs ticked in the grid. A `Set` because the bulk actions ask "is this row selected" per render. */
-  private selection = new Set<number>();
+  /**
+   * The one selected row's OID, or `null`. Single-select (divergence D-4): a folder can hold
+   * 2,000-5,000 files, and a `Set`/array of selected rows would mean O(n) bookkeeping (pruning stale
+   * OIDs, rebuilding a filtered "selected" list) on every reload for a selection that's never more than
+   * one row. A scalar needs none of that — {@link selectedFile} just looks this one OID up in `files`.
+   */
+  private selectedOID: number | null = null;
 
   /** OID whose Name cell is currently in edit mode (D-5), or 0. */
   public editingOID: number = 0;
@@ -483,7 +486,7 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
 
     this.selectedFolder = node.name;
     this.cancelRename();
-    this.selection.clear();
+    this.selectedOID = null;
     this.clearPreview(NO_FOLDER_PLACEHOLDER);
     this.loadFiles();
   }
@@ -531,15 +534,9 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
         this.noticeMessage = notice || (list?.MaxReachedMessage ?? '');
         this.isLoading = false;
 
-        // A row the reload dropped must not stay ticked, or a bulk action would post an OID that is
-        // no longer listed.
-        const present = new Set(this.files.map((file) => file.OID));
-        this.selection.forEach((oid) => {
-          if (!present.has(oid)) {
-            this.selection.delete(oid);
-          }
-        });
-
+        // No explicit pruning needed: `selectedFile` is derived by looking `selectedOID` up in the
+        // fresh `files` array on every access, so a row the reload dropped simply stops matching —
+        // the single scalar needs no O(n) reconciliation pass the way a `Set` of selected rows would.
         this.refreshPreviewAfterReload();
       });
   }
@@ -551,7 +548,7 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
       return;
     }
 
-    this.selection.clear();
+    this.selectedOID = null;
     this.cancelRename();
     this.loadFiles();
   }
@@ -575,54 +572,29 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
   }
 
   // ---------------------------------------------------------------------------------------------
-  // Selection (legacy's multi-select ListView)
+  // Selection (single-select — divergence D-4)
   // ---------------------------------------------------------------------------------------------
 
-  public isSelected(row: FileManagerFile): boolean {
-    return this.isActionable(row) && this.selection.has(row.OID);
-  }
-
-  public toggleRow(row: FileManagerFile, checked: boolean): void {
-    if (!this.isActionable(row)) {
-      return;
-    }
-
-    if (checked) {
-      this.selection.add(row.OID);
-    } else {
-      this.selection.delete(row.OID);
-    }
-
-    this.syncPreviewToSelection();
-  }
-
   /**
-   * Legacy's plain ListView click: selects exactly this row and drops the previous selection, which is
-   * what moves the preview (`lvwFiles_SelectedIndexChanged` :1700-1713). Bound to the file name, so the
-   * preview is reachable without ticking a box; the checkboxes remain the additive multi-select that
-   * legacy's Ctrl/Shift click provides.
+   * Legacy's plain ListView click: selects exactly this row, which is what moves the preview
+   * (`lvwFiles_SelectedIndexChanged` :1700-1713). Bound to the file name.
    */
   public selectOnly(row: FileManagerFile): void {
     if (!this.isActionable(row) || this.isBusy || this.editingOID === row.OID) {
       return;
     }
 
-    this.selection.clear();
-    this.selection.add(row.OID);
+    this.selectedOID = row.OID;
     this.syncPreviewToSelection();
   }
 
-  public get selectableFiles(): FileManagerFile[] {
-    return this.files.filter((row) => this.isActionable(row));
-  }
-
-  public get selectedFiles(): FileManagerFile[] {
-    return this.selectableFiles.filter((row) => this.selection.has(row.OID));
-  }
-
-  /** The single selected file the right-panel Export/Rename/Delete act on, or `null`. */
+  /** The selected file the right-panel Open/Export/Rename/Delete act on, or `null`. */
   public get selectedFile(): FileManagerFile | null {
-    return this.selectedFiles[0] ?? null;
+    if (this.selectedOID === null) {
+      return null;
+    }
+
+    return this.files.find((row) => row.OID === this.selectedOID) ?? null;
   }
 
   /**
@@ -663,42 +635,27 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
     }
   }
 
-  public get allSelected(): boolean {
-    const selectable = this.selectableFiles;
-    return selectable.length > 0 && selectable.every((row) => this.selection.has(row.OID));
-  }
-
-  public toggleAll(checked: boolean): void {
-    this.selection.clear();
-
-    if (checked) {
-      this.selectableFiles.forEach((row) => this.selection.add(row.OID));
-    }
-
-    this.syncPreviewToSelection();
-  }
-
   // ---------------------------------------------------------------------------------------------
   // Preview pane (D-1)
   // ---------------------------------------------------------------------------------------------
 
   /**
    * Legacy's `lvwFiles_SelectedIndexChanged` (:1700-1713): nothing selected resets the pane,
-   * otherwise the preview follows the FIRST selected row — not the last clicked one.
+   * otherwise the preview follows the selected row.
    */
   private syncPreviewToSelection(): void {
-    const first = this.selectedFiles[0];
+    const selected = this.selectedFile;
 
-    if (!first) {
+    if (!selected) {
       this.clearPreview(this.selectedFolder ? '' : NO_FOLDER_PLACEHOLDER);
       return;
     }
 
-    if (this.previewRow?.OID === first.OID) {
+    if (this.previewRow?.OID === selected.OID) {
       return;
     }
 
-    this.loadPreview(first);
+    this.loadPreview(selected);
   }
 
   /** After a reload the previewed row may be gone, renamed or replaced — re-derive from the list. */
@@ -799,8 +756,10 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
       Utilities.getModalOptions<FileViewerComponent>(
         {
           fileOID: row.OID,
-          // FileViewerComponent switches on a lower-case, dot-less extension
-          // (fileviewer.component.ts:72-107); the server already sends it in that shape.
+          // FileViewerComponent switches on a lower-case, dot-less extension (fileviewer.component.ts
+          // :72-107). `FolderGet` never populates `row.Extension` server-side, so `getFileManagerFiles`
+          // (system-manager.service.ts) already derives it from `row.Name` in that same shape — the
+          // `.toLowerCase()` here is just a defensive no-op in case a server value is ever sent as-is.
           fileExtension: (row.Extension ?? '').toLowerCase(),
         },
         // An existing modal class, deliberately: a NEW class would have to be registered in
@@ -808,11 +767,6 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
         'patient-lookup-modal'
       )
     );
-  }
-
-  /** Legacy's bulk Open — `OpenAllListViewFileItems` loops the whole selection (:1112-1120). */
-  public openSelected(): void {
-    this.selectedFiles.forEach((row) => this.openRow(row));
   }
 
   /**
@@ -851,11 +805,6 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
       },
       error: () => this.showMessage(FILE_MANAGER_MESSAGES.downloadFailed, MessageIcon.error),
     });
-  }
-
-  /** Legacy's bulk Export — `ExportListViewFileItem` loops the selection (:1225-1233). */
-  public downloadSelected(): void {
-    this.selectedFiles.forEach((row) => this.downloadRow(row));
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -902,14 +851,14 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
     // Legacy asks the database before overwriting (:1315). Skipped once Yes to All is set, exactly as
     // legacy skips the dialog (:1319) — the file is replaced without a second question.
     if (this.replaceAll) {
-      this.importFile(file, true);
+      this.importFile(file);
       return;
     }
 
     this.subSink.sink = this.systemManagerService.getFileManagerFileInfo(this.selectedFolder, file.name).subscribe({
       next: (info) => {
         if (!info?.Exists) {
-          this.importFile(file, false);
+          this.importFile(file);
           return;
         }
 
@@ -930,10 +879,10 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
               return;
             case 'YesToAll':
               this.replaceAll = true;
-              this.importFile(file, true);
+              this.importFile(file);
               return;
             default:
-              this.importFile(file, true);
+              this.importFile(file);
               return;
           }
         });
@@ -949,26 +898,30 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
     });
   }
 
-  private importFile(file: File, replaceExisting: boolean): void {
-    this.subSink.sink = this.systemManagerService
-      .importFileManagerFile(this.selectedFolder, file, replaceExisting)
-      .subscribe({
-        next: (result) => {
-          if (result?.OK) {
-            // Legacy's status line (:1369).
-            this.noticeMessage = result.StatusMessage || '';
-          } else {
-            // Legacy shows a MessageBox and the For loop continues to the next file (:1372-1377).
-            this.showMessage(result?.ErrorMessage || FILE_MANAGER_MESSAGES.importFailed, MessageIcon.error);
-          }
+  /**
+   * The unconditional save — legacy's `MidasObj.Server.FileSet(LocalFile, mCurrentFolder)`
+   * (FileManager.vb:1354), reached only once the existence-check/replace-confirmation above has
+   * already decided this file should be written. No `replaceExisting` flag to pass through:
+   * `FileSetFromObject` (server-side) never re-checks, exactly as legacy's own doesn't.
+   */
+  private importFile(file: File): void {
+    this.subSink.sink = this.systemManagerService.fileSetFromObject(this.selectedFolder, file).subscribe({
+      next: (result) => {
+        if (result?.OK) {
+          // Legacy's status line (:1369).
+          this.noticeMessage = result.StatusMessage || '';
+        } else {
+          // Legacy shows a MessageBox and the For loop continues to the next file (:1372-1377).
+          this.showMessage(result?.ErrorMessage || FILE_MANAGER_MESSAGES.importFailed, MessageIcon.error);
+        }
 
-          this.importNext();
-        },
-        error: () => {
-          this.showMessage(FILE_MANAGER_MESSAGES.importFailed, MessageIcon.error);
-          this.importNext();
-        },
-      });
+        this.importNext();
+      },
+      error: () => {
+        this.showMessage(FILE_MANAGER_MESSAGES.importFailed, MessageIcon.error);
+        this.importNext();
+      },
+    });
   }
 
   private finishImportBatch(): void {
@@ -1055,17 +1008,6 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
     this.startDeleteBatch([row]);
   }
 
-  /** Legacy's `btnDelete_Click` — one `DeleteFile` per selected row, then one reload (:1689-1698). */
-  public deleteSelected(): void {
-    const rows = this.selectedFiles;
-
-    if (!this.canModify || rows.length === 0 || this.isBusy || this.blockedByRename()) {
-      return;
-    }
-
-    this.startDeleteBatch(rows);
-  }
-
   private startDeleteBatch(rows: FileManagerFile[]): void {
     this.isBusy = true;
     this.noticeMessage = '';
@@ -1082,7 +1024,7 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
 
     if (!row) {
       this.isBusy = false;
-      this.selection.clear();
+      this.selectedOID = null;
       // Legacy resets the viewer after a delete (:1537) and reloads once after the loop (:1698).
       this.clearPreview('');
       this.loadFiles(this.noticeMessage);

@@ -196,15 +196,30 @@
           .scss) rather than the tab body, so a long list scrolls in place here and does not push the
           status strip (below all panes) out of view or grow an outer page scrollbar.
         -->
+        <!--
+          No `sortField`/`sortOrder` here on purpose. PrimeNG re-sorts the WHOLE array with
+          `String.prototype.localeCompare` (locale-aware, far slower than a plain comparison) every time
+          `[value]` changes if those are set (table.mjs ngOnChanges -> sortSingle) — for a 2,000-5,000 row
+          folder that ran on every single reload. The WebAPI already returns the list sorted by Name, so
+          there is nothing to gain from PrimeNG re-doing it. `pSortableColumn`/`p-sortIcon` below still let
+          a user click the header to sort (PrimeNG's own comparison, but a deliberate, occasional click
+          rather than an automatic cost on every load).
+
+          `[rowTrackBy]="trackByOID"` — `loadFiles()` assigns a brand-new array of brand-new row objects
+          on every reload, and PrimeNG's default `rowTrackBy` is reference identity (`(index, item) =>
+          item`; `dataKey` is selection-only bookkeeping, not the `*ngFor` trackBy). Without this, every
+          reload tears down and rebuilds every row's DOM and its three `[tooltip]` directive instances
+          from scratch, even reloading the same folder. Tracking by OID lets Angular reuse a row that
+          didn't actually change.
+        -->
         <div class="fm-table-wrapper">
         <p-table
           [value]="files"
           [loading]="isLoading"
           dataKey="OID"
+          [rowTrackBy]="trackByOID"
           styleClass="p-datatable-sm file-manager-grid"
           [attr.data-testid]="'file-manager-grid'"
-          sortField="Name"
-          [sortOrder]="1"
           [scrollable]="true"
           scrollHeight="flex"
           [virtualScroll]="true"
@@ -228,7 +243,25 @@
           </ng-template>
 
           <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
-            <tr [attr.data-testid]="'file-manager-row-' + rowIndex">
+            <!--
+              Legacy's plain ListView click selects on a click ANYWHERE in the row's line, not just
+              over the name text (:1700-1713) — bound here, on the whole `<tr>`, rather than only on the
+              name span, so clicking the Size/Date cells or the empty space beside a short name also
+              selects. `selectOnly` already no-ops for the non-actionable placeholder row and while this
+              row is the one being edited, so no extra guard is needed here.
+
+              `[class.p-highlight]` marks the selected row — this component owns selection itself
+              (`selectedFile`/`selectOnly`), not PrimeNG's own `[selection]` binding, but `.p-highlight`
+              is still styled globally alongside `:hover` with the SAME background colour
+              (`cm-app/styles.scss` — `.p-datatable-tbody > tr { &:hover, &.p-highlight { ... } }`), so
+              stamping it here gets "selected looks like hover" for free, with no new CSS.
+            -->
+            <tr
+              [class.fm-clickable]="isActionable(row)"
+              [class.p-highlight]="selectedFile?.OID === row.OID"
+              (click)="selectOnly(row)"
+              [attr.data-testid]="'file-manager-row-' + rowIndex"
+            >
               <!-- Name — click-to-edit rename (divergence D-5), FMD only. -->
               <td class="p-2">
                 @if (editingOID === row.OID) {
@@ -263,20 +296,19 @@
                 </div>
                 } @else {
                 <!--
-                  Clicking the name selects just this row and moves the preview, as a plain ListView
-                  click does in legacy (:1700-1713). The checkboxes are the additive selection.
+                  Selecting is now handled by the `<tr>` click (whole-row, see above) so it works from
+                  anywhere in the line, not just this text; kept focusable/keyboard-activatable here
+                  (Tab to the name, Enter to select) since the row itself isn't a natural tab stop.
                   Note: The Rename action is now in the Actions column, not inline with the name.
                 -->
                 <span
                   class="fm-file-name text-ellipsis"
-                  [class.fm-clickable]="isActionable(row)"
                   [tooltip]="row.Name"
                   container="body"
                   [adaptivePosition]="false"
                   triggers="mouseenter:mouseleave"
                   tabindex="0"
                   role="button"
-                  (click)="selectOnly(row)"
                   (keyup.enter)="selectOnly(row)"
                 >
                   {{ row.Name || '—' }}
