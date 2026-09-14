@@ -997,6 +997,11 @@ export class SystemManagerService {
   /**
    * Renames one file. Single-file by contract, as legacy is (`If Me.SelectedFileOID = 0 Then Exit
    * Sub`, :1766). Uniqueness is Cache's decision — legacy's own comment at :1815 says so.
+   *
+   * `NewName` (not `NewFilename`) in the body — it must match `RenameFileManagerFileRequest.NewName`
+   * (SystemManagerController.cs), which in turn matches `CacheFactory.FileRename(OID, NewName)`'s own
+   * parameter name (ServerFactory.vb:4324). A mismatched key here left `request.NewName` null
+   * server-side, so every rename silently renamed to nothing and reported failure.
    */
   renameFileManagerFile(
     folder: string,
@@ -1010,7 +1015,7 @@ export class SystemManagerService {
       .post<FileManagerRenameResult>(url, {
         CurrentFilename: currentFilename,
         Folder: folder,
-        NewFilename: newFilename,
+        NewName: newFilename,
         OID: oid,
       })
       .pipe(
@@ -1043,14 +1048,19 @@ export class SystemManagerService {
     return {
       Files: (((data as Record<string, unknown>)?.Files as unknown[]) ?? []).map((file: unknown) => {
         const f = file as Record<string, unknown>;
+        const name = (f?.Name as string) ?? '';
         return {
           DateModifiedDisplay: (f?.DateModifiedDisplay as string) ?? '',
           DateModifiedSort: (f?.DateModifiedSort as string) ?? '',
-          Extension: (f?.Extension as string) ?? '',
+          // `FolderGet` never populates this field server-side, so it always arrives empty — derived
+          // from `Name` here instead (a server value, if one is ever sent, still wins). `openRow`
+          // (file-manager.component.ts) needs a lower-case, dot-less extension to pass to
+          // `FileViewerComponent`, which switches on exactly that shape.
+          Extension: (f?.Extension as string) || this.deriveFileExtension(name),
           FileSize: (f?.FileSize as number) ?? 0,
           FileSizeDisplay: (f?.FileSizeDisplay as string) ?? '',
           IsMaxReachedPlaceholder: f?.IsMaxReachedPlaceholder === true,
-          Name: (f?.Name as string) ?? '',
+          Name: name,
           OID: (f?.OID as number) ?? 0,
         };
       }),
@@ -1060,6 +1070,12 @@ export class SystemManagerService {
       MaxReachedMessage: ((data as Record<string, unknown>)?.MaxReachedMessage as string) ?? '',
       StatusMessage: ((data as Record<string, unknown>)?.StatusMessage as string) ?? '',
     };
+  }
+
+  /** Lower-case, dot-less extension from a filename (`"Report.PDF"` -> `"pdf"`), or `''` if none. */
+  private deriveFileExtension(name: string): string {
+    const match = /\.([^.]+)$/.exec(name ?? '');
+    return match ? match[1].toLowerCase() : '';
   }
 
   // ---------------------------------------------------------------------------------------------

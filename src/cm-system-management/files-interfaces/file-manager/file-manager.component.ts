@@ -756,8 +756,10 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
       Utilities.getModalOptions<FileViewerComponent>(
         {
           fileOID: row.OID,
-          // FileViewerComponent switches on a lower-case, dot-less extension
-          // (fileviewer.component.ts:72-107); the server already sends it in that shape.
+          // FileViewerComponent switches on a lower-case, dot-less extension (fileviewer.component.ts
+          // :72-107). `FolderGet` never populates `row.Extension` server-side, so `getFileManagerFiles`
+          // (system-manager.service.ts) already derives it from `row.Name` in that same shape — the
+          // `.toLowerCase()` here is just a defensive no-op in case a server value is ever sent as-is.
           fileExtension: (row.Extension ?? '').toLowerCase(),
         },
         // An existing modal class, deliberately: a NEW class would have to be registered in
