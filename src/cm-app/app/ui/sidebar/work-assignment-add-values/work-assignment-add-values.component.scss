@@ -198,8 +198,8 @@
   }
 
   &--selected {
-    color: #ffffff;
-    background: var(--alloy-alias-color-background-dark);
+    color: var(--alloy-alias-color-text-default)!important;
+    background: var(--alloy-comp-color-table-background-light);
 
     .wav-row__code {
       color: #ffffff;
