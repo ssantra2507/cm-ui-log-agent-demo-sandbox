@@ -123,8 +123,8 @@ const OUTBOUND_EXPORT_MESSAGES = {
   dateCannotBeBefore: 'Date cannot be before {0}.',
   /** OutboundExportStatus.vb:325 — a real, successful outcome, not an error. */
   noFiles: 'There are no files to export.',
-  /** OutboundExportStatus.vb:121 — the completion panel's heading (updated for web to show download location). */
-  filesCreatedIn: 'The following files have been downloaded to:',
+  /** OutboundExportStatus.vb:121 — the completion panel's heading (updated for web to show export location). */
+  filesCreatedIn: 'The following files have been created in:',
   /** OutboundExportStatus.vb:298, shown while the export runs. */
   exportingFormat: 'Exporting {0} Data...',
   /**
