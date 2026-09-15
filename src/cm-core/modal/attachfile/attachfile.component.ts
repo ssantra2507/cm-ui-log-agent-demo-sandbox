@@ -15,7 +15,7 @@ import { HelpService } from 'src/cm-help/service/help.service';
 import { FileDictTerm } from 'projects/cm-midas-api';
 import { FileAttachment } from 'src/cm-model/core';
 import { FileService } from 'src/cm-services/core/file.service';
-import { AuthenticationService,CoreService } from 'src/cm-services/public-api';
+import { AuthenticationService, CoreService } from 'src/cm-services/public-api';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { FileViewerComponent } from '../fileviewer/fileviewer.component';
@@ -88,7 +88,7 @@ export class AttachfileComponent extends CleanUpComponent implements OnInit, OnD
     private modalService: BsModalService,
     private fileService: FileService,
     private authenticationService: AuthenticationService,
-    private coreService:CoreService,
+    private coreService: CoreService,
     private toastr: ToastrService,
     private spinner: NgxSpinnerService,
     protected helpService: HelpService,
@@ -125,6 +125,7 @@ export class AttachfileComponent extends CleanUpComponent implements OnInit, OnD
    * @param event - The event listing the files
    */
   public fileChange(event): void {
+    debugger;
     const fileList: FileList = event.target.files;
     let [skipIndices, invalidFormats] = this.validateFileType(fileList);
     let linebreak = '';

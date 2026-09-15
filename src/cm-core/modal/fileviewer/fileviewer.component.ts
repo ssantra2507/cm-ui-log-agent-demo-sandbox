@@ -49,6 +49,7 @@ export class FileViewerComponent implements OnInit, AfterViewInit, OnDestroy {
     this.previewURL = null;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.fileService.openFile(fileOID, fileExtn).subscribe((blob) => {
+      debugger;
       if (this.docExtnType) {
         this.previewURL = blob;
       } else {
