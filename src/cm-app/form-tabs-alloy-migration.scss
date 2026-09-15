@@ -131,10 +131,6 @@
  * Apply this class directly to your <sympl-tabs> element in the template.
  */
 .alloy-tabs-auto-height {
-  // border-bottom + display: inline-flex for .sympl-tabs__header are carried by the bare
-  // `.sympl-tabs__header` rule below (this scoped selector doesn't reliably reach the
-  // Alloy-rendered header for every consumer) — kept there rather than duplicated here.
-
   // Ensure tab panels can grow with content
   ::ng-deep .sympl-tabs__panels {
     height: auto !important;
