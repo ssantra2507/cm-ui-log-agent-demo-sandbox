@@ -999,6 +999,35 @@ export class MedicalRecordsComponent
 
   protected getDataToStore(): MedicalRecordsStorageEntity {
     this.updateMyFooter({ isDirty: this.medicalRecordsForm?.dirty });
+
+    // Merge the current form values into the stored Focus record so that edits made since the last
+    // server load survive a pill switch. Without this, `this.medicalRecords` still holds the
+    // original server payload and the user's unsaved changes are lost on restore.
+    if (this.medicalRecords && this.medicalRecordsForm) {
+      const v = this.medicalRecordsForm.getRawValue() as Record<string, unknown>;
+      const service = v['Service'] as DictTerm;
+      const location = v['Location'] as DictTerm;
+      this.medicalRecords = {
+        ...this.medicalRecords,
+        DateOfFocus: (v['DateOfFocus'] as string) ?? this.medicalRecords.DateOfFocus,
+        FocusIDNumber: (v['FocusIDNumber'] as string) ?? this.medicalRecords.FocusIDNumber,
+        Service: { Name: service?.Name ?? '', OID: service?.OID ?? 0 },
+        Location: { Name: location?.Name ?? '', OID: location?.OID ?? 0 },
+        Comments: (v['Comments'] as string) ?? this.medicalRecords.Comments,
+        Completed: !!v['Completed'],
+      };
+      if (this.medicalRecords.Fields?.length) {
+        this.medicalRecords.Fields = this.medicalRecords.Fields.map((row, i) => {
+          const group = this.rowGroup(i);
+          const provider = group?.get('Provider')?.value as DictTerm;
+          const field: BaseField = { ...row?.Field };
+          field.Values = buildValuesForRow(row?.Field, group);
+          return { ...row, Field: field, Provider: { Name: provider?.Name ?? '', OID: provider?.OID ?? 0 } } as FocusFocusField;
+        });
+      }
+      this.theData = this.medicalRecords;
+    }
+
     return {
       functionCode: this.functionCode,
       patientOID: this.patientOID,
