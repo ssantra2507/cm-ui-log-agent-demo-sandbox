@@ -83,6 +83,7 @@
   min-width: 0;
   width: 100%;
   overflow: hidden;
+  font-size: 0.875rem;
 
   /* Add right padding to prevent text/content from overlapping with clear icons */
   cm-text {
@@ -342,44 +343,35 @@
 }
 
 /*
- * A `'checklist'` field's rows — one item per row, label on the left and its own checkbox pushed to the
- * right (`margin-left: auto`), rather than the label-above/paired-columns layout the rest of the drawer
- * uses: PrivacyProfile's own request, since this list can run to dozens of items and reads as a list, not
- * a form.
+ * A `'checklist'` field — PrivacyProfile's own "Block the following:" tree (Care Management, Seeker),
+ * handed to Alloy's own `sympl-tree-list` (`multiselect`) rather than hand-rolled rows: that component's
+ * own parent/child rollup (checking a branch or group checks every leaf beneath it, and checking any
+ * leaf reflects back up as checked/indeterminate) is legacy's own tree behaviour, already built in.
  */
-.dict-maint-checklist {
-  display: flex;
-  flex-direction: column;
-}
 
-.dict-maint-checklist-row {
-  align-items: center;
-  // border-bottom: 1px solid var(--alloy-alias-color-border-subtle, #e0e0e0);
-  display: flex;
-  gap: 1rem;
-  padding: 0.5rem 0;
-
-  &:last-of-type {
-    border-bottom: none;
-  }
-
-  sympl-check-box {
-    flex: 0 0 auto;
-    margin-left: auto;
-  }
-}
-
-/* One checklist's own sub-heading — the tree's immediate parent for the run of rows below it (e.g.
-   "Patient Lookup", "Patient Header"), not a divider from the server. */
-.dict-maint-checklist-group {
-  color: var(--alloy-alias-color-text-subtle, #5b6b7f);
-  font-size: 0.875rem;
+/* Legacy's own "Block the following:" caption, above both PrivacyProfile trees — printed once, by
+   `showChecklistBlockHeading`, not once per field. */
+.dict-maint-checklist-block-heading {
+  color: var(--alloy-alias-color-text-strong);
+  font-size: 1rem;
   font-weight: 600;
-  margin: 0.75rem 0 0.25rem;
+  margin: 0 0 0.5rem;
+}
 
-  &:first-child {
-    margin-top: 0;
-  }
+/* `sympl-tree-list-item--selected` paints its own row with this variable (its own stylesheet, not this
+   one's) — a solid fill legacy never had, and reads as a highlight rather than "this is checked" once a
+   run of rows are all selected. Overridden to transparent on the host: a CSS custom property still
+   inherits down into a component's shadow tree even though this rule itself can't reach inside it. */
+sympl-tree-list {
+  --alloy-alias-color-background-secondary-default: transparent;
+}
+
+/* `sympl-tree-list` has no `disabled`/`readOnly` input of its own — inquiry mode and `BaseField.ReadOnly`
+   are enforced by blocking the click in `onChecklistTreeSelect` instead, with this as the visual match:
+   the tree would otherwise still look interactive. */
+.dict-maint-checklist-readonly {
+  pointer-events: none;
+  opacity: 0.7;
 }
 
 .dict-maint-computed,

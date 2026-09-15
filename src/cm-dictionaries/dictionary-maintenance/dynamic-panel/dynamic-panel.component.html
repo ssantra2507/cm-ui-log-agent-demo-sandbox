@@ -26,7 +26,7 @@
         [class.dict-maint-panel-row--wide]="isFullRow(renderField)"
         [attr.data-testid]="'dict-maint-field-' + renderField.index"
       >
-        @if (renderField.kind !== 'space' && !renderField.gridExpandable) {
+        @if (renderField.kind !== 'space' && !renderField.gridExpandable && renderField.kind !== 'checklist') {
         <!-- `ControlLabel` is the app's field-label typography, the same class the fixed pair above the
              panel carries on both surfaces. Typography only — it sets no layout (styles.scss:1826). -->
         <label class="dict-maint-panel-label ControlLabel" [style.width]="labelWidth" [attr.for]="renderField.key">
@@ -317,28 +317,23 @@
           <!--
             Checklist. Synthetic — never produced by `buildRenderFields`, only by
             `injectStructuredChecklists` substituting the special-maintenance dictionary's own row data
-            for a `Grid`-type field (see DICT_CHECKLIST_FIELD_MAP). One row per item, every item's own
-            label read from the structured response rather than fixed here — label on the left, its
-            checkbox on the right, one item per row (legacy's "Block the following:" tree, flattened). A
-            sub-heading prints above the first row of a run sharing the same `group` — items already come
-            grouped from the source tree, so this never has to sort or re-group them itself.
+            for a `Grid`-type field (see DICT_CHECKLIST_FIELD_MAP). `checklistTreeLinks` folds the flat,
+            already-grouped item list into the three-level tree (branch -> group -> item) legacy's own
+            "Block the following:" tree shows, and hands it to `sympl-tree-list` for the parent/child
+            checkbox rollup rather than reimplementing it here.
           -->
           @case ('checklist') {
-          <div class="dict-maint-checklist">
-            @for (item of renderField.checklistItems; track $index; let i = $index) {
-            @if (i === 0 || item.group !== renderField.checklistItems[i - 1].group) {
-            <h4 class="dict-maint-checklist-group">{{ item.group }}</h4>
-            }
-            <div class="dict-maint-checklist-row">
-              <span class="ControlLabel">{{ item.label }}</span>
-              <sympl-check-box
-                [id]="renderField.key + '-' + i"
-                [formControl]="checklistControl(renderField, i)"
-                [disabled]="isInquiry || renderField.field?.ReadOnly"
-              ></sympl-check-box>
-            </div>
-            }
-          </div>
+          @if (showChecklistBlockHeading(renderField)) {
+          <h4 class="dict-maint-checklist-block-heading">Block the following</h4>
+          }
+          <sympl-tree-list
+            [links]="checklistTreeLinks(renderField)"
+            [multiselect]="true"
+            [expanded]="true"
+            [class.dict-maint-checklist-readonly]="isInquiry || renderField.field?.ReadOnly"
+            [attr.data-testid]="'dict-maint-checklist-' + renderField.index"
+            (treeSelect)="onChecklistTreeSelect(renderField, $event.detail)"
+          ></sympl-tree-list>
           }
 
           <!--

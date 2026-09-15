@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, CUSTOM_ELEMENTS_SCHEMA, inject, Input, input, NgZone } from '@angular/core';
 import { AbstractControl, ReactiveFormsModule, UntypedFormArray, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
+import type { ISymplTree } from '@symplr-ux/alloy-components';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -227,6 +228,98 @@ export class DynamicPanelComponent {
    * `checklistItems` — the FormArray holds plain booleans, one per item, in the same order. */
   checklistControl(renderField: DictMaintRenderField, index: number): UntypedFormControl {
     return this.arrayFor(renderField)?.at(index) as UntypedFormControl;
+  }
+
+  /** checklistBranchLabel strips the "Block List" suffix `DICT_CHECKLIST_FIELD_MAP`'s own label carries
+   * (e.g. "Care Management Block List:") down to the tree root name legacy itself shows ("Care
+   * Management") — the branch node renders this instead of the raw field label. */
+  checklistBranchLabel(renderField: DictMaintRenderField): string {
+    return renderField.label.replace(/:\s*$/, '').replace(/\s*block\s*list\s*$/i, '');
+  }
+
+  /** showChecklistBlockHeading is true only for the first of PrivacyProfile's two checklist fields —
+   * legacy's own "Block the following:" heading sits once above both trees (Care Management, Seeker),
+   * not once per field. Matched by label, not `structuredKey`: `injectStructuredChecklists` overwrites
+   * that with the shared *target* key (`'SystemSecurity'`, `DICT_CHECKLIST_FIELD_MAP`'s own `targetKey`)
+   * once the field becomes a `'checklist'`, so both fields carry the same value there. */
+  showChecklistBlockHeading(renderField: DictMaintRenderField): boolean {
+    return /care\s*management\s*block\s*list/i.test(renderField.label);
+  }
+
+  /**
+   * `sympl-tree-list`'s own tri-state parent/child rollup (`toggleParents`/`toggleChildren`/
+   * `areAllChildrenSelected` in its source) is exactly legacy's own tree behaviour, so the checklist is
+   * built as one three-level `ISymplTree[]` (branch -> group -> item) and handed to that component
+   * instead of the hand-rolled checkbox rows this used to render.
+   *
+   * Cached per `renderField.key`, keyed additionally on the `checklistItems` array's own identity: the
+   * component clones `[links]` into its own internal state on load and on every *new* array reference
+   * (`linksWatcher`), so handing it a fresh array on every change-detection pass — which a plain method
+   * call in the template would — would reset the user's in-progress clicks back to the server's last
+   * snapshot after every click. A new `checklistItems` reference only happens when a different term's
+   * data has actually loaded, which is exactly when the reset is wanted.
+   */
+  private readonly checklistTreeCache = new Map<
+    string,
+    { itemsRef: DictMaintRenderField['checklistItems']; links: ISymplTree[] }
+  >();
+
+  checklistTreeLinks(renderField: DictMaintRenderField): ISymplTree[] {
+    const cached = this.checklistTreeCache.get(renderField.key);
+    if (cached && cached.itemsRef === renderField.checklistItems) {
+      return cached.links;
+    }
+    const links = this.buildChecklistTree(renderField);
+    this.checklistTreeCache.set(renderField.key, { itemsRef: renderField.checklistItems, links });
+    return links;
+  }
+
+  private buildChecklistTree(renderField: DictMaintRenderField): ISymplTree[] {
+    const items = renderField.checklistItems ?? [];
+    const groups: ISymplTree[] = [];
+    let currentGroupName: string | null = null;
+    let currentGroup: ISymplTree | undefined;
+
+    items.forEach((item, index) => {
+      if (currentGroup == null || item.group !== currentGroupName) {
+        currentGroupName = item.group;
+        currentGroup = { key: `${renderField.key}-group-${groups.length}`, name: item.group, isExpanded: true, links: [] };
+        groups.push(currentGroup);
+      }
+      currentGroup.links?.push({
+        key: `${renderField.key}-item-${index}`,
+        name: item.label,
+        isSelected: item.checked,
+      });
+    });
+
+    return [{ key: `${renderField.key}-branch`, name: this.checklistBranchLabel(renderField), isExpanded: true, links: groups }];
+  }
+
+  /** onChecklistTreeSelect syncs the tree's own leaf selection state — the only state this screen
+   * persists, `checklistControl`'s FormArray — back from whichever node's click cascaded down to it.
+   * `link` is the clicked node itself: a leaf if a leaf was clicked, or a branch/group whose own
+   * `toggleChildren` (inside `sympl-tree-list`) already applied the same new state to every leaf beneath
+   * it, so walking down to the leaves here is enough regardless of which level was actually clicked. */
+  onChecklistTreeSelect(renderField: DictMaintRenderField, link: ISymplTree): void {
+    if (this.isInquiry || renderField.field?.ReadOnly) {
+      return;
+    }
+    this.applyChecklistLeafState(renderField, link);
+  }
+
+  private applyChecklistLeafState(renderField: DictMaintRenderField, link: ISymplTree): void {
+    if (link.links?.length) {
+      link.links.forEach((child) => this.applyChecklistLeafState(renderField, child));
+      return;
+    }
+    const match = /-item-(\d+)$/.exec(link.key);
+    if (!match) {
+      return;
+    }
+    const control = this.checklistControl(renderField, Number(match[1]));
+    control?.setValue(!!link.isSelected);
+    control?.markAsDirty();
   }
 
   addGridRow(renderField: DictMaintRenderField): void {

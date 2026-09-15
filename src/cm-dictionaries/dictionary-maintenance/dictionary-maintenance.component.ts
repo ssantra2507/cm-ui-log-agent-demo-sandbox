@@ -133,7 +133,6 @@ const DYNAMIC_COLUMN_PREFIX = 'dyn:';
 const TERM_COLUMN_WEIGHT = {
   termCode: 15,
   termName: 35,
-  lastModified: 20,
   isActive: 15,
   actions: 15,
   dynamic: 15,
@@ -149,7 +148,6 @@ const termGridFor = (dynamicHeaders: string[]): TermGrid => {
   const total =
     TERM_COLUMN_WEIGHT.termCode +
     TERM_COLUMN_WEIGHT.termName +
-    TERM_COLUMN_WEIGHT.lastModified +
     TERM_COLUMN_WEIGHT.isActive +
     TERM_COLUMN_WEIGHT.actions +
     TERM_COLUMN_WEIGHT.dynamic * dynamicHeaders.length;
@@ -168,7 +166,6 @@ const termGridFor = (dynamicHeaders: string[]): TermGrid => {
       { header: 'Term code', field: 'termCode', width: width(TERM_COLUMN_WEIGHT.termCode) },
       { header: 'Term name', field: 'termName', width: width(TERM_COLUMN_WEIGHT.termName) },
       ...dynamicColumns,
-      { header: 'Last modified', field: 'lastModified', width: width(TERM_COLUMN_WEIGHT.lastModified) },
       { header: 'Status', field: 'isActive', width: width(TERM_COLUMN_WEIGHT.isActive) },
     ],
     dynamicColumns,
@@ -2559,7 +2556,6 @@ export class DictionaryMaintenanceComponent
     const named = this.namedColumnIndices(headers);
     const descriptionHeader = headers[named.description];
     const codeHeader = named.code >= 0 ? headers[named.code] : null;
-    const modifiedHeader = named.lastModified >= 0 ? headers[named.lastModified] : null;
     const dynamicHeaders = this.dynamicColumnHeaders(headers);
 
     return entries.map((entry) => {
@@ -2576,7 +2572,6 @@ export class DictionaryMaintenanceComponent
         isActive: !description.includes(INACTIVE_MARKER),
         termCode: codeHeader ? String(entry?.[codeHeader] ?? '') : '',
         termName: description.replace(INACTIVE_MARKER, '').trim(),
-        lastModified: modifiedHeader ? String(entry?.[modifiedHeader] ?? '') : '',
         dynamic,
       };
     });
@@ -2609,7 +2604,7 @@ export class DictionaryMaintenanceComponent
    */
   private dynamicColumnHeaders(headers: string[]): string[] {
     const named = this.namedColumnIndices(headers);
-    const claimed = new Set([named.description, named.code, named.lastModified]);
+    const claimed = new Set([named.description, named.code]);
 
     return (headers ?? []).filter((header, index) => !claimed.has(index) && !!(header ?? '').trim());
   }
@@ -2618,11 +2613,10 @@ export class DictionaryMaintenanceComponent
    * namedColumnIndices locates the three headers the design gives a fixed column to. This is where the
    * misleading names are absorbed: "Description" holds the term's *name*. `-1` means the column is absent.
    */
-  private namedColumnIndices(headers: string[]): { description: number; code: number; lastModified: number } {
+  private namedColumnIndices(headers: string[]): { description: number; code: number } {
     return {
       description: this.descriptionColumnIndex(headers),
       code: (headers ?? []).findIndex((header) => header?.toUpperCase() === 'CODE'),
-      lastModified: (headers ?? []).findIndex((header) => header?.toUpperCase().includes('MODIFIED')),
     };
   }
 
