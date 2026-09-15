@@ -39,6 +39,15 @@ export class RulesTabComponent extends MidasTabPushComponent<UserFormDefnRule[]>
   @Input() displayDeactivatedItems: boolean;
   /** The parent's screen-mode value, mirroring how the Fields tab is bound. */
   @Input() screenModeValue: string;
+  /** The definition's criteria straight off the GET payload (`response.Criteria`), used as the field
+   * domain **fallback** when the live `fieldsTab` FormArray hasn't been hydrated. The Alloy `sympl-tab`
+   * renders only the active tab's content, so opening straight into Rules leaves the Fields-tab component
+   * (and its `getFieldsData` hydration of `fieldsTab`) uninstantiated — `refreshCriteria` then read an empty
+   * FormArray and the rule builder had no domain, so a condition field's response type couldn't resolve
+   * (SELECT SINGLE etc. rendered a plain text value box with no Value/Field comparison, "fixing itself" only
+   * after a save round-trip backfilled `FieldType`). The live FormArray is still preferred when populated so
+   * in-session field additions/`SystemField` flags remain visible; this is the source of last resort. */
+  @Input() fieldsCriteria: FocusCriteriaDefnCriteria[] = [];
 
   @ViewChild('rules') rulesTableWrapper: Table;
 
@@ -94,14 +103,23 @@ export class RulesTabComponent extends MidasTabPushComponent<UserFormDefnRule[]>
       this.rulesTabService.populateRules(this.rulesArray, this.theModel);
       this.selectFirstAvailableRow();
     }
+    // The GET criteria can arrive after `ngOnInit` (or change on reload), so re-snapshot the field domain
+    // when it does — otherwise the fallback below would stay empty on a Rules-first open.
+    if (changes?.fieldsCriteria) {
+      this.refreshCriteria();
+    }
   }
 
   /** Re-snapshots the field domain into a *stable* array reference. Deliberately not a getter: the
    * snapshot is bound straight into OnPush children, and a getter minting a new array on every change
    * detection pass would trip NG0100 in dev mode and defeat their input checks in prod. */
   private refreshCriteria(): void {
-    this.criteria = (((this.theForm?.get('fieldsTab') as FormArray)?.getRawValue() ??
+    const live = (((this.theForm?.get('fieldsTab') as FormArray)?.getRawValue() ??
       []) as FocusCriteriaDefnCriteria[]).filter((c) => !!c);
+    // Prefer the live Fields-tab FormArray (it reflects in-session field additions and `SystemField`
+    // flags), but fall back to the GET criteria when it hasn't been hydrated — the Fields tab may never
+    // have been instantiated (see `fieldsCriteria`), leaving the rule builder with no field domain.
+    this.criteria = live.length ? live : (this.fieldsCriteria ?? []).filter((c) => !!c);
     this.systemFieldIds = this.rulesTabService.buildSystemFieldIdSet(this.criteria);
   }
 
