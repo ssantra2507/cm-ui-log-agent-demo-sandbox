@@ -1,10 +1,10 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { BehaviorSubject, Subject, of } from 'rxjs';
+import { BehaviorSubject, Observable, Subject, of } from 'rxjs';
 
 import { FieldsTabV2Component } from './fields-tab-v2.component';
 import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
@@ -1043,6 +1043,7 @@ describe('FieldsTabV2Component', () => {
      * attributes now — nothing may write under `scrolling` at runtime.
      */
     it('windows the DOM with rowRenderingMode and never pages the data', () => {
+      fixture.detectChanges();
       const scrolling = fixture.nativeElement.querySelector('dxo-scrolling');
       const paging = fixture.nativeElement.querySelector('dxo-paging');
 
@@ -1497,6 +1498,512 @@ describe('FieldsTabV2Component', () => {
       component.fieldsTab.at(0).get('Criteria')?.setErrors({ required: true });
       component.addRow();
       expect(tabvalid.value).toBeTrue();
+    });
+  });
+
+  /**
+   * `getFieldsData` is stubbed out in the shared `beforeEach` so every other test can drive the
+   * FormArray directly instead of racing a real IndexedDB open. These tests restore the real
+   * implementation and drive it the same way `fields-tab.component.spec.ts` does — by stubbing
+   * `window.indexedDB.open` and firing the callbacks by hand.
+   */
+  describe('getFieldsData (IndexedDB hydration)', () => {
+    beforeEach(() => {
+      (component.getFieldsData as jasmine.Spy).and.callThrough();
+    });
+
+    it('does nothing when there is no store to read from', () => {
+      const open = spyOn(window.indexedDB, 'open');
+      component.functionCode = undefined as never;
+      fixture.componentRef.setInput('storeName', '');
+
+      component.getFieldsData(false);
+
+      expect(open).not.toHaveBeenCalled();
+    });
+
+    it('shows the empty state when the store has never been written', () => {
+      const request = { onsuccess: null as never, onerror: null as never } as unknown as IDBOpenDBRequest;
+      spyOn(window.indexedDB, 'open').and.returnValue(request);
+      component.functionCode = 'FD' as never;
+
+      component.getFieldsData(false);
+      (request.onsuccess as (event: unknown) => void)({
+        target: { result: { objectStoreNames: { contains: () => false } } },
+      });
+
+      expect(component.hasNoFields()).toBeTrue();
+    });
+
+    it('populates the rows once the stored data request resolves', () => {
+      const dataRequest = {
+        onsuccess: null as never,
+        onerror: null as never,
+        result: [{ Criteria: [{ Criteria: 'Stored', FieldID: 1, Active: true }] }],
+      } as unknown as IDBRequest;
+      const database = {
+        objectStoreNames: { contains: () => true },
+        transaction: () => ({ objectStore: () => ({ getAll: () => dataRequest }) }),
+      };
+      const request = { onsuccess: null as never, onerror: null as never } as unknown as IDBOpenDBRequest;
+      spyOn(window.indexedDB, 'open').and.returnValue(request);
+      component.functionCode = 'FD' as never;
+
+      component.getFieldsData(false);
+      (request.onsuccess as (event: unknown) => void)({ target: { result: database } });
+      (dataRequest.onsuccess as () => void)();
+
+      expect(component.fieldsTab.getRawValue().map((row) => row.Criteria)).toEqual(['Stored']);
+    });
+
+    it('shows the empty state when the store exists but holds no fields', () => {
+      const dataRequest = { onsuccess: null as never, onerror: null as never, result: [{ Criteria: [] }] } as unknown as IDBRequest;
+      const database = {
+        objectStoreNames: { contains: () => true },
+        transaction: () => ({ objectStore: () => ({ getAll: () => dataRequest }) }),
+      };
+      const request = { onsuccess: null as never, onerror: null as never } as unknown as IDBOpenDBRequest;
+      spyOn(window.indexedDB, 'open').and.returnValue(request);
+      component.functionCode = 'FD' as never;
+
+      component.getFieldsData(false);
+      (request.onsuccess as (event: unknown) => void)({ target: { result: database } });
+      (dataRequest.onsuccess as () => void)();
+
+      expect(component.hasNoFields()).toBeTrue();
+    });
+
+    it('stops the spinner when the stored-data request itself fails', () => {
+      const dataRequest = { onsuccess: null as never, onerror: null as never } as unknown as IDBRequest;
+      const database = {
+        objectStoreNames: { contains: () => true },
+        transaction: () => ({ objectStore: () => ({ getAll: () => dataRequest }) }),
+      };
+      const request = { onsuccess: null as never, onerror: null as never } as unknown as IDBOpenDBRequest;
+      spyOn(window.indexedDB, 'open').and.returnValue(request);
+      const spinner = TestBed.inject(NgxSpinnerService);
+      component.functionCode = 'FD' as never;
+
+      component.getFieldsData(false);
+      (request.onsuccess as (event: unknown) => void)({ target: { result: database } });
+      (dataRequest.onerror as () => void)();
+
+      expect(spinner.hide).toHaveBeenCalled();
+    });
+
+    it('stops the spinner when the database itself fails to open', () => {
+      const request = { onsuccess: null as never, onerror: null as never } as unknown as IDBOpenDBRequest;
+      spyOn(window.indexedDB, 'open').and.returnValue(request);
+      const spinner = TestBed.inject(NgxSpinnerService);
+      component.functionCode = 'FD' as never;
+
+      component.getFieldsData(false);
+      (request.onerror as () => void)();
+
+      expect(spinner.hide).toHaveBeenCalled();
+    });
+
+    it('loads RDE mandatory fields and reveals rows that hydrate already invalid', () => {
+      const dataRequest = {
+        onsuccess: null as never,
+        onerror: null as never,
+        result: [{ Criteria: [{ Criteria: '', FieldID: 1, Active: true }] }],
+      } as unknown as IDBRequest;
+      const database = {
+        objectStoreNames: { contains: () => true },
+        transaction: () => ({ objectStore: () => ({ getAll: () => dataRequest }) }),
+      };
+      const request = { onsuccess: null as never, onerror: null as never } as unknown as IDBOpenDBRequest;
+      spyOn(window.indexedDB, 'open').and.returnValue(request);
+      const fieldTabService = TestBed.inject(FieldTabService);
+      spyOn(fieldTabService, 'isRDEForm').and.returnValue(true as never);
+      const getRDEFormTypeMandatoryFields = spyOn(TestBed.inject(RdeService), 'getRDEFormTypeMandatoryFields').and.returnValue(
+        [] as never,
+      );
+      // realRow (the test's stand-in for populateFieldTable) carries no Validators.required, so the
+      // "reveals rows that hydrate already invalid" half of this is asserted at the revealInvalidRows
+      // call site instead of through a real control's .invalid — the validators themselves are the
+      // shared service's concern, covered separately.
+      const revealInvalidRows = spyOn<any>(component, 'revealInvalidRows').and.callThrough();
+      component.functionCode = 'FD' as never;
+
+      component.getFieldsData(false);
+      (request.onsuccess as (event: unknown) => void)({ target: { result: database } });
+      (dataRequest.onsuccess as () => void)();
+
+      expect(getRDEFormTypeMandatoryFields).toHaveBeenCalled();
+      expect(revealInvalidRows).toHaveBeenCalled();
+    });
+  });
+
+  describe('response types (RDE + items)', () => {
+    it('resolves through the RDE list once the form is an RDE definition', () => {
+      spyOn(TestBed.inject(FieldTabService), 'isRDEForm').and.returnValue(true as never);
+      component.rdeResponseTypes.set([{ DisplayValue: 'RDE TYPE' }]);
+      component.responseTypes.set([{ DisplayValue: 'TEXT' }]);
+      expect(component.responseTypeOptionsFor(realRow())).toBe(component.rdeResponseTypes());
+    });
+
+    it('hands sympl-dropdown its {key, text} shape for the normal list', () => {
+      component.responseTypes.set([{ DisplayValue: 'TEXT' }, { DisplayValue: '' }]);
+      // The blank DisplayValue must be filtered out rather than rendered as an empty option.
+      expect(component.responseTypeItemsFor(realRow())).toEqual([{ key: 'TEXT', text: 'TEXT' }]);
+    });
+
+    it('hands sympl-dropdown the single-select items when a stored single value narrows the row', () => {
+      component.singleResponseTypes.set([{ DisplayValue: 'SELECT SINGLE' }]);
+      const row = realRow({ ResponseType: 'SELECT SINGLE' });
+      row.get('LocationToStore')?.setValue('STORED');
+      expect(component.responseTypeItemsFor(row)).toEqual([{ key: 'SELECT SINGLE', text: 'SELECT SINGLE' }]);
+    });
+
+    it('hands sympl-dropdown the RDE items once the form is an RDE definition', () => {
+      spyOn(TestBed.inject(FieldTabService), 'isRDEForm').and.returnValue(true as never);
+      component.rdeResponseTypes.set([{ DisplayValue: 'RDE TYPE' }]);
+      expect(component.responseTypeItemsFor(realRow())).toEqual([{ key: 'RDE TYPE', text: 'RDE TYPE' }]);
+    });
+
+    it('caches the FD list under FD and the RDE list under RDEDP', () => {
+      sessionStorage.removeItem('responseType');
+      component.functionCode = 'RDEDP' as never;
+      spyOn(TestBed.inject(FieldTabService), 'isRDEForm').and.returnValue(true as never);
+      spyOn(TestBed.inject(FormDefinitionService), 'ResponseType').and.returnValue(
+        of({ RDEDP: [{ DisplayValue: 'RDE TYPE' }], Single: [] }) as never,
+      );
+
+      component.ngOnInit();
+
+      expect(component.rdeResponseTypes()[0].DisplayValue).toBe('RDE TYPE');
+      expect(component.responseTypes().length).toBe(0);
+    });
+
+    it('reads the cached response types from sessionStorage instead of calling the service again', () => {
+      sessionStorage.setItem('responseType', JSON.stringify({ FD: [{ DisplayValue: 'CACHED' }], Single: [] }));
+      const responseTypeSpy = spyOn(TestBed.inject(FormDefinitionService), 'ResponseType');
+      component.functionCode = 'FD' as never;
+
+      component.ngOnInit();
+
+      expect(responseTypeSpy).not.toHaveBeenCalled();
+      expect(component.responseTypes()[0].DisplayValue).toBe('CACHED');
+      sessionStorage.removeItem('responseType');
+    });
+
+    it(
+      'warns and clears the row when the chosen type is excluded for a brand-new definition',
+      fakeAsync(() => {
+        // `fieldsData` is empty by default here (getFieldsData never ran), which is exactly what a
+        // brand-new definition looks like — the condition `ExcludeFromNew` guards against.
+        component.responseTypes.set([{ DisplayValue: 'COMPUTED' }]);
+        const [row] = seedRows({ Criteria: 'A' });
+
+        component.onResponseTypeChange(row, 'COMPUTED');
+
+        expect(modalService.show).toHaveBeenCalled();
+        // Reset happens on a macrotask so the warning modal is visibly open first.
+        expect(row.get('ResponseValidation')?.get('Name')?.value).toBe('COMPUTED');
+        tick();
+        expect(row.get('ResponseValidation')?.get('Name')?.value).toBe('');
+        expect(row.get('ResponseValidation')?.get('OID')?.value).toBe('');
+      }),
+    );
+  });
+
+  describe('member of items', () => {
+    it('hands sympl-dropdown its {key, text} shape, cached alongside the plain option list', () => {
+      const [container, child] = seedRows(
+        { Criteria: 'Tab A', FieldID: 1, ResponseType: 'TAB' },
+        { Criteria: 'Child', FieldID: 2 },
+      );
+      component.onFieldNameFocus(container);
+      component.onFieldNameChange(container);
+
+      const items = component.memberOfItemsFor(child);
+
+      expect(items).toEqual([{ key: 'Tab A', text: 'Tab A' }]);
+      expect(component.memberOfItemsFor(child)).toBe(items);
+    });
+  });
+
+  describe('response type lock', () => {
+    it('defers entirely to FieldTabService.isResponseTypeDisabled', () => {
+      const isResponseTypeDisabled = spyOn(TestBed.inject(FieldTabService), 'isResponseTypeDisabled').and.returnValue(
+        true as never,
+      );
+      const [row] = seedRows({ Criteria: 'A' });
+
+      expect(component.isResponseTypeLocked(row)).toBeTrue();
+      expect(isResponseTypeDisabled).toHaveBeenCalledWith(row, false, false);
+    });
+  });
+
+  describe('field name lock (RDE)', () => {
+    it('locks an RDE facility field even though it is not a system field', () => {
+      spyOn(TestBed.inject(FieldTabService), 'isRDEForm').and.returnValue(true as never);
+      spyOn(TestBed.inject(FieldTabService), 'fieldFacilityCheckForRDE').and.returnValue(true as never);
+      expect(component.isFieldNameLocked(realRow())).toBeTrue();
+    });
+
+    it('locks the field name in inquiry mode regardless of the row', () => {
+      fixture.componentRef.setInput('isInquiryMode', true);
+      expect(component.isFieldNameLocked(realRow())).toBeTrue();
+    });
+  });
+
+  describe('row-prepared styling', () => {
+    it('flags an invalid, touched data row for the shared invalid-row treatment', () => {
+      const [row] = seedRows({ Criteria: '' });
+      row.get('Criteria')?.setErrors({ required: true });
+      row.markAsTouched();
+      const rowElement = { classList: jasmine.createSpyObj('classList', ['add']) } as unknown as HTMLElement;
+
+      component.onRowPrepared({ rowType: 'data', data: row, rowElement });
+
+      expect(rowElement.classList.add).toHaveBeenCalledWith('invalid-row');
+    });
+
+    it('leaves a valid row alone', () => {
+      const [row] = seedRows({ Criteria: 'A' });
+      const rowElement = { classList: jasmine.createSpyObj('classList', ['add']) } as unknown as HTMLElement;
+
+      component.onRowPrepared({ rowType: 'data', data: row, rowElement });
+
+      expect(rowElement.classList.add).not.toHaveBeenCalled();
+    });
+
+    it('ignores non-data rows, such as the expanded detail row', () => {
+      const rowElement = { classList: jasmine.createSpyObj('classList', ['add']) } as unknown as HTMLElement;
+      component.onRowPrepared({ rowType: 'detail', rowElement });
+      expect(rowElement.classList.add).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('row expanding (single-open contract)', () => {
+    it('collapses every other row before the newly clicked one opens', () => {
+      const grid = { collapseAll: jasmine.createSpy('collapseAll') };
+      component['grid'] = { instance: grid } as never;
+      component.onRowExpanding();
+      expect(grid.collapseAll).toHaveBeenCalledWith(-1);
+    });
+  });
+
+  describe('row quick-menu dispatch', () => {
+    it('routes Copy & paste row to duplicateRow', () => {
+      const [row] = seedRows({ Criteria: 'A', FieldID: 1 });
+      component.onRowMenuSelected('CloneRow', row);
+      expect(component.fieldsTab.length).toBe(2);
+    });
+
+    it('routes Customize row to toggleConfig', () => {
+      const [row] = seedRows({ Criteria: 'A' });
+      const grid = { collapseAll: jasmine.createSpy('collapseAll'), expandRow: jasmine.createSpy('expandRow') };
+      component['grid'] = { instance: grid } as never;
+
+      component.onRowMenuSelected('Customize', row);
+
+      expect(grid.expandRow).toHaveBeenCalledWith(component.rowKey(row));
+    });
+
+    it('routes Delete row to deleteRow', () => {
+      const [row] = seedRows({ Criteria: 'A' });
+      component.onRowMenuSelected('Delete', row);
+      expect(modalService.show).toHaveBeenCalled();
+    });
+
+    it('does nothing for a key it does not recognise', () => {
+      const [row] = seedRows({ Criteria: 'A' });
+      expect(() => component.onRowMenuSelected('Unknown', row)).not.toThrow();
+      expect(component.fieldsTab.length).toBe(1);
+    });
+  });
+
+  describe('multi-select response config launcher', () => {
+    let selectMultiple: BehaviorSubject<boolean>;
+
+    beforeEach(() => {
+      selectMultiple = TestBed.inject(FieldTabService).selectMultiple as BehaviorSubject<boolean>;
+      component.ngOnInit();
+    });
+
+    it('opens the selected row’s config panel when the shell asks to configure the multi-select', () => {
+      const [, b] = seedRows({ Criteria: 'A', FieldID: 1 }, { Criteria: 'B', FieldID: 2 });
+      component.onSelectionChanged({ selectedRowsData: [b] });
+      const grid = { collapseAll: jasmine.createSpy('collapseAll'), expandRow: jasmine.createSpy('expandRow') };
+      component['grid'] = { instance: grid } as never;
+
+      selectMultiple.next(true);
+
+      expect(grid.expandRow).toHaveBeenCalledWith(component.rowKey(b));
+    });
+
+    it('does nothing when no row is selected', () => {
+      const grid = { collapseAll: jasmine.createSpy('collapseAll'), expandRow: jasmine.createSpy('expandRow') };
+      component['grid'] = { instance: grid } as never;
+
+      selectMultiple.next(true);
+
+      expect(grid.expandRow).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('add row guards', () => {
+    it('refuses to add a row in inquiry mode', () => {
+      fixture.componentRef.setInput('isInquiryMode', true);
+      component.addRow();
+      expect(component.fieldsTab.length).toBe(0);
+    });
+  });
+
+  describe('copy fields from another definition — failure path', () => {
+    it('stops the spinner when the source definition fails to load', () => {
+      const formDefinitionService = TestBed.inject(FormDefinitionService);
+      spyOn(formDefinitionService, 'getRdeUserFormData').and.returnValue(
+        new Observable((subscriber) => subscriber.error('boom')) as never,
+      );
+      modalService.show.and.returnValue({ content: { selectedData: [{ OID: 42 }] } } as never);
+      const spinner = TestBed.inject(NgxSpinnerService);
+
+      component.openCopyFieldsLookup();
+      onHide.next();
+
+      expect(spinner.hide).toHaveBeenCalled();
+    });
+  });
+
+  describe('appended copies guard', () => {
+    it('does nothing when the source definition has no fields to copy', () => {
+      seedRows({ Criteria: 'A', FieldID: 1 });
+      component['appendCopiedFields']([]);
+      expect(component.fieldsTab.length).toBe(1);
+    });
+  });
+
+  describe('member of — clearing', () => {
+    it('clears a stale OID when the field is cleared out entirely', () => {
+      const [, child] = seedRows(
+        { Criteria: 'Tab A', FieldID: 1, ResponseType: 'TAB', MemberOf: 'Tab A' },
+        { Criteria: 'Child', FieldID: 2, MemberOf: 'Tab A' },
+      );
+      child.get('MemberOf')?.get('OID')?.setValue(1);
+
+      child.get('MemberOf')?.get('Name')?.setValue('');
+      component.onMemberOfChange(child);
+
+      expect(child.get('MemberOf')?.get('OID')?.value).toBe('');
+    });
+  });
+
+  describe('event suppression during programmatic writes', () => {
+    /** Simulates DevExtreme firing its value-changed handler for a write this component itself made. */
+    const withSuppression = (fn: () => void): void => {
+      component['suppressRowEvents']++;
+      fn();
+      component['suppressRowEvents']--;
+    };
+
+    it('ignores markRowEdited while suppressed', () => {
+      const [row] = seedRows({ Criteria: 'A' });
+      withSuppression(() => component.markRowEdited(row));
+      expect(row.get('Edited')?.value).toBeFalse();
+    });
+
+    it('ignores onResponseTypeChange while suppressed', () => {
+      const [row] = seedRows({ Criteria: 'A' });
+      withSuppression(() => component.onResponseTypeChange(row, 'TEXT'));
+      expect(row.get('ResponseValidation')?.get('Name')?.value).toBe('');
+    });
+
+    it('ignores onActiveChange while suppressed', () => {
+      const [row] = seedRows({ Criteria: 'A' });
+      row.get('Edited')?.setValue(false);
+      withSuppression(() => component.onActiveChange(row));
+      expect(row.get('Edited')?.value).toBeFalse();
+    });
+
+    it('ignores onMemberOfChange while suppressed', () => {
+      const [, child] = seedRows({ Criteria: 'Tab A', FieldID: 1, ResponseType: 'TAB' }, { Criteria: 'Child', FieldID: 2 });
+      withSuppression(() => component.onMemberOfChange(child, 'Tab A'));
+      expect(child.get('MemberOf')?.get('Name')?.value).toBe('');
+    });
+  });
+
+  describe('detached-row guards', () => {
+    it('onFieldNameChange does nothing for a row no longer in the FormArray', () => {
+      const detached = realRow({ Criteria: 'Ghost' });
+      expect(() => component.onFieldNameChange(detached)).not.toThrow();
+    });
+
+    it('memberOfOptionsFor returns nothing for a null row', () => {
+      expect(component.memberOfOptionsFor(null as never)).toEqual([]);
+    });
+
+    it('rowMenuItemsFor returns nothing for a null row', () => {
+      expect(component.rowMenuItemsFor(null as never)).toEqual([]);
+    });
+
+    it('toggleConfig does nothing for a null row', () => {
+      expect(() => component.toggleConfig(null as never)).not.toThrow();
+    });
+
+    it('treats an unresolved expand key as closing nothing', () => {
+      expect(() => component.onRowExpanded({ key: 'unknown-key' })).not.toThrow();
+    });
+  });
+
+  describe('reveal and focus a newly inserted row', () => {
+    it('schedules a reveal-and-focus pass when a row is added', () => {
+      const scheduleRevealAndFocus = spyOn<any>(component, 'scheduleRevealAndFocus');
+      component.addRow();
+      expect(scheduleRevealAndFocus).toHaveBeenCalled();
+    });
+
+    it('navigates the grid to the new row and focuses its name input', async () => {
+      const nameInput = document.createElement('input');
+      const rowElement = { querySelector: () => nameInput, closest: () => null } as unknown as HTMLElement;
+      const instance = {
+        navigateToRow: jasmine.createSpy('navigateToRow').and.returnValue(Promise.resolve()),
+        getRowElement: jasmine.createSpy('getRowElement').and.returnValue([rowElement]),
+      };
+      component['grid'] = { instance } as never;
+      const [row] = seedRows({ Criteria: 'A', FieldID: 1 });
+      spyOn(nameInput, 'focus');
+
+      component['revealAndFocusRow'](row);
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(instance.navigateToRow).toHaveBeenCalled();
+      expect(nameInput.focus).toHaveBeenCalled();
+    });
+
+    it('does nothing when the grid instance is not up yet', () => {
+      component['grid'] = undefined as never;
+      const [row] = seedRows({ Criteria: 'A' });
+      expect(() => component['revealAndFocusRow'](row)).not.toThrow();
+    });
+
+    it('scrolls the row into view only when it is not already fully visible', async () => {
+      const nameInput = document.createElement('input');
+      const viewport = { getBoundingClientRect: () => ({ top: 0, bottom: 100 }) };
+      const rowElement = {
+        querySelector: () => nameInput,
+        closest: () => viewport,
+        getBoundingClientRect: () => ({ top: 200, bottom: 300 }),
+        scrollIntoView: jasmine.createSpy('scrollIntoView'),
+      } as unknown as HTMLElement;
+      const instance = {
+        navigateToRow: jasmine.createSpy('navigateToRow').and.returnValue(Promise.resolve()),
+        getRowElement: jasmine.createSpy('getRowElement').and.returnValue([rowElement]),
+      };
+      component['grid'] = { instance } as never;
+      const [row] = seedRows({ Criteria: 'A', FieldID: 1 });
+      spyOn(nameInput, 'focus');
+
+      component['revealAndFocusRow'](row);
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(rowElement.scrollIntoView).toHaveBeenCalled();
     });
   });
 });

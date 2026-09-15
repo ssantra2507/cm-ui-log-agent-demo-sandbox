@@ -54,6 +54,8 @@ import { ChangeDetectorRef } from '@angular/core';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
+import { RdeService } from 'src/cm-services/core/rde.service';
+import { StudyDetailsModalComponent } from '../study-details-modal/study-details-modal.component';
 import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
 import { QualifyingCreteriaModalComponent } from '../qualifying-creteria-modal/qualifying-creteria-modal.component';
 import { FormDefinitionStorageEntity, validationMessage } from 'src/cm-model/form-definition';
@@ -197,6 +199,15 @@ describe('FormDefinitionComponent', () => {
         FocusService,
         DocumentListService,
         FormBuilder,
+        {
+          // Plain stubs, not jasmine spies: several tests below call `spyOn(component['rdeService'], ...)`
+          // themselves, and spyOn cannot re-spy a method that is already a spy.
+          provide: RdeService,
+          useValue: {
+            getRDEFormTypeMandatoryFields: () => [],
+            getRDEFOrmMandatoryFields: () => of(null),
+          },
+        },
         {
           provide: AuthenticationService,
           useClass: MockAuthenticationService,
@@ -362,17 +373,24 @@ describe('FormDefinitionComponent', () => {
   it(`should call applyChange only when the IsDuplicate is true`, () => {
     component.theForm.get('name').setValue('Test');
     component.NotDuplicateFormName = 'DIFFERENT';
-    component.fieldsTabComponent = { updateApply: jasmine.createSpy('updateApply') } as any;
+    component.fieldsTabComponent = {
+      updateApply: jasmine.createSpy('updateApply'),
+      refreshDuplicateNames: jasmine.createSpy('refreshDuplicateNames').and.returnValue([]),
+    } as any;
     const response = {
       IsDuplicate: true,
     };
     spyOn(formDefinitionService, 'isRdeFormExist').and.returnValue(of(response));
+    // Re-opening Study details on a detected duplicate now goes through the modal rather than
+    // flipping enableEditInfo back on directly — see enableEditBInfo's own doc comment.
+    const modalShow = spyOn(component.modalService, 'show').and.returnValue({} as any);
     component.onFormNameChange();
     expect(component['isExistingFormName']).toBe(true);
     component.applyChange();
-    // Assert — ValidateFormName re-enables edit when duplicate is detected
+    // Assert — ValidateFormName (called from applyChange) re-opens Study details when duplicate is detected
     expect(component.isDuplicateName).toBe(true);
-    expect(component.formDefinitionService.enableEditInfo).toBe(true);
+    expect(component.formDefinitionService.enableEditInfo).toBe(false);
+    expect(modalShow).toHaveBeenCalledWith(StudyDetailsModalComponent, jasmine.anything());
   });
   it(`should call applyChange only when the IsDuplicate is false`, () => {
     component.theForm.get('name').setValue('Test');
@@ -409,12 +427,14 @@ describe('FormDefinitionComponent', () => {
     expect(component.formDefinitionService.enableEditInfo).toBe(false);
   });
 
-  it('should enable edit mode when enableEditBInfo() is called', () => {
-    // Call enableEditBInfo() to enable edit mode
+  it('should open Study details when enableEditBInfo() is called', () => {
+    // enableEditBInfo no longer flips enableEditInfo directly — it opens the Study details modal,
+    // which now owns the name/type edit that the old inline panel used to.
+    const modalShow = spyOn(component.modalService, 'show').and.returnValue({} as any);
+
     component.enableEditBInfo();
 
-    // Check if edit mode is enabled
-    expect(component.formDefinitionService.enableEditInfo).toBe(true);
+    expect(modalShow).toHaveBeenCalledWith(StudyDetailsModalComponent, jasmine.anything());
   });
 
   //
@@ -1506,6 +1526,10 @@ describe('FormDefinitionComponent', () => {
       component.theForm.get('focusDefnType').setValue('Process');
       component.isDuplicateName = false;
       component['isLoading'] = false;
+      // saveForm short-circuits with the "no fields added" modal when fieldsTab is empty —
+      // give it one row so the tests below can reach the behaviour past that guard.
+      const fieldsTab = component.theForm.get('fieldsTab') as FormArray;
+      fieldsTab.push(new FormGroup({ Name: new FormControl('Field1'), Edited: new FormControl(false) }));
     });
 
     it('should set closeEvent and saveClicked', () => {
@@ -1524,7 +1548,10 @@ describe('FormDefinitionComponent', () => {
 
     it('should call applyChange when enableEditInfo is true', () => {
       formDefinitionService.enableEditInfo = true;
-      component.fieldsTabComponent = { updateApply: jasmine.createSpy('updateApply') } as any;
+      component.fieldsTabComponent = {
+        updateApply: jasmine.createSpy('updateApply'),
+        refreshDuplicateNames: jasmine.createSpy('refreshDuplicateNames').and.returnValue([]),
+      } as any;
       spyOn(component as any, 'validateAnyActiveStatusChange');
       spyOn(component, 'applyChange').and.callFake(() => {});
       component.saveForm(false);
@@ -1970,19 +1997,22 @@ describe('FormDefinitionComponent', () => {
 
   // ====== ngOnInit branches ======
   describe('ngOnInit', () => {
-    it('should call enableEditBInfo and setBreadCrumbValues when newPageStatus and formOID is 0', () => {
+    it('should call getDataToStore and setDefaultFormsTabValues when newPageStatus and formOID is 0', () => {
+      // The Study details modal (enableEditBInfo's target) now opens from ngAfterViewInit instead —
+      // applyChange() (its Save handler) reaches into the Fields tab, which does not exist yet here.
+      // ngOnInit only prepares the data getDataToStore() needs.
       (route.snapshot as any).paramMap = convertToParamMap({
         FunctionCode: MidasFunctions.FD, FormOID: '0', PatientOID: '1', EncounterOID: '1', EpisodeOID: '1',
       });
       const openItemsService = TestBed.inject(OpenitemsService);
       openItemsService.newPageStatus = true;
-      spyOn(component, 'enableEditBInfo');
+      spyOn(component as any, 'getDataToStore').and.callThrough();
       spyOn(component, 'setDefaultFormsTabValues');
       spyOn(component as any, 'initializePageTracking');
       spyOn(component as any, 'setFormNameReference');
       spyOn(component as any, 'getMenuList');
       component.ngOnInit();
-      expect(component.enableEditBInfo).toHaveBeenCalled();
+      expect(component['getDataToStore']).toHaveBeenCalled();
       expect(component.setDefaultFormsTabValues).toHaveBeenCalled();
     });
 
@@ -2329,6 +2359,10 @@ describe('FormDefinitionComponent', () => {
     spyOn(formDefinitionService, 'getFormDefinitionType').and.returnValue('Process');
     component.functionCode = MidasFunctions.FD;
     component['saveAnCancelStatus'] = true;
+    // storeName is now scoped per pill (functionCode|footerItemIndex), so two definitions open at
+    // once no longer share (and clobber) one IndexedDB store — see the `storeName` getter's own
+    // doc comment.
+    component.footerItemIndex = 3;
     const indexDbService = component['indexDbService'];
     spyOn(indexDbService, 'updateStore');
     const response = {
@@ -2340,7 +2374,7 @@ describe('FormDefinitionComponent', () => {
       Draft: true, AuthenticationRequired: false, Preview: false,
     };
     component['loadData'](response);
-    expect(indexDbService.updateStore).toHaveBeenCalledWith(MidasFunctions.FD, { Criteria: [{ field: 1 }] });
+    expect(indexDbService.updateStore).toHaveBeenCalledWith(`${MidasFunctions.FD}|3`, { Criteria: [{ field: 1 }] });
   });
 
   // ====== loadData with isEdit true ======
