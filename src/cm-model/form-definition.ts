@@ -526,4 +526,5 @@ export const validationMessage = {
     ' missing. Click the Database Fields button to add all required fields to the form before saving the definition:',
   // eslint-disable-next-line quotes
   RDE_Change_Msg: "The changes you've made to this form have not yet been saved.",
+  No_Fields_Added_Error: 'No fields have been added to the form. You must add at least one field before the definition can be saved.',
 };

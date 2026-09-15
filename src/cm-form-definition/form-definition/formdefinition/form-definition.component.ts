@@ -474,6 +474,15 @@ export class FormDefinitionComponent
     const duplicateFieldNames = this.fieldsTabComponent?.refreshDuplicateNames() ?? [];
 
     if (this.theForm?.valid && !this.isLoading) {
+      /** Check if no fields have been added to the form */
+      const fieldsTab = this.theForm?.get('fieldsTab') as FormArray;
+      if (!fieldsTab || fieldsTab.length === 0) {
+        this.subSink.sink = this.formDefinitionService
+          ?.userResponseModal(validationMessage?.No_Fields_Added_Error, false)
+          .subscribe(() => {});
+        return;
+      }
+
       /** Build data for save method */
       if (this.isDuplicateName) {
         return;
