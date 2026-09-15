@@ -1,9 +1,10 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, CUSTOM_ELEMENTS_SCHEMA, Input, input, NgZone } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, CUSTOM_ELEMENTS_SCHEMA, inject, Input, input, NgZone } from '@angular/core';
 import { AbstractControl, ReactiveFormsModule, UntypedFormArray, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { CMValidators } from 'src/cm-core/classes/validators';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import {
   addGridRow,
@@ -47,6 +48,8 @@ const DICTIONARY_KEY_BY_ID: Map<string, string> = Object.keys(DictionaryEnum).re
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DynamicPanelComponent {
+  private readonly validators = inject(CMValidators);
+
   constructor(private cdr: ChangeDetectorRef, private ngZone: NgZone) {}
 
   /** The Screen C form group, keyed by absolute Fields index (CF-017). */
@@ -227,7 +230,28 @@ export class DynamicPanelComponent {
   }
 
   addGridRow(renderField: DictMaintRenderField): void {
-    addGridRow(this.arrayFor(renderField), renderField);
+    // Pass validators so newly added grid rows get the same date range and field validation as initial rows
+    addGridRow(this.arrayFor(renderField), renderField, this.validators);
+
+    // Payer Version Items rows need to be assigned to a Versioned Dictionary. Default to the first one —
+    // read from `VersionedDictionaries`' own **live** FormArray (`arrayFor`), not `gridRows` (see
+    // `cannotAddGridRow`'s own doc comment for why that snapshot is stale): its rows are the native
+    // lookupmulti shape, one DictTerm keyed by the field's own control key, not by `'Dictionary'`.
+    if (renderField.structuredKey === 'VersionItems') {
+      const newRowIndex = this.arrayFor(renderField).length - 1;
+      const newRow = this.arrayFor(renderField).at(newRowIndex) as UntypedFormGroup;
+      const versionedDictField = this.renderFields().find((rf) => rf.structuredKey === 'VersionedDictionaries');
+      const versionedDictRows = versionedDictField
+        ? (this.arrayFor(versionedDictField)?.value as Record<string, unknown>[] | undefined)
+        : undefined;
+      const firstDictEntry = versionedDictField && versionedDictRows?.[0]
+        ? versionedDictRows[0][versionedDictField.key]
+        : null;
+      if (firstDictEntry && newRow) {
+        newRow.patchValue({ Dictionary: firstDictEntry }, { emitEvent: false });
+      }
+    }
+
     if (renderField.gridExpandable) {
       const newIndex = this.arrayFor(renderField).length - 1;
       const indices = this.expandedGridIndices(renderField);
@@ -290,5 +314,21 @@ export class DynamicPanelComponent {
     const itemKey = renderField.gridItemKeys?.find((k) => k.key === key);
     const value = this.gridCellControl(row, key)?.value;
     return itemKey?.lookupDictionary ? ((value as { Name?: string })?.Name ?? '') : String(value ?? '');
+  }
+
+  /** rowErrors returns group-level validation errors for a grid row (e.g., date range validation). */
+  rowErrors(row: AbstractControl): string | null {
+    if (!row.errors) {
+      return null;
+    }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const error = (row.errors as any).dateRangeInvalid;
+    return typeof error === 'string' ? error : null;
+  }
+
+  /** isEndDateKey singles out the End Date column so `rowErrors`' own start/end range message renders
+   * next to the two fields it's actually about, rather than detached at the row's bottom. */
+  isEndDateKey(itemKey: StructuredItemKey): boolean {
+    return /end\s*date/i.test(itemKey.key);
   }
 }
