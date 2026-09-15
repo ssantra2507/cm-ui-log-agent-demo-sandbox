@@ -134,11 +134,11 @@
 
         @if (totalCount() > pageSize) {
           <sympl-paginator
-            class="pt-3"
-            compact=""
+            class="pt-2"
             [current]="currentPage()"
             [pageSize]="pageSize"
             [total]="totalCount()"
+            [showSizeChanger]="false"
             (paginate)="onPageChange($event)"
           ></sympl-paginator>
         }
