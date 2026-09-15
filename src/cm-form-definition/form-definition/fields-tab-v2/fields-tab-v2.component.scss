@@ -679,7 +679,7 @@ $grid-height-esd-small: calc(100vh - 26.4rem);
 
   &__error {
     display: block;
-    @include typography-content(bodyxs, --alloy-alias-color-text-danger);
+    @include typography-content(bodyxs, --alloy-alias-color-status-critical-strong);
   }
 
   /**
