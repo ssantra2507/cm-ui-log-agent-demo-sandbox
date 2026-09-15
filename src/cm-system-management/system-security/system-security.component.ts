@@ -1017,23 +1017,35 @@ export class SystemSecurityComponent
     this.processInvalidSave(this.tabsEnum);
 
     // Group-level (cross-field) errors carry no invalid *control*, so they have to be registered by
-    // hand or the tab is never flagged.
+    // hand or the tab is never flagged. Captured *before* this loop: an empty map here means
+    // processInvalidSave found no field-level error anywhere, so its own "Cannot Save Form" toast
+    // (the `displayMessage` branch inside processInvalidSave) did not fire.
+    const noFieldLevelErrorsFound = !this.invalidTabAndFields.size;
     const definitionGroup = this.tabForm(SystemSecurityTabId.SecurityDefinition);
     const groupErrors = definitionGroup?.errors ?? null;
     if (groupErrors) {
-      const definitionIndex = this.accessibleTabs.findIndex((tab) => tab.id === SystemSecurityTabId.SecurityDefinition);
-      // Captured *before* addInvalidTab runs: an empty map here means processInvalidSave found no
-      // field error, so nothing has switched tabs yet and this group error is the reason to switch.
-      const switchToDefinition = !this.invalidTabAndFields.size;
       for (const [errorKey, controlName] of Object.entries(SECURITY_DEFINITION_GROUP_ERRORS)) {
         if (groupErrors[errorKey]) {
           this.addInvalidTab(SystemSecurityTabId.SecurityDefinition, controlName);
         }
       }
-      if (switchToDefinition && definitionIndex > -1 && this.invalidTabAndFields.size) {
-        this.selectTab(definitionIndex);
-        this.activeTabId.set(SystemSecurityTabId.SecurityDefinition);
-        this.selectedTab = this.allTabs[0].label;
+    }
+
+    // Land on the LEFTMOST invalid tab, in the fixed §3.3 left-to-right order — never whichever tab
+    // `processInvalidSave` happened to select and never the currently-active tab. `processInvalidSave`
+    // only detects field-level errors, so a tab whose only problem is a Security Definition cross-field
+    // rule (V1/V2'/V4/V5) is registered above but is not necessarily the tab it landed on. This pass is
+    // authoritative and always runs, so e.g. a group-level error on Security Definition (tab 1) plus a
+    // field-level error on Confidentiality Statement (tab 3) always resolves to tab 1, not tab 3.
+    const leftmostInvalidTab = this.accessibleTabs.find((tab) => this.invalidTabAndFields.has(tab.id));
+    if (leftmostInvalidTab) {
+      const leftmostIndex = this.accessibleTabs.findIndex((tab) => tab.id === leftmostInvalidTab.id);
+      if (leftmostIndex > -1) {
+        this.selectTab(leftmostIndex);
+      }
+      this.activeTabId.set(leftmostInvalidTab.id);
+      this.selectedTab = leftmostInvalidTab.label;
+      if (noFieldLevelErrorsFound) {
         this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
       }
     }
