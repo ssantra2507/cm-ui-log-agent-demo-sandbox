@@ -23,13 +23,9 @@
         <div class="facility-list">
           @for (facility of filteredFacilities; track facility.OID) {
             <div
-              class="facility-item px-3 py-2"
+              class="facility-item px-3 py-2 cursor-pointer"
               [class.selected]="facility.OID === selectedFacilityOID"
-              [class.cursor-pointer]="!(hasBlockingRowError && facility.OID !== selectedFacilityOID)"
-              [class.disabled]="hasBlockingRowError && facility.OID !== selectedFacilityOID"
               (click)="selectFacility(facility)"
-              [tooltip]="hasBlockingRowError && facility.OID !== selectedFacilityOID ? blockingRowErrorFacilityMessage : ''"
-              container="body"
               [attr.data-testid]="'interface-mapping-facility-' + facility.OID"
             >
               <div class="facility-name">{{ facility.Name }}</div>

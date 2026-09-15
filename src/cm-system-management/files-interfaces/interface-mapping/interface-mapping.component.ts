@@ -104,9 +104,7 @@ const INTERFACE_MAPPING_MESSAGES = {
     'No MIDAS dictionary is configured for this dictionary number, so codes cannot be mapped to it.',
   loadFailed: 'The mappings could not be loaded.',
   saveFailed: 'The mappings could not be saved.',
-  /** Blocks a facility switch — see {@link InterfaceMappingComponent.hasBlockingRowError}. */
-  blockingRowErrorFacility: 'Fix mapping issues for {0} before switching facilities.',
-  /** Same guard, worded for the Directory picker. */
+  /** Blocks the Directory picker — see {@link InterfaceMappingComponent.hasBlockingRowError}. */
   blockingRowErrorDictionary: 'Fix mapping issues for {0} before switching dictionaries.',
 } as const;
 
@@ -566,22 +564,37 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
   }
 
   /**
-   * True only once a Save attempt has actually been made and rejected — gates facility/dictionary
-   * switching. Deliberately not just "any row has a required error": a freshly-added empty row (or a
-   * pair that has never been saved) must not lock the left panel before the user ever hits Save.
+   * True once a Save attempt has been rejected, **or** a row already shows a real (non-`required`-only)
+   * inline error — gates the Directory picker only (facility switching instead falls through to the
+   * ordinary dirty-form discard-changes modal, see {@link selectFacility}). Mirrors exactly what
+   * {@link rowError}/{@link suppressUngatedRequired} already choose to display: a freshly-added empty row
+   * stays silent (and non-blocking) pre-Save, but a row with actual invalid content — e.g. a HIS Code
+   * rejected by {@link CMValidators.noInvalidCacheCharacters} — is visibly wrong regardless of
+   * `submittedInvalid`, so the Directory picker must not let the user switch away from it either.
    */
   public get hasBlockingRowError(): boolean {
-    return this.submittedInvalid && (this.theForm?.invalid ?? false);
+    if (!this.theForm?.invalid) {
+      return false;
+    }
+
+    if (this.submittedInvalid) {
+      return true;
+    }
+
+    return this.mappings.controls.some(
+      (row) =>
+        this.hasVisibleRowError(row.get('HISCode')) || this.hasVisibleRowError(row.get('MidasTerm'))
+    );
+  }
+
+  /** True when `field` is invalid with more than just an untouched, pre-Save `required` error. */
+  private hasVisibleRowError(field: AbstractControl | null | undefined): boolean {
+    return !!field?.invalid && this.suppressUngatedRequired(field) === false;
   }
 
   /** The currently loaded facility's name, for the `{0}` in the blocking-row-error messages. */
   private get loadedFacilityName(): string {
     return (this.theForm?.get('Facility')?.value?.Name ?? '') as string;
-  }
-
-  /** Message for the facility list / Midas Code field — see {@link hasBlockingRowError}. */
-  public get blockingRowErrorFacilityMessage(): string {
-    return INTERFACE_MAPPING_MESSAGES.blockingRowErrorFacility.replace('{0}', this.loadedFacilityName);
   }
 
   /** Message for the Directory picker — see {@link hasBlockingRowError}. */
@@ -591,10 +604,11 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
 
   /**
    * Handle facility selection from the left panel; snapshots the outgoing facility first.
-   * Blocked while {@link hasBlockingRowError} is true.
+   * An unresolved {@link hasBlockingRowError} no longer blocks the switch outright — it falls through to
+   * the same dirty-form discard-changes modal as any other unsaved edit.
    */
   public selectFacility(facility: DictTermItem): void {
-    if (!facility?.OID || facility.OID === this.selectedFacilityOID || this.hasBlockingRowError) {
+    if (!facility?.OID || facility.OID === this.selectedFacilityOID) {
       return;
     }
 
@@ -1087,6 +1101,21 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
             return;
           }
 
+          // Captured before `dataSaved.emit()` below: a subscriber (the discard-changes modal's "Save
+          // Changes" branch) can synchronously call `performFacilitySwitch`, which mutates the
+          // Facility/Directory pickers this reload would otherwise read live and target the wrong pair.
+          const savedFacilityOID = this.facilityOID;
+          // `loadedDirectoryOID`, not the live `directoryOID` picker value — snapshots are stored keyed
+          // by `loadedDirectoryOID` ({@link captureFacilitySnapshot} callers), so the deletion key must
+          // match that, not whatever the picker happens to hold.
+          const savedDirectoryOID = this.loadedDirectoryOID;
+          const savedMidicNum = this.loadedMidicNum;
+
+          // The pair just saved is no longer whatever a cached snapshot remembers — drop it so a later
+          // revisit reloads fresh from the server instead of `onDirectoryChanged` replaying a stale
+          // pre-fix `SubmittedInvalid: true` snapshot (see {@link restoreFacilitySnapshot}).
+          this.facilityStateCache.delete(this.snapshotKey(savedFacilityOID, savedDirectoryOID));
+
           this.submittedInvalid = false;
           this.theForm.markAsPristine();
           this.toastService.successToast();
@@ -1094,7 +1123,7 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
 
           // Re-read: the server may have materialised its own rows via `DefaultUnmappedCodes`.
           // `silent` — background refresh, not a user pick.
-          this.loadMappings(this.facilityOID, this.directoryOID, this.loadedMidicNum, true);
+          this.loadMappings(savedFacilityOID, savedDirectoryOID, savedMidicNum, true);
         },
         error: () => {
           this.isSaving = false;
@@ -1164,6 +1193,13 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
       this.theForm?.markAsPristine();
       return;
     }
+
+    // Drop any cached snapshot of this pair too — otherwise the discarded (possibly invalid) rows are
+    // still sitting in `facilityStateCache` and get replayed by {@link onDirectoryChanged} the next time
+    // this facility+dictionary pair is revisited, instead of the fresh reload below. Keyed by
+    // `loadedDirectoryOID`, matching how {@link captureFacilitySnapshot} callers store it — not the live
+    // `directoryOID` picker value.
+    this.facilityStateCache.delete(this.snapshotKey(this.facilityOID, this.loadedDirectoryOID));
 
     this.loadMappings(this.facilityOID, this.directoryOID, this.loadedMidicNum);
   }
