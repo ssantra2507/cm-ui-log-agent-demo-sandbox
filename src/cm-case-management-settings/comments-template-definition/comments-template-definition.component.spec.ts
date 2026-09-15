@@ -625,4 +625,240 @@ describe('CommentsTemplateDefinitionComponent - state preservation (AB#1749793)'
     // Sidebar should NOT be opened
     expect(sidebarService.showCommentTemplateSidebar.value).toBeFalsy();
   }));
+
+  // AB#1749793 (reopen fix): Template data, not just panel state, must be preserved
+  it('saves and restores template data for new mode', fakeAsync(() => {
+    fixture.detectChanges();
+    tick();
+
+    component.openNewPanel();
+    tick();
+
+    // Simulate user typing in the drawer - this publishes to service
+    sidebarService.setCommentTemplateDetails({
+      mode: 'new',
+      name: 'My Typed Template',
+      code: 'AUTO',
+      functions: [{ OID: 7, Name: 'Discharge Planning', Code: 'DP' }],
+      prompts: [{ Comments: 'Draft content here', Lines: '2' }],
+    });
+    tick();
+
+    // Trigger save to session storage
+    component.ngOnDestroy();
+    tick();
+
+    const savedData = sessionStorageService.setItem.calls.mostRecent().args[1] as CommentsTemplateDefinitionStorageEntity;
+    expect(savedData.templateName).toBe('My Typed Template');
+    expect(savedData.templateCode).toBe('AUTO');
+    expect(savedData.templateFunctions?.length).toBe(1);
+    expect(savedData.templatePrompts?.length).toBe(1);
+    expect(savedData.templatePrompts?.[0].Comments).toBe('Draft content here');
+
+    // Restore: create new instance with saved data
+    sessionStorageService.getItemAsValue.and.returnValue(savedData);
+    const newFixture = TestBed.createComponent(CommentsTemplateDefinitionComponent);
+    const newComponent = newFixture.componentInstance;
+    newFixture.detectChanges();
+    tick();
+
+    // Panel should reopen with template data
+    expect(newComponent.panelOpen()).toBe(true);
+    expect(newComponent.panelMode()).toBe('new');
+
+    // Verify service received the restored template data
+    const restoredDetails = sidebarService['commentTemplateDetails'].value;
+    expect(restoredDetails?.name).toBe('My Typed Template');
+    expect(restoredDetails?.code).toBe('AUTO');
+    expect(restoredDetails?.functions.length).toBe(1);
+    expect(restoredDetails?.prompts[0].Comments).toBe('Draft content here');
+  }));
+
+  it('saves and restores template data for edit mode with unsaved edits', fakeAsync(() => {
+    fixture.detectChanges();
+    tick();
+
+    const row = component.templates()[0];
+    component.openEditPanel(row as never);
+    tick();
+
+    // User edits the template - drawer publishes changes
+    sidebarService.setCommentTemplateDetails({
+      mode: 'edit',
+      name: 'Denial MODIFIED',
+      code: '4',
+      functions: [{ OID: 7, Name: 'Avoidable/Denied Days', Code: 'AD' }],
+      prompts: [{ Comments: 'Modified content', Lines: '3' }],
+    });
+    tick();
+
+    component.ngOnDestroy();
+    tick();
+
+    const savedData = sessionStorageService.setItem.calls.mostRecent().args[1] as CommentsTemplateDefinitionStorageEntity;
+    expect(savedData.templateName).toBe('Denial MODIFIED');
+    expect(savedData.templatePrompts?.[0].Comments).toBe('Modified content');
+
+    // Restore
+    sessionStorageService.getItemAsValue.and.returnValue(savedData);
+    const newFixture = TestBed.createComponent(CommentsTemplateDefinitionComponent);
+    newFixture.detectChanges();
+    tick();
+
+    // Unsaved edits should be restored (not re-fetched from server)
+    const restoredDetails = sidebarService['commentTemplateDetails'].value;
+    expect(restoredDetails?.name).toBe('Denial MODIFIED');
+    expect(restoredDetails?.prompts[0].Comments).toBe('Modified content');
+    // Should NOT have re-fetched from server when restoring edit mode
+    expect(hcmService.hCMCmtTemplDefnGet.calls.count()).toBe(1); // Only initial load
+  }));
+
+  it('uses local cache as fallback when service BehaviorSubject is cleared', fakeAsync(() => {
+    fixture.detectChanges();
+    tick();
+
+    component.openNewPanel();
+    tick();
+
+    // User types - drawer publishes to service
+    const templateData = {
+      mode: 'new' as const,
+      name: 'Cache Test',
+      code: '',
+      functions: [],
+      prompts: [{ Comments: 'Content', Lines: '1' }],
+    };
+    sidebarService.setCommentTemplateDetails(templateData);
+    tick();
+
+    // Simulate service being cleared (timing race during navigation)
+    sidebarService['commentTemplateDetails'].next(null);
+
+    // Component should still have cached data
+    component.ngOnDestroy();
+    tick();
+
+    const savedData = sessionStorageService.setItem.calls.mostRecent().args[1] as CommentsTemplateDefinitionStorageEntity;
+    // Even though service was cleared, local cache should have preserved the data
+    expect(savedData.templateName).toBe('Cache Test');
+    expect(savedData.templatePrompts?.[0].Comments).toBe('Content');
+  }));
+});
+
+/**
+ * AB#1753173: Tests for Activate/Deactivate button disabled state when template is locked.
+ */
+describe('CommentsTemplateDefinitionComponent - lock state (AB#1753173)', () => {
+  let fixture: ComponentFixture<CommentsTemplateDefinitionComponent>;
+  let component: CommentsTemplateDefinitionComponent;
+
+  beforeEach(async () => {
+    const hcmService = jasmine.createSpyObj<HCMService>('HCMService', ['hCMCmtTemplDefnGet', 'codeCheckDuplicate']);
+    const dictionaryService = jasmine.createSpyObj<DictionaryService>('DictionaryService', ['getDictionary']);
+    dictionaryService.getDictionary.and.returnValue(
+      of({
+        ColumnHeaders: ['Name', 'Code'],
+        Results: {
+          Dict: [
+            { OID: 12, Name: 'Unlocked Template', Code: '1' },
+            { OID: 13, Name: 'Locked Template', Code: '2' },
+          ],
+        },
+      }) as never
+    );
+
+    await TestBed.configureTestingModule({
+      imports: [CommentsTemplateDefinitionComponent],
+      providers: [
+        { provide: HCMService, useValue: hcmService },
+        { provide: DictionaryService, useValue: dictionaryService },
+        {
+          provide: IndicatorProfileService,
+          useValue: { smartMenuUpdateCount: () => of(42) },
+        },
+        {
+          provide: ToastNotificationService,
+          useValue: jasmine.createSpyObj('ToastNotificationService', ['genericToast', 'ErrorToast']),
+        },
+        { provide: HelpService, useValue: { loadHelpDocument: jasmine.createSpy('loadHelpDocument') } },
+        {
+          provide: AuthenticationService,
+          useValue: { getSideBarState: () => true, setSideBarState: jasmine.createSpy('setSideBarState') },
+        },
+        {
+          provide: OpenitemsService,
+          useValue: {
+            pillCloseEvent: of(null),
+            accessArray: [],
+            getItemList: () => [{ name: 'Home' }],
+            getItemIndexByProp: () => 0,
+            registerItem: () => 0,
+            selectItem: jasmine.createSpy('selectItem'),
+            setItemRoute: jasmine.createSpy('setItemRoute'),
+            removeItem: jasmine.createSpy('removeItem'),
+          },
+        },
+        { provide: BsModalService, useValue: { show: jasmine.createSpy('show'), onHidden: of(null) } },
+        { provide: Router, useValue: { navigate: jasmine.createSpy('navigate'), url: '/' } },
+        { provide: FieldRulesService, useValue: { showRules$: of(false), setShowRules: () => undefined } },
+        {
+          provide: SessionStorageService,
+          useValue: {
+            getItemAsValue: () => null,
+            setItem: jasmine.createSpy('setItem'),
+            removeItem: jasmine.createSpy('removeItem'),
+          },
+        },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: new Map([['FunctionCode', 'HCMCT']]) } } },
+      ],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(CommentsTemplateDefinitionComponent);
+    component = fixture.componentInstance;
+  });
+
+  it('isRowLocked returns false when row has no Detail', () => {
+    const row: any = { OID: 12, Name: 'Template', Code: '1' };
+    expect(component.isRowLocked(row)).toBe(false);
+  });
+
+  it('isRowLocked returns false when LockMessage is empty', () => {
+    const row: any = {
+      OID: 12,
+      Name: 'Template',
+      Code: '1',
+      Detail: { LockMessage: '' },
+    };
+    expect(component.isRowLocked(row)).toBe(false);
+  });
+
+  it('isRowLocked returns false when LockMessage is whitespace only', () => {
+    const row: any = {
+      OID: 12,
+      Name: 'Template',
+      Code: '1',
+      Detail: { LockMessage: '   ' },
+    };
+    expect(component.isRowLocked(row)).toBe(false);
+  });
+
+  it('isRowLocked returns true when LockMessage has content', () => {
+    const row: any = {
+      OID: 12,
+      Name: 'Template',
+      Code: '1',
+      Detail: { LockMessage: 'Record is currently being edited by ADMIN' },
+    };
+    expect(component.isRowLocked(row)).toBe(true);
+  });
+
+  it('isRowLocked handles LockMessage with leading/trailing whitespace', () => {
+    const row: any = {
+      OID: 12,
+      Name: 'Template',
+      Code: '1',
+      Detail: { LockMessage: '  Locked by USER  ' },
+    };
+    expect(component.isRowLocked(row)).toBe(true);
+  });
 });

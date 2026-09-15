@@ -120,6 +120,7 @@
                       type="button"
                       class="ctd-action ctd-action-activation"
                       (click)="confirmActivationChange(row, $event)"
+                      [disabled]="isRowLocked(row)"
                     >
                       <sympl-icon [name]="row.Deactivated ? 'si-refresh-cw' : 'si-slash'" size="sm"></sympl-icon>
                       {{ activationLabel(row) }}
