@@ -453,17 +453,27 @@ export class MedicalRecordsComponent
       // existing record and leaves the page when the user declines (AC 5.2-5.4). It decides "is this
       // new?" from `formdata.OID`, which `Focus` does not carry — record identity is the EpisodeOID —
       // so the record OID is shimmed in.
-      this.showRecordLockedOnLoadMessage({ ...this.medicalRecords, OID: this.recordOID() } as Focus);
-      this.isInquiryMode = true;
-      this.isInquiry.set(true);
+      //
+      // Read-only state is applied INSIDE the callback so the form stays editable behind the modal
+      // until the user explicitly chooses "Open as Read-Only". Clicking "Cancel" navigates away via
+      // the base-class leavePage() path, so no cleanup is needed here.
+      this.showRecordLockedOnLoadMessage({ ...this.medicalRecords, OID: this.recordOID() } as Focus, () => {
+        this.isInquiryMode = true;
+        this.isInquiry.set(true);
+        this.medicalRecordsForm.disable({ emitEvent: false });
+        if (this.theData?.LockID) {
+          this.lockingService.removeLock(this.theData.LockID);
+        }
+      });
     }
 
     if (this.isInquiryMode) {
+      // isInquiryMode was already true before load (e.g. MRI function code path set at ngOnInit).
       this.medicalRecordsForm.disable({ emitEvent: false });
       if (this.theData?.LockID) {
         this.lockingService.removeLock(this.theData.LockID);
       }
-    } else {
+    } else if (!contended) {
       // Structure is chosen once and then frozen (legacy makes dicFocus read-only after the load).
       this.medicalRecordsForm.get('Structure')?.disable({ emitEvent: false });
     }
