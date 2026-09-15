@@ -93,9 +93,8 @@ export const PATIENT_DATA_LOAD_MESSAGES = {
  *   1. the file name must be usable — otherwise "Invalid Name of Disk File." and stop;
  *   2. **if this interface was already loaded today, the user must acknowledge a possible duplicate**
  *      (D-5, required). Legacy compares two formatted date strings
- *      (`If datLastLoaded.Text = Today Then`, :496-498); here the comparison is resolved server-side
- *      into `LoadedToday`, because re-implementing Cache's date formatting in the browser risks
- *      silently *skipping* a warning the user is required to see;
+ *      (`If datLastLoaded.Text = Today Then`, :496-498); here the comparison is done client-side
+ *      by comparing LastProcessDate to today's date using JavaScript's toDateString() method;
  *   3. the "processing may take a while" opt-out.
  *
  * Unlike the Dictionary Data Load tab there is no preview/start pair: `PatLoadProcessFile` IS the load
@@ -136,7 +135,8 @@ export class PatientDataUploadModalComponent extends CleanUpComponent implements
   public dateLastLoaded: string = '';
 
   /**
-   * Server-resolved "the last-loaded date is today". Gates the D-5 duplicate-load acknowledgement.
+   * Client-calculated flag: "the last-loaded date is today". Gates the D-5 duplicate-load acknowledgement.
+   * Computed by comparing LastProcessDate (fetched from server) to today's date in toDateString() format.
    * Re-read here rather than taken from the grid row, so a load run by another web session or by the
    * legacy WinForms client since the grid was fetched still raises the warning.
    */
@@ -204,7 +204,15 @@ export class PatientDataUploadModalComponent extends CleanUpComponent implements
       next: (info) => {
         this.suggestedFilename = info.Filename;
         this.dateLastLoaded = info.LastProcessDate;
-        this.loadedToday = info.LoadedToday;
+
+        // Compare LastProcessDate to today to determine if already loaded today
+        if (info.LastProcessDate) {
+          const lastLoaded = new Date(info.LastProcessDate);
+          const today = new Date();
+          this.loadedToday = lastLoaded.toDateString() === today.toDateString();
+        } else {
+          this.loadedToday = false;
+        }
 
         // Legacy pre-fills its disk-file box with this name. Only seed an untouched field, so a
         // re-emitting service can never overwrite what the user typed.
