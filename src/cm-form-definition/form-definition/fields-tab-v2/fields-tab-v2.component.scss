@@ -2,52 +2,11 @@
 @use 'src/cm-app/variables' as *;
 @use 'src/cm-app/commonmixins' as *;
 
-/**
- * Fields tab (v2) styling.
- *
- * The grid itself is DevExtreme and picks up `dx.light.css` (imported globally in styles.scss), so
- * this file only does two things: give the grid a flex height so it fills the tab body, and retint
- * the few DevExtreme surfaces that would otherwise ignore the Alloy palette. Measurements come from
- * the design-system tiers, not from the UX prototype (a shadcn/Tailwind export whose raw values —
- * e.g. its 24px-tall inputs — belong to its own system).
- *
- * Note what is *not* here: any rule that hides an editor's border to make it look like text. Inactive
- * rows have no editor in the DOM at all (see the cell templates), so their appearance is plain markup
- * — `__value`, plus the global `alloylink` — rather than a suppressed control.
- *
- * `ViewEncapsulation.None` on the component is what lets the `dx-*` overrides below reach the grid's
- * internals; they are namespaced under `.fields-tab-v2` so they cannot leak to other DevExtreme
- * grids in the app.
- */
 
-/**
- * The selected ("active") row is outlined as well as tinted, and when its Customizations panel is open
- * the two read as one outlined block (see `__config`).
- *
- * The outline is `table-border-strong` — `#3637e6`, the design system's own accent blue. It is a
- * *table* token, so this is the palette's answer to "the row being worked on" rather than a colour
- * borrowed from the UX prototype; an earlier revision used `table-border-default` (`#c0c7cf`, the same
- * hairline as every other row edge), which left the active row and the panel below it indistinguishable
- * from the rest of the list. The tint stays `table-background-light`, which the panel's
- * `background-primary-light` matches exactly (both `#e6f7fb`) — that shared value is what makes the row
- * and its panel one surface.
- *
- * Held in one place because a table row cannot carry its own outline; `active-row-edges` reassembles it
- * cell by cell.
- */
 $active-row-outline: var(--alloy-comp-color-table-border-strong);
 $active-row-background: var(--alloy-comp-color-table-background-light);
 
-/**
- * One height for every single-line field in the Customizations panel, because the controls it lines up
- * side by side size themselves in different ways and so drift apart: the Prompt tab's Alignment is a
- * `p-dropdown` whose inner box has an explicit height, while Numbering next to it is a `cm-text` input
- * left to `.form-control`'s font metrics plus padding. Two independent sums, two different bottom edges.
- *
- * 2.375rem is 38px, the height `.form-control` computes today from `bodymd`'s 1.5rem line box and
- * Bootstrap's 0.375rem vertical padding inside a 1px border. Pinning it makes that the contract rather
- * than a coincidence — a token change to the line height cannot pull the two fields apart again.
- */
+
 $config-field-height: 2.375rem;
 
 /**
@@ -63,43 +22,8 @@ $config-field-height: 2.375rem;
   box-shadow: $shadows;
 }
 
-/**
- * DevExtreme's own hovered-row compound, reproduced verbatim from `dx.light.css`:
- *
- *   .dx-datagrid-table .dx-data-row.dx-state-hover:not(.dx-selection):not(.dx-row-inserted)
- *     :not(.dx-row-removed):not(.dx-edit-row):not(.dx-row-focused) > td:not(.dx-focused)
- *       { background-color: #f5f5f5; color: #333 }
- *
- * Retinting hover needs the whole chain, not a shorter equivalent. Two reasons:
- *
- *  - the state is the `dx-state-hover` *class* DevExtreme adds (because `hoverStateEnabled` is on),
- *    not the `:hover` pseudo-class — so a rule written against `:hover` describes the right moment but
- *    is not what dx.light.css is competing with;
- *  - specificity. Each of those five `:not()`s contributes its inner class, so the vendor rule counts
- *    nine classes. A plain `.fields-tab-v2__grid .dx-data-row:hover > td` counts three and loses, which
- *    is why hover stayed DevExtreme's grey while the rule looked correct. Nested under `__grid` this
- *    chain counts ten and wins, with no `!important` and no reliance on stylesheet order (dx.light.css
- *    is a global `@import` in styles.scss, so order is not ours to depend on anyway).
- */
 $dx-hovered-row: '.dx-data-row.dx-state-hover:not(.dx-selection):not(.dx-row-inserted):not(.dx-row-removed):not(.dx-edit-row):not(.dx-row-focused)';
 
-/**
- * Grid height, and therefore whether the grid scrolls at all.
- *
- * `<dx-data-grid height="100%">` needs a *definite* height on its container to resolve against.
- * `height: 100%` here does not provide one: the tab body is a `sympl-tab` slot with no height of its
- * own, so the percentage resolved to auto, the grid grew to fit every row, and its own scroller never
- * appeared — the page scrolled instead of the grid.
- *
- * So the height is pinned to the viewport, the way the legacy tab does it (`#tblFieldsTab
- * .p-datatable-table tbody { height: calc(100vh - 26.1rem) }` and its variants). The three modifier
- * classes are the ones the shell *already* binds on `<cm-app-fields-tab-v2>` — see the `[ngClass]` in
- * `form-definition.component.html` — for the states that make the header card taller or shorter. They
- * previously did nothing here, because the legacy rules they trigger are all scoped to `#tblFieldsTab`.
- *
- * The offsets are the legacy's minus 1.5rem: DevExtreme counts its own header row inside the height it
- * is given, whereas the legacy value applies to `tbody` alone.
- */
 $grid-height-default: calc(100vh - 24.6rem);
 $grid-height-edit-info: calc(100vh - 30.2rem);
 $grid-height-header-small: calc(100vh - 27rem);
@@ -153,14 +77,7 @@ $grid-height-esd-small: calc(100vh - 26.4rem);
     flex: 1 1 auto;
     min-height: 0;
 
-    /**
-     * The header band is the legacy tab's, token for token. `fields-tab` gets it from the global
-     * `.p-datatable-table .p-datatable-thead tr th` rule (styles.scss) — `.ControlLabel` type
-     * (`supportlabelsm` / `text-strong`) on `table-background-subtle`, boxed in `table-border-light`
-     * — so the two tabs' headers read identically while both exist. `.ControlLabel` itself is not
-     * `@extend`ed: it is a global class and `@extend` from this component's sheet would hoist these
-     * DevExtreme selectors into that global rule, applying them app-wide.
-     */
+  
     .dx-datagrid-headers {
       background-color: var(--alloy-comp-color-table-background-subtle);
       @include typography-content(supportlabelsm, --alloy-alias-color-text-strong);
@@ -265,7 +182,6 @@ $grid-height-esd-small: calc(100vh - 26.4rem);
       overflow: visible;
     }
 
-    // Cells host editors rather than text, so the default text padding would make rows too tall.
     .dx-datagrid-content .dx-datagrid-table .dx-row > td {
       padding: 0.25rem 0.5rem;
       vertical-align: middle;
@@ -290,7 +206,7 @@ $grid-height-esd-small: calc(100vh - 26.4rem);
      * row swaps text for editors without the list below it jumping.
      */
     .dx-datagrid-content .dx-datagrid-table .dx-data-row > td {
-      height: 2.75rem;
+      height: 3.375rem;
     }
 
     // A row that failed validation, flagged from onRowPrepared.
@@ -366,23 +282,6 @@ $grid-height-esd-small: calc(100vh - 26.4rem);
     }
   }
 
-  /**
-   * Response Type and Member Of are `dx-select-box` rather than `sympl-dropdown`: DevExtreme's own
-   * dropdown popup renders through its overlay system (outside this grid's scrollable rows-view), so it
-   * is never clipped the way `sympl-dropdown`'s Floating-UI callout was inside a scrolling grid cell.
-   * Retinted here to the same look, token for token — border, radius, height and focus ring match
-   * `sympl-dropdown`'s own CSS (`node_modules/@symplr-ux/alloy-components/.../sympl-dropdown.css`).
-   *
-   * `stylingMode: 'outlined'` (DevExtreme's default) puts the classes this needs to beat on the *same*
-   * element `.fields-tab-v2__select` lands on: `dx.light.css` draws the border with
-   * `.dx-texteditor.dx-editor-outlined` (two classes) and the focus ring with
-   * `.dx-texteditor.dx-state-focused.dx-editor-outlined` (three) — both exactly as many classes as
-   * `.fields-tab-v2__select.dx-selectbox` / `…dx-state-focused` count. A tie in specificity is decided by
-   * cascade order, not by which rule is "more specific", so this only won by accident of dx.light.css
-   * being a build-time `@import` and this sheet landing after it at runtime. Chaining `.dx-texteditor` and
-   * `.dx-editor-outlined` — both already present on that element — pushes every rule below strictly past
-   * the vendor's, so the override holds regardless of style-injection order.
-   */
   &__select.dx-selectbox.dx-texteditor.dx-editor-outlined {
     @include border(--alloy-alias-color-border-default, '');
     border-radius: 0.125rem;
