@@ -127,7 +127,7 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
   // ---- state ----
   /**
    * The **current page only**, exactly as the API returned it — paging and search are server-side
-   * (`GetFocusCriteriaDefnList?curPage=&pageSize=&search=`). Never sorted in place (§6.6).
+   * (`GetFocusCriteriaDefnList?curPage=&pageSize=&searchText=`). Never sorted in place (§6.6).
    */
   public readonly pageRows = signal<FocusDefnRow[]>([]);
   /** Matching rows across all pages, from the response's `TotalCount` — never `pageRows().length`. */
