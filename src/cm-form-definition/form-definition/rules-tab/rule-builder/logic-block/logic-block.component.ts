@@ -611,6 +611,18 @@ export class LogicBlockComponent implements OnChanges {
     // dictionary the coded `DictionaryTerm` came from. Cleared for a field that carries none.
     const pickedRow = this.conditionFields.find((c) => Number(c?.FieldID) === fieldId);
     this.condition.get('Dictionary')?.setValue((pickedRow?.DictionaryNumber as Dictionary) ?? null);
+    // Seed `FieldType` from the picked field's response type — the server-supplied metadata `selectedFieldRow`
+    // and the value editor resolve the response type from (`FieldType.Name`). Legacy/the server only backfill
+    // `FieldType` from `FieldID` on save, so before the first save the client is the only source: without this
+    // a freshly-picked SELECT SINGLE (etc.) field resolved its response type to blank and rendered the plain
+    // `@default` text box with no `Value`/`Field` comparison radio, then "corrected itself" to the dictlookup
+    // editor + radio only after a save round-trip returned the field type. Set it here so the pick-time render
+    // matches the reload render and the saved payload carries the type rather than depending on the server to
+    // derive it. Cleared to null for a field whose response type can't be resolved locally.
+    const responseTypeName = pickedRow?.ResponseValidation?.Name ?? '';
+    this.condition
+      .get('FieldType')
+      ?.setValue(responseTypeName ? { OID: 0, Code: '', Name: responseTypeName } : null);
     // Rebuild EVERY picker domain, not just operators + categorical values: the new field's response type
     // also decides the fixed-value dropdown (`fixedValueOptions` — Yes/No family, Checkbox) and the
     // `Comparison = Field` picker (`valueFieldOptions`/`valueFieldDict`). Refreshing only operators left
