@@ -29,7 +29,7 @@ import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.com
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { warningMessages } from 'src/cm-core/classes/constant';
-import { MemberOfTypes } from 'src/cm-model/form-definition';
+import { ExcludeList, MemberOfTypes } from 'src/cm-model/form-definition';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { RdeService } from 'src/cm-services/core/rde.service';
@@ -425,6 +425,18 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       return this.singleResponseTypeItems();
     }
     return this.isRdeForm ? this.rdeResponseTypeItems() : this.responseTypeItems();
+  }
+
+
+  private isExcludedForNewDefinition(responseType: string): boolean {
+    return this.fieldsData.size === 0 && ExcludeList.ExcludeFromNew.includes(responseType);
+  }
+
+  private warnExcludedFromNew(responseType: string): void {
+    const message = warningMessages?.computaionStart + responseType + warningMessages?.computaionChangeWarning;
+    const modalOptions = this.formDefinitionService?.modalWindowConfig(message, false, false);
+    modalOptions.ignoreBackdropClick = true;
+    this.modalService?.show(MessageComponent, modalOptions);
   }
 
   private toDropdownOptions(options: ResponseTypeOption[]): ISymplDropdownOption[] {
@@ -1277,6 +1289,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       return;
     }
     const nameControl = row?.get('ResponseValidation')?.get('Name');
+    const previous = nameControl?.value;
     if (value !== undefined) {
       this.suppressRowEvents++;
       try {
@@ -1286,6 +1299,19 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       }
     }
     const selected = nameControl?.value;
+    if (selected !== previous && this.isExcludedForNewDefinition(selected)) {
+      this.warnExcludedFromNew(selected);
+        setTimeout(() => {
+        this.suppressRowEvents++;
+        try {
+          row.get('ResponseValidation')?.patchValue({ Name: '', OID: '', Code: '' });
+        } finally {
+          this.suppressRowEvents--;
+        }
+        this.detectChanges();
+      });
+      return;
+    }
     const match = this.responseTypeOptionsFor(row)?.find((option) => option?.DisplayValue === selected);
     if (match) {
       this.suppressRowEvents++;
