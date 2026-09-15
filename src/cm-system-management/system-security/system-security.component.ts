@@ -1013,14 +1013,16 @@ export class SystemSecurityComponent
       return true;
     }
 
-    // Field-level errors: switches to the offending tab, focuses, and toasts "Cannot Save Form".
-    this.processInvalidSave(this.tabsEnum);
+    // Field-level errors: registers each invalid tab (`addInvalidTab`). `displayMessage: false` —
+    // the toast is NOT delegated to this call; it is fired once, centrally, below, after the leftmost
+    // invalid tab is known. Relying on processInvalidSave's own internal toast would silently drop the
+    // message if that method's default ever changes or it's called in a context where it stays quiet —
+    // owning the toast here makes it unconditional on reaching the block below, not on a side effect of
+    // another method's internals.
+    this.processInvalidSave(this.tabsEnum, false);
 
     // Group-level (cross-field) errors carry no invalid *control*, so they have to be registered by
-    // hand or the tab is never flagged. Captured *before* this loop: an empty map here means
-    // processInvalidSave found no field-level error anywhere, so its own "Cannot Save Form" toast
-    // (the `displayMessage` branch inside processInvalidSave) did not fire.
-    const noFieldLevelErrorsFound = !this.invalidTabAndFields.size;
+    // hand or the tab is never flagged.
     const definitionGroup = this.tabForm(SystemSecurityTabId.SecurityDefinition);
     const groupErrors = definitionGroup?.errors ?? null;
     if (groupErrors) {
@@ -1040,14 +1042,16 @@ export class SystemSecurityComponent
     const leftmostInvalidTab = this.accessibleTabs.find((tab) => this.invalidTabAndFields.has(tab.id));
     if (leftmostInvalidTab) {
       const leftmostIndex = this.accessibleTabs.findIndex((tab) => tab.id === leftmostInvalidTab.id);
+      // Guaranteed >= 0 — leftmostInvalidTab came from this same array's `.find()` — but the tab
+      // switch and the `activeTabId`/`selectedTab` state it drives must move together or not at all:
+      // updating the state fields while skipping `selectTab` would leave them pointing at a tab the
+      // UI never actually navigated to.
       if (leftmostIndex > -1) {
         this.selectTab(leftmostIndex);
+        this.activeTabId.set(leftmostInvalidTab.id);
+        this.selectedTab = leftmostInvalidTab.label;
       }
-      this.activeTabId.set(leftmostInvalidTab.id);
-      this.selectedTab = leftmostInvalidTab.label;
-      if (noFieldLevelErrorsFound) {
-        this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
-      }
+      this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
     }
 
     this.submittedInvalid = true;
