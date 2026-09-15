@@ -1,0 +1,21 @@
+.message-queue-body {
+  display: flex;
+  flex-direction: row;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.message-queue-results-region {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.message-queue-sidebar-region {
+  flex: 0 0 320px;
+  width: 320px;
+  max-height: calc(100vh - 260px);
+  overflow-y: auto;
+  border: 1px solid var(--alloy-alias-color-border-default, #e0e0e0);
+  border-radius: 4px;
+  padding: 16px;
+}

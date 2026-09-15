@@ -1,0 +1,166 @@
+<!--
+  Message Queue filter sidebar. Everything below MESSAGE TYPES is disabled until anyTypeChecked()
+  (legacy MsgQueueExam.vb:508, :754).
+-->
+<div class="message-queue-filters" [formGroup]="theForm()" [attr.data-testid]="'message-queue-filters'">
+  <div class="filter-section">
+    <div class="filter-section-heading">Message Types</div>
+
+    <label
+      class="filter-type-row filter-type-row-error"
+      [class.selected]="theForm().get('Error')?.value"
+      [attr.data-testid]="'message-queue-error-checkbox'"
+    >
+      <input type="checkbox" formControlName="Error" class="filter-type-row-input" />
+      <span class="filter-type-row-dot"></span>
+      <span class="filter-type-row-label">Error</span>
+    </label>
+    <label
+      class="filter-type-row filter-type-row-high-priority"
+      [class.selected]="theForm().get('HighPriority')?.value"
+      [attr.data-testid]="'message-queue-high-priority-checkbox'"
+    >
+      <input type="checkbox" formControlName="HighPriority" class="filter-type-row-input" />
+      <span class="filter-type-row-dot"></span>
+      <span class="filter-type-row-label">High Priority</span>
+    </label>
+    <label
+      class="filter-type-row filter-type-row-low-priority"
+      [class.selected]="theForm().get('LowPriority')?.value"
+      [attr.data-testid]="'message-queue-low-priority-checkbox'"
+    >
+      <input type="checkbox" formControlName="LowPriority" class="filter-type-row-input" />
+      <span class="filter-type-row-dot"></span>
+      <span class="filter-type-row-label">Low Priority</span>
+    </label>
+    <label
+      class="filter-type-row filter-type-row-interface"
+      [class.selected]="theForm().get('Interface')?.value"
+      [attr.data-testid]="'message-queue-interface-checkbox'"
+    >
+      <input type="checkbox" formControlName="Interface" class="filter-type-row-input" />
+      <span class="filter-type-row-dot"></span>
+      <span class="filter-type-row-label">Interface</span>
+    </label>
+    <label
+      class="filter-type-row filter-type-row-backup"
+      [class.selected]="theForm().get('Backup')?.value"
+      [attr.data-testid]="'message-queue-backup-checkbox'"
+    >
+      <input type="checkbox" formControlName="Backup" class="filter-type-row-input" />
+      <span class="filter-type-row-dot"></span>
+      <span class="filter-type-row-label">Backup</span>
+    </label>
+  </div>
+
+  <div class="filter-section" [class.filter-section-disabled]="!anyTypeChecked()">
+    <div class="filter-section-heading">Date Range</div>
+
+    <div class="form-icon-wrapper">
+      <label class="form-label" for="messageQueueStartDate">Start</label>
+      <cm-date
+        id="messageQueueStartDate"
+        formControlName="StartDate"
+        [readonly]="!anyTypeChecked()"
+        cmclass="form-icon-field"
+        [attr.data-testid]="'message-queue-start-date'"
+      ></cm-date>
+    </div>
+    @if (fieldError('StartDate', 'Start Date')) {
+      <span class="text-invalid pt-0 ps-0 prompt-required-error">{{ fieldError('StartDate', 'Start Date') }}</span>
+    }
+
+    <div class="form-icon-wrapper">
+      <label class="form-label" for="messageQueueEndDate">End</label>
+      <cm-date
+        id="messageQueueEndDate"
+        formControlName="EndDate"
+        [readonly]="!anyTypeChecked()"
+        cmclass="form-icon-field"
+        [attr.data-testid]="'message-queue-end-date'"
+      ></cm-date>
+    </div>
+    @if (fieldError('EndDate', 'End Date')) {
+      <span class="text-invalid pt-0 ps-0 prompt-required-error">{{ fieldError('EndDate', 'End Date') }}</span>
+    }
+    @if (dateRangeError) {
+      <span class="text-invalid pt-0 ps-0 prompt-required-error">{{ dateRangeError }}</span>
+    }
+  </div>
+
+  <div class="filter-section" [class.filter-section-disabled]="!anyTypeChecked()">
+    <div class="filter-section-heading">Filter Messages</div>
+
+    <sympl-radio-group
+      [options]="containsModeOptions"
+      [value]="theForm().get('ContainsMode')?.value"
+      (symplvalue)="onContainsModeChange($event)"
+      [attr.data-testid]="'message-queue-contains-mode'"
+    ></sympl-radio-group>
+
+    <label class="form-label" for="messageQueueContainsText">Text</label>
+    <cm-text
+      id="messageQueueContainsText"
+      formControlName="ContainsText"
+      [maxlength]="40"
+      [readonly]="!anyTypeChecked()"
+      [attr.data-testid]="'message-queue-contains-text'"
+    ></cm-text>
+    @if (fieldError('ContainsText', 'Text')) {
+      <span class="text-invalid pt-0 ps-0 prompt-required-error">{{ fieldError('ContainsText', 'Text') }}</span>
+    }
+  </div>
+
+  @if (theForm().get('Error')?.value) {
+    <div class="filter-section" [class.filter-section-disabled]="!anyTypeChecked()">
+      <div class="filter-section-heading">Search Errors for Variable(s)</div>
+
+      @for (row of variables().controls; track $index) {
+        <div class="variable-row d-flex align-items-start gap-1">
+          <cm-text
+            [formControl]="variableControl($index)"
+            [maxlength]="60"
+            class="flex-grow-1"
+            [attr.data-testid]="'message-queue-variable-' + $index"
+          ></cm-text>
+          <sympl-tertiary-button
+            icon="si-x"
+            type="button"
+            (click)="removeVariable.emit($index)"
+            [attr.data-testid]="'message-queue-variable-remove-' + $index"
+          ></sympl-tertiary-button>
+        </div>
+        @if (variableError($index)) {
+          <span class="text-invalid pt-0 ps-0 prompt-required-error">{{ variableError($index) }}</span>
+        }
+      }
+
+      <sympl-tertiary-button
+        text="+ Add variable"
+        type="button"
+        [disabled]="!canAddVariableRow()"
+        (click)="addVariable.emit()"
+        [attr.data-testid]="'message-queue-add-variable'"
+      ></sympl-tertiary-button>
+    </div>
+  }
+
+  <div class="filter-section">
+    <sympl-check-box
+      label="Wrap text"
+      formControlName="WrapText"
+      [attr.data-testid]="'message-queue-wrap-text-checkbox'"
+    ></sympl-check-box>
+  </div>
+
+  <div class="filter-refresh-footer">
+    <sympl-primary-button
+      text="Refresh"
+      type="button"
+      icon="si-refresh-cw"
+      [disabled]="!anyTypeChecked() || isLoading()"
+      (click)="refresh.emit()"
+      [attr.data-testid]="'message-queue-refresh-btn'"
+    ></sympl-primary-button>
+  </div>
+</div>
