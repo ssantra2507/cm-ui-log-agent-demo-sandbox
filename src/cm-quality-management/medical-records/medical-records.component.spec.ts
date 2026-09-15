@@ -863,7 +863,8 @@ describe('MedicalRecordsComponent', () => {
 
       component.loadMedicalRecords(55, 77, false);
 
-      expect(component.rowGroup(0).get('Response').invalid).toBeFalse();
+      expect(component.rowGroup(0).get('Response')).toBeNull();
+      expect(component.rowGroup(0).valid).toBeTrue();
     });
 
     it('should disable a read-only criterion row', () => {

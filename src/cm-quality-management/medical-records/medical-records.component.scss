@@ -58,12 +58,6 @@
   max-width: 85rem;
 }
 
-/* Reserves a line while the deferred criteria grid loads, so the Comments section below it does not
-   jump upward and then back down. */
-.criteria-defer-placeholder {
-  min-height: 1px;
-}
-
 /* Inset the button strip to the card's edges. Vertical padding is deliberately left to the footer's own
    `py-2` — the same 0.5rem top/bottom that `.button-section` gives cm-microbiology's strip. */
 cm-form-footer {
