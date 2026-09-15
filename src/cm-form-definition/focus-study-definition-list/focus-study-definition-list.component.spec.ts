@@ -284,12 +284,14 @@ describe('FocusStudyDefinitionListComponent', () => {
   // ── 2. status column ───────────────────────────────────────────────────────────────────────
 
   describe('status (cases 2, 2a, 2b)', () => {
-    it('prefers the server-supplied Status field', () => {
-      expect(component.statusText(activeRow({ Status: 'Deactivated' }))).toBe('Deactivated');
-      // The server value wins even where the local derivation would disagree — one source of truth.
-      expect(component.statusText(activeRow({ Status: 'Active', Draft: true }))).toBe('Active');
-      expect(component.statusSeverity(activeRow({ Status: 'Draft' }))).toBe('draft');
-      expect(component.statusSeverity(activeRow({ Status: 'Deactivated' }))).toBe('primary');
+    it('ignores the server-supplied Status field, deriving purely from Draft and the trailing @', () => {
+      // FocusCriteriaDefn.Status is server-derived and does not honour "Draft wins" — reading it can
+      // misclassify a row (OID 578 comes back Draft: true with Status: 'Deactivated' — see
+      // statusText's own doc comment), so it is deliberately never consulted here.
+      expect(component.statusText(activeRow({ Status: 'Deactivated' }))).toBe('Active');
+      expect(component.statusText(activeRow({ Status: 'Active', Draft: true }))).toBe('Draft');
+      expect(component.statusSeverity(activeRow({ Status: 'Draft' }))).toBe('success');
+      expect(component.statusSeverity(activeRow({ Status: 'Deactivated' }))).toBe('success');
     });
 
     it('falls back to the AC truth table when Status is absent — Draft wins over Active/Deactivated', () => {
@@ -334,8 +336,10 @@ describe('FocusStudyDefinitionListComponent', () => {
       expect(component.isDeactivated(activeRow())).toBe(false);
     });
 
-    it('binds the Name column to the stripped display name', () => {
-      expect(component.columns[0].value(activeRow({ Name: 'ALPHA@' }))).toBe('ALPHA');
+    it('binds the Name column to the stored name verbatim, @ included', () => {
+      // The grid shows the real stored name; only the Status column states deactivation in words —
+      // see the Name column's own `value` doc comment.
+      expect(component.columns[0].value(activeRow({ Name: 'ALPHA@' }))).toBe('ALPHA@');
     });
   });
 
@@ -598,7 +602,10 @@ describe('FocusStudyDefinitionListComponent', () => {
   describe('permissions (cases 24, 24h)', () => {
     it('gates Export on FDE, never on FD or FDI', () => {
       init();
-      expect(component.rowMenu().some((i) => i.id === 'export')).toBe(true);
+      const exportItem = component.rowMenu().find((i) => i.id === 'export');
+      expect(exportItem).toBeTruthy();
+      // canExport is a computed signal — reading `hidden` alone does not evaluate it, calling it does.
+      exportItem.hidden(activeRow());
       // Last arg is moduleFunction=false — FDE is a button-level capability and is deliberately not in
       // functionList, so passing true would AND in isFunctionSupported() and hide Export for everyone.
       expect(authService.hasFunctionOrWorklistFunctionSecurity).toHaveBeenCalledWith(
@@ -614,12 +621,14 @@ describe('FocusStudyDefinitionListComponent', () => {
       expect(codesAsked).not.toContain(MidasFunctions.FDI);
     });
 
-    it('hides Export rather than disabling it when FDE is absent', () => {
+    it('hides Export rather than disabling it for permission when FDE is absent', () => {
       grantedCodes = [MidasFunctions.FD];
       init();
       const exportItem = component.rowMenu().find((i) => i.id === 'export');
       expect(exportItem.hidden(activeRow())).toBe(true);
-      expect(exportItem['disabled']).toBeUndefined();
+      // `disabled` still exists — it now also gates on status (Active-only, see isExportable) — but
+      // that is a data rule, not this permission, so it must not additionally disable for FDE.
+      expect(exportItem.disabled?.(activeRow())).toBeFalsy();
     });
 
     it('hides Duplicate and Deactivate/Activate without FD, and never disables them for permission', () => {
@@ -637,26 +646,25 @@ describe('FocusStudyDefinitionListComponent', () => {
       expect(component.toolbarActions().map((a) => a.id)).toEqual(['help']);
     });
 
-    // Q31: Import has no code of its own, so it rides on FDE exactly as legacy does — legacy gates the
-    // whole Utilities button on FDE and checks nothing inside the dialog. FD and FDI stay forbidden:
-    // FD is every definition writer, and FDI is the Inquiry (read-only) code.
-    it('never gates Import on FD or FDI', () => {
+    // Import has its own node — FDI (see FOCUS_IMPORT_CODE) — rather than riding on FDE. FD stays
+    // forbidden: FD is every definition writer, and granting Import to all of them would be too broad.
+    it('gates Import on FDI, not on FD', () => {
+      expect(FOCUS_IMPORT_CODE).toBe(MidasFunctions.FDI);
       expect(FOCUS_IMPORT_CODE).not.toBe(MidasFunctions.FD);
-      expect(FOCUS_IMPORT_CODE).not.toBe(MidasFunctions.FDI);
     });
 
-    it('hides Import for a user who has FD but not FDE', () => {
-      grantedCodes = [MidasFunctions.FD, MidasFunctions.FDI];
+    it('hides Import for a user who has FD but not FDI', () => {
+      grantedCodes = [MidasFunctions.FD];
       init();
       expect(component.toolbarActions().map((a) => a.id)).toEqual(['create', 'help']);
     });
 
-    it('shows Import once FDE is granted, and asks for it as a button-level code', () => {
+    it('shows Import once FDI is granted, and asks for it as a button-level code', () => {
       grantedCodes = [MidasFunctions.FD, FOCUS_IMPORT_CODE];
       init();
       expect(component.toolbarActions().map((a) => a.id)).toEqual(['import', 'create', 'help']);
-      // moduleFunction=false: FDE is a capability, absent from functionList, so isFunctionSupported
-      // would otherwise veto it for everyone.
+      // moduleFunction=false: Import is a capability check, so isFunctionSupported would otherwise
+      // veto it for everyone if ANDed in.
       expect(authService.hasFunctionOrWorklistFunctionSecurity).toHaveBeenCalledWith(
         FOCUS_IMPORT_CODE,
         true,
@@ -690,9 +698,12 @@ describe('FocusStudyDefinitionListComponent', () => {
     beforeEach(() => init());
 
     it('appends exactly one @ on deactivate and saves with saveOnly 0', () => {
+      // deactivate() mutates the freshly re-fetched server DTO (getUserFormDefinition), not the row
+      // handed to onRowMenu — the row is only a key. The default mock above (`init()`'s beforeEach)
+      // returns activeRow({ LockID: 77 }), i.e. Name 'ALPHA STUDY', regardless of the row passed here.
       component.onRowMenu({ id: 'toggle-active', row: activeRow({ Name: 'ALPHA' }) });
       const [payload, saveOnly] = focusService.setUserFormDefinition.calls.mostRecent().args;
-      expect((payload as FocusCriteriaDefn).Name).toBe('ALPHA@');
+      expect((payload as FocusCriteriaDefn).Name).toBe('ALPHA STUDY@');
       expect(saveOnly).toBe(0);
       expect(toastService.genericToast).toHaveBeenCalledWith('Focus study deactivated', '', 'success');
     });
@@ -769,11 +780,11 @@ describe('FocusStudyDefinitionListComponent', () => {
       expect(focusService.setUserFormDefinition).not.toHaveBeenCalled();
     });
 
-    it('prefills the full, un-clipped "Copy of <name>" and never truncates it', () => {
+    it('prefills the full, un-clipped, uppercased "COPY OF <name>" and never truncates it', () => {
       const longName = 'A'.repeat(40);
       openDuplicate(activeRow({ Name: longName }));
       const initial = (shownModals[0].options as { initialState: Record<string, unknown> }).initialState;
-      expect(initial['proposedName']).toBe(`Copy of ${longName}`);
+      expect(initial['proposedName']).toBe(`COPY OF ${longName}`);
       expect((initial['proposedName'] as string).length).toBeGreaterThan(35);
       expect(initial['sourceName']).toBe(longName);
     });
@@ -860,12 +871,19 @@ describe('FocusStudyDefinitionListComponent', () => {
   describe('export (cases 18, 23b)', () => {
     beforeEach(() => init());
 
-    it('exports by the stored name, @ included, and never consults the lock', () => {
-      component.onRowMenu({ id: 'export', row: activeRow({ Name: 'ALPHA@' }) });
-      expect(focusService.focusExport).toHaveBeenCalledWith('ALPHA@');
+    it('exports by the stored name and never consults the lock', () => {
+      // Only an Active row is exportable (isExportable), and Active — by definition here — never
+      // carries the deactivated `@` suffix, so the stored name and the row's raw Name always agree.
+      component.onRowMenu({ id: 'export', row: activeRow({ Name: 'ALPHA' }) });
+      expect(focusService.focusExport).toHaveBeenCalledWith('ALPHA');
       expect(focusService.getUserFormDefinition).not.toHaveBeenCalled();
       expect(lockingService.removeLock).not.toHaveBeenCalled();
       expect(component.loading()).toBe(false);
+    });
+
+    it('refuses to export a deactivated row', () => {
+      component.onRowMenu({ id: 'export', row: activeRow({ Name: 'ALPHA@' }) });
+      expect(focusService.focusExport).not.toHaveBeenCalled();
     });
 
     it('toasts rather than downloading when the server returns nothing', () => {
@@ -942,7 +960,7 @@ describe('FocusStudyDefinitionListComponent', () => {
       focusService.getFocusCriteriaDefnList.calls.reset();
       component.onImportFileSelected(pick('study.xml'));
       confirmWith('Import');
-      expect(toastService.genericToast).toHaveBeenCalledWith('Focus study imported', 'ok', 'success');
+      expect(toastService.genericToast).toHaveBeenCalledWith('File Imported Successfully', '', 'success');
       expect(focusService.getFocusCriteriaDefnList).toHaveBeenCalledTimes(1);
     });
 
