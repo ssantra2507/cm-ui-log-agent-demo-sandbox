@@ -17,6 +17,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormArray, FormGroup } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
+import { ISymplDropdownOption } from '@symplr-ux/alloy-components/dist/types/model/SymplDropdownOption.model';
 import { DxDataGridComponent } from 'devextreme-angular';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -165,6 +166,21 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   /** The subset used when a field already stores a single-select value. */
   readonly singleResponseTypes = signal<ResponseTypeOption[]>([]);
 
+  /**
+   * `responseTypes`/`rdeResponseTypes`/`singleResponseTypes` as `sympl-dropdown`'s `{key, text}` shape.
+   * Kept as `computed`s rather than mapped inline in `responseTypeItemsFor`, because that method runs on
+   * every cell re-render: a `computed` hands back the *same* array while its source signal has not
+   * changed, and a fresh `.map()` on every call would not — which would reopen/reposition the dropdown's
+   * callout on every change-detection pass instead of just when the option list actually changes.
+   */
+  private readonly responseTypeItems = computed<ISymplDropdownOption[]>(() => this.toDropdownOptions(this.responseTypes()));
+  private readonly rdeResponseTypeItems = computed<ISymplDropdownOption[]>(() =>
+    this.toDropdownOptions(this.rdeResponseTypes()),
+  );
+  private readonly singleResponseTypeItems = computed<ISymplDropdownOption[]>(() =>
+    this.toDropdownOptions(this.singleResponseTypes()),
+  );
+
 
   private readonly rowsRevision = signal(0);
   private readonly isFieldsLoading = signal(false);
@@ -206,6 +222,9 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   }
 
   private readonly memberOfOptionsByFieldId = new Map<number, string[]>();
+
+  /** `memberOfOptionsByFieldId`, as the `{key, text}` options `sympl-dropdown` takes. */
+  private readonly memberOfItemsByFieldId = new Map<number, ISymplDropdownOption[]>();
 
   /**
    * Names of every field that can *contain* other fields (response type in `MemberOfTypes`). This is
@@ -395,6 +414,22 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       return this.singleResponseTypes();
     }
     return this.isRdeForm ? this.rdeResponseTypes() : this.responseTypes();
+  }
+
+  /** `responseTypeOptionsFor`, but as the `{key, text}` options `sympl-dropdown` takes. */
+  public responseTypeItemsFor(row: FormGroup): ISymplDropdownOption[] {
+    const current = row?.get('ResponseValidation')?.get('Name')?.value;
+    const isSingle = current === 'SELECT SINGLE' || current === 'DROP DOWN SINGLE SELECT';
+    if (row?.get('LocationToStore')?.value && isSingle) {
+      return this.singleResponseTypeItems();
+    }
+    return this.isRdeForm ? this.rdeResponseTypeItems() : this.responseTypeItems();
+  }
+
+  private toDropdownOptions(options: ResponseTypeOption[]): ISymplDropdownOption[] {
+    return (options ?? [])
+      .filter((option) => option?.DisplayValue)
+      .map((option) => ({ key: option.DisplayValue, text: option.DisplayValue }));
   }
 
   /** Prefer the sessionStorage cache so this tab and the legacy one share a single fetch. */
@@ -706,6 +741,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    */
   private invalidateMemberOfOptions(): void {
     this.memberOfOptionsByFieldId.clear();
+    this.memberOfItemsByFieldId.clear();
   }
 
   public memberOfOptionsFor(row: FormGroup): string[] {
@@ -725,6 +761,24 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     ) ?? []) as unknown as string[];
     this.memberOfOptionsByFieldId.set(fieldId, options);
     return options;
+  }
+
+  /**
+   * `memberOfOptionsFor`, but as the `{key, text}` options `sympl-dropdown` takes. `validateMemberOfList`
+   * returns plain field names, so `key` and `text` are both that name.
+   *
+   * Cached the same way as `memberOfOptionsFor` and invalidated alongside it, rather than mapped inline
+   * on every call — see `responseTypeItems` for why a fresh array per render is the wrong shape for a
+   * `sympl-dropdown`'s `[options]`.
+   */
+  public memberOfItemsFor(row: FormGroup): ISymplDropdownOption[] {
+    const fieldId = row?.get('FieldID')?.value;
+    if (this.memberOfItemsByFieldId.has(fieldId)) {
+      return this.memberOfItemsByFieldId.get(fieldId);
+    }
+    const items = this.memberOfOptionsFor(row).map((name) => ({ key: name, text: name }));
+    this.memberOfItemsByFieldId.set(fieldId, items);
+    return items;
   }
 
  
@@ -1208,15 +1262,29 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   }
 
   /**
-   * Response type changed. The editor binds `DisplayValue` only, so the matching option's `OID` and
-   * `Code` have to be patched back onto `ResponseValidation` — the save payload carries all three and
-   * a Name without its OID is rejected downstream.
+   * Response type changed. `sympl-dropdown` is not a `ControlValueAccessor` — it is bound with `[value]`
+   * / `(symplvalue)` like every other `sympl-dropdown` in the app (see `comment.component.html`,
+   * `standard-report-tab.component.html`) — so the new `DisplayValue` is written onto `Name` here rather
+   * than arriving already patched. From there the matching option's `OID` and `Code` still have to be
+   * patched back onto `ResponseValidation` — the save payload carries all three and a Name without its
+   * OID is rejected downstream.
+   *
+   * `value` is optional so existing callers that pre-set `Name` themselves (the specs) keep working.
    */
-  public onResponseTypeChange(row: FormGroup): void {
+  public onResponseTypeChange(row: FormGroup, value?: string): void {
     if (this.suppressRowEvents > 0) {
       return;
     }
-    const selected = row?.get('ResponseValidation')?.get('Name')?.value;
+    const nameControl = row?.get('ResponseValidation')?.get('Name');
+    if (value !== undefined) {
+      this.suppressRowEvents++;
+      try {
+        nameControl?.setValue(value);
+      } finally {
+        this.suppressRowEvents--;
+      }
+    }
+    const selected = nameControl?.value;
     const match = this.responseTypeOptionsFor(row)?.find((option) => option?.DisplayValue === selected);
     if (match) {
       this.suppressRowEvents++;
@@ -1270,12 +1338,24 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   /**
    * Member Of changed: bind the container's FieldID into `MemberOf.OID`, reject a circular pairing,
    * and make the member follow its container's active state.
+   *
+   * `sympl-dropdown` is bound with `[value]`/`(symplvalue)`, not `formControlName` (see
+   * `onResponseTypeChange`), so `newName` is written onto `MemberOf.Name` here. Optional so the specs,
+   * which pre-set `Name` themselves, keep working.
    */
-  public onMemberOfChange(row: FormGroup): void {
+  public onMemberOfChange(row: FormGroup, newName?: string): void {
     if (this.suppressRowEvents > 0) {
       return;
     }
     const memberOfName = row?.get('MemberOf')?.get('Name');
+    if (newName !== undefined) {
+      this.suppressRowEvents++;
+      try {
+        memberOfName?.setValue(newName);
+      } finally {
+        this.suppressRowEvents--;
+      }
+    }
     const target = this.fieldsTab?.getRawValue()?.find((value) => value?.Criteria === memberOfName?.value);
 
     if (target) {
