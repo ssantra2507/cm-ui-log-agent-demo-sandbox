@@ -51,14 +51,16 @@ const buildImmunizationRow = (fb: FormBuilder, cv: CMValidators): UntypedFormGro
   );
 };
 
+/** Diagnostic Testing grid — reduced to the 4 Figma-confirmed columns (Test, Date, Result [=FinalResult],
+ * Follow-up Date). `ResultDate` and `FollowUpAction` are dropped entirely per the product-confirmed
+ * decision (design-risk-emplhealth-tabs.md); this is an Angular-only model change — the WebAPI DTO /
+ * `ServerClasses.vb` round-trip for these two fields is untouched, so a save will simply stop sending them. */
 const buildStdDxTestRow = (fb: FormBuilder, cv: CMValidators): UntypedFormGroup => {
   return withRowId(
     fb.group({
       Test: emptyDictEntry,
       DateOfTest: ['', cv.dateSyntaxValidator()],
       FinalResult: emptyDictEntry,
-      ResultDate: ['', cv.dateSyntaxValidator()],
-      FollowUpAction: emptyDictEntry,
       FollowUpDate: ['', cv.dateSyntaxValidator()],
       AnatomicSite: emptyDictEntry,
       Comments: ['', cv.noInvalidCacheCharacters()],

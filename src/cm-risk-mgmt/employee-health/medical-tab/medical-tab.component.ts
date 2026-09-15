@@ -12,14 +12,16 @@ import {
   duplicateEmployeeHealthRow,
   employeeHealthRowMenuItems,
 } from '../employee-health-row-builders';
-import { EhExpandableGridComponent } from '../expandable-grid/eh-expandable-grid.component';
 import { MedicalTabTestIds } from './medical-tab.testids';
 
-/** Medical tab: Medications + Allergies (plain grids) and Immunizations (expandable grid). */
+/** Medical tab: Medication & Allergy (plain grids), Medical History (History's PastHistory/Visits grids,
+ *  moved in), and Health risk (Risks grid, moved in from the renamed Immunizations & Testing tab) — the
+ *  3 sections wrapped in an independently-collapsible chevron header per the Figma tab-consolidation
+ *  refactor. Immunizations moved OUT to the renamed tab (see immunizations-testing-tab). */
 @Component({
   selector: 'cm-eh-medical-tab',
   standalone: true,
-  imports: [CommonModule, CmCoreModule, EhExpandableGridComponent, TooltipModule],
+  imports: [CommonModule, CmCoreModule, TooltipModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './medical-tab.component.html',
   styleUrls: ['./medical-tab.component.scss'],
@@ -31,12 +33,25 @@ export class MedicalTabComponent extends MidasTabPushComponent<EmployeeHealthEve
   @Input() override isInquiry: boolean;
   @Input() secureComments: boolean;
   @Input() secureOverride: boolean;
-  /** True while this tab is the active pill. Passed straight through to the Immunizations grid, which
-   *  owns the auto-re-expand-on-arrival behavior itself. */
+  /** True while this tab is the active pill. Unused now that Immunizations (the one grid that cared
+   *  about re-expand-on-arrival) has moved out, but kept so the parent's binding stays uniform across
+   *  every tab child. */
   @Input() tabIsSelected = false;
 
   /** Row-action menu shown by `sympl-quick-menu` on every row (see `common-components.md`). */
   public rowMenuItems = employeeHealthRowMenuItems;
+
+  /** Per-section expand state for the 3 chevron-collapsible cards (Figma shows all 3 expanded by
+   *  default, each independently collapsible). */
+  public sectionExpanded: Record<'medicationAllergy' | 'medicalHistory' | 'healthRisk', boolean> = {
+    medicationAllergy: true,
+    medicalHistory: true,
+    healthRisk: true,
+  };
+
+  public toggleSection(section: keyof MedicalTabComponent['sectionExpanded']): void {
+    this.sectionExpanded[section] = !this.sectionExpanded[section];
+  }
 
   constructor(modalService: BsModalService, cdRef: ChangeDetectorRef, private fb: FormBuilder) {
     super(modalService, cdRef);
@@ -75,10 +90,6 @@ export class MedicalTabComponent extends MidasTabPushComponent<EmployeeHealthEve
         return;
     }
   }
-
-  /** Row builder for the Immunizations expandable grid. */
-  public immunizationRowBuilder = (): UntypedFormGroup =>
-    buildEmployeeHealthRow('Immunizations', this.fb, this.customValidators);
 
   /** Formulary dictionary Name is "Code Description {Synonym}" (e.g. "A K-TRACIN {Bacitracin}") —
    *  strip to the bracketed synonym when present, matching the composed name legacy saves/reloads

@@ -19,5 +19,6 @@ export const ExposuresTabTestIds = {
   location2: 'exposures-tab-location-2',
   dateFrom: 'exposures-tab-date-from',
   dateTo: 'exposures-tab-date-to',
+  envExposureFilesBtn: 'exposures-tab-env-exposure-files-btn',
   symplQuickMenu: 'exposures-tab-sympl-quick-menu',
 } as const;
