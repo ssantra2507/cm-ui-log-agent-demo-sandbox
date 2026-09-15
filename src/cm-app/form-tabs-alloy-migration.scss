@@ -135,15 +135,6 @@
   // `.sympl-tabs__header` rule below (this scoped selector doesn't reliably reach the
   // Alloy-rendered header for every consumer) — kept there rather than duplicated here.
 
-  // Alloy's own .sympl-tab__header has a transparent 2px bottom border by default
-  // and only colors it in (border-strong) for the --selected tab. That's what makes
-  // every unselected tab look like its underline is missing. Coloring the base state
-  // gives every tab a visible line; --selected's own border-color rule still wins on
-  // specificity (two classes vs. one) so the active tab keeps its stronger indicator.
-  ::ng-deep .sympl-tab__header {
-    border-bottom: var(--alloy-alias-color-border-subtle);
-  }
-
   // Ensure tab panels can grow with content
   ::ng-deep .sympl-tabs__panels {
     height: auto !important;
