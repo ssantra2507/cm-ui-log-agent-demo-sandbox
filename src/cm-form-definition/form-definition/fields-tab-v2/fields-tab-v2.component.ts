@@ -687,6 +687,12 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     });
   }
 
+  /** Public entry point for external (save-handler) calls to mark all invalid rows as touched on failed save. */
+  public markInvalidRowsAsTouched(): void {
+    this.revealInvalidRows();
+    this.publishTabValidity();
+  }
+
   /**
    * Keep the shell's Apply/Save enablement in step with the rows' validity. `tabvalid` is inverted —
    * the shell reads it as "there is a problem".
