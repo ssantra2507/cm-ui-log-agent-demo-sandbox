@@ -255,7 +255,8 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
 
   private readonly rowMenuCache = new WeakMap<FormGroup, { signature: string; items: ISymplContextualMenuItem[] }>();
 
- 
+
+
   public rowDragging: Record<string, unknown> = {};
 
   /**
@@ -278,7 +279,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
 
   private suppressRowEvents = 0;
 
- 
+
   private readonly prerenderedRowCount = 10;
   private readonly prerenderedRowChunkSize = 5;
 
@@ -507,7 +508,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     request.onerror = () => finishLoading();
   }
 
-  
+
   private populateData(newForm: boolean): void {
     const stored = [...this.fieldsData];
     const deactivated = this.deactivatedNamesOf(stored);
@@ -781,7 +782,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     return items;
   }
 
- 
+
   public isRowActive(row: FormGroup): boolean {
     if (!row || this.isInquiryMode() || this.isConfigOpen(row)) {
       return false;
@@ -1006,7 +1007,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     }
   }
 
- 
+
   public addRow(at: number = this.fieldsTab?.length ?? 0): void {
     if (this.isInquiryMode()) {
       return;
@@ -1047,8 +1048,8 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   private focusRowNameInput(row: FormGroup): void {
     const rowIndex = this.rows().indexOf(row);
     const rowElement = rowIndex >= 0 ? (this.grid?.instance?.getRowElement(rowIndex)?.[0] as HTMLElement) : undefined;
-    const input = rowElement?.querySelector<HTMLInputElement>('.fields-tab-v2__cell--name input');
-    if (!rowElement || !input) {
+    const inputElement = rowElement?.querySelector<HTMLInputElement>('.fields-tab-v2__cell--name input');
+    if (!rowElement || !inputElement) {
       return;
     }
     // navigateToRow already positioned the row; scrollIntoView only supplies the smooth animation, and
@@ -1056,7 +1057,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     if (!this.isRowFullyVisible(rowElement)) {
       rowElement.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
-    input.focus();
+    inputElement.focus();
   }
 
   /** True if `rowElement` is entirely within the grid's scrollable viewport already. */
@@ -1153,7 +1154,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       });
   }
 
-  
+
   private appendCopiedFields(fields: Record<string, unknown>[]): void {
     if (!fields.length) {
       return;
@@ -1385,7 +1386,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     this.detectChanges();
   }
 
- 
+
   private static readonly deactivatedPrefix = 'deact - ';
 
   /** " Copy", and the 80 characters `Criteria` is allowed (`populateFieldTable`, and the cell's editor). */
@@ -1446,7 +1447,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     return duplicated;
   }
 
- 
+
   private nextFieldId(): number {
     return this.formDefinitionService?.ReturnMax(this.fieldsTab?.getRawValue());
   }

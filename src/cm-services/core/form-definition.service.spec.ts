@@ -987,4 +987,47 @@ describe('FormDefinitionService', () => {
       expect(result).toContain(validationMessage.RDE_Mandatory_Start);
     });
   });
+
+  // ─── stale definition tracking ─────────────────────────────────────────────
+
+  /**
+   * The cross-pill invalidation set. It lives here rather than on the listing component because a
+   * pill switch destroys that component, so it cannot be subscribed at the moment an editor pill
+   * saves or deletes — it can only read durable state when it is rebuilt.
+   */
+  describe('stale definition tracking', () => {
+    it('reports an unknown OID as fresh', () => {
+      expect(service.isDefinitionStale(5)).toBeFalse();
+    });
+
+    it('markDefinitionStale flags the OID', () => {
+      service.markDefinitionStale(5);
+      expect(service.isDefinitionStale(5)).toBeTrue();
+    });
+
+    it('ignores a non-positive OID — a negative FormOID is a new-definition pill slot, never a listed row', () => {
+      service.markDefinitionStale(-3);
+      service.markDefinitionStale(0);
+      expect(service.isDefinitionStale(-3)).toBeFalse();
+      expect(service.isDefinitionStale(0)).toBeFalse();
+    });
+
+    it('clearStaleDefinitions drops every marker', () => {
+      service.markDefinitionStale(5);
+      service.markDefinitionStale(6);
+      service.clearStaleDefinitions();
+      expect(service.isDefinitionStale(5)).toBeFalse();
+      expect(service.isDefinitionStale(6)).toBeFalse();
+    });
+
+    it('notifyDefinitionUpdated both flags the OID and emits the payload', () => {
+      const payloads = [];
+      service.definitionUpdated$.subscribe((payload) => payloads.push(payload));
+
+      service.notifyDefinitionUpdated({ oid: 7, name: 'STUDY A', draft: true, type: 'Process' });
+
+      expect(service.isDefinitionStale(7)).toBeTrue();
+      expect(payloads).toEqual([{ oid: 7, name: 'STUDY A', draft: true, type: 'Process' }]);
+    });
+  });
 });

@@ -30,6 +30,7 @@ import {
 import { PillEntity } from 'src/cm-model/core';
 import { AuthenticationService, EncounterService, LockingService, OpenitemsService } from 'src/cm-services/public-api';
 import { FocusService } from 'src/cm-services/core/focus.service';
+import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
@@ -120,6 +121,7 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
   private readonly toastService = inject(ToastNotificationService);
   private readonly toastr = inject(ToastrService);
   private readonly encounterService = inject(EncounterService);
+  private readonly formDefinitionService = inject(FormDefinitionService);
 
   /** Hidden file picker — Import has no visible input of its own. */
   private readonly importInput = viewChild<ElementRef<HTMLInputElement>>('importFile');
@@ -232,6 +234,13 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
         this.pageCount.set(pages);
         this.currentPage.set(requestedPage);
         this.loading.set(false);
+
+        // Fresh rows have *landed*, so whatever an editor pill flagged is now superseded — dropped
+        // here and not in `loadList` on purpose. Clearing at dispatch would re-enable the cache for
+        // data that was never refreshed: the `failed` branch above returns without clearing, and a
+        // request cancelled by `switchMap` or by this component being destroyed mid-flight never
+        // reaches this line at all.
+        this.formDefinitionService.clearStaleDefinitions();
       });
   }
 
@@ -372,16 +381,27 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
         this.pageSize.set(stored.pageSize || 10);
         this.sort.set(stored.sort ?? null);
 
-        // **And the rows.** Switching pills must not re-hit the API: the snapshot is replayed
-        // exactly as it was, the same way the Avoidable/Denied Days form restores `theData` from
-        // storage instead of re-reading it (`modulecomponent.ts:1977-1990` — the `fromStorage`
-        // branch fetches nothing, and the `else` branch is the only one that calls the server).
-        // `restored` is gated on rows actually being present, so a snapshot written before the
-        // first response landed still triggers the initial fetch rather than showing an empty grid.
-        this.pageRows.set(stored.pageRows ?? []);
-        this.total.set(stored.total ?? 0);
-        this.pageCount.set(stored.pageCount ?? 0);
-        restored = (stored.pageRows?.length ?? 0) > 0;
+        // Ask the *service* — not this instance — whether the snapshot is stale. This component was
+        // destroyed while the editor pill saved, so it cannot have observed the notification itself;
+        // `FormDefinitionService` is the singleton that survived to record it.
+        const hasStaleData = stored.pageRows?.some(row =>
+          this.formDefinitionService.isDefinitionStale(row.OID)
+        ) ?? false;
+
+        if (!hasStaleData) {
+          // Data is fresh, restore it
+          // **And the rows.** Switching pills must not re-hit the API: the snapshot is replayed
+          // exactly as it was, the same way the Avoidable/Denied Days form restores `theData` from
+          // storage instead of re-reading it (`modulecomponent.ts:1977-1990` — the `fromStorage`
+          // branch fetches nothing, and the `else` branch is the only one that calls the server).
+          // `restored` is gated on rows actually being present, so a snapshot written before the
+          // first response landed still triggers the initial fetch rather than showing an empty grid.
+          this.pageRows.set(stored.pageRows ?? []);
+          this.total.set(stored.total ?? 0);
+          this.pageCount.set(stored.pageCount ?? 0);
+          restored = (stored.pageRows?.length ?? 0) > 0;
+        }
+        // else: hasStaleData is true, so restored stays false → will reload below
       }
       this.openItemsService.setItemRoute(this.footerItemIndex, route);
     }
@@ -392,9 +412,8 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
       }
     });
 
-    // Anything that changes a definition (Duplicate, Activate/Deactivate, Import) calls `loadList`
-    // itself, so the restored page is only ever stale with respect to edits made in an *editor*
-    // pill — refreshed by the user's next page, search or action, and by Refresh on the browser.
+    // Anything that changes a definition from *this* pill (Duplicate, Activate/Deactivate, Import)
+    // calls `loadList` itself; edits made in an *editor* pill land here, via the stale check above.
     if (!restored) {
       this.loadList();
     }
@@ -459,6 +478,8 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
     // Emit, don't subscribe — `wireListStream`'s `switchMap` owns the in-flight request and cancels
     // whatever it supersedes.
     this.listRequest$.next(Math.max(1, page));
+    // Note: the stale markers are cleared by the *response*, in `wireListStream` — not here. A
+    // request that fails or is superseded must leave them standing.
   }
 
   // ---- derivations ----
@@ -474,20 +495,17 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
   }
 
   /**
-   * Status comes from the server (`FocusCriteriaDefn.Status` — `Active` | `Draft` | `Deactivated`),
-   * which applies the same truth table the AC states and **Draft wins** over Active/Deactivated.
+   * Derived here from the two **persisted** flags, `Draft` and the trailing-`@` Active marker, per
+   * the AC truth table — **Draft wins** over Active/Deactivated.
    *
-   * The local derivation is kept as a fallback, not as a second source of truth: `UserFormDefnCopy`
-   * and `UserFormDefnGet` return the same DTO **without** `Status` (only the list method derives it),
-   * so a row that did not come from the list call would otherwise render an empty tag.
+   * `FocusCriteriaDefn.Status` is deliberately *not* used. It is derived server-side and only by the
+   * list method (`UserFormDefnCopy` / `UserFormDefnGet` return the same DTO without it), and it does
+   * not honour Draft-wins: OID 578 comes back as `Draft: true` with `Status: 'Deactivated'`. Reading
+   * the flags is both correct and available on every DTO.
    *
    * Alloy casing, never upper-case.
    */
   public statusText(row: FocusDefnRow): string {
-    const fromServer = (row?.Status ?? '').trim();
-    if (fromServer) {
-      return fromServer;
-    }
     if (row?.Draft) {
       return 'Draft';
     }

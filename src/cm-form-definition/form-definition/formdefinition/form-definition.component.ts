@@ -162,6 +162,12 @@ export class FormDefinitionComponent
   public isEsd: boolean = false;
   public isRDE: boolean = false;
   public isFD: boolean = false;
+  /**
+   * The only one of the four display options that starts `true` — deliberately: a brand-new
+   * definition is a draft and never goes through `loadData`, so this default *is* the new-form
+   * behaviour (matched by `draft: new FormControl(true)`). For an existing definition `loadData`
+   * overwrites it from `response.Draft`, so the `true` is only ever seen before that response lands.
+   */
   public draft: boolean = true;
   public authentication: boolean = false;
   public displayDeactivatedItems: boolean = false;
@@ -812,8 +818,32 @@ export class FormDefinitionComponent
         this.rewriteURL(response.OID);
       }
       this.toastService.successToast();
+
+      // Notify listing component that definition has been updated
+      this.formDefinitionService.notifyDefinitionUpdated({
+        oid: response.OID,
+        name: response.Name || this.name,
+        draft: response.Draft,
+        type: response.Type
+      });
     } else {
       this.formDefinitionService.formNameRef = '';
+
+      // Notify listing component that definition has been updated.
+      //
+      // `response` IS the saved OID in this branch — it is fed by `setRdeUserFormData`
+      // (`Observable<number>`), not by `GetSaveddata`, so there is no `.OID` to read. Publishing
+      // `this.formOID` instead would leak the synthetic negative pill slot for a new definition
+      // (`isNewFormSlot`), which is a client-side discriminator and never a server OID. For an
+      // existing definition the two are identical — `saveDefinition` has already proved
+      // `response === this.formOID` before calling here.
+      this.formDefinitionService.notifyDefinitionUpdated({
+        oid: Number(response),
+        name: this.name,
+        draft: this.draft,
+        type: this.type
+      });
+
       this.afterSuccessfulSave();
     }
   }
@@ -1126,17 +1156,45 @@ export class FormDefinitionComponent
    * All four display options go through here. `draft` and `authentication` were checkboxes bound with
    * `formControlName` until the design showed every row as a toggle — they are still the same form
    * controls, only written imperatively now, so `Save` sees exactly what it saw before.
+   *
+   * **This handler is authoritative over the element.** `sympl-toggle.value` is a `mutable` Stencil
+   * prop and `toggle()` flips it unconditionally, so the switch changes itself before we are asked
+   * whether the change is allowed. The template drives it with a one-way `[attr.value]` binding (see
+   * the comment there for why it is an *attribute* binding), and Angular only writes when the *bound
+   * expression* changes — so on any path that rejects the event, nothing in Angular changes and the
+   * element is left showing a state the form never took, with nothing to ever correct it. Every
+   * rejection therefore writes the form's value back onto the element itself; see `syncToggleElement`.
    */
   public onSettingToggle(
     control: 'draft' | 'authentication' | 'displayDeactivatedItems' | 'preview',
     event: Event
   ): void {
     const value = !!(event as CustomEvent<boolean>)?.detail;
-    if (this.isInquiryMode || value === !!this.theForm?.getRawValue()?.[control]) {
+    // Compare against the field the template renders (`[attr.value]="draft"`), not `getRawValue()`. The
+    // two are written in lockstep — `setHeaderSectionConfig` copies control to field — but the guard
+    // has to be judging the state the *user* was shown, or a rejection reverts to something else.
+    const current = !!this[control];
+    if (this.isInquiryMode || value === current) {
+      this.syncToggleElement(event.target, current);
       return;
     }
     this.theForm?.get(control)?.setValue(value);
     this.onSettingChanged();
+  }
+
+  /**
+   * Forces a `sympl-toggle` back onto `value`, undoing the self-flip `toggle()` performed.
+   *
+   * Writing the prop re-fires the component's own `@Watch('value')`, which re-emits `symplvalue` and
+   * so re-enters `onSettingToggle`. That recursion terminates immediately: Stencil stores the new
+   * value before running watchers, so the re-entrant call finds the element already in agreement and
+   * the guard below skips the write.
+   */
+  private syncToggleElement(target: EventTarget | null, value: boolean): void {
+    const toggle = target as (HTMLElement & { value?: boolean }) | null;
+    if (toggle && !!toggle.value !== value) {
+      toggle.value = value;
+    }
   }
 
   /**
@@ -1807,6 +1865,10 @@ export class FormDefinitionComponent
     this.subSink.sink = this.focusService
       ?.proceduceDeleteForm(this.formOID, parseInt(this.theData?.StandardFileNumber), this.theData?.LockID)
       .subscribe(() => {
+        // The listing pill was destroyed when this editor opened, so it cannot observe an event —
+        // record the OID on the singleton service *before* `closePill` navigates, because that
+        // navigation is what rebuilds the listing and makes it read the set.
+        this.formDefinitionService.markDefinitionStale(this.formOID);
         this.openItemsService?.closePill(this.footerItemIndex);
         this.deleteDataFromStorage();
       });
