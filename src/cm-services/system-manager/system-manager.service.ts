@@ -905,8 +905,8 @@ export class SystemManagerService {
         // strings, so the bytes are base64-encoded here rather than sent as a JSON number array.
         const bytes = new Uint8Array(buffer);
         let binary = '';
-        for (let i = 0; i < bytes.length; i++) {
-          binary += String.fromCharCode(bytes[i]);
+        for (const byte of bytes) {
+          binary += String.fromCharCode(byte);
         }
 
         return this.http.post<FileManagerImportResult>(
