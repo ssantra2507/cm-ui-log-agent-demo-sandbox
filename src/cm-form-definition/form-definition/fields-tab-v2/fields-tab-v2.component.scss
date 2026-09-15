@@ -165,6 +165,16 @@ $grid-height-esd-small: calc(100vh - 26.4rem);
       background-color: var(--alloy-comp-color-table-background-subtle);
       @include typography-content(supportlabelsm, --alloy-alias-color-text-strong);
       @include border(--alloy-comp-color-table-border-light, '');
+
+      /**
+       * `dx.light.css` gives both `.dx-datagrid-headers` and `.dx-datagrid-rowsview` `position: relative`
+       * with no `z-index` of their own, so they land in the same auto-`z-index` paint layer and stack by
+       * DOM order — rowsview, being the later sibling, paints over headers. That is invisible normally
+       * (the two never overlap), but the Member Of header's tooltip callout (see the `nth-child(6)` rule
+       * below) escapes the header band on purpose, and without this it was popping up only to be painted
+       * over by the row underneath it.
+       */
+      z-index: 1;
     }
 
     /**
@@ -222,6 +232,37 @@ $grid-height-esd-small: calc(100vh - 26.4rem);
      */
     .dx-datagrid-headers .dx-header-row > td:not(:last-child) {
       @include border(--alloy-comp-color-table-border-light, 'right', 0.125rem);
+    }
+
+    /**
+     * The Member Of header's info-icon tooltip (`sympl-tooltip`, in the `memberHeader` template) sat
+     * invisible instead of popping up over the grid.
+     *
+     * Its callout is `position: absolute` and *not* portaled to `<body>` — it renders as a descendant of
+     * its own header cell. DevExtreme's own `.dx-header-row > td { overflow: hidden }` — there for
+     * truncating long captions — clips that callout before it can escape below the header band, so it
+     * has nowhere to paint.
+     *
+     * Column order is fixed here (this grid does not enable column reordering), so `nth-child(6)` reaches
+     * only that one cell — drag, Field Name, Response Type, Active, Required, then Member Of — without
+     * loosening the truncation the other header captions still rely on.
+     */
+    .dx-datagrid-headers .dx-header-row > td:nth-child(6) {
+      overflow: visible;
+    }
+
+    /**
+     * The `<td>` fix above was not enough: the header row also sits inside DevExtreme's own
+     * `.dx-datagrid-scroll-container` (`dx.light.css`: `.dx-datagrid-scroll-container { overflow:
+     * hidden; width: 100% }`), used to sync the fixed header horizontally with the scrollable body.
+     * That wrapper clips independently of the td's own overflow, so the callout was rendering at full
+     * size (per DevTools) but cropped to the header band's height before it ever reached the row below.
+     *
+     * Headers here scroll in sync via a transform, not native overflow, so opening this up costs
+     * nothing functionally — it only ever existed to hide sub-pixel overshoot at the header's edges.
+     */
+    .dx-datagrid-headers .dx-datagrid-scroll-container {
+      overflow: visible;
     }
 
     // Cells host editors rather than text, so the default text padding would make rows too tall.
@@ -322,6 +363,93 @@ $grid-height-esd-small: calc(100vh - 26.4rem);
     .dx-textbox,
     .dx-selectbox {
       width: 100%;
+    }
+  }
+
+  /**
+   * Response Type and Member Of are `dx-select-box` rather than `sympl-dropdown`: DevExtreme's own
+   * dropdown popup renders through its overlay system (outside this grid's scrollable rows-view), so it
+   * is never clipped the way `sympl-dropdown`'s Floating-UI callout was inside a scrolling grid cell.
+   * Retinted here to the same look, token for token — border, radius, height and focus ring match
+   * `sympl-dropdown`'s own CSS (`node_modules/@symplr-ux/alloy-components/.../sympl-dropdown.css`).
+   *
+   * `stylingMode: 'outlined'` (DevExtreme's default) puts the classes this needs to beat on the *same*
+   * element `.fields-tab-v2__select` lands on: `dx.light.css` draws the border with
+   * `.dx-texteditor.dx-editor-outlined` (two classes) and the focus ring with
+   * `.dx-texteditor.dx-state-focused.dx-editor-outlined` (three) — both exactly as many classes as
+   * `.fields-tab-v2__select.dx-selectbox` / `…dx-state-focused` count. A tie in specificity is decided by
+   * cascade order, not by which rule is "more specific", so this only won by accident of dx.light.css
+   * being a build-time `@import` and this sheet landing after it at runtime. Chaining `.dx-texteditor` and
+   * `.dx-editor-outlined` — both already present on that element — pushes every rule below strictly past
+   * the vendor's, so the override holds regardless of style-injection order.
+   */
+  &__select.dx-selectbox.dx-texteditor.dx-editor-outlined {
+    @include border(--alloy-alias-color-border-default, '');
+    border-radius: 0.125rem;
+    background-color: var(--alloy-alias-color-background-light);
+
+    .dx-texteditor-input {
+      @include typography-content(bodymd, --alloy-alias-color-text-default);
+      padding: calc(0.5rem - 0.063rem) 0.5rem;
+    }
+
+    /**
+     * The chevron: `sympl-dropdown-chevron` is a flat 32×32 hit target with a transparent fill in every
+     * state — only the icon inside it changes. `.dx-texteditor-buttons-container` / `.dx-dropdowneditor-
+     * button` / `.dx-dropdowneditor-icon` are the three nested layers DevExtreme wraps its own arrow in,
+     * each sized and radiused for its own theme (34px button, 4px radius; 32px icon, 3px radius) and
+     * filled grey on hover/active — nested here, they all inherit this rule's four-class prefix, which is
+     * comfortably past every vendor selector below (the deepest, the hover/active icon fill, is three).
+     */
+    .dx-texteditor-buttons-container {
+      height: 2rem;
+      flex: 0 0 auto;
+    }
+
+    .dx-dropdowneditor-button {
+      width: 2rem;
+      min-width: 2rem;
+      height: 2rem;
+      padding: 0;
+      border-radius: 0;
+      background: transparent;
+    }
+
+    .dx-dropdowneditor-icon {
+      width: 2rem;
+      height: 2rem;
+      border-radius: 0;
+      border-color: transparent;
+      background-color: transparent;
+      color: var(--alloy-alias-color-graphic-default);
+
+      &::before {
+        color: var(--alloy-alias-color-graphic-default);
+      }
+    }
+
+    // Alloy's chevron carries no hover/active fill; DevExtreme's does (a grey circle behind the arrow).
+    &.dx-dropdowneditor-active .dx-dropdowneditor-icon,
+    .dx-dropdowneditor-button.dx-state-active .dx-dropdowneditor-icon,
+    &.dx-state-hover .dx-dropdowneditor-icon {
+      background-color: transparent;
+      border-color: transparent;
+      color: var(--alloy-alias-color-graphic-default);
+    }
+
+    &.dx-state-focused {
+      border-color: var(--alloy-alias-color-border-secondary-strong);
+      box-shadow: 0 0 0.25rem 0 var(--alloy-alias-color-border-secondary-subtle);
+    }
+
+    &.dx-state-disabled {
+      opacity: 0.5;
+    }
+
+    // DevExtreme's default focus/hover border repaint fights the ring above; the widget owns its own now.
+    &.dx-state-hover:not(.dx-state-focused),
+    &::before {
+      border-color: var(--alloy-alias-color-border-default);
     }
   }
 
@@ -735,5 +863,63 @@ $grid-height-esd-small: calc(100vh - 26.4rem);
     .dx-datagrid-rowsview.dx-empty {
       height: 0;
     }
+  }
+}
+
+/**
+ * The Response Type / Member Of popup list. `dx-select-box` renders its popup through DevExtreme's own
+ * overlay (a sibling of `<body>`'s content, not a descendant of `.fields-tab-v2`), which is the whole
+ * point — it is what lets the list escape the grid's scroll clipping — so this cannot live nested under
+ * `.fields-tab-v2` and has to target the `wrapperAttr` class handed to `[dropDownOptions]` in the
+ * template instead. Retinted item-for-item against `sympl-dropdown`'s own popup CSS.
+ */
+.fields-tab-v2__select-popup {
+  /**
+   * `wrapperAttr` lands this class on the popup's `$wrapper()` — the same element `dx.light.css` styles
+   * as `.dx-popup-wrapper > .dx-overlay-content` (two classes). `.fields-tab-v2__select-popup
+   * .dx-overlay-content` alone only ties that, so which one painted depended on injection order, not on
+   * anything written here. `.dx-popup-wrapper` is always present on that same wrapper (`_popupWrapperClass()`
+   * appends `dx-selectbox-popup-wrapper` to it, never replaces it) — chaining it is what wins outright.
+   */
+  &.dx-popup-wrapper .dx-overlay-content {
+    border: 0;
+    border-radius: 0.125rem;
+    background-color: var(--alloy-alias-color-background-light);
+    box-shadow: 0 0.25rem 0.4375rem 0 rgba(41, 46, 53, 0.13);
+  }
+
+  // `sympl-callout__content` pads the flyout 1rem top/bottom and lets each item own its own horizontal
+  // inset; DevExtreme's `.dx-list` has no padding at all, so the items sat flush against the shadowed edge.
+  .dx-list {
+    padding: 1rem 0;
+  }
+
+  .dx-list-item {
+    @include typography-content(bodysm, --alloy-alias-color-text-default);
+    padding: 0.25rem 0.5rem;
+  }
+
+  /**
+   * The state colours are `!important` rather than out-specified, because the rules they are replacing
+   * are not simple ones to out-chain: `dx.light.css` writes them as
+   * `.dx-list:not(.dx-list-select-decorator-enabled) .dx-list-item.dx-state-hover` /
+   * `…dx-list-item.dx-list-item-selected` — the `:not()` guard alone counts two classes, for four (and
+   * five, focused-and-selected) in total. Matching that chain would tie this sheet to an implementation
+   * detail (the decorator guard) that is not this component's to depend on, and the next DevExtreme
+   * upgrade is free to change it. `!important` is what the grid rules above already reach for once a
+   * vendor selector is this deep (see `.dx-virtual-row > td::before`) — same trade here.
+   */
+  .dx-list-item.dx-state-hover {
+    background-color: var(--alloy-alias-color-background-secondary-subtle) !important;
+  }
+
+  .dx-list-item-selected {
+    background-color: var(--alloy-alias-color-border-secondary-subtle) !important;
+  }
+
+  // Alloy marks keyboard focus with an inset ring, not a fill — matching `.sympl-dropdown-item:focus-visible`.
+  .dx-list-item.dx-state-focused {
+    background-color: var(--alloy-alias-color-background-light) !important;
+    box-shadow: inset 0 0 0 0.063rem var(--alloy-alias-color-border-secondary-subtle) !important;
   }
 }

@@ -1594,9 +1594,7 @@ describe('FormDefinitionComponent', () => {
       spyOn(formDefinitionService, 'setRdeUserFormData').and.returnValue(of(1));
       spyOn(component as any, 'saveAndContinueMessage');
       component.saveDefinition();
-      // SaveOnly=0: Save & Close releases the server-side lock. Save & Continue takes the GetSaveddata
-      // branch above, so this branch never sends 1 today — the argument tracks the flag regardless.
-      expect(formDefinitionService.setRdeUserFormData).toHaveBeenCalledWith(component['theData'], 0);
+      expect(formDefinitionService.setRdeUserFormData).toHaveBeenCalledWith(component['theData']);
       expect(component['saveAndContinueMessage']).toHaveBeenCalledWith(1);
     });
 
