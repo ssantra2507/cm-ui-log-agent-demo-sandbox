@@ -2493,6 +2493,17 @@ export const injectStructuredGrids = (
 
     const mapping = mappings.find((m) => m.labelPattern.test(renderField.label));
     if (!mapping) {
+      // A field `DICT_CHECKLIST_FIELD_MAP` already claims for this dictionary (PrivacyProfile's own
+      // "Care Management Block List"/"Seeker Block List", both `SQLColumn: 'SystemSecurity'` — the same
+      // key `mergePrivacyProfileTreeRows` populates) must be left untouched here, or the fallback below
+      // grabs it first and renders it as a raw OID/Label/Group/Code/Checked grid instead of the intended
+      // one-checkbox-per-item list — `injectStructuredChecklists` runs after this and only converts a
+      // field still `'unsupported'`, so once the fallback claims it, the checklist never gets a turn.
+      const checklistSpecs = DICT_CHECKLIST_FIELD_MAP[dictNum];
+      if (checklistSpecs?.some((spec) => spec.labelPattern.test(renderField.label))) {
+        return renderField;
+      }
+
       // Fallback: if a Grid-type field has no mapping, still try to render it as a grid using
       // SQLColumn as the structuredKey, so it at least has a form control and can be collected.
       // This handles edge cases where Grid fields exist but aren't in DICT_GRID_FIELD_MAP.
