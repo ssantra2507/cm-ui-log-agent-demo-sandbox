@@ -54,6 +54,11 @@ export interface CommentsTemplateDefinitionStorageEntity extends PillEntity {
   panelOpen?: boolean;
   panelMode?: PanelMode;
   editingOID?: number | null;
+  // AB#1749793 (reopen fix): Store the actual template data so unsaved edits are preserved
+  templateName?: string;
+  templateCode?: string;
+  templateFunctions?: DictTerm[];
+  templatePrompts?: { Comments: string; Lines: string }[];
 }
 
 /** A row of the templates grid. Detail fields stay empty until the row's page is fetched. */
@@ -181,6 +186,13 @@ export class CommentsTemplateDefinitionComponent
    */
   private restorePanelAfterLoad = false;
 
+  /**
+   * AB#1749793 (pill-switching fix): Cache the last known sidebar details locally.
+   * This ensures we can save data even if the sidebar service clears its BehaviorSubject
+   * before ngOnDestroy fires (which can happen during pill switching).
+   */
+  private lastKnownTemplateData: CommentTemplateSidebarDetails | null = null;
+
   constructor(
     openItemsService: OpenitemsService,
     modalService: BsModalService,
@@ -216,14 +228,33 @@ export class CommentsTemplateDefinitionComponent
         this.editingOID.set(storedData.editingOID ?? null);
         this.panelTarget = { oid: storedData.editingOID ?? null, isNew: storedData.panelMode === 'new' };
 
-        // Need to restore the template to the sidebar so the drawer has data to display
+        // AB#1749793 (reopen fix): Restore the user's entered data, not an empty structure
+        // This preserves unsaved edits for both new templates and edited templates
+        const restoredName = storedData.templateName ?? '';
+        const restoredCode = storedData.templateCode ?? '';
+        const restoredFunctions = storedData.templateFunctions ?? [];
+        const restoredPrompts = storedData.templatePrompts ?? [{ Comments: '', Lines: '' }];
+
         if (storedData.panelMode === 'new') {
-          // For new template, push empty structure
-          this.pushToSidebar({ mode: 'new', name: '', code: '', functions: [], prompts: [{ Comments: '', Lines: '' }] });
+          // For new template, restore the user's entered data
+          this.pushToSidebar({
+            mode: 'new',
+            name: restoredName,
+            code: restoredCode,
+            functions: restoredFunctions,
+            prompts: restoredPrompts,
+          });
         } else if (storedData.editingOID != null) {
-          // For edit mode, we need to re-fetch the template details and push to sidebar
-          // This will be done after loadTemplates() completes
-          this.restorePanelAfterLoad = true;
+          // For edit mode, also restore from stored data instead of re-fetching
+          // This preserves unsaved edits the user made before navigating away
+          this.pushToSidebar({
+            mode: 'edit',
+            name: restoredName,
+            code: restoredCode,
+            functions: restoredFunctions,
+            prompts: restoredPrompts,
+          });
+          // Don't set restorePanelAfterLoad - we already have the data
         }
       }
     }
@@ -261,11 +292,29 @@ export class CommentsTemplateDefinitionComponent
   /** Tracks the drawer's open state and applies whatever it hands back on save. */
   private registerForTemplateSidebar(): void {
     this.subSink.sink = this.sidebarCommentsService.getCommentTemplateSidebarStatus().subscribe((status) => {
+      // AB#1749793 (pill-switching fix): When sidebar closes (status goes false), save data FIRST
+      // This happens during pill switching and ensures we capture data before anything is cleared
+      if (status === false && this.sidebarEnabled === true && this.panelOpen()) {
+        // Sidebar is closing - save current state immediately before anything else
+        this.saveDataToSessionStorage();
+      }
+
       this.sidebarEnabled = status;
       // AB#1749793: Don't call closePanel() on sidebar hide - preserves state across navigation.
       // closePanel() is only called on explicit user actions (Cancel, Save, or screen unmount in ngOnDestroy).
       if (status === false) {
         this.cdr.markForCheck();
+      }
+    });
+
+    // AB#1749793 (pill-switching fix): Cache sidebar data locally and save immediately
+    // This ensures we have a copy even if the service clears its BehaviorSubject before we save
+    this.subSink.sink = this.sidebarCommentsService.getCommentTemplateDetails().subscribe((details) => {
+      if (details && this.panelOpen()) {
+        // Cache the data locally so we have it even if the service clears it later
+        this.lastKnownTemplateData = details;
+        // Save immediately so data is persisted before any unexpected navigation/pill-switching
+        this.saveDataToSessionStorage();
       }
     });
 
@@ -525,6 +574,8 @@ export class CommentsTemplateDefinitionComponent
     // replay. Unguarded: the drawer can be showing a template even when this screen thinks it is not.
     this.sidebarCommentsService.setCommentTemplateDetails(null);
     this.sidebarCommentsService.setCommentTemplateSidebarStatus(false);
+    // AB#1749793 (pill-switching fix): Clear the cached data when explicitly closing
+    this.lastKnownTemplateData = null;
     // AB#1749793: Save the cleared panel state so it doesn't reopen on return
     this.saveDataToSessionStorage();
   }
@@ -920,11 +971,26 @@ export class CommentsTemplateDefinitionComponent
 
   protected getDataToStore(): CommentsTemplateDefinitionStorageEntity {
     // AB#1749793: Store panel state for restoration after navigation
-    return {
+    const entity: CommentsTemplateDefinitionStorageEntity = {
       Title: this.title,
       panelOpen: this.panelOpen(),
       panelMode: this.panelMode(),
       editingOID: this.editingOID(),
     };
+
+    // AB#1749793 (reopen fix): Capture the user's entered template data so it's not lost on navigation
+    if (this.panelOpen()) {
+      // AB#1749793 (pill-switching fix): Try service first, fall back to cached data
+      // During pill switching, the service might clear before we save, so the cache ensures we don't lose data
+      const currentDetails = this.sidebarCommentsService.commentTemplateDetails.value || this.lastKnownTemplateData;
+      if (currentDetails) {
+        entity.templateName = currentDetails.name;
+        entity.templateCode = currentDetails.code;
+        entity.templateFunctions = currentDetails.functions;
+        entity.templatePrompts = currentDetails.prompts;
+      }
+    }
+
+    return entity;
   }
 }
