@@ -978,8 +978,14 @@ export class LogicBlockComponent implements OnChanges {
 
   private refreshOperators(): void {
     const fieldId = this.effectiveFieldId;
-    this.responseType =
-      this.conditionFields.find((c) => Number(c?.FieldID) === fieldId)?.ResponseValidation?.Name ?? '';
+    const field = this.conditionFields.find((c) => Number(c?.FieldID) === fieldId);
+    const fieldName = field?.Criteria
+      || (this.condition?.get('FieldTerm')?.value as DictTerm)?.Name
+      || '';
+    this.responseType = this.rulesTabService.resolveResponseType(
+      field?.ResponseValidation?.Name ?? '',
+      fieldName
+    );
     this.operatorOptions = this.rulesTabService.getOperatorsForResponseType(this.responseType);
   }
 
