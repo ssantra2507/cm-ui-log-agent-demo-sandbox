@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { ReporTrackService } from 'projects/cm-midas-api/api/reporTrack.service';
-import { BASE_PATH } from 'projects/cm-midas-api/variables';
+import { Configuration } from 'projects/cm-midas-api/configuration';
 import { CrystalReportFileImportResult } from 'projects/cm-midas-api/model/crystalReportFileImportResult';
 import { CrystalReportFileRenameResult } from 'projects/cm-midas-api/model/crystalReportFileRenameResult';
 import { FileFolder } from 'projects/cm-midas-api/model/fileFolder';
@@ -40,7 +40,7 @@ export interface CrystalReportFolder {
 export class CrystalReportFileService {
   private reporTrackService = inject(ReporTrackService);
   private httpClient = inject(HttpClient);
-  private basePath = inject(BASE_PATH, { optional: true }) ?? '';
+  private configuration = inject(Configuration, { optional: true });
 
   /** List the Reports folder. `filename` is an optional server-side name filter. */
   public folderGet(filename: string = ''): Observable<CrystalReportFolder> {
@@ -66,7 +66,7 @@ export class CrystalReportFileService {
    * `TokenInterceptorService` automatically (AB#1712496).
    */
   public fileGet(filename: string): Observable<Blob> {
-    const url = `${this.basePath}/api/ReporTrack/CrystalReportFileGet/${encodeURIComponent(filename)}`;
+    const url = `${this.configuration?.basePath ?? ''}/api/ReporTrack/CrystalReportFileGet/${encodeURIComponent(filename)}`;
     return this.httpClient.get(url, { responseType: 'blob' });
   }
 
