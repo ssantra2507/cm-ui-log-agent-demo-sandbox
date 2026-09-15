@@ -13,8 +13,8 @@
           ></sympl-tertiary-button>
         </div>
       </div>
-
-      <!-- Toolbar -->
+      <div class="page-container">
+        <!-- Toolbar -->
       <div class="ctd-toolbar">
         <div class="ctd-search">
           <sympl-search-box
@@ -118,8 +118,9 @@
                     </button>
                     <button
                       type="button"
-                      class="ctd-action ctd-action-danger"
+                      class="ctd-action ctd-action-activation"
                       (click)="confirmActivationChange(row, $event)"
+                      [disabled]="isRowLocked(row)"
                     >
                       <sympl-icon [name]="row.Deactivated ? 'si-refresh-cw' : 'si-slash'" size="sm"></sympl-icon>
                       {{ activationLabel(row) }}
@@ -133,7 +134,7 @@
 
         @if (totalCount() > pageSize) {
           <sympl-paginator
-            class="pt-2"
+            class="pt-3"
             compact=""
             [current]="currentPage()"
             [pageSize]="pageSize"
@@ -141,6 +142,7 @@
             (paginate)="onPageChange($event)"
           ></sympl-paginator>
         }
+      </div>
       </div>
     </div>
   </div>
