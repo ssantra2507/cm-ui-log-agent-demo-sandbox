@@ -216,12 +216,12 @@ body.no-fixed-header-padding {
     }
     .sidebar-section-visible:has(.assignment-rules-template-section) {
       .left-container:has(cm-concurrent-review-staff-assignment) .bottom-buttons.global-actions {
-        width: 65%;
+        width: 100%;
       }
     }
     .sidebar-section-visible:has(.work-assignment-template-section) {
       .left-container:has(cm-concurrent-review-staff-assignment) .bottom-buttons.global-actions {
-        width: 60%;
+        width: 100%;
       }
     }
   }
