@@ -13,6 +13,7 @@ import { DictionaryService } from './api/dictionary.service';
 import { DocumentListService } from './api/documentList.service';
 import { DocumentViewerService } from './api/documentViewer.service';
 import { EmployeeService } from './api/employee.service';
+import { EncMoveService } from './api/encMove.service';
 import { EncounterService } from './api/encounter.service';
 import { FocusService } from './api/focus.service';
 import { HCMService } from './api/hCM.service';
@@ -49,6 +50,7 @@ import { WorklistService } from './api/worklist.service';
     DocumentListService,
     DocumentViewerService,
     EmployeeService,
+    EncMoveService,
     EncounterService,
     FocusService,
     HCMService,

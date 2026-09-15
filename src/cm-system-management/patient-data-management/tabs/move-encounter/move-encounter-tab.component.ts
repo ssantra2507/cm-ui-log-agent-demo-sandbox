@@ -1,0 +1,709 @@
+import { CommonModule } from '@angular/common';
+import {
+  ChangeDetectorRef,
+  Component,
+  computed,
+  CUSTOM_ELEMENTS_SCHEMA,
+  EventEmitter,
+  inject,
+  Input,
+  OnInit,
+  Output,
+  signal,
+  ViewEncapsulation,
+} from '@angular/core';
+import { Router } from '@angular/router';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { TooltipModule } from 'ngx-bootstrap/tooltip';
+import { TableModule } from 'primeng/table';
+import { filter, skip, take } from 'rxjs/operators';
+
+import { AccessLogAction, MidasFunctions } from 'projects/cm-midas-api';
+import { EncMove } from 'projects/cm-midas-api/model/encMove';
+import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { MessageIcon } from 'src/cm-core/modal/message/message.component';
+import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
+import { CMFunction } from 'src/cm-model/classes/care-management-functions';
+import { GetDefaultAccessLog } from 'src/cm-model/public-api';
+import { PatientLookupDetails } from 'src/cm-model/patient';
+import { AccessLogService } from 'src/cm-services/core/accesslog.service';
+import { AuthenticationService } from 'src/cm-services/core/authentication.service';
+import { PatientService } from 'src/cm-services/core/patient.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { EncMoveDataService } from 'src/cm-services/system-management/enc-move.service';
+
+import { MoveEncounterRow, MoveEncounterState } from '../../models/patient-data-management-tab';
+import { SidePanelComponent } from '../../side-panel/side-panel.component';
+import {
+  LOCK_CONTENTION_PREFIX,
+  MOVE_ENCOUNTER_TITLE,
+  MOVE_ENCOUNTER_WARNING,
+  MOVE_SUCCEEDED_MESSAGE,
+  NO_DESTINATION_SELECTED_MESSAGE,
+  NO_ENCOUNTER_SELECTED_MESSAGE,
+  SAME_PATIENT_MESSAGE,
+} from './move-encounter.constants';
+import { MoveEncounterTestIds } from './move-encounter.testids';
+
+/** An empty tab state — also what a cleared/completed move resets to. */
+export const emptyMoveEncounterState = (): MoveEncounterState => {
+  return {
+    sourcePatientOID: 0,
+    sourcePatientLabel: '',
+    sourcePatientDOB: '',
+    sourcePatientMRN: '',
+    encounters: [],
+    selectedEncounterOID: 0,
+    encounter: null,
+    lockId: 0,
+    lockMessage: '',
+    destinationPatientOID: 0,
+    destinationPatientLabel: '',
+    destinationPatientDOB: '',
+    destinationPatientMRN: '',
+    panelOpen: false,
+  };
+};
+
+/**
+ * **Move Encounter** — the migrated `SystemManager/EncMove.vb` (function code `MVENC`), tab 2 of the
+ * Patient / Encounter Data shell. Reassigns one encounter from its current patient to another.
+ *
+ * ## What is different from legacy, and why it matters here
+ *
+ * Legacy has **no picker at all**: `FormDataLoad()` binds to whatever `MidasObj.CurrentPatient`
+ * happens to be open elsewhere in the MDI shell. Divergence D-1 replaces that with an explicit
+ * source-patient → encounter → destination-patient flow, because a web tab has no ambient "currently
+ * open patient" to inherit. Everything downstream of the selection — the server routines, the lock,
+ * the warning text, the audit entry — is legacy's, unchanged.
+ *
+ * ## The lock (D-4, CF-024)
+ *
+ * There is **no separate lock-acquire call**. `EncMoveGetEncData` takes the record lock server-side
+ * and returns `LockID`/`LockMessage`; legacy's `HandleLockInfo` merely *reads* those two values
+ * (`EncMove.vb:725-726`). So the lock is taken the moment a row is selected — with the real encounter
+ * OID, never 0 — and adding a `lockingService.lockCheck` call would double-lock. A non-empty
+ * `LockMessage` means another session, another web app, **or the legacy WinForms client** holds it;
+ * the whole panel converts to inquiry (every action disabled except Close) and the message is
+ * surfaced inline. Contention is always *announced*, never a silent degradation.
+ *
+ * The lock is released on every exit path that is not a successful move: closing the panel, choosing a
+ * different encounter, clearing the source patient, and page/pill teardown (the shell's
+ * `cleanupPage` override, driven by the `stateChange` output below). A **successful** move must not
+ * release it — `EncMoveSet` already did, and releasing a recycled id could free someone else's lock.
+ *
+ * ## Save gating (CF-008)
+ *
+ * `EncMoveSet` signals success with an **empty string**, so the WebAPI projects it onto
+ * `MoveEncounterResult { Succeeded, Message }` and this component branches on `Succeeded` only —
+ * never on whether `Message` is empty, which is the same sentinel a cancelled confirmation produces.
+ *
+ * ## No reactive form
+ *
+ * Every field is either read-only or resolved through the shared patient-lookup modal, so there is
+ * nothing to type and nothing to validate: the save gate is the `canMove` computed, which reproduces
+ * legacy `FormDataSave`'s presence checks and `ValidPatient`'s distinctness check. `MidasTabComponent`
+ * is still the base (for `theForm`'s inert group, `openMessage`, and the shared `subSink`) so the tab
+ * composes into the shell exactly like every other tab in the codebase.
+ */
+@Component({
+  selector: 'cm-move-encounter-tab',
+  standalone: true,
+  encapsulation: ViewEncapsulation.Emulated,
+  templateUrl: './move-encounter-tab.component.html',
+  styleUrls: ['./move-encounter-tab.component.scss'],
+  imports: [CommonModule, TableModule, TooltipModule, SidePanelComponent],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+})
+export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterState> implements OnInit {
+  readonly testIds = MoveEncounterTestIds;
+
+  /** Confirmed-design rewrite of the two legacy warnings into one banner (D-6). See constants file. */
+  readonly warningMessage = MOVE_ENCOUNTER_WARNING;
+  readonly panelTitle = MOVE_ENCOUNTER_TITLE;
+
+  /**
+   * State restored from the pill, applied once in `ngOnInit`.
+   *
+   * A one-shot `@Input()` rather than a live binding: the shell is the *persister* of this state, not
+   * its owner, and a live binding would let a `stateChange` emission echo back in and overwrite the
+   * signal it came from.
+   */
+  @Input() restoredState: MoveEncounterState | null = null;
+
+  /**
+   * Emitted on every state transition. The shell stores the latest emission into
+   * `theData.moveEncounter` so `getDataToStore` has it, and reads `lockId` off it in `cleanupPage` to
+   * release the lock on teardown.
+   */
+  @Output() stateChange = new EventEmitter<MoveEncounterState>();
+
+  private readonly router = inject(Router);
+  private readonly encMove = inject(EncMoveDataService);
+  private readonly patientService = inject(PatientService);
+  private readonly accessLogService = inject(AccessLogService);
+  private readonly authenticationService = inject(AuthenticationService);
+  private readonly toastService = inject(ToastNotificationService);
+  private readonly cd = inject(ChangeDetectorRef);
+
+  // ---------------------------------------------------------------------------
+  // State
+  // ---------------------------------------------------------------------------
+
+  readonly sourcePatientOID = signal(0);
+  readonly sourcePatientLabel = signal('');
+  readonly sourcePatientDOB = signal('');
+  readonly sourcePatientMRN = signal('');
+  readonly encounters = signal<MoveEncounterRow[]>([]);
+  readonly selectedEncounterOID = signal(0);
+  /** `EncMoveGetEncData`'s payload for the selected encounter — carries the record lock (`LockID`
+   * `LockMessage`), not display. Display comes from the already-fetched table row (`sourceSummary`). */
+  readonly encounter = signal<EncMove | null>(null);
+  readonly lockId = signal(0);
+  readonly lockMessage = signal('');
+  readonly destinationPatientOID = signal(0);
+  readonly destinationPatientLabel = signal('');
+  readonly destinationPatientDOB = signal('');
+  readonly destinationPatientMRN = signal('');
+  readonly panelOpen = signal(false);
+  /** True between the Move click and the response, so a double-click cannot move twice. */
+  readonly moving = signal(false);
+  /** True while a GET is in flight, so a double row-click cannot take two locks. */
+  readonly loadingEncounter = signal(false);
+
+  /**
+   * Full inquiry mode for the panel: lock contention **or** the shell-level inquiry flag. Not a
+   * partial disable of just the destination picker (D-4) — every action below the banner is gated on
+   * this, explicitly, rather than trusting an inherited read-only flag to disable anything.
+   */
+  readonly isPanelInquiry = computed(() => !!this.lockMessage() || !!this.isInquiry);
+
+  /** The inline lock banner's text, or `''`. */
+  readonly lockBanner = computed(() => {
+    const message = this.lockMessage();
+    return message ? `${LOCK_CONTENTION_PREFIX} ${message}` : '';
+  });
+
+  /**
+   * Legacy `btnSave.Enabled`, as a computed.
+   *
+   * Reproduces `FormDataSave`'s two presence checks plus `ValidPatient`'s distinctness check, and adds
+   * the two the web needs: a real lock must be held (CF-024 — a zero lock id means the GET never
+   * succeeded, so a move would be unlocked), and no move may already be in flight.
+   */
+  readonly canMove = computed(
+    () =>
+      !this.isPanelInquiry() &&
+      !this.moving() &&
+      this.selectedEncounterOID() > 0 &&
+      this.lockId() > 0 &&
+      this.destinationPatientOID() > 0 &&
+      this.destinationPatientOID() !== this.sourcePatientOID()
+  );
+
+  /**
+   * The panel's "Encounter to move" summary — three lines matching the confirmed design (date; type
+   * and facility, joined; diagnosis) — read from the already-selected table row, not from a second
+   * fetch. `EncMoveGetEncData`'s own response (`encounter()`) is not used for display at all.
+   */
+  readonly sourceSummary = computed<{ date: string; typeAndFacility: string; diagnosis: string } | null>(() => {
+    const row = this.encounters().find((candidate) => candidate.OID === this.selectedEncounterOID());
+    if (!row) {
+      return null;
+    }
+    return {
+      date: row.StartDate || '—',
+      typeAndFacility: [row.EncounterType, row.FacilityName].filter((part) => !!part).join(' · '),
+      diagnosis: row.Diagnosis || '—',
+    };
+  });
+
+  constructor(modalService: BsModalService) {
+    super(modalService);
+  }
+
+  override ngOnInit(): void {
+    if (this.restoredState) {
+      this.applyState(this.restoredState);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Source patient + encounter selection
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Opens the shared patient-lookup modal for the **source** patient at `'Encounter'` level.
+   *
+   * Encounter level, not patient level, for a concrete reason: the encounters table this screen
+   * renders is fed from the lookup payload's own `Encounters` array, and encounter-level lookup is the
+   * mode that is guaranteed to populate it (it is what the modal's own encounter grid binds to). The
+   * modal's own `SelectedEncounter` is deliberately **not** read to auto-open the side panel — per the
+   * confirmed design, the panel opens only from an explicit row click in this page's own table, never
+   * as a side effect of picking a patient.
+   */
+  openSourcePatientLookup(): void {
+    this.openPatientLookup('Encounter', 'Patient with encounter to move', (details) =>
+      this.applySourcePatient(details)
+    );
+  }
+
+  /**
+   * "Open in Patient Explorer" — the same `/pt-explorer/NAV/<PatientOID>/<EncounterOID>` route
+   * `patheader.component.ts handlePTLink()` navigates to. No specific encounter is implied by this
+   * link (the source patient may have several), so `EncounterOID` is `0`.
+   */
+  openPatientExplorer(): void {
+    const patientOID = this.sourcePatientOID();
+    if (!(patientOID > 0)) {
+      return;
+    }
+    this.router.navigate(['/pt-explorer/', 'NAV', patientOID, 0]);
+  }
+
+  /** Opens the shared patient-lookup modal for the **destination** patient (patient level only). */
+  openDestinationPatientLookup(): void {
+    if (this.isPanelInquiry()) {
+      return;
+    }
+    this.openPatientLookup('Patient', 'Destination patient', (details) => this.applyDestinationPatient(details));
+  }
+
+  /**
+   * The one place this component touches `PatientlookupComponent`.
+   *
+   * The `CMFunction` is synthetic and its shape is copied from the only established
+   * caller-gets-the-result-back path in the codebase (`report-selection-criteria.component.ts`'s
+   * `openGroupItemSelectionCriteriaLookup`): `FunctionCode: 'CMDL'` + `ClickAction:
+   * 'reportEncounterLookup'`. That combination is what makes `okButtonFunction()` take the
+   * `openPatientLookupDocumentUtility()` branch — close the modal and push the selection onto
+   * `patientService.patientLookupDetails` — instead of the default branch, which **navigates away** to
+   * the encounter/focus screen and would abandon this tab mid-move.
+   *
+   * `'CMDL'` rather than `'MVENC'` deliberately: the modal runs its own patient-level security check
+   * against whatever code it is handed (`userHasSecurityForPatient`), and `MVENC` is a system-level
+   * code with no patient-level security configuration for that check to succeed against. `MVENC`'s own
+   * gate is the `[RequiredPermissions(MidasFunctions.MVENC)]` on every endpoint plus the tab's own
+   * function-code access check in the shell — this lookup is a search affordance, not the
+   * authorisation boundary.
+   *
+   * `skip(1)` steps over the `BehaviorSubject`'s current value (a previous lookup's result, or the
+   * initial `null`), and `take(1)` after the emptiness filter unsubscribes as soon as a real selection
+   * arrives — so a cancelled modal leaves no live subscription behind and a later, unrelated lookup
+   * cannot deliver into this callback.
+   */
+  private openPatientLookup(
+    formLevel: 'Patient' | 'Encounter',
+    lookupTitle: string,
+    onSelected: (details: PatientLookupDetails) => void
+  ): void {
+    const cmFunction: CMFunction = {
+      FunctionCode: 'CMDL' as MidasFunctions,
+      ClickAction: 'reportEncounterLookup',
+      DisplayName: formLevel === 'Encounter' ? 'Encounter' : 'Patient',
+      LookupOptions: {
+        LookupTitle: lookupTitle,
+        FormLevel: formLevel,
+        ReadOnly: true,
+        HideOptionOnlyFieldsWithData: true,
+      },
+    };
+
+    const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
+    this.modalService.show(PatientlookupComponent, modalOptions);
+
+    this.subSink.sink = this.patientService.patientLookupDetails
+      .pipe(
+        skip(1),
+        filter((details) => !!(details?.OID || details?.Name)),
+        take(1)
+      )
+      .subscribe((details) => onSelected(details));
+  }
+
+  /**
+   * Applies a source-patient selection: releases any lock the previous selection held, replaces the
+   * encounters table, and pre-selects the encounter the user picked in the modal.
+   */
+  private applySourcePatient(details: PatientLookupDetails): void {
+    this.releaseCurrentLock();
+
+    this.sourcePatientOID.set(details?.OID ?? 0);
+    this.sourcePatientLabel.set(details?.Name ?? '');
+    this.sourcePatientDOB.set(details?.BirthDate ?? '');
+    this.sourcePatientMRN.set(details?.IDNumber1 ?? '');
+    this.encounters.set(
+      (details?.Encounters ?? []).map((encounter) => ({
+        OID: encounter?.OID ?? 0,
+        StartDate: encounter?.StartDate ?? '',
+        EndDate: encounter?.EndDate ?? '',
+        EncounterType: encounter?.EncounterType ?? '',
+        FacilityName: encounter?.FacilityName ?? '',
+        Diagnosis: encounter?.Diagnosis ?? '',
+        AdmittingPhys: encounter?.AdmittingPhys ?? '',
+        AttendingPhys: encounter?.AttendingPhys ?? '',
+      }))
+    );
+    this.selectedEncounterOID.set(0);
+    this.encounter.set(null);
+    this.destinationPatientOID.set(0);
+    this.destinationPatientLabel.set('');
+    this.destinationPatientDOB.set('');
+    this.destinationPatientMRN.set('');
+    // The panel opens ONLY from an explicit row click (`selectEncounter`, wired to the row's own
+    // `(click)`) — never as a side effect of picking a patient, even when the lookup modal returns a
+    // `SelectedEncounter`. That field is intentionally not read here.
+    this.panelOpen.set(false);
+    this.emitState();
+    this.cd?.detectChanges();
+  }
+
+  /** Clears the source patient and everything derived from it, releasing the lock first. */
+  clearSourcePatient(): void {
+    this.releaseCurrentLock();
+    this.applyState(emptyMoveEncounterState());
+    this.emitState();
+  }
+
+  /**
+   * Row action ("Move Encounter" on a row): takes the lock via `EncMoveGetEncData` and opens the panel.
+   *
+   * A previously held lock is released first — selecting a different encounter must not leave the
+   * earlier one locked for everyone else. `loadingEncounter` blocks a second concurrent GET, so a
+   * double click cannot produce two locks of which only one is ever released.
+   */
+  selectEncounter(encounterOID: number): void {
+    if (this.isInquiry || this.loadingEncounter()) {
+      return;
+    }
+    if (!(encounterOID > 0)) {
+      // CF-024: a zero/absent OID must never reach the server call that locks.
+      this.openMessage(MOVE_ENCOUNTER_TITLE, NO_ENCOUNTER_SELECTED_MESSAGE, MessageIcon.error);
+      return;
+    }
+
+    this.releaseCurrentLock();
+    this.loadingEncounter.set(true);
+    this.destinationPatientOID.set(0);
+    this.destinationPatientLabel.set('');
+
+    this.subSink.sink = this.encMove.getEncounter(encounterOID).subscribe({
+      next: (payload) => {
+        this.loadingEncounter.set(false);
+        this.selectedEncounterOID.set(encounterOID);
+        // Carries the lock only (`LockID`/`LockMessage`) — the panel's summary reads the row already
+        // in `encounters()`, not this payload, so no display backfill happens here.
+        this.encounter.set(payload ?? null);
+        this.lockId.set(payload?.LockID ?? 0);
+        this.lockMessage.set(payload?.LockMessage ?? '');
+        this.panelOpen.set(true);
+        this.emitState();
+        this.cd?.detectChanges();
+      },
+      error: (err) => {
+        this.loadingEncounter.set(false);
+        console.error('Unable to load the encounter to move', err);
+        this.toastService.ErrorToast(
+          'Unable to open encounter',
+          'The encounter could not be read. Try again, or use the desktop application.'
+        );
+        this.cd?.detectChanges();
+      },
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Destination patient
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Applies a destination-patient selection.
+   *
+   * The same-patient check runs **here as well as** at save time and server-side: catching it at
+   * selection means the user is told immediately rather than after committing to an irreversible
+   * action, and the server-side copy means an API caller cannot bypass the client gate at all
+   * (legacy's `ValidPatient` was client-only).
+   *
+   * `EncMoveGetPatData`'s response is merged **four fields only** (`MRNTo` / `PatientNameTo` /
+   * `SSNTo` / `UniversalIDTo`). A wholesale overwrite would zero `LockID` and the From-side members,
+   * which would silently make the move impossible.
+   */
+  private applyDestinationPatient(details: PatientLookupDetails): void {
+    const patientOID = details?.OID ?? 0;
+    if (!(patientOID > 0)) {
+      this.openMessage(MOVE_ENCOUNTER_TITLE, NO_DESTINATION_SELECTED_MESSAGE, MessageIcon.error);
+      return;
+    }
+    if (patientOID === this.sourcePatientOID()) {
+      this.openMessage(MOVE_ENCOUNTER_TITLE, SAME_PATIENT_MESSAGE, MessageIcon.error);
+      return;
+    }
+
+    // The lookup detail already carries Name/DOB/MRN, so the "Moving to" card renders immediately —
+    // no need to wait on a round trip for what the user just picked.
+    this.destinationPatientOID.set(patientOID);
+    this.destinationPatientLabel.set(details?.Name ?? '');
+    this.destinationPatientDOB.set(details?.BirthDate ?? '');
+    this.destinationPatientMRN.set(details?.IDNumber1 ?? '');
+    this.emitState();
+
+    // `EncMoveGetPatData`'s four To-side fields still merge onto `encounter()` for the save payload's
+    // legacy round-trip contract (never the whole payload — that would zero `LockID`), but are no
+    // longer read back for display; the card above is authoritative for what the user sees.
+    this.subSink.sink = this.encMove.getDestinationPatient(patientOID).subscribe({
+      next: (payload) => {
+        this.encounter.update((current) =>
+          current
+            ? {
+                ...current,
+                MRNTo: payload?.MRNTo ?? '',
+                PatientNameTo: payload?.PatientNameTo ?? '',
+                SSNTo: payload?.SSNTo ?? '',
+                UniversalIDTo: payload?.UniversalIDTo ?? '',
+              }
+            : current
+        );
+        this.cd?.detectChanges();
+      },
+      error: (err) => {
+        console.error('Unable to load the destination patient', err);
+        this.toastService.ErrorToast(
+          'Unable to read destination patient',
+          'The destination patient could not be read. Select the patient again.'
+        );
+        this.cd?.detectChanges();
+      },
+    });
+  }
+
+  /** Clears the destination card (its ✕), re-showing the picker trigger. */
+  clearDestinationPatient(): void {
+    if (this.isPanelInquiry()) {
+      return;
+    }
+    this.destinationPatientOID.set(0);
+    this.destinationPatientLabel.set('');
+    this.destinationPatientDOB.set('');
+    this.destinationPatientMRN.set('');
+    this.encounter.update((current) =>
+      current ? { ...current, MRNTo: '', PatientNameTo: '', SSNTo: '', UniversalIDTo: '' } : current
+    );
+    this.emitState();
+  }
+
+  // ---------------------------------------------------------------------------
+  // The move
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Performs the move — legacy `FormDataSave` (`EncMove.vb:786-825`).
+   *
+   * The presence and distinctness checks are re-asserted here rather than relying only on `canMove`
+   * disabling the button, so the guarantee holds even if the button is reached some other way; each
+   * failure raises legacy's own message text.
+   */
+  moveEncounter(): void {
+    if (!this.canMove()) {
+      if (!(this.selectedEncounterOID() > 0)) {
+        this.openMessage(MOVE_ENCOUNTER_TITLE, NO_ENCOUNTER_SELECTED_MESSAGE, MessageIcon.error);
+      } else if (!(this.destinationPatientOID() > 0)) {
+        this.openMessage(MOVE_ENCOUNTER_TITLE, NO_DESTINATION_SELECTED_MESSAGE, MessageIcon.error);
+      } else if (this.destinationPatientOID() === this.sourcePatientOID()) {
+        this.openMessage(MOVE_ENCOUNTER_TITLE, SAME_PATIENT_MESSAGE, MessageIcon.error);
+      }
+      return;
+    }
+
+    this.moving.set(true);
+    const sourcePatientOID = this.sourcePatientOID();
+    const encounterOID = this.selectedEncounterOID();
+    const destinationPatientOID = this.destinationPatientOID();
+
+    this.subSink.sink = this.encMove
+      .moveEncounter({
+        EncounterOID: encounterOID,
+        DestinationPatientOID: destinationPatientOID,
+        SourcePatientOID: sourcePatientOID,
+        LockID: this.lockId(),
+        // SessionId is set server-side from the auth token; sending it here would be ignored.
+      })
+      .subscribe({
+        next: (result) => {
+          this.moving.set(false);
+          // CF-008: branch on `Succeeded`, never on whether `Message` is empty — an empty string is
+          // exactly what the server routine returns on success.
+          if (result?.Succeeded) {
+            this.onMoveSucceeded(encounterOID, sourcePatientOID, destinationPatientOID);
+          } else {
+            this.openMessage(
+              MOVE_ENCOUNTER_TITLE,
+              result?.Message || 'The encounter could not be moved.',
+              MessageIcon.error
+            );
+          }
+          this.cd?.detectChanges();
+        },
+        error: (err) => {
+          this.moving.set(false);
+          console.error('Unable to move the encounter', err);
+          this.toastService.ErrorToast(
+            'Unable to move encounter',
+            'The encounter was not moved. No change has been made.'
+          );
+          this.cd?.detectChanges();
+        },
+      });
+  }
+
+  /**
+   * Post-success cleanup.
+   *
+   * The lock is **not** released: `EncMoveSet` released it as part of the move, and releasing a
+   * recycled id afterwards could free another session's lock. `lockId` is zeroed locally so no later
+   * teardown path tries either.
+   *
+   * The encounter no longer belongs to the source patient, so the whole selection is reset rather than
+   * leaving a stale table row that now points at someone else's record.
+   */
+  private onMoveSucceeded(encounterOID: number, sourcePatientOID: number, destinationPatientOID: number): void {
+    this.logModify(encounterOID, sourcePatientOID, destinationPatientOID);
+
+    this.lockId.set(0);
+    this.lockMessage.set('');
+    this.applyState(emptyMoveEncounterState());
+    this.emitState();
+
+    this.toastService.genericToast(MOVE_SUCCEEDED_MESSAGE, '', 'success');
+  }
+
+  /**
+   * The audit entry legacy posts on a successful move (`EncMove.vb:800-818`).
+   *
+   * `IncorrectPatientOID` carries the patient the encounter came *from* and `PatientOID` the one it
+   * went *to* — that pairing is what makes the audit row reconstructable, so both are set explicitly
+   * rather than left to the default.
+   *
+   * Deliberately **not** routed through `subSink`: the entry has already been earned by a completed
+   * move, and a teardown that cancelled the POST would lose an audit record for a change that did
+   * happen. `addAuditLog` is a one-shot call with nothing left to leak.
+   */
+  private logModify(encounterOID: number, sourcePatientOID: number, destinationPatientOID: number): void {
+    if (!(this.authenticationService.isUserLoggedIn() || this.authenticationService.loggedIn)) {
+      return;
+    }
+
+    const accessLog = this.accessLogService.setAccessLogAction(AccessLogAction.Modify, 0, GetDefaultAccessLog());
+    accessLog.FunctionCode = MidasFunctions.MVENC;
+    accessLog.EncounterOID = encounterOID;
+    accessLog.PatientOID = destinationPatientOID;
+    accessLog.IncorrectPatientOID = sourcePatientOID;
+    accessLog.EntryLog = false;
+    accessLog.OID = 0;
+
+    if (accessLog.Action === null) {
+      return;
+    }
+
+    this.accessLogService.addAuditLog(accessLog).subscribe({
+      error: (err) => console.error('Error adding audit log', err),
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Panel lifecycle
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Closes the panel and releases the lock.
+   *
+   * Closing the panel abandons the move, so holding the encounter afterwards would block every other
+   * session (including the legacy client) on a record nobody is working on.
+   */
+  closePanel(): void {
+    this.panelOpen.set(false);
+    this.releaseCurrentLock();
+    this.selectedEncounterOID.set(0);
+    this.encounter.set(null);
+    this.destinationPatientOID.set(0);
+    this.destinationPatientLabel.set('');
+    this.lockMessage.set('');
+    this.emitState();
+  }
+
+  /**
+   * Fire-and-forget release of the lock this tab holds, if any.
+   *
+   * Not routed through `subSink` for the same reason the audit POST is not: this also runs while the
+   * page is being torn down, and cancelling it would leave the encounter locked for everyone. A zero
+   * or already-released id is a server-side no-op, so calling it more than once is safe.
+   */
+  private releaseCurrentLock(): void {
+    const held = this.lockId();
+    this.lockId.set(0);
+    if (held > 0) {
+      this.encMove.releaseLock(held).subscribe({
+        error: (err) => console.error(`Unable to release encounter lock ${held}`, err),
+      });
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // State plumbing
+  // ---------------------------------------------------------------------------
+
+  /** The current state, as the shell persists it. */
+  currentState(): MoveEncounterState {
+    return {
+      sourcePatientOID: this.sourcePatientOID(),
+      sourcePatientLabel: this.sourcePatientLabel(),
+      sourcePatientDOB: this.sourcePatientDOB(),
+      sourcePatientMRN: this.sourcePatientMRN(),
+      encounters: this.encounters(),
+      selectedEncounterOID: this.selectedEncounterOID(),
+      encounter: this.encounter(),
+      lockId: this.lockId(),
+      lockMessage: this.lockMessage(),
+      destinationPatientOID: this.destinationPatientOID(),
+      destinationPatientLabel: this.destinationPatientLabel(),
+      destinationPatientDOB: this.destinationPatientDOB(),
+      destinationPatientMRN: this.destinationPatientMRN(),
+      panelOpen: this.panelOpen(),
+    };
+  }
+
+  /**
+   * Applies a state snapshot onto the signals.
+   *
+   * Every field is defensively coerced because the restore path's source is session storage, which is
+   * client-writable: a tampered `lockId` must not become a lock id this tab will send on a save, and a
+   * tampered `encounters` must not become a non-array the table iterates.
+   */
+  private applyState(state: MoveEncounterState): void {
+    this.sourcePatientOID.set(Number(state?.sourcePatientOID) > 0 ? Number(state.sourcePatientOID) : 0);
+    this.sourcePatientLabel.set(`${state?.sourcePatientLabel ?? ''}`);
+    this.sourcePatientDOB.set(`${state?.sourcePatientDOB ?? ''}`);
+    this.sourcePatientMRN.set(`${state?.sourcePatientMRN ?? ''}`);
+    this.encounters.set(Array.isArray(state?.encounters) ? state.encounters : []);
+    this.selectedEncounterOID.set(Number(state?.selectedEncounterOID) > 0 ? Number(state.selectedEncounterOID) : 0);
+    this.encounter.set(state?.encounter ?? null);
+    this.lockId.set(Number(state?.lockId) > 0 ? Number(state.lockId) : 0);
+    this.lockMessage.set(`${state?.lockMessage ?? ''}`);
+    this.destinationPatientOID.set(Number(state?.destinationPatientOID) > 0 ? Number(state.destinationPatientOID) : 0);
+    this.destinationPatientLabel.set(`${state?.destinationPatientLabel ?? ''}`);
+    this.destinationPatientDOB.set(`${state?.destinationPatientDOB ?? ''}`);
+    this.destinationPatientMRN.set(`${state?.destinationPatientMRN ?? ''}`);
+    this.panelOpen.set(!!state?.panelOpen);
+  }
+
+  private emitState(): void {
+    this.stateChange.emit(this.currentState());
+  }
+
+  // ---------------------------------------------------------------------------
+  // Display helpers
+  // ---------------------------------------------------------------------------
+
+  /** Row identity for `p-table`'s `dataKey`/`trackBy`. */
+  trackRow = (_index: number, row: MoveEncounterRow): number => row.OID;
+}

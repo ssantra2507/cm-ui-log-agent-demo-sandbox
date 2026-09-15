@@ -1209,6 +1209,55 @@ export class CMFunctionsTree {
     },
   };
 
+  /**
+   * Patient / Encounter Data — the shared shell behind the five legacy System Manager patient and
+   * encounter data-correction utilities. Task 18.27 implements **Move Encounter** (`MVENC`, legacy
+   * `SystemManager/EncMove.vb`); Change Encounter Facility (18.28), Merge Patient (18.26), Merge
+   * Encounter and Record Delete (18.25) are reserved tabs today.
+   *
+   * One entry for the shell, named after it, because the shell resolves its route and pill key from it.
+   * `IDEdit` is `MVENC` because a `CMModuleFunction` has one primary code and it is the only
+   * implemented tab; each future tab is then gated on its own code inside the component. As those tasks
+   * land, each new code needs **its own `CMModuleFunction` entry** here as well (the way
+   * `SecureCommentMaintenance` / `ConfidentialityStatementDefinition` do for the System Security
+   * shell), because `Navigation.renavigate()` re-resolves the clicked code through
+   * `getFunctionFromFunctionCode`/`dbValues` independently — a code with no entry of its own resolves
+   * to `undefined` and the "Available in desktop application only" toast even though the shell exists.
+   *
+   * No `IDView`: `EncMove.vb` has no inquiry sibling and no inquiry function code exists for `MVENC`,
+   * so `getViewFromEdit` must keep returning `''` and read-only must never be inferred from a second
+   * function code — here it comes from per-encounter lock contention instead.
+   *
+   * `MidFMNumber: 0` is reserved for this shell across `MVENC` and its four future siblings, so the
+   * whole family shares one number rather than each task inventing its own.
+   *
+   * `FeatureLevel.System` pins Navigation's `lockCheckID` to the constant 1, so the pre-navigation lock
+   * check always passes — which is correct here rather than merely tolerated: there is nothing to lock
+   * at page load. The lockable record is one *encounter*, chosen after the page is open, and its lock
+   * is taken by `EncMoveGetEncData` at row-selection time with the real encounter OID. The screen
+   * surfaces that payload's `LockMessage` itself (CF-024) instead of relying on `routeToPage`.
+   *
+   * `GetPillKey` returns the **function code itself**, like `FilesAndInterfaces` and `SystemSecurity`:
+   * each tab keys its own pill entry, so `renavigate()`'s `openPill` lookup only matches a same-code
+   * re-launch and a different-code Favorite/mega-menu click falls to the sibling-shell branch, which
+   * switches the already-open screen's tab in place via `pillTabSwitch` rather than opening a second
+   * pill (and a second lock) on the same encounter. See `PILL_TAB_SWITCH_FUNCTION_CODE_GROUPS` in
+   * `navigation.ts`, where this shell is registered.
+   */
+  public static PatientDataManagement: CMModuleFunction = {
+    IDEdit: MidasFunctions.MVENC,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/patient-data-management/',
+    MidFMNumber: 0,
+    GlobalReference: [MidasFunctions.MVENC],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
   public static DataVisionSmartReport: CMModuleFunction = {
     IDEdit: MidasFunctions.DVR,
     FeatureLevel: FeatureLevel.System,
@@ -1930,6 +1979,25 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.CS,
       ClickAction: 'openDefaultRouteFunction',
     },
+    // Patient / Encounter Data — one row today, for MVENC (Move Encounter). The row is required for
+    // three reasons, the same three the System Security rows above document: `isFunctionSupported(MVENC)`
+    // must be true or `routeToPage` refuses to navigate; `openDefaultRouteFunction` has an explicit case
+    // in `sidebar.component.ts`'s `clickEventHandler`, so a **Favorite** on this form launches it
+    // instead of falling through to the default arm's "... is not a valid function." toast; and the
+    // mega-menu leaf below resolves its DisplayName from this list.
+    //
+    // No `AlternateFunctionCodes` yet: the other four tabs are reserved scaffolding with no function
+    // code of their own, so there is nothing to substitute. As each sibling task lands it adds its code
+    // here (its own row, plus this row's alternates) so a user holding only that code still reaches the
+    // shell.
+    //
+    // No `inDevelopmentStatus`: the Move Encounter tab is implemented, and an absent flag defaults to
+    // EnvironmentType.Production (getFunctionStatus), so the entry ships visible.
+    {
+      DisplayName: 'Patient / Encounter Data',
+      FunctionCode: MidasFunctions.MVENC,
+      ClickAction: 'openDefaultRouteFunction',
+    },
   ];
 
   /** Care Management Functions class constructor */
@@ -2382,6 +2450,25 @@ export class CareManagementFunctions {
           },
         ],
       },
+      /*
+       * Patient / Encounter Data — one group, one submenu entry, because the five legacy data-correction
+       * utilities are five tabs of one screen rather than five destinations. Only MVENC (Move Encounter)
+       * is implemented today, so there are no alternates to declare yet; as each sibling task lands it
+       * adds its code to both the group's and the submenu's `AlternateFunctionCodes`, the way the
+       * System/User Securities group above does, so a user holding only that code still sees the entry
+       * and lands on the right tab (`menu.service.ts` checks the group's codes to decide whether the
+       * group renders and the submenu's to decide whether the leaf does).
+       */
+      {
+        FunctionCode: MidasFunctions.MVENC,
+        DisplayName: 'Patient / Encounter Data',
+        icon: 'si-users',
+        SubMenus: [
+          {
+            FunctionCode: MidasFunctions.MVENC,
+          },
+        ],
+      },
     ];
 
     for (let cmFunction of result) {
@@ -2652,7 +2739,6 @@ MRLWT: 0
 MRQC: 0
 MRR: 0
 MRS: 0
-MVENC: 0
 NAV: 0
 NHSN: 0
 NHSNFIL: 0

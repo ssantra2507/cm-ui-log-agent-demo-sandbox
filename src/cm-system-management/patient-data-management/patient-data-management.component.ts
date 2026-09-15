@@ -1,0 +1,613 @@
+import { CommonModule, Location } from '@angular/common';
+import {
+  AfterViewInit,
+  ChangeDetectorRef,
+  Component,
+  computed,
+  CUSTOM_ELEMENTS_SCHEMA,
+  DestroyRef,
+  inject,
+  OnInit,
+  signal,
+  ViewEncapsulation,
+} from '@angular/core';
+import { FormsModule, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
+import { ToastrService } from 'ngx-toastr';
+
+import { AccessLogAction, MidasFunctions } from 'projects/cm-midas-api';
+import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
+import { GetDefaultAccessLog } from 'src/cm-model/public-api';
+import { CMValidators } from 'src/cm-core/classes/validators';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { FormHeaderComponent } from 'src/cm-core/layout/public_api';
+import { HelpService } from 'src/cm-help/service/help.service';
+import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
+import { AccessLogService } from 'src/cm-services/core/accesslog.service';
+import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
+import { LoaderService } from 'src/cm-services/core/loader.service';
+import { RulesService } from 'src/cm-services/core/rules.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { EncMoveDataService } from 'src/cm-services/system-management/enc-move.service';
+import {
+  AuthenticationService,
+  CoreService,
+  LockingService,
+  OpenitemsService,
+  PatientService,
+} from 'src/cm-services/public-api';
+
+import {
+  PATIENT_DATA_MANAGEMENT_TABS,
+  PatientDataManagementEntity,
+  PatientDataManagementStorageEntity,
+  PatientDataManagementTabDescriptor,
+  PatientDataManagementTabId,
+  MoveEncounterState,
+} from './models/patient-data-management-tab';
+import { PatientDataManagementTestIds } from './patient-data-management.testids';
+import { MoveEncounterTabComponent } from './tabs/move-encounter/move-encounter-tab.component';
+import { ReservedTabComponent } from './tabs/reserved-tab/reserved-tab.component';
+
+/**
+ * System Management -> Patient / Encounter Data.
+ *
+ * The shared shell for the five legacy System Manager patient/encounter data-correction utilities
+ * (divergence D-2). Task 18.27 implements **Move Encounter** (`MVENC`, legacy
+ * `SystemManager/EncMove.vb`) in full; the other four tabs are reserved scaffolding rendered by
+ * `ReservedTabComponent` and will be filled in by their own tasks — Change Encounter Facility (18.28),
+ * Merge Patient (18.26), Merge Encounter, Record Delete (18.25).
+ *
+ * ## Why this is a `ModuleComponent` with no footer
+ *
+ * `ModuleComponent` for the pill lifecycle, the audit log, the Unsaved-Changes modal and
+ * `cleanupPage` — all of which this screen needs. But the layout is `common-layout-pattern.md`'s
+ * **Exception B** (master-detail, list-driven): there is no `cm-form-footer` Save / Save & Close pair
+ * and no form-level Delete, because the only mutating action is a single atomic *Move* that lives
+ * inside the tab's own confirmation panel, next to the warnings it has to be read with. `saveForm` is
+ * therefore an intentional no-op (see its docblock), and there is no reactive form to validate.
+ *
+ * Being patient-less it does its own init rather than calling the patient-centric `beforeOnInit()`,
+ * mirroring `SystemSecurityComponent` and `CpmsMappingComponent`.
+ *
+ * ## The lock lives in the tab, and is released here
+ *
+ * The encounter lock is taken server-side by `EncMoveGetEncData` at row-selection time (never at page
+ * load — there is no record to lock until an encounter is picked). The tab owns it and releases it on
+ * its own exit paths; this shell mirrors the tab's state via `(stateChange)` for the one path the tab
+ * cannot see, page/pill teardown, and releases it in `cleanupPage`.
+ */
+@Component({
+  selector: 'cm-patient-data-management',
+  standalone: true,
+  // Alloy <sympl-tabs> needs unencapsulated styles for the tab chrome, as System Security does.
+  encapsulation: ViewEncapsulation.None,
+  templateUrl: './patient-data-management.component.html',
+  styleUrls: ['./patient-data-management.component.scss'],
+  imports: [
+    CommonModule,
+    FormsModule,
+    ReactiveFormsModule,
+    NgxSpinnerModule,
+    CmCoreModule,
+    FormHeaderComponent,
+    MoveEncounterTabComponent,
+    ReservedTabComponent,
+  ],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+})
+export class PatientDataManagementComponent
+  extends ModuleComponent<PatientDataManagementEntity, PatientDataManagementStorageEntity>
+  implements OnInit, AfterViewInit
+{
+  readonly testIds = PatientDataManagementTestIds;
+  readonly TabId = PatientDataManagementTabId;
+  /** Confirmed from the design screenshot — was previously "Patient / Encounter Data" (D-2 revised). */
+  readonly title = 'Patient Data Management';
+
+  /** Every tab, in the fixed order. Never re-sorted — see PATIENT_DATA_MANAGEMENT_TABS. */
+  readonly allTabs = PATIENT_DATA_MANAGEMENT_TABS;
+
+  /**
+   * Tab -> function code, for `OpenComponent.listenForSiblingTabSwitch`.
+   *
+   * Only tabs with a real code are included: the four reserved tabs have `functionCode: null` and
+   * cannot be the target of a Favorite or mega-menu click, so mapping them would register a `null` key
+   * that no emission can ever match. As each sibling task lands, its tab gains a code and appears here
+   * automatically.
+   */
+  private readonly tabToFunctionCode = Object.fromEntries(
+    PATIENT_DATA_MANAGEMENT_TABS.filter((tab) => !!tab.functionCode).map((tab) => [tab.id, tab.functionCode])
+  ) as Record<PatientDataManagementTabId, MidasFunctions>;
+
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly encMove = inject(EncMoveDataService);
+
+  /** The active tab, as a signal so the one shared Help key can be a `computed()`. */
+  readonly activeTabId = signal<PatientDataManagementTabId | null>(null);
+
+  /**
+   * **One** Help affordance for the whole screen, whose topic follows the active tab. Empty for every
+   * tab today, which makes `cm-form-header` emit `helpRequested` instead of loading a document;
+   * `onHelpRequested` then opens the help index rather than doing nothing.
+   */
+  readonly activeTabHelpKey = computed<string>(() => {
+    const id = this.activeTabId();
+    return this.allTabs.find((tab) => tab.id === id)?.helpDocumentKey ?? '';
+  });
+
+  /**
+   * The latest Move Encounter tab state, mirrored up via `(stateChange)`.
+   *
+   * The shell is the *persister* of this state, not its owner: it exists here so `getDataToStore` can
+   * write it to session storage and `cleanupPage` can read the lock id out of it when the tab is
+   * already being destroyed. It is pushed back down as a one-shot `[restoredState]`, never as a live
+   * two-way binding, so an emission cannot echo back and overwrite the signal it came from.
+   */
+  private moveEncounterState: MoveEncounterState | null = null;
+
+  /** State handed to the tab on creation after a pill restore, `null` on a fresh open. */
+  restoredMoveEncounterState: MoveEncounterState | null = null;
+
+  constructor(
+    authenticationService: AuthenticationService,
+    patientService: PatientService,
+    fb: UntypedFormBuilder,
+    router: Router,
+    route: ActivatedRoute,
+    toastr: ToastrService,
+    modalService: BsModalService,
+    openItemsService: OpenitemsService,
+    customValidators: CMValidators,
+    lockingService: LockingService,
+    cd: ChangeDetectorRef,
+    coreService: CoreService,
+    accesslogService: AccessLogService,
+    fieldRulesService: FieldRulesService,
+    loaderService: LoaderService,
+    rulesService: RulesService,
+    spinner: NgxSpinnerService,
+    helpService: HelpService,
+    toastService: ToastNotificationService,
+    private readonly location: Location
+  ) {
+    super(
+      authenticationService,
+      patientService,
+      fb,
+      router,
+      route,
+      toastr,
+      modalService,
+      openItemsService,
+      customValidators,
+      lockingService,
+      cd,
+      coreService,
+      accesslogService,
+      fieldRulesService,
+      loaderService,
+      rulesService,
+      spinner,
+      CMFunctionsTree.PatientDataManagement,
+      helpService,
+      toastService
+    );
+    this.formName = this.title;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Form construction
+  // ---------------------------------------------------------------------------
+
+  /**
+   * An empty group, always — this screen has **no reactive form**.
+   *
+   * Every value on it is either read-only or resolved through the shared patient-lookup modal, so
+   * there is nothing to type and nothing to validate; the Move button's enablement is a `computed()`
+   * inside the tab. An empty group is still created rather than left undefined because the base class
+   * dereferences `theForm` in `cancelForm`, `setFormStatus` and `getDataToStore` — and because an
+   * always-pristine group is exactly what makes Cancel leave without a spurious Unsaved-Changes
+   * prompt on a screen that never holds unsaved edits.
+   */
+  protected getReactiveForm(): UntypedFormGroup {
+    return this.fb.group({});
+  }
+
+  /**
+   * No field-to-tab map: with no validated controls, `processInvalidSave` / `getFirstInvalidField`
+   * have nothing to resolve. Still implemented (it is abstract on the base) and still returns a real
+   * empty map rather than `null`, so the base can index it without a guard.
+   */
+  protected getTabReferences(): { ByField; ByTab? } {
+    return { ByField: {} };
+  }
+
+  protected cleanUpForm(): void {
+    // Nothing to normalise: the move payload is built explicitly inside the tab.
+  }
+
+  /**
+   * Intentionally a no-op — this screen has no Save.
+   *
+   * `saveForm` is abstract on `ModuleComponent`, but Exception B's layout has no footer Save to reach
+   * it: the one mutating action is the atomic Move inside the tab's confirmation panel, which posts
+   * directly and cannot be staged, batched or partially applied. Left as a no-op rather than wired to
+   * the move so that a future footer, a keyboard shortcut, or an inherited base-class call can never
+   * silently perform an irreversible patient reassignment the user did not confirm in the panel.
+   */
+  public saveForm(): void {
+    // No-op by design. See the docblock.
+  }
+
+  // ---------------------------------------------------------------------------
+  // Permissions
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Which tabs render.
+   *
+   * A tab with a real function code is gated on it (the same per-tab
+   * `getSubLevelSecurityLevelForFunction(...) >= 0` rule System Security and Files & Interfaces use —
+   * `>= 0` because sub-level 0 is full access, not "no access"). A reserved tab has no code yet and
+   * renders for anyone who can reach the shell, showing only its placeholder: it exposes no data and
+   * performs no action, so there is nothing for a permission to protect, and gating it on `MVENC`
+   * would make a future sibling's real gate look like it already existed.
+   */
+  private setTabAccess(): void {
+    const accessible = this.allTabs.filter(
+      (tab) => !tab.functionCode || this.authenticationService.getSubLevelSecurityLevelForFunction(tab.functionCode) >= 0
+    );
+    this.accessibleTabs = accessible;
+
+    const requested = accessible.find((tab) => tab.functionCode === this.functionCode);
+    // Prefer the launching code's tab; otherwise the first *implemented* accessible tab, so a launch
+    // never lands the user on a placeholder while a working tab sits next to it.
+    const fallback = accessible.find((tab) => tab.implemented) ?? accessible[0];
+    this.activeTabId.set(requested?.id ?? fallback?.id ?? null);
+    this.selectedTab = this.activeTabDescriptor?.label ?? '';
+  }
+
+  /** The tabs this user may see, filtered out of `allTabs` in place (so index order is preserved). */
+  accessibleTabs: readonly PatientDataManagementTabDescriptor[] = [];
+
+  /** True when the user reached the page without access to any tab on it. */
+  get hasNoAccessibleTab(): boolean {
+    return this.accessibleTabs.length === 0;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Lifecycle
+  // ---------------------------------------------------------------------------
+
+  ngOnInit(): void {
+    // Without this, Angular reuses this instance when a Favorite/mega-menu link re-navigates here with
+    // a different FunctionCode while the route path itself has not changed — the URL updates but
+    // ngOnInit never re-runs. Mirrors system-security.component.ts / files-and-interfaces.component.ts.
+    this.router.routeReuseStrategy.shouldReuseRoute = () => false;
+
+    this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
+
+    // CF-030: a system-level screen with no <app-patheader> must drop any patient the previous pill
+    // left in the service, or the header keeps showing a patient banner this screen has no context
+    // for. Especially load-bearing here: this screen's own patient pickers are per-selection state,
+    // deliberately NOT the global "current patient" (divergence D-5).
+    this.patientService.clearPatient();
+
+    // theData must exist before anything can prompt: the base's cancelForm only opens the
+    // Unsaved-Changes modal when `theForm && theData` are both truthy.
+    this.theData = this.theData ?? { OID: 0 };
+
+    this.setTabAccess();
+    this.theForm = this.getReactiveForm();
+
+    this.initializePageTracking();
+  }
+
+  /**
+   * Non-patient pill / audit init — mirrors `SystemSecurityComponent.initializePageTracking`, skipping
+   * `beforeOnInit`'s `getPatDemo` for OIDs this screen does not have.
+   */
+  protected initializePageTracking(): void {
+    const componentKey = this.moduleFunction.GetPillKey(this.functionCode, 0, 0, 0);
+    const routeArr = this.moduleFunction.GetRouteParams(this.moduleFunction.DefaultRoute, this.functionCode, 0, 0, 0);
+
+    const fromStorage = this.getOrInitializePill({
+      Name: this.title,
+      Description: this.activeTabDescriptor?.label ?? '',
+      Route: routeArr.join('/'),
+      componentKey,
+    });
+
+    // Covers both sibling-switch delivery paths (a live `pillTabSwitch` emission when this shell is
+    // already mounted, and a replayed `requestedSiblingFunctionCode` when it was just constructed for
+    // the click). Called before the access-log call below reads `activeTabId()`, so a not-mounted-case
+    // correction lands before it — otherwise a Favorite click for a sibling code would log Access
+    // against the wrong tab. Mirrors files-and-interfaces.component.ts / system-security.component.ts.
+    this.listenForSiblingTabSwitch(this.tabToFunctionCode, (tabId) => this.focusSiblingTab(tabId), this.destroyRef);
+
+    if (fromStorage) {
+      const stored = this.getStoredData();
+      if (stored) {
+        this.AccessLogID = stored.accessLogID;
+        this.isDirty = stored.isDirty;
+        this.assignDataFromStorage(stored);
+      }
+    } else {
+      // Access audit on first open only (the Create/Modify/Access matrix): a pill restore is not a new
+      // access. Logged against the tab the user actually landed on, which can differ from the
+      // requested code when that code's tab was not accessible.
+      this.logAccessOnce();
+    }
+
+    this.updateMyFooter({ componentKey, description: this.activeTabDescriptor?.label ?? '' });
+
+    // CF-005: the pill "X" must run the same path as Cancel, and the subscription has to be outside
+    // the `fromStorage` branch — the footer only emits for the selected pill, and a freshly opened
+    // pill must be able to close itself too.
+    this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event) => {
+      if (event?.id === this.footerItemIndex) {
+        this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
+      }
+    });
+  }
+
+  /**
+   * One Access entry for the shell, on first open.
+   *
+   * Not routed through `subSink`: an audit entry that has been earned must not be cancelled by a
+   * teardown that happens to arrive first (the same reasoning `SystemSecurityComponent.logTabAccessLog`
+   * documents).
+   */
+  private logAccessOnce(): void {
+    if (!(this.authenticationService.isUserLoggedIn() || this.authenticationService.loggedIn)) {
+      return;
+    }
+    const code = this.activeTabDescriptor?.functionCode ?? this.functionCode;
+    if (!code) {
+      // A reserved tab has no code, so there is no function to log an access against. Nothing is read
+      // and nothing is shown, so there is also nothing to audit.
+      return;
+    }
+
+    const accessLog = this.accesslogService.setAccessLogAction(AccessLogAction.Access, 0, GetDefaultAccessLog());
+
+    // A system-wide utility with no record of its own: no patient, encounter, employee or record OID
+    // at shell level. `GenericID` carries the function code so the tab is identifiable in the trail.
+    // The move itself posts its own Modify entry, with both patient OIDs, from inside the tab.
+    accessLog.FunctionCode = code;
+    accessLog.GenericID = code;
+    accessLog.EncounterOID = 0;
+    accessLog.PatientOID = 0;
+    accessLog.EmployeeOID = 0;
+    accessLog.IncorrectPatientOID = 0;
+    accessLog.NonPatientName = null;
+    accessLog.EntryLog = true;
+    accessLog.OID = 0;
+
+    if (accessLog.Action === null) {
+      return;
+    }
+
+    this.accesslogService.addAuditLog(accessLog).subscribe({
+      next: (response) => {
+        if (!this.AccessLogID) {
+          this.AccessLogID = response;
+        }
+      },
+      error: (err) => console.error('Error adding audit log', err),
+    });
+  }
+
+  /**
+   * Switches to `tabId`'s tab exactly as a real click on it would — the `listenForSiblingTabSwitch`
+   * callback for both delivery paths. `setActiveTab()` is a safe no-op before `ngAfterViewInit`; the
+   * `selectedTab` set here is what that hook then picks up once the view exists.
+   */
+  private focusSiblingTab(tabId: PatientDataManagementTabId): void {
+    const tab = this.accessibleTabs.find((candidate) => candidate.id === tabId);
+    if (!tab || tab.id === this.activeTabId()) {
+      return;
+    }
+    this.activeTabId.set(tab.id);
+    this.selectedTab = tab.label;
+    this.updateMyFooter({ description: tab.label });
+    this.syncPillToTab(tab.functionCode);
+    this.setActiveTab();
+  }
+
+  /**
+   * Keeps the URL and this pill's own `componentKey`/`route` in step with the active tab.
+   *
+   * Without it, `componentKey` stays fixed at whichever code first launched the pill, so a later
+   * Favorite click on that code resolves "already open" against a URL that never changed and
+   * `router.navigate()` to an identical URL is a silent no-op — the screen stays on whatever tab
+   * happened to be showing. See `system-security.component.ts`'s `syncPillToTab` for the full trace.
+   *
+   * A no-op for a reserved tab (`functionCode: null`): there is no code to key the pill by, and
+   * rewriting the URL's last segment to `null` would produce a route nothing can restore.
+   *
+   * `replaceState`, not `go`/`pushState`: a tab switch is not a navigable event a user should have to
+   * step back through before leaving this screen.
+   */
+  private syncPillToTab(functionCode: MidasFunctions | null): void {
+    if (!functionCode) {
+      return;
+    }
+    this.functionCode = functionCode;
+    this.updateMyFooter({ componentKey: functionCode });
+
+    const currentUrlTree = this.router?.parseUrl(this.router.url);
+    const segments = currentUrlTree?.root?.children?.primary?.segments;
+    if (!segments?.length) {
+      return;
+    }
+    segments[segments.length - 1].path = functionCode;
+    const newUrl = this.router?.serializeUrl(currentUrlTree);
+    this.updateMyFooter({ route: newUrl });
+    this.location.replaceState(newUrl);
+  }
+
+  /** Restores the tab the user left, after the base's `selectTab(0)`. */
+  override ngAfterViewInit(): void {
+    super.ngAfterViewInit();
+    if (this.selectedTab) {
+      this.setActiveTab();
+    }
+  }
+
+  /**
+   * Tab switching never saves and is never gated on dirty state — there is nothing to save.
+   */
+  override onTabSelect(event): void {
+    super.onTabSelect(event);
+
+    const name: string = event?.detail?.name ?? '';
+    const tab = this.accessibleTabs.find((candidate) => candidate.label === name);
+    if (!tab || tab.id === this.activeTabId()) {
+      return;
+    }
+
+    this.activeTabId.set(tab.id);
+    this.selectedTab = tab.label;
+    this.updateMyFooter({ description: tab.label });
+    this.syncPillToTab(tab.functionCode);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Locks
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Releases the encounter lock the Move Encounter tab holds when the page is torn down for good.
+   *
+   * Overridden rather than relying on `super`'s `lockingService.removeLock(lockOID)` because those are
+   * two different server routines: `removeLock` posts to `CoreController.UnlockFunction` (SessionID +
+   * FuncCode + LockID), while `EncMoveGetEncData` takes an ordinary record lock that legacy releases by
+   * id through `LockRelease` (`ModuleBaseForm.LockRelease`). `super.cleanupPage(0)` is called with an
+   * explicit 0 so the base still does the pill purge and patient clear but does not also call the wrong
+   * routine.
+   *
+   * Reached from every exit path: Cancel, pill close, and route discard.
+   */
+  override cleanupPage(lockOID?: number): void {
+    this.releaseHeldLock(lockOID);
+    super.cleanupPage(0);
+  }
+
+  /**
+   * Fire-and-forget release of the encounter lock.
+   *
+   * Deliberately **not** routed through `subSink`: this runs while the page is being torn down, and
+   * `ngOnDestroy` -> `subSink.unsubscribe()` would cancel the in-flight request, leaving the encounter
+   * locked for everyone — including the legacy WinForms client, which shares the same globref.
+   * Releasing an already-released or zero lock is a server-side no-op, so calling it twice is safe;
+   * that matters because the tab releases the same lock on its own exit paths.
+   */
+  private releaseHeldLock(extraLockId?: number): void {
+    const ids = new Set<number>();
+    const stateLockId = this.moveEncounterState?.lockId ?? 0;
+    if (stateLockId > 0) {
+      ids.add(stateLockId);
+    }
+    if (extraLockId > 0) {
+      ids.add(extraLockId);
+    }
+    if (this.moveEncounterState) {
+      this.moveEncounterState = { ...this.moveEncounterState, lockId: 0 };
+    }
+
+    ids.forEach((lockId) => {
+      this.encMove.releaseLock(lockId).subscribe({
+        error: (err) => console.error(`Unable to release encounter lock ${lockId}`, err),
+      });
+    });
+  }
+
+  /**
+   * The tab's state, mirrored up on every transition.
+   *
+   * Kept on `theData` as well as in the field, because `getDataToStore` is called by the base at
+   * arbitrary times (including from `ngOnDestroy`, after the tab may already be gone) and reads
+   * `theData`.
+   */
+  onMoveEncounterStateChange(state: MoveEncounterState): void {
+    this.moveEncounterState = state;
+    this.theData = { ...(this.theData ?? { OID: 0 }), moveEncounter: state };
+  }
+
+  // ---------------------------------------------------------------------------
+  // Pill state
+  // ---------------------------------------------------------------------------
+
+  protected getDataToStore(): PatientDataManagementStorageEntity {
+    return {
+      functionCode: this.functionCode,
+      theData: this.theData ?? { OID: 0 },
+      activeTabId: this.activeTabId() ?? this.allTabs[0].id,
+      selectedTab: this.selectedTab,
+      accessLogID: this.AccessLogID,
+      isDirty: this.isDirty,
+    };
+  }
+
+  /**
+   * Restores the pill.
+   *
+   * Session storage is client-writable, so everything coming out of it is untrusted: the active tab is
+   * accepted only if it names a tab this user can actually see, and the Move Encounter state is passed
+   * to the tab through its own defensive `applyState` (which coerces every field, including the lock
+   * id, so a tampered value cannot become a lock id a save would send).
+   */
+  protected assignDataFromStorage(stored: PatientDataManagementStorageEntity): void {
+    if (!stored) {
+      return;
+    }
+
+    this.theData = stored.theData ?? this.theData;
+    this.moveEncounterState = this.theData?.moveEncounter ?? null;
+    this.restoredMoveEncounterState = this.moveEncounterState;
+
+    if (stored.activeTabId && this.accessibleTabs.some((tab) => tab.id === stored.activeTabId)) {
+      this.activeTabId.set(stored.activeTabId);
+      this.selectedTab = this.activeTabDescriptor?.label ?? this.selectedTab;
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Template helpers
+  // ---------------------------------------------------------------------------
+
+  /** True when this tab is rendered — i.e. the user has access to its function code. */
+  isTabRendered(tabId: PatientDataManagementTabId): boolean {
+    return this.accessibleTabs.some((tab) => tab.id === tabId);
+  }
+
+  /** True when this tab is selected. */
+  isTabActive(tabId: PatientDataManagementTabId): boolean {
+    return this.activeTabId() === tabId;
+  }
+
+  /** One tab's descriptor, by id. */
+  tabDescriptor(tabId: PatientDataManagementTabId): PatientDataManagementTabDescriptor | undefined {
+    return this.allTabs.find((tab) => tab.id === tabId);
+  }
+
+  /** One tab's caption. */
+  tabLabel(tabId: PatientDataManagementTabId): string {
+    return this.tabDescriptor(tabId)?.label ?? '';
+  }
+
+  /** The active tab's descriptor. */
+  get activeTabDescriptor(): PatientDataManagementTabDescriptor | undefined {
+    const id = this.activeTabId();
+    return this.allTabs.find((tab) => tab.id === id);
+  }
+
+  /** Opens the help document for the active tab, falling back to the help index when unmapped. */
+  onHelpRequested(): void {
+    this.helpService?.loadHelpDocument(this.activeTabHelpKey());
+  }
+}

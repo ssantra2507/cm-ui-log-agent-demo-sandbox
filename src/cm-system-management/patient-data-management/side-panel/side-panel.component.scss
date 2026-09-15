@@ -1,0 +1,92 @@
+/*
+ * Drawer chrome, generalised from `outbound-interface-export.component.scss`'s inline copy of the
+ * same structure. Values are carried over unchanged so the two screens look identical while both
+ * exist; the outbound screen keeps its own copy until someone retrofits it (see the .ts).
+ */
+
+/*
+ * Transparent, not dark — confirmed against the design screenshot, where the page behind the panel
+ * stays fully visible (the selected row's own highlight is what shows which encounter is in the
+ * panel). Still a real element, not `display: none`: it exists to catch the click `closeOnBackdrop`
+ * decides whether to act on, not to darken the page.
+ */
+.side-panel-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: transparent;
+  z-index: 1040;
+}
+
+.side-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 500px;
+  max-width: 90vw;
+  background-color: #fff;
+  box-shadow: -2px 0 8px rgba(0, 0, 0, 0.15);
+  z-index: 1050;
+  display: flex;
+  flex-direction: column;
+  animation: slideIn 0.3s ease-out;
+
+  /* The drawer must not steal the page's focus ring when it is given `tabindex="-1"` for Escape. */
+  &:focus {
+    outline: none;
+  }
+}
+
+@keyframes slideIn {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.side-panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid #e9ecef;
+
+  h5 {
+    margin: 0;
+    font-size: 1.125rem;
+  }
+
+  .btn-close {
+    flex-shrink: 0;
+    margin-left: 1rem;
+  }
+}
+
+.side-panel-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1.5rem;
+}
+
+/*
+ * `:empty` keeps the band out of the layout when the caller projects no `[panel-footer]` content —
+ * an empty grey strip reads as a broken footer rather than as "no actions here". The projected
+ * content is a child element, so `:empty` is true exactly when nothing was projected.
+ */
+.side-panel-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 1rem 1.5rem;
+  border-top: 1px solid #e9ecef;
+  background-color: #f8f9fa;
+
+  &:empty {
+    display: none;
+  }
+}

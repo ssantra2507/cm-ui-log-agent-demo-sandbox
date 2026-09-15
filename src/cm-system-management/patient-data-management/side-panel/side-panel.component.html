@@ -1,0 +1,52 @@
+<!--
+  Chrome only. The caller projects the body and (optionally) the footer actions:
+
+    <cm-side-panel [open]="..." title="..." (closed)="...">
+      ...body...
+      <div slot-footer> ...actions... </div>
+    </cm-side-panel>
+
+  The footer band is driven by the `.side-panel-footer-content` projection being non-empty, so a
+  caller with no actions gets no band rather than an empty grey strip.
+-->
+@if (open) {
+  <div
+    class="side-panel-overlay"
+    (click)="onBackdropClick()"
+    [attr.data-testid]="panelTestId + '-overlay'"
+    aria-hidden="true"
+  ></div>
+  <div
+    class="side-panel"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="title"
+    tabindex="-1"
+    (keydown.escape)="requestClose()"
+    [attr.data-testid]="panelTestId"
+  >
+    <div class="side-panel-header">
+      <div>
+        <h5 class="mb-0">{{ title }}</h5>
+        @if (subtitle) {
+          <span class="text-muted">{{ subtitle }}</span>
+        }
+      </div>
+      <button
+        type="button"
+        class="btn-close"
+        aria-label="Close"
+        (click)="requestClose()"
+        [attr.data-testid]="panelTestId + '-close-btn'"
+      ></button>
+    </div>
+
+    <div class="side-panel-body" [attr.data-testid]="panelTestId + '-body'">
+      <ng-content></ng-content>
+    </div>
+
+    <div class="side-panel-footer" [attr.data-testid]="panelTestId + '-footer'">
+      <ng-content select="[panel-footer]"></ng-content>
+    </div>
+  </div>
+}

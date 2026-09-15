@@ -1,0 +1,274 @@
+<!--
+  Move Encounter (MVENC).
+
+  Three stages, top to bottom: pick the source patient, pick one of that patient's encounters, then
+  confirm the move to a destination patient in the side panel. Exception B layout — no page footer and
+  no Save/Save & Close pair; the Move action lives in the panel, next to the warning it needs to be
+  read with.
+
+  Layout matches the confirmed design screenshots verbatim: instruction line, bordered patient-info
+  card with an "Open in Patient Explorer" link, a "Change patient" link outside the card, an
+  "Encounters for <name> (<count>)" heading, sortable columns, and a plain text "Move Encounter" link
+  per row (not a button) — see divergence D-1/D-9.
+-->
+<div class="move-encounter-tab p-3" [attr.data-testid]="testIds.tab">
+  <!-- ── Stage 1: source patient ─────────────────────────────────────────── -->
+  <p class="instruction-text">Select a patient to view their encounters</p>
+
+  <div class="field-label">Patient</div>
+  @if (sourcePatientOID() > 0) {
+    <div class="d-flex align-items-center flex-wrap gap-3 mb-3" [attr.data-testid]="testIds.sourcePatientCard">
+      <div class="patient-info-card">
+        <span class="patient-info-name">{{ sourcePatientLabel() || 'Selected patient' }}</span>
+        <span class="patient-info-sep">|</span>
+        <span class="patient-info-field">DOB: {{ sourcePatientDOB() || '—' }}</span>
+        <span class="patient-info-sep">|</span>
+        <span class="patient-info-field">MRN&nbsp;/&nbsp;ID: {{ sourcePatientMRN() || '—' }}</span>
+        <span class="patient-info-sep">|</span>
+        <a
+          href="javascript:void(0)"
+          class="patient-info-link"
+          (click)="openPatientExplorer()"
+          [attr.data-testid]="testIds.patientExplorerLink"
+        >
+          Open in Patient Explorer
+        </a>
+      </div>
+      <a
+        href="javascript:void(0)"
+        class="change-patient-link"
+        [class.disabled]="isInquiry"
+        (click)="!isInquiry && openSourcePatientLookup()"
+        [attr.data-testid]="testIds.changeSourcePatientBtn"
+      >
+        Change patient
+      </a>
+    </div>
+  } @else {
+    <div class="mb-3">
+      <sympl-primary-button
+        type="button"
+        size="sm"
+        text="Select patient"
+        [disabled]="isInquiry"
+        (click)="openSourcePatientLookup()"
+        [attr.data-testid]="testIds.selectSourcePatientBtn"
+      ></sympl-primary-button>
+    </div>
+  }
+
+  <!-- ── Stage 2: that patient's encounters ──────────────────────────────── -->
+  @if (sourcePatientOID() > 0) {
+    <div class="encounters-heading" [attr.data-testid]="testIds.encountersHeading">
+      Encounters for {{ sourcePatientLabel() }} ({{ encounters().length }})
+    </div>
+    <p-table
+      [value]="encounters()"
+      [loading]="loadingEncounter()"
+      dataKey="OID"
+      styleClass="p-datatable-sm move-encounter-grid"
+      [attr.data-testid]="testIds.encountersTable"
+    >
+      <ng-template pTemplate="header">
+        <tr>
+          <th pSortableColumn="StartDate">Start date <p-sortIcon field="StartDate"></p-sortIcon></th>
+          <th pSortableColumn="EncounterType">Enc. type <p-sortIcon field="EncounterType"></p-sortIcon></th>
+          <th pSortableColumn="FacilityName">Facility <p-sortIcon field="FacilityName"></p-sortIcon></th>
+          <th pSortableColumn="Diagnosis">Diagnosis <p-sortIcon field="Diagnosis"></p-sortIcon></th>
+          <th pSortableColumn="AdmittingPhys">Admitting phys. <p-sortIcon field="AdmittingPhys"></p-sortIcon></th>
+          <th pSortableColumn="AttendingPhys">Attending phys. <p-sortIcon field="AttendingPhys"></p-sortIcon></th>
+          <th pSortableColumn="EndDate">End date <p-sortIcon field="EndDate"></p-sortIcon></th>
+          <th></th>
+        </tr>
+      </ng-template>
+      <!--
+        CF-022: every text cell truncates and carries its own full value as a body-container tooltip,
+        so a long facility, diagnosis or physician name stays readable without widening the grid.
+      -->
+      <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
+        <tr
+          class="encounter-row"
+          [class.selected-encounter-row]="row.OID === selectedEncounterOID() && panelOpen()"
+          (click)="selectEncounter(row.OID)"
+          [attr.data-testid]="testIds.encounterRow + '-' + rowIndex"
+        >
+          <td class="p-2 text-nowrap">{{ row.StartDate || '—' }}</td>
+          <td class="p-2 text-nowrap">{{ row.EncounterType || '—' }}</td>
+          <td
+            class="p-2 text-ellipsis"
+            [tooltip]="row.FacilityName"
+            container="body"
+            [adaptivePosition]="false"
+            triggers="mouseenter:mouseleave"
+          >
+            {{ row.FacilityName || '—' }}
+          </td>
+          <td
+            class="p-2 text-ellipsis"
+            [tooltip]="row.Diagnosis"
+            container="body"
+            [adaptivePosition]="false"
+            triggers="mouseenter:mouseleave"
+          >
+            {{ row.Diagnosis || '—' }}
+          </td>
+          <td
+            class="p-2 text-ellipsis"
+            [tooltip]="row.AdmittingPhys"
+            container="body"
+            [adaptivePosition]="false"
+            triggers="mouseenter:mouseleave"
+          >
+            {{ row.AdmittingPhys || '—' }}
+          </td>
+          <td
+            class="p-2 text-ellipsis"
+            [tooltip]="row.AttendingPhys"
+            container="body"
+            [adaptivePosition]="false"
+            triggers="mouseenter:mouseleave"
+          >
+            {{ row.AttendingPhys || '—' }}
+          </td>
+          <td class="p-2 text-nowrap">{{ row.EndDate || '—' }}</td>
+          <td class="p-2 text-nowrap text-end">
+            <button
+              type="button"
+              class="move-encounter-link"
+              [disabled]="isInquiry || loadingEncounter()"
+              (click)="$event.stopPropagation(); selectEncounter(row.OID)"
+              [attr.data-testid]="testIds.encounterMoveLink + '-' + rowIndex"
+            >
+              Move Encounter
+            </button>
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="8" class="p-3" [attr.data-testid]="testIds.encountersEmpty">
+            This patient has no encounters to move.
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  }
+</div>
+
+<!-- ── Stage 3: confirm the move ─────────────────────────────────────────── -->
+<!--
+  `closeOnBackdrop` is false deliberately: the action inside this panel is irreversible, so a mis-click
+  on the page behind it must not dismiss the panel (and silently release the encounter lock). The ✕ and
+  Escape still close.
+-->
+<cm-side-panel
+  [open]="panelOpen()"
+  [title]="panelTitle"
+  [panelTestId]="testIds.panel"
+  [closeOnBackdrop]="false"
+  (closed)="closePanel()"
+>
+  @if (lockBanner()) {
+    <!--
+      D-4: contention is announced, never a silent read-only. A non-empty LockMessage means another
+      session, another web app, or the legacy WinForms client holds this encounter — every action
+      below is disabled while it is shown.
+    -->
+    <sympl-message-bar
+      lang="en"
+      icon-style="standard"
+      message-bar-type="warning"
+      overlay="false"
+      persistent="true"
+      class="d-block mb-3"
+      [message]="lockBanner()"
+      [attr.data-testid]="testIds.lockBanner"
+    ></sympl-message-bar>
+  }
+
+  <!--
+    D-6 (revised): one condensed banner replaces the two separate legacy/irreversibility warnings —
+    confirmed against the design screenshot's exact wording. See move-encounter.constants.ts.
+  -->
+  <sympl-message-bar
+    lang="en"
+    icon-style="standard"
+    message-bar-type="warning"
+    overlay="false"
+    persistent="true"
+    class="d-block mb-3"
+    [message]="warningMessage"
+    [attr.data-testid]="testIds.warningBanner"
+  ></sympl-message-bar>
+
+  <div class="panel-section" [attr.data-testid]="testIds.sourceSummary">
+    <div class="panel-section-title">Encounter</div>
+    @if (sourceSummary(); as summary) {
+      <div class="summary-line">{{ summary.date }}</div>
+      <div class="summary-line">{{ summary.typeAndFacility }}</div>
+      <div class="summary-line">{{ summary.diagnosis }}</div>
+    }
+  </div>
+
+  <div class="panel-section">
+    <div class="panel-section-title">Destination patient</div>
+    @if (destinationPatientOID() > 0) {
+      <div class="destination-card" [attr.data-testid]="testIds.destinationCard">
+        <div class="destination-card-row">
+          <div class="destination-card-cell">
+            <div class="destination-card-label">Moving to</div>
+            <div class="destination-card-value">{{ destinationPatientLabel() || 'Selected patient' }}</div>
+          </div>
+          <div class="destination-card-cell">
+            <div class="destination-card-label">DOB</div>
+            <div class="destination-card-value">{{ destinationPatientDOB() || '—' }}</div>
+          </div>
+          <div class="destination-card-cell">
+            <div class="destination-card-label">MRN / ID</div>
+            <div class="destination-card-value">{{ destinationPatientMRN() || '—' }}</div>
+          </div>
+          <button
+            type="button"
+            class="destination-card-clear"
+            aria-label="Clear destination patient"
+            [disabled]="isPanelInquiry()"
+            (click)="clearDestinationPatient()"
+            [attr.data-testid]="testIds.clearDestinationBtn"
+          >
+            &#10005;
+          </button>
+        </div>
+      </div>
+    } @else {
+      <sympl-secondary-button
+        type="button"
+        size="sm"
+        icon="si-search"
+        text="Select destination patient"
+        [disabled]="isPanelInquiry()"
+        (click)="openDestinationPatientLookup()"
+        [attr.data-testid]="testIds.selectDestinationBtn"
+      ></sympl-secondary-button>
+    }
+  </div>
+
+  <!--
+    Cancel → Move, matching the codebase's Cancel-then-primary order. There is no Save & Close: the
+    move is a single atomic action, not an edit that can be staged.
+  -->
+  <div panel-footer class="d-flex gap-2">
+    <sympl-secondary-button
+      type="button"
+      text="Cancel"
+      (click)="closePanel()"
+      [attr.data-testid]="testIds.cancelBtn"
+    ></sympl-secondary-button>
+    <sympl-primary-button
+      type="button"
+      text="Move Encounter"
+      [disabled]="!canMove()"
+      (click)="moveEncounter()"
+      [attr.data-testid]="testIds.moveBtn"
+    ></sympl-primary-button>
+  </div>
+</cm-side-panel>

@@ -1,0 +1,139 @@
+/*
+ * Page frame — the same flex chain System Security and Files & Interfaces use
+ * (page -> content -> padding-content), so the whole area between the app header and the bottom of the
+ * page scrolls as one and the scrollbar sits at the page edge, outside the tabs.
+ *
+ * Everything is scoped under `.patient-data-management-page` on purpose: this component uses
+ * ViewEncapsulation.None (required to reach inside Alloy's shadow-less <sympl-tabs> internals), so an
+ * unscoped rule here would leak to every screen in the app.
+ *
+ * There is no `cm-form-footer` block here — unlike System Security, this screen has no footer at all
+ * (Exception B), so the scroll container simply takes the full height.
+ */
+
+/*
+ * The routed host element. Angular leaves custom elements `display: inline`, so without a rule here the
+ * page's own flex chain has no sized parent to hang off. Styling the element selector rather than
+ * `:host` because this component is ViewEncapsulation.None; it stays scoped to this screen either way.
+ */
+cm-patient-data-management {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  /*
+   * Bounded height, and bounded without trusting the ancestor chain: `height: 100%` is only as good as
+   * the layout above it, and any ancestor resolving to `auto` would turn this into a content-sized box
+   * that grows past the viewport with nothing definite to shrink against. The max-height restates the
+   * same bound so a definite height is guaranteed either way.
+   */
+  height: 100%;
+  max-height: calc(100dvh - 85px);
+}
+
+.patient-data-management-page {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+
+  /* The single scroll container for the screen. Everything below grows to its natural height so the
+     only scrollbar is this one, at the page edge. */
+  .patient-data-management-content {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    scrollbar-gutter: stable;
+    overflow-x: hidden;
+    overflow-y: auto;
+
+    .padding-content {
+      flex: 1 0 auto;
+      display: flex;
+      flex-direction: column;
+    }
+  }
+
+  .form-top-bar {
+    flex: 0 0 auto;
+  }
+
+  .form-background {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+
+    .form-area {
+      flex: 1 0 auto;
+      display: flex;
+      flex-direction: column;
+    }
+  }
+
+  .tabs-container {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+    padding: 0.5rem 0px;
+  }
+
+  /* Help button pinned to the top-right of the tab strip — mirrors indicator-landing's pattern. */
+  .tabs-with-help {
+    position: relative;
+  }
+
+  .help-action {
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
+
+  /* Tab chrome — Alloy's own tokens, matching System Security exactly so the two System Management
+     shells do not drift. */
+  sympl-tabs {
+    display: flex;
+    flex-direction: column;
+    flex: 1 0 auto;
+
+    .sympl-tabs__header__container {
+      padding-left: 1rem;
+      flex: 0 0 auto;
+    }
+
+    /* No scroll here — the page-level container owns the scrollbar. */
+    .sympl-tabs__content {
+      flex: 1 0 auto;
+      overflow: visible;
+    }
+
+    button.sympl-tab__header {
+      border: none;
+      border-bottom: 0.0625rem solid transparent;
+      background: transparent;
+      cursor: pointer;
+      line-height: 1.5;
+
+      /* `sympl-tab__header--selected` — NOT `sympl-tab--selected`. The two are different elements:
+         `sympl-tabs.js` puts `--selected` on the header <button>, while `sympl-tab--selected` is the
+         *panel* class on <sympl-tab>. Matching a button against the panel class can never succeed. */
+      &:not(.sympl-tab__header--selected) {
+        border-bottom-color: var(--alloy-alias-color-border-midtone);
+        font-weight: 400;
+      }
+
+      /* Active tab — Alloy's 2px `border-strong` underline and a bold label, with no fill: the
+         underline is the selection cue, so a background as well reads as a stuck hover state. */
+      &.sympl-tab__header--selected {
+        border-bottom: 0.125rem solid var(--alloy-alias-color-border-strong);
+        background-color: transparent;
+      }
+
+      /* Hover — only where the tab is not already active. Has to keep out-specifying Alloy's own
+         `.sympl-tabs__header .sympl-tab__header:hover`, which fills every tab including the selected. */
+      &:hover {
+        background-color: var(--alloy-alias-color-background-primary-light);
+      }
+    }
+  }
+}
