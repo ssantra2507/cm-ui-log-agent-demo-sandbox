@@ -119,6 +119,7 @@
                     <button
                       type="button"
                       class="ctd-action ctd-action-danger"
+                      [disabled]="isRowLocked(row)"
                       (click)="confirmActivationChange(row, $event)"
                     >
                       <sympl-icon [name]="row.Deactivated ? 'si-refresh-cw' : 'si-slash'" size="sm"></sympl-icon>

@@ -399,6 +399,15 @@ export class CommentsTemplateDefinitionComponent
     return row.Deactivated ? `${row.Name}${DEACTIVATED_SUFFIX}` : row.Name;
   }
 
+  /**
+   * AB#1753173: Check whether a row is locked (has a LockMessage from the server).
+   * Activate/Deactivate buttons should be disabled for locked rows, matching legacy
+   * MaintenanceBaseForm.vb:482 which disables btnAddActDeact when IsReadOnly.
+   */
+  isRowLocked(row: TemplateRow): boolean {
+    return !!row.Detail?.LockMessage?.trim();
+  }
+
   // ── Side panel ──────────────────────────────────────────────────────────────
 
   openNewPanel(): void {
