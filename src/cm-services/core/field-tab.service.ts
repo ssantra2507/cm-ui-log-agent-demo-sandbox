@@ -403,6 +403,7 @@ export class FieldTabService {
         icon: 'pi si-edit',
         key: 'Customize',
         disabled:
+          isInquiryMode ||
           !definitionGridData.get('ResponseValidation')?.get('Name')?.value ||
           !this.formType ||
           this.checkCustomizeErrors(fieldsTab)
