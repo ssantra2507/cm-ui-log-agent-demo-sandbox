@@ -125,7 +125,6 @@ export class AttachfileComponent extends CleanUpComponent implements OnInit, OnD
    * @param event - The event listing the files
    */
   public fileChange(event): void {
-    debugger;
     const fileList: FileList = event.target.files;
     let [skipIndices, invalidFormats] = this.validateFileType(fileList);
     let linebreak = '';
