@@ -37,15 +37,6 @@
       background-color: #8ceabd;
     }
 
-    &.disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-
-      &:hover {
-        background-color: transparent;
-      }
-    }
-
     .facility-name {
       font-size: 0.875rem;
       color: #333;
