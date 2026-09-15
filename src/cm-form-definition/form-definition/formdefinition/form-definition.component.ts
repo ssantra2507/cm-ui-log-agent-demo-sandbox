@@ -940,6 +940,7 @@ export class FormDefinitionComponent
     }
     this.setBreadCrumbValues();
     this.cdRef.detectChanges();
+    this.fieldsTabComponent?.getFieldsData(false);
   }
 
 
@@ -1846,6 +1847,22 @@ export class FormDefinitionComponent
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
     }
   }
+
+  /**
+   * Overrides `ModuleComponent.showRecordLockedOnLoadMessage` rather than touching the shared base
+   * class: reaching this route already means `Navigation.routeToPage()`'s own lock modal showed
+   * "Record is Locked"/"Form is Locked" and the user chose Open as Read-Only, which is what put
+   * `functionCode` on `inquiryCode` (FDI) in the first place. `setInquiryMode` would otherwise show
+   * the same message a second time on load, which reads as a duplicate popup rather than a new
+   * discovery.
+   */
+  protected showRecordLockedOnLoadMessage(formdata: FocusCriteriaDefn): void {
+    if (this.functionCode === this.inquiryCode) {
+      return;
+    }
+    super.showRecordLockedOnLoadMessage(formdata);
+  }
+
   private setEntryInquiryCodes(EC: MidasFunctions, IC: MidasFunctions): void {
     this.entryCode = EC;
     this.inquiryCode = IC;

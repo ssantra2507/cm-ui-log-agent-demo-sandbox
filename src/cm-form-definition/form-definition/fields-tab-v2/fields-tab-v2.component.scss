@@ -485,23 +485,7 @@ $grid-height-esd-small: calc(100vh - 26.4rem);
       min-height: 1.5rem;
     }
 
-    /**
-     * The Required checkbox belongs on the *tab-strip* row, right-aligned — the design puts it level with
-     * Instructions / Prompt / Layout rather than next to the "Customizations" caption.
-     *
-     * It cannot be moved in the flow from here: the shared panel emits it inside the caption's `.d-flex`,
-     * ahead of the tab strip in document order. But it is already `position: absolute; right: 0` in the
-     * shared sheet with no `top`, so it only needs an offset — down by exactly the header line it is
-     * skipping. That is the panel's 0.75rem of top padding plus the 1.5rem `min-height` set on that line
-     * below, plus 0.5rem to land on the tab text's own baseline.
-     *
-     * `right` is set as well. An absolutely-positioned box resolves `right` against its containing
-     * block's *padding box*, so the shared sheet's `right: 0` pinned the checkbox to the inside of the
-     * panel's border and out past the tab strip's right edge — the panel's 0.875rem of horizontal
-     * padding is not in play. Restating it here is what puts the checkbox on the same right edge as
-     * everything else in the panel. The legacy `.checkbox-padding` right padding is dropped below so
-     * this offset is the only thing holding it off the edge.
-     */
+   
     .checkbox-text {
       top: 2.75rem;
       right: 0.875rem;
@@ -653,28 +637,34 @@ $grid-height-esd-small: calc(100vh - 26.4rem);
       border: 0;
     }
 
-    /**
-     * The short fields on the Layout and Prompt tabs — prompt width, field width, row, column, alignment,
-     * numbering — which the design sizes to their content and packs to the left, two per line at 136px
-     * each, rather than letting `col-sm-4` stretch each one to a third of the tab.
-     *
-     * Narrowed on the *column* and not on the input, because both tabs put each field's validation message
-     * in a second `.row` of matching `col-sm-*`s underneath: shrinking only the input would slide the
-     * fields left and leave their error messages behind at the old third-width positions. 9.25rem less
-     * Bootstrap's 0.75rem of gutter is the 136px the design draws, and the same 9.25rem pitch pulls the
-     * Prompt tab's "No prompt" checkbox up beside Numbering instead of stranding it a third of the way
-     * across.
-     *
-     * `col-sm-12` is excluded because that is the full-width column holding the Prompt textarea, which the
-     * design keeps at its `col-lg-6` width; `[class*='col-sm-']` would otherwise crush it to 136px too.
-     *
-     * Scoped to the components' own elements rather than to `col-sm-4`, which is also what the categorical
-     * and single/multi-select panels lay their tables out with.
-     */
+
     cm-app-layout-tab .row > [class*='col-sm-']:not(.col-sm-12),
     cm-app-prompt-tab .row > [class*='col-sm-']:not(.col-sm-12) {
       flex: 0 0 9.25rem;
       max-width: 9.25rem;
+    }
+
+    cm-dictionarymultr > div {
+      height: auto;
+      overflow: visible;
+    }
+
+  
+    #tblFieldsTabV2 & {
+      .p-datatable > .p-datatable-wrapper {
+        height: auto !important;
+      }
+
+      #tblCategoricaltab,
+      #tblRadiotab {
+        .p-datatable-table tbody {
+          height: auto !important;
+        }
+
+        .p-datatable-scrollable-table > .p-datatable-thead {
+          position: static;
+        }
+      }
     }
   }
 
