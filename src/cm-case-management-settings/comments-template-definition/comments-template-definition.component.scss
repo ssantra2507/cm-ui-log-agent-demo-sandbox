@@ -203,6 +203,15 @@
   &:hover {
     text-decoration: underline;
   }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+
+    &:hover {
+      text-decoration: none;
+    }
+  }
 }
 
 // Alloy builds the glyph as an `<i class="sympl-icon sympl-icon--default">` that Stencil creates at
