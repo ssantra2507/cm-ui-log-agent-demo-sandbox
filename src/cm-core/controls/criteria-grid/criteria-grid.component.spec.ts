@@ -387,6 +387,29 @@ describe('CriteriaGridComponent', () => {
       expect(form.get('Fields.0').enabled).toBeTrue();
       expect(form.get('Fields').enabled).toBeTrue();
     });
+
+    // The record-locked prompt lets the user open a contended record as read-only, so inquiry flips
+    // AFTER the grid has already built every row editable.
+    it('should disable the rows when inquiry is turned on after the grid has built', () => {
+      const form = render([row(criterion({ FieldType: BaseFieldTypes.Literal })), row(criterion())]);
+
+      fixture.componentRef.setInput('isInquiry', true);
+      fixture.detectChanges();
+
+      expect(form.get('Fields.1.Response').disabled).toBeTrue();
+      expect(form.get('Fields.1.Provider').disabled).toBeTrue();
+      expect(form.get('Fields').disabled).toBeTrue();
+    });
+
+    it('should keep a ReadOnly criterion disabled when inquiry is turned back off', () => {
+      const form = render([row(criterion({ ReadOnly: true })), row(criterion())], true);
+
+      fixture.componentRef.setInput('isInquiry', false);
+      fixture.detectChanges();
+
+      expect(form.get('Fields.0.Response').disabled).toBeTrue();
+      expect(form.get('Fields.1.Response').enabled).toBeTrue();
+    });
   });
 
   describe('response blur wiring', () => {
