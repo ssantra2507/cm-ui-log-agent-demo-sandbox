@@ -127,16 +127,13 @@
               <div class="ctd-lines-group">
                 <!-- The floor is 0, not 1: a stored prompt that skips no lines carries 0, and the
                      attribute is also a validator, so min="1" held the whole form invalid. -->
-                <input
+                <cm-text
                   [id]="'inpContentLines' + i"
-                  type="number"
-                  [min]="commentTemplateLimits.promptLinesMin"
-                  [max]="commentTemplateLimits.promptLinesMax"
-                  class="form-control ctd-lines-input"
+                  type="text"
                   formControlName="Lines"
                   placeholder="1"
-                  aria-label="Empty lines after text"
-                />
+                  cmclass="form-control form-icon-field ctd-lines-input"
+                ></cm-text>
                 <label
                   class="ctd-panel-label ctd-panel-label-sm ctd-lines-label"
                   [attr.for]="'inpContentLines' + i"
