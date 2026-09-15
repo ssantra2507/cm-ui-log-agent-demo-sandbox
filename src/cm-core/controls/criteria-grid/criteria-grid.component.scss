@@ -69,7 +69,7 @@
    taller than the base row height, so a comment row needs its own, taller cap to still fit a
    validation message under it without growing when one appears. */
 .criteria-comment-row td {
-  height: 9rem;
+  height: 11rem;
 }
 
 /* sympl-dropdown (the 'yesno' / 'list' response editors) opens its options panel as a normal DOM
