@@ -966,6 +966,10 @@
     }
   }
 }
+.rule-info-active{
+  color: var(--alloy-alias-color-feedback-danger-default);
+  background: var(--alloy-alias-color-background-subtle);
+}
 
 .rule-action-menu {
   position: fixed;

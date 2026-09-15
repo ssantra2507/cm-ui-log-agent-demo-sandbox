@@ -215,3 +215,10 @@
     color: var(--alloy-alias-color-feedback-danger-default);
   }
 }
+
+.page-container{
+  padding:1rem;
+  border:1px solid var(--alloy-comp-color-table-border-default);
+  background: #fff;
+  border-radius: 4px;
+}
