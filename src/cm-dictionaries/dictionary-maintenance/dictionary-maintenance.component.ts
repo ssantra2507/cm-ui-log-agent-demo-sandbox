@@ -370,6 +370,14 @@ export class DictionaryMaintenanceComponent
   public sidebarLoading: boolean = false;
 
   /**
+   * The drawer's own save request is in flight — distinct from `sidebarLoading` (the fetch) and from
+   * `isLoading` (the terms grid's own spinner, unrelated to the drawer). Without this, `Save term`
+   * stayed enabled for the whole in-flight request (`sidebarSaveDisabled` never referenced it), so a
+   * second click before the first save returned created a second term with its own auto-assigned code.
+   */
+  public sidebarSaving: boolean = false;
+
+  /**
    * Legacy `txtCode.Tag` / `txtDescription.Tag` — the last value the server accepted for each field, and so
    * what the duplicate checks revert to. Reset every time the drawer opens.
    */
@@ -1639,6 +1647,9 @@ export class DictionaryMaintenanceComponent
       }
 
       this.sidebarFields = state;
+      // Reset the save-in-flight flag when opening a new term — a previous save's flag shouldn't block
+      // this new term's own save button.
+      this.sidebarSaving = false;
       this.watchNpiDuplicate(state);
 
       // Log term edit or add action
