@@ -182,9 +182,16 @@ $grid-height-esd-small: calc(100vh - 26.4rem);
       overflow: visible;
     }
 
+    /**
+     * Top-aligned: each cell's `&__cell-main` box (below) is a fixed height and sits first, so it lands
+     * on the same line for every column whether or not an error line follows it. Centring the *cell*
+     * here instead would centre that fixed box (plus any error text after it) as one block, which drifts
+     * the box itself up or down depending on whether this particular cell has error text — the exact
+     * misalignment this is replacing.
+     */
     .dx-datagrid-content .dx-datagrid-table .dx-row > td {
       padding: 0.25rem 0.5rem;
-      vertical-align: middle;
+      vertical-align: top;
     }
 
     /**
@@ -199,11 +206,12 @@ $grid-height-esd-small: calc(100vh - 26.4rem);
     }
 
     /**
-     * One row height for every row, sized to the design system's control height plus the cell padding
-     * above. This is the thing the legacy tab never managed — it carries a stack of `height: 4.125rem`
-     * / `5.1rem` / `3.875rem` overrides keyed off `p-cell-editing` and off Angular's validity classes,
-     * because a row there grows when it enters edit mode. Fixing the height instead means selecting a
-     * row swaps text for editors without the list below it jumping.
+     * The row's *minimum* height, sized to the design system's control height plus the cell padding
+     * above — same 3.375rem as before. A row with no error is exactly this tall, so nothing about a
+     * normal row's look changes. A row with an error grows past it to fit the error line, exactly as a
+     * table row growing to fit its tallest cell always has — but every cell's `&__cell-main` box (below)
+     * stays pinned to this same top 2.875rem regardless, so growth only ever adds blank/error space below
+     * the shared line, never moves it.
      */
     .dx-datagrid-content .dx-datagrid-table .dx-data-row > td {
       height: 3.375rem;
@@ -280,6 +288,21 @@ $grid-height-esd-small: calc(100vh - 26.4rem);
     .dx-selectbox {
       width: 100%;
     }
+  }
+
+  /**
+   * The fixed-height, vertically-centred box every cell's actual control sits in — the same 2.875rem the
+   * cell's `td` used to be entirely (3.375rem minus its 0.25rem top/bottom padding), just carved out
+   * explicitly now instead of implied by `vertical-align: middle` on the `td`. Because it is a fixed
+   * height rather than a shrink-wrapped one, and because it always comes first, it lands in the same
+   * place whether or not an error line follows it in this cell — which is the point: a normal cell looks
+   * exactly as it did under the old centring, and a cell with an error grows the `td` below this box
+   * instead of shifting it.
+   */
+  &__cell-main {
+    display: flex;
+    align-items: center;
+    height: 2.875rem;
   }
 
   &__select.dx-selectbox.dx-texteditor.dx-editor-outlined {
@@ -392,6 +415,7 @@ $grid-height-esd-small: calc(100vh - 26.4rem);
     display: flex;
     align-items: center;
     justify-content: center;
+    height: 2.875rem;
     color: var(--alloy-alias-color-text-subtle);
   }
 
@@ -425,6 +449,7 @@ $grid-height-esd-small: calc(100vh - 26.4rem);
     display: flex;
     align-items: center;
     justify-content: flex-end;
+    height: 2.875rem;
     gap: 0.25rem;
   }
 

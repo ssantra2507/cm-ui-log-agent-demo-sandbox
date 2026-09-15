@@ -587,6 +587,7 @@ export class FormDefinitionComponent
             )
             .subscribe(() => {});
         }
+        this.fieldsTabComponent?.markInvalidRowsAsTouched();
         this.processInvalidSave(this.setFormDefinitionForm(), !duplicateFieldNames.length);
         this.formDefinitionService?.triggercustomization();
       }
