@@ -1,18 +1,19 @@
+@use 'sass:list';
 @use 'src/cm-app/variables' as *;
+@use 'src/cm-app/commonmixins' as *;
+
+/**
+ * Rules tab styling.
+ *
+ * The left rule list is a DevExtreme DataGrid (see `fields-tab-v2` for the reference implementation);
+ * the grid picks up `dx.light.css` (imported globally in styles.scss), so this file only sizes the grid
+ * inside the master/detail split and retints the few DevExtreme surfaces that would otherwise ignore the
+ * Alloy palette. This component uses the default (emulated) encapsulation, so the `dx-*` overrides go
+ * through `:host ::ng-deep` scoped to `.rules-tab__grid` — they cannot leak to other DevExtreme grids.
+ */
 
 .rules-tab-wrapper {
   min-height: 0;
-}
-
-/* `Rule Name` and `Apply Rule` are mandatory. The asterisk rule lives in the sibling Fields-tab's
-   scoped styles, so it never reached this component — the `required-table-header-col` class on those
-   two `<th>`s rendered no marker. Restated here so both mandatory columns carry the `*`. */
-.required-table-header-col::after {
-  content: '*';
-  color: $error;
-  display: inline;
-  margin-right: 0.125rem;
-  position: relative;
 }
 
 /* Master/detail (prototype MCM-AWS-Proto-2026-06 parity): the rule list holds a comfortable, stable
@@ -45,50 +46,12 @@
   min-width: 380px;
 }
 
-/* Column widths, per the Figma spec (drag handle 24 · name 232 · apply 160 · active 48 · always 96 · kebab 32). */
-.re-order-icon-column {
-  width: 24px;
-  min-width: 24px;
-}
-
-// Reorder grip handle: nudge the icon down so it lines up with the row's other controls. The
-// `p-datatable-reorderablerow-handle` / `p-element` classes are added by PrimeNG's directive, so this
-// needs `::ng-deep`; `inline-block` is required for `padding-top` to take effect on the `<i>`.
-:host ::ng-deep .re-order-icon-column .icon-example.si-grip-vertical.p-datatable-reorderablerow-handle {
-  display: inline-block;
-  padding-top: 10px;
-}
-
-.col-rule-name-width {
-  width: 232px;
-  min-width: 160px;
-}
-
-.col-apply-rule-width {
-  width: 160px;
-  min-width: 128px;
-}
-
-.col-active-width {
-  width: 48px;
-  min-width: 48px;
-}
-
-.col-always-apply-width {
-  width: 96px;
-  min-width: 96px;
-}
-
-.icon-column {
-  width: 32px;
-  min-width: 32px;
-}
-
 .rule-name-cell {
   display: flex;
   align-items: center;
   gap: 4px;
   min-width: 0;
+  width: 100%;
 
   cm-text {
     flex: 1 1 auto;
@@ -101,142 +64,226 @@
   color: #5f6268;
 }
 
-.selected-row {
-  background-color: #e6f7fb;
+/**
+ * The selected ("active") row: tinted for the whole width and outlined, so it reads as the one being
+ * worked on rather than merely hovered. `table-border-strong` (#3637e6) is the design system's own
+ * table accent; the tint is `table-background-light` (#e6f7fb). Assembled cell by cell because a table
+ * row cannot carry its own outline — same technique as `fields-tab-v2`.
+ */
+$active-row-outline: var(--alloy-comp-color-table-border-strong);
+$active-row-background: var(--alloy-comp-color-table-background-light);
+
+@mixin active-row-edges($edge: null) {
+  $shadows: (inset 0 0.063rem 0 unset, inset 0 -0.063rem 0 unset);
+  @if $edge {
+    $shadows: list.append($shadows, $edge, comma);
+  }
+  box-shadow: $shadows;
 }
 
-.rules-empty,
-.rules-containment-note {
-  font-size: 12px;
-  line-height: 16px;
-  color: #5f6268;
+/**
+ * DevExtreme's own hovered-row compound, reproduced verbatim from `dx.light.css` so this retint out-
+ * specifies it (nine classes) without `!important` or relying on stylesheet order. See the identical
+ * note in `fields-tab-v2.component.scss`.
+ */
+$dx-hovered-row: '.dx-data-row.dx-state-hover:not(.dx-selection):not(.dx-row-inserted):not(.dx-row-removed):not(.dx-edit-row):not(.dx-row-focused)';
+
+.rules-tab__grid {
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
-.rules-containment-note {
-  margin-top: 4px;
-  text-align: right;
+// -- DevExtreme grid internals, scoped to this component's grid -----------------------------------
+:host ::ng-deep .rules-tab__grid {
+  /**
+   * The header band, matching the sibling Fields tab: `.ControlLabel` type on `table-background-subtle`,
+   * boxed in `table-border-light`.
+   */
+  .dx-datagrid-headers {
+    background-color: var(--alloy-comp-color-table-background-subtle);
+    @include typography-content(supportlabelsm, --alloy-alias-color-text-strong);
+    @include border(--alloy-comp-color-table-border-light, '');
+  }
+
+  /**
+   * The design rules *between* the header captions but not between the data cells, so the vertical lines
+   * go on the header cells rather than switched on grid-wide with `showColumnLines`.
+   */
+  .dx-datagrid-headers .dx-header-row > td:not(:last-child) {
+    @include border(--alloy-comp-color-table-border-light, 'right', 0.125rem);
+  }
+
+  /**
+   * Blank out DevExtreme's placeholder texture on the virtual spacer row (`rowRenderingMode: 'virtual'`).
+   * The FormGroups are already in memory — the row simply has no DOM yet — so the skeleton bars read as
+   * content that never resolves. See the identical note in `fields-tab-v2.component.scss`.
+   */
+  .dx-datagrid-rowsview .dx-virtual-row > td::before {
+    background-image: none !important;
+  }
+
+  // Header row height (Figma "Menu Structure - Form Designer" node 17639:130760 = 32px), captions
+  // vertically centred in the band rather than pinned to its top edge.
+  .dx-datagrid-headers .dx-header-row > td {
+    height: 32px;
+    padding-top: 0;
+    padding-bottom: 0;
+    vertical-align: middle;
+  }
+
+  // The custom header template (`requiredHeader`) renders a block <div>; keep its own box flush so the
+  // cell's `vertical-align: middle` is what positions the caption.
+  .dx-datagrid-headers .dx-header-row > td .rules-tab__header-required {
+    margin: 0;
+  }
+
+  /**
+   * Rule rows: every cell is vertically centred, matching the Figma design (file "Menu Structure - Form
+   * Designer", node 17639:130780 "Rule Row / default" = 48px, whose cell contents all sit at y=12 and are
+   * 24px tall — i.e. centred with a 12px top/bottom margin). `height` acts as a min-height, so the row
+   * still grows past 48px when the Rule Name cell shows its validation message (node 17639:130790, "Rule
+   * Row / edit" = 56px); the drag grip, checkboxes and menu then centre against the taller row.
+   */
+  .dx-datagrid-content .dx-datagrid-table .dx-data-row > td {
+    height: 48px;
+    padding: 5px;
+    font-size: 12px;
+    vertical-align: middle;
+  }
+
+  // A row that failed validation, flagged from onRowPrepared.
+  .dx-data-row.invalid-row > td {
+    background-color: var(--alloy-alias-color-background-danger-subtle);
+  }
+
+  // Hover — `table-background-light`, the row hover every other grid in the app uses.
+  .dx-datagrid-table #{$dx-hovered-row} > td:not(.dx-focused) {
+    background-color: var(--alloy-comp-color-table-background-light);
+    color: inherit;
+  }
+
+  // …but an invalid row stays red while hovered (one more class than the hover rule).
+  .dx-datagrid-table #{$dx-hovered-row}.invalid-row > td:not(.dx-focused) {
+    background-color: var(--alloy-alias-color-background-danger-subtle);
+  }
+
+  // Selected row — tinted and outlined. `:hover` repeated because dx.light.css tints a hovered selected
+  // row separately; `.dx-datagrid-rowsview` out-specifies it.
+  .dx-datagrid-rowsview .dx-data-row.dx-selection > td,
+  .dx-datagrid-rowsview .dx-data-row.dx-selection:hover > td {
+    background-color: $active-row-background;
+    color: inherit;
+    @include active-row-edges;
+  }
+
+  .dx-datagrid-rowsview .dx-data-row.dx-selection > td:first-child,
+  .dx-datagrid-rowsview .dx-data-row.dx-selection:hover > td:first-child {
+    @include active-row-edges(inset 0.063rem 0 0 $active-row-outline);
+  }
+
+  .dx-datagrid-rowsview .dx-data-row.dx-selection > td:last-child,
+  .dx-datagrid-rowsview .dx-data-row.dx-selection:hover > td:last-child {
+    @include active-row-edges(inset -0.063rem 0 0 $active-row-outline);
+  }
 }
 
-// Figma row heights (file "Menu Structure - Form Designer", node 17639:130760 header /
-// 17639:130780 Rule Row default): the header row is 32px and a default rule row is 48px, growing
-// to 56px (node 17639:130790, "Rule Row / edit") when the row shows its edit input / validation
-// message. `height` on a table cell behaves as a min-height, so the row grows past 48px as needed.
-:host ::ng-deep .p-datatable .p-datatable-thead > tr > th {
-  height: 32px !important;
-  padding-top: 0 !important;
-  padding-bottom: 0 !important;
+/**
+ * Row popups escaping the grid's clipping.
+ *
+ * The Apply Rule dropdown callout (`cm-staticdropdown` → `sympl-dropdown` → `sympl-callout`) and the row
+ * action menu (`sympl-quick-menu` → `sympl-contextual-menu`) both render *inline* in the grid's light DOM
+ * — the Alloy web components use no shadow/scoped encapsulation, and Floating UI positions the panel with
+ * the default `absolute` strategy — so any DevExtreme ancestor carrying `overflow: hidden|auto` (the
+ * rowsview, the scrollable viewport, and in standard scrolling mode the content wrapper too) clips them.
+ * Most visible on a short list where the grid is a row or two tall and the popup opens downward past the
+ * last row.
+ *
+ * Trigger on the components' own light-DOM open-state markers rather than `:focus-within` (the menu's
+ * contextual panel does not reliably keep focus inside `sympl-quick-menu`, which is why the earlier
+ * focus-only rule failed to fire): `sympl-quick-menu` stamps `.sympl-quick-menu--open` on its button
+ * while open, and `sympl-dropdown` sets `aria-expanded="true"` on its combobox while the callout shows.
+ * `:focus-within` is kept as a belt-and-suspenders fallback. Editing the Rule Name input matches none of
+ * these, so a long (>583px, genuinely scrolling) grid keeps its scroll behaviour intact.
+ *
+ * When a marker matches, lift the clip on *every* container between the popup and the page — the grid
+ * host, the widget root, the rowsview, and both the native and simulated scroll wrappers — since the
+ * exact clipping element differs by DevExtreme scroll mode.
+ */
+:host ::ng-deep .rules-tab__grid:has(.sympl-quick-menu--open),
+:host ::ng-deep .rules-tab__grid:has(cm-staticdropdown [aria-expanded='true']),
+:host ::ng-deep .rules-tab__grid:has(cm-staticdropdown:focus-within),
+:host ::ng-deep .rules-tab__grid:has(sympl-quick-menu:focus-within) {
+  &,
+  .dx-widget,
+  .dx-datagrid,
+  .dx-datagrid-rowsview,
+  .dx-datagrid-content,
+  .dx-scrollable,
+  .dx-scrollable-wrapper,
+  .dx-scrollable-container,
+  .dx-scrollable-content {
+    overflow: visible !important;
+  }
+
+  // The open row must paint above the rows below it (and the grid's own borders), or the popup slips
+  // *behind* the following row instead of over it.
+  .dx-data-row:has(.sympl-quick-menu--open),
+  .dx-data-row:has([aria-expanded='true']),
+  .dx-data-row:focus-within {
+    position: relative;
+    z-index: 5;
+  }
 }
 
-:host ::ng-deep .p-datatable .p-datatable-tbody > tr > td {
-  height: 48px;
-  padding: 5px !important;
-  font-size: 12px !important;
-  // Anchor every cell to the top of the row. Middle-alignment (the td default) centres the checkboxes,
-  // kebab and handle on the *whole* row height, so when the Rule Name cell grows to show its validation
-  // message the controls drift below the input. Top-anchoring keeps them level with the input.
-  vertical-align: top !important;
+// -- Cell content --------------------------------------------------------------------------------
+.rules-tab__cell {
+  min-width: 0;
+
+  cm-staticdropdown {
+    display: block;
+    width: 100%;
+  }
 }
 
-// The single-control cells (checkboxes / kebab) sit ~one line high; nudge them down so they line up with
-// the vertical centre of the Rule Name input rather than its top edge (input ≈ 32px, base cell pad 5px).
-td.col-active-width,
-td.col-always-apply-width,
-td.icon-column {
-  padding-top: 9px !important;
-}
-
-// Additional top padding on the Active / Always Apply checkboxes so they align with the row's controls.
-// `display: inline-block` is required because sympl-check-box renders inline by default, and padding on
-// an inline element has no vertical effect.
-.cm-fd-rule-checkbox {
-  display: inline-block;
-  padding-top: 6px;
-}
-
-// Row kebab trigger — a borderless icon button matching the grid's compact affordances.
-.cm-fd-row-menu-btn {
-  display: inline-flex;
+/**
+ * The reorder grip. Only the glyph is the drag handle (`rowDragging.handle`), so the cursor is set here
+ * rather than on the cell — anywhere else in the row is a click-to-select target for the builder.
+ */
+.rules-tab__drag {
+  display: flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  padding-top: 12px;
-  border: 0;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--alloy-alias-color-text-default, #292e35);
-  cursor: pointer;
-  line-height: 0;
+  color: var(--alloy-alias-color-text-subtle);
+}
 
-  &:hover:not(:disabled) {
-    background-color: var(--alloy-comp-color-table-background-light, #f2f4f7);
-  }
+.rules-tab__drag-handle {
+  cursor: grab;
 
-  &:disabled {
-    opacity: 0.5;
-    cursor: default;
+  &:active {
+    cursor: grabbing;
   }
 }
 
-// Row-kebab popup: the `sympl-contextual-menu` container is `position: absolute` with *no* z-index, while
-// the p-table's sticky header sits at `z-index: 2` in the table's stacking context — so the menu would open
-// *behind* the header. Lift it above. Scoped to this component's list so no other menu is affected.
-:host ::ng-deep .rules-tab-list .sympl-contextual-menu {
-  z-index: 1000 !important;
-}
-
-// Size the grid to its content like the document list (cm-app/.../document-list.component.scss): a short
-// rule list shows in full with no scrollbar, and the wrapper only scrolls once the list would run past the
-// view. Without this, `[scrollable]` pins the wrapper to a small height and a single row already scrolls.
-// The cap is the Figma data-table height (file "Menu Structure - Form Designer", node 17639:130759 = 583px).
-:host ::ng-deep #tblRulesTab .p-datatable-wrapper {
-  height: auto !important;
-  max-height: 583px;
-  overflow-y: auto;
-}
-
-// A row's action menu is a `position: absolute` popup rendered *inside* the row, so PrimeNG's scrollable
-// `.p-datatable-wrapper` (which carries `overflow: auto` for the sticky header even when the grid is only
-// as tall as its content) clips the part of the menu that extends below the last row. While a row menu is
-// open the user isn't scrolling, so lift the wrapper's clipping for exactly that window — the menu escapes
-// downward into the free space below the table (no fixed heights, and internal scroll is untouched once the
-// menu closes). Toggled by `cm-fd-menu-open` on `.rules-tab-list` (bound to `openRowMenuIndex !== -1`).
-:host ::ng-deep .rules-tab-list.cm-fd-menu-open .p-datatable-wrapper {
-  overflow: visible !important;
-}
-
-// Apply Rule (`cm-staticdropdown` → `sympl-dropdown`) options callout: Floating UI's `flip()` uses the
-// nearest clipping ancestor as its boundary. That is this same `.p-datatable-wrapper` (`overflow-y: auto`,
-// and only as tall as its rows via `height: auto`), so the *first* row has no room below inside the wrapper
-// — `flip()` opens the callout *upward* and the wrapper clips it downward anyway. While a dropdown in the
-// list is focused (i.e. its callout is open) the user isn't scrolling, so lift the clipping for exactly that
-// window: the callout then measures against the viewport and opens downward. Scoped with `:has(:focus-within)`
-// to the dropdown alone, so editing the Rule Name / toggling a checkbox never un-clips a long, scrolling list.
-:host ::ng-deep .rules-tab-list:has(cm-staticdropdown:focus-within) .p-datatable-wrapper {
-  overflow: visible !important;
-}
-
-// The open row's menu paints *inside* the rows below it (later siblings paint on top at the default
-// auto z-index). Give the open row its own stacking context above its siblings so the menu — and the
-// row's raised z-index — sit over the following rows. Only the row whose menu is open is lifted.
-:host ::ng-deep .rules-tab-list tr.cm-fd-row-menu-open {
+/**
+ * The required marker on a column header (`Rule Name`, `Apply Rule`): red, appended by CSS so the caption
+ * stays a clean string for the header template to print.
+ */
+.rules-tab__header-required::after {
+  content: '*';
+  color: $error;
+  display: inline;
+  margin-right: 0.125rem;
   position: relative;
-  z-index: 3;
-
-  td {
-    position: relative;
-    z-index: 3;
-  }
 }
 
-@media screen and (max-width: 960px) {
-  :host ::ng-deep #tblRulesTab .p-datatable-thead > tr > th {
-    display: table-cell !important;
-  }
-  :host ::ng-deep #tblRulesTab .p-datatable-tbody > tr > td {
-    display: table-cell !important;
-    align-items: center;
-    justify-content: space-between;
-  }
+.rules-tab__actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+// Checkbox cells: the cell is vertically centred by `vertical-align: middle` on the td, so the checkbox
+// needs no extra top offset — just keep it inline-block so it sits on its own baseline cleanly.
+.cm-fd-rule-checkbox {
+  display: inline-block;
 }

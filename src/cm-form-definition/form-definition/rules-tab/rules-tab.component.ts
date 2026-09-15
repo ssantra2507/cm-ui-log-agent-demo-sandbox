@@ -1,7 +1,19 @@
-import { ChangeDetectorRef, Component, Input, OnChanges, OnInit, SimpleChanges, ViewChild } from '@angular/core';
+import {
+  AfterViewInit,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  Input,
+  OnChanges,
+  OnInit,
+  SimpleChanges,
+  ViewChild,
+  computed,
+  signal,
+} from '@angular/core';
 import { FormArray, FormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { Table } from 'primeng/table';
+import { DxDataGridComponent } from 'devextreme-angular';
 import { FocusCriteriaDefnCriteria, RuleAction, UserFormDefnRule } from 'projects/cm-midas-api';
 import { confirmDeleteRow, showUnresolvedErrorsModal } from 'src/cm-core/classes/grid-messages';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
@@ -10,28 +22,67 @@ import { RuleMessages, RULE_EVENT_OPTIONS, RulesTabService } from 'src/cm-servic
 import { RuleBuilderMode } from './rule-builder/rule-builder.component';
 
 /**
+ * The property each row FormGroup is stamped with so the DevExtreme grid has a **JSON-serialisable**
+ * key. See the identical note in `fields-tab-v2.component.ts`: the virtual `rowRenderingMode` diff
+ * builds a per-row identity string with `JSON.stringify(row.key)`, and with no `keyExpr` the key *is*
+ * the row's FormGroup — whose `parent`/`root` back-references are circular, so the first scroll past
+ * the initially rendered window threw `TypeError: Converting circular structure to JSON` and froze the
+ * DOM. A plain incrementing number sidesteps it, and it has to be a *property on the FormGroup* because
+ * `keyExpr` compiles into a getter over the data item and takes no function form.
+ */
+const GRID_ROW_KEY = '__gridRowKey' as const;
+
+/** A row FormGroup once `rowKey` has stamped it. See `GRID_ROW_KEY`. */
+type KeyedRow = FormGroup & { [GRID_ROW_KEY]?: number };
+
+/**
+ * Source of the stamped keys. Module-level and never reset, so keys stay unique across a pill switch
+ * that rebuilds this component against the same `theForm`, and across this tab coexisting with Fields.
+ */
+let gridRowKeySequence = 0;
+
+/** Minimal shape of the DevExtreme grid events this component handles. */
+interface DxRowEvent {
+  key?: unknown;
+  data?: FormGroup;
+  rowElement?: HTMLElement;
+  rowType?: string;
+}
+
+interface DxReorderEvent {
+  fromIndex: number;
+  toIndex: number;
+}
+
+/**
  * Form Definition → **Rules** tab: a master/detail pair over `theForm.get('rulesTab')`.
  *
  * Left, a reorderable grid of rules — the order *is* the evaluation order, which is why the drag handle
  * and the Add-to-top/bottom choice are functional rather than cosmetic. Right, the rule builder for the
  * selected row.
  *
+ * The left list is a DevExtreme DataGrid, following the sibling Fields tab (`fields-tab-v2`) as the
+ * reference grid implementation: the FormArray remains the single source of truth (cells bind straight
+ * into each row FormGroup, DevExtreme's own editing/data-cache is off), rows are served from a
+ * `computed` over a revision signal, each row is stamped with a serialisable `keyExpr`, virtual row
+ * rendering is on, and row-menu items are WeakMap-cached. The component is `OnPush`.
+ *
  * The tab owns three things the two panes must agree on, so neither pane owns them:
  *  - **selection** (`selectedIndex`) — the grid's highlight and the builder's subject are one value;
- *  - **mode** (`builderMode`) — `empty | view | edit`, and the grid is *containment-locked* while editing;
+ *  - **mode** (`builderMode`) — `empty | view | edit`;
  *  - **the read-only cascade** (D-3(b)) — recomputed per row from the definition's system fields.
- *
- * Containment (CF-021) is the reason mode lives here: while a rule is being edited, selecting another
- * row, reordering, adding and duplicating are all disabled. The sibling Fields tab leaves those enabled
- * and loses in-progress edits when the user clicks away; this tab deliberately does not.
  */
 @Component({
   standalone: false,
   selector: 'cm-app-rules-tab',
   templateUrl: './rules-tab.component.html',
   styleUrls: ['./rules-tab.component.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class RulesTabComponent extends MidasTabPushComponent<UserFormDefnRule[]> implements OnInit, OnChanges {
+export class RulesTabComponent
+  extends MidasTabPushComponent<UserFormDefnRule[]>
+  implements OnInit, OnChanges, AfterViewInit
+{
   /** The definition's `Rules`, straight off the GET payload. */
   @Input() override theModel: UserFormDefnRule[];
   /** True when the whole definition is system-owned — locks every rule (D-3(a)). */
@@ -49,7 +100,7 @@ export class RulesTabComponent extends MidasTabPushComponent<UserFormDefnRule[]>
    * in-session field additions/`SystemField` flags remain visible; this is the source of last resort. */
   @Input() fieldsCriteria: FocusCriteriaDefnCriteria[] = [];
 
-  @ViewChild('rules') rulesTableWrapper: Table;
+  @ViewChild(DxDataGridComponent) private grid: DxDataGridComponent;
 
   /** Grid column headers, left to right. `SystemRule` is intentionally not a column — it is carried on
    * the row group and surfaced as the lock affordance instead (D-5). */
@@ -63,14 +114,50 @@ export class RulesTabComponent extends MidasTabPushComponent<UserFormDefnRule[]>
    * the menu is a toggle on this flag rather than a control owned by a `sympl-quick-menu`. */
   public addRuleMenuVisible: boolean = false;
 
-  /** Which row's action menu is open (`-1` = none). The row kebab is a `sympl-contextual-menu` anchored to
-   * a per-row trigger button rather than a `sympl-quick-menu`, because only the contextual menu exposes
-   * `directional-hint-fixed` — `sympl-quick-menu` hard-codes auto-flip, which opened the menu *upward* into
-   * the sticky table header where its items were clipped. Only one row menu is open at a time. */
-  public openRowMenuIndex: number = -1;
-
   /** The field domain the rule builder picks from — a snapshot of the *Fields* tab's FormArray. */
   public criteria: FocusCriteriaDefnCriteria[] = [];
+
+  /**
+   * Bumped by `markRowsChanged()` after every structural change to `rulesArray` (add / duplicate /
+   * delete / reorder / hydrate). A `FormArray` is not reactive, so its *revision* is the signal and
+   * `rows` is a `computed` that reads it — the grid's data source is derived rather than assigned, and
+   * the whole grid stays inside the OnPush signal graph.
+   */
+  private readonly rowsRevision = signal(0);
+
+  /** Row FormGroups served to the grid, stamped with a serialisable key on the way through. */
+  readonly rows = computed<FormGroup[]>(() => {
+    this.rowsRevision();
+    const all = (this.rulesArray?.controls ?? []) as FormGroup[];
+    all.forEach((row) => this.rowKey(row));
+    // A *fresh* array each time: `FormArray.controls` mutates in place (push/insert/removeAt keep the
+    // same reference), so returning it directly would leave `[dataSource]` pointing at an object
+    // DevExtreme has already seen and the grid would not re-render on a structural change.
+    return [...all];
+  });
+
+  /**
+   * Grid height. A short list shows in full with no scrollbar; a long one is capped at the Figma
+   * data-table height (583px, "Menu Structure - Form Designer" node 17639:130759) and the grid's own
+   * scroller takes over — which is also what gives the virtual `rowRenderingMode` a viewport to
+   * virtualise against. Header 32px + 48px per row, matching the row heights below.
+   */
+  readonly gridHeight = computed<string>(() => {
+    const count = this.rows().length;
+    if (count === 0) {
+      return 'auto';
+    }
+    const headerHeight = 32;
+    const rowHeight = 48;
+    const cap = 583;
+    return Math.min(headerHeight + count * rowHeight + 2, cap) + 'px';
+  });
+
+  /** DevExtreme row-drag configuration, assembled in `ngOnInit`. */
+  public rowDragging: Record<string, unknown> = {};
+
+  /** Row-menu items cached per row FormGroup; recomputed only when the row's lock state changes. */
+  private readonly rowMenuCache = new WeakMap<FormGroup, { signature: string; items: Array<{}> }>();
 
   /** `FieldID`s flagged `SystemField`, recomputed whenever the criteria change (D-3(b)). */
   private systemFieldIds = new Set<number>();
@@ -84,6 +171,17 @@ export class RulesTabComponent extends MidasTabPushComponent<UserFormDefnRule[]>
   }
 
   public override ngOnInit(): void {
+    this.rowDragging = {
+      allowReordering: !this.parentDisabled,
+      // Our own grip column supplies the handle (see the template), so DevExtreme's built-in icon is
+      // off and `handle` restricts the drag to that glyph — anywhere else in the row is a click-to-select
+      // target for the builder.
+      showDragIcons: false,
+      handle: '.rules-tab__drag-handle',
+      dropFeedbackMode: 'push',
+      onDragStart: this.onDragStart,
+      onReorder: this.onReorder,
+    };
     this.refreshCriteria();
     // The field domain is the *Fields* tab's live FormArray, not the GET payload's `Criteria`: a field
     // added or flagged `SystemField` earlier in the same session must be visible to the rule builder
@@ -97,10 +195,18 @@ export class RulesTabComponent extends MidasTabPushComponent<UserFormDefnRule[]>
     }
   }
 
+  public ngAfterViewInit(): void {
+    super.ngAfterViewInit();
+    // The rows were populated in `ngOnChanges`, before the grid existed, so sync the initial selection
+    // onto the grid now that it is up.
+    this.syncGridSelection();
+  }
+
   public ngOnChanges(changes: SimpleChanges): void {
     if (changes?.theModel && this.theModel) {
       // Rules arrive as a plain array on the model; the FormArray is the single editable copy.
       this.rulesTabService.populateRules(this.rulesArray, this.theModel);
+      this.markRowsChanged();
       this.selectFirstAvailableRow();
     }
     // The GET criteria can arrive after `ngOnInit` (or change on reload), so re-snapshot the field domain
@@ -121,6 +227,29 @@ export class RulesTabComponent extends MidasTabPushComponent<UserFormDefnRule[]>
     // have been instantiated (see `fieldsCriteria`), leaving the rule builder with no field domain.
     this.criteria = live.length ? live : (this.fieldsCriteria ?? []).filter((c) => !!c);
     this.systemFieldIds = this.rulesTabService.buildSystemFieldIdSet(this.criteria);
+  }
+
+  // -------------------------------------------------------------------------------------------
+  // Grid keying
+  // -------------------------------------------------------------------------------------------
+
+  /** The grid key for a row, assigning one on first use. See `GRID_ROW_KEY`. */
+  public rowKey(row: FormGroup | null | undefined): number | undefined {
+    const keyed = row as KeyedRow;
+    if (!keyed) {
+      return undefined;
+    }
+    keyed[GRID_ROW_KEY] ??= ++gridRowKeySequence;
+    return keyed[GRID_ROW_KEY];
+  }
+
+  /** FormArray index of a row. The grid hands back the FormGroup itself. */
+  public indexOf(row: FormGroup | null | undefined): number {
+    return row ? this.rulesArray?.controls?.indexOf(row) ?? -1 : -1;
+  }
+
+  private markRowsChanged(): void {
+    this.rowsRevision.update((revision) => revision + 1);
   }
 
   // -------------------------------------------------------------------------------------------
@@ -202,38 +331,86 @@ export class RulesTabComponent extends MidasTabPushComponent<UserFormDefnRule[]>
    * locked (system) row — so an unfixable row can always be removed. `Copy & paste` is an add path, so
    * it too is gated only by the per-row lock; when the grid is invalid the *click* is blocked by the
    * shared "Unresolved errors" popup (see `duplicateRow`), matching `Add rule`, rather than a dead menu
-   * item. Both were previously gated by `addDisabled` (which also greys out on `isEditing` /
-   * `isGridInvalid`), which wrongly trapped a user on a fresh, still-empty rule. */
-  public rowMenuItems(index: number): Array<{}> {
-    const rowLocked = this.isRowReadOnly(index);
-    return this.rulesTabService.getRowMenuItems(rowLocked, rowLocked);
-  }
-
-  /** Row kebab click — toggles this row's action menu (and closes any other). Selecting the row is left to
-   * the cell's own `(click)`; the kebab only owns the menu. */
-  public onRowMenuToggle(index: number): void {
-    if (this.parentDisabled) {
-      return;
+   * item.
+   *
+   * WeakMap-cached per row FormGroup (matching the Fields tab): the signature is exactly the inputs
+   * `getRowMenuItems` reads, so a row's menu array is rebuilt only when its lock state actually changes.
+   */
+  public rowMenuItemsFor(row: FormGroup): Array<{}> {
+    if (!row) {
+      return [];
     }
-    this.openRowMenuIndex = this.openRowMenuIndex === index ? -1 : index;
+    const rowLocked = this.isRowReadOnly(this.indexOf(row));
+    const signature = String(rowLocked);
+    const cached = this.rowMenuCache.get(row);
+    if (cached?.signature === signature) {
+      return cached.items;
+    }
+    const items = this.rulesTabService.getRowMenuItems(rowLocked, rowLocked);
+    this.rowMenuCache.set(row, { signature, items });
+    return items;
   }
 
   // -------------------------------------------------------------------------------------------
   // Selection
   // -------------------------------------------------------------------------------------------
 
-  /** Row click. Selection switches freely — the "Unresolved errors" popup is reserved for the
-   * add-condition / add-group / add-rule paths only (confirmed UX), so a plain row click never raises it.
+  /**
+   * User clicked a grid row. This — **not** `onSelectionChanged` — is what drives the selection→View
+   * transition, because it fires only on a genuine user click and never on a programmatic `selectRows`.
    *
-   * The builder edits the row's live `FormGroup` in place, so a switch mid-edit keeps whatever the user
-   * typed on that row's controls; the newly selected row simply opens in View. */
-  public onRowSelect(index: number): void {
-    if (index === this.selectedIndex && this.isEditing) {
-      // Clicking the row already open for edit must not kick it out of Edit.
+   * That distinction is the whole fix: `onSelectionChanged` cannot tell a user click from the async
+   * echo of our own `selectRows` (nor from the grid re-emitting the previous selection while a changed
+   * data source reloads), so routing user selection through it let those echoes clobber the mode a
+   * programmatic path had just set — a freshly added rule flipped from Edit back to View, or onto the
+   * previously selected rule. Driving user selection off `onRowClick` leaves the programmatic paths
+   * (add / duplicate / delete / reorder / restore) as the sole authority over their own `builderMode`.
+   *
+   * Selection switches freely — a plain row click never raises the "Unresolved errors" popup (that is
+   * reserved for the add-condition / add-group / add-rule paths). The builder edits the row's live
+   * `FormGroup` in place, so a switch mid-edit keeps whatever the user typed; the newly clicked row
+   * simply opens in View.
+   */
+  public onRowClick(event: DxRowEvent): void {
+    if (event?.rowType !== 'data') {
+      return;
+    }
+    const index = this.indexOf(event.data ?? null);
+    if (index < 0 || index === this.selectedIndex) {
       return;
     }
     this.selectedIndex = index;
-    this.builderMode = index >= 0 ? 'view' : 'empty';
+    this.builderMode = 'view';
+    this.detectChanges();
+  }
+
+  /**
+   * Push `selectedIndex` onto the grid's own selection (highlight only). Called after every path that
+   * moves the selection programmatically, `selectedIndex` set first.
+   *
+   * The actual `selectRows` is **deferred**: a row inserted this turn only lands in the grid's
+   * (async-reloaded) data source on a later task, and selecting a key the grid hasn't loaded is a no-op
+   * that would leave the stale row highlighted. Selecting after the reload makes the highlight land on
+   * the intended row. This no longer needs an echo guard: `onSelectionChanged` is unbound, so the
+   * `selectRows` echo has nowhere to go and cannot disturb `builderMode`.
+   */
+  private syncGridSelection(): void {
+    if (!this.grid?.instance) {
+      return;
+    }
+    setTimeout(() => {
+      const instance = this.grid?.instance;
+      if (!instance) {
+        return;
+      }
+      const row = this.selectedIndex >= 0 ? (this.rulesArray?.at(this.selectedIndex) as FormGroup) : null;
+      if (row) {
+        instance.selectRows([this.rowKey(row)], false);
+      } else {
+        instance.clearSelection();
+      }
+      this.detectChanges();
+    }, 0);
   }
 
   /** D-12 — pill restore reinstates the selected row, so the user returns to the rule they were reading.
@@ -245,12 +422,14 @@ export class RulesTabComponent extends MidasTabPushComponent<UserFormDefnRule[]>
     } else {
       this.selectFirstAvailableRow();
     }
+    this.syncGridSelection();
     this.detectChanges();
   }
 
   private selectFirstAvailableRow(): void {
     this.selectedIndex = (this.rulesArray?.length ?? 0) > 0 ? 0 : -1;
     this.builderMode = this.selectedIndex >= 0 ? 'view' : 'empty';
+    this.syncGridSelection();
   }
 
   // -------------------------------------------------------------------------------------------
@@ -302,11 +481,19 @@ export class RulesTabComponent extends MidasTabPushComponent<UserFormDefnRule[]>
     // Straight into Edit: a newly added rule has nothing to view, and a View state on an empty rule
     // would make the user hunt for the Edit button before they can type anything.
     this.builderMode = 'edit';
+    this.markRowsChanged();
     this.updateTabValidity();
+    // `detectChanges` flushes the new row into the grid's `[dataSource]="rows()"` binding; the highlight
+    // is applied by the deferred `selectRows` in `syncGridSelection` once that reload has loaded the row.
+    // Neither disturbs `builderMode`: user selection is driven by `onRowClick`, so nothing here echoes
+    // back through the selection handler.
+    this.detectChanges();
+    this.syncGridSelection();
     this.scrollSelectedRowIntoView();
   }
 
-  public onRowMenu(key: string, index: number): void {
+  public onRowMenuSelected(key: string | number, row: FormGroup): void {
+    const index = this.indexOf(row);
     switch (key) {
       case 'CloneRow':
         this.duplicateRow(index);
@@ -348,7 +535,12 @@ export class RulesTabComponent extends MidasTabPushComponent<UserFormDefnRule[]>
     this.rulesArray.markAsDirty();
     this.selectedIndex = index + 1;
     this.builderMode = 'edit';
+    this.markRowsChanged();
     this.updateTabValidity();
+    // See `onAddRuleMenu`: flush the inserted row into the grid, then highlight it via the deferred
+    // `selectRows`. `builderMode` stays 'edit' — user selection is driven by `onRowClick`, not the echo.
+    this.detectChanges();
+    this.syncGridSelection();
     this.scrollSelectedRowIntoView();
   }
 
@@ -363,19 +555,72 @@ export class RulesTabComponent extends MidasTabPushComponent<UserFormDefnRule[]>
         this.selectedIndex = this.rulesArray.length - 1;
       }
       this.builderMode = this.selectedIndex >= 0 ? 'view' : 'empty';
+      this.markRowsChanged();
       this.updateTabValidity();
+      this.syncGridSelection();
       this.detectChanges();
     });
   }
 
-  /** Reorder is a *semantic* change here, not a cosmetic one — evaluation order moves with it — so it
-   * dirties the form and keeps the selection on the row the user dragged. */
-  public onRowReorder(event: { dragIndex: number; dropIndex: number }): void {
-    this.rulesArray.markAsDirty();
-    if (this.selectedIndex === event?.dragIndex) {
-      this.selectedIndex = event?.dropIndex;
+  /**
+   * A locked (system) row must not be draggable even though the grid allows reordering generally, and
+   * neither may anything while the whole definition is locked.
+   */
+  public onDragStart = (event: { fromData?: FormGroup; cancel?: boolean }): void => {
+    const from = this.indexOf(event?.fromData);
+    if (this.parentDisabled || from < 0 || this.isRowReadOnly(from)) {
+      event.cancel = true;
     }
+  };
+
+  /** Reorder is a *semantic* change here, not a cosmetic one — evaluation order moves with it — so it
+   * dirties the form and keeps the selection on the row the user dragged. Mirrors the Fields tab's
+   * `onReorder`: the moved/target rows are resolved from the grid's visible rows, then the move is
+   * applied to the FormArray (the single source of truth). */
+  public onReorder = (event: DxReorderEvent): void => {
+    const visible = this.grid?.instance?.getVisibleRows?.() ?? [];
+    const moved =
+      visible[event?.fromIndex]?.rowType === 'data' ? (visible[event.fromIndex].data as FormGroup) : undefined;
+    const target = visible[event?.toIndex]?.data as FormGroup;
+    const from = this.indexOf(moved);
+    if (from < 0) {
+      return;
+    }
+    const control = this.rulesArray.at(from);
+    this.rulesArray.removeAt(from);
+
+    let to = target ? this.indexOf(target) : this.rulesArray.length;
+    if (to < 0) {
+      to = this.rulesArray.length;
+    }
+    // Dragging downwards means the row lands *after* the row it was dropped onto.
+    if (event.toIndex > event.fromIndex) {
+      to += 1;
+    }
+    this.rulesArray.insert(Math.min(to, this.rulesArray.length), control);
+    this.rulesArray.markAsDirty();
+    this.selectedIndex = this.indexOf(control as FormGroup);
+    this.markRowsChanged();
     this.updateTabValidity();
+    this.syncGridSelection();
+    this.detectChanges();
+  };
+
+  // -------------------------------------------------------------------------------------------
+  // Grid events
+  // -------------------------------------------------------------------------------------------
+
+  /** Tune the virtual-render buffer, matching the Fields tab. */
+  public onGridInitialized(event: { component?: { option?: (name: string, value: unknown) => void } }): void {
+    event?.component?.option?.('scrolling.prerenderedRowCount', 10);
+    event?.component?.option?.('scrolling.prerenderedRowChunkSize', 5);
+  }
+
+  /** Flag invalid rows so the shared `.invalid-row` styling applies. */
+  public onRowPrepared(event: DxRowEvent): void {
+    if (event?.rowType === 'data' && event?.data?.invalid && event?.data?.touched) {
+      event.rowElement?.classList?.add('invalid-row');
+    }
   }
 
   // -------------------------------------------------------------------------------------------
@@ -401,6 +646,8 @@ export class RulesTabComponent extends MidasTabPushComponent<UserFormDefnRule[]>
       this.rulesArray.removeAt(this.selectedIndex);
       this.selectedIndex = Math.min(this.selectedIndex, this.rulesArray.length - 1);
       this.builderMode = this.selectedIndex >= 0 ? 'view' : 'empty';
+      this.markRowsChanged();
+      this.syncGridSelection();
     }
     this.updateTabValidity();
     this.detectChanges();
@@ -438,6 +685,7 @@ export class RulesTabComponent extends MidasTabPushComponent<UserFormDefnRule[]>
     }
     row?.markAsDirty();
     this.updateTabValidity();
+    this.detectChanges();
   }
 
   /** `Always Apply` — legacy refuses the `Apply Always` + `Prevent Save` pairing, with this exact
@@ -455,6 +703,7 @@ export class RulesTabComponent extends MidasTabPushComponent<UserFormDefnRule[]>
     row?.get('ApplyAlways')?.setValue(checked);
     row?.markAsDirty();
     this.updateTabValidity();
+    this.detectChanges();
   }
 
   /** Duplicate rule names would make legacy's per-name messages ambiguous, and legacy checks for them,
@@ -507,19 +756,16 @@ export class RulesTabComponent extends MidasTabPushComponent<UserFormDefnRule[]>
     this.scrollRuleRowIntoView(this.selectedIndex);
   }
 
-  /** Brings a specific rule row into view. Deferred a frame so a just-inserted row (or a just-rendered
-   * inline error span that shifts layout) is in the DOM before it is measured. */
+  /** Brings a specific rule row into view via the grid's own navigation. Deferred a frame so a
+   * just-inserted row is in the grid's data source before it is navigated to. */
   private scrollRuleRowIntoView(index: number): void {
+    const row = this.rulesArray?.at(index) as FormGroup;
+    if (!row) {
+      return;
+    }
     setTimeout(() => {
-      document
-        .getElementById(`cm_ruleRowId${index}`)
-        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      this.grid?.instance?.navigateToRow(this.rowKey(row));
       this.detectChanges();
     }, 0);
-  }
-
-  /** Grid body height, matching the sibling Fields tab's approach. */
-  public getTableHeight(): string {
-    return (this.rulesTableWrapper?.el?.nativeElement?.parentElement?.clientHeight ?? 270) - 20 + 'px';
   }
 }
