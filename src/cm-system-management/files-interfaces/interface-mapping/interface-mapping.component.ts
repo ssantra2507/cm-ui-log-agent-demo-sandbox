@@ -1105,7 +1105,10 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
           // Changes" branch) can synchronously call `performFacilitySwitch`, which mutates the
           // Facility/Directory pickers this reload would otherwise read live and target the wrong pair.
           const savedFacilityOID = this.facilityOID;
-          const savedDirectoryOID = this.directoryOID;
+          // `loadedDirectoryOID`, not the live `directoryOID` picker value — snapshots are stored keyed
+          // by `loadedDirectoryOID` ({@link captureFacilitySnapshot} callers), so the deletion key must
+          // match that, not whatever the picker happens to hold.
+          const savedDirectoryOID = this.loadedDirectoryOID;
           const savedMidicNum = this.loadedMidicNum;
 
           // The pair just saved is no longer whatever a cached snapshot remembers — drop it so a later
@@ -1193,8 +1196,10 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
 
     // Drop any cached snapshot of this pair too — otherwise the discarded (possibly invalid) rows are
     // still sitting in `facilityStateCache` and get replayed by {@link onDirectoryChanged} the next time
-    // this facility+dictionary pair is revisited, instead of the fresh reload below.
-    this.facilityStateCache.delete(this.snapshotKey(this.facilityOID, this.directoryOID));
+    // this facility+dictionary pair is revisited, instead of the fresh reload below. Keyed by
+    // `loadedDirectoryOID`, matching how {@link captureFacilitySnapshot} callers store it — not the live
+    // `directoryOID` picker value.
+    this.facilityStateCache.delete(this.snapshotKey(this.facilityOID, this.loadedDirectoryOID));
 
     this.loadMappings(this.facilityOID, this.directoryOID, this.loadedMidicNum);
   }
