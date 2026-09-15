@@ -68,11 +68,12 @@
               [setTooltip]="false"
               (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
             ></cm-text>
-            @if (CategoricalGridData?.get('LowValue')?.invalid) {
-            <span class="d-block hasTexError text-invalid">
+            <span
+              class="d-block hasTexError text-invalid"
+              [class.invisible]="!CategoricalGridData?.get('LowValue')?.invalid"
+            >
               {{ validationError(CategoricalGridData?.get('LowValue'), '') }}
             </span>
-            }
           </td>
           <td class="col-input-text-width">
             <cm-text
@@ -89,11 +90,12 @@
               [setTooltip]="false"
               (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
             ></cm-text>
-            @if (CategoricalGridData?.get('HiValue')?.invalid) {
-            <span class="d-block hasTexError text-invalid">
+            <span
+              class="d-block hasTexError text-invalid"
+              [class.invisible]="!CategoricalGridData?.get('HiValue')?.invalid"
+            >
               {{ validationError(CategoricalGridData?.get('HiValue'), '') }}
             </span>
-            }
           </td>
           <td class="col-input-text-width">
             <cm-text
@@ -111,11 +113,12 @@
               [setTooltip]="false"
               (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
             ></cm-text>
-            @if (CategoricalGridData?.get('CodedValue')?.invalid) {
-            <span class="d-block hasTexError text-invalid">
+            <span
+              class="d-block hasTexError text-invalid"
+              [class.invisible]="!CategoricalGridData?.get('CodedValue')?.invalid"
+            >
               {{ validationError(CategoricalGridData?.get('CodedValue'), '') }}
             </span>
-            }
           </td>
           <td class="col-input-text-width">
             <cm-text
@@ -130,11 +133,12 @@
               [setTooltip]="false"
               (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
             ></cm-text>
-            @if (CategoricalGridData?.get('DisplayValue')?.invalid) {
-            <span class="d-block hasTexError text-invalid">
+            <span
+              class="d-block hasTexError text-invalid"
+              [class.invisible]="!CategoricalGridData?.get('DisplayValue')?.invalid"
+            >
               {{ validationError(CategoricalGridData?.get('DisplayValue'), '') }}
             </span>
-            }
           </td>
 
           <td class="ellipse-icon-column">
