@@ -8,6 +8,7 @@ import { Observable, Subject, of, throwError } from 'rxjs';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { AuthenticationService, EncounterService, LockingService, OpenitemsService } from 'src/cm-services/public-api';
 import { FocusService } from 'src/cm-services/core/focus.service';
+import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import {
@@ -46,6 +47,11 @@ describe('FocusStudyDefinitionListComponent', () => {
     newPageStatus: boolean;
     pillCloseEvent: Subject<{ id: number }>;
   };
+  let staleOIDs: Set<number>;
+  let formDefinitionService: Pick<
+    FormDefinitionService,
+    'markDefinitionStale' | 'isDefinitionStale' | 'clearStaleDefinitions'
+  >;
   let sessionStore: Map<string, unknown>;
   let router: jasmine.SpyObj<Router>;
   let grantedCodes: string[];
@@ -164,6 +170,21 @@ describe('FocusStudyDefinitionListComponent', () => {
       removeItem: (key: string) => sessionStore.delete(key),
     };
 
+    // Faked rather than injected for real: the real `FormDefinitionService` pulls in `RDEService` and
+    // `CoreService`, which are plain `@Injectable()` (no `providedIn`) and would need HTTP wiring this
+    // spec has no use for. Only the staleness half of its surface is exercised here, and it is backed
+    // by a real Set so the semantics match the service (`form-definition.service.spec.ts` covers it).
+    staleOIDs = new Set<number>();
+    formDefinitionService = {
+      markDefinitionStale: (oid: number) => {
+        if (oid > 0) {
+          staleOIDs.add(oid);
+        }
+      },
+      isDefinitionStale: (oid: number) => staleOIDs.has(oid),
+      clearStaleDefinitions: () => staleOIDs.clear(),
+    };
+
     await TestBed.configureTestingModule({
       imports: [FocusStudyDefinitionListComponent],
       schemas: [NO_ERRORS_SCHEMA],
@@ -179,6 +200,7 @@ describe('FocusStudyDefinitionListComponent', () => {
         { provide: Router, useValue: router },
         { provide: ToastrService, useValue: jasmine.createSpyObj<ToastrService>('ToastrService', ['error']) },
         { provide: EncounterService, useValue: {} },
+        { provide: FormDefinitionService, useValue: formDefinitionService },
       ],
     })
       // The shared listing child has its own spec; dropping it from `imports` leaves
@@ -234,6 +256,28 @@ describe('FocusStudyDefinitionListComponent', () => {
       expect(component.pageRows()).toEqual([]);
       expect(component.total()).toBe(0);
       expect(component.loadError()).toBe('');
+    });
+
+    /**
+     * The stale markers are the listing's only way of knowing an editor pill changed a row while this
+     * component was destroyed, so they must survive anything short of fresh rows actually arriving.
+     * Clearing them on *dispatch* would re-enable the snapshot for data nobody refetched.
+     */
+    describe('stale markers are dropped by the response, not by the request', () => {
+      it('clears the markers once fresh rows land', () => {
+        formDefinitionService.markDefinitionStale(11);
+        init();
+        expect(component.pageRows().length).toBe(1);
+        expect(formDefinitionService.isDefinitionStale(11)).toBeFalse();
+      });
+
+      it('keeps the markers when the fetch fails — nothing was refreshed', () => {
+        formDefinitionService.markDefinitionStale(11);
+        focusService.getFocusCriteriaDefnList.and.returnValue(throwError(() => new Error('boom')) as never);
+        init();
+        expect(component.loadError()).toBe('Focus study definitions could not be loaded.');
+        expect(formDefinitionService.isDefinitionStale(11)).toBeTrue();
+      });
     });
   });
 

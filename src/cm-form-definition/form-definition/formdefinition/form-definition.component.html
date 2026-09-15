@@ -142,13 +142,37 @@
                           tag reports; do not drop it to match the node.
                         -->
                         <h4 class="settings-section-title">Display Options</h4>
+                        <!--
+                          `[attr.value]`, not `[value]` — on all four toggles. This is deliberate and
+                          must not be "tidied" back.
+
+                          `SymplBindingDirective` (`@symplr-ux/alloy-ng`, pulled in by this feature
+                          module's `SymplBindingModule`) matches the bare `sympl-toggle` selector and
+                          declares an `@Input() value`, so `[value]` binds to *that directive* and never
+                          reaches the element. The directive forwards to the element in exactly one
+                          place:
+
+                            ngAfterViewInit() { if (this.value) { this.el.nativeElement.value = ... } }
+
+                          — once, and only when the value is truthy. It has no `ngOnChanges`, so every
+                          later change is silently dropped. That is what made `Draft` read as always on:
+                          `draft` initialises to `true`, so the one push happened with `true` and
+                          `loadData`'s `false` never arrived; `authentication` initialises to `false`, so
+                          it was never pushed at all and stayed off even once loaded as `true`.
+
+                          An attribute binding cannot be captured by a directive input, so it goes
+                          straight to `attributeChangedCallback`, which Stencil parses back into the
+                          boolean `value` prop — and Angular rewrites it on every change, which is the
+                          behaviour the template is asking for. The directive still instantiates; its
+                          `value` input just stays `undefined`, making its one push a no-op.
+                        -->
                         <div class="settings-option">
                           <sympl-toggle
                             name="chkDraft"
                             class="settings-toggle"
                             read-only="false"
                             [disabled]="isInquiryMode ? true : false"
-                            [value]="draft"
+                            [attr.value]="draft"
                             (symplvalue)="onSettingToggle('draft', $event)"
                           ></sympl-toggle>
                           <span class="settings-option-name">Draft</span>
@@ -160,7 +184,7 @@
                             class="settings-toggle"
                             read-only="false"
                             [disabled]="isInquiryMode ? true : false"
-                            [value]="authentication"
+                            [attr.value]="authentication"
                             (symplvalue)="onSettingToggle('authentication', $event)"
                           ></sympl-toggle>
                           <span class="settings-option-name">Required authentication</span>
@@ -172,7 +196,7 @@
                             class="settings-toggle"
                             read-only="false"
                             [disabled]="isInquiryMode ? true : false"
-                            [value]="displayDeactivatedItems"
+                            [attr.value]="displayDeactivatedItems"
                             (symplvalue)="onSettingToggle('displayDeactivatedItems', $event)"
                           ></sympl-toggle>
                           <span class="settings-option-name">Display inactive items</span>
@@ -183,7 +207,7 @@
                             class="settings-toggle"
                             read-only="false"
                             [disabled]="isInquiryMode ? true : false"
-                            [value]="preview"
+                            [attr.value]="preview"
                             (symplvalue)="onSettingToggle('preview', $event)"
                           ></sympl-toggle>
                           <!--

@@ -823,6 +823,25 @@ describe('FormDefinitionComponent', () => {
     component.DeletingFormIfOk();
   });
 
+  /**
+   * The listing pill is destroyed while this editor is open, so it cannot observe an event — the
+   * deleted OID has to be recorded on the singleton service, before `closePill` navigates and the
+   * listing is rebuilt, or the listing restores a snapshot that still contains the deleted row.
+   */
+  it('DeletingFormIfOk() marks the deleted definition stale before closing the pill', () => {
+    component.formOID = 42;
+    component.footerItemIndex = 5;
+    spyOn(focusService, 'proceduceDeleteForm').and.returnValue(of(null));
+    const markStaleSpy = spyOn(formDefinitionService, 'markDefinitionStale');
+    const closePillSpy = spyOn(TestBed.inject(OpenitemsService), 'closePill');
+
+    component.DeletingFormIfOk();
+
+    expect(markStaleSpy).toHaveBeenCalledWith(42);
+    expect(closePillSpy).toHaveBeenCalledWith(5);
+    expect(markStaleSpy).toHaveBeenCalledBefore(closePillSpy);
+  });
+
   it('should test delete', fakeAsync(() => {
     component.formOID = 1;
     component.theData = { StandardFileNumber: '2' };
@@ -1614,6 +1633,23 @@ describe('FormDefinitionComponent', () => {
       spyOn(component as any, 'handleError');
       component.saveDefinition();
       expect(component['handleError']).toHaveBeenCalledWith('Save Failed!', 'Unable to save the form');
+    });
+
+    /**
+     * Save & Close is fed by `setRdeUserFormData`, whose `Observable<number>` IS the saved OID. A new
+     * definition still carries its negative pill slot in `formOID` at this point, so publishing
+     * `formOID` would put a client-side discriminator on a channel that promises server OIDs.
+     */
+    it('Save & Close publishes the server OID, not the negative new-form pill slot', () => {
+      component['saveAnCancelStatus'] = false;
+      component.formOID = -2;
+      spyOn(formDefinitionService, 'setRdeUserFormData').and.returnValue(of(1234));
+      spyOn(component as any, 'afterSuccessfulSave');
+      const notifySpy = spyOn(formDefinitionService, 'notifyDefinitionUpdated');
+
+      component.saveDefinition();
+
+      expect(notifySpy).toHaveBeenCalledWith(jasmine.objectContaining({ oid: 1234 }));
     });
   });
 
