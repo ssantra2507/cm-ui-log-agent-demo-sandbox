@@ -839,6 +839,32 @@ describe('SystemSecurityComponent', () => {
       expect(systemSecurity.saveSecurityDefinition).not.toHaveBeenCalled();
     });
 
+    it('lands on the leftmost invalid tab when a cross-field-only error and a field-level error coexist on different tabs (AC 5a)', () => {
+      // Security Definition's error here is GROUP-level only (V1, no individual control invalid) —
+      // the exact combination that used to bypass the leftmost-tab selection, because the old
+      // `switchToDefinition` guard only forced Security Definition when processInvalidSave found
+      // NO field-level error anywhere, which isn't true once Confidentiality Statement's field-level
+      // error registers first.
+      selectTab(SystemSecurityTabId.ConfidentialityStatement);
+      const definition = group(SystemSecurityTabId.SecurityDefinition);
+      definition.get(SECURITY_DEFINITION_CONTROLS.minNumberChars).setValue('9');
+      definition.get(SECURITY_DEFINITION_CONTROLS.maxNumberChars).setValue('8');
+      definition.markAsDirty();
+      const statement = group(SystemSecurityTabId.ConfidentialityStatement);
+      statement.get(CONFIDENTIALITY_STATEMENT_CONTROL).setValue('Do not disclose ^ ever');
+      statement.markAsDirty();
+
+      component.saveForm(false);
+
+      expect(systemSecurity.saveSecurityDefinition).not.toHaveBeenCalled();
+      expect(systemSecurity.saveConfidentialityStatement).not.toHaveBeenCalled();
+      // Leftmost invalid tab (Security Definition), never the tab the user was on (Confidentiality
+      // Statement), and never whichever tab a naive field-level-only scan would have picked.
+      expect(component.activeTabId()).toBe(SystemSecurityTabId.SecurityDefinition);
+      // Confidentiality Statement is still flagged invalid — landing elsewhere must not hide it.
+      expect(component.isTabValid(SystemSecurityTabId.ConfidentialityStatement)).toBeFalse();
+    });
+
     it('does not block on an unvisited tab: its group is disabled, so it is neither validated nor saved', () => {
       expect(group(SystemSecurityTabId.SecureComments).disabled).toBeTrue();
       group(SystemSecurityTabId.SecurityDefinition).markAsDirty();

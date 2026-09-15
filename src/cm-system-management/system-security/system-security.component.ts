@@ -1013,29 +1013,45 @@ export class SystemSecurityComponent
       return true;
     }
 
-    // Field-level errors: switches to the offending tab, focuses, and toasts "Cannot Save Form".
-    this.processInvalidSave(this.tabsEnum);
+    // Field-level errors: registers each invalid tab (`addInvalidTab`). `displayMessage: false` —
+    // the toast is NOT delegated to this call; it is fired once, centrally, below, after the leftmost
+    // invalid tab is known. Relying on processInvalidSave's own internal toast would silently drop the
+    // message if that method's default ever changes or it's called in a context where it stays quiet —
+    // owning the toast here makes it unconditional on reaching the block below, not on a side effect of
+    // another method's internals.
+    this.processInvalidSave(this.tabsEnum, false);
 
     // Group-level (cross-field) errors carry no invalid *control*, so they have to be registered by
     // hand or the tab is never flagged.
     const definitionGroup = this.tabForm(SystemSecurityTabId.SecurityDefinition);
     const groupErrors = definitionGroup?.errors ?? null;
     if (groupErrors) {
-      const definitionIndex = this.accessibleTabs.findIndex((tab) => tab.id === SystemSecurityTabId.SecurityDefinition);
-      // Captured *before* addInvalidTab runs: an empty map here means processInvalidSave found no
-      // field error, so nothing has switched tabs yet and this group error is the reason to switch.
-      const switchToDefinition = !this.invalidTabAndFields.size;
       for (const [errorKey, controlName] of Object.entries(SECURITY_DEFINITION_GROUP_ERRORS)) {
         if (groupErrors[errorKey]) {
           this.addInvalidTab(SystemSecurityTabId.SecurityDefinition, controlName);
         }
       }
-      if (switchToDefinition && definitionIndex > -1 && this.invalidTabAndFields.size) {
-        this.selectTab(definitionIndex);
-        this.activeTabId.set(SystemSecurityTabId.SecurityDefinition);
-        this.selectedTab = this.allTabs[0].label;
-        this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
+    }
+
+    // Land on the LEFTMOST invalid tab, in the fixed §3.3 left-to-right order — never whichever tab
+    // `processInvalidSave` happened to select and never the currently-active tab. `processInvalidSave`
+    // only detects field-level errors, so a tab whose only problem is a Security Definition cross-field
+    // rule (V1/V2'/V4/V5) is registered above but is not necessarily the tab it landed on. This pass is
+    // authoritative and always runs, so e.g. a group-level error on Security Definition (tab 1) plus a
+    // field-level error on Confidentiality Statement (tab 3) always resolves to tab 1, not tab 3.
+    const leftmostInvalidTab = this.accessibleTabs.find((tab) => this.invalidTabAndFields.has(tab.id));
+    if (leftmostInvalidTab) {
+      const leftmostIndex = this.accessibleTabs.findIndex((tab) => tab.id === leftmostInvalidTab.id);
+      // Guaranteed >= 0 — leftmostInvalidTab came from this same array's `.find()` — but the tab
+      // switch and the `activeTabId`/`selectedTab` state it drives must move together or not at all:
+      // updating the state fields while skipping `selectTab` would leave them pointing at a tab the
+      // UI never actually navigated to.
+      if (leftmostIndex > -1) {
+        this.selectTab(leftmostIndex);
+        this.activeTabId.set(leftmostInvalidTab.id);
+        this.selectedTab = leftmostInvalidTab.label;
       }
+      this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
     }
 
     this.submittedInvalid = true;
