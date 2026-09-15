@@ -127,7 +127,7 @@
 <!-- Environmental Exposures (plain grid, renders last on Exposures tab) -->
 <form [formGroup]="theForm">
   <div class="d-flex justify-content-between align-items-center pt-2 pb-1">
-    <header class="heading-xsmall">Environmental Exposures</header>
+    <header class="heading-xsmall">Environmental exposure</header>
     @if (!isInquiry) {
     <sympl-secondary-button size="sm" type="button" text="Add environmental exposure" icon="si-plus" [disabled]="isInquiry || isGridInvalid('EnvironmentalExposures')" (click)="addRow('EnvironmentalExposures')" [attr.data-testid]="testIds.addEnvironmentalExposureBtn"></sympl-secondary-button>
     }
