@@ -40,8 +40,8 @@
       <!-- Template Name + Code -->
       <div class="ctd-panel-name-row">
         <div class="ctd-panel-name">
-          <label for="inpTemplateName" class="ctd-panel-label">
-            Template Name <span class="text-danger req-color">*</span>
+          <label for="inpTemplateName" class="ctd-panel-label ctd-Template-Name">
+            <span class="text-danger req-color">*</span> Template Name
           </label>
           <cm-text
             id="inpTemplateName"
@@ -59,7 +59,7 @@
           }
         </div>
         <div class="ctd-panel-code">
-          <label for="inpTemplateCode" class="ctd-panel-label ctd-panel-label-sm">Code</label>
+          <label for="inpTemplateCode" class="ctd-panel-label ctd-panel-label-sm ctd-Template-Name">Code</label>
           <cm-text
             id="inpTemplateCode"
             formControlName="Code"
@@ -73,7 +73,7 @@
       <!-- Areas where available -->
       <div class="ctd-panel-field">
         <label class="ctd-panel-label">
-          Areas where available <span class="text-danger req-color">*</span>
+          <span class="text-danger req-color">*</span> Areas where available
         </label>
         <button type="button" class="ctd-panel-select-button" (click)="openCommentTemplateAreasLookup()" [disabled]="commentTemplateIsReadOnly">
           <span>Select areas where available...</span>

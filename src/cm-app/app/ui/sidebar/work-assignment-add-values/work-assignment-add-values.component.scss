@@ -75,6 +75,8 @@
     color: var(--alloy-alias-color-text-primary-default);
   }
 
+  // Every level carries its number. A step not reached yet is outlined rather than filled, so the
+  // numbering reads as a route through the wizard instead of three equally active steps.
   &__badge {
     display: inline-flex;
     align-items: center;
@@ -83,9 +85,17 @@
     height: 1.25rem;
     font-size: 0.75rem;
     font-weight: 700;
+    color: var(--alloy-alias-color-text-subtle);
+    background: var(--alloy-alias-color-background-subtle);
+    border: 0.0625rem solid var(--alloy-alias-color-border-midtone);
+    border-radius: 50%;
+  }
+
+  &--done &__badge,
+  &--current &__badge {
     color: #ffffff;
     background: var(--alloy-alias-color-background-secondary-strong);
-    border-radius: 50%;
+    border-color: transparent;
   }
 }
 
@@ -139,7 +149,7 @@
     font-size: 0.8125rem;
     font-weight: 700;
     color: var(--alloy-alias-color-text-strong);
-    background: var(--alloy-comp-color-table-background-light);
+    background: var(--alloy-comp-color-table-background-subtle);
     border-bottom: 0.0625rem solid var(--alloy-comp-color-table-border-default);
   }
 
