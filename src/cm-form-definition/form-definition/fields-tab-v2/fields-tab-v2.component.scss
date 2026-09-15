@@ -165,6 +165,16 @@ $grid-height-esd-small: calc(100vh - 26.4rem);
       background-color: var(--alloy-comp-color-table-background-subtle);
       @include typography-content(supportlabelsm, --alloy-alias-color-text-strong);
       @include border(--alloy-comp-color-table-border-light, '');
+
+      /**
+       * `dx.light.css` gives both `.dx-datagrid-headers` and `.dx-datagrid-rowsview` `position: relative`
+       * with no `z-index` of their own, so they land in the same auto-`z-index` paint layer and stack by
+       * DOM order — rowsview, being the later sibling, paints over headers. That is invisible normally
+       * (the two never overlap), but the Member Of header's tooltip callout (see the `nth-child(6)` rule
+       * below) escapes the header band on purpose, and without this it was popping up only to be painted
+       * over by the row underneath it.
+       */
+      z-index: 1;
     }
 
     /**
@@ -222,6 +232,23 @@ $grid-height-esd-small: calc(100vh - 26.4rem);
      */
     .dx-datagrid-headers .dx-header-row > td:not(:last-child) {
       @include border(--alloy-comp-color-table-border-light, 'right', 0.125rem);
+    }
+
+    /**
+     * The Member Of header's info-icon tooltip (`sympl-tooltip`, in the `memberHeader` template) sat
+     * invisible instead of popping up over the grid.
+     *
+     * Its callout is `position: absolute` and *not* portaled to `<body>` — it renders as a descendant of
+     * its own header cell. DevExtreme's own `.dx-header-row > td { overflow: hidden }` — there for
+     * truncating long captions — clips that callout before it can escape below the header band, so it
+     * has nowhere to paint.
+     *
+     * Column order is fixed here (this grid does not enable column reordering), so `nth-child(6)` reaches
+     * only that one cell — drag, Field Name, Response Type, Active, Required, then Member Of — without
+     * loosening the truncation the other header captions still rely on.
+     */
+    .dx-datagrid-headers .dx-header-row > td:nth-child(6) {
+      overflow: visible;
     }
 
     // Cells host editors rather than text, so the default text padding would make rows too tall.
@@ -317,10 +344,16 @@ $grid-height-esd-small: calc(100vh - 26.4rem);
     }
   }
 
-  // Editors fill their column; DevExtreme editors are inline-block by default.
+  // Editors fill their column; DevExtreme editors are inline-block by default, and sympl-dropdown
+  // (Response Type — see fields-tab-v2.component.html) has no host width of its own either.
   &__cell {
     .dx-textbox,
     .dx-selectbox {
+      width: 100%;
+    }
+
+    sympl-dropdown {
+      display: block;
       width: 100%;
     }
   }

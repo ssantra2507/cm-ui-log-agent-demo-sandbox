@@ -111,26 +111,22 @@
       <span>Member Of</span>
       <sympl-icon name="si-info-square" size="sm" class="clickable">
         <sympl-tooltip
-          text="Fields whose response type can act as a container (e.g. Grid, Categorical) can be selected here to group this field under them."
+          text="Assign this field to a GRID, GROUP, or TAB container to organize related fields together"
         ></sympl-tooltip>
       </sympl-icon>
     </div>
 
     <div *dxTemplate="let cell of 'responseCell'" [formGroup]="cell.data" class="fields-tab-v2__cell fields-tab-v2__cell--select">
       @if (isRowActive(cell.data)) {
-      <ng-container formGroupName="ResponseValidation">
-        <dx-select-box
-          formControlName="Name"
-          displayExpr="DisplayValue"
-          valueExpr="DisplayValue"
-          [items]="responseTypeOptionsFor(cell.data)"
-          [searchEnabled]="true"
-          [disabled]="isResponseTypeLocked(cell.data)"
-          [placeholder]="'Response type'"
-          [inputAttr]="{ 'data-testid': 'fields-tab-v2-response-' + cell.rowIndex }"
-          (onValueChanged)="onResponseTypeChange(cell.data)"
-        ></dx-select-box>
-      </ng-container>
+      <sympl-dropdown
+        [options]="responseTypeItemsFor(cell.data)"
+        [searchable]="true"
+        [disabled]="isResponseTypeLocked(cell.data)"
+        placeholder="Response type"
+        [value]="cell.data?.get('ResponseValidation')?.get('Name')?.value"
+        [attr.data-testid]="'fields-tab-v2-response-' + cell.rowIndex"
+        (symplvalue)="onResponseTypeChange(cell.data, $event.detail)"
+      ></sympl-dropdown>
       } @else {
    
       <span
@@ -147,13 +143,6 @@
       <span class="fields-tab-v2__error">Response type is required.</span>
       }
     </div>
-
-    <!--
-      Both checkboxes are always rendered (there is no text form of a checkbox to fall back to), so the
-      read-only state has to reach them through `[disabled]` rather than through `isRowActive`. Required
-      in particular is *also* on the open Customizations panel, bound to the same `Mandatory` control —
-      see `isRowReadOnly`.
-    -->
     <div *dxTemplate="let cell of 'activeCell'" [formGroup]="cell.data" class="fields-tab-v2__cell text-center">
       <dx-check-box
         formControlName="Active"
@@ -174,19 +163,16 @@
 
     <div *dxTemplate="let cell of 'memberCell'" [formGroup]="cell.data" class="fields-tab-v2__cell fields-tab-v2__cell--select">
       @if (isRowActive(cell.data)) {
-      <ng-container formGroupName="MemberOf">
-        <!-- validateMemberOfList returns plain field names, so there is no displayExpr/valueExpr. -->
-        <dx-select-box
-          formControlName="Name"
-          [items]="memberOfOptionsFor(cell.data)"
-          [searchEnabled]="true"
-          [showClearButton]="true"
-          [disabled]="isRowLocked(cell.data) || cell.data?.get('MemberOfDisabled')?.value"
-          [placeholder]="'Member of'"
-          [inputAttr]="{ 'data-testid': 'fields-tab-v2-memberof-' + cell.rowIndex }"
-          (onValueChanged)="onMemberOfChange(cell.data)"
-        ></dx-select-box>
-      </ng-container>
+      <sympl-dropdown
+        [options]="memberOfItemsFor(cell.data)"
+        [searchable]="true"
+        [showClear]="true"
+        [disabled]="isRowLocked(cell.data) || cell.data?.get('MemberOfDisabled')?.value"
+        placeholder="Member of"
+        [value]="cell.data?.get('MemberOf')?.get('Name')?.value"
+        [attr.data-testid]="'fields-tab-v2-memberof-' + cell.rowIndex"
+        (symplvalue)="onMemberOfChange(cell.data, $event.detail)"
+      ></sympl-dropdown>
       } @else {
       <span
         class="fields-tab-v2__value fields-tab-v2__value--text"
