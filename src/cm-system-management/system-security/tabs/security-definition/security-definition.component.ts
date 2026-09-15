@@ -156,15 +156,12 @@ export class SecurityDefinitionComponent extends MidasTabComponent<SecurityDefn>
    */
   errorText(controlName: string): string {
     const control = this.theForm?.get(controlName);
-    const label = this.labels[controlName] ?? '';
 
     if (control?.errors) {
       // `required` follows `Utilities.hasError`'s rule: hidden until a save has been attempted, so a
       // freshly loaded form is not covered in red before the user has done anything.
       if (control.hasError('required')) {
-        if (this.submittedInvalid) {
-          return `You must make an entry in the ${label} field before data can be saved.`;
-        }
+          return `required`;
       } else if (control.hasError('invalidNonNegativeInteger')) {
         return 'Enter a valid non-negative integer.';
       } else if (control.hasError('integer')) {

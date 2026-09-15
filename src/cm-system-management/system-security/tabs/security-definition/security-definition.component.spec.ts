@@ -192,32 +192,30 @@ describe('SecurityDefinitionComponent', () => {
       expect(component.errorText(c.minNumberChars)).toBe('');
     });
 
-    it('should return empty string for a required error when submittedInvalid is false', () => {
+    it('should return "required" for a required error regardless of submittedInvalid', () => {
       theForm.get(c.minNumberChars).addValidators(Validators.required);
       theForm.get(c.minNumberChars).setValue('');
       theForm.get(c.minNumberChars).updateValueAndValidity();
 
-      expect(component.errorText(c.minNumberChars)).toBe('');
+      expect(component.errorText(c.minNumberChars)).toBe('required');
     });
 
-    it('should return the mandatory sentence for a required error when submittedInvalid is true', () => {
+    it('should return "required" for a required error when submittedInvalid is true', () => {
       component.submittedInvalid = true;
       theForm.get(c.minNumberChars).addValidators(Validators.required);
       theForm.get(c.minNumberChars).setValue('');
       theForm.get(c.minNumberChars).updateValueAndValidity();
 
-      expect(component.errorText(c.minNumberChars)).toBe(
-        'You must make an entry in the Minimum number of characters in password field before data can be saved.'
-      );
+      expect(component.errorText(c.minNumberChars)).toBe('required');
     });
 
-    it('should return the mandatory sentence using each field\'s own label', () => {
+    it('should return "required" for any required field', () => {
       component.submittedInvalid = true;
       theForm.get(c.numberGraceLogins).addValidators(Validators.required);
       theForm.get(c.numberGraceLogins).setValue('');
       theForm.get(c.numberGraceLogins).updateValueAndValidity();
 
-      expect(component.errorText(c.numberGraceLogins)).toContain('Number of grace logins');
+      expect(component.errorText(c.numberGraceLogins)).toBe('required');
     });
 
     it('should return the non-negative integer message for invalidNonNegativeInteger error', () => {
@@ -374,12 +372,12 @@ describe('SecurityDefinitionComponent', () => {
       expect(component.isFieldInvalid(c.minNumberChars)).toBeTrue();
     });
 
-    it('should return false for required error when submittedInvalid is false', () => {
+    it('should return true for required error regardless of submittedInvalid', () => {
       theForm.get(c.minNumberChars).addValidators(Validators.required);
       theForm.get(c.minNumberChars).setValue('');
       theForm.get(c.minNumberChars).updateValueAndValidity();
 
-      expect(component.isFieldInvalid(c.minNumberChars)).toBeFalse();
+      expect(component.isFieldInvalid(c.minNumberChars)).toBeTrue();
     });
 
     it('should return true for a type error regardless of submittedInvalid', () => {
