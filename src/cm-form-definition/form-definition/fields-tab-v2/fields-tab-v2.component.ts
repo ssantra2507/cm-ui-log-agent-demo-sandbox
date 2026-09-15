@@ -145,6 +145,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    */
   readonly displayDeactivatedItems = input(false);
   readonly isInquiryMode = input(false);
+  readonly isDraft = input(false);
   readonly screenModeValue = input<string>('');
 
   /**
@@ -978,6 +979,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
         this.isRdeForm,
         this.rdeFormMandatoryFields,
         this.fieldsTab,
+        this.isDraft(),
       ) as ISymplContextualMenuItem[]) ?? [];
     const renamed = items.map((item) => (item?.key === 'CloneRow' ? { ...item, text: 'Duplicate row' } : item));
     this.rowMenuCache.set(row, { signature, items: renamed });
