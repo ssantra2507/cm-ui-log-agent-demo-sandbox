@@ -146,6 +146,14 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   readonly isInquiryMode = input(false);
   readonly screenModeValue = input<string>('');
 
+  /**
+   * The IndexedDB store holding this pill's field rows, supplied by the shell
+   * (`FormDefinitionComponent.storeName`). It carries the pill discriminator, so two definitions
+   * open at once no longer read each other's rows. Empty when unbound — the route-derived function
+   * code is then used, matching the pre-pill behaviour.
+   */
+  readonly storeName = input<string>('');
+
   @ViewChild(DxDataGridComponent) private grid: DxDataGridComponent;
 
   private readonly destroyRef = inject(DestroyRef);
@@ -423,7 +431,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   }
 
   public getFieldsData(newForm: boolean): void {
-    const store = this.functionCode;
+    const store = this.storeName() || this.functionCode;
     if (!store) {
       return;
     }

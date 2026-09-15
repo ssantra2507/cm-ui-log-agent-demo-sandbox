@@ -214,7 +214,7 @@ export class FocusService {
    * length, which is only ever the current page. Both are populated on every call, including the
    * unpaged one, so callers read a single shape.
    *
-   * `search` filters on the definition name (case-insensitive, the deactivated `@` suffix ignored)
+   * `searchText` filters on the definition name (case-insensitive, the deactivated `@` suffix ignored)
    * and is applied **before** paging, so a match on page 4 is still reachable from page 1.
    *
    * ⚠ **Sorting is not a server concern.** Cache exposes no sort parameter, so `cm-listing-page`
@@ -224,15 +224,15 @@ export class FocusService {
    * @param origin which definition family to list; the Focus Study Definition listing uses `Focus`
    * @param curPage 1-based page number; ignored when `pageSize` is 0
    * @param pageSize rows per page; `0` returns every row unpaged (the pre-pagination behaviour)
-   * @param search optional name filter
+   * @param searchText optional name filter
    */
   public getFocusCriteriaDefnList(
     origin: FocusDefnCriteriaOrigin = FocusDefnCriteriaOrigin.Focus,
     curPage: number = 1,
     pageSize: number = 0,
-    search: string = ''
+    searchText: string = ''
   ): Observable<FocusCriteriaDefnList> {
-    return this.apiFocusService.getFocusCriteriaDefnList(origin, curPage, pageSize, search);
+    return this.apiFocusService.getFocusCriteriaDefnList(origin, curPage, pageSize, searchText);
   }
 
   /**

@@ -128,6 +128,25 @@ export class FormDefinitionComponent
   public get serverFormOID(): number {
     return this.formOID > 0 ? this.formOID : 0;
   }
+
+  /**
+   * IndexedDB database/store name for **this pill**.
+   *
+   * The Fields-tab `Criteria` rows live only in IndexedDB (`getDataToStore()` deliberately omits
+   * them), and the store used to be named after the function code alone — so every open definition
+   * of the same code shared one database holding one record. With the listing screen opening
+   * several definitions at once that meant: `addDataIntoStore` silently no-oped for the second
+   * pill onwards (`onupgradeneeded` only fires for a brand-new DB), `updateStore`'s `clear()` wiped
+   * a sibling's state, `getAll()[0]` returned whichever pill wrote last, and closing one pill
+   * `deleteDatabase`'d the state of all the others.
+   *
+   * Appending `footerItemIndex` — the same discriminator `openItemKey` uses for sessionStorage —
+   * gives each pill its own database, which makes every existing `IndexDbService` method correct
+   * as written. `deleteAllDataBase()` at logout still enumerates and drops them all.
+   */
+  public get storeName(): string {
+    return this.functionCode + '|' + this.footerItemIndex;
+  }
   /**   constantRDE  for constants */
   constantRDE = constantRDE;
   placeHolderText = placeHolderText;
@@ -893,9 +912,9 @@ export class FormDefinitionComponent
       const updateObj = {
         Criteria: response.Criteria,
       };
-      this.indexDbService?.updateStore(this.functionCode, updateObj);
+      this.indexDbService?.updateStore(this.storeName, updateObj);
     } else {
-      this.indexDbService?.addDataIntoStore(this.functionCode, response);
+      this.indexDbService?.addDataIntoStore(this.storeName, response);
     }
     this.isDataLoaded = true;
     if (this.isEdit) {
@@ -1312,7 +1331,7 @@ export class FormDefinitionComponent
       }
     } else {
       this.isEdit = this.isRDE ? true : false;
-      this.indexDbService.addDataIntoStore(this.functionCode, { Criteria: [] });
+      this.indexDbService.addDataIntoStore(this.storeName, { Criteria: [] });
       /** theData may required to be changed for the new form once the save functionality is implemented. */
       this.theData = {
         // Never the negative slot — a slot is a pill discriminator, not an OID (CF-024).
@@ -1440,14 +1459,16 @@ export class FormDefinitionComponent
    */
 
   getDataFromStorage(parameters) {
-    this.subSink.sink = this.indexDbService?.isStoreExist(parameters?.FunctionCode).subscribe((isExist) => {
+    // Read this pill's own store, not the function code's shared one — see `storeName`.
+    const storeName = parameters?.FunctionCode + '|' + this.footerItemIndex;
+    this.subSink.sink = this.indexDbService?.isStoreExist(storeName).subscribe((isExist) => {
       if (isExist) {
-        const request = window?.indexedDB?.open(parameters?.FunctionCode);
+        const request = window?.indexedDB?.open(storeName);
         request.onsuccess = (event) => {
           let database = (event.target as IDBOpenDBRequest)?.result;
-          if (database?.objectStoreNames?.contains(parameters?.FunctionCode)) {
-            let transaction = database?.transaction(parameters?.FunctionCode, 'readonly');
-            const objectStore = transaction?.objectStore(parameters?.FunctionCode);
+          if (database?.objectStoreNames?.contains(storeName)) {
+            let transaction = database?.transaction(storeName, 'readonly');
+            const objectStore = transaction?.objectStore(storeName);
             const dataRequest = objectStore?.getAll();
             dataRequest.onsuccess = () => {
               const storedData = dataRequest?.result[0];
@@ -1509,7 +1530,7 @@ export class FormDefinitionComponent
    */
   public deleteDataFromStorage() {
     this.sessionStorage?.removeItem('OpenItems|' + this.footerItemIndex);
-    this.indexDbService?.deleteDatabase(this.functionCode);
+    this.indexDbService?.deleteDatabase(this.storeName);
     this.formDefinitionService.formNameRef = '';
     this.openService.userSelectedValue = '';
     this.fieldTabService?.tabvalid?.next(false);
@@ -1521,7 +1542,7 @@ export class FormDefinitionComponent
    */
   public updateIndexDBData() {
     const updateObj = this.getSessionData();
-    this.indexDbService?.updateStore(this.functionCode, updateObj);
+    this.indexDbService?.updateStore(this.storeName, updateObj);
     this.formDefinitionService.formNameRef = '';
     this.openService.userSelectedValue = '';
   }
