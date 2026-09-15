@@ -43,7 +43,7 @@
         <div class="dict-maint-grid-header">
           <span class="ControlLabel">{{ gridHeaderTitle(renderField) }}</span>
           @if (!isInquiry && !renderField.field?.ReadOnly) {
-          <sympl-tertiary-button text="Add" icon="si-plus-circle" size="sm"
+               <sympl-tertiary-button text="Add" icon="si-plus-circle" size="sm"
             [attr.data-testid]="'dict-maint-grid-add-' + renderField.index"
             (click)="addGridRow(renderField)"></sympl-tertiary-button>
           }
@@ -395,6 +395,17 @@
                 [formControl]="gridCellControl(row, itemKey.key)"
                 [readonly]="isInquiry || renderField.field?.ReadOnly" cmclass="form-icon-field"
                 class="w-100"></cm-text>
+              }
+              @if (gridCellControl(row, itemKey.key)?.invalid && gridCellControl(row, itemKey.key)?.touched) {
+              <span class="d-block hasTexError text-invalid" style="font-size: 12px; margin-top: 4px;">{{
+                validationError(gridCellControl(row, itemKey.key), gridCellLabel(renderField, itemKey))
+              }}</span>
+              }
+              <!-- The date-range group error (start after end) is surfaced on the End Date cell itself,
+                   the same place its own per-field error would show, rather than at the row's bottom
+                   where it reads disconnected from the two fields it's actually about. -->
+              @if (isEndDateKey(itemKey) && rowErrors(row)) {
+              <span class="d-block hasTexError text-invalid" style="font-size: 12px; margin-top: 4px;">{{ rowErrors(row) }}</span>
               }
             </div>
             }
