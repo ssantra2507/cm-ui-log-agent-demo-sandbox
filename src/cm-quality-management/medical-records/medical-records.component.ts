@@ -463,17 +463,27 @@ export class MedicalRecordsComponent
       // existing record and leaves the page when the user declines (AC 5.2-5.4). It decides "is this
       // new?" from `formdata.OID`, which `Focus` does not carry — record identity is the EpisodeOID —
       // so the record OID is shimmed in.
-      this.showRecordLockedOnLoadMessage({ ...this.medicalRecords, OID: this.recordOID() } as Focus);
-      this.isInquiryMode = true;
-      this.isInquiry.set(true);
+      //
+      // Read-only state is applied INSIDE the callback so the form stays editable behind the modal
+      // until the user explicitly chooses "Open as Read-Only". Clicking "Cancel" navigates away via
+      // the base-class leavePage() path, so no cleanup is needed here.
+      this.showRecordLockedOnLoadMessage({ ...this.medicalRecords, OID: this.recordOID() } as Focus, () => {
+        this.isInquiryMode = true;
+        this.isInquiry.set(true);
+        this.medicalRecordsForm.disable({ emitEvent: false });
+        if (this.theData?.LockID) {
+          this.lockingService.removeLock(this.theData.LockID);
+        }
+      });
     }
 
     if (this.isInquiryMode) {
+      // isInquiryMode was already true before load (e.g. MRI function code path set at ngOnInit).
       this.medicalRecordsForm.disable({ emitEvent: false });
       if (this.theData?.LockID) {
         this.lockingService.removeLock(this.theData.LockID);
       }
-    } else {
+    } else if (!contended) {
       // Structure is chosen once and then frozen (legacy makes dicFocus read-only after the load).
       this.medicalRecordsForm.get('Structure')?.disable({ emitEvent: false });
     }
@@ -914,6 +924,35 @@ export class MedicalRecordsComponent
 
   protected getDataToStore(): MedicalRecordsStorageEntity {
     this.updateMyFooter({ isDirty: this.medicalRecordsForm?.dirty });
+
+    // Merge the current form values into the stored Focus record so that edits made since the last
+    // server load survive a pill switch. Without this, `this.medicalRecords` still holds the
+    // original server payload and the user's unsaved changes are lost on restore.
+    if (this.medicalRecords && this.medicalRecordsForm) {
+      const v = this.medicalRecordsForm.getRawValue() as Record<string, unknown>;
+      const service = v['Service'] as DictTerm;
+      const location = v['Location'] as DictTerm;
+      this.medicalRecords = {
+        ...this.medicalRecords,
+        DateOfFocus: (v['DateOfFocus'] as string) ?? this.medicalRecords.DateOfFocus,
+        FocusIDNumber: (v['FocusIDNumber'] as string) ?? this.medicalRecords.FocusIDNumber,
+        Service: { Name: service?.Name ?? '', OID: service?.OID ?? 0 },
+        Location: { Name: location?.Name ?? '', OID: location?.OID ?? 0 },
+        Comments: (v['Comments'] as string) ?? this.medicalRecords.Comments,
+        Completed: !!v['Completed'],
+      };
+      if (this.medicalRecords.Fields?.length) {
+        this.medicalRecords.Fields = this.medicalRecords.Fields.map((row, i) => {
+          const group = this.rowGroup(i);
+          const provider = group?.get('Provider')?.value as DictTerm;
+          const field: BaseField = { ...row?.Field };
+          field.Values = buildValuesForRow(row?.Field, group);
+          return { ...row, Field: field, Provider: { Name: provider?.Name ?? '', OID: provider?.OID ?? 0 } } as FocusFocusField;
+        });
+      }
+      this.theData = this.medicalRecords;
+    }
+
     return {
       functionCode: this.functionCode,
       patientOID: this.patientOID,
