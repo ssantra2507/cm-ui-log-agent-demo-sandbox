@@ -562,6 +562,15 @@ export class RulesTabService {
     return new Set((criteria ?? []).filter((c) => c?.SystemField).map((c) => c?.FieldID));
   }
 
+  private static readonly RESPONSE_TYPE_OVERRIDES: Record<string, string> = {
+    'CURRENT USER AND ROLE': 'SELECT SINGLE',
+  };
+
+  public resolveResponseType(responseType: string, fieldName: string): string {
+    const key = (fieldName ?? '').trim().toUpperCase();
+    return RulesTabService.RESPONSE_TYPE_OVERRIDES[key] ?? responseType ?? '';
+  }
+
   /** Legacy's `UpdatecboConditionTypes` (:13670) operator domain, keyed on the selected field's
    * response type. This table is the only thing preventing a nonsensical condition, so it is
    * reproduced exactly — the UX prototype's flat list is deliberately ignored (D-17). */
