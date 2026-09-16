@@ -14,10 +14,19 @@ import {
 import { FormArray, FormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { DxDataGridComponent } from 'devextreme-angular';
+import { take } from 'rxjs/operators';
 import { FocusCriteriaDefnCriteria, RuleAction, UserFormDefnRule } from 'projects/cm-midas-api';
-import { confirmDeleteRow, showUnresolvedErrorsModal } from 'src/cm-core/classes/grid-messages';
+import {
+  confirmDeleteRow,
+  UNRESOLVED_ERRORS_MESSAGE,
+  UNRESOLVED_ERRORS_TITLE,
+} from 'src/cm-core/classes/grid-messages';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
-import { MessageIcon } from 'src/cm-core/modal/message/message.component';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
 import { RuleMessages, RULE_EVENT_OPTIONS, RulesTabService } from 'src/cm-services/core/rules-tab.service';
 import { RuleBuilderMode } from './rule-builder/rule-builder.component';
 
@@ -447,15 +456,12 @@ export class RulesTabComponent
     }
     // Confirmed UX: the "Unresolved errors" popup appears when starting a NEW rule while any existing
     // row is still invalid — the one place adding is blocked. Beyond the popup, surface the offending
-    // row's inline errors (`blockedRowErrors` flips the required/duplicate messages on) and scroll it
-    // into view, so the user is taken straight to the row they have to fix rather than left hunting.
+    // row's inline errors (`blockedRowErrors` flips the required/duplicate messages on) and, once the
+    // popup is dismissed, scroll it into view, so the user is taken straight to the row they have to fix
+    // rather than left hunting.
     const blockedIndex = this.firstInvalidRuleIndex();
     if (blockedIndex >= 0) {
-      this.blockedRowErrors = true;
-      this.rulesArray?.at(blockedIndex)?.markAllAsTouched();
-      this.detectChanges();
-      this.scrollRuleRowIntoView(blockedIndex);
-      showUnresolvedErrorsModal(this.modalService);
+      this.blockOnInvalidRow(blockedIndex);
       return;
     }
     const group = this.rulesTabService.buildNewRuleGroup();
@@ -504,13 +510,10 @@ export class RulesTabComponent
    * is valid the moment it exists. */
   private duplicateRow(index: number): void {
     // CF-021: the menu item is enabled, but copying a row that is itself invalid would stack bad data —
-    // so the click reports through the shared "Unresolved errors" popup (as Add rule does) instead.
+    // so the click reports through the shared "Unresolved errors" popup (as Add rule does) instead, then
+    // scrolls the offending row into view once the popup is dismissed.
     if (this.isRuleBlocked(index)) {
-      this.blockedRowErrors = true;
-      this.rulesArray?.at(index)?.markAllAsTouched();
-      this.detectChanges();
-      this.scrollRuleRowIntoView(index);
-      showUnresolvedErrorsModal(this.modalService);
+      this.blockOnInvalidRow(index);
       return;
     }
     const source = (this.rulesArray?.at(index) as FormGroup)?.getRawValue() as UserFormDefnRule;
@@ -777,6 +780,21 @@ export class RulesTabComponent
 
   private scrollSelectedRowIntoView(): void {
     this.scrollRuleRowIntoView(this.selectedIndex);
+  }
+
+  /** Shared "Unresolved errors" block for the add / copy paths: surface the offending row's inline errors,
+   * raise the popup, and — **only once the user dismisses it** — scroll that row into view. Doing the
+   * navigation on modal close (rather than alongside the popup) means the scroll isn't hidden behind the
+   * open dialog, so the user is taken straight to the row they have to fix. */
+  private blockOnInvalidRow(index: number): void {
+    this.blockedRowErrors = true;
+    this.rulesArray?.at(index)?.markAllAsTouched();
+    this.detectChanges();
+    this.subSink.sink = this.openMessage(UNRESOLVED_ERRORS_TITLE, UNRESOLVED_ERRORS_MESSAGE, MessageIcon.warning, [
+      { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close },
+    ])
+      .pipe(take(1))
+      .subscribe(() => this.scrollRuleRowIntoView(index));
   }
 
   /** Brings a specific rule row into view via the grid's own navigation. Deferred a frame so a
