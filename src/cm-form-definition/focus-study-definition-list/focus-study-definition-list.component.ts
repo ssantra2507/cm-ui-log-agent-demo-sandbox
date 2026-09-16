@@ -303,11 +303,31 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
   ];
 
   /**
+   * The term the search box is *seeded* with — set once, on the pill restore, and never on a
+   * keystroke.
+   *
+   * Deliberately a second signal rather than reusing `searchTerm()`: feeding the live term back into
+   * `sympl-search-box`'s `[value]` would re-write the input's value on every debounced emission,
+   * fighting the caret while the user is still typing. `searchTerm` is the query; this is the
+   * initial render value.
+   */
+  private readonly searchSeed = signal('');
+
+  /**
    * `debounceMs` is stated rather than left to the child's default: it is the keystroke coalescer for
    * a server-side search, so it belongs next to the fetch it throttles. The out-of-order protection
    * is separate and lives in `wireListStream` — a debounce alone cannot give it.
+   *
+   * `value` is what carries the search text across a **pill switch**. The pill snapshot restores
+   * `searchTerm` (so the rows on screen match the query), but the child renders its box from this
+   * config — without `value` the restored grid came back filtered under an empty search box.
    */
-  public readonly search = { label: 'Search by name', placeholder: 'Search hint text', debounceMs: 300 };
+  public readonly search = computed(() => ({
+    label: 'Search by name',
+    placeholder: 'Search hint text',
+    debounceMs: 300,
+    value: this.searchSeed(),
+  }));
 
   public readonly toolbarActions = computed<ListingAction[]>(() => [
     ...(this.canImport() ? [{ id: 'import', text: 'Import', variant: 'tertiary' as const }] : []),
@@ -378,6 +398,9 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
       if (stored) {
         // Restore the *view* state so a switch-back lands where the user left.
         this.searchTerm.set(stored.searchTerm ?? '');
+        // …and the box itself, so the restored (filtered) rows are shown under the term that
+        // produced them rather than under an empty search box.
+        this.searchSeed.set(stored.searchTerm ?? '');
         this.currentPage.set(stored.currentPage || 1);
         this.pageSize.set(stored.pageSize || 10);
         this.sort.set(stored.sort ?? null);
