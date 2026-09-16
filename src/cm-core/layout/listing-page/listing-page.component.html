@@ -194,6 +194,7 @@
               variant="default"
               [text]="cellValue(cell.data, column)"
               [severity]="tagSeverity(cell.data, column)"
+              [attr.data-testid]="testIds.symplTag"
             ></sympl-tag>
             } @case ('date') {
             <span>{{
@@ -264,6 +265,7 @@
       [showTotal]="!!pagingConfig.showTotal"
       [showSizeChanger]="true"
       (paginate)="onPaginate($event)"
+      [attr.data-testid]="testIds.symplPaginator"
     ></sympl-paginator>
   </div>
   }

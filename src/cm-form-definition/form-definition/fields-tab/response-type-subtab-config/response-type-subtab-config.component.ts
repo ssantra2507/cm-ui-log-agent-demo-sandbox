@@ -21,6 +21,7 @@ import { TabsetComponent } from 'ngx-bootstrap/tabs';
 import { SubSink } from 'subsink';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
+import { ResponseTypeSubtabConfigTestIds } from './response-type-subtab-config.testids';
 export interface TabConfig {
   tabTitle: string;
   id: number;
@@ -35,6 +36,9 @@ export interface TabConfig {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnDestroy {
+  readonly testIds: Readonly<Record<string, string>> = ResponseTypeSubtabConfigTestIds;
+
+
   @Input() defGridRowData: FormGroup;
   @Input() isInquiryMode;
   @Input() index;

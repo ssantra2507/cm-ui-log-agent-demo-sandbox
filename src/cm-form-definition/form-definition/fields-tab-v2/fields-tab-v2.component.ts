@@ -34,6 +34,7 @@ import { ExcludeList, MemberOfTypes } from 'src/cm-model/form-definition';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { RdeService } from 'src/cm-services/core/rde.service';
+import { FieldsTabV2TestIds } from './fields-tab-v2.testids';
 
 /** One selectable response type as returned by `FormDefinitionService.ResponseType()`. */
 interface ResponseTypeOption {
@@ -131,6 +132,9 @@ interface DxReorderEvent {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FieldsTabV2Component extends MidasTabPushComponent<unknown> implements OnInit, AfterViewInit {
+  readonly testIds: Readonly<Record<string, string>> = FieldsTabV2TestIds;
+
+
   /*
    * `theForm` and `theModel` are **decorator** inputs, not signal inputs, and cannot be converted.
    * `MidasTabComponent` already declares both as `@Input()` plain properties and its own helpers
