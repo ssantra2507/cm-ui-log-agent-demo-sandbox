@@ -35,6 +35,7 @@ import {
 } from 'src/cm-core/modal/message/message.component';
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
 import { SelectfocusComponent } from 'src/cm-core/modal/selectfocus/selectfocus.component';
+import { SelectMedicalRecordsComponent } from 'src/cm-core/modal/select-medical-records/select-medical-records.component';
 import { HelpService } from 'src/cm-help/service/help.service';
 import {
   AccessLog,
@@ -1259,7 +1260,15 @@ export class WorklistComponent
       case FeatureLevel.Episode:
         if (patientOID > 0) {
           if (encounterOID > 0) {
-            if (dbAccessReferenceArrayCondition) {
+            // Medical Records (MRE/MRI) always requires the episode selection popup so the user can
+            // choose which medical record structure to open. Unlike other episode-level modules,
+            // a single encounter may contain multiple focus structures, so direct navigation is
+            // never appropriate — always fetch episodes and present the selection modal.
+            if (
+              dbAccessReferenceArrayCondition &&
+              pRule !== MidasFunctions.MRE &&
+              pRule !== MidasFunctions.MRI
+            ) {
               // The same trigger is launching the access function, and we have all information. Load the form directly.
               this.loadFeature(patientOID, encounterOID, episodeOID, focusDefn, pRule, nonPatientName);
             } else {
@@ -1489,7 +1498,11 @@ export class WorklistComponent
             } else if (
               episodeOID &&
               // addlParams?.MatchingAccessFunction && <--- This is necessary. Cannot open a feature if the trigger is patient and the access is encounter. Could refactor, but logic is needed
-              this.episodes.find((data) => data.OID === episodeOID)
+              this.episodes.find((data) => data.OID === episodeOID) &&
+              // Medical Records (MRE/MRI) must always present the episode selection popup so the user
+              // can choose which medical record structure to open for the encounter.
+              pRule !== MidasFunctions.MRE &&
+              pRule !== MidasFunctions.MRI
             ) {
               this.loadFeature(patientOID, encounterOID, episodeOID, focusDefn, pRule, '');
             } else {
@@ -1992,6 +2005,15 @@ export class WorklistComponent
           // Clear reference for next call
           this.episodeSelectRef = null;
         });
+      } else if (
+        (episodeResult.FunctionCode === MidasFunctions.MRE || episodeResult.FunctionCode === MidasFunctions.MRI) &&
+        episodeResult.Episodes &&
+        episodeResult.Episodes.length > 0
+      ) {
+        // Medical Records (MRE/MRI) uses a specialized modal that displays medical record structures
+        // when there are multiple episodes available for selection. This modal passes the FocusOID
+        // (Structure OID) to navigation for proper routing.
+        this.openSelectMedicalRecords(episodeResult, PatEncounter);
       } else {
         const modalOptions = Utilities.getModalOptions<EpisodeselectComponent>(
           {
@@ -2028,6 +2050,81 @@ export class WorklistComponent
         });
       }
     }
+  }
+
+  /**
+   * openSelectMedicalRecords opens the Select Medical Records modal for MRE/MRI worklist navigation.
+   *
+   * Displays the list of existing medical record structures for the patient/encounter from the worklist,
+   * allowing the user to load an existing record or add a new one. Passes the FocusOID (Structure OID)
+   * to Navigation so the MRE route carries the correct Structure OID and the pill key is stable.
+   *
+   * @param episodeResult - pre-fetched episode list from episodeLookup
+   * @param encounter - encounter object from the worklist row
+   */
+  openSelectMedicalRecords(episodeResult: EpisodeLUResults, encounter: PatLUResultsEncounter): void {
+    const isInquiryMode =
+      episodeResult.FunctionCode === MidasFunctions.MRI;
+
+    const modalOptions = Utilities.getModalOptions<SelectMedicalRecordsComponent>(
+      {
+        episoderesult: episodeResult,
+        encounter: encounter,
+        patient: this.selectedPatient,
+        isInquiryMode,
+      },
+      'select-medical-records-modal'
+    );
+
+    this.episodeSelectRef = this.modalService.show(SelectMedicalRecordsComponent, modalOptions);
+
+    const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
+      finishedSubscriber.unsubscribe();
+
+      if (!this.episodeSelectRef.content.formResult) {
+        this.worklistService.loadHCMFromWorklist = false;
+        this.episodeSelectRef = null;
+        return;
+      }
+
+      const patientOID = episodeResult.PatientOID || 0;
+      const encounterOID = episodeResult.EncounterOID;
+      const functionCode = episodeResult.FunctionCode;
+
+      this.markTraversal();
+      const nv = new Navigation(
+        this.toastr,
+        this.toastService,
+        this.router,
+        this.authenticationService,
+        this.modalService,
+        this.openItemsService,
+        this.lockingService,
+        this.encounterService
+      );
+
+      if (this.episodeSelectRef.content.formResult === 'NEW') {
+        // New record: both episodeOID and formOID (FocusOID) are 0 → component enters awaitingStructure state.
+        nv.navigate(functionCode, patientOID, encounterOID, 0, '0', null, null, {}, 0);
+      } else {
+        const episode = this.episodeSelectRef.content.formResult as EpisodeLUResultsEpisode;
+        // Pass FocusOID as formOID so the route and pill key carry the correct Structure OID.
+        nv.navigate(
+          functionCode,
+          patientOID,
+          encounterOID,
+          episode.OID,
+          '0',
+          null,
+          null,
+          {},
+          episode.FocusOID ?? 0
+        );
+      }
+
+      // Clear reference for next call
+      this.episodeSelectRef = null;
+    });
   }
 
   /** Load Feature opens the appropriate form for the episode linked from the worklist entry.
