@@ -1,7 +1,7 @@
 <!-- Section 1: Medication & Allergy -->
 <div class="eh-section-card">
   <div class="d-flex align-items-center gap-2 eh-section-header" (click)="toggleSection('medicationAllergy')">
-    <sympl-icon [name]="sectionExpanded.medicationAllergy ? 'si-chevron-down' : 'si-chevron-right'" size="md" type="button" [attr.tabindex]="0" (keydown.enter)="$event.preventDefault(); toggleSection('medicationAllergy')" [attr.data-testid]="testIds.medicationAllergyChevron"></sympl-icon>
+    <sympl-icon [name]="sectionExpanded.medicationAllergy ? 'si-chevron-up' : 'si-chevron-down'" size="md" type="button" [attr.tabindex]="0" (keydown.enter)="$event.preventDefault(); toggleSection('medicationAllergy')" [attr.data-testid]="testIds.medicationAllergyChevron"></sympl-icon>
     <header class="heading-small">Medication & Allergies</header>
   </div>
   @if (sectionExpanded.medicationAllergy) {
@@ -80,7 +80,7 @@
 <!-- Section 2: Medical History (History tab's PastHistory + Visits grids, moved in) -->
 <div class="eh-section-card">
   <div class="d-flex align-items-center gap-2 eh-section-header" (click)="toggleSection('medicalHistory')">
-    <sympl-icon [name]="sectionExpanded.medicalHistory ? 'si-chevron-down' : 'si-chevron-right'" size="md" type="button" [attr.tabindex]="0" (keydown.enter)="$event.preventDefault(); toggleSection('medicalHistory')" [attr.data-testid]="testIds.medicalHistoryChevron"></sympl-icon>
+    <sympl-icon [name]="sectionExpanded.medicalHistory ? 'si-chevron-up' : 'si-chevron-down'" size="md" type="button" [attr.tabindex]="0" (keydown.enter)="$event.preventDefault(); toggleSection('medicalHistory')" [attr.data-testid]="testIds.medicalHistoryChevron"></sympl-icon>
     <header class="heading-small">Medical History</header>
   </div>
   @if (sectionExpanded.medicalHistory) {
@@ -147,7 +147,7 @@
 <!-- Section 3: Health risk (Risks grid, moved in from Immunizations & Testing tab) -->
 <div class="eh-section-card">
   <div class="d-flex align-items-center gap-2 eh-section-header" (click)="toggleSection('healthRisk')">
-    <sympl-icon [name]="sectionExpanded.healthRisk ? 'si-chevron-down' : 'si-chevron-right'" size="md" type="button" [attr.tabindex]="0" (keydown.enter)="$event.preventDefault(); toggleSection('healthRisk')" [attr.data-testid]="testIds.healthRiskChevron"></sympl-icon>
+    <sympl-icon [name]="sectionExpanded.healthRisk ? 'si-chevron-up' : 'si-chevron-down'" size="md" type="button" [attr.tabindex]="0" (keydown.enter)="$event.preventDefault(); toggleSection('healthRisk')" [attr.data-testid]="testIds.healthRiskChevron"></sympl-icon>
     <header class="heading-small">Health risk</header>
   </div>
   @if (sectionExpanded.healthRisk) {
