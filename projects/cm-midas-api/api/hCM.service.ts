@@ -31,6 +31,7 @@ import { HCMAssignWorkByRules } from '../model/hCMAssignWorkByRules';
 import { HCMAssignWorkByRulesAssData } from '../model/hCMAssignWorkByRulesAssData';
 import { HCMAssignWorkByRulesFormData } from '../model/hCMAssignWorkByRulesFormData';
 import { HCMAssignWorkByRulesRule } from '../model/hCMAssignWorkByRulesRule';
+import { HCMAssignWorkByRulesValidate } from '../model/hCMAssignWorkByRulesValidate';
 import { HCMAvoidDeniedDaysExtendedScreenTuple } from '../model/hCMAvoidDeniedDaysExtendedScreenTuple';
 import { HCMAvoidDeniedDaysPayerInfo } from '../model/hCMAvoidDeniedDaysPayerInfo';
 import { HCMConcurrentReviewHCMExtendedScreen } from '../model/hCMConcurrentReviewHCMExtendedScreen';
@@ -49,6 +50,7 @@ import { HCMReschReviewAddCase } from '../model/hCMReschReviewAddCase';
 import { HCMReschReviewOptions } from '../model/hCMReschReviewOptions';
 import { HCMReviewExists } from '../model/hCMReviewExists';
 import { HCMStaffAssignMethod } from '../model/hCMStaffAssignMethod';
+import { HCMStaffAssignValid } from '../model/hCMStaffAssignValid';
 import { HCMStaffWorkReassign } from '../model/hCMStaffWorkReassign';
 import { HCMStaffWorkReassignResults } from '../model/hCMStaffWorkReassignResults';
 import { HCMSupportHCMExtendSupportScreen } from '../model/hCMSupportHCMExtendSupportScreen';
@@ -1676,6 +1678,59 @@ export class HCMService {
     }
 
     /**
+     *
+     *
+     * @param body
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public hCMAssignWorkByRulesValidate(body?: HCMAssignWorkByRulesValidate, observe?: 'body', reportProgress?: boolean): Observable<string>;
+    public hCMAssignWorkByRulesValidate(body?: HCMAssignWorkByRulesValidate, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<string>>;
+    public hCMAssignWorkByRulesValidate(body?: HCMAssignWorkByRulesValidate, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<string>>;
+    public hCMAssignWorkByRulesValidate(body?: HCMAssignWorkByRulesValidate, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<string>('post',`${this.basePath}/api/HCM/HCMAssignWorkByRulesValidate`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
      * 
      * 
      * @param OID 
@@ -2444,6 +2499,59 @@ export class HCMService {
         }
 
         return this.httpClient.request<number>('post',`${this.basePath}/api/HCM/HCMStaffAssignMethodSet`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param body
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public hCMStaffAssignValid(body?: HCMStaffAssignValid, observe?: 'body', reportProgress?: boolean): Observable<string>;
+    public hCMStaffAssignValid(body?: HCMStaffAssignValid, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<string>>;
+    public hCMStaffAssignValid(body?: HCMStaffAssignValid, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<string>>;
+    public hCMStaffAssignValid(body?: HCMStaffAssignValid, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<string>('post',`${this.basePath}/api/HCM/HCMStaffAssignValid`,
             {
                 body: body,
                 withCredentials: this.configuration.withCredentials,

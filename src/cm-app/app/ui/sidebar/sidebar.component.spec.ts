@@ -3,6 +3,7 @@ import { SidebarComponent } from './sidebar.component';
 import { NO_ERRORS_SCHEMA, ElementRef } from '@angular/core';
 import { Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
+import { CoreService } from 'src/cm-services/core/core.service';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { BehaviorSubject, of, Subject, EMPTY } from 'rxjs';
@@ -204,6 +205,12 @@ describe('SidebarComponent', () => {
     hCMAssignMethByRulesGetRuleInfo: jasmine.createSpy('hCMAssignMethByRulesGetRuleInfo').and.returnValue(EMPTY),
     hCMReschReviewSet: jasmine.createSpy('hCMReschReviewSet').and.returnValue(of({})),
     reportListGet: jasmine.createSpy('reportListGet').and.returnValue(of({ Reports: [] })),
+    hCMAssignWorkByRulesValidate: jasmine.createSpy('hCMAssignWorkByRulesValidate').and.returnValue(of('')),
+    hCMStaffAssignValid: jasmine.createSpy('hCMStaffAssignValid').and.returnValue(of('')),
+  };
+
+  const coreServiceMock = {
+    getSiteParameter: jasmine.createSpy('getSiteParameter').and.returnValue(of('')),
   };
 
   const toastrServiceMock = {
@@ -274,6 +281,7 @@ describe('SidebarComponent', () => {
         { provide: HCMService, useValue: hcmServiceMock },
         { provide: ReporTrackService, useValue: { getUserProccessingReports: jasmine.createSpy('getUserProccessingReports').and.returnValue(of({ Reports: [] })) } },
         { provide: ToastrService, useValue: toastrServiceMock },
+        { provide: CoreService, useValue: coreServiceMock },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
@@ -1548,6 +1556,7 @@ describe('SidebarComponent', () => {
       facilityOIDs: number[],
       assignableOIDs: number[] = []
     ): WorkAssignmentSidebarDetails => ({
+      employeeOID: 1,
       employeeName: 'Reviewer, One',
       employeeNo: 'E1',
       jobTitle: '',

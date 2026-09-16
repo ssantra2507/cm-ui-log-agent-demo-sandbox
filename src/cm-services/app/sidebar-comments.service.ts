@@ -132,6 +132,8 @@ export type WorkAssignmentView = 'facilities' | 'rules' | 'rule';
  * step lives in `view` rather than in the drawer's own state.
  */
 export interface WorkAssignmentSidebarDetails {
+  /** Needed only for the HCMStaffAssignValid cross-employee duplicate check on adding a level-1 value. */
+  employeeOID: number;
   employeeName: string;
   employeeNo: string;
   jobTitle: string;
