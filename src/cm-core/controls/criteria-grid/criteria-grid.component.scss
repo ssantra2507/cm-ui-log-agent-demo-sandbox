@@ -29,8 +29,8 @@
   vertical-align: middle;
 }
 
-/* Criterion text wraps rather than clipping — a truncated criterion is unanswerable (CF-022). The
-   full text is also carried in the title attribute for the narrow-viewport case. */
+/* Criterion text wraps rather than clipping — a truncated criterion is unanswerable. The full text is
+   also carried in the title attribute for the narrow-viewport case. */
 .criteria-label {
   overflow-wrap: break-word;
   word-break: break-word;
@@ -65,11 +65,11 @@
   height: 7.5rem;
 }
 
-/* cm-comment's own fixed textarea height (5.5rem — see the [id^='criteriaComment'] rule below) is
-   already taller than the base row height, so a comment row needs its own, taller cap to still fit a
+/* cm-comment's own fixed textarea height (5.5rem, set inside the comment response type) is already
+   taller than the base row height, so a comment row needs its own, taller cap to still fit a
    validation message under it without growing when one appears. */
 .criteria-comment-row td {
-  height: 9rem;
+  height: 11rem;
 }
 
 /* sympl-dropdown (the 'yesno' / 'list' response editors) opens its options panel as a normal DOM
@@ -84,38 +84,20 @@
   z-index: 1;
 }
 
-/* A multi-select criterion holds an unbounded list, so the ROW is pinned to a fixed height and the
-   response cell scrolls its own list instead — otherwise one criterion pushes the rest of the grid out
-   of view. The typeahead dropdown is appended to body by the control, so the scroll does not clip it. */
+.criteria-dropdown-row td:focus-within {
+  z-index: 2;
+}
+
+/* The response cell scrolls its own list (see the multi response type) so the ROW can stay pinned. */
 .criteria-multi-row td {
   height: 11.5rem;
 }
 
-.criteria-multi-frame {
-  position: relative;
-  height: 8rem;
-  overflow-x: hidden;
-  overflow-y: auto;
-
-  ::ng-deep .multi-dict-item:first-child {
-    margin-top: 0;
-  }
-}
-
-/* Per-criterion comment response: same fixed-height/scroll treatment as the page-level Comments field,
-   so a long response scrolls inside its own box rather than expanding the row. */
-:host ::ng-deep [id^='criteriaComment'] textarea {
-  height: 5.5rem;
-  min-height: 5.5rem;
-  max-height: 5.5rem;
-  overflow-y: auto;
-  resize: none;
-}
-
 /* Sticks directly to the editor above it, like every other validation message in this app — the row
    doesn't need to reserve a separate spot for it because the per-kind fixed height above already
-   accounts for this line, so it just fills space the row was already holding. */
-.criteria-validation-message {
+   accounts for this line. Reached with ::ng-deep because each response type renders its own message:
+   the type owns the markup, the grid owns how a row makes room for it. */
+:host ::ng-deep .criteria-validation-message {
   display: block;
   margin-top: 0.25rem;
 }

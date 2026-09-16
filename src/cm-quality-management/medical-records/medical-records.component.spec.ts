@@ -185,9 +185,9 @@ describe('MedicalRecordsComponent', () => {
 
   /** Spies the inherited lock prompt, which is `protected` on ModuleComponent — the structural cast
    *  keeps the spy's argument types intact where `as never` would erase them. */
-  const spyOnLockedPrompt = (): jasmine.Spy<(formdata: Focus) => void> =>
+  const spyOnLockedPrompt = (): jasmine.Spy<(formdata: Focus, onReadOnly?: () => void) => void> =>
     spyOn(
-      component as unknown as { showRecordLockedOnLoadMessage: (formdata: Focus) => void },
+      component as unknown as { showRecordLockedOnLoadMessage: (formdata: Focus, onReadOnly?: () => void) => void },
       'showRecordLockedOnLoadMessage'
     );
 
@@ -863,7 +863,8 @@ describe('MedicalRecordsComponent', () => {
 
       component.loadMedicalRecords(55, 77, false);
 
-      expect(component.rowGroup(0).get('Response').invalid).toBeFalse();
+      expect(component.rowGroup(0).get('Response')).toBeNull();
+      expect(component.rowGroup(0).valid).toBeTrue();
     });
 
     it('should disable a read-only criterion row', () => {
@@ -891,9 +892,25 @@ describe('MedicalRecordsComponent', () => {
       component.loadMedicalRecords(55, 77, false);
 
       expect(lockedSpy).toHaveBeenCalled();
-      expect(component.isInquiry()).toBeTrue();
       // Focus has no OID member — the record OID is shimmed in so the prompt knows this is not new.
       expect((lockedSpy.calls.mostRecent().args[0] as Focus & { OID: number }).OID).toBe(77);
+    });
+
+    it('should leave the form editable behind the lock prompt until the user picks read-only', () => {
+      const lockedSpy = spyOnLockedPrompt();
+      medicalRecordsServiceMock.getMedicalRecords.and.returnValue(
+        of(buildFocus({ EpisodeOID: 77, LockID: 1234, LockMessage: 'In use by SMITHJ' }))
+      );
+
+      component.loadMedicalRecords(55, 77, false);
+
+      expect(component.isInquiry()).toBeFalse();
+
+      lockedSpy.calls.mostRecent().args[1]();
+      fixture.detectChanges();
+
+      expect(component.isInquiry()).toBeTrue();
+      expect(component.medicalRecordsForm.disabled).toBeTrue();
     });
 
     it('should NOT treat a LockID of zero on a new record as contention', () => {

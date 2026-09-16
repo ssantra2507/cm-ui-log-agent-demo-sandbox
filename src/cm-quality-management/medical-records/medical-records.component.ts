@@ -17,7 +17,6 @@ import {
   UntypedFormBuilder,
   UntypedFormGroup,
   ValidationErrors,
-  ValidatorFn,
   Validators,
 } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -30,7 +29,6 @@ import { catchError, map, take } from 'rxjs/operators';
 import {
   AccessLogAction,
   BaseField,
-  BaseFieldTypes,
   DictFilter,
   DictTerm,
   Focus,
@@ -63,8 +61,11 @@ import { HelpService } from 'src/cm-help/service/help.service';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { MedicalRecordsService } from 'src/cm-services/qm/medical-records.service';
-import { CriteriaGridComponent } from './criteria-grid/criteria-grid.component';
-import { buildValuesForRow, responseKind, selectedTerms } from './criteria-field';
+import {
+  CriteriaFieldRegistry,
+  CriteriaGridComponent,
+  provideCriteriaGrid,
+} from 'src/cm-core/controls/criteria-grid';
 import { MedicalRecordsTestIds } from './medical-records.testids';
 
 /**
@@ -84,10 +85,12 @@ import { MedicalRecordsTestIds } from './medical-records.testids';
  * exists on no other setter. A MedicalRecords save routed through `UserFormDataSet` would be filed as the
  * wrong focus type: a *successful* save the legacy WinForms client cannot see (CF-027).
  *
- * The dynamic criteria panel is rendered by `CriteriaGridComponent` rather than by
- * `cm-tab-user-fields`, because that renderer is Formly-driven off a `UserFormForm.RootField` tree
- * while `Focus` exposes a FLAT `Fields()` array of `Focus_FocusField`. The per-row read/write contract
- * lives in `criteria-field.ts` so the renderer and the save encoder cannot drift apart.
+ * The dynamic criteria panel is the shared `cm-criteria-grid` (`cm-core/controls/criteria-grid`) rather
+ * than `cm-tab-user-fields`: that renderer is Formly over a `UserFormForm.RootField` tree, while `Focus`
+ * exposes a FLAT `Fields()` array of `Focus_FocusField`. The grid is Formly too, but per cell, so it can
+ * keep the table layout the design owns. Each response family declares its editor, its validators AND
+ * its save encoding on ONE `CriteriaFieldTypeDef`, and this component encodes through the same registry
+ * instance the grid renders from — so the renderer and the save encoder cannot drift apart.
  *
  * Subscriptions still use the inherited `subSink` rather than `takeUntilDestroyed()`: `ModuleComponent`
  * owns the `subSink` and tears it down in its own `ngOnDestroy`, and the approved Microbiology module
@@ -98,6 +101,9 @@ import { MedicalRecordsTestIds } from './medical-records.testids';
   standalone: true,
   selector: 'cm-app-medical-records',
   imports: [CommonModule, NgxSpinnerModule, CmCoreModule, FormHeaderComponent, FormFooterComponent, CriteriaGridComponent],
+  // On the host, not the grid: the grid renders through the registry while `save` encodes through it,
+  // and one instance is what guarantees both resolve a criterion the same way.
+  providers: [...provideCriteriaGrid()],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './medical-records.component.html',
   styleUrls: ['./medical-records.component.scss'],
@@ -133,6 +139,9 @@ export class MedicalRecordsComponent
 
   /** the loaded criteria definitions, in server order, handed to the criteria grid. */
   public readonly criteriaFields = signal<Array<FocusFocusField>>([]);
+
+  /** the SAME registry instance the grid renders from — see the `providers` note above. */
+  private readonly criteria = inject(CriteriaFieldRegistry);
 
   /** mirrors the base class's plain `isInquiryMode` so the OnPush template re-renders when the
    *  read-only decision changes after load (lock contention flips it mid-flight). */
@@ -420,8 +429,8 @@ export class MedicalRecordsComponent
       );
   }
 
-  /** onAssignedField — grow the Fields FormArray to the loaded criteria count BEFORE patching (CF-016),
-   *  patch the header fields, then gate inquiry/read-only and announce lock contention. */
+  /** onAssignedField — hand the loaded criteria to the grid, patch the header fields, then gate
+   *  inquiry/read-only and announce lock contention. */
   protected override onAssignedField(fromStorage?: boolean): void {
     // Contention announced, not silently degraded: discriminated on LockMessage, which is the member
     // the server populates when the lock is held elsewhere. LockID 0 is NOT the signal — a brand-new
@@ -429,7 +438,8 @@ export class MedicalRecordsComponent
     // hold the lock while returning a LockID of its own (CF-024).
     const contended = !!this.theData?.LockMessage && this.functionCode !== MidasFunctions.MRI;
 
-    this.buildFieldRows(this.medicalRecords?.Fields ?? []);
+    // The grid grows the Fields FormArray to this count and builds each row's controls and validators
+    // (CF-016 — positional, never reordered or filtered).
     this.criteriaFields.set(this.medicalRecords?.Fields ?? []);
 
     this.medicalRecordsForm.patchValue(
@@ -522,102 +532,6 @@ export class MedicalRecordsComponent
    */
   public rowGroup(index: number): UntypedFormGroup {
     return this.fieldsArray.at(index) as UntypedFormGroup;
-  }
-
-  /** buildFieldRows — one FormGroup per loaded criterion, in index order. The server contract is
-   *  positional (`mFoc.Fields(i).Field = bf(i)`), so rows are NEVER reordered or filtered.
-   * @param fields the loaded `Focus.Fields` array
-   */
-  private buildFieldRows(fields: Array<FocusFocusField>): void {
-    const arr = this.fieldsArray;
-    while (arr.length > 0) {
-      arr.removeAt(0);
-    }
-    const cv = this.customValidators;
-    for (const row of fields) {
-      const kind = responseKind(row?.Field);
-      const values = row?.Field?.Values ?? [];
-      const label = row?.Field?.Label;
-      // The criterion definition owns its own mandatory / read-only state (`BaseField.Mandatory`,
-      // `BaseField.ReadOnly`) — the form-level required set is Structure + Date ONLY, so a required
-      // criterion must be enforced per row rather than assumed.
-      const isMandatory = !!row?.Field?.Mandatory && kind !== 'literal' && kind !== 'unsupported';
-      const multiValidators: ValidatorFn[] = [];
-      if (kind === 'multi') {
-        multiValidators.push(this.noDuplicateTermsValidator());
-        if (isMandatory) {
-          multiValidators.push(Validators.required);
-        }
-      }
-
-      // Format validators mirror FieldProcessingBaseForm's per-type FieldValidator / DateTextBox /
-      // TimeTextbox checks (FieldProcessingBaseForm.vb:2535-2683, 3288-3420): legacy blocks on blur
-      // with a revert-and-message-box; here the same rule blocks SAVE with an inline message, the
-      // same way every other criterion validator in this row already displays.
-      const responseValidators: ValidatorFn[] = [];
-      if (isMandatory && kind !== 'lookup') {
-        responseValidators.push(Validators.required);
-      }
-      if (kind === 'numeric') {
-        responseValidators.push(
-          row?.Field?.FieldType === BaseFieldTypes.NonNegitiveNumeric ? cv.nonNegativeNumeric() : cv.validNumber()
-        );
-      }
-      if (kind === 'date' || kind === 'datetime') {
-        responseValidators.push(cv.dateSyntaxValidator(label));
-      }
-      if (kind === 'time') {
-        responseValidators.push(cv.validateTime());
-      }
-      if (kind === 'text') {
-        responseValidators.push(cv.noInvalidCacheCharacters());
-      }
-
-      // Response2 only ever carries the time half of a CombinedDateTime. Legacy marks BOTH halves
-      // mandatory when the criterion is (FieldProcessingBaseForm.vb:4056-4114) — Response alone was
-      // enforcing it before.
-      const response2Validators: ValidatorFn[] = [];
-      if (kind === 'datetime') {
-        response2Validators.push(cv.validateTime());
-        if (isMandatory) {
-          response2Validators.push(Validators.required);
-        }
-      }
-
-      const group = this.fb.group({
-        // Response holds the scalar/internal value; ResponseTerm holds a DictTerm for lookups;
-        // Response2 holds the time half of a CombinedDateTime.
-        Response: [
-          kind === 'checkbox' ? (values[0]?.Name ?? '').toUpperCase() === 'Y' : (values[0]?.Name ?? ''),
-          responseValidators,
-        ],
-        Response2: [values[1]?.Name ?? '', response2Validators],
-        ResponseTerm: [
-          values[0]?.OID ? ({ Name: values[0]?.Name, OID: values[0]?.OID } as DictTerm) : null,
-          isMandatory && kind === 'lookup' ? [this.customValidators.dictionaryRequiredValidator()] : [],
-        ],
-        // ResponseTerms mirrors the multi-select control's chosen terms. The control itself registers
-        // its FormArray on the ROOT form (see criteria-field#multiArrayName), so the row keeps its own
-        // copy and the save encoder stays a pure row-group read.
-        ResponseTerms: [kind === 'multi' ? selectedTerms(values) : [], multiValidators],
-        Provider: [row?.Provider?.OID ? row.Provider : null],
-      });
-      if (row?.Field?.ReadOnly) {
-        group.disable({ emitEvent: false });
-      }
-      arr.push(group);
-    }
-  }
-
-  /** noDuplicateTermsValidator rejects the same dictionary term chosen twice in one multi criterion.
-   *  Shares the `duplicates` error key with `CMValidators.noDuplicateValidator` so the shared message
-   *  ("Duplicate entries found") is what the row shows; that validator reads the multi control's own row
-   *  shape, while this one reads the flattened terms the row keeps. */
-  private noDuplicateTermsValidator(): ValidatorFn {
-    return (control: AbstractControl): ValidationErrors | null => {
-      const oids = ((control?.value as Array<DictTerm>) ?? []).map((term) => term?.OID).filter((oid) => !!oid);
-      return new Set(oids).size === oids.length ? null : { duplicates: true };
-    };
   }
 
   /** onCompletedToggled bridges the non-CVA `sympl-toggle` onto the Completed control.
@@ -869,7 +783,7 @@ export class MedicalRecordsComponent
       const group = this.rowGroup(i);
       const provider = group?.get('Provider')?.value as DictTerm;
       const field: BaseField = { ...row?.Field };
-      field.Values = buildValuesForRow(row?.Field, group);
+      field.Values = this.criteria.encode(row?.Field, group);
       return {
         ...row,
         Field: field,
@@ -1002,6 +916,7 @@ export class MedicalRecordsComponent
         Response: MedicalRecordsTabs.MedicalRecords,
         Response2: MedicalRecordsTabs.MedicalRecords,
         ResponseTerm: MedicalRecordsTabs.MedicalRecords,
+        ResponseTerms: MedicalRecordsTabs.MedicalRecords,
         Provider: MedicalRecordsTabs.MedicalRecords,
       },
     };
@@ -1014,24 +929,24 @@ export class MedicalRecordsComponent
     // server load survive a pill switch. Without this, `this.medicalRecords` still holds the
     // original server payload and the user's unsaved changes are lost on restore.
     if (this.medicalRecords && this.medicalRecordsForm) {
-      const v = this.medicalRecordsForm.getRawValue() as Record<string, unknown>;
-      const service = v['Service'] as DictTerm;
-      const location = v['Location'] as DictTerm;
+      const value = this.medicalRecordsForm.getRawValue() as Record<string, unknown>;
+      const service = value.Service as DictTerm;
+      const location = value.Location as DictTerm;
       this.medicalRecords = {
         ...this.medicalRecords,
-        DateOfFocus: (v['DateOfFocus'] as string) ?? this.medicalRecords.DateOfFocus,
-        FocusIDNumber: (v['FocusIDNumber'] as string) ?? this.medicalRecords.FocusIDNumber,
+        DateOfFocus: (value.DateOfFocus as string) ?? this.medicalRecords.DateOfFocus,
+        FocusIDNumber: (value.FocusIDNumber as string) ?? this.medicalRecords.FocusIDNumber,
         Service: { Name: service?.Name ?? '', OID: service?.OID ?? 0 },
         Location: { Name: location?.Name ?? '', OID: location?.OID ?? 0 },
-        Comments: (v['Comments'] as string) ?? this.medicalRecords.Comments,
-        Completed: !!v['Completed'],
+        Comments: (value.Comments as string) ?? this.medicalRecords.Comments,
+        Completed: !!value.Completed,
       };
       if (this.medicalRecords.Fields?.length) {
         this.medicalRecords.Fields = this.medicalRecords.Fields.map((row, i) => {
           const group = this.rowGroup(i);
           const provider = group?.get('Provider')?.value as DictTerm;
           const field: BaseField = { ...row?.Field };
-          field.Values = buildValuesForRow(row?.Field, group);
+          field.Values = this.criteria.encode(row?.Field, group);
           return { ...row, Field: field, Provider: { Name: provider?.Name ?? '', OID: provider?.OID ?? 0 } } as FocusFocusField;
         });
       }

@@ -152,23 +152,20 @@
               </div>
 
               <!-- ===== criteria panel =====
-                   Deferred until it scrolls into view: a structure can carry dozens of criteria, each
-                   with its own lookup, and the assessment fields above are what the user reads first.
-                   The placeholder holds the layout so nothing jumps when the grid arrives. -->
-              @defer (on viewport) {
-                <cm-medical-records-criteria-grid
-                  [testId]="testIds.criteriaGrid"
-                  [theForm]="medicalRecordsForm"
-                  [fields]="criteriaFields()"
-                  [focusName]="focusName()"
-                  [isInquiry]="isInquiry()"
-                  [submittedInvalid]="submittedInvalid"
-                  [secureOverride]="secureOverride ?? false"
-                  (responseBlur)="onResponseBlur($event)"
-                  (instruction)="openCriterionInstruction($event)"></cm-medical-records-criteria-grid>
-              } @placeholder (minimum 100ms) {
-                <div class="criteria-defer-placeholder"></div>
-              }
+                   NOT deferred: the grid is what builds the `Fields` rows, their validators and their
+                   seeded values, so a save that happened before the grid materialised would file every
+                   criterion as blank and skip every mandatory criterion. The per-change-detection cost
+                   the old `@defer (on viewport)` was hiding is gone anyway — each row is precomputed
+                   once at load instead of re-deriving its kind and error control on every pass. -->
+              <cm-criteria-grid
+                [testId]="testIds.criteriaGrid"
+                [theForm]="medicalRecordsForm"
+                [rows]="criteriaFields()"
+                [isInquiry]="isInquiry()"
+                [submittedInvalid]="submittedInvalid"
+                [secureOverride]="secureOverride ?? false"
+                (responseBlur)="onResponseBlur($event)"
+                (instruction)="openCriterionInstruction($event)"></cm-criteria-grid>
 
               <!-- ===== comments ===== -->
               <label class="pb-1 pt-0" for="wpComments">Comments</label>
@@ -180,7 +177,6 @@
                 [override]="secureOverride ?? false"
                 commentsCSS="form-control"
                 [viewonly]="isInquiry()"
-                [showNewCommentLabel]="false"
                 [commentRows]="4"
                 [maxlength]="commentsMaxLength"></cm-comment>
             </div>
