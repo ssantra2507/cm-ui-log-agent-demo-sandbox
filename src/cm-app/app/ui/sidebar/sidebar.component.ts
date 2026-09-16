@@ -16,10 +16,30 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-import { DictTerm, Dictionary, DictLookupResults, FunctionListItem, HomePageUpdate, HCMService, ReminderNoteUserNotes } from 'projects/cm-midas-api';
+import {
+  DictTerm,
+  Dictionary,
+  DictLookupResults,
+  FunctionListItem,
+  HomePageUpdate,
+  HCMService,
+  ReminderNoteUserNotes,
+} from 'projects/cm-midas-api';
 import { ReporTrackService } from 'projects/cm-midas-api';
 import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
-import { BehaviorSubject, EMPTY, Observable, Subscription, distinctUntilChanged, filter, map, switchMap, tap } from 'rxjs';
+import {
+  BehaviorSubject,
+  EMPTY,
+  Observable,
+  Subscription,
+  catchError,
+  distinctUntilChanged,
+  filter,
+  map,
+  of,
+  switchMap,
+  tap,
+} from 'rxjs';
 import { MAX_WINDOW_WIDTH_IPAD, Utilities } from 'src/cm-core/classes/utilities';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { RemoteDataentryLookupComponent } from 'src/cm-core/modal/openremotedataentry/openremotedataentry.component';
@@ -62,6 +82,8 @@ import { DOCUMENT } from '@angular/common';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { ToastrService } from 'ngx-toastr';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { CoreService } from 'src/cm-services/core/core.service';
 import { FavoritelookupComponent } from './favoritelookup/favoritelookup.component';
 import {
   WorkAssignmentAddLevel,
@@ -292,7 +314,9 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     @Inject(DOCUMENT) private document: Document,
     private hcmService: HCMService,
     private reporTrackService: ReporTrackService,
-    private toastService: ToastrService
+    private toastService: ToastrService,
+    private toastNotificationService: ToastNotificationService,
+    private coreService: CoreService
   ) {}
 
   /** Initialize current instance */
@@ -1711,9 +1735,97 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       if (!chain.length) {
         return;
       }
-      this.graftWorkAssignmentChain(branch, chain);
-      this.sidebarCommentStatus.requestWorkAssignmentNodesChange(nodes);
+      const commit = (): void => {
+        this.graftWorkAssignmentChain(branch, chain);
+        this.sidebarCommentStatus.requestWorkAssignmentNodesChange(nodes);
+      };
+      // Only the top-level value is exclusive across employees — HCMStaffAssignValid's Primary/Secondary
+      // pair has no notion of a path deeper than that, and the reported duplicate (the same Location on
+      // two employees) only ever happens at level 1.
+      if (parentPath === null) {
+        this.validateWorkAssignmentPrimaryValue(chain, commit);
+        return;
+      }
+      commit();
     });
+  }
+
+  /**
+   * Site parameter `staff-work-assignment-definition.component.ts`'s `resolveAssignmentMode` also reads,
+   * to choose between the per-facility rules grid (Y) and the encounter-field assignment screens (N).
+   * The two duplicate-value checks below follow the same split: Y validates against the rule tree
+   * (HCMAssignWorkByRulesValidate, keyed by AssignOID), N or empty validates against the encounter-field
+   * assignment (HCMStaffAssignValid, keyed by Primary/Secondary) instead.
+   */
+  private static readonly PRIORITY_RULE_ASSIGNMENT_PARAMETER = 'HCM - PRIORITY RULE ASSIGNMENT';
+
+  /**
+   * Checks the value about to be added at level 1 against every other employee holding the same
+   * facility — the same Location (or whatever the rule's first field is) should not end up assigned to
+   * two employees at once. Which endpoint answers that depends on the site's assignment mode. A
+   * non-empty response names who already has it (e.g. "3100 East already assigned to Sahithi,Paladi"),
+   * ready to show as-is; empty means the value is free and `onValid` grafts it in.
+   */
+  private validateWorkAssignmentPrimaryValue(chain: DictTerm[], onValid: () => void): void {
+    const employeeOID = this.workAssignmentDetails?.employeeOID ?? 0;
+    const facilityOID = this.workAssignmentDetails?.facilityOID ?? 0;
+    const primary = chain[0];
+    if (!employeeOID || !facilityOID || !primary) {
+      onValid();
+      return;
+    }
+    const secondary = chain[1];
+    const assignOID = this.workAssignmentRule?.assignOID ?? 0;
+
+    this.subSink.sink = this.coreService
+      .getSiteParameter(SidebarComponent.PRIORITY_RULE_ASSIGNMENT_PARAMETER)
+      .pipe(
+        switchMap((parameter) => {
+          const useRuleValidate = String(parameter ?? '').trim().toUpperCase() === 'Y' && !!assignOID;
+          return useRuleValidate
+            ? this.hcmService.hCMAssignWorkByRulesValidate({
+                FacilityOID: facilityOID,
+                EmployeeOID: employeeOID,
+                AssignOID: assignOID,
+                // AssignVar1..4 are typed String server-side, so the OID travels as its string form.
+                AssignVar1: String(primary.OID),
+                AssignVar2: '',
+                AssignVar3: '',
+                AssignVar4: '',
+              })
+            : this.hcmService.hCMStaffAssignValid({
+                EmployeeOID: employeeOID,
+                FacilityOID: facilityOID,
+                PrimaryOID: primary.OID,
+                PrimaryName: primary.Name,
+                SecondaryOID: secondary?.OID ?? 0,
+                SecondaryName: secondary?.Name ?? '',
+                TagFlag: 0,
+              });
+        }),
+        map((result) => ({ ok: true as const, result })),
+        // A failed check is not the same as a clear one — with no answer either way, the value is kept
+        // out rather than let through, or a check that could not run would look the same as one that
+        // ran and found nothing.
+        catchError(() => of({ ok: false as const, result: null as string | null }))
+      )
+      .subscribe(({ ok, result }) => {
+        if (!ok) {
+          this.toastNotificationService.ErrorToast(
+            'Unable to add value',
+            'Could not verify whether this value is already assigned to another employee. Please try again.'
+          );
+          return;
+        }
+        // The endpoint answers with a bare string: empty/blank means the value is free, otherwise it
+        // is a ready-to-show message naming who already has it.
+        const conflict = result?.trim();
+        if (conflict) {
+          this.toastNotificationService.ErrorToast('Unable to add value', conflict);
+          return;
+        }
+        onValid();
+      });
   }
 
   /**

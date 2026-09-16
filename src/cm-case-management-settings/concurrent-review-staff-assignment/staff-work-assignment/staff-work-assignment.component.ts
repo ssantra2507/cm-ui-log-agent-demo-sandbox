@@ -184,6 +184,13 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
   private loadedNodes = new Map<string, WorkAssignmentNode[]>();
 
   /**
+   * Facilities unassigned locally while still holding saved rule data, keyed by facility OID. Kept
+   * around only so `buildAssDataRequest` can still resolve the facility/rule a queued clear belongs to
+   * once `unassignFacilities` has already dropped it from `this.facilities`.
+   */
+  private pendingFacilityRemovals = new Map<number, WorkAssignmentFacilityRow>();
+
+  /**
    * `RuleActive` as GetAssData returned it, keyed the same way. The API types it as a free string and
    * its encoding is not documented, so a saved record round-trips its own value untouched.
    */
@@ -494,6 +501,7 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
       this.editedNodes.clear();
       this.loadedNodes.clear();
       this.ruleActive.clear();
+      this.pendingFacilityRemovals.clear();
     }
 
     this.selectedEmployee = { OID: row.oid, Name: row.name, Code: row.code };
@@ -812,7 +820,6 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
    * would leave the server record in place and quietly disagree with the screen.
    */
   private unassignFacilities(facilityOIDs: number[]): void {
-    const blocked: string[] = [];
     const removed: string[] = [];
 
     facilityOIDs.forEach((oid) => {
@@ -820,34 +827,29 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
       if (!facility) {
         return;
       }
-      if (facility.rules?.some((rule) => rule.savedAssignment)) {
-        blocked.push(facility.name);
-        return;
-      }
       removed.push(facility.name);
-      this.facilities = this.facilities.filter((item) => item.facilityOID !== oid);
-      // Drop any in-progress edits for the facility, so a save cannot resurrect it.
-      [...this.editedNodes.keys()]
-        .filter((key) => key.startsWith(`${oid}:`))
-        .forEach((key) => {
+
+      (facility.rules ?? []).forEach((rule) => {
+        const key = this.ruleKey(oid, rule.index);
+        if (rule.savedAssignment) {
+          this.editedNodes.set(key, []);
+        } else {
           this.editedNodes.delete(key);
-          this.loadedNodes.delete(key);
-          this.ruleActive.delete(key);
-        });
+        }
+        this.loadedNodes.delete(key);
+        this.ruleActive.delete(key);
+      });
+
+      this.pendingFacilityRemovals.set(oid, facility);
+      this.facilities = this.facilities.filter((item) => item.facilityOID !== oid);
     });
 
     if (removed.length) {
       this.openOrUpdateSidebar();
       this.toastService.genericToast(
         removed.length === 1 ? 'Facility unassigned' : `${removed.length} facilities unassigned`,
-        removed.join(', '),
+        removed.length === 1 ? `${removed[0]} will be removed when you save the page.` : removed.join(', '),
         'success'
-      );
-    }
-    if (blocked.length) {
-      this.toastService.ErrorToast(
-        'Unable to unassign',
-        `${blocked.join(', ')} already has saved assignment data, which cannot be removed from here.`
       );
     }
     this.cdr.markForCheck();
@@ -1005,6 +1007,7 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
     const key = rule ? this.ruleKey(this.openFacilityOID, rule.index) : '';
 
     this.sidebarCommentsService.setWorkAssignmentDetails({
+      employeeOID: this.selectedEmployeeOID,
       employeeName: this.selectedEmployee.Name ?? '',
       employeeNo: this.employeeCode,
       jobTitle: this.jobTitle,
@@ -1133,6 +1136,7 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
         // values from, so the reload straight after this blanked the rule the drawer was still showing.
         this.editedNodes.forEach((nodes, key) => this.loadedNodes.set(key, nodes));
         this.editedNodes.clear();
+        this.pendingFacilityRemovals.clear();
         this.toastService.successToast();
         if (!saveAndClose) {
           this.reloadOpenEmployee();
@@ -1148,7 +1152,8 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
     const [facilityPart, rulePart] = key.split(':');
     const facilityOID = Number(facilityPart);
     const ruleIndex = Number(rulePart);
-    const facility = this.facilities.find((item) => item.facilityOID === facilityOID);
+    const facility =
+      this.facilities.find((item) => item.facilityOID === facilityOID) ?? this.pendingFacilityRemovals.get(facilityOID);
     const rule = facility?.rules?.[ruleIndex];
     if (!facility || !rule) {
       return null;
