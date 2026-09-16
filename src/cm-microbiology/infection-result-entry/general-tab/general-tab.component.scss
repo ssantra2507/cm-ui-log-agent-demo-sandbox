@@ -1,0 +1,19 @@
+@use 'src/cm-app/commonmixins' as *;
+
+
+.asterisk-text {
+  @include typography-content('bodysm', --alloy-alias-color-text-strong);
+}
+
+.required {
+  padding-left: 10px;
+}
+
+.microbiology-section {
+  padding-top: 1rem;
+}
+
+.microbiology-section-title {
+  @include typography-content('headingsm', --alloy-alias-color-text-strong);
+  padding-bottom: 1rem;
+}

@@ -44,7 +44,7 @@
         type="button"
         text="Add"
         icon="si-plus"
-        [hidden]="isInquiryMode || isQualityReviewMode"
+        [hidden]="isInquiryMode || hideAddButton"
         (click)="newEpisode()"
       ></sympl-secondary-button>
     </div>
@@ -54,7 +54,7 @@
   <div class="row ms-3 mt-1 me-3 h-100">
     <p-table
       #episodes
-      [value]="episoderesult.Episodes"
+      [value]="displayableEpisodes"
       [scrollable]="true"
       [scrollHeight]="getTableHeight()"
       [resizableColumns]="true"
@@ -85,7 +85,7 @@
           >
           @for (col of episoderesult.ColumnHeaders; track col; let i = $index) {
             <td
-              [ngClass]="returnEpisodeStyle(episode.IsSecured, episoderesult.Episodes.length)"
+              [ngClass]="returnEpisodeStyle(episode.IsSecured, displayableEpisodes.length)"
               [tooltip]="getEpisodeTooltip(episode.IsSecured, episode.Fields)"
               [placement]="returnPlacement(rowIndex)"
               container="body"
