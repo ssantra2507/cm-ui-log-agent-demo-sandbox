@@ -28,10 +28,32 @@ import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { CoreService } from 'src/cm-services/core/core.service';
 import { LockingService } from 'src/cm-services/core/locking.service';
 import { SharedAssignmentConfigurationComponent } from '../shared-assignment-configuration/shared-assignment-configuration.component';
-import { FacilityAssignmentDefinitionComponent } from '../facility-assignment-definition/facility-assignment-definition.component';
+import {
+  FacilityAssignmentDefinitionComponent,
+  FacilityAssignmentStorageEntity,
+} from '../facility-assignment-definition/facility-assignment-definition.component';
 
 /** Column the facility grid is sorted by. */
-type FacilitySortColumn = 'facility' | 'rules';
+export type FacilitySortColumn = 'facility' | 'rules';
+
+/**
+ * Tab state handed to the pill for session storage, and read back from it. Restoring the facility the
+ * rules drawer was open on brings the drawer back with it, the way the Work Assignment tab restores the
+ * employee it had open.
+ *
+ * The facility is stored as its OID rather than its grid index: the grid is rebuilt from the dictionary
+ * and the server on every visit, so an index can point at a different facility by the time the pill is
+ * reopened.
+ */
+export interface AssignmentDefinitionStorageEntity {
+  filterText?: string;
+  sortColumn?: FacilitySortColumn;
+  sortAscending?: boolean;
+  currentPage?: number;
+  selectedFacilityOID?: number;
+  /** State of the "Multiple Facility Assignments" grid, when the tab was left on that side. */
+  facilityAssignment?: FacilityAssignmentStorageEntity;
+}
 
 /** A row of the facility grid. `index` points back into the `Facilities` form array. */
 interface FacilityGridRow {
@@ -150,6 +172,19 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
   currentPage = 1;
 
   private assignmentRulesSidebarEnabled = false;
+
+  /**
+   * Tab state read back from session storage, held until the facility grid this restores onto has
+   * actually loaded — restoring the selection any earlier would have nothing to select against.
+   */
+  private restoreState: AssignmentDefinitionStorageEntity | null = null;
+
+  /**
+   * State of the per-facility assignment grid, from the pill's storage entry until that grid is created,
+   * and its fallback afterwards: the grid is only mounted on one side of the "Multiple Facility
+   * Assignments" toggle, so when the tab is left on the other side this is the only copy there is.
+   */
+  facilityAssignmentRestoreState: FacilityAssignmentStorageEntity | null = null;
 
   /** LockID from the API response, required for save */
   private lockID: number = 0;
@@ -415,6 +450,66 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
     this.readAssignmentToggle();
   }
 
+  // ── Pill state ──────────────────────────────────────────────────────────────
+
+  /** Tab state for the pill to hand to session storage when it is left. */
+  getDataToStore(): AssignmentDefinitionStorageEntity {
+    return {
+      filterText: this.filterText,
+      sortColumn: this.sortColumn,
+      sortAscending: this.sortAscending,
+      currentPage: this.currentPage,
+      selectedFacilityOID: Number(this.selectedFacility?.OID) || undefined,
+      // The per-facility grid only exists on one side of the toggle; on the other side its own last
+      // state is all there is to store back.
+      facilityAssignment: this.facilityAssignment?.getDataToStore() ?? this.facilityAssignmentRestoreState ?? undefined,
+    };
+  }
+
+  /**
+   * Hands the tab back its filter, sort, page and — once the facility grid this restores onto has
+   * loaded — the facility the rules drawer was open on. The grid is read asynchronously, and only once
+   * this tab is actually shown, so a restore arriving first is held in `restoreState` until
+   * `loadAssignMethByRules` has something to select against.
+   */
+  assignDataFromStorage(state: AssignmentDefinitionStorageEntity | undefined): void {
+    if (!state) {
+      return;
+    }
+    this.filterText = state.filterText ?? this.filterText;
+    this.sortColumn = state.sortColumn ?? this.sortColumn;
+    this.sortAscending = state.sortAscending ?? this.sortAscending;
+    this.facilityAssignmentRestoreState = state.facilityAssignment ?? null;
+    this.restoreState = state;
+    if (this.facilitiesFormArray.length) {
+      this.applyRestoreState();
+    }
+  }
+
+  /**
+   * Reselects the facility the rules drawer was open on. `selectFacility` is what reopens the drawer, so
+   * putting the selection back is what brings the drawer back — the same way the Work Assignment tab
+   * restores the employee it had open.
+   */
+  private applyRestoreState(): void {
+    const state = this.restoreState;
+    this.restoreState = null;
+    if (!state) {
+      return;
+    }
+    this.currentPage = state.currentPage ?? this.currentPage;
+    this.clampPage();
+    const index = state.selectedFacilityOID
+      ? this.facilitiesFormArray.controls.findIndex(
+          (control) => Number((control.get('Facility').value as DictTerm)?.OID) === state.selectedFacilityOID
+        )
+      : -1;
+    if (index >= 0) {
+      this.selectFacility(index);
+    }
+    this.cdr.markForCheck();
+  }
+
   get selectedFacility(): DictTerm | null {
     if (this.selectedFacilityIndex == null) return null;
     const item = this.facilitiesFormArray.controls[this.selectedFacilityIndex];
@@ -649,6 +744,12 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
         }
 
         this.clampPage();
+        // A pill coming back from session storage: the rows to select against only exist now. Kept after
+        // the reselect above rather than folded into it, since the read is kicked off before the stored
+        // state is handed over and so cannot know the facility to look for.
+        if (this.restoreState) {
+          this.applyRestoreState();
+        }
         this.theForm.markAsPristine();
         this.cdr.markForCheck();
       },

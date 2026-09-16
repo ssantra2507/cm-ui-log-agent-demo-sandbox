@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, NgZone, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, Input, NgZone, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { forkJoin, Observable, tap } from 'rxjs';
 import { DictTerm, HCMService, HCMStaffAssignMethod, HCMStaffAssignMethodAssignment } from 'projects/cm-midas-api';
@@ -12,7 +12,23 @@ import { readAssignmentFieldOptions, readFacilityOptions } from '../assignment-l
 import { assignmentTerm, emptyTerm } from '../assignment-payload';
 
 /** Column the facility grid is sorted by. */
-type FacilitySortColumn = 'facility' | 'assignment';
+export type FacilitySortColumn = 'facility' | 'assignment';
+
+/**
+ * Grid state handed to the pill for session storage through the Assignment Definition tab, and read back
+ * from it. Restoring the facility the drawer was open on brings the drawer back with it.
+ *
+ * The facility is stored as its OID rather than its grid index: the grid is rebuilt from the dictionary
+ * and the server on every visit, so an index can point at a different facility by the time the pill is
+ * reopened.
+ */
+export interface FacilityAssignmentStorageEntity {
+  filterText?: string;
+  sortColumn?: FacilitySortColumn;
+  sortAscending?: boolean;
+  currentPage?: number;
+  selectedFacilityOID?: number;
+}
 
 /** A row of the facility grid. `index` points back into the `facilities` array. */
 interface FacilityAssignmentRow {
@@ -46,6 +62,12 @@ const ASSIGNMENT_SEPARATOR = ' · ';
   imports: [CommonModule],
 })
 export class FacilityAssignmentDefinitionComponent extends CleanUpComponent implements OnInit, OnDestroy {
+  /**
+   * Grid state the pill was left with, or null on a first open. Set by the Assignment Definition tab
+   * before this view is created, so the first read already knows which facility to come back to.
+   */
+  @Input() restoreState: FacilityAssignmentStorageEntity | null = null;
+
   /** One entry per facility, in the order the grid was built. Row indices point in here. */
   facilities: HCMStaffAssignMethodAssignment[] = [];
 
@@ -86,7 +108,22 @@ export class FacilityAssignmentDefinitionComponent extends CleanUpComponent impl
 
   ngOnInit(): void {
     this.registerForSidebar();
+    // Filter and sort stand on their own; the page and the selected facility wait for the rows to exist.
+    this.filterText = this.restoreState?.filterText ?? this.filterText;
+    this.sortColumn = this.restoreState?.sortColumn ?? this.sortColumn;
+    this.sortAscending = this.restoreState?.sortAscending ?? this.sortAscending;
     this.load();
+  }
+
+  /** Grid state for the pill's session storage entry, collected by the Assignment Definition tab. */
+  getDataToStore(): FacilityAssignmentStorageEntity {
+    return {
+      filterText: this.filterText,
+      sortColumn: this.sortColumn,
+      sortAscending: this.sortAscending,
+      currentPage: this.currentPage,
+      selectedFacilityOID: Number(this.facilities[this.selectedIndex]?.Facility?.OID) || undefined,
+    };
   }
 
   override ngOnDestroy(): void {
@@ -320,7 +357,13 @@ export class FacilityAssignmentDefinitionComponent extends CleanUpComponent impl
    * replaces the site-wide method outright, which is what the prompt before it warns about.
    */
   private load(): void {
-    const previousOID = Number(this.facilities[this.selectedIndex]?.Facility?.OID) || 0;
+    // A facility restored from session storage is only looked for on the first read; after that the
+    // drawer's own row is the one to come back to, so a save that reloads the grid does not jump back to
+    // where the pill was left.
+    const restore = this.restoreState;
+    this.restoreState = null;
+    const previousOID =
+      Number(this.facilities[this.selectedIndex]?.Facility?.OID) || Number(restore?.selectedFacilityOID) || 0;
 
     this.subSink.sink = forkJoin({
       options: readAssignmentFieldOptions(this.dictionaryService),
@@ -359,6 +402,9 @@ export class FacilityAssignmentDefinitionComponent extends CleanUpComponent impl
 
         this.dirty = false;
         this.loaded = true;
+        if (restore?.currentPage) {
+          this.currentPage = restore.currentPage;
+        }
         this.clampPage();
         this.cdr.markForCheck();
       },
