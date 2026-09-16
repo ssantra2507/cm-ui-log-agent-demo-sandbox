@@ -60,18 +60,11 @@
   }
 
   /*
-    Actions panel: a fixed width sized so the full-width buttons hold the widest label ("Rename",
-    "Delete") with symmetric 16px margins and no horizontal scrollbar. Fixed rather than a percentage
-    so it can't shrink below the buttons' content on a narrow window. The file list takes whatever is
-    left after the fixed folders (25%) and this panel. Kept on top of the bootstrap col classes so the
-    row gutters/box-sizing still come from bootstrap; `.file-manager` outranks the `.col-md-*` widths.
+    The file list takes whatever is left after the fixed folders column (25%) — there is no third
+    (Actions) column any more; row actions live in each row's own "..." menu instead (D-4). Kept on top
+    of the bootstrap col classes so the row gutters/box-sizing still come from bootstrap;
+    `.file-manager` outranks the `.col-md-*` widths.
   */
-  .fm-actions-col {
-    flex: 0 0 180px;
-    max-width: 180px;
-    min-width: 180px;
-  }
-
   .fm-files-col {
     flex: 1 1 auto;
     max-width: none;
