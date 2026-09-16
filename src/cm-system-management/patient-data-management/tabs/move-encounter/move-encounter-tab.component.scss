@@ -1,0 +1,146 @@
+/*
+ * The docked sidebar (`.patient-data-management-layout-container`/`.with-sidebar`/`.sidebar-area`) now
+ * lives in `patient-data-management.component.scss` — `<cm-move-encounter-sidebar>` is mounted at the
+ * SHELL level, sibling to this tab's content, the same way `<cm-app-crosstab-sidebar>` is mounted one
+ * level up from `profile-tab.component` in `indicator-landing.component.html`. This component keeps
+ * only `.with-sidebar`'s effect on ITS OWN width (below) — `panelOpen()` still drives that class from
+ * here since the signal lives on this tab, but the sidebar's own dimensions are the shell's concern.
+ */
+
+/*
+ * `height: auto`, NOT `height: 100%` — confirmed empirically (via `getComputedStyle` on the live page)
+ * that an explicit percentage height here resolves against nothing definite in the flex chain above it
+ * and collapses to the content's own height (294px measured, vs. the row's real 371px). Default
+ * `align-items: stretch` (the flex default; `height: auto` is required for stretch to actually apply —
+ * a non-auto cross-size value opts an item OUT of stretch per spec) correctly filled the full 371px in
+ * the same test.
+ */
+.move-encounter-content-area {
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
+  transition: width 0.3s ease;
+  padding: 1rem;
+
+  .field-label {
+    font-weight: 600;
+    margin-bottom: 0.25rem;
+  }
+
+  .instruction-text {
+    color: #6c757d;
+    margin-bottom: 0.75rem;
+  }
+
+  /*
+   * `flex: 1 1 auto` — NOT a percentage width. `indicator-landing.component.scss`'s `.with-sidebar {
+   * width: 70% }` is 70% of that page's near-full-viewport-width container; this component's own
+   * container sits inside a padded/gutttered `.form-area` card (`patient-data-management.component.html`),
+   * so the same percentage is 70% of a narrower number and reads as a different, wrong proportion.
+   * Letting the content area simply take "whatever's left" after the sidebar's own fixed width (now in
+   * `patient-data-management.component.scss`) keeps the sidebar a consistent, comparable size
+   * regardless of how wide the surrounding card is.
+   */
+  &.with-sidebar {
+    flex: 1 1 auto;
+    width: auto;
+  }
+}
+
+/* ── Stage 1: source patient ────────────────────────────────────────────── */
+
+/*
+ * Colors matched to Alloy tokens by sampling the reference screenshot pixel-by-pixel (canvas
+ * `getImageData`, darkest-pixel-per-region) rather than guessed: card fill and border, and every text
+ * role below, land exactly on an existing `--alloy-alias-color-*` value — this is a design-system
+ * card, not a plain Bootstrap one.
+ */
+.patient-info-card {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.625rem 1rem;
+  border: 1px solid var(--alloy-alias-color-border-default, #627388);
+  border-radius: 0.25rem;
+  background-color: var(--alloy-alias-color-background-default, #f2f6fa);
+  font-size: 0.875rem;
+  flex-wrap: wrap;
+}
+
+.patient-info-name {
+  font-weight: 600;
+  color: var(--alloy-alias-color-text-strong, #2d4460);
+}
+
+.patient-info-sep {
+  color: var(--alloy-alias-color-border-default, #627388);
+}
+
+.patient-info-field {
+  color: var(--alloy-alias-color-text-strong, #2d4460);
+}
+
+.patient-info-link,
+.change-patient-link {
+  color: var(--alloy-alias-color-text-primary-default, #007793);
+  text-decoration: none;
+  cursor: pointer;
+
+  &.disabled {
+    color: #adb5bd;
+    cursor: not-allowed;
+    text-decoration: none;
+    pointer-events: none;
+  }
+}
+
+/* ── Stage 2: encounters table ──────────────────────────────────────────── */
+
+.encounters-heading {
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+/*
+ * CF-022: text cells truncate instead of wrapping, and each carries its own full value as a tooltip,
+ * so a long facility, diagnosis or physician name never widens the grid past the viewport.
+ */
+.text-ellipsis {
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The whole row opens the panel (not just the "Move Encounter" link), so it must read as clickable. */
+:host ::ng-deep .move-encounter-grid tr.encounter-row {
+  cursor: pointer;
+}
+
+/* The row whose panel is open, so the table and the panel visibly agree on the same encounter. */
+:host ::ng-deep .move-encounter-grid tr.selected-encounter-row {
+  border-left: 3px solid #0d6efd;
+
+  > td {
+    background-color: #e7f1ff;
+  }
+}
+
+/* Rendered as a `<button>` (no `<a>`, per the anti-pattern list) but styled to read as a text link. */
+.move-encounter-link {
+  border: none;
+  background: none;
+  padding: 0;
+  color: #0d6efd;
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+
+  &:disabled {
+    color: #adb5bd;
+    cursor: not-allowed;
+    text-decoration: none;
+  }
+}
