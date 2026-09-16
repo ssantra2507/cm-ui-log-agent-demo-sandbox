@@ -701,8 +701,9 @@ describe('EmployeeHealthComponent', () => {
     });
   });
 
-  // verifies navigateToUserFieldsTab selects tab index 7 (0-based, User Fields is tab 8), records the
-  // invalid-tab marker, and only re-triggers the defer-render flag on the first call
+  // verifies navigateToUserFieldsTab selects tab index 5 (0-based, User Fields is tab 6 in the
+  // 6-tab post-refactor layout), records the invalid-tab marker, and only re-triggers the
+  // defer-render flag on the first call
   describe('navigateToUserFieldsTab', () => {
     it('should select the User Fields tab and mark it invalid', () => {
       component.cmAlloyTabs = {} as any;
@@ -711,9 +712,9 @@ describe('EmployeeHealthComponent', () => {
 
       component['navigateToUserFieldsTab']();
 
-      expect(selectTabSpy).toHaveBeenCalledWith(7);
-      // EmployeeHealthTabs.UserFields is a numeric enum member (value 7); the map key is its string form
-      expect(component.invalidTabAndFields.has('7')).toBeTrue();
+      expect(selectTabSpy).toHaveBeenCalledWith(5);
+      // EmployeeHealthTabs.UserFields is a numeric enum member (value 5); the map key is its string form
+      expect(component.invalidTabAndFields.has('5')).toBeTrue();
       expect(component.renderedUF).toBeTrue();
     });
 
@@ -1665,8 +1666,6 @@ describe('EmployeeHealthComponent', () => {
           Test: dict(24, 'PPD', 'PPD Skin Test'),
           DateOfTest: '05/01/2025',
           FinalResult: dict(25, 'NEG', 'Negative'),
-          ResultDate: '05/03/2025',
-          FollowUpAction: dict(26, 'NONE', 'None'),
           FollowUpDate: '05/10/2025',
           AnatomicSite: dict(27, 'RARM', 'Right Arm'),
           Comments: 'test note',
