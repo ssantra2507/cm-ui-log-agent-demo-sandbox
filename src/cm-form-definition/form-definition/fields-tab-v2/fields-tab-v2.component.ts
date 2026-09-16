@@ -1532,17 +1532,23 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   }
 
   /** Backtick and tilde break downstream Cache lookups on the field name, so keystrokes for them are swallowed. */
-  public blockInvalidFieldNameKeys(e: { event?: KeyboardEvent }): void {
-    if (e?.event?.key === '`' || e?.event?.key === '~') {
-      e.event.preventDefault();
+  public blockInvalidFieldNameKeys(event: KeyboardEvent): void {
+    if (event?.key === '`' || event?.key === '~') {
+      event.preventDefault();
     }
   }
 
-  /** Catches paste/IME input that bypasses keydown by stripping the same disallowed characters. */
-  public stripInvalidFieldNameChars(e: { component?: { option: (name: string, value?: string) => string } }): void {
-    const value = e?.component?.option('value') ?? '';
+  /**
+   * Catches paste/IME input that bypasses keydown by stripping the same disallowed characters.
+   *
+   * `cm-text` commits the raw keystroke to `Criteria` via its own CVA before this native `(input)`
+   * listener on the host even runs, so the fix has to go back through `setValue` rather than the
+   * DOM node cm-text wraps — writing to the input directly would desync it from the control.
+   */
+  public stripInvalidFieldNameChars(row: FormGroup): void {
+    const value = row?.get('Criteria')?.value ?? '';
     if (value.includes('`') || value.includes('~')) {
-      e.component.option('value', value.replace(/[`~]/g, ''));
+      row.get('Criteria')?.setValue(value.replace(/[`~]/g, ''));
     }
   }
 
