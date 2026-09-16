@@ -3168,7 +3168,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   loadHelpDocument(): void {
     this.helpService.loadHelpDocument('PatientLookup_PatientLookup');
   }
-  
+
   /**
    * get the label of the field (either Event Number or QM Number) based on the Function code
    *

@@ -1173,6 +1173,9 @@ describe('MedicalRecordsComponent', () => {
       expect(medicalRecordsServiceMock.saveMedicalRecords).not.toHaveBeenCalled();
       expect(component.submittedInvalid).toBeTrue();
       expect(invalidSpy).toHaveBeenCalledWith(MedicalRecordsTabs, true, component.medicalRecordsForm, true);
+      // Drives SelectFirstInvalidDirective so the user lands on the first invalid field instead of
+      // having to scroll and hunt for it.
+      expect(component.selectInvalidField).toBeTrue();
     });
 
     it('should save a valid form and adopt the server-assigned record OID', () => {

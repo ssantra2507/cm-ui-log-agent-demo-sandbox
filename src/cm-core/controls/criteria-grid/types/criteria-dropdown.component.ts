@@ -14,6 +14,7 @@ import { CriteriaCell } from './criteria-cell';
   template: `
     <cm-staticdropdown
       [Id]="'criteriaList' + cell.index"
+      [className]="cmClass()"
       [optionList]="optionList"
       [value]="control?.value"
       [Isdisabled]="isReadonly"
