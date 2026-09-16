@@ -69,12 +69,14 @@
       [attr.data-testid]="testIds.warningBanner"
     ></sympl-message-bar>
 
-    <div class="panel-section" [attr.data-testid]="testIds.sourceSummary">
+    <div class="panel-section panel-section--encounter" [attr.data-testid]="testIds.sourceSummary">
       <div class="panel-section-title">Encounter</div>
       @if (sourceSummary) {
-        <div class="summary-line">{{ sourceSummary.date }}</div>
+        <div class="summary-date">{{ sourceSummary.date }}</div>
         <div class="summary-line">{{ sourceSummary.typeAndFacility }}</div>
-        <div class="summary-line">{{ sourceSummary.diagnosis }}</div>
+        @if (sourceSummary.diagnosis) {
+          <div class="summary-line">{{ sourceSummary.diagnosis }}</div>
+        }
       }
     </div>
 
@@ -118,30 +120,6 @@
           [attr.data-testid]="testIds.selectDestinationBtn"
         ></sympl-secondary-button>
       }
-    </div>
-  </div>
-
-  <!--
-    Right-aligned, close together — crosstab-sidebar's DEFAULT footer shape (`flex-end` + a 0.75rem gap,
-    `crosstab-sidebar.component.scss:294-298`), not its `.space-between` modifier (reserved for that
-    sidebar's own confirm views). Cancel as `sympl-tertiary-button` to match. There is no Save & Close:
-    the move is a single atomic action, not an edit to stage.
-  -->
-  <div class="sidebar-footer">
-    <div class="footer-buttons">
-      <sympl-tertiary-button
-        type="button"
-        text="Cancel"
-        (click)="closed.emit()"
-        [attr.data-testid]="testIds.cancelBtn"
-      ></sympl-tertiary-button>
-      <sympl-primary-button
-        type="button"
-        text="Move Encounter"
-        [disabled]="!canMove"
-        (click)="move.emit()"
-        [attr.data-testid]="testIds.moveBtn"
-      ></sympl-primary-button>
     </div>
   </div>
 </div>

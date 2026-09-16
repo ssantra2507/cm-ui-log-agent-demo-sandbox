@@ -292,13 +292,21 @@ describe('MoveEncounterTabComponent', () => {
         });
       });
 
-      it('should fall back to em dashes when date/diagnosis are empty', () => {
-        component.encounters.set([{ ...sourceRow, StartDate: '', Diagnosis: '' }]);
+      it('should fall back to an em dash when date is empty', () => {
+        component.encounters.set([{ ...sourceRow, StartDate: '' }]);
         component.selectedEncounterOID.set(sourceRow.OID);
 
-        const summary = component.sourceSummary();
-        expect(summary?.date).toBe('—');
-        expect(summary?.diagnosis).toBe('—');
+        expect(component.sourceSummary()?.date).toBe('—');
+      });
+
+      // No placeholder for diagnosis: the confirmed design only renders that line at all when a real
+      // diagnosis exists (`PatientDataManagementPage.tsx`'s panel-encounter block) — an empty encounter
+      // must produce an empty string the sidebar's own `@if` can hide, not a dash it would show.
+      it('should leave diagnosis as an empty string, not an em dash, when there is none', () => {
+        component.encounters.set([{ ...sourceRow, Diagnosis: '' }]);
+        component.selectedEncounterOID.set(sourceRow.OID);
+
+        expect(component.sourceSummary()?.diagnosis).toBe('');
       });
 
       it('should join type and facility with only the parts that are present', () => {
@@ -848,6 +856,18 @@ describe('MoveEncounterTabComponent', () => {
         expect(mockToastService.genericToast).toHaveBeenCalledWith(MOVE_SUCCEEDED_MESSAGE, '', 'success');
       });
 
+      // The shell's saveForm()-driven close (Unsaved-Changes modal -> Save) has no other way to learn
+      // that THIS specific attempt succeeded, since stateChange alone looks the same as a plain Cancel.
+      it('should emit moveSucceeded', () => {
+        setMovable();
+        let emitted = false;
+        component.moveSucceeded.subscribe(() => (emitted = true));
+
+        component.moveEncounter();
+
+        expect(emitted).toBeTrue();
+      });
+
       it('should log the Modify audit entry with the correct From/To OIDs', () => {
         setMovable();
         component.moveEncounter();
@@ -920,6 +940,17 @@ describe('MoveEncounterTabComponent', () => {
         expect(component.moving()).toBeFalse();
         expect(component.selectedEncounterOID()).toBe(10);
       });
+
+      it('should NOT emit moveSucceeded', () => {
+        mockEncMove.moveEncounter.and.returnValue(of({ Succeeded: false, Message: 'Refused.' }));
+        setMovable();
+        let emitted = false;
+        component.moveSucceeded.subscribe(() => (emitted = true));
+
+        component.moveEncounter();
+
+        expect(emitted).toBeFalse();
+      });
     });
 
     describe('on transport error', () => {
@@ -932,6 +963,17 @@ describe('MoveEncounterTabComponent', () => {
         expect(mockToastService.ErrorToast).toHaveBeenCalled();
         expect(component.moving()).toBeFalse();
         expect(component.selectedEncounterOID()).toBe(10);
+      });
+
+      it('should NOT emit moveSucceeded', () => {
+        mockEncMove.moveEncounter.and.returnValue(throwError(() => new Error('network error')));
+        setMovable();
+        let emitted = false;
+        component.moveSucceeded.subscribe(() => (emitted = true));
+
+        component.moveEncounter();
+
+        expect(emitted).toBeFalse();
       });
     });
   });

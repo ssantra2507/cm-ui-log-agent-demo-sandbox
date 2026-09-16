@@ -52,6 +52,14 @@ export class FormFooterComponent {
   public showCancel = input<boolean>(true);
 
   /**
+   * Set false to hide the plain Save (stay-open) button in edit mode, leaving just Save & close.
+   * For a form whose one action is atomic/final (nothing to keep editing after a successful save),
+   * a "Save, stay open" option has no state to return to — showing it anyway invites a click that
+   * does nothing distinguishable from Save & close.
+   */
+  public showSave = input<boolean>(true);
+
+  /**
    * When non-null, Save & close renders as a `sympl-split-button` with these menu options
    * (e.g. Support Services' "Save & add new entry"). When null, a plain primary button.
    */

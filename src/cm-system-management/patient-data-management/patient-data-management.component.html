@@ -4,9 +4,9 @@
   Shell only: the title bar with the single shared Help affordance and the five-tab strip. Each tab
   renders one legacy data-correction utility and owns nothing global.
 
-  **No `cm-form-footer`** — this is `common-layout-pattern.md`'s Exception B (master-detail,
-  list-driven): there is no page-level Save / Save & Close pair and no form-level Delete, because the
-  only mutating action is the atomic Move inside the Move Encounter tab's own confirmation panel.
+  A page-level `cm-form-footer` (Cancel / Move Encounter, `[showSave]="false"`) renders below while the
+  Move Encounter tab is active — the only mutating action on this screen is the atomic Move started
+  from that panel, so there is still no plain Save and no form-level Delete (Exception B in spirit).
 
   Tabs render from `accessibleTabs`, which is `PATIENT_DATA_MANAGEMENT_TABS` filtered in place, so the
   rendered order is the fixed order and the rendered index is the index `selectTab()` clicks.
@@ -85,6 +85,7 @@
                         [isInquiry]="isInquiryMode"
                         [restoredState]="restoredMoveEncounterState"
                         (stateChange)="onMoveEncounterStateChange($event)"
+                        (moveSucceeded)="onMoveEncounterSucceeded()"
                       ></cm-move-encounter-tab>
                     </sympl-tab>
                   }
@@ -163,13 +164,37 @@
           [destinationPatientDOB]="moveEncounterTabComponent.destinationPatientDOB()"
           [destinationPatientMRN]="moveEncounterTabComponent.destinationPatientMRN()"
           [isPanelInquiry]="moveEncounterTabComponent.isPanelInquiry()"
-          [canMove]="moveEncounterTabComponent.canMove()"
           (closed)="moveEncounterTabComponent.closePanel()"
           (selectDestination)="moveEncounterTabComponent.openDestinationPatientLookup()"
           (clearDestination)="moveEncounterTabComponent.clearDestinationPatient()"
-          (move)="moveEncounterTabComponent.moveEncounter()"
         ></cm-move-encounter-sidebar>
       }
     </div>
   </div>
+
+  <!--
+    Cancel / Move Encounter — full-width page-level footer, matching the standard `cm-form-footer`
+    band every other module uses (Concurrent Review pattern), sitting BELOW both the content area and
+    the docked sidebar, not confined to the left column. Only rendered while the Move Encounter tab is
+    active: the four reserved tabs have no mutating action for it to drive. `[showSave]="false"` — Move
+    Encounter is atomic, there is no "Save, stay open" state distinct from Save & close. Cancel now
+    runs the same dirty-check flow as every other module (`onCancel` -> `cancelForm`); the sidebar's own
+    header "X" icon remains a silent, non-prompting dismiss of the panel only.
+
+    Move Encounter is always enabled here, deliberately NOT gated on `canMove()` — clicking it while a
+    prerequisite is missing (no encounter selected, no destination, same-patient) falls through to
+    `moveEncounter()`'s own `!canMove()` branch, which raises the specific legacy-worded error message
+    for whichever check actually failed. Disabling the button up front would silently hide that
+    messaging instead of surfacing it.
+  -->
+  @if (isTabActive(TabId.MoveEncounter)) {
+    <cm-form-footer
+      [mode]="isInquiryMode ? 'inquiry' : 'edit'"
+      [showSave]="false"
+      [labels]="{ cancel: 'Cancel', save: 'Save', saveClose: 'Move Encounter', close: 'Close' }"
+      (save)="onSave($event)"
+      (cancelled)="onCancel()"
+      [attr.data-testid]="testIds.footer"
+    ></cm-form-footer>
+  }
 </div>

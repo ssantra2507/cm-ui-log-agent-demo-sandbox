@@ -22,6 +22,7 @@
         (click)="saveForm(true)"
       ></sympl-primary-button>
       }
+      @if (showSave()) {
       <sympl-secondary-button
         type="button"
         [text]="labels().save"
@@ -29,6 +30,7 @@
         [disabled]="disabled()"
         (click)="saveForm(false)"
       ></sympl-secondary-button>
+      }
       @if (showCancel()) {
       <sympl-tertiary-button
         type="button"

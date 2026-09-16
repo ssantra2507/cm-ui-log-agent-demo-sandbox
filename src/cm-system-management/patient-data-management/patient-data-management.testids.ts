@@ -11,4 +11,5 @@ export const PatientDataManagementTestIds = {
   tab: 'patient-data-management-tab',
   noAccess: 'patient-data-management-no-access',
   help: 'patient-data-management-help-btn',
+  footer: 'patient-data-management-footer',
 } as const;
