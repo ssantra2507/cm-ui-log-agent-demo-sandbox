@@ -22,7 +22,9 @@
   }
 
   @if (facilityAssignmentVisible) {
-    <cm-facility-assignment-definition></cm-facility-assignment-definition>
+    <cm-facility-assignment-definition
+      [restoreState]="facilityAssignmentRestoreState"
+    ></cm-facility-assignment-definition>
   }
 
   @if (facilityRulesVisible) {
