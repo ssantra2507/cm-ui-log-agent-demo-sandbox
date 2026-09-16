@@ -1,12 +1,9 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ViewChild } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
-
+import { CommentComponent } from 'src/cm-core/controls/comment/comment.component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-
 import { CriteriaCell } from './criteria-cell';
 
-/** `(onblur)`, not `(blur)`: blur does not bubble and the host is never the focused element, so a
- *  plain `(blur)` on the host tag never fires. */
 @Component({
   standalone: true,
   selector: 'cm-criteria-comment',
@@ -21,10 +18,8 @@ import { CriteriaCell } from './criteria-cell';
       commentsCSS="form-control"
       [viewonly]="isReadonly"
       [commentRows]="2"
+      [externalErrorMessage]="requiredMessage()"
       (onblur)="emitBlur()"></cm-comment>
-    @if (showMessage && hasError()) {
-      <span class="criteria-validation-message text-invalid">{{ message() }}</span>
-    }
   `,
   styles: `
     /* A long response scrolls inside its own box rather than expanding the row. */
@@ -37,4 +32,16 @@ import { CriteriaCell } from './criteria-cell';
     }
   `,
 })
-export class CriteriaCommentComponent extends CriteriaCell {}
+export class CriteriaCommentComponent extends CriteriaCell {
+  @ViewChild(CommentComponent) private commentCmp?: CommentComponent;
+
+  /** "Required" only after a save attempt (submittedInvalid), and only while the LIVE text — not the
+   *  outer control's blur-synced value — is still empty. */
+  requiredMessage(): string {
+    if (!this.showMessage || !this.cell.required || !this.state.submittedInvalid()) {
+      return '';
+    }
+    const live = (this.commentCmp?.commentForm?.get('NewComment')?.value as string) ?? this.control?.value ?? '';
+    return live ? '' : 'Required';
+  }
+}

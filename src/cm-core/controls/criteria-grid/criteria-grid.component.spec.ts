@@ -341,6 +341,86 @@ describe('CriteriaGridComponent', () => {
       expect(form.get('Fields.1.Response').valid).toBeTrue();
     });
 
+    it('should reject invalid cache characters on a comment criterion, same as a text criterion', () => {
+      const form = render([row(criterion({ FieldType: BaseFieldTypes.Comments }))]);
+
+      form.get('Fields.0.Response').setValue('bad ^ value');
+
+      expect(form.get('Fields.0.Response').hasError('invalidCacheCharacters')).toBeTrue();
+    });
+
+    it('should show required and text-validation messages for a comment criterion in one place, not two', () => {
+      const form = render([row(criterion({ FieldType: BaseFieldTypes.Comments, Mandatory: true }))]);
+      fixture.componentRef.setInput('submittedInvalid', true);
+      fixture.detectChanges();
+
+      // No separate outer message span left over from the required check.
+      expect(fixture.nativeElement.querySelector('.criteria-validation-message')).toBeNull();
+      // The single message renders inside cm-comment's own error slot.
+      expect(fixture.nativeElement.querySelectorAll('.text-invalid').length).toBe(1);
+      expect(fixture.nativeElement.querySelector('.error--spl-char').textContent.trim()).toBe('Required');
+
+      form.get('Fields.0.Response').setValue('bad ^ value');
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelectorAll('.text-invalid').length).toBe(1);
+      expect(fixture.nativeElement.querySelector('.error--spl-char').textContent.trim()).toContain('Cannot contain');
+    });
+
+    it('should flag invalid characters in a comment as the user types, before any blur', () => {
+      const form = render([row(criterion({ FieldType: BaseFieldTypes.Comments }))]);
+      const textarea = fixture.debugElement.query(By.css('cm-comment textarea')).nativeElement as HTMLTextAreaElement;
+
+      textarea.value = 'bad ^ value';
+      textarea.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+
+      // The outer Response control only syncs on blur — proves the message came from the live typed
+      // text inside cm-comment, not from a value that has already round-tripped through it.
+      expect(form.get('Fields.0.Response').value).toBe('');
+      expect(fixture.nativeElement.querySelector('.error--spl-char').textContent.trim()).toContain('Cannot contain');
+    });
+
+    it('should clear the comment required message as the user types, before any blur', () => {
+      const form = render([row(criterion({ FieldType: BaseFieldTypes.Comments, Mandatory: true }))]);
+      fixture.componentRef.setInput('submittedInvalid', true);
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('.error--spl-char').textContent.trim()).toBe('Required');
+
+      const textarea = fixture.debugElement.query(By.css('cm-comment textarea')).nativeElement as HTMLTextAreaElement;
+      textarea.value = 'now filled in';
+      textarea.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+
+      expect(form.get('Fields.0.Response').value).toBe('');
+      expect(fixture.nativeElement.querySelector('.error--spl-char')).toBeNull();
+    });
+
+    it('should require a mandatory SelectSingleFromLookup criterion left untouched', () => {
+      const form = render([
+        row(criterion({ FieldType: BaseFieldTypes.SelectSingleFromLookup, Mandatory: true })),
+      ]);
+
+      expect(form.get('Fields.0.ResponseTerm').value).toEqual({ Name: '', OID: 0 });
+      expect(form.get('Fields.0.ResponseTerm').valid).toBeFalse();
+    });
+
+    it('should require a mandatory SelectSingleFromList criterion', () => {
+      const form = render([
+        row(
+          criterion({
+            FieldType: BaseFieldTypes.SelectSingleFromList,
+            Mandatory: true,
+            SelectItems: [{ InternalValue: 'A', ExternalValue: 'Option A' }],
+          })
+        ),
+      ]);
+
+      expect(form.get('Fields.0.Response').valid).toBeFalse();
+      expect(form.valid).toBeFalse();
+    });
+
     it('should never require a literal row — it has no editor to fill in', () => {
       const form = render([row(criterion({ FieldType: BaseFieldTypes.Literal, Mandatory: true }))]);
 
@@ -634,6 +714,14 @@ describe('CriteriaGridComponent', () => {
       render([row(criterion({ Mandatory: true }))]);
 
       expect(fixture.nativeElement.querySelector('.criteria-validation-message')).toBeNull();
+    });
+
+    it('should show Required for a mandatory SelectSingleFromLookup criterion left untouched', () => {
+      render([row(criterion({ FieldType: BaseFieldTypes.SelectSingleFromLookup, Mandatory: true }))]);
+      fixture.componentRef.setInput('submittedInvalid', true);
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('.criteria-validation-message')).not.toBeNull();
     });
 
     it('should show a plain "Required" rather than a per-criterion message — the row it renders under already identifies the criterion', () => {

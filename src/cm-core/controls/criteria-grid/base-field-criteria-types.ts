@@ -92,7 +92,15 @@ const commentType: CriteriaFieldTypeDef = {
   kind: 'comment',
   rowClass: 'criteria-comment-row',
   matches: isOneOf(BaseFieldTypes.WordProcessing, BaseFieldTypes.Comments),
-  build: (context) => [leaf('Response', CriteriaCommentComponent, context, requiredWhen(context.mandatory))],
+  build: (context) => [
+    leaf(
+      'Response',
+      CriteriaCommentComponent,
+      context,
+      [...requiredWhen(context.mandatory), context.validators.noInvalidCacheCharacters()],
+      { required: context.mandatory }
+    ),
+  ],
   seed: seedResponse,
   encode: encodeResponse,
 };
@@ -189,9 +197,14 @@ const lookupType: CriteriaFieldTypeDef = {
       }
     ),
   ],
+  // Seeded with an empty DictTerm, not null: `dictionaryRequiredValidator` treats a falsy control
+  // value as valid, so a null seed would leave a mandatory lookup silently optional until touched
+  // (same defect as AC 6.1 on the host's Structure control).
   seed: (field) => {
     const value = field?.Values?.[0];
-    return { ResponseTerm: value?.OID ? ({ Name: value.Name, OID: value.OID } as DictTerm) : null };
+    return {
+      ResponseTerm: (value?.OID ? { Name: value.Name, OID: value.OID } : { Name: '', OID: 0 }) as DictTerm,
+    };
   },
   encode: (_field, group) => {
     const term = group?.get('ResponseTerm')?.value as DictTerm;
