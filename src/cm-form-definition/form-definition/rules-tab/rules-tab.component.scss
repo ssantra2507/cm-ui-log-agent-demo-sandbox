@@ -28,6 +28,44 @@
   min-height: 0;
 }
 
+/**
+ * Grid-list height, and therefore whether the grid scrolls at all.
+ *
+ * The grid is bound `[height]="100%"` (see the template), so it needs a *definite* height to resolve
+ * against — otherwise the percentage collapses to `auto`, the grid grows to fit every row, and it spills
+ * past the sticky footer inside the page's `overflow-y: clip` area (the clipped bottom row + cut-off
+ * scrollbar). So the list is pinned to the viewport exactly as the sibling Fields tab does it
+ * (`fields-tab-v2.component.scss`), reusing its tuned offsets — both tabs render in the same shell body,
+ * between the same header card and the same footer, so the same `calc(100vh - Xrem)` lands the list
+ * bottom in the same place. The grid (`flex: 1 1 auto`) then takes the space left under the add-rule bar
+ * and its own scroller appears within it.
+ *
+ * The three modifier classes are the ones the shell *already* binds on `<cm-app-rules-tab>` (see the
+ * `[ngClass]` in `form-definition.component.html`, identical to the Fields tab) for the states that make
+ * the header card taller/shorter. This component uses emulated encapsulation (unlike the Fields tab's
+ * `ViewEncapsulation.None`), so they are reached with `:host-context(...)` — the class lands on this
+ * component's host element — rather than the plain descendant selectors the Fields tab can use.
+ */
+@mixin rules-list-height($wide, $narrow) {
+  height: $wide;
+
+  @media only screen and (max-device-width: 1024px) {
+    height: $narrow;
+  }
+}
+
+:host-context(.edit-info) .rules-tab-list {
+  @include rules-list-height(calc(100vh - 30.2rem), calc(100vh - 32.1rem));
+}
+
+:host-context(.fieldstab-header-small) .rules-tab-list {
+  @include rules-list-height(calc(100vh - 27rem), calc(100vh - 29rem));
+}
+
+:host-context(.fieldstab-Esd-small) .rules-tab-list {
+  @include rules-list-height(calc(100vh - 26.4rem), calc(100vh - 28.2rem));
+}
+
 /* Stable grid: grows with spare room (matching the roomy 80% view) but never shrinks below the width at
    which all five columns show at their intended sizes — so at 100% zoom the table looks the same, not
    squeezed. */
@@ -36,6 +74,14 @@
   flex: 1 1 auto;
   flex-direction: column;
   min-width: 560px;
+  min-height: 0;
+  @include rules-list-height(calc(100vh - 24.6rem), calc(100vh - 26.5rem));
+}
+
+/* The add-rule bar keeps its intrinsic height; the grid below absorbs the rest so its own scroller — not
+   the page — is what scrolls a long rule list. */
+.rules-add-bar {
+  flex: 0 0 auto;
 }
 
 /* The builder is the flexible pane. It keeps the Figma 588px whenever there's room (so 80% zoom is

@@ -137,21 +137,10 @@ export class RulesTabComponent
   });
 
   /**
-   * Grid height. A short list shows in full with no scrollbar; a long one is capped at the Figma
-   * data-table height (583px, "Menu Structure - Form Designer" node 17639:130759) and the grid's own
-   * scroller takes over — which is also what gives the virtual `rowRenderingMode` a viewport to
-   * virtualise against. Header 32px + 48px per row, matching the row heights below.
+   * Grid height is bound `100%` in the template (`auto` when empty); the grid's list container is pinned
+   * to the viewport in the SCSS (mirroring the Fields tab) so that percentage resolves and the grid's own
+   * scroller — not the page — takes over a long list. See `rules-tab.component.scss`.
    */
-  readonly gridHeight = computed<string>(() => {
-    const count = this.rows().length;
-    if (count === 0) {
-      return 'auto';
-    }
-    const headerHeight = 32;
-    const rowHeight = 48;
-    const cap = 583;
-    return Math.min(headerHeight + count * rowHeight + 2, cap) + 'px';
-  });
 
   /** DevExtreme row-drag configuration, assembled in `ngOnInit`. */
   public rowDragging: Record<string, unknown> = {};

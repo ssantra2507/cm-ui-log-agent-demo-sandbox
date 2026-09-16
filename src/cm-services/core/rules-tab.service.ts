@@ -151,9 +151,10 @@ const FIELD_LIST_ACTIONS: RuleAction[] = [
 /** Actions whose payload is the free-text `Message` (`wpActionMessage`, MaxLength 240). */
 const MESSAGE_ACTIONS: RuleAction[] = [RuleAction.PreventSave, RuleAction.Warning];
 
-/** Legacy's action-field response-type exclusion filters, transcribed from
- * `UserFormDefinition.vb:5820-5867`. A field whose response type appears in the filter is **excluded**
- * from that action's field list. */
+/** Action-field response-type exclusion filters. A field whose response type appears in the filter is
+ * **excluded** from that action's field list. Transcribed from legacy `UserFormDefinition.vb:5820-5867`
+ * and reconciled against the Rules spec matrix (`Rules(Focus Fields).csv`). The one deliberate divergence
+ * from legacy is `Enable` + `Computed` — see {@link FILTER_ENABLE}. */
 const FILTER_HIDE_VIS = ['HTML CODE'];
 const FILTER_DELETE = [
   ...FILTER_HIDE_VIS,
@@ -167,9 +168,17 @@ const FILTER_DELETE = [
   'ELAPSED TIME',
   'ELAPSED COMBINED DAYS/TIME',
 ];
-const FILTER_ENABLE_DISABLE = FILTER_DELETE;
+/** `Disable` / `Disable And Delete` — the calculated types (incl. `COMPUTED`) are excluded, matching both
+ * legacy and the spec matrix's `Disable` row. */
+const FILTER_DISABLE = FILTER_DELETE;
+/** `Enable` — identical to `FILTER_DISABLE` **except `COMPUTED` is allowed**. Legacy shared one list for
+ * Enable and Disable (`msActionEnableDisableFilter = msActionDeleteFilter`, a 5/09 bug-4127 change that
+ * added the calculated types to both), but the Rules spec matrix (`Rules(Focus Fields).csv`, "Enable" row)
+ * allows Enable on a Computed field while every other enable/disable-family action forbids it. The spec
+ * wins here. */
+const FILTER_ENABLE = FILTER_DISABLE.filter((t) => t !== 'COMPUTED');
 const FILTER_SET_VALUE = [
-  ...FILTER_ENABLE_DISABLE,
+  ...FILTER_DELETE,
   'COMMENTS',
   'COMBINED DATE/TIME',
   'DATE',
@@ -181,7 +190,7 @@ const FILTER_SET_VALUE = [
   'TIME',
   'WORD PROCESSING',
 ];
-const FILTER_MAND_NOT_MAND = [...FILTER_ENABLE_DISABLE, 'CHECKBOX', 'GROUP', 'TAB'];
+const FILTER_MAND_NOT_MAND = [...FILTER_DELETE, 'CHECKBOX', 'GROUP', 'TAB'];
 
 /** Response types for which legacy exempts `Set Value` from the mandatory-value check
  * (`msAllowBlankSetValue`, `UserFormDefinition.vb:5867`). */
@@ -815,8 +824,9 @@ export class RulesTabService {
       case RuleAction.DisableAndDelete:
         return FILTER_DELETE;
       case RuleAction.Enable:
+        return FILTER_ENABLE;
       case RuleAction.Disable:
-        return FILTER_ENABLE_DISABLE;
+        return FILTER_DISABLE;
       case RuleAction.Mandatory:
       case RuleAction.NotMandatory:
         return FILTER_MAND_NOT_MAND;
