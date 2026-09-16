@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { AbstractControl, FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { debounceTime, distinctUntilChanged } from 'rxjs';
 import { Dictionary, DictTerm } from 'projects/cm-midas-api';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -108,6 +109,10 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
         this.commentTemplateForm = this.buildCommentTemplateForm(details);
         // A fresh template is a fresh chance to be assigned a code, whatever happened on the last one.
         this.commentTemplateCodeRequested = false;
+
+        // AB#1749793 (pill-switching fix): Subscribe to form changes AFTER building the form
+        // This ensures changes are published back to service as user types
+        this.subscribeToFormChanges();
       });
 
     // Code assigned for a newly named template. Applied only while the field is still blank, so a code
@@ -128,7 +133,53 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    // AB#1749793: Final publish on destroy as a safety net
+    // (Primary sync happens via subscribeToFormChanges, but this ensures cleanup)
+    this.publishCurrentStateToService();
     this.subSink.unsubscribe();
+  }
+
+  /**
+   * AB#1749793 (pill-switching fix): Subscribe to form value changes and publish back to service.
+   * This ensures changes are captured in real-time as user types, not just on destroy.
+   * The parent component's subscription will receive these updates and save to session storage.
+   */
+  private subscribeToFormChanges(): void {
+    if (!this.commentTemplateForm) {
+      return;
+    }
+
+    // Listen to all form changes (name, code, prompts)
+    this.subSink.sink = this.commentTemplateForm.valueChanges
+      .pipe(
+        debounceTime(300), // Wait 300ms after user stops typing
+        distinctUntilChanged()
+      )
+      .subscribe(() => {
+        this.publishCurrentStateToService();
+      });
+  }
+
+  /**
+   * AB#1749793: Extract current form state and publish to service.
+   * Called on form changes and on destroy.
+   */
+  private publishCurrentStateToService(): void {
+    if (!this.commentTemplateDetails || !this.commentTemplateForm) {
+      return;
+    }
+
+    const currentState: CommentTemplateSidebarDetails = {
+      mode: this.commentTemplateDetails.mode,
+      name: (this.commentTemplateForm.get('Name')?.value as string) ?? '',
+      code: (this.commentTemplateForm.get('Code')?.value as string) ?? '',
+      functions: [...this.commentTemplateFunctions],
+      prompts: this.getCommentTemplatePromptControls().map((control) => ({
+        Comments: (control.get('Comments')?.value as string) ?? '',
+        Lines: (control.get('Lines')?.value as string)?.toString() ?? '',
+      })),
+    };
+    this.sidebarCommentStatus.setCommentTemplateDetails(currentState);
   }
 
   /**
@@ -223,6 +274,8 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
 
   removeCommentTemplateFunction(oid: number): void {
     this.commentTemplateFunctions = this.commentTemplateFunctions.filter((fn) => fn.OID !== oid);
+    // AB#1749793: Publish updated state after removing a function
+    this.publishCurrentStateToService();
   }
 
   /** Opens the multi-select areas lookup and appends whatever comes back that is not already chosen. */
@@ -253,6 +306,8 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
         ...this.commentTemplateFunctions,
         ...selected.filter((fn) => fn?.OID != null && !known.has(fn.OID)),
       ];
+      // AB#1749793: Publish updated state after adding functions
+      this.publishCurrentStateToService();
       this.cdr.detectChanges();
     });
   }

@@ -1699,7 +1699,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
         // its own Add button for going deeper.
         excludeOIDs: branch.map((child) => child.term?.OID).filter((oid): oid is number => oid != null),
       },
-      'work-assignment-add-modal',
+      'work-assignment-add-modal modal-dialog-centered',
       false
     );
     this.bsModalRef = this.modalService.show(WorkAssignmentAddValuesComponent, modalOptions);

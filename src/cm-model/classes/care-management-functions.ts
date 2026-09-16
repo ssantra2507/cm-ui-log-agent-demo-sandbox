@@ -646,8 +646,12 @@ export class CMFunctionsTree {
     DefaultRoute: '/case-management-settings/dataScan/',
     MidFMNumber: 1,
     GlobalReference: [MidasFunctions.URCES],
+    // AB#1753080: Always return the primary function code to ensure a single pill key
+    // regardless of which tab (Critical Events/Missing Data) is active. Returning the
+    // passed functionCode caused duplicate pills when switching tabs and navigating away.
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     GetPillKey: (functionCode: MidasFunctions) => {
-      return functionCode;
+      return MidasFunctions.URCES;
     },
     GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
       return [baseRoute, functionCode];

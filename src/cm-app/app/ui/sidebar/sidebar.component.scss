@@ -553,6 +553,7 @@
     gap: 0.5rem;
     border-top: 1px solid var(--alloy-comp-color-table-border-light, #e0e0e0);
     padding-top: 0.75rem;
+    padding-right: .4rem;
     margin-top: auto;
   }
 
@@ -965,6 +966,10 @@
       background: var(--alloy-alias-color-background-subtle);
     }
   }
+}
+.rule-info-active{
+  color: var(--alloy-alias-color-feedback-danger-default);
+  background: var(--alloy-alias-color-background-subtle);
 }
 
 .rule-action-menu {

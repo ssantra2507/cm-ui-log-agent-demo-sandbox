@@ -294,6 +294,11 @@ export class DateComponent extends UIControlComponent<string> implements OnInit,
       }
     }, 10);
   }
+  public onclick(){
+     if(this._cmClass.includes('sidebarCalendar')){
+      this.inp?.nativeElement.click();
+     }
+  }
 
   /**
    * Sets input from calendar to true when a calendar is shown
