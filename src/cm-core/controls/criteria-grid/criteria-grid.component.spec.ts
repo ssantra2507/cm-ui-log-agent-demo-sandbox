@@ -367,6 +367,15 @@ describe('CriteriaGridComponent', () => {
       expect(fixture.nativeElement.querySelector('.error--spl-char').textContent.trim()).toContain('Cannot contain');
     });
 
+    it('should mark a mandatory comment criterion invalid, so SelectFirstInvalidDirective can find it', () => {
+      render([row(criterion({ FieldType: BaseFieldTypes.Comments, Mandatory: true }))]);
+      fixture.componentRef.setInput('submittedInvalid', true);
+      fixture.detectChanges();
+
+      const textarea = fixture.debugElement.query(By.css('cm-comment textarea')).nativeElement as HTMLTextAreaElement;
+      expect(textarea.className).toContain('form-icon-field-invalid');
+    });
+
     it('should flag invalid characters in a comment as the user types, before any blur', () => {
       const form = render([row(criterion({ FieldType: BaseFieldTypes.Comments }))]);
       const textarea = fixture.debugElement.query(By.css('cm-comment textarea')).nativeElement as HTMLTextAreaElement;
@@ -668,6 +677,14 @@ describe('CriteriaGridComponent', () => {
       render([row(criterion({ FieldType: BaseFieldTypes.YesNoNABlank }))]);
 
       expect(dropdownCell().optionList.length).toBe(4);
+    });
+
+    it('should mark a mandatory dropdown criterion invalid, so SelectFirstInvalidDirective can find it', () => {
+      render([row(criterion({ FieldType: BaseFieldTypes.YesNo, Mandatory: true }))]);
+      fixture.componentRef.setInput('submittedInvalid', true);
+      fixture.detectChanges();
+
+      expect(dropdownCell().cmClass()).toBe('form-icon-field-invalid');
     });
   });
 
