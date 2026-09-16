@@ -197,7 +197,7 @@ describe('SecurityDefinitionComponent', () => {
       theForm.get(c.minNumberChars).setValue('');
       theForm.get(c.minNumberChars).updateValueAndValidity();
 
-      expect(component.errorText(c.minNumberChars)).toBe('required');
+      expect(component.errorText(c.minNumberChars)).toBe('Required');
     });
 
     it('should return "required" for a required error when submittedInvalid is true', () => {
@@ -206,7 +206,7 @@ describe('SecurityDefinitionComponent', () => {
       theForm.get(c.minNumberChars).setValue('');
       theForm.get(c.minNumberChars).updateValueAndValidity();
 
-      expect(component.errorText(c.minNumberChars)).toBe('required');
+      expect(component.errorText(c.minNumberChars)).toBe('Required');
     });
 
     it('should return "required" for any required field', () => {
@@ -215,7 +215,7 @@ describe('SecurityDefinitionComponent', () => {
       theForm.get(c.numberGraceLogins).setValue('');
       theForm.get(c.numberGraceLogins).updateValueAndValidity();
 
-      expect(component.errorText(c.numberGraceLogins)).toBe('required');
+      expect(component.errorText(c.numberGraceLogins)).toBe('Required');
     });
 
     it('should return the non-negative integer message for invalidNonNegativeInteger error', () => {
