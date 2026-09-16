@@ -175,7 +175,8 @@ body.no-fixed-header-padding {
 // rather than the 35% the wider Reassigned Reviews / Assignment Rules drawers need.
 .sidebar-is-open {
   .sidebar-section-visible:has(.reassigned-reviews-template-section),
-  .sidebar-section-visible:has(.assignment-rules-template-section) {
+  .sidebar-section-visible:has(.assignment-rules-template-section),
+  .sidebar-section-visible:has(.facility-assignment-template-section) {
     .left-container:has(cm-concurrent-review-staff-assignment) {
       width: 65%;
     }
@@ -215,6 +216,11 @@ body.no-fixed-header-padding {
       width: 75%;
     }
     .sidebar-section-visible:has(.assignment-rules-template-section) {
+      .left-container:has(cm-concurrent-review-staff-assignment) .bottom-buttons.global-actions {
+        width: 100%;
+      }
+    }
+    .sidebar-section-visible:has(.facility-assignment-template-section) {
       .left-container:has(cm-concurrent-review-staff-assignment) .bottom-buttons.global-actions {
         width: 100%;
       }
