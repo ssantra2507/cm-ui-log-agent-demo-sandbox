@@ -32,5 +32,6 @@
   //window._distEnv.apiUrl = 'https://q97mdhidbcm20.midasnet.local/MidasWeb/Q97MDHIDBCM20.MIDASNET.LOCAL/QA/WebAPI';
   // Modernization
   //window._distEnv.apiUrl = 'https://d93mdhidbcm09.midasnet.local/MidasWeb/D93MDHIDBCM09.MIDASNET.LOCAL/CMDEV8/WebAPI';
-   window._distEnv.apiUrl = 'https://q97mdhidbcm29.midasnet.local/MidasWeb/Q97MDHIDBCM29.MIDASNET.LOCAL/FQA/WebAPI';
+  // window._distEnv.apiUrl = 'https://q97mdhidbcm29.midasnet.local/MidasWeb/Q97MDHIDBCM29.MIDASNET.LOCAL/FQA/WebAPI';
+   window._distEnv.apiUrl = 'https://Q97MDHIDBCM17.midasnet.local/MidasWeb/Q97MDHIDBCM17.MIDASNET.LOCAL/CMQA8/WebAPI';
 })(this);
