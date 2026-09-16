@@ -24,7 +24,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { Observable, of } from 'rxjs';
-import { catchError, map, take } from 'rxjs/operators';
+import { catchError, filter, map, take } from 'rxjs/operators';
 
 import {
   AccessLogAction,
@@ -738,6 +738,25 @@ export class MedicalRecordsComponent
 
     updateFormValidity(this.medicalRecordsForm);
     this.medicalRecordsForm.updateValueAndValidity({ onlySelf: true, emitEvent: false });
+
+    // updateFormValidity triggers async validators (e.g. duplicate Focus ID check), which put the
+    // form in PENDING. Wait for all async validators to settle before checking validity.
+    if (this.medicalRecordsForm.pending) {
+      this.subSink.sink = this.medicalRecordsForm.statusChanges.pipe(
+        filter((status) => status !== 'PENDING'),
+        take(1)
+      ).subscribe(() => {
+        if (!this.medicalRecordsForm.valid) {
+          this.submittedInvalid = true;
+          this.processInvalidSave(MedicalRecordsTabs, true, this.medicalRecordsForm, true);
+          this.cd.markForCheck();
+        } else {
+          this.submittedInvalid = false;
+          this.finishSave(saveAndClose);
+        }
+      });
+      return;
+    }
 
     if (!this.medicalRecordsForm.valid) {
       this.submittedInvalid = true;
