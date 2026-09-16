@@ -22,7 +22,7 @@ import { AccessLogAction, MidasFunctions } from 'projects/cm-midas-api';
 import { EncMove } from 'projects/cm-midas-api/model/encMove';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { Utilities } from 'src/cm-core/classes/utilities';
-import { MessageIcon } from 'src/cm-core/modal/message/message.component';
+import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
 import { CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { GetDefaultAccessLog } from 'src/cm-model/public-api';
@@ -34,7 +34,7 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
 import { EncMoveDataService } from 'src/cm-services/system-management/enc-move.service';
 
 import { MoveEncounterRow, MoveEncounterState } from '../../models/patient-data-management-tab';
-import { SidePanelComponent } from '../../side-panel/side-panel.component';
+import { MoveEncounterSidebarComponent } from './move-encounter-sidebar/move-encounter-sidebar.component';
 import {
   LOCK_CONTENTION_PREFIX,
   MOVE_ENCOUNTER_TITLE,
@@ -113,7 +113,7 @@ export const emptyMoveEncounterState = (): MoveEncounterState => {
   encapsulation: ViewEncapsulation.Emulated,
   templateUrl: './move-encounter-tab.component.html',
   styleUrls: ['./move-encounter-tab.component.scss'],
-  imports: [CommonModule, TableModule, TooltipModule, SidePanelComponent],
+  imports: [CommonModule, TableModule, TooltipModule, MoveEncounterSidebarComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterState> implements OnInit {
@@ -396,10 +396,14 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
         // in `encounters()`, not this payload, so no display backfill happens here.
         this.encounter.set(payload ?? null);
         this.lockId.set(payload?.LockID ?? 0);
-        this.lockMessage.set(payload?.LockMessage ?? '');
+        const lockMessage = payload?.LockMessage ?? '';
+        this.lockMessage.set(lockMessage);
         this.panelOpen.set(true);
         this.emitState();
         this.cd?.detectChanges();
+        if (lockMessage) {
+          this.showLockContentionModal(lockMessage);
+        }
       },
       error: (err) => {
         this.loadingEncounter.set(false);
@@ -411,6 +415,23 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
         this.cd?.detectChanges();
       },
     });
+  }
+
+  /**
+   * The "record is locked" modal, shown once per row selection — never a silent read-only (D-4). Copies
+   * System Security's single-`Continue`-button precedent (`system-security.component.ts:770-779`),
+   * not `Navigation.showRecordIsLockedMessage`'s two-button **Cancel** / **Open as Read-Only** form:
+   * `MVENC` has no inquiry code to relaunch under, so there is nothing for a second button to do. The
+   * inline `sympl-message-bar` (`lockBanner()`) stays up for as long as the panel is open — the modal
+   * is the one-time announcement, the banner is the standing one.
+   */
+  private showLockContentionModal(lockMessage: string): void {
+    this.openMessage(
+      `${MOVE_ENCOUNTER_TITLE} is locked`,
+      `${lockMessage} Every action in this panel is disabled except Cancel.`,
+      MessageIcon.warning,
+      [{ text: 'Continue', value: 'ok', buttonType: MessageButtonType.primary, action: MessageAction.close }]
+    );
   }
 
   // ---------------------------------------------------------------------------

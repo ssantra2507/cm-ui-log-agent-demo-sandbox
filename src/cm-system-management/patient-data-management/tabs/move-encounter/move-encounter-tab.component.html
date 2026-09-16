@@ -2,21 +2,26 @@
   Move Encounter (MVENC).
 
   Three stages, top to bottom: pick the source patient, pick one of that patient's encounters, then
-  confirm the move to a destination patient in the side panel. Exception B layout — no page footer and
-  no Save/Save & Close pair; the Move action lives in the panel, next to the warning it needs to be
-  read with.
+  confirm the move to a destination patient in a DOCKED side panel — the exact `.content-area`
+  (`.with-sidebar`) / `.sidebar-area` (`.visible`) mechanism `indicator-landing.component.scss` uses
+  for its crosstab sidebar, and the same shape the app-wide Comments sidebar renders as (docked right
+  column, thin border, no dark backdrop, no `position: fixed`). There is no page footer and no
+  Save/Save & Close pair; the Move action lives in the panel's own footer.
 
-  Layout matches the confirmed design screenshots verbatim: instruction line, bordered patient-info
-  card with an "Open in Patient Explorer" link, a "Change patient" link outside the card, an
-  "Encounters for <name> (<count>)" heading, sortable columns, and a plain text "Move Encounter" link
-  per row (not a button) — see divergence D-1/D-9.
+  Layout matches the confirmed design screenshots: instruction line, bordered patient-info card with
+  an "Open in Patient Explorer" link, a "Change patient" link outside the card, an "Encounters for
+  <name> (<count>)" heading, sortable columns, and a plain text "Move Encounter" link per row (not a
+  button) — see divergence D-1/D-9. Contention is announced twice, per the System Security precedent
+  ("the modal is once; the bar is always"): a one-button modal fires the moment a locked row is
+  selected, and a persistent inline banner stays up for as long as the panel is open.
 -->
-<div class="move-encounter-tab p-3" [attr.data-testid]="testIds.tab">
-  <!-- ── Stage 1: source patient ─────────────────────────────────────────── -->
-  <p class="instruction-text">Select a patient to view their encounters</p>
+<div class="move-encounter-layout-container" [attr.data-testid]="testIds.tab">
+  <div class="move-encounter-content-area" [class.with-sidebar]="panelOpen()">
+    <!-- ── Stage 1: source patient ─────────────────────────────────────────── -->
+    <p class="instruction-text">Select a patient to view their encounters</p>
 
-  <div class="field-label">Patient</div>
-  @if (sourcePatientOID() > 0) {
+    <div class="field-label">Patient</div>
+    @if (sourcePatientOID() > 0) {
     <div class="d-flex align-items-center flex-wrap gap-3 mb-3" [attr.data-testid]="testIds.sourcePatientCard">
       <div class="patient-info-card">
         <span class="patient-info-name">{{ sourcePatientLabel() || 'Selected patient' }}</span>
@@ -44,7 +49,7 @@
         Change patient
       </a>
     </div>
-  } @else {
+    } @else {
     <div class="mb-3">
       <sympl-primary-button
         type="button"
@@ -55,10 +60,10 @@
         [attr.data-testid]="testIds.selectSourcePatientBtn"
       ></sympl-primary-button>
     </div>
-  }
+    }
 
-  <!-- ── Stage 2: that patient's encounters ──────────────────────────────── -->
-  @if (sourcePatientOID() > 0) {
+    <!-- ── Stage 2: that patient's encounters ──────────────────────────────── -->
+    @if (sourcePatientOID() > 0) {
     <div class="encounters-heading" [attr.data-testid]="testIds.encountersHeading">
       Encounters for {{ sourcePatientLabel() }} ({{ encounters().length }})
     </div>
@@ -82,9 +87,9 @@
         </tr>
       </ng-template>
       <!--
-        CF-022: every text cell truncates and carries its own full value as a body-container tooltip,
-        so a long facility, diagnosis or physician name stays readable without widening the grid.
-      -->
+          CF-022: every text cell truncates and carries its own full value as a body-container tooltip,
+          so a long facility, diagnosis or physician name stays readable without widening the grid.
+        -->
       <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
         <tr
           class="encounter-row"
@@ -152,123 +157,34 @@
         </tr>
       </ng-template>
     </p-table>
-  }
+    }
+  </div>
+
+  <!--
+    ── Stage 3: confirm the move — docked sidebar, not an overlay ──────────────
+    Same `.content-area`/`.with-sidebar` + `.sidebar-area`/`.visible` mechanism as
+    `indicator-landing.component.scss`'s crosstab sidebar: the wrapper stays mounted (`width: 0;
+    display: none;` when closed) so the width/opacity transition animates, rather than the content
+    popping in via `@if`. The sidebar's own content is a standalone child component, mounted the same
+    way `<cm-app-crosstab-sidebar>` is mounted inside `.indicator-sidebar-area` — not markup inlined
+    into this template.
+  -->
+  <div class="move-encounter-sidebar-area" [class.visible]="panelOpen()">
+    <cm-move-encounter-sidebar
+      [panelTitle]="panelTitle"
+      [lockBanner]="lockBanner()"
+      [warningMessage]="warningMessage"
+      [sourceSummary]="sourceSummary()"
+      [destinationPatientOID]="destinationPatientOID()"
+      [destinationPatientLabel]="destinationPatientLabel()"
+      [destinationPatientDOB]="destinationPatientDOB()"
+      [destinationPatientMRN]="destinationPatientMRN()"
+      [isPanelInquiry]="isPanelInquiry()"
+      [canMove]="canMove()"
+      (closed)="closePanel()"
+      (selectDestination)="openDestinationPatientLookup()"
+      (clearDestination)="clearDestinationPatient()"
+      (move)="moveEncounter()"
+    ></cm-move-encounter-sidebar>
+  </div>
 </div>
-
-<!-- ── Stage 3: confirm the move ─────────────────────────────────────────── -->
-<!--
-  `closeOnBackdrop` is false deliberately: the action inside this panel is irreversible, so a mis-click
-  on the page behind it must not dismiss the panel (and silently release the encounter lock). The ✕ and
-  Escape still close.
--->
-<cm-side-panel
-  [open]="panelOpen()"
-  [title]="panelTitle"
-  [panelTestId]="testIds.panel"
-  [closeOnBackdrop]="false"
-  (closed)="closePanel()"
->
-  @if (lockBanner()) {
-    <!--
-      D-4: contention is announced, never a silent read-only. A non-empty LockMessage means another
-      session, another web app, or the legacy WinForms client holds this encounter — every action
-      below is disabled while it is shown.
-    -->
-    <sympl-message-bar
-      lang="en"
-      icon-style="standard"
-      message-bar-type="warning"
-      overlay="false"
-      persistent="true"
-      class="d-block mb-3"
-      [message]="lockBanner()"
-      [attr.data-testid]="testIds.lockBanner"
-    ></sympl-message-bar>
-  }
-
-  <!--
-    D-6 (revised): one condensed banner replaces the two separate legacy/irreversibility warnings —
-    confirmed against the design screenshot's exact wording. See move-encounter.constants.ts.
-  -->
-  <sympl-message-bar
-    lang="en"
-    icon-style="standard"
-    message-bar-type="warning"
-    overlay="false"
-    persistent="true"
-    class="d-block mb-3"
-    [message]="warningMessage"
-    [attr.data-testid]="testIds.warningBanner"
-  ></sympl-message-bar>
-
-  <div class="panel-section" [attr.data-testid]="testIds.sourceSummary">
-    <div class="panel-section-title">Encounter</div>
-    @if (sourceSummary(); as summary) {
-      <div class="summary-line">{{ summary.date }}</div>
-      <div class="summary-line">{{ summary.typeAndFacility }}</div>
-      <div class="summary-line">{{ summary.diagnosis }}</div>
-    }
-  </div>
-
-  <div class="panel-section">
-    <div class="panel-section-title">Destination patient</div>
-    @if (destinationPatientOID() > 0) {
-      <div class="destination-card" [attr.data-testid]="testIds.destinationCard">
-        <div class="destination-card-row">
-          <div class="destination-card-cell">
-            <div class="destination-card-label">Moving to</div>
-            <div class="destination-card-value">{{ destinationPatientLabel() || 'Selected patient' }}</div>
-          </div>
-          <div class="destination-card-cell">
-            <div class="destination-card-label">DOB</div>
-            <div class="destination-card-value">{{ destinationPatientDOB() || '—' }}</div>
-          </div>
-          <div class="destination-card-cell">
-            <div class="destination-card-label">MRN / ID</div>
-            <div class="destination-card-value">{{ destinationPatientMRN() || '—' }}</div>
-          </div>
-          <button
-            type="button"
-            class="destination-card-clear"
-            aria-label="Clear destination patient"
-            [disabled]="isPanelInquiry()"
-            (click)="clearDestinationPatient()"
-            [attr.data-testid]="testIds.clearDestinationBtn"
-          >
-            &#10005;
-          </button>
-        </div>
-      </div>
-    } @else {
-      <sympl-secondary-button
-        type="button"
-        size="sm"
-        icon="si-search"
-        text="Select destination patient"
-        [disabled]="isPanelInquiry()"
-        (click)="openDestinationPatientLookup()"
-        [attr.data-testid]="testIds.selectDestinationBtn"
-      ></sympl-secondary-button>
-    }
-  </div>
-
-  <!--
-    Cancel → Move, matching the codebase's Cancel-then-primary order. There is no Save & Close: the
-    move is a single atomic action, not an edit that can be staged.
-  -->
-  <div panel-footer class="d-flex gap-2">
-    <sympl-secondary-button
-      type="button"
-      text="Cancel"
-      (click)="closePanel()"
-      [attr.data-testid]="testIds.cancelBtn"
-    ></sympl-secondary-button>
-    <sympl-primary-button
-      type="button"
-      text="Move Encounter"
-      [disabled]="!canMove()"
-      (click)="moveEncounter()"
-      [attr.data-testid]="testIds.moveBtn"
-    ></sympl-primary-button>
-  </div>
-</cm-side-panel>

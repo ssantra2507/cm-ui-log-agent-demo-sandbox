@@ -101,10 +101,41 @@ cm-patient-data-management {
       flex: 0 0 auto;
     }
 
-    /* No scroll here — the page-level container owns the scrollbar. */
+    /*
+     * No scroll here — the page-level container owns the scrollbar. `display: flex; flex-direction:
+     * column` is REQUIRED here, not just `flex: 1 0 auto` — a `flex: ...` declaration on a child only
+     * takes effect when the child's own PARENT is a flex container. Without `display: flex` on this
+     * element, `sympl-tab`'s `flex: 1 1 auto` below is inert (its parent isn't flex), `sympl-tab` sizes
+     * to its content instead of stretching, and the whole chain dead-ends here even though every rule
+     * from this point down looks correct in isolation.
+     */
     .sympl-tabs__content {
+      display: flex;
+      flex-direction: column;
       flex: 1 0 auto;
       overflow: visible;
+    }
+
+    /*
+     * `sympl-tab` (the panel) and `cm-move-encounter-tab` (its content, a custom element) are both left
+     * `display: inline` by Angular/the browser with no rule here — exactly the problem this file's own
+     * top-level `cm-patient-data-management` rule already exists to fix, one level up. Without this,
+     * the flex/height chain established above dead-ends at the tab panel: `cm-move-encounter-tab`'s own
+     * `height: 100%` (or any percentage height) has no sized parent to resolve against, no matter how
+     * correctly the ancestors above it are set up.
+     */
+    sympl-tab {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+
+    cm-move-encounter-tab {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 auto;
+      min-height: 0;
     }
 
     button.sympl-tab__header {
