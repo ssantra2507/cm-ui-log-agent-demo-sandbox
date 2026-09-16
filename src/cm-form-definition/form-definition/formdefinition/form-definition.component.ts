@@ -904,6 +904,9 @@ export class FormDefinitionComponent
     this.theForm.get('name')?.setValue(response?.Name);
     this.NotDuplicateFormName = response?.Name;
     this.name = response?.Name;
+    // The pill is created in `initializePageTracking`, before this fetch, so its second line can
+    // only be filled once the definition has actually arrived.
+    this.syncPillDescription();
     this.fieldsTabData = response?.Criteria;
     this.theData = this.buildTheData(response);
     this.qualifyingCriteria = response?.QualifyingCriteria?.trimEnd();
@@ -1088,6 +1091,9 @@ export class FormDefinitionComponent
     this.name = this.theForm?.getRawValue()?.name;
     this.openService.userSelectedValue = this.theForm?.getRawValue()?.name;
     this.openItemsService.setItemFormName(this.footerItemIndex, this.theForm?.getRawValue()?.name);
+    // `formName` is not what the pill renders — the second line reads `description`. A rename
+    // through Study details lands here, so the pill is re-labelled from the same place.
+    this.syncPillDescription();
     /**Reset edit status when user click Apply Button */
     this.fieldsTabData?.forEach((data) => {
       data.Edited = false;
@@ -1145,6 +1151,20 @@ export class FormDefinitionComponent
     /* `getRawValue()` is untyped, so the name is narrowed here rather than returned as `any`. */
     const name = this.theForm?.getRawValue()?.name as string | undefined;
     return (name ?? '').replaceAll('@', '');
+  }
+
+  /**
+   * Second line of the pill: which definition this is.
+   *
+   * The pill follows the app-wide two-line standard — line 1 is the screen (`Focus Definition`,
+   * from `getDefinitionName`), line 2 is the record. It is the display name, so the `@`
+   * deactivation marker is stripped: the pill must not expose the status flag as text.
+   *
+   * `updateMyFooter` is deliberately not used — it guards `if (parameters.description)`
+   * (`opencomponent.ts:172`), so it can never blank the line again once a name has been set.
+   */
+  private syncPillDescription(): void {
+    this.openItemsService?.setItemDescription(this.footerItemIndex, this.displayName);
   }
 
   /**
@@ -1371,6 +1391,8 @@ export class FormDefinitionComponent
     }
     this.nameFieldValue(this.isDeactivated ? 'Activate form' : 'Deactivate form');
     this.theForm?.get('name')?.markAsDirty();
+    // The `@` toggle rewrites the stored name, so the pill's second line is re-derived from it.
+    this.syncPillDescription();
     this.cdRef.detectChanges();
   }
 
@@ -1571,6 +1593,9 @@ export class FormDefinitionComponent
 
               this.name = storedData?.formName;
               this.theForm.get('name').setValue(this.name);
+              // The pill's own description survives in session, so this is a re-assert rather than
+              // a fix — it keeps the line correct if the stored name is the newer of the two.
+              this.syncPillDescription();
               this.formDefinitionService.enableEditInfo = storedData.enableEditInfo;
               this.screenMode = storedData.screenMode;
 
