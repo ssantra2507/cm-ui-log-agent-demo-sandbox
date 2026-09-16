@@ -1097,7 +1097,7 @@ export class FormDefinitionComponent
     // has entered a focus name and picked a focus type and clicked Apply (see `initNewFocusDefnCondDict`).
     if (
       !this.newFocusDefnCondDictSeeded &&
-      this.formOID === 0 &&
+      this.isNewFormSlot &&
       this.functionCode === MidasFunctions.FD &&
       this.theForm?.getRawValue()?.name &&
       this.theForm?.getRawValue()?.focusDefnType
