@@ -34,7 +34,7 @@
           icon="si-plus"
           class="add_icon pb-2 float-end"
           (click)="addNewRow(pTableParam?.id)"
-          [disabled]="theForm?.invalid || isInquiry || !enableAddBtn"
+          [disabled]="(pTableParam?.disableAddOnInvalid !== false && theForm?.invalid) || isInquiry || !enableAddBtn"
           [hidden]="pTableParam?.actionsButton"
         ></sympl-secondary-button>
       </p>
@@ -112,6 +112,7 @@
             [ngClass]="expanded ? 'd-none' : ''"
             [class.invalid-row]="containRowErrors && grid?.invalid"
             class="align-top"
+            [class.invalid-row]="pTableParam?.highlightInvalidRows && grid?.invalid"
           >
             <td
               class="p-2"
@@ -149,7 +150,13 @@
               #rowgridvalue
               (mouseenter)="pTableParam?.tooltipEnable ? disableTooltip(rowgridvalue) : ''"
             >
-              @if(control?.isFile){
+              @if(control?.isCheckbox){
+              <sympl-check-box
+                [value]="!!grid?.get(control?.formControl)?.value"
+                disabled
+                aria-readonly="true"
+              ></sympl-check-box>
+              } @else if(control?.isFile){
               <sympl-icon-button
                 icon="si-paperclip"
                 text="{{ CountFiles(grid) > 0 ? CountFiles(grid) : '' }}"
@@ -282,6 +289,12 @@
                         : 'col-md-6'
                     "
                   >
+                    @if (rowActionsTemplateRef) {
+                    <ng-container
+                      [ngTemplateOutlet]="rowActionsTemplateRef"
+                      [ngTemplateOutletContext]="{ data: expandedGrid, row: index }"
+                    ></ng-container>
+                    }
                     <sympl-tertiary-button
                       icon="si-trash-2"
                       text="Delete"
@@ -295,7 +308,7 @@
                       text="Duplicate"
                       [hidden]="pTableParam?.actionsButton"
                       (click)="duplicateRow(index)"
-                      [disabled]="isInquiry || expandedGrid?.invalid"
+                      [disabled]="isInquiry || expandedGrid?.invalid|| pTableParam?.disableDuplicate"
                     >
                     </sympl-tertiary-button>
                     <sympl-secondary-button

@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { CoreService, LockFunction, UIUXLockStatus } from 'projects/cm-midas-api';
+import { CoreService, LockFunction, NeonatalService, QMService, UIUXLockStatus } from 'projects/cm-midas-api';
 import { Observable } from 'rxjs';
 
 /** Injectable declarator for the locking service */
@@ -10,7 +10,11 @@ import { Observable } from 'rxjs';
 /** Export class for the locking service */
 export class LockingService {
   /** Locking Service constructor */
-  constructor(private apiCoreService: CoreService) {}
+  constructor(
+    private apiCoreService: CoreService,
+    private apiQMService: QMService,
+    private apiNeonatalService: NeonatalService
+  ) {}
 
   /** setLock sets a lock in a given function to allow for direct sets
    * @param file is the file/table reference
@@ -47,6 +51,65 @@ export class LockingService {
     extfno: number | null = null
   ): Observable<UIUXLockStatus> {
     return this.apiCoreService.checkLockInfo(globref, oid, sublfn, extfno);
+  }
+
+  /** obstetricsLockCheck checks the MIDOB record lock for an encounter.
+   * The generic lockCheck cannot be used for Obstetrics: the MIDOB lock is keyed on the OB record OID
+   * (legacy mMomOID), NOT the encounterOID that navigation passes for FeatureLevel.Encounter forms — so
+   * the generic check queries the wrong node and never finds the lock. The WebAPI GetObstetricsLockStatus
+   * endpoint resolves the OB record OID from the encounter (inquiry-mode OBGet, no lock taken) and checks
+   * the MIDOB lock on that OID server-side, returning the same UIUXLockStatus shape.
+   * @param encounterOID the encounter whose OB record lock is being checked
+   * @return observable (UIUXLockStatus)
+   */
+  public obstetricsLockCheck(encounterOID: number): Observable<UIUXLockStatus> {
+    return this.apiQMService.getObstetricsLockStatus(encounterOID);
+  }
+
+  /** neonatalLockCheck checks the MIDNEO record lock for an encounter.
+   * The generic lockCheck cannot be used for Neonatal: the MIDNEO lock is keyed on the Neonatal record's
+   * own OID (legacy Neonatal.vb:909-922 loads the record with NeonatalGet and hands objNeo.LockID to
+   * HandleLockInfo), NOT the encounterOID that navigation passes for FeatureLevel.Encounter forms — so the
+   * generic check queries the wrong node and never finds the lock. The WebAPI GetNeonatalLockStatus
+   * endpoint resolves the record OID from the encounter (inquiry-mode NeonatalGet, no lock taken) and
+   * checks the MIDNEO lock on that OID server-side, returning the same UIUXLockStatus shape (mirrors
+   * obstetricsLockCheck above).
+   * @param encounterOID the encounter whose Neonatal record lock is being checked
+   * @return observable (UIUXLockStatus)
+   */
+  public neonatalLockCheck(encounterOID: number): Observable<UIUXLockStatus> {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return this.apiNeonatalService.getNeonatalLockStatus(encounterOID);
+  }
+
+  /** bloodBankLockCheck checks the MIDBB record lock for an encounter.
+   * The generic lockCheck cannot be used for Blood Bank: the MIDBB lock is keyed on the Blood record OID,
+   * NOT the encounterOID/episodeOID that navigation passes for FeatureLevel.Episode forms — so the generic
+   * check queries the wrong node and never finds the lock. The WebAPI GetBloodLockStatus endpoint resolves
+   * the record OID from the encounter (inquiry-mode BloodGet, no lock taken) and checks the MIDBB lock on
+   * that OID server-side, returning the same UIUXLockStatus shape (mirrors obstetricsLockCheck above).
+   * @param encounterOID the encounter whose Blood Bank record lock is being checked
+   * @return observable (UIUXLockStatus)
+   */
+  public bloodBankLockCheck(encounterOID: number): Observable<UIUXLockStatus> {
+    return this.apiQMService.getBloodLockStatus(encounterOID);
+  }
+
+  /** criticalCareLockCheck checks the MIDCC record lock for an encounter's critical-care episode.
+   * The generic lockCheck cannot be used for Critical Care: the MIDCC lock is keyed on the critical-care
+   * record's own OID (legacy CriticalCare.vb:1252-1257 loads the record via CriticalCareGet, THEN calls
+   * HandleLockInfo), NOT the episodeOID || encounterOID that navigation passes for FeatureLevel.Episode
+   * forms — so the generic check queries the wrong node and never finds the lock (CF-024). The WebAPI
+   * GetCriticalCareLockStatus endpoint resolves the record OID (inquiry-mode CriticalCareGet, no lock
+   * taken) and checks the MIDCC lock on that OID server-side, returning the same UIUXLockStatus shape
+   * (mirrors bloodBankLockCheck / obstetricsLockCheck above). Unlike those two it needs BOTH OIDs,
+   * because CriticalCareGet is episode-keyed.
+   * @param encounterOID the encounter whose critical-care record lock is being checked
+   * @param episodeOID the critical-care episode (0 for a new episode — reports 'Not Locked')
+   * @return observable (UIUXLockStatus)
+   */
+  public criticalCareLockCheck(encounterOID: number, episodeOID: number): Observable<UIUXLockStatus> {
+    return this.apiQMService.getCriticalCareLockStatus(encounterOID, episodeOID);
   }
 
   /** Transform lock title from .NET for Angular

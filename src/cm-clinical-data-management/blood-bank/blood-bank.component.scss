@@ -1,0 +1,139 @@
+// Blood Bank Entry — parent shell.
+//
+// This component uses the DEFAULT (Emulated) encapsulation, so it only receives the rules declared
+// here plus the globally loaded ones (src/cm-app/styles.scss + src/cm-core/styles/module-form.scss:
+// .form-top-bar, .form-area, .alloybody, .fill-available, .button-section, .ipad-button-section,
+// .lower-button-bar, .lower-btn-row, .midastab/.midastab-invalid, .page-title).
+//
+// The pill-tab / header-icon / footer rules below exist ONLY inside
+// quality-management.component.scss, whose component is ViewEncapsulation.None — i.e. they leak
+// globally only while that component happens to be loaded. Relying on that is why the tabs and
+// header rendered unsized here, so they are restated locally.
+:host {
+  display: block;
+}
+
+// NOTE: the `.qmmidas-main` pill overrides that used to live here were copied from Quality Management,
+// whose tab count and widths differ — they made this form's pills padded differently from every sibling.
+
+// Form pane border. The global `.form-area` (cm-core/styles/module-form.scss:33) supplies the white
+// surface and a 10px top radius but NO border, so the pane had no outline and an over-rounded corner.
+// Matches Avoidable/Denied's `.accordion-border` (avoidable-denied.component.scss:28) — 0.25rem all
+// round, subtle border — overriding form-area's radius rather than adding to it.
+// padding-left/right matches Critical Care's `.form-pane-border` (critical-care.component.scss:23-28):
+// the card's inner gutter is 16px, not the 12px Bootstrap's `.col-md-12` gutter (`--bs-gutter-x` / 2)
+// leaves on this element, so it's the single source of the pane's left/right inset.
+.form-pane-border {
+  border: 0.063rem solid var(--alloy-alias-color-border-subtle);
+  border-radius: 0.25rem !important;
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+
+// Tab strip. `justified` is off (see template), so the <ul> is a plain flex row of content-width tabs.
+// Metrics below are the Figma spec — padding 6px vertical / 16px horizontal around a 24px-tall label
+// box — not eyeballed values, hence the literal px comments beside each rem.
+//
+// `inline-flex`, not `flex`: the separator under the tabs is this <ul>'s own border-bottom, so the
+// <ul> has to shrink-wrap its tabs or the line runs the full width of the card. Same mechanism the
+// reference screen uses (`.avoidable-header-border .sympl-tabs__header`, avoidable-denied…scss:65).
+// `> ul.nav` / `> li` throughout: the tab bodies are siblings of this <ul>, but a tab body can itself
+// contain a nav (User Fields), so nothing here may match a descendant.
+// :host-scoped: a bare leading ::ng-deep would leak these rules globally to every tabset in the app.
+:host ::ng-deep .tabset-wrapper {
+  display: block;
+  // Figma: 8px between the pane's border and the tab strip, on top of the 16px the tab card already
+  // has. It sits on this wrapper rather than on the tabs so the strip moves as a whole — the tabs and
+  // the rule beneath them — and neither the tab metrics nor the tab bodies change.
+  padding-top: 0.5rem;
+
+  > ul.nav {
+    display: inline-flex;
+    // No inset of its own — the first tab's own 16px left padding is the strip's left inset, and
+    // padding here would sit inside the <ul> and stretch the border-bottom past the first tab.
+    margin-left: 0;
+    padding-left: 0;
+    // Underline under the tab labels — shrink-wrapped to the tab strip's width because the <ul> is
+    // inline-flex, so it stops at the last tab instead of running the full card width.
+    border-bottom: 0.063rem solid var(--alloy-alias-color-border-subtle);
+
+    > li.midastab,
+    > li.midastab-invalid {
+      flex-grow: 0 !important;
+
+      > a.nav-link {
+        // Figma: 6px top/bottom, 16px left/right.
+        padding: 0.375rem 1rem !important;
+        // Figma: the label box is 24px tall. Set on the <a> (the padding box's content area) so the
+        // tab's total height is 6 + 24 + 6 = 36px regardless of the label's own line-height.
+        line-height: 1.5rem;
+      }
+    }
+  }
+}
+
+// User Fields sub-tabs render the shared formly `.tab-body`, which caps its height with an inline
+// max-height ([ngStyle], formly-tabs.component.ts) + overflow-y:auto (formly-tabs.component.scss) —
+// a nested scrollbar inside the outer .scrollbar page-scroll. Neutralize it HERE ONLY (:host-scoped,
+// Emulated encapsulation) so the content flows to full height and only the page scrolls. The shared
+// component is left untouched so focus/RDE/risk keep their intentional fixed-height sub-tab scroll.
+:host ::ng-deep .tab-body {
+  max-height: none !important;
+  overflow-y: visible !important;
+}
+
+// Not globally defined — matches Avoidable/Denied's `.padding-content` (avoidable-denied.component.html),
+// wrapping both the top bar and the main pane in one shot rather than each carrying its own
+// `.ipad-container-padding`.
+.padding-content {
+  padding-right: 3.5rem !important;
+  padding-left: 3.5rem !important;
+}
+
+.qm-icon-align {
+  display: inline-flex;
+}
+
+.title-container {
+  display: flex;
+  align-items: center;
+}
+
+// Not globally defined — .scrollbar lives only in ViewEncapsulation.None siblings.
+.scrollbar {
+  overflow-y: auto;
+}
+
+// NOTE: `.form-background` and `.no-padding` are carried in the template for sibling parity but are
+// intentionally NOT defined here — they have no definition anywhere in the repo, so defining them
+// would make Blood Bank diverge from every sibling shell rather than match it.
+
+.bottom-buttons {
+  border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
+}
+
+.lower-btn-section {
+  display: flex;
+}
+
+.lower-btn-row {
+  padding-right: 3rem;
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+  .lower-button-bar {
+    bottom: 2.2rem;
+  }
+}
+
+@media screen and (max-width: 1024px) {
+  .lower-btn-row {
+    padding-right: 2rem !important;
+  }
+}
+
+@media screen and (max-width: 820px) {
+  .lower-btn-row {
+    padding-right: 1.4rem !important;
+  }
+}

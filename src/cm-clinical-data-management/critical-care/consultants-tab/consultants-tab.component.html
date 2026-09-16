@@ -1,0 +1,59 @@
+@if (theForm) {
+<div class="form-section text-wrap pt-3 over-flow-x-hidden criticalcare-consultants" [formGroup]="theForm">
+  <div class="row pt-2">
+    <!-- ============ Consultants ============ -->
+    <!-- CF-017: distinct fgName, distinct templateItem key, distinct parentArray snapshot.
+         CF-014: [disabled] (NOT readonly) is what the control's setter uses to disable/enable the whole
+         FormArray AND to gate openDictionarySearch / the clear-X / the row contextual menu. -->
+    <div class="col-md-6">
+      <div class="multiline-frame multi-height multi-margin">
+        <label class="pb-1">Consultants</label>
+        <cm-dictionarymultr
+          dictionary="Providers"
+          searchIndices="CodeOtherNosName"
+          fgName="Consultants"
+          [parentArray]="consultantsData"
+          [templateItem]="{ Consultant: [''], ConsultantName: '' }"
+          fieldLabelText="Consultant"
+          [functionCode]="functionCode"
+          [dictEncounterOID]="encounterOID"
+          [disabled]="isInquiry"
+          [applyInvalidClass]="consultants?.hasError('duplicates')"
+          (changed)="onListChanged()"
+          [attr.data-testid]="testIds.providers"
+        ></cm-dictionarymultr>
+      </div>
+      @if (consultants?.hasError('duplicates')) {
+      <div class="text-invalid pt-2 ps-0 prompt-required-error">
+        {{ validationError(consultants) }}
+      </div>
+      }
+    </div>
+
+    <!-- ============ Admit Reasons ============ -->
+    <div class="col-md-6">
+      <div class="multiline-frame multi-height multi-margin">
+        <label class="pb-1">Admit Reasons</label>
+        <cm-dictionarymultr
+          dictionary="CritAdmissionReason"
+          fgName="AdmissionReasons"
+          [parentArray]="admissionReasonsData"
+          [templateItem]="{ Reason: [''], ReasonName: '' }"
+          fieldLabelText="Admit Reason"
+          [functionCode]="functionCode"
+          [dictEncounterOID]="encounterOID"
+          [disabled]="isInquiry"
+          [applyInvalidClass]="admissionReasons?.hasError('duplicates')"
+          (changed)="onListChanged()"
+          [attr.data-testid]="testIds.critAdmissionReason"
+        ></cm-dictionarymultr>
+      </div>
+      @if (admissionReasons?.hasError('duplicates')) {
+      <div class="text-invalid pt-2 ps-0 prompt-required-error">
+        {{ validationError(admissionReasons) }}
+      </div>
+      }
+    </div>
+  </div>
+</div>
+}
