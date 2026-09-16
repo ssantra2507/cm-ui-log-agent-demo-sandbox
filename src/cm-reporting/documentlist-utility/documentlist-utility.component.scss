@@ -3,11 +3,16 @@
   padding-right: 3.5rem;
 }
 
-// Overrides the global `.card-area` (cm-app/styles.scss) fixed height, scoped to this
-// component only (Angular emulated encapsulation) - that height reserves a tall box
-// regardless of actual content, pushing the footer far below the visible results.
+// NOTE: intentionally not overriding `.card-area`'s global fixed height directly -
+// doing so shrinks the reserved area below what's actually needed elsewhere.
+// Instead `.docWrapper` below is made a flex column with `.card-area` as the
+// flexible (`flex: 1`) child, so the footer - now a normal flex-flow sibling,
+// not absolutely positioned - is pushed to sit flush at the true bottom of
+// `.docWrapper` regardless of `.card-area`'s own height.
 .card-area {
-  height: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 :host ::ng-deep .sympl-date-range-input {
@@ -62,6 +67,13 @@
 
 .bottom-buttons {
   border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
+  // No longer position-absolute (see `.docWrapper`/`.card-area` flex setup below) -
+  // as a normal flex-flow sibling this naturally sits flush at the bottom. Padding
+  // matches `.padded-card`'s 3.5rem inset so the border/buttons align with the card
+  // above instead of running edge-to-edge past it.
+  flex: 0 0 auto;
+  padding-left: 3.5rem;
+  padding-right: 3.5rem;
 }
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1023px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: portrait) {
@@ -84,12 +96,20 @@
 }
 
 .docWrapper {
-  height: calc(100dvh - 35px);
+  // Was `calc(100dvh - 35px)` - didn't account for the actual layout chrome
+  // height, so the box overflowed its parent (`.content-outer-inner`,
+  // `overflow: clip`) and the flex-pushed footer got clipped off the bottom
+  // instead of being visible. `height: 100%` fills exactly what the parent
+  // already allots; the flex column + `.card-area`'s own overflow-y:auto
+  // handles internal scrolling, so no independent viewport calc is needed here.
+  height: 100%;
   position: relative;
+  display: flex;
+  flex-direction: column;
 }
 
 .padding-right {
-  padding-right: 2.3rem !important;
+  padding-right: 0;
 }
 
 :host(.errorStyle) ::ng-deep .sympl-date-range-input {
