@@ -1,15 +1,20 @@
 import { CommonModule } from '@angular/common';
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
+  DestroyRef,
   EventEmitter,
+  inject,
   Input,
   OnChanges,
   Output,
   SimpleChanges,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { merge, Observable, Subscription } from 'rxjs';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { SymplBindingModule, SymplFormBindingModule } from '@symplr-ux/alloy-ng';
 import { DictTerm, FocusCriteriaDefnCriteria, RuleAction } from 'projects/cm-midas-api';
@@ -64,13 +69,50 @@ export class LogicContainerComponent implements OnChanges {
    * = True` / `DictDataSource = mActionHideVisList`; the "dictionary" is the definition's own criteria. */
   public actionFieldDict: DictLookupAndLookupResults = { Results: { Results: [], ColumnHeaders: ['Name'] } };
 
-  constructor(public rulesTabService: RulesTabService) {}
+  private readonly destroyRef = inject(DestroyRef);
+  /** Live subscription to the selected rule's `EventType` / `Apply Always` changes; re-armed whenever the
+   * `rule` input swaps to a different row, torn down on the previous rule before re-subscribing. */
+  private ruleWatch?: Subscription;
+
+  constructor(public rulesTabService: RulesTabService, private cdRef: ChangeDetectorRef) {}
 
   public ngOnChanges(changes: SimpleChanges): void {
     if (changes?.rule || changes?.criteria) {
       this.refreshActionOptions();
       this.refreshActionFieldOptions();
     }
+    if (changes?.rule) {
+      this.watchEventType();
+    }
+  }
+
+  /**
+   * Keep the Action dropdown's domain in step with the rule's `EventType` (Apply Rule) and `Apply Always`.
+   *
+   * Both are edited in the *grid*, on the very same rule `FormGroup` this pane already holds — so the
+   * `[rule]` input stays reference-equal and Angular's `ngOnChanges` never fires for those edits. Without
+   * this, switching Apply Rule to **On Save** left the Action dropdown still offering the On Load/Change
+   * actions (Disable, Visible, …) instead of On Save's `Prevent Save` / `Warning`. Subscribing to the two
+   * controls' `valueChanges` re-derives `actionOptions` (via `getActionsForEventType`, which withholds
+   * `Prevent Save` while Apply Always is on) the moment either changes, and marks for check (OnPush).
+   */
+  private watchEventType(): void {
+    this.ruleWatch?.unsubscribe();
+    const streams = [this.rule?.get('EventType')?.valueChanges, this.rule?.get('ApplyAlways')?.valueChanges].filter(
+      (s): s is Observable<unknown> => !!s
+    );
+    if (!streams.length) {
+      return;
+    }
+    this.ruleWatch = merge(...streams)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.refreshActionOptions();
+        // A stale action the new event type no longer offers is reset to a legal one by the grid's
+        // `onEventTypeChange`; refresh the payload field-domain here so it stays in step with it.
+        this.refreshActionFieldOptions();
+        this.cdRef.markForCheck();
+      });
   }
 
   /** The `DictTerm` the `Set Value` focus-field picker shows. */
