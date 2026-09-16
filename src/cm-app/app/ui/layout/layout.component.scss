@@ -174,6 +174,7 @@ body.no-fixed-header-padding {
 // The Reschedule Review drawer is a narrow single-column form, so it keeps the default 25% width
 // rather than the 35% the wider Reassigned Reviews / Assignment Rules drawers need.
 .sidebar-is-open {
+  .sidebar-section-visible:has(.reschedule-review-template-section),
   .sidebar-section-visible:has(.reassigned-reviews-template-section),
   .sidebar-section-visible:has(.assignment-rules-template-section),
   .sidebar-section-visible:has(.facility-assignment-template-section) {
@@ -214,6 +215,11 @@ body.no-fixed-header-padding {
   .sidebar-is-open {
     .left-container:has(cm-concurrent-review-staff-assignment) .bottom-buttons.global-actions {
       width: 75%;
+    }
+    .sidebar-section-visible:has(.reschedule-review-template-section) {
+      .left-container:has(cm-concurrent-review-staff-assignment) .bottom-buttons.global-actions {
+        width: 100%;
+      }
     }
     .sidebar-section-visible:has(.assignment-rules-template-section) {
       .left-container:has(cm-concurrent-review-staff-assignment) .bottom-buttons.global-actions {
