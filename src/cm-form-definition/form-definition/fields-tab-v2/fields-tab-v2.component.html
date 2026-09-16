@@ -73,15 +73,26 @@
     <div *dxTemplate="let cell of 'nameCell'" [formGroup]="cell.data" class="fields-tab-v2__cell fields-tab-v2__cell--name">
       <div class="fields-tab-v2__cell-main">
         @if (isRowActive(cell.data)) {
-        <dx-text-box
+        <!-- cm-text (Alloy) instead of dx-text-box, matching the Rules tab's Rule Name cell. The row
+             FormGroup stays the source of truth (formControlName); focusin/focusout are native bubbling
+             events off the inner input, so the snapshot + duplicate/rename commit fire reliably. -->
+        <cm-text
+          type="text"
           formControlName="Criteria"
-          [maxLength]="80"
-          [readOnly]="isFieldNameLocked(cell.data)"
           [placeholder]="'Field name'"
-          [inputAttr]="{ id: 'fieldsV2Name' + cell.rowIndex, 'data-testid': 'fields-tab-v2-name-' + cell.rowIndex }"
-          (onFocusIn)="onFieldNameFocus(cell.data)"
-          (onFocusOut)="onFieldNameChange(cell.data)"
-        ></dx-text-box>
+          maxlength="80"
+          minlength="1"
+          required="true"
+          [showMaxLengthError]="false"
+          [setTooltip]="false"
+          class="fields-tab-v2__input"
+          [id]="'fieldsV2Name' + cell.rowIndex"
+          [attr.data-testid]="'fields-tab-v2-name-' + cell.rowIndex"
+          [readonly]="isFieldNameLocked(cell.data)"
+          [cmclass]="cell.data?.get('Criteria')?.invalid ? 'form-icon-field-invalid' : ''"
+          (focusin)="onFieldNameFocus(cell.data)"
+          (focusout)="onFieldNameChange(cell.data)"
+        ></cm-text>
         } @else {
 
         <span
@@ -121,19 +132,21 @@
     <div *dxTemplate="let cell of 'responseCell'" [formGroup]="cell.data" class="fields-tab-v2__cell fields-tab-v2__cell--select">
       <div class="fields-tab-v2__cell-main">
         @if (isRowActive(cell.data)) {
-        <dx-select-box
+        <!-- cm-staticdropdown (Alloy sympl-dropdown) instead of dx-select-box, matching the Rules tab's
+             Apply Rule cell. Not a ControlValueAccessor: bound with [value]/(dropdownValueChanged) and the
+             pick is written onto ResponseValidation.Name by onResponseTypeChange. -->
+        <cm-staticdropdown
+          [Id]="'fieldsV2Response' + cell.rowIndex"
           class="fields-tab-v2__select"
-          [dataSource]="responseTypeItemsFor(cell.data)"
-          displayExpr="text"
-          valueExpr="key"
-          [searchEnabled]="true"
-          [disabled]="isResponseTypeLocked(cell.data)"
-          placeholder="Response type"
+          [optionList]="responseTypeItemsFor(cell.data)"
           [value]="cell.data?.get('ResponseValidation')?.get('Name')?.value"
-          [dropDownOptions]="{ wrapperAttr: { class: 'fields-tab-v2__select-popup' } }"
-          [elementAttr]="{ 'data-testid': 'fields-tab-v2-response-' + cell.rowIndex }"
-          (onValueChanged)="onResponseTypeChange(cell.data, $event.value)"
-        ></dx-select-box>
+          [Isdisabled]="isResponseTypeLocked(cell.data) ? true : null"
+          [searchable]="true"
+          [showClear]="false"
+          [className]="cell.data?.get('ResponseValidation')?.get('Name')?.invalid ? 'form-icon-field-invalid' : ''"
+          [attr.data-testid]="'fields-tab-v2-response-' + cell.rowIndex"
+          (dropdownValueChanged)="onResponseTypeChange(cell.data, $event.detail)"
+        ></cm-staticdropdown>
         } @else {
 
         <span
@@ -151,45 +164,56 @@
       <span class="fields-tab-v2__error">Response type is required.</span>
       }
     </div>
+    <!-- Active. `sympl-check-box` instead of dx-check-box, matching the Rules tab. Bound with `[value]` +
+         `(symplvalue)` (not formControlName) because toggling Active cascades enablement across the sibling
+         rows — the change has to be applied and then propagated, exactly the vetoable pattern the Rules tab
+         uses for Always Apply. `onActiveChange` writes the value and re-runs enablement; its echo guard
+         swallows the `[value]` re-sync the row re-render emits. `[disabled]` also honours the control's own
+         disabled state, since a member of a deactivated container has its Active control disabled. -->
     <div *dxTemplate="let cell of 'activeCell'" [formGroup]="cell.data" class="fields-tab-v2__cell text-center">
       <div class="fields-tab-v2__cell-main">
-        <dx-check-box
-          formControlName="Active"
-          [disabled]="isRowReadOnly(cell.data)"
-          [elementAttr]="{ 'data-testid': 'fields-tab-v2-active-' + cell.rowIndex }"
-          (onValueChanged)="onActiveChange(cell.data)"
-        ></dx-check-box>
+        <sympl-check-box
+          class="fields-tab-v2__checkbox"
+          [value]="!!cell.data?.get('Active')?.value"
+          [disabled]="isRowReadOnly(cell.data) || cell.data?.get('Active')?.disabled"
+          aria-label="Active"
+          [attr.data-testid]="'fields-tab-v2-active-' + cell.rowIndex"
+          (symplvalue)="onActiveChange(cell.data, $event.detail)"
+        ></sympl-check-box>
       </div>
     </div>
 
+    <!-- Required (legacy Mandatory). No cross-row side effect, so a plain CVA `formControlName` like the
+         Rules tab's Active cell; `(symplvalue)` only flags the row edited. -->
     <div *dxTemplate="let cell of 'requiredCell'" [formGroup]="cell.data" class="fields-tab-v2__cell text-center">
       <div class="fields-tab-v2__cell-main">
-        <dx-check-box
+        <sympl-check-box
+          class="fields-tab-v2__checkbox"
           formControlName="Mandatory"
           [disabled]="isRowReadOnly(cell.data)"
-          [elementAttr]="{ 'data-testid': 'fields-tab-v2-required-' + cell.rowIndex }"
-          (onValueChanged)="markRowEdited(cell.data)"
-        ></dx-check-box>
+          aria-label="Required"
+          [attr.data-testid]="'fields-tab-v2-required-' + cell.rowIndex"
+          (symplvalue)="markRowEdited(cell.data)"
+        ></sympl-check-box>
       </div>
     </div>
 
     <div *dxTemplate="let cell of 'memberCell'" [formGroup]="cell.data" class="fields-tab-v2__cell fields-tab-v2__cell--select">
       <div class="fields-tab-v2__cell-main">
         @if (isRowActive(cell.data)) {
-        <dx-select-box
+        <!-- cm-staticdropdown (Alloy sympl-dropdown) instead of dx-select-box, matching the Rules tab.
+             show-clear is on so a member can be un-set; onMemberOfChange writes the pick onto MemberOf.Name. -->
+        <cm-staticdropdown
+          [Id]="'fieldsV2Member' + cell.rowIndex"
           class="fields-tab-v2__select"
-          [dataSource]="memberOfItemsFor(cell.data)"
-          displayExpr="text"
-          valueExpr="key"
-          [searchEnabled]="true"
-          [showClearButton]="true"
-          [disabled]="isRowLocked(cell.data) || cell.data?.get('MemberOfDisabled')?.value"
-          placeholder="Member of"
+          [optionList]="memberOfItemsFor(cell.data)"
           [value]="cell.data?.get('MemberOf')?.get('Name')?.value"
-          [dropDownOptions]="{ wrapperAttr: { class: 'fields-tab-v2__select-popup' } }"
-          [elementAttr]="{ 'data-testid': 'fields-tab-v2-memberof-' + cell.rowIndex }"
-          (onValueChanged)="onMemberOfChange(cell.data, $event.value)"
-        ></dx-select-box>
+          [Isdisabled]="(isRowLocked(cell.data) || cell.data?.get('MemberOfDisabled')?.value) ? true : null"
+          [searchable]="true"
+          [showClear]="true"
+          [attr.data-testid]="'fields-tab-v2-memberof-' + cell.rowIndex"
+          (dropdownValueChanged)="onMemberOfChange(cell.data, $event.detail)"
+        ></cm-staticdropdown>
         } @else {
         <span
           class="fields-tab-v2__value fields-tab-v2__value--text"
