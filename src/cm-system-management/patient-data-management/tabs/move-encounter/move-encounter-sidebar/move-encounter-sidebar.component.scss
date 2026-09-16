@@ -1,18 +1,25 @@
+@import 'src/cm-app/commonmixins.scss';
+
 .move-encounter-sidebar {
   height: 100%;
   display: flex;
   flex-direction: column;
 
-  /* Padding, title sizing and the separator-not-border-bottom below all match
-     `crosstab-sidebar.component.scss:25-58`'s `.sidebar-header` exactly. */
+  /* Padding and the separator-not-border-bottom below match `crosstab-sidebar.component.scss:25-58`'s
+     `.sidebar-header` exactly. */
   .sidebar-header {
     padding: 1rem 1rem 1rem 1rem;
     background-color: #fff;
     flex-shrink: 0;
 
+    /*
+     * Was `font-size: 1.125rem; font-weight: 600;` (no color) — measured against the real crosstab
+     * sidebar's title via `getComputedStyle` and found it does NOT match: reference is `700 16px/20px`
+     * in `--alloy-alias-color-text-strong`, mine was `600 18px/21.6px` in a generic near-black. Using
+     * the exact same mixin the reference uses, not a re-guessed literal.
+     */
     .sidebar-title {
-      font-size: 1.125rem;
-      font-weight: 600;
+      @include typography-content('headingxs', --alloy-alias-color-text-strong);
     }
 
     sympl-icon {
@@ -44,10 +51,6 @@
       gap: 0.75rem;
       justify-content: flex-end;
       align-items: center;
-
-      &.space-between {
-        justify-content: space-between;
-      }
     }
   }
 }

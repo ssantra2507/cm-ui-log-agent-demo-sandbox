@@ -1,35 +1,19 @@
 /*
- * Docked layout — the EXACT `.content-area`/`.with-sidebar` + `.sidebar-area`/`.visible` mechanism
- * `indicator-landing.component.scss` (:1-58) uses for its crosstab sidebar, confirmed against a real
- * render of both that screen and the app-wide Comments sidebar (`sidebar.component.scss`'s
- * `.side-bar`/`.left-container` pair uses the same width/no-backdrop idea at the layout level). No
- * `position: fixed`, no dark overlay: opening the panel narrows the content column via a `width`
- * transition, it does not float above it.
+ * The docked sidebar (`.patient-data-management-layout-container`/`.with-sidebar`/`.sidebar-area`) now
+ * lives in `patient-data-management.component.scss` — `<cm-move-encounter-sidebar>` is mounted at the
+ * SHELL level, sibling to this tab's content, the same way `<cm-app-crosstab-sidebar>` is mounted one
+ * level up from `profile-tab.component` in `indicator-landing.component.html`. This component keeps
+ * only `.with-sidebar`'s effect on ITS OWN width (below) — `panelOpen()` still drives that class from
+ * here since the signal lives on this tab, but the sidebar's own dimensions are the shell's concern.
  */
-/*
- * NOT a guessed viewport `calc()` — `indicator-landing.component.scss`'s `calc(100vh - 48px)` only
- * works there because that component sits directly under the app's top nav with nothing else above it.
- * `cm-move-encounter-tab` sits under a `cm-form-header`, a tab strip and card padding that page doesn't
- * have, so the same magic number would be wrong here. The real fix is the flex chain itself:
- * `patient-data-management.component.scss` now propagates real height all the way down to
- * `cm-move-encounter-tab` (`display: flex; flex: 1 1 auto; min-height: 0`), so this container only
- * needs to fill whatever its host already correctly received — no number to guess.
- */
-.move-encounter-layout-container {
-  display: flex;
-  width: 100%;
-  flex: 1 1 auto;
-  min-height: 0;
-}
 
 /*
  * `height: auto`, NOT `height: 100%` — confirmed empirically (via `getComputedStyle` on the live page)
- * that an explicit percentage height here resolves against nothing definite in this row flex container
+ * that an explicit percentage height here resolves against nothing definite in the flex chain above it
  * and collapses to the content's own height (294px measured, vs. the row's real 371px). Default
  * `align-items: stretch` (the flex default; `height: auto` is required for stretch to actually apply —
  * a non-auto cross-size value opts an item OUT of stretch per spec) correctly filled the full 371px in
- * the same test. `.move-encounter-sidebar-area` doesn't have this problem because it has a fixed WIDTH
- * (main axis) and never overrides its own `height`.
+ * the same test.
  */
 .move-encounter-content-area {
   width: 100%;
@@ -55,8 +39,9 @@
    * width: 70% }` is 70% of that page's near-full-viewport-width container; this component's own
    * container sits inside a padded/gutttered `.form-area` card (`patient-data-management.component.html`),
    * so the same percentage is 70% of a narrower number and reads as a different, wrong proportion.
-   * Letting the content area simply take "whatever's left" after the sidebar's own fixed width below
-   * keeps the sidebar a consistent, comparable size regardless of how wide the surrounding card is.
+   * Letting the content area simply take "whatever's left" after the sidebar's own fixed width (now in
+   * `patient-data-management.component.scss`) keeps the sidebar a consistent, comparable size
+   * regardless of how wide the surrounding card is.
    */
   &.with-sidebar {
     flex: 1 1 auto;
@@ -64,77 +49,43 @@
   }
 }
 
-.move-encounter-sidebar-area {
-  width: 0;
-  height: 100%;
-  min-height: 0;
-  overflow: hidden;
-  display: none;
-  opacity: 0;
-  transition: width 0.3s ease, opacity 0.3s ease;
-  flex-shrink: 0;
-
-  /*
-   * Fixed width, not a percentage — see the `.with-sidebar` comment above for why. 384px is not a
-   * guess: measured live via `getBoundingClientRect()` on `indicator-landing`'s own
-   * `.indicator-sidebar-area.visible` (30% of its 1280px-wide, near-full-viewport container at the
-   * same browser width this was verified at) and copied exactly, so the two sidebars render the same
-   * absolute width side by side regardless of how much narrower this page's own card is.
-   */
-  &.visible {
-    display: block;
-    width: 384px;
-    max-width: 90vw;
-    overflow: hidden;
-    background-color: var(--alloy-alias-color-background-light, #fff);
-    border-left: 0.063rem solid var(--alloy-alias-color-border-subtle, #dee2e6);
-    opacity: 1;
-    animation: fadeIn 0.3s ease;
-  }
-
-  @keyframes fadeIn {
-    from {
-      opacity: 0;
-    }
-    to {
-      opacity: 1;
-    }
-  }
-}
-
-/* The docked sidebar's own header/body/footer styling now lives with its own component —
-   `move-encounter-sidebar/move-encounter-sidebar.component.scss` — since it's a standalone child,
-   mounted the same way `<cm-app-crosstab-sidebar>` is mounted, not markup inlined into this template. */
-
 /* ── Stage 1: source patient ────────────────────────────────────────────── */
 
+/*
+ * Colors matched to Alloy tokens by sampling the reference screenshot pixel-by-pixel (canvas
+ * `getImageData`, darkest-pixel-per-region) rather than guessed: card fill and border, and every text
+ * role below, land exactly on an existing `--alloy-alias-color-*` value — this is a design-system
+ * card, not a plain Bootstrap one.
+ */
 .patient-info-card {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.5rem 1rem;
-  border: 1px solid #ced4da;
+  padding: 0.625rem 1rem;
+  border: 1px solid var(--alloy-alias-color-border-default, #627388);
   border-radius: 0.25rem;
-  background-color: #fff;
+  background-color: var(--alloy-alias-color-background-default, #f2f6fa);
+  font-size: 0.875rem;
   flex-wrap: wrap;
 }
 
 .patient-info-name {
   font-weight: 600;
+  color: var(--alloy-alias-color-text-strong, #2d4460);
 }
 
 .patient-info-sep {
-  color: #ced4da;
+  color: var(--alloy-alias-color-border-default, #627388);
 }
 
 .patient-info-field {
-  color: #495057;
+  color: var(--alloy-alias-color-text-strong, #2d4460);
 }
 
 .patient-info-link,
 .change-patient-link {
-  color: #0d6efd;
-  text-decoration: underline;
+  color: var(--alloy-alias-color-text-primary-default, #007793);
+  text-decoration: none;
   cursor: pointer;
 
   &.disabled {

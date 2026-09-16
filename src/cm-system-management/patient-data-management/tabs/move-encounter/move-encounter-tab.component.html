@@ -1,11 +1,13 @@
 <!--
   Move Encounter (MVENC).
 
-  Three stages, top to bottom: pick the source patient, pick one of that patient's encounters, then
-  confirm the move to a destination patient in a DOCKED side panel — the exact `.content-area`
-  (`.with-sidebar`) / `.sidebar-area` (`.visible`) mechanism `indicator-landing.component.scss` uses
-  for its crosstab sidebar, and the same shape the app-wide Comments sidebar renders as (docked right
-  column, thin border, no dark backdrop, no `position: fixed`). There is no page footer and no
+  Two stages, top to bottom: pick the source patient, then pick one of that patient's encounters.
+  Confirming the move to a destination patient happens in `<cm-move-encounter-sidebar>`, which is
+  mounted at the SHELL level (`patient-data-management.component.html`), sibling to this tab's content
+  — the exact `.content-area`(`.with-sidebar`)/`.sidebar-area`(`.visible`) mechanism
+  `indicator-landing.component.html`/`.scss` use for its crosstab sidebar, with `<cm-app-crosstab-sidebar>`
+  mounted the same way, one level up from its own tab. This tab owns the sidebar's underlying
+  signals/methods; the shell reads them through a `ViewChild` reference. There is no page footer and no
   Save/Save & Close pair; the Move action lives in the panel's own footer.
 
   Layout matches the confirmed design screenshots: instruction line, bordered patient-info card with
@@ -15,9 +17,8 @@
   ("the modal is once; the bar is always"): a one-button modal fires the moment a locked row is
   selected, and a persistent inline banner stays up for as long as the panel is open.
 -->
-<div class="move-encounter-layout-container" [attr.data-testid]="testIds.tab">
-  <div class="move-encounter-content-area" [class.with-sidebar]="panelOpen()">
-    <!-- ── Stage 1: source patient ─────────────────────────────────────────── -->
+<div class="move-encounter-content-area" [class.with-sidebar]="panelOpen()" [attr.data-testid]="testIds.tab">
+  <!-- ── Stage 1: source patient ─────────────────────────────────────────── -->
     <p class="instruction-text">Select a patient to view their encounters</p>
 
     <div class="field-label">Patient</div>
@@ -158,33 +159,4 @@
       </ng-template>
     </p-table>
     }
-  </div>
-
-  <!--
-    ── Stage 3: confirm the move — docked sidebar, not an overlay ──────────────
-    Same `.content-area`/`.with-sidebar` + `.sidebar-area`/`.visible` mechanism as
-    `indicator-landing.component.scss`'s crosstab sidebar: the wrapper stays mounted (`width: 0;
-    display: none;` when closed) so the width/opacity transition animates, rather than the content
-    popping in via `@if`. The sidebar's own content is a standalone child component, mounted the same
-    way `<cm-app-crosstab-sidebar>` is mounted inside `.indicator-sidebar-area` — not markup inlined
-    into this template.
-  -->
-  <div class="move-encounter-sidebar-area" [class.visible]="panelOpen()">
-    <cm-move-encounter-sidebar
-      [panelTitle]="panelTitle"
-      [lockBanner]="lockBanner()"
-      [warningMessage]="warningMessage"
-      [sourceSummary]="sourceSummary()"
-      [destinationPatientOID]="destinationPatientOID()"
-      [destinationPatientLabel]="destinationPatientLabel()"
-      [destinationPatientDOB]="destinationPatientDOB()"
-      [destinationPatientMRN]="destinationPatientMRN()"
-      [isPanelInquiry]="isPanelInquiry()"
-      [canMove]="canMove()"
-      (closed)="closePanel()"
-      (selectDestination)="openDestinationPatientLookup()"
-      (clearDestination)="clearDestinationPatient()"
-      (move)="moveEncounter()"
-    ></cm-move-encounter-sidebar>
-  </div>
 </div>

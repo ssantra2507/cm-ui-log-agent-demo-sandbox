@@ -34,11 +34,11 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
 import { EncMoveDataService } from 'src/cm-services/system-management/enc-move.service';
 
 import { MoveEncounterRow, MoveEncounterState } from '../../models/patient-data-management-tab';
-import { MoveEncounterSidebarComponent } from './move-encounter-sidebar/move-encounter-sidebar.component';
 import {
   LOCK_CONTENTION_PREFIX,
   MOVE_ENCOUNTER_TITLE,
   MOVE_ENCOUNTER_WARNING,
+  MOVE_ENCOUNTER_WARNING_HEADER,
   MOVE_SUCCEEDED_MESSAGE,
   NO_DESTINATION_SELECTED_MESSAGE,
   NO_ENCOUNTER_SELECTED_MESSAGE,
@@ -113,7 +113,7 @@ export const emptyMoveEncounterState = (): MoveEncounterState => {
   encapsulation: ViewEncapsulation.Emulated,
   templateUrl: './move-encounter-tab.component.html',
   styleUrls: ['./move-encounter-tab.component.scss'],
-  imports: [CommonModule, TableModule, TooltipModule, MoveEncounterSidebarComponent],
+  imports: [CommonModule, TableModule, TooltipModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterState> implements OnInit {
@@ -121,6 +121,7 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
 
   /** Confirmed-design rewrite of the two legacy warnings into one banner (D-6). See constants file. */
   readonly warningMessage = MOVE_ENCOUNTER_WARNING;
+  readonly warningMessageHeader = MOVE_ENCOUNTER_WARNING_HEADER;
   readonly panelTitle = MOVE_ENCOUNTER_TITLE;
 
   /**

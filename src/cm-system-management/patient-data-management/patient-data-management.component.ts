@@ -9,6 +9,7 @@ import {
   inject,
   OnInit,
   signal,
+  ViewChild,
   ViewEncapsulation,
 } from '@angular/core';
 import { FormsModule, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
@@ -48,6 +49,7 @@ import {
   MoveEncounterState,
 } from './models/patient-data-management-tab';
 import { PatientDataManagementTestIds } from './patient-data-management.testids';
+import { MoveEncounterSidebarComponent } from './tabs/move-encounter/move-encounter-sidebar/move-encounter-sidebar.component';
 import { MoveEncounterTabComponent } from './tabs/move-encounter/move-encounter-tab.component';
 import { ReservedTabComponent } from './tabs/reserved-tab/reserved-tab.component';
 
@@ -94,6 +96,7 @@ import { ReservedTabComponent } from './tabs/reserved-tab/reserved-tab.component
     CmCoreModule,
     FormHeaderComponent,
     MoveEncounterTabComponent,
+    MoveEncounterSidebarComponent,
     ReservedTabComponent,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
@@ -127,6 +130,45 @@ export class PatientDataManagementComponent
 
   /** The active tab, as a signal so the one shared Help key can be a `computed()`. */
   readonly activeTabId = signal<PatientDataManagementTabId | null>(null);
+
+  /**
+   * Reference to the mounted Move Encounter tab, mirroring `IndicatorLandingComponent`'s
+   * `@ViewChild(ProfileTabComponent) profileTabComponent`. `<cm-move-encounter-sidebar>` is mounted
+   * HERE, at the shell level — sibling to the content area, not nested inside the tab's own template —
+   * the same way `<cm-app-crosstab-sidebar>` is mounted inside `.indicator-sidebar-area`, sibling to
+   * `.indicator-content-area`, in `indicator-landing.component.html`. The shell reads the tab's signals
+   * and calls its methods through this reference for all of the sidebar's inputs/outputs.
+   *
+   * `indicator-landing` uses a shared `SidebarCommentsService` as the open/close channel between its
+   * tab and shell (`ProfileTabComponent.sidebarService.setCrossTabSidebarStatus(...)`, read back via
+   * `showCrossTabSidebar`); that service is app-wide and already carries crosstab-specific state
+   * (`crossTabDetails`, `crossTabCheckedCount`) bolted on for that one feature. Retrofitting it with
+   * Move-Encounter-specific state for a single sidebar was judged more invasive than reusing the
+   * channel this component already has: `MoveEncounterTabComponent`'s existing `(stateChange)` output
+   * already carries `panelOpen` on every transition, so `moveEncounterPanelOpen` below mirrors it
+   * exactly the way `showCrossTabSidebar` mirrors the service — same shape, different channel.
+   */
+  @ViewChild(MoveEncounterTabComponent) moveEncounterTabComponent?: MoveEncounterTabComponent;
+
+  /**
+   * Shell-owned mirror of the Move Encounter tab's `panelOpen` signal — set from `(stateChange)`, the
+   * same relationship `showCrossTabSidebar` has to the sidebar service. This, not the tab's own
+   * signal, drives `.patient-data-management-content-area`'s `.with-sidebar` class and
+   * `.patient-data-management-sidebar-area`'s `.visible` class, so the docked layout still reflects
+   * the right state across a pill restore (before the tab's own view even exists) and while the tab is
+   * momentarily unmounted (tab switch).
+   */
+  readonly moveEncounterPanelOpen = signal(false);
+
+  /**
+   * Drives both `.patient-data-management-content-area`'s `.with-sidebar` class and
+   * `.patient-data-management-sidebar-area`'s `.visible` class — gated on the Move Encounter tab
+   * actually being the active one, the same way `indicator-landing.component.html`'s crosstab sidebar
+   * gates on `activeTab === 'ProfileTab'` so a sidebar owned by one tab never bleeds into another.
+   */
+  readonly showMoveEncounterSidebar = computed(
+    () => this.moveEncounterPanelOpen() && this.isTabActive(PatientDataManagementTabId.MoveEncounter)
+  );
 
   /**
    * **One** Help affordance for the whole screen, whose topic follows the active tab. Empty for every
@@ -535,6 +577,7 @@ export class PatientDataManagementComponent
    */
   onMoveEncounterStateChange(state: MoveEncounterState): void {
     this.moveEncounterState = state;
+    this.moveEncounterPanelOpen.set(state.panelOpen);
     this.theData = { ...(this.theData ?? { OID: 0 }), moveEncounter: state };
   }
 
@@ -569,6 +612,7 @@ export class PatientDataManagementComponent
     this.theData = stored.theData ?? this.theData;
     this.moveEncounterState = this.theData?.moveEncounter ?? null;
     this.restoredMoveEncounterState = this.moveEncounterState;
+    this.moveEncounterPanelOpen.set(this.moveEncounterState?.panelOpen ?? false);
 
     if (stored.activeTabId && this.accessibleTabs.some((tab) => tab.id === stored.activeTabId)) {
       this.activeTabId.set(stored.activeTabId);

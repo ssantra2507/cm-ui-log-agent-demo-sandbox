@@ -36,6 +36,7 @@ export class MoveEncounterSidebarComponent {
 
   @Input() panelTitle = '';
   @Input() lockBanner = '';
+  @Input() warningMessageHeader = '';
   @Input() warningMessage = '';
   @Input() sourceSummary: MoveEncounterSourceSummary | null = null;
   @Input() destinationPatientOID = 0;

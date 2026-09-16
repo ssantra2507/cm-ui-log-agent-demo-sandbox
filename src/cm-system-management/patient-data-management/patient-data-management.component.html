@@ -14,9 +14,19 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
 
 <div class="patient-data-management-page position-relative" [attr.data-testid]="testIds.page">
-  <div class="d-flex flex-column pt-4 scrollbar patient-data-management-content">
-    <div class="flex-grow-1 d-flex flex-column col-md-12 padding-content">
-      <cm-form-header [title]="title" [attr.data-testid]="testIds.header"></cm-form-header>
+  <!--
+    Docked sidebar layout — the exact `.layout-container` > `.content-area`(`.with-sidebar`) +
+    `.sidebar-area`(`.visible`) mechanism `indicator-landing.component.html` uses for its crosstab
+    sidebar. `<cm-move-encounter-sidebar>` mounts here, at the shell level, sibling to the content area
+    — not inside `cm-move-encounter-tab`'s own template — so it renders outside the tab strip exactly
+    the way `<cm-app-crosstab-sidebar>` renders outside `cm-app-profile-tab`. The tab keeps owning its
+    signals/methods; this shell reaches them through `moveEncounterTabComponent`.
+  -->
+  <div class="patient-data-management-layout-container">
+    <div class="patient-data-management-content-area" [class.with-sidebar]="showMoveEncounterSidebar()">
+      <div class="d-flex flex-column pt-4 scrollbar patient-data-management-content">
+        <div class="flex-grow-1 d-flex flex-column col-md-12 padding-content">
+          <cm-form-header [title]="title" [attr.data-testid]="testIds.header"></cm-form-header>
 
       @if (hasNoAccessibleTab) {
         <div class="container-fluid no-padding alloybody form-background">
@@ -127,6 +137,38 @@
             </div>
           </div>
         </div>
+      }
+        </div>
+      </div>
+    </div>
+
+    <!--
+      Docked sidebar — mirrors `indicator-landing.component.html`'s crosstab sidebar: a standalone
+      child component with no `@if` popping it in/out of the DOM (the width/opacity transition needs
+      the wrapper to stay mounted at `width: 0`), gated on the Move Encounter tab being the active one.
+      `moveEncounterTabComponent` is only set once `cm-move-encounter-tab` is actually rendered — the
+      `@if` guard keeps the bindings from evaluating against `undefined` before that (e.g. right after a
+      pill restore, before the sympl-tab's content projects).
+    -->
+    <div class="patient-data-management-sidebar-area" [class.visible]="showMoveEncounterSidebar()">
+      @if (moveEncounterTabComponent) {
+        <cm-move-encounter-sidebar
+          [panelTitle]="moveEncounterTabComponent.panelTitle"
+          [lockBanner]="moveEncounterTabComponent.lockBanner()"
+          [warningMessageHeader]="moveEncounterTabComponent.warningMessageHeader"
+          [warningMessage]="moveEncounterTabComponent.warningMessage"
+          [sourceSummary]="moveEncounterTabComponent.sourceSummary()"
+          [destinationPatientOID]="moveEncounterTabComponent.destinationPatientOID()"
+          [destinationPatientLabel]="moveEncounterTabComponent.destinationPatientLabel()"
+          [destinationPatientDOB]="moveEncounterTabComponent.destinationPatientDOB()"
+          [destinationPatientMRN]="moveEncounterTabComponent.destinationPatientMRN()"
+          [isPanelInquiry]="moveEncounterTabComponent.isPanelInquiry()"
+          [canMove]="moveEncounterTabComponent.canMove()"
+          (closed)="moveEncounterTabComponent.closePanel()"
+          (selectDestination)="moveEncounterTabComponent.openDestinationPatientLookup()"
+          (clearDestination)="moveEncounterTabComponent.clearDestinationPatient()"
+          (move)="moveEncounterTabComponent.moveEncounter()"
+        ></cm-move-encounter-sidebar>
       }
     </div>
   </div>

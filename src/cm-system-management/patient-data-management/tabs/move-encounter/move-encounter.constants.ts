@@ -24,8 +24,9 @@
  * `Design`-authority rewrite, not a verbatim reproduction; the legacy wording above is preserved here
  * only as the citation trail for what it replaces.
  */
+export const MOVE_ENCOUNTER_WARNING_HEADER = 'This action cannot be undone.';
 export const MOVE_ENCOUNTER_WARNING =
-  'This action cannot be undone. The encounter and all its data will be permanently moved to the destination patient. Indicators may need reprocessing afterward.';
+  'The encounter and all its data will be permanently moved to the destination patient. Indicators may need reprocessing afterward.';
 
 /** Legacy `EncMove.vb:820` success toast text. */
 export const MOVE_SUCCEEDED_MESSAGE = 'Encounter has been moved.';

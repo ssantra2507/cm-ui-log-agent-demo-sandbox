@@ -1994,7 +1994,7 @@ export class CareManagementFunctions {
     // No `inDevelopmentStatus`: the Move Encounter tab is implemented, and an absent flag defaults to
     // EnvironmentType.Production (getFunctionStatus), so the entry ships visible.
     {
-      DisplayName: 'Patient / Encounter Data',
+      DisplayName: 'Patient Encounter Management',
       FunctionCode: MidasFunctions.MVENC,
       ClickAction: 'openDefaultRouteFunction',
     },
@@ -2461,8 +2461,8 @@ export class CareManagementFunctions {
        */
       {
         FunctionCode: MidasFunctions.MVENC,
-        DisplayName: 'Patient / Encounter Data',
-        icon: 'si-users',
+        DisplayName: 'Patient Data Management',
+        icon: 'si-user-circle',
         SubMenus: [
           {
             FunctionCode: MidasFunctions.MVENC,

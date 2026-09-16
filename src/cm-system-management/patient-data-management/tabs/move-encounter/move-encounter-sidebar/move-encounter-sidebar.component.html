@@ -30,6 +30,7 @@
         message-bar-type="warning"
         overlay="false"
         persistent="true"
+        [visible]="true"
         class="d-block mb-3"
         [message]="lockBanner"
         [attr.data-testid]="testIds.lockBanner"
@@ -39,6 +40,20 @@
     <!--
       D-6 (revised): one condensed banner replaces the two separate legacy/irreversibility warnings —
       confirmed against the design screenshot's exact wording. See move-encounter.constants.ts.
+      `header` + `message` (rather than one `message` string) is what makes "This action cannot be
+      undone." render bold — `sympl-message-bar`'s own `.sympl-message-bar__header` is `font-weight:
+      700`, `.sympl-message-bar__content` is 400 (`sympl-message-bar.cjs.entry.js`). `stacked="true"`
+      puts the header on its own line above the body instead of running them together inline.
+
+      `[visible]="true"` is REQUIRED, not decorative — confirmed by reading the compiled
+      `sympl-message-bar` source (`@symplr-ux/alloy-components`): its internal `state.visible`
+      defaults to `false` and `render()` returns nothing while it's false. `state.visible` only
+      flips to `true` via an explicit `show()` call or `componentWillRender`'s check on the `visible`
+      prop (deprecated for removal, but still the only declarative way to trigger it today).
+      Confirmed live via `getComputedStyle`/DOM inspection: without this, `innerHTML` is empty and
+      `clientHeight` is 0 — the bar silently renders nothing despite `message`/attrs all being
+      correctly set. The existing `term-edit.component.html` usage has this exact same gap and is
+      equally silently broken; not something to copy.
     -->
     <sympl-message-bar
       lang="en"
@@ -46,7 +61,10 @@
       message-bar-type="warning"
       overlay="false"
       persistent="true"
+      stacked="true"
+      [visible]="true"
       class="d-block mb-3"
+      [header]="warningMessageHeader"
       [message]="warningMessage"
       [attr.data-testid]="testIds.warningBanner"
     ></sympl-message-bar>
@@ -104,12 +122,13 @@
   </div>
 
   <!--
-    Cancel far left, Move far right — the same `space-between` footer shape crosstab-sidebar's own
-    confirm views use (`crosstab-sidebar.component.html:521-536`), Cancel as `sympl-tertiary-button`
-    to match. There is no Save & Close: the move is a single atomic action, not an edit to stage.
+    Right-aligned, close together — crosstab-sidebar's DEFAULT footer shape (`flex-end` + a 0.75rem gap,
+    `crosstab-sidebar.component.scss:294-298`), not its `.space-between` modifier (reserved for that
+    sidebar's own confirm views). Cancel as `sympl-tertiary-button` to match. There is no Save & Close:
+    the move is a single atomic action, not an edit to stage.
   -->
   <div class="sidebar-footer">
-    <div class="footer-buttons space-between">
+    <div class="footer-buttons">
       <sympl-tertiary-button
         type="button"
         text="Cancel"
