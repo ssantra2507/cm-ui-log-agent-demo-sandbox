@@ -26,6 +26,7 @@ import {
   ListingSort,
   ListingTagSeverity,
 } from './listing-page.types';
+import { ListingPageTestIds } from './listing-page.testids';
 
 interface QuickMenuItem {
   text: string;
@@ -71,6 +72,9 @@ interface DxSelectionChangedEvent {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ListingPageComponent {
+  readonly testIds: Readonly<Record<string, string>> = ListingPageTestIds;
+
+
   private readonly destroyRef = inject(DestroyRef);
 
   // ---- inputs ----

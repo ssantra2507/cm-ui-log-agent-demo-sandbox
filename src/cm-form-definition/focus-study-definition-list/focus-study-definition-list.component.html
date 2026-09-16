@@ -29,6 +29,7 @@
   (rowActivate)="onRowActivate($event)"
   (actionInvoke)="onAction($event)"
   (rowMenuInvoke)="onRowMenu($event)"
+  [attr.data-testid]="testIds.focusStudyDefinition"
 ></cm-listing-page>
 
 <!-- Import has no visible input of its own; the toolbar link drives this picker. -->
