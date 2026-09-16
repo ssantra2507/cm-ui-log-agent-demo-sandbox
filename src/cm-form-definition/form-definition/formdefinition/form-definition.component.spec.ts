@@ -49,7 +49,7 @@ import {
   FocusService as ApiFocusService,
 } from 'projects/cm-midas-api';
 import { FormDefinitionComponent } from './form-definition.component';
-import { BehaviorSubject, Observable, Operator, async, of } from 'rxjs';
+import { BehaviorSubject, Observable, Operator, Subject, async, of } from 'rxjs';
 import { ChangeDetectorRef } from '@angular/core';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
@@ -1496,6 +1496,38 @@ describe('FormDefinitionComponent', () => {
       expect(component.isEdit).toBe(true);
     });
 
+    it('carries the standard file number onto a new ESD slot', () => {
+      (route.snapshot as any).paramMap = convertToParamMap({
+        FormOID: '0', FunctionCode: 'ESD', PatientOID: '1', EncounterOID: '1', EpisodeOID: '1',
+      });
+      component.functionCode = MidasFunctions.ESD;
+      TestBed.inject(OpenitemsService).standardFileNumber = '777';
+      component.assignFormValue();
+      expect(component.theData.StandardFileNumber).toBe('777');
+    });
+
+    // 'ESDI' is the inquiry twin and is not in the MidasFunctions enum — the source compares against
+    // a cast literal, so it needs its own spec rather than riding on the ESD one.
+    it('carries the standard file number onto a new ESDI slot', () => {
+      (route.snapshot as any).paramMap = convertToParamMap({
+        FormOID: '0', FunctionCode: 'ESDI', PatientOID: '1', EncounterOID: '1', EpisodeOID: '1',
+      });
+      component.functionCode = 'ESDI' as MidasFunctions;
+      TestBed.inject(OpenitemsService).standardFileNumber = '888';
+      component.assignFormValue();
+      expect(component.theData.StandardFileNumber).toBe('888');
+    });
+
+    it('leaves the standard file number blank for a non-ESD new slot', () => {
+      (route.snapshot as any).paramMap = convertToParamMap({
+        FormOID: '0', FunctionCode: 'FD', PatientOID: '1', EncounterOID: '1', EpisodeOID: '1',
+      });
+      component.functionCode = MidasFunctions.FD;
+      TestBed.inject(OpenitemsService).standardFileNumber = '999';
+      component.assignFormValue();
+      expect(component.theData.StandardFileNumber).toBe('');
+    });
+
     it('should call getFormValue when formOID is not 0 and no stored data', () => {
       (route.snapshot as any).paramMap = convertToParamMap({
         FormOID: '100', FunctionCode: 'FD', PatientOID: '1', EncounterOID: '1', EpisodeOID: '1',
@@ -2268,6 +2300,23 @@ describe('FormDefinitionComponent', () => {
     expect(component.DuplicateErrorMessage).toEqual('TEST ' + component.constantRDE.DuplicateMessage);
   });
 
+  // The spec above stubs `querySelector` to null, so the focus call is never reached. When the input
+  // is actually in the DOM the duplicate must pull the caret back to it — that is the whole point of
+  // the guard, and it is the only side of `InputField !== null` left uncovered.
+  it('focuses the form name input when it is present and the name is a duplicate', () => {
+    component.theForm.get('name').setValue('TEST');
+    component.NotDuplicateFormName = 'DIFFERENT';
+    component.functionCode = MidasFunctions.FD;
+    spyOn(formDefinitionService, 'isRdeFormExist').and.returnValue(of({ IsDuplicate: true }));
+    component.onFormNameChange();
+    const input = document.createElement('input');
+    spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(input);
+    const selectRootElement = spyOn(component['renderer'], 'selectRootElement').and.returnValue(input);
+    component.ValidateFormName();
+    expect(selectRootElement).toHaveBeenCalledWith(input);
+    expect(component.isDuplicateName).toBe(true);
+  });
+
   // ====== saveDefinition success for new form (formOID === 0) ======
   describe('saveDefinition new form', () => {
     beforeEach(() => {
@@ -2640,6 +2689,1220 @@ describe('FormDefinitionComponent', () => {
       mockRequest.onsuccess({ target: { result: mockDatabase } });
 
       expect(component.finishLoading).not.toHaveBeenCalled();
+    });
+  });
+
+  // ====== Getters: isNewFormSlot, serverFormOID, storeName ======
+  describe('Core getters', () => {
+    it('isNewFormSlot should return true when formOID is 0', () => {
+      component.formOID = 0;
+      expect(component.isNewFormSlot).toBe(true);
+    });
+
+    it('isNewFormSlot should return true when formOID is negative', () => {
+      component.formOID = -1;
+      expect(component.isNewFormSlot).toBe(true);
+    });
+
+    it('isNewFormSlot should return false when formOID is positive', () => {
+      component.formOID = 100;
+      expect(component.isNewFormSlot).toBe(false);
+    });
+
+    it('serverFormOID should return formOID when positive', () => {
+      component.formOID = 123;
+      expect(component.serverFormOID).toBe(123);
+    });
+
+    it('serverFormOID should return 0 when formOID is 0', () => {
+      component.formOID = 0;
+      expect(component.serverFormOID).toBe(0);
+    });
+
+    it('serverFormOID should return 0 when formOID is negative', () => {
+      component.formOID = -2;
+      expect(component.serverFormOID).toBe(0);
+    });
+
+    it('storeName should combine functionCode and footerItemIndex', () => {
+      component.functionCode = MidasFunctions.FD;
+      component.footerItemIndex = 5;
+      expect(component.storeName).toBe('FD|5');
+    });
+  });
+
+  // ====== Getters: isDeactivated, displayName, detailsToolLabel, activationLabel, canToggleActivation, canDelete ======
+  describe('UI state getters', () => {
+    it('isDeactivated should return true when name includes @', () => {
+      component.theForm.get('name').setValue('TEST@');
+      expect(component.isDeactivated).toBe(true);
+    });
+
+    it('isDeactivated should return false when name does not include @', () => {
+      component.theForm.get('name').setValue('TEST');
+      expect(component.isDeactivated).toBe(false);
+    });
+
+    it('displayName should strip @ from name', () => {
+      component.theForm.get('name').setValue('TEST@');
+      expect(component.displayName).toBe('TEST');
+    });
+
+    it('displayName should return empty string when name is null', () => {
+      component.theForm.get('name').setValue(null);
+      expect(component.displayName).toBe('');
+    });
+
+    it('displayName should return empty string when name is undefined', () => {
+      component.theForm.get('name').setValue(undefined);
+      expect(component.displayName).toBe('');
+    });
+
+    it('detailsToolLabel should return "Focus study details" for FD', () => {
+      component.isFD = true;
+      expect(component.detailsToolLabel).toBe('Focus study details');
+    });
+
+    it('detailsToolLabel should return "Details" for non-FD', () => {
+      component.isFD = false;
+      expect(component.detailsToolLabel).toBe('Details');
+    });
+
+    it('activationLabel should return "Activate study" when deactivated and isFD', () => {
+      component.isFD = true;
+      component.theForm.get('name').setValue('TEST@');
+      expect(component.activationLabel).toBe('Activate study');
+    });
+
+    it('activationLabel should return "Deactivate study" when active and isFD', () => {
+      component.isFD = true;
+      component.theForm.get('name').setValue('TEST');
+      expect(component.activationLabel).toBe('Deactivate study');
+    });
+
+    it('activationLabel should return "Activate" when deactivated and not FD', () => {
+      component.isFD = false;
+      component.theForm.get('name').setValue('TEST@');
+      expect(component.activationLabel).toBe('Activate');
+    });
+
+    it('activationLabel should return "Deactivate" when active and not FD', () => {
+      component.isFD = false;
+      component.theForm.get('name').setValue('TEST');
+      expect(component.activationLabel).toBe('Deactivate');
+    });
+
+    it('canToggleActivation should return false when isEsd', () => {
+      component.isEsd = true;
+      component.formOID = 100;
+      expect(component.canToggleActivation).toBe(false);
+    });
+
+    it('canToggleActivation should return false when formOID is 0', () => {
+      component.isEsd = false;
+      component.formOID = 0;
+      expect(component.canToggleActivation).toBe(false);
+    });
+
+    it('canToggleActivation should return true when not ESD and formOID > 0', () => {
+      component.isEsd = false;
+      component.formOID = 100;
+      expect(component.canToggleActivation).toBe(true);
+    });
+
+    it('canDelete should return false when formOID is 0', () => {
+      component.formOID = 0;
+      component.fieldsTabData = [1, 2, 3] as any;
+      expect(component.canDelete).toBe(false);
+    });
+
+    it('canDelete should return false when fieldsTabData is empty', () => {
+      component.formOID = 100;
+      component.fieldsTabData = [];
+      expect(component.canDelete).toBe(false);
+    });
+
+    it('canDelete should return true when formOID > 0 and has fields', () => {
+      component.formOID = 100;
+      component.fieldsTabData = [1, 2] as any;
+      expect(component.canDelete).toBe(true);
+    });
+  });
+
+  // ====== syncPillDescription ======
+  describe('syncPillDescription', () => {
+    it('should update pill description with name and type joined by a spaced hyphen', () => {
+      const openItemsService = TestBed.inject(OpenitemsService);
+      component.footerItemIndex = 3;
+      component.theForm.get('name').setValue('MyForm');
+      component.theForm.get('focusDefnType').setValue('Process');
+      spyOn(openItemsService, 'setItemDescription');
+      component['syncPillDescription']();
+      expect(openItemsService.setItemDescription).toHaveBeenCalledWith(3, 'MyForm - Process');
+    });
+
+    it('should strip @ from name in pill description', () => {
+      const openItemsService = TestBed.inject(OpenitemsService);
+      component.footerItemIndex = 2;
+      component.theForm.get('name').setValue('TEST@');
+      component.theForm.get('focusDefnType').setValue('Patient');
+      spyOn(openItemsService, 'setItemDescription');
+      component['syncPillDescription']();
+      expect(openItemsService.setItemDescription).toHaveBeenCalledWith(2, 'TEST - Patient');
+    });
+
+    it('should use deftype when focusDefnType is empty', () => {
+      const openItemsService = TestBed.inject(OpenitemsService);
+      component.footerItemIndex = 1;
+      component.theForm.get('name').setValue('Form');
+      component.theForm.get('focusDefnType').setValue('');
+      component.deftype = 'Encounter';
+      spyOn(openItemsService, 'setItemDescription');
+      component['syncPillDescription']();
+      expect(openItemsService.setItemDescription).toHaveBeenCalledWith(1, 'Form - Encounter');
+    });
+
+    it('should not leave a dangling separator when the type is missing', () => {
+      const openItemsService = TestBed.inject(OpenitemsService);
+      component.footerItemIndex = 4;
+      component.theForm.get('name').setValue('MyForm');
+      component.theForm.get('focusDefnType').setValue('');
+      component.deftype = '';
+      spyOn(openItemsService, 'setItemDescription');
+      component['syncPillDescription']();
+      expect(openItemsService.setItemDescription).toHaveBeenCalledWith(4, 'MyForm');
+    });
+
+    it('should handle empty name and type gracefully', () => {
+      const openItemsService = TestBed.inject(OpenitemsService);
+      component.footerItemIndex = 0;
+      component.theForm.get('name').setValue('');
+      component.theForm.get('focusDefnType').setValue('');
+      component.deftype = '';
+      spyOn(openItemsService, 'setItemDescription');
+      component['syncPillDescription']();
+      expect(openItemsService.setItemDescription).toHaveBeenCalledWith(0, '');
+    });
+  });
+
+  // ====== promptForNewDefinitionDetails ======
+  describe('promptForNewDefinitionDetails', () => {
+    it('should not open modal if studyDetailsPrompted is true', () => {
+      component['studyDetailsPrompted'] = true;
+      component['isInquiryMode'] = false;
+      const openItemsService = TestBed.inject(OpenitemsService);
+      openItemsService.newPageStatus = true;
+      component.formOID = 0;
+      spyOn(component, 'openStudyDetails');
+      component['promptForNewDefinitionDetails']();
+      expect(component.openStudyDetails).not.toHaveBeenCalled();
+    });
+
+    it('should not open modal if isInquiryMode is true', () => {
+      component['studyDetailsPrompted'] = false;
+      component['isInquiryMode'] = true;
+      const openItemsService = TestBed.inject(OpenitemsService);
+      openItemsService.newPageStatus = true;
+      component.formOID = 0;
+      spyOn(component, 'openStudyDetails');
+      component['promptForNewDefinitionDetails']();
+      expect(component.openStudyDetails).not.toHaveBeenCalled();
+    });
+
+    it('should not open modal if not newPageStatus', () => {
+      component['studyDetailsPrompted'] = false;
+      component['isInquiryMode'] = false;
+      const openItemsService = TestBed.inject(OpenitemsService);
+      openItemsService.newPageStatus = false;
+      component.formOID = 0;
+      spyOn(component, 'openStudyDetails');
+      component['promptForNewDefinitionDetails']();
+      expect(component.openStudyDetails).not.toHaveBeenCalled();
+    });
+
+    it('should not open modal if formOID is not 0', () => {
+      component['studyDetailsPrompted'] = false;
+      component['isInquiryMode'] = false;
+      const openItemsService = TestBed.inject(OpenitemsService);
+      openItemsService.newPageStatus = true;
+      component.formOID = 100;
+      spyOn(component, 'openStudyDetails');
+      component['promptForNewDefinitionDetails']();
+      expect(component.openStudyDetails).not.toHaveBeenCalled();
+    });
+
+    it('should open modal and set studyDetailsPrompted when all conditions met', () => {
+      component['studyDetailsPrompted'] = false;
+      component['isInquiryMode'] = false;
+      const openItemsService = TestBed.inject(OpenitemsService);
+      openItemsService.newPageStatus = true;
+      component.formOID = -1;
+      spyOn(component, 'openStudyDetails');
+      component['promptForNewDefinitionDetails']();
+      expect(component['studyDetailsPrompted']).toBe(true);
+      expect(component.openStudyDetails).toHaveBeenCalled();
+    });
+  });
+
+  // ====== openStudyDetails ======
+  describe('openStudyDetails', () => {
+    beforeEach(() => {
+      component['studyDetailsRef'] = null;
+      component['isInquiryMode'] = false;
+    });
+
+    it('should not open modal when isInquiryMode is true', () => {
+      component['isInquiryMode'] = true;
+      spyOn(modalService, 'show');
+      component.openStudyDetails();
+      expect(modalService.show).not.toHaveBeenCalled();
+    });
+
+    it('should not open modal when studyDetailsRef already has content', () => {
+      component['studyDetailsRef'] = { content: {} } as any;
+      spyOn(modalService, 'show');
+      component.openStudyDetails();
+      expect(modalService.show).not.toHaveBeenCalled();
+    });
+
+    it('should open modal for new form', () => {
+      component.formOID = 0;
+      const openItemsService = TestBed.inject(OpenitemsService);
+      openItemsService.newPageStatus = true;
+      component.theForm.get('name').setValue('Test');
+      component.theForm.get('focusDefnType').setValue('Process');
+      component.isFD = true;
+      component.isEsd = false;
+      component.fdList = [{ FocusDefnType: 'Patient', type: 'Patient' }] as any;
+      spyOn(component, 'getFocusDefinitionType');
+      const mockModalRef = { content: { confirmed: of(null), cancelled: of(null) }, onHidden: of(null) };
+      spyOn(modalService, 'show').and.returnValue(mockModalRef as any);
+
+      component.openStudyDetails();
+
+      expect(component.getFocusDefinitionType).toHaveBeenCalled();
+      expect(modalService.show).toHaveBeenCalledWith(StudyDetailsModalComponent, jasmine.objectContaining({
+        ignoreBackdropClick: true,
+      }));
+    });
+
+    it('should subscribe to confirmed event', () => {
+      component.formOID = 0;
+      const openItemsService = TestBed.inject(OpenitemsService);
+      openItemsService.newPageStatus = true;
+      component.isFD = false;
+      component.isEsd = false;
+      const confirmedSubject = new BehaviorSubject<any>(null);
+      const mockModalRef = {
+        content: {
+          confirmed: confirmedSubject.asObservable(),
+          cancelled: of(null),
+        },
+        onHidden: of(null),
+      };
+      spyOn(modalService, 'show').and.returnValue(mockModalRef as any);
+      spyOn(component as any, 'onStudyDetailsSaved');
+
+      component.openStudyDetails();
+      confirmedSubject.next({ name: 'Test', type: 'Process' });
+
+      expect(component['onStudyDetailsSaved']).toHaveBeenCalledWith({ name: 'Test', type: 'Process' });
+    });
+
+    it('should subscribe to cancelled event', () => {
+      component.formOID = 100;
+      const openItemsService = TestBed.inject(OpenitemsService);
+      openItemsService.newPageStatus = false;
+      component.isFD = false;
+      component.isEsd = false;
+      const cancelledSubject = new BehaviorSubject<any>(null);
+      const mockModalRef = {
+        content: {
+          confirmed: of(null),
+          cancelled: cancelledSubject.asObservable(),
+        },
+        onHidden: of(null),
+      };
+      spyOn(modalService, 'show').and.returnValue(mockModalRef as any);
+      spyOn(component as any, 'onStudyDetailsCancelled');
+
+      component.openStudyDetails();
+      cancelledSubject.next(null);
+
+      expect(component['onStudyDetailsCancelled']).toHaveBeenCalledWith(false);
+    });
+
+    it('should subscribe to onHidden and handle ESC dismiss', () => {
+      component.formOID = -2;
+      const openItemsService = TestBed.inject(OpenitemsService);
+      openItemsService.newPageStatus = true;
+      component.isFD = false;
+      const hiddenSubject = new BehaviorSubject<any>(null);
+      const mockModalRef = {
+        content: {
+          confirmed: of(null),
+          cancelled: of(null),
+        },
+        onHidden: hiddenSubject.asObservable(),
+      };
+      spyOn(modalService, 'show').and.returnValue(mockModalRef as any);
+      spyOn(component as any, 'onStudyDetailsCancelled');
+
+      component.openStudyDetails();
+      // Simulate ESC dismiss: ref is still set when onHidden fires
+      hiddenSubject.next(null);
+
+      expect(component['onStudyDetailsCancelled']).toHaveBeenCalledWith(true);
+    });
+
+    it('should use nameMaxLength 41 for ESD', () => {
+      component.formOID = 0;
+      const openItemsService = TestBed.inject(OpenitemsService);
+      openItemsService.newPageStatus = true;
+      component.isFD = false;
+      component.isEsd = true;
+      const mockModalRef = { content: { confirmed: of(null), cancelled: of(null) }, onHidden: of(null) };
+      const showSpy = spyOn(modalService, 'show').and.returnValue(mockModalRef as any);
+
+      component.openStudyDetails();
+
+      const callArgs = showSpy.calls.mostRecent().args[1] as { initialState: { nameMaxLength: number } };
+      expect(callArgs.initialState.nameMaxLength).toBe(41);
+    });
+
+    it('should use nameMaxLength 35 for non-ESD', () => {
+      component.formOID = 0;
+      const openItemsService = TestBed.inject(OpenitemsService);
+      openItemsService.newPageStatus = true;
+      component.isFD = true;
+      component.isEsd = false;
+      const mockModalRef = { content: { confirmed: of(null), cancelled: of(null) }, onHidden: of(null) };
+      const showSpy = spyOn(modalService, 'show').and.returnValue(mockModalRef as any);
+
+      component.openStudyDetails();
+
+      const callArgs = showSpy.calls.mostRecent().args[1] as { initialState: { nameMaxLength: number } };
+      expect(callArgs.initialState.nameMaxLength).toBe(35);
+    });
+  });
+
+  // ====== onStudyDetailsSaved ======
+  describe('onStudyDetailsSaved', () => {
+    beforeEach(() => {
+      component['studyDetailsRef'] = { content: {} } as any;
+      spyOn(component.cdRef, 'detectChanges');
+    });
+
+    it('should clear studyDetailsRef', () => {
+      spyOn(component, 'applyChange');
+      component['onStudyDetailsSaved']({ name: 'Test', type: null });
+      expect(component['studyDetailsRef']).toBeNull();
+    });
+
+    it('should preserve @ marker when form was deactivated', () => {
+      component.theForm.get('name').setValue('OLD@');
+      spyOn(component, 'applyChange');
+      component['onStudyDetailsSaved']({ name: 'NEW', type: 'Process' });
+      expect(component.theForm.get('name').value).toBe('NEW@');
+    });
+
+    it('should not add @ marker when form was active', () => {
+      component.theForm.get('name').setValue('OLD');
+      spyOn(component, 'applyChange');
+      component['onStudyDetailsSaved']({ name: 'NEW', type: 'Patient' });
+      expect(component.theForm.get('name').value).toBe('NEW');
+    });
+
+    it('should update focusDefnType when type provided', () => {
+      component.theForm.get('name').setValue('Test');
+      const fieldTabService = TestBed.inject(FieldTabService);
+      spyOn(component, 'applyChange');
+      component['onStudyDetailsSaved']({ name: 'Test', type: 'Encounter' });
+      expect(component.theForm.get('focusDefnType').value).toBe('Encounter');
+      expect(fieldTabService.formType).toBe('Encounter');
+    });
+
+    it('should not update focusDefnType when type is null', () => {
+      component.theForm.get('name').setValue('Test');
+      component.theForm.get('focusDefnType').setValue('Process');
+      spyOn(component, 'applyChange');
+      component['onStudyDetailsSaved']({ name: 'Test', type: null });
+      expect(component.theForm.get('focusDefnType').value).toBe('Process');
+    });
+
+    it('should mark name as dirty and call applyChange', () => {
+      component.theForm.get('name').setValue('Test');
+      spyOn(component, 'applyChange');
+      component['onStudyDetailsSaved']({ name: 'Test', type: 'Process' });
+      expect(component.theForm.get('name').dirty).toBe(true);
+      expect(component.isExistingFormName).toBe(true);
+      expect(component.applyChange).toHaveBeenCalled();
+    });
+
+    it('should set maxcount to 36 when @ present', () => {
+      component.theForm.get('name').setValue('Test@');
+      spyOn(component, 'applyChange');
+      component['onStudyDetailsSaved']({ name: 'New', type: null });
+      expect(component.maxcount).toBe(36);
+    });
+
+    it('should set maxcount to 35 when no @', () => {
+      component.theForm.get('name').setValue('Test');
+      spyOn(component, 'applyChange');
+      component['onStudyDetailsSaved']({ name: 'New', type: null });
+      expect(component.maxcount).toBe(35);
+    });
+  });
+
+  // ====== onStudyDetailsCancelled ======
+  describe('onStudyDetailsCancelled', () => {
+    beforeEach(() => {
+      component['studyDetailsRef'] = { content: {} } as any;
+      spyOn(component.cdRef, 'detectChanges');
+    });
+
+    it('should clear studyDetailsRef', () => {
+      component['onStudyDetailsCancelled'](false);
+      expect(component['studyDetailsRef']).toBeNull();
+    });
+
+    it('should close pill when wasNew is true', () => {
+      const openItemsService = TestBed.inject(OpenitemsService);
+      component.footerItemIndex = 5;
+      spyOn(openItemsService, 'closePill');
+      component['onStudyDetailsCancelled'](true);
+      expect(openItemsService.closePill).toHaveBeenCalledWith(5);
+    });
+
+    it('should not close pill when wasNew is false', () => {
+      const openItemsService = TestBed.inject(OpenitemsService);
+      spyOn(openItemsService, 'closePill');
+      component['onStudyDetailsCancelled'](false);
+      expect(openItemsService.closePill).not.toHaveBeenCalled();
+    });
+
+    it('should call detectChanges', () => {
+      component['onStudyDetailsCancelled'](false);
+      expect(component.cdRef.detectChanges).toHaveBeenCalled();
+    });
+  });
+
+  // ====== loadHelpDocument ======
+  it('should call helpService.loadHelpDocument with empty key', () => {
+    // The component injects `src/cm-help/service/help.service`, which this spec does not import —
+    // spy on the instance the component actually holds rather than re-resolving it from the injector.
+    const helpService = component['helpService'];
+    spyOn(helpService, 'loadHelpDocument');
+    component.loadHelpDocument();
+    expect(helpService.loadHelpDocument).toHaveBeenCalledWith('');
+  });
+
+  // ====== onPreview ======
+  it('should do nothing in onPreview', () => {
+    expect(() => component.onPreview()).not.toThrow();
+  });
+
+  // ====== toggleSettingsPopup ======
+  describe('toggleSettingsPopup', () => {
+    it('should do nothing when settingsPanel is null', () => {
+      component['settingsOverlay'] = null;
+      expect(() => component.toggleSettingsPopup()).not.toThrow();
+    });
+
+    it('should call hide when panel is visible', () => {
+      const mockPanel = { visible: true, hide: jasmine.createSpy('hide'), show: jasmine.createSpy('show') };
+      component['settingsOverlay'] = { nativeElement: mockPanel } as any;
+      component.toggleSettingsPopup();
+      expect(mockPanel.hide).toHaveBeenCalled();
+      expect(mockPanel.show).not.toHaveBeenCalled();
+    });
+
+    it('should call show when panel is not visible', () => {
+      const mockPanel = { visible: false, hide: jasmine.createSpy('hide'), show: jasmine.createSpy('show') };
+      component['settingsOverlay'] = { nativeElement: mockPanel } as any;
+      component.toggleSettingsPopup();
+      expect(mockPanel.show).toHaveBeenCalled();
+      expect(mockPanel.hide).not.toHaveBeenCalled();
+    });
+  });
+
+  // ====== settingsPanel getter ======
+  describe('settingsPanel getter', () => {
+    it('should return panel when settingsOverlay exists', () => {
+      const mockPanel = { visible: false, hide: () => {}, show: () => {} };
+      component['settingsOverlay'] = { nativeElement: mockPanel } as any;
+      expect(component['settingsPanel']).toBe(mockPanel as any);
+    });
+
+    it('should return null when settingsOverlay is null', () => {
+      component['settingsOverlay'] = null;
+      expect(component['settingsPanel']).toBeNull();
+    });
+
+    it('should return null when settingsOverlay.nativeElement is falsy', () => {
+      component['settingsOverlay'] = { nativeElement: null } as any;
+      expect(component['settingsPanel']).toBeNull();
+    });
+  });
+
+  // ====== onActivationFromSettings ======
+  it('should hide panel and call toggleActivation', () => {
+    const mockPanel = { visible: true, hide: jasmine.createSpy('hide'), show: jasmine.createSpy('show') };
+    component['settingsOverlay'] = { nativeElement: mockPanel } as any;
+    spyOn(component, 'toggleActivation');
+    component.onActivationFromSettings();
+    expect(mockPanel.hide).toHaveBeenCalled();
+    expect(component.toggleActivation).toHaveBeenCalled();
+  });
+
+  // ====== onDeleteFromSettings ======
+  it('should hide panel and call deleteForm', () => {
+    const mockPanel = { visible: true, hide: jasmine.createSpy('hide'), show: jasmine.createSpy('show') };
+    component['settingsOverlay'] = { nativeElement: mockPanel } as any;
+    spyOn(component, 'deleteForm');
+    component.onDeleteFromSettings();
+    expect(mockPanel.hide).toHaveBeenCalled();
+    expect(component.deleteForm).toHaveBeenCalled();
+  });
+
+  // ====== onSettingChanged ======
+  it('should call setHeaderSectionConfig and mark form dirty', () => {
+    spyOn(component.cdRef, 'detectChanges');
+    spyOn(component as any, 'setHeaderSectionConfig');
+    component.onSettingChanged();
+    expect(component['setHeaderSectionConfig']).toHaveBeenCalled();
+    expect(component.theForm.dirty).toBe(true);
+    expect(component.cdRef.detectChanges).toHaveBeenCalled();
+  });
+
+  // ====== onSettingToggle ======
+  describe('onSettingToggle', () => {
+    it('should do nothing when isInquiryMode is true', () => {
+      component['isInquiryMode'] = true;
+      component.draft = true;
+      spyOn(component as any, 'syncToggleElement');
+      const event = { detail: false } as any;
+      component.onSettingToggle('draft', event);
+      expect(component.draft).toBe(true);
+      expect(component['syncToggleElement']).toHaveBeenCalledWith(event.target, true);
+    });
+
+    it('should do nothing when value equals current', () => {
+      component['isInquiryMode'] = false;
+      component.authentication = true;
+      spyOn(component as any, 'syncToggleElement');
+      const event = { detail: true } as any;
+      component.onSettingToggle('authentication', event);
+      expect(component.theForm.get('authentication').value).toBe(false);
+    });
+
+    it('should update form control and call onSettingChanged for draft', () => {
+      component['isInquiryMode'] = false;
+      component.draft = false;
+      spyOn(component, 'onSettingChanged');
+      const event = { detail: true } as any;
+      component.onSettingToggle('draft', event);
+      expect(component.theForm.get('draft').value).toBe(true);
+      expect(component.onSettingChanged).toHaveBeenCalled();
+    });
+
+    it('should update form control and call onSettingChanged for authentication', () => {
+      component['isInquiryMode'] = false;
+      component.authentication = false;
+      spyOn(component, 'onSettingChanged');
+      const event = { detail: true } as any;
+      component.onSettingToggle('authentication', event);
+      expect(component.theForm.get('authentication').value).toBe(true);
+      expect(component.onSettingChanged).toHaveBeenCalled();
+    });
+
+    it('should update form control and call onSettingChanged for displayDeactivatedItems', () => {
+      component['isInquiryMode'] = false;
+      component.displayDeactivatedItems = false;
+      spyOn(component, 'onSettingChanged');
+      const event = { detail: true } as any;
+      component.onSettingToggle('displayDeactivatedItems', event);
+      expect(component.theForm.get('displayDeactivatedItems').value).toBe(true);
+      expect(component.onSettingChanged).toHaveBeenCalled();
+    });
+
+    it('should update form control and call onSettingChanged for preview', () => {
+      component['isInquiryMode'] = false;
+      component.preview = false;
+      spyOn(component, 'onSettingChanged');
+      const event = { detail: true } as any;
+      component.onSettingToggle('preview', event);
+      expect(component.theForm.get('preview').value).toBe(true);
+      expect(component.onSettingChanged).toHaveBeenCalled();
+    });
+  });
+
+  // ====== syncToggleElement ======
+  describe('syncToggleElement', () => {
+    it('should set value on toggle element when different', () => {
+      const mockToggle = { value: false };
+      component['syncToggleElement'](mockToggle as any, true);
+      expect(mockToggle.value).toBe(true);
+    });
+
+    it('should not set value when already matching', () => {
+      const mockToggle = { value: true };
+      component['syncToggleElement'](mockToggle as any, true);
+      expect(mockToggle.value).toBe(true);
+    });
+
+    it('should do nothing when target is null', () => {
+      expect(() => component['syncToggleElement'](null, true)).not.toThrow();
+    });
+
+    it('leaves an element with no value property alone when syncing to false', () => {
+      // The guard is `!!toggle.value !== value`, so an absent `value` already reads as false and the
+      // write is skipped — the property is never created.
+      const mockElement = {} as any;
+      component['syncToggleElement'](mockElement, false);
+      expect(mockElement.value).toBeUndefined();
+    });
+
+    it('writes onto an element with no value property when syncing to true', () => {
+      const mockElement = {} as any;
+      component['syncToggleElement'](mockElement, true);
+      expect(mockElement.value).toBe(true);
+    });
+  });
+
+  // ====== toggleActivation ======
+  describe('toggleActivation', () => {
+    beforeEach(() => {
+      spyOn(component.cdRef, 'detectChanges');
+    });
+
+    it('should do nothing when isInquiryMode is true', () => {
+      component['isInquiryMode'] = true;
+      component.formOID = 100;
+      component.theForm.get('name').setValue('TEST');
+      spyOn(component as any, 'nameFieldValue');
+      component.toggleActivation();
+      expect(component['nameFieldValue']).not.toHaveBeenCalled();
+    });
+
+    it('should do nothing when canToggleActivation is false', () => {
+      component['isInquiryMode'] = false;
+      component.isEsd = true;
+      component.formOID = 100;
+      spyOn(component as any, 'nameFieldValue');
+      component.toggleActivation();
+      expect(component['nameFieldValue']).not.toHaveBeenCalled();
+    });
+
+    it('should call nameFieldValue with "Activate form" when deactivated', () => {
+      component['isInquiryMode'] = false;
+      component.isEsd = false;
+      component.formOID = 100;
+      component.theForm.get('name').setValue('TEST@');
+      spyOn(component as any, 'nameFieldValue');
+      spyOn(component as any, 'syncPillDescription');
+      component.toggleActivation();
+      expect(component['nameFieldValue']).toHaveBeenCalledWith('Activate form');
+    });
+
+    it('should call nameFieldValue with "Deactivate form" when active', () => {
+      component['isInquiryMode'] = false;
+      component.isEsd = false;
+      component.formOID = 100;
+      component.theForm.get('name').setValue('TEST');
+      spyOn(component as any, 'nameFieldValue');
+      spyOn(component as any, 'syncPillDescription');
+      component.toggleActivation();
+      expect(component['nameFieldValue']).toHaveBeenCalledWith('Deactivate form');
+    });
+
+    it('should mark name as dirty', () => {
+      component['isInquiryMode'] = false;
+      component.isEsd = false;
+      component.formOID = 100;
+      component.theForm.get('name').setValue('TEST');
+      spyOn(component as any, 'nameFieldValue');
+      spyOn(component as any, 'syncPillDescription');
+      component.toggleActivation();
+      expect(component.theForm.get('name').dirty).toBe(true);
+    });
+
+    it('should call syncPillDescription', () => {
+      component['isInquiryMode'] = false;
+      component.isEsd = false;
+      component.formOID = 100;
+      component.theForm.get('name').setValue('TEST');
+      spyOn(component as any, 'nameFieldValue');
+      spyOn(component as any, 'syncPillDescription');
+      component.toggleActivation();
+      expect(component['syncPillDescription']).toHaveBeenCalled();
+    });
+
+    it('should call detectChanges', () => {
+      component['isInquiryMode'] = false;
+      component.isEsd = false;
+      component.formOID = 100;
+      component.theForm.get('name').setValue('TEST');
+      spyOn(component as any, 'nameFieldValue');
+      spyOn(component as any, 'syncPillDescription');
+      component.toggleActivation();
+      expect(component.cdRef.detectChanges).toHaveBeenCalled();
+    });
+  });
+
+  // ====== onAssignedField ======
+  describe('onAssignedField', () => {
+    it('should call setInquiryMode', () => {
+      component.theData = { LockID: 0 } as any;
+      component['inquiryCode'] = MidasFunctions.FDI;
+      component['entryCode'] = MidasFunctions.FD;
+      component.functionCode = MidasFunctions.FD;
+      component.formTitle = 'Focus Definition';
+      spyOn(component as any, 'setInquiryMode');
+      component['onAssignedField'](true);
+      expect(component['setInquiryMode']).toHaveBeenCalled();
+    });
+
+    it('should call accessLogAdd when fromStorage is false', () => {
+      component.theData = {} as any;
+      component['inquiryCode'] = MidasFunctions.FDI;
+      component['entryCode'] = MidasFunctions.FD;
+      component.functionCode = MidasFunctions.FD;
+      component.formTitle = 'Focus Definition';
+      spyOn(component as any, 'setInquiryMode');
+      spyOn(component as any, 'accessLogAdd');
+      component['onAssignedField'](false);
+      expect(component['accessLogAdd']).toHaveBeenCalled();
+    });
+
+    it('should not call accessLogAdd when fromStorage is true', () => {
+      component.theData = {} as any;
+      component['inquiryCode'] = MidasFunctions.FDI;
+      component['entryCode'] = MidasFunctions.FD;
+      component.functionCode = MidasFunctions.FD;
+      spyOn(component as any, 'setInquiryMode');
+      spyOn(component as any, 'accessLogAdd');
+      component['onAssignedField'](true);
+      expect(component['accessLogAdd']).not.toHaveBeenCalled();
+    });
+  });
+
+  // ====== showRecordLockedOnLoadMessage ======
+  describe('showRecordLockedOnLoadMessage', () => {
+    it('should not call super when functionCode equals inquiryCode', () => {
+      component.functionCode = MidasFunctions.FDI;
+      component['inquiryCode'] = MidasFunctions.FDI;
+      // Spying on super is indirect — we just confirm the method doesn't throw
+      const formdata = { LockID: 5, LockMessage: 'Locked' } as any;
+      expect(() => component['showRecordLockedOnLoadMessage'](formdata)).not.toThrow();
+    });
+
+    it('should call super when functionCode does not equal inquiryCode', () => {
+      component.functionCode = MidasFunctions.FD;
+      component['inquiryCode'] = MidasFunctions.FDI;
+      component['isInquiryMode'] = false;
+      const formdata = { LockID: 5, LockMessage: 'Locked by user' } as any;
+      // The base method would show the toast; we can't spy on super directly but can confirm no error
+      expect(() => component['showRecordLockedOnLoadMessage'](formdata)).not.toThrow();
+    });
+  });
+
+  // ====== saveForm - duplicate field names handling ======
+  describe('saveForm duplicate field names', () => {
+    beforeEach(() => {
+      component.theForm.get('name').setValue('TestForm');
+      component.theForm.get('focusDefnType').setValue('Process');
+      component.isDuplicateName = false;
+      component['isLoading'] = false;
+      const fieldsTab = component.theForm.get('fieldsTab') as FormArray;
+      fieldsTab.push(new FormGroup({ Name: new FormControl('Field1'), Edited: new FormControl(false) }));
+    });
+
+    it('should show duplicate field name modal when duplicates exist', () => {
+      component.fieldsTabComponent = {
+        refreshDuplicateNames: jasmine.createSpy('refreshDuplicateNames').and.returnValue(['Field1', 'Field2']),
+        markInvalidRowsAsTouched: jasmine.createSpy('markInvalidRowsAsTouched'),
+      } as any;
+      spyOn(formDefinitionService, 'userResponseModal').and.returnValue(of(null));
+      spyOn(component as any, 'processInvalidSave');
+      component.theForm.get('focusDefnType').setValue(''); // Make form invalid
+      component.saveForm(false);
+      expect(formDefinitionService.userResponseModal).toHaveBeenCalledWith(
+        jasmine.stringContaining('Field1, Field2'),
+        false
+      );
+    });
+
+    it('should call processInvalidSave with displayMessage false when duplicates present', () => {
+      component.fieldsTabComponent = {
+        refreshDuplicateNames: jasmine.createSpy('refreshDuplicateNames').and.returnValue(['Field1']),
+        markInvalidRowsAsTouched: jasmine.createSpy('markInvalidRowsAsTouched'),
+      } as any;
+      spyOn(formDefinitionService, 'userResponseModal').and.returnValue(of(null));
+      spyOn(component as any, 'processInvalidSave');
+      spyOn(component as any, 'setFormDefinitionForm').and.returnValue({});
+      component.theForm.get('focusDefnType').setValue('');
+      component.saveForm(false);
+      expect(component['processInvalidSave']).toHaveBeenCalledWith(jasmine.anything(), false);
+    });
+
+    it('should call processInvalidSave with displayMessage true when no duplicates', () => {
+      component.fieldsTabComponent = {
+        refreshDuplicateNames: jasmine.createSpy('refreshDuplicateNames').and.returnValue([]),
+        markInvalidRowsAsTouched: jasmine.createSpy('markInvalidRowsAsTouched'),
+      } as any;
+      spyOn(component as any, 'processInvalidSave');
+      spyOn(component as any, 'setFormDefinitionForm').and.returnValue({});
+      component.theForm.get('focusDefnType').setValue('');
+      component.saveForm(false);
+      expect(component['processInvalidSave']).toHaveBeenCalledWith(jasmine.anything(), true);
+    });
+  });
+
+  // ====== saveForm - no fields added guard ======
+  it('should show modal and return early when no fields added', () => {
+    component.theForm.get('name').setValue('TestForm');
+    component.theForm.get('focusDefnType').setValue('Process');
+    component.isDuplicateName = false;
+    component['isLoading'] = false;
+    component.fieldsTabComponent = {
+      refreshDuplicateNames: jasmine.createSpy('refreshDuplicateNames').and.returnValue([]),
+    } as any;
+    spyOn(formDefinitionService, 'userResponseModal').and.returnValue(of(null));
+    spyOn(component as any, 'validateAnyActiveStatusChange');
+    component.saveForm(false);
+    expect(formDefinitionService.userResponseModal).toHaveBeenCalledWith(validationMessage.No_Fields_Added_Error, false);
+    expect(component['validateAnyActiveStatusChange']).not.toHaveBeenCalled();
+  });
+
+  // ====== saveAndContinueMessage - notifyDefinitionUpdated with all properties ======
+  it('should notify with correct properties on save and continue', () => {
+    component['saveAnCancelStatus'] = true;
+    component.name = 'UpdatedForm';
+    component.formOID = 200;
+    component.fieldsTabComponent = { getFieldsData: jasmine.createSpy() } as any;
+    spyOn(component['openItemsService'], 'setItemIsDirty');
+    spyOn(component as any, 'loadData');
+    spyOn(component['toastService'], 'successToast');
+    const notifySpy = spyOn(formDefinitionService, 'notifyDefinitionUpdated');
+    const response = { OID: 200, Name: 'UpdatedForm', Draft: false, Type: 'Process' };
+    component['saveAndContinueMessage'](response);
+    expect(notifySpy).toHaveBeenCalledWith({
+      oid: 200,
+      name: 'UpdatedForm',
+      draft: false,
+      type: 'Process',
+    });
+  });
+
+  it('should notify with correct properties on save and close', () => {
+    component['saveAnCancelStatus'] = false;
+    component.name = 'ClosedForm';
+    component.draft = true;
+    component.type = 'Patient';
+    spyOn(component as any, 'afterSuccessfulSave');
+    const notifySpy = spyOn(formDefinitionService, 'notifyDefinitionUpdated');
+    component['saveAndContinueMessage'](300);
+    expect(notifySpy).toHaveBeenCalledWith({
+      oid: 300,
+      name: 'ClosedForm',
+      draft: true,
+      type: 'Patient',
+    });
+  });
+
+  // ====== onHidden callback coverage (lines 1081-1085) ======
+  describe('openStudyDetails onHidden callback', () => {
+    it('should early-return when studyDetailsRef is null at onHidden fire', () => {
+      component.formOID = 0;
+      // `openStudyDetails` guards on `isInquiryMode` first — without this it returns before it ever
+      // shows the modal, so nothing subscribes and the callback under test never exists.
+      component['isInquiryMode'] = false;
+      const openItemsService = TestBed.inject(OpenitemsService);
+      openItemsService.newPageStatus = true;
+      component.isFD = false;
+      // A plain Subject, not BehaviorSubject: the callback must fire only when we push, not
+      // synchronously at subscribe time while the ref is still being assigned.
+      const hiddenSubject = new Subject<any>();
+      // `of(null)` would fire `confirmed` synchronously at subscribe time, and `onStudyDetailsSaved`
+      // clears `studyDetailsRef` — the ref has to survive until onHidden for the guard to be tested.
+      const mockModalRef = {
+        content: { confirmed: new Subject<any>(), cancelled: new Subject<any>() },
+        onHidden: hiddenSubject.asObservable(),
+      };
+      spyOn(modalService, 'show').and.returnValue(mockModalRef as any);
+      const cancelledSpy = spyOn(component as any, 'onStudyDetailsCancelled');
+
+      component.openStudyDetails();
+      // Save/Cancel cleared the ref before hide animation ends
+      cancelledSpy.calls.reset();
+      component['studyDetailsRef'] = null;
+      hiddenSubject.next(null);
+
+      // onStudyDetailsCancelled should NOT be called because the early return triggers
+      expect(cancelledSpy).not.toHaveBeenCalled();
+    });
+
+    it('should call onStudyDetailsCancelled when studyDetailsRef is still set at onHidden', () => {
+      component.formOID = -1;
+      component['isInquiryMode'] = false;
+      const openItemsService = TestBed.inject(OpenitemsService);
+      openItemsService.newPageStatus = true;
+      component.isFD = false;
+      const hiddenSubject = new Subject<any>();
+      // `of(null)` would fire `confirmed` synchronously at subscribe time, and `onStudyDetailsSaved`
+      // clears `studyDetailsRef` — the ref has to survive until onHidden for the guard to be tested.
+      const mockModalRef = {
+        content: { confirmed: new Subject<any>(), cancelled: new Subject<any>() },
+        onHidden: hiddenSubject.asObservable(),
+      };
+      spyOn(modalService, 'show').and.returnValue(mockModalRef as any);
+      const cancelledSpy = spyOn(component as any, 'onStudyDetailsCancelled');
+
+      component.openStudyDetails();
+      expect(modalService.show).toHaveBeenCalled();
+      expect(component['studyDetailsRef']).toBe(mockModalRef as any);
+      // ref is still set when onHidden fires (ESC or backdrop click)
+      cancelledSpy.calls.reset();
+      hiddenSubject.next(null);
+
+      expect(cancelledSpy).toHaveBeenCalledWith(true);
+    });
+  });
+
+  // ====== Line 340: shouldReuseRoute arrow function invocation ======
+  it('should return false when shouldReuseRoute is invoked after ngOnInit', () => {
+    (route.snapshot as any).paramMap = convertToParamMap({
+      FunctionCode: MidasFunctions.FD, FormOID: '100', PatientOID: '1', EncounterOID: '1', EpisodeOID: '1',
+    });
+    spyOn(component as any, 'initializePageTracking');
+    spyOn(component as any, 'setFormNameReference');
+    spyOn(component as any, 'getMenuList');
+    component.ngOnInit();
+    const result = component['router'].routeReuseStrategy.shouldReuseRoute({} as any, {} as any);
+    expect(result).toBe(false);
+  });
+
+  // ====== Lines 586, 589: validateFormRename ResponseWarning branches ======
+  describe('validateFormRename ResponseWarning branches', () => {
+    beforeEach(() => {
+      spyOn(formDefinitionService, 'validateFormRename').and.returnValue(true);
+      formDefinitionService.enableEditInfo = false;
+    });
+
+    it('should short-circuit when formNameRef has @ and form name also has @', () => {
+      formDefinitionService.formNameRef = 'Test@';
+      component.theForm.get('name').setValue('New@');
+      spyOn(formDefinitionService, 'userResponseModal').and.returnValues(of(false), of(false));
+      spyOn(component as any, 'validateGrid');
+      component['validateFormRename']();
+      const calls = (formDefinitionService.userResponseModal as jasmine.Spy).calls;
+      const secondCallArg = calls.argsFor(1)[0] as string;
+      // Both have @: first condition false, falls to third arm (neither Or_Activated nor Or_Deactivated)
+      expect(secondCallArg).not.toContain(validationMessage.Or_Activated);
+      expect(secondCallArg).not.toContain(validationMessage.Or_Deactivated);
+      expect(secondCallArg).toContain('Definition will be saved but will not be renamed');
+    });
+
+    it('should use Or_Deactivated when formNameRef has no @ and form name has @', () => {
+      formDefinitionService.formNameRef = 'Test';
+      component.theForm.get('name').setValue('New@');
+      spyOn(formDefinitionService, 'userResponseModal').and.returnValues(of(false), of(false));
+      spyOn(component as any, 'validateGrid');
+      component['validateFormRename']();
+      const calls = (formDefinitionService.userResponseModal as jasmine.Spy).calls;
+      const secondCallArg = calls.argsFor(1)[0] as string;
+      expect(secondCallArg).toContain(validationMessage.Or_Deactivated);
+    });
+
+    // The reverse of the Or_Deactivated spec and the only remaining side of the first ternary: the
+    // stored name carried the `@` deactivation marker and the typed name drops it, so the discarded
+    // rename would also have reactivated the definition.
+    it('should use Or_Activated when formNameRef has @ and form name does not', () => {
+      formDefinitionService.formNameRef = 'Test@';
+      component.theForm.get('name').setValue('New');
+      spyOn(formDefinitionService, 'userResponseModal').and.returnValues(of(false), of(false));
+      spyOn(component as any, 'validateGrid');
+      component['validateFormRename']();
+      const calls = (formDefinitionService.userResponseModal as jasmine.Spy).calls;
+      expect(calls.argsFor(1)[0] as string).toContain(validationMessage.Or_Activated);
+    });
+
+    // `name?.includes('@')` is optional-chained on both arms; a cleared name is the only thing that
+    // takes the short-circuit side, and it must still fall through to the neutral '.' warning.
+    it('tolerates a null form name on both @ checks', () => {
+      formDefinitionService.formNameRef = 'Test';
+      component.theForm.get('name').setValue(null);
+      spyOn(formDefinitionService, 'userResponseModal').and.returnValues(of(false), of(false));
+      spyOn(component as any, 'validateGrid');
+      component['validateFormRename']();
+      const calls = (formDefinitionService.userResponseModal as jasmine.Spy).calls;
+      expect(calls.argsFor(1)[0] as string).toContain('.');
+    });
+
+    it('should use third arm when formNameRef is nullish and form name has no @', () => {
+      formDefinitionService.formNameRef = null;
+      component.theForm.get('name').setValue('New');
+      spyOn(formDefinitionService, 'userResponseModal').and.returnValues(of(false), of(false));
+      spyOn(component as any, 'validateGrid');
+      component['validateFormRename']();
+      const calls = (formDefinitionService.userResponseModal as jasmine.Spy).calls;
+      const secondCallArg = calls.argsFor(1)[0] as string;
+      expect(secondCallArg).not.toContain(validationMessage.Or_Activated);
+      expect(secondCallArg).not.toContain(validationMessage.Or_Deactivated);
+      expect(secondCallArg).toContain('.');
+    });
+  });
+
+  // ====== Line 886: querySelector returns null ======
+  it('should not focus when formname input is not in DOM', () => {
+    component.theForm.get('name').setValue('');
+    component.isDuplicateName = false;
+    component['isLoading'] = false;
+    const fieldsTab = component.theForm.get('fieldsTab') as FormArray;
+    fieldsTab.push(new FormGroup({ Name: new FormControl('F1'), Edited: new FormControl(false) }));
+    spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(null);
+    spyOn(component.renderer, 'selectRootElement');
+    component.saveForm(false);
+    expect(component.renderer.selectRootElement).not.toHaveBeenCalled();
+  });
+
+  // ====== Line 1284: StandardFileNumber all branches ======
+  describe('buildTheData StandardFileNumber branches', () => {
+    it('should use standardFileNumber when functionCode is ESD and new slot', () => {
+      component.functionCode = MidasFunctions.ESD;
+      component.formOID = -1;
+      component.theForm.get('name').setValue('Test');
+      component.draft = true;
+      const openItemsService = TestBed.inject(OpenitemsService);
+      openItemsService.standardFileNumber = '555';
+      const result = component['buildTheData'](null);
+      expect(result.StandardFileNumber).toBe('555');
+    });
+
+    it('should use standardFileNumber when functionCode is ESDI and new slot', () => {
+      component.functionCode = 'ESDI' as MidasFunctions;
+      component.formOID = -1;
+      component.theForm.get('name').setValue('Test');
+      component.draft = true;
+      const openItemsService = TestBed.inject(OpenitemsService);
+      openItemsService.standardFileNumber = '777';
+      const result = component['buildTheData'](null);
+      expect(result.StandardFileNumber).toBe('777');
+    });
+
+    it('should not use standardFileNumber when functionCode is ESDI but not new slot', () => {
+      component.functionCode = 'ESDI' as MidasFunctions;
+      component.formOID = 100;
+      component.theForm.get('name').setValue('Test');
+      component.draft = false;
+      const result = component['buildTheData'](null);
+      expect(result.StandardFileNumber).toBe('');
+    });
+
+    it('should not use standardFileNumber when functionCode is neither ESD nor ESDI', () => {
+      component.functionCode = MidasFunctions.FD;
+      component.formOID = 0;
+      component.theForm.get('name').setValue('Test');
+      component.draft = true;
+      const result = component['buildTheData'](null);
+      expect(result.StandardFileNumber).toBe('');
+    });
+  });
+
+  // ====== Lines 1636, 1989: name !== '' && !enableEditInfo short-circuit ======
+  describe('newFormStatus branches', () => {
+    it('getDataToStore should use newPageStatus when enableEditInfo is truthy', () => {
+      component.name = 'Test';
+      formDefinitionService.enableEditInfo = true;
+      const openItemsService = TestBed.inject(OpenitemsService);
+      openItemsService.newPageStatus = true;
+      const result = component['getDataToStore']();
+      expect(result.newFormStatus).toBe(true);
+    });
+
+    it('getSessionData should use newPageStatus when enableEditInfo is truthy', () => {
+      component.name = 'Test';
+      component.theForm.get('name').setValue('Test');
+      formDefinitionService.enableEditInfo = true;
+      const openItemsService = TestBed.inject(OpenitemsService);
+      openItemsService.newPageStatus = true;
+      const result = component.getSessionData();
+      expect(result.newFormStatus).toBe(true);
+    });
+  });
+
+  // ====== Lines 1658, 1662, 1680: default parameters ======
+  describe('default parameters', () => {
+    it('should use default mode when togglePanel called with no argument', () => {
+      component.togglePanel();
+      expect(component.screenMode).toBe('default');
+    });
+
+    it('should use default mode when toggleMinMax called with no argument', () => {
+      component.toggleMinMax();
+      expect(component.isTabPanelMaximize).toBe(false);
+      expect(component.isViewPanelMaximize).toBe(false);
+    });
+
+    it('should use default mode when tabView called with no second argument', () => {
+      spyOn(component, 'togglePanel');
+      const event = { stopPropagation: jasmine.createSpy('stopPropagation') };
+      component.tabView(event as any);
+      expect(component.togglePanel).toHaveBeenCalledWith('iPadDefault');
+    });
+  });
+
+  // ====== Lines 1967, 1974, 1978, 1981, 1985, 1989: getSessionData fallback branches ======
+  describe('getSessionData fallback branches', () => {
+    it('should fall back to component properties when form controls are falsy', () => {
+      component.name = 'ComponentName';
+      component.displayDeactivatedItems = true;
+      component.authentication = true;
+      component.preview = true;
+      component.deftype = 'ComponentType';
+      formDefinitionService.enableEditInfo = false;
+      const openItemsService = TestBed.inject(OpenitemsService);
+      openItemsService.newPageStatus = false;
+
+      // Set all form controls to falsy
+      component.theForm.get('name').setValue('');
+      component.theForm.get('displayDeactivatedItems').setValue(null);
+      component.theForm.get('authentication').setValue(null);
+      component.theForm.get('preview').setValue(null);
+      component.theForm.get('focusDefnType').setValue('');
+
+      const result = component.getSessionData();
+
+      expect(result.formName).toBe('ComponentName');
+      expect(result.displayDeactivatedItems).toBe(true);
+      expect(result.authentication).toBe(true);
+      expect(result.preview).toBe(true);
+      expect(result.defType).toBe('ComponentType');
+      expect(result.newFormStatus).toBe(false);
+    });
+
+    it('should use form control values when all are truthy', () => {
+      component.name = 'ComponentName';
+      component.displayDeactivatedItems = false;
+      component.authentication = false;
+      component.preview = false;
+      component.deftype = 'ComponentType';
+
+      // Set all form controls to truthy values
+      component.theForm.get('name').setValue('FormName');
+      component.theForm.get('displayDeactivatedItems').setValue(true);
+      component.theForm.get('authentication').setValue(true);
+      component.theForm.get('preview').setValue(true);
+      component.theForm.get('focusDefnType').setValue('FormType');
+
+      const result = component.getSessionData();
+
+      expect(result.formName).toBe('FormName');
+      expect(result.displayDeactivatedItems).toBe(true);
+      expect(result.authentication).toBe(true);
+      expect(result.preview).toBe(true);
+      expect(result.defType).toBe('FormType');
     });
   });
 });

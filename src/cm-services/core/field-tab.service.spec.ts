@@ -7,6 +7,7 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { FormDefinitionConstants } from 'src/cm-form-definition/form-definition.constant';
 import { RDEResponseTypes } from 'src/cm-model/form-definition';
+import { CustomizationTabs } from 'src/cm-model/field-tab';
 import { FieldTabService } from './field-tab.service';
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
@@ -287,6 +288,36 @@ describe('FieldTabService', () => {
       const result = service.validateTab([{ tabTitle: 'UnknownTab_XYZ' }], new FormGroup({}));
       expect(result).toEqual([]);
     });
+    it('should add rowData when a CustomizationTab field is INVALID', () => {
+      // Prompt tab has field 'DataEntryPrompt'
+      const fieldsTab = new FormGroup({
+        DataEntryPrompt: new FormControl('', Validators.required), // INVALID
+      });
+      const tabSetConfig = [{ tabTitle: 'Prompt' }];
+      const result = service.validateTab(tabSetConfig, fieldsTab);
+      expect(result.length).toBe(1);
+      expect(result[0].tabTitle).toBe('Prompt');
+    });
+    it('should add rowData when the rowData.tabTitle itself is INVALID in fieldsTab', () => {
+      const fieldsTab = new FormGroup({
+        Layout: new FormControl('', Validators.required), // INVALID
+      });
+      const tabSetConfig = [{ tabTitle: 'Layout' }];
+      const result = service.validateTab(tabSetConfig, fieldsTab);
+      // The fallback arm (`fieldsTab.get(rowData.tabTitle)`) is inside the loop over
+      // CustomizationTabs.Layout, so the same rowData is pushed once per field in that tab (5) — the
+      // caller only ever asks "is this non-empty", so the duplication is harmless but real.
+      expect(result.length).toBe(CustomizationTabs.Layout.length);
+      expect(result.every((row) => row.tabTitle === 'Layout')).toBeTrue();
+    });
+    it('should return empty when fieldsTab controls are VALID', () => {
+      const fieldsTab = new FormGroup({
+        DataEntryPrompt: new FormControl('ValidValue'),
+      });
+      const tabSetConfig = [{ tabTitle: 'Prompt' }];
+      const result = service.validateTab(tabSetConfig, fieldsTab);
+      expect(result).toEqual([]);
+    });
   });
 
   // ─── isItContainerField ───────────────────────────────────────────────────
@@ -365,6 +396,22 @@ describe('FieldTabService', () => {
       const selected = makeRow({ memberOfName: 'Parent' });
       const fieldsTab = new FormArray([makeRow({ criteria: 'Other', active: false })]);
       expect(service.isParentDeactivated(selected, fieldsTab)).toBeFalse();
+    });
+    // Optimized path with precomputed Set (lines 334-336)
+    it('should return true when deactivatedFieldNames Set contains the parent name', () => {
+      const selected = makeRow({ memberOfName: 'Parent' });
+      const deactivatedSet = new Set(['Parent', 'Other']);
+      expect(service.isParentDeactivated(selected, null, deactivatedSet)).toBeTrue();
+    });
+    it('should return false when deactivatedFieldNames Set does not contain the parent name', () => {
+      const selected = makeRow({ memberOfName: 'Parent' });
+      const deactivatedSet = new Set(['Other', 'Another']);
+      expect(service.isParentDeactivated(selected, null, deactivatedSet)).toBeFalse();
+    });
+    it('should return false when parent name is empty and deactivatedFieldNames Set is provided', () => {
+      const selected = makeRow({ memberOfName: '' });
+      const deactivatedSet = new Set(['Parent']);
+      expect(service.isParentDeactivated(selected, null, deactivatedSet)).toBeFalse();
     });
   });
 
@@ -645,6 +692,17 @@ describe('FieldTabService', () => {
       expect(service.setDefaultMenuItems(makeDefRow(), false, false).length).toBe(3);
     });
 
+    // Every call site passes isInquiryMode/isRDE explicitly, so their defaults are never exercised.
+    // Omitting both must read the same as passing `false, false` — an accidental `= true` default
+    // would silently disable Copy & paste for every caller that trusts the signature.
+    it('defaults isInquiryMode and isRDE to false when both arguments are omitted', () => {
+      const row = makeDefRow('DATE', 'F1', false);
+      expect(service.setDefaultMenuItems(row).length).toBe(3);
+      expect(service.setDefaultMenuItems(row)[0].disabled).toBe(
+        service.setDefaultMenuItems(row, false, false)[0].disabled
+      );
+    });
+
     it('CloneRow disabled is false when all enabling conditions met', () => {
       spyOn(service, 'isDBFields').and.returnValue(true);
       const row = makeDefRow('DATE', 'Field1', false);
@@ -669,6 +727,22 @@ describe('FieldTabService', () => {
     it('CloneRow disabled is true when SystemField is true', () => {
       spyOn(service, 'isDBFields').and.returnValue(true);
       expect(service.setDefaultMenuItems(makeDefRow('DATE', 'F1', true), false, false)[0].disabled).toBeTrue();
+    });
+    it('CloneRow disabled is true when ResponseValidation control is missing', () => {
+      const row = new FormGroup({
+        Criteria: new FormControl('F1'),
+        SystemField: new FormControl(false),
+        isCustomize: new FormControl(false),
+      });
+      expect(service.setDefaultMenuItems(row, false, false)[0].disabled).toBeTrue();
+    });
+    it('CloneRow disabled is true when Criteria control is missing', () => {
+      const row = new FormGroup({
+        ResponseValidation: new FormGroup({ Name: new FormControl('DATE') }),
+        SystemField: new FormControl(false),
+        isCustomize: new FormControl(false),
+      });
+      expect(service.setDefaultMenuItems(row, false, false)[0].disabled).toBeTrue();
     });
 
     it('Customize disabled is true when ResponseValidation.Name is empty', () => {
