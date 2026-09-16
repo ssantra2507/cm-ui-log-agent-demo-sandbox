@@ -58,11 +58,25 @@
   max-width: 85rem;
 }
 
+/* Reserves a line while the deferred criteria grid loads, so the Comments section below it does not
+   jump upward and then back down. */
+.criteria-defer-placeholder {
+  min-height: 1px;
+}
+
+/* position-relative on the host form anchors the cm-form-footer's position-absolute strip to the
+   form element instead of escaping to .layout-container-div (position: fixed, full viewport width).
+   This is the same pattern used by cm-app-concurrent-review-entry and keeps the footer inside the
+   left-container so it automatically shifts left when the favourites sidebar opens. */
+:host > form {
+  position: relative;
+}
+
 /* Inset the button strip to the card's edges. Vertical padding is deliberately left to the footer's own
    `py-2` — the same 0.5rem top/bottom that `.button-section` gives cm-microbiology's strip. */
 cm-form-footer {
-  --cm-form-footer-padding-right: 3.5rem;
-  --cm-form-footer-padding-right-tablet: 3.5rem;
+  --cm-form-footer-padding-right: 1.75rem;
+  --cm-form-footer-padding-right-tablet: 1.75rem;
 }
 
 /* Comments: pinned to a fixed height so a long entry scrolls inside the box instead of growing the
