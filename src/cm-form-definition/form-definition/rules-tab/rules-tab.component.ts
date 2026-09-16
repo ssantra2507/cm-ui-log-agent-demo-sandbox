@@ -731,22 +731,100 @@ export class RulesTabComponent
     this.detectChanges();
   }
 
-  /** `Always Apply` — legacy refuses the `Apply Always` + `Prevent Save` pairing, with this exact
-   * message. Enforced at the point of change, not at save: at save time the user has lost the context
-   * for which of the two settings they meant to keep. */
+  /** `Always Apply` — reproduces legacy `grdRules_BeforeColUpdate`'s `APPLYALWAYS_COLIDX` branch
+   * (`UserFormDefinition.vb:20891-20951`).
+   *
+   * Checking it:
+   *  1. is vetoed when the action is `Prevent Save` (an always-applied Prevent-Save rule would make the
+   *     form unsaveable) — `:20908`, this exact message;
+   *  2. deletes the rule's condition tree, because an always-applied rule evaluates no conditions
+   *     (`:20926-20929`). When real conditions exist that is destructive, so — matching legacy's
+   *     `OKToRemoveConditions` (`:15793`) — it is confirmed first (default Cancel); Cancel leaves the box
+   *     unchecked and the conditions intact. Without this the conditions stayed hidden but rode along in
+   *     the save payload.
+   *
+   * Unchecking it re-seeds an empty condition placeholder (legacy `ResetTvwConditions`, `:20949-20950`) so
+   * the builder reopens editable and the "at least one condition" save gate is satisfiable.
+   *
+   * Enforced at the point of change, not at save: at save time the user has lost the context for which of
+   * the two settings they meant to keep. */
   public onApplyAlwaysChange(index: number, checked: boolean): void {
     const row = this.rulesArray?.at(index) as FormGroup;
-    const action = (row?.get('Actions') as FormArray)?.at(0)?.get('Action')?.value;
+    if (!row) {
+      return;
+    }
+
+    // Swallow the echo `[value]` emits when we re-sync the box after a commit/revert (and DevExtreme's
+    // cell re-render): the model already holds `checked`, so there is nothing to do and re-processing it
+    // would re-seed / re-clear conditions or loop.
+    if (checked === !!row.get('ApplyAlways')?.value) {
+      return;
+    }
+
+    if (!checked) {
+      row.get('ApplyAlways')?.setValue(false);
+      this.rulesTabService.seedEmptyCondition(row);
+      row.markAsDirty();
+      this.markRowsChanged();
+      this.updateTabValidity();
+      this.detectChanges();
+      return;
+    }
+
+    const action = (row.get('Actions') as FormArray)?.at(0)?.get('Action')?.value;
     if (this.rulesTabService.applyAlwaysConflictsWithAction(checked, action)) {
-      row?.get('ApplyAlways')?.setValue(false);
+      this.revertApplyAlways(row, index);
       this.openMessage('Always Apply', RuleMessages.applyAlwaysVsPreventSave, MessageIcon.warning);
       this.detectChanges();
       return;
     }
-    row?.get('ApplyAlways')?.setValue(checked);
-    row?.markAsDirty();
+
+    // Deleting a populated condition tree is destructive, so confirm it (legacy `OKToRemoveConditions`).
+    if (this.rulesTabService.ruleHasRealConditions(row)) {
+      const ruleName = row.get('Name')?.value || '';
+      this.subSink.sink = this.openMessage(
+        'Always Apply',
+        RuleMessages.applyAlwaysDeletesConditions(ruleName),
+        MessageIcon.warning,
+        [
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ]
+      )
+        .pipe(take(1))
+        .subscribe(() => {
+          if (this.messageRef?.content?.value === 'OK') {
+            this.commitApplyAlwaysOn(row);
+          } else {
+            this.revertApplyAlways(row, index);
+            this.detectChanges();
+          }
+        });
+      return;
+    }
+
+    this.commitApplyAlwaysOn(row);
+  }
+
+  /** Commit `Always Apply = on`: set the flag and clear the (now irrelevant) condition tree so it can't
+   * ride along on save. */
+  private commitApplyAlwaysOn(row: FormGroup): void {
+    row.get('ApplyAlways')?.setValue(true);
+    this.rulesTabService.clearRuleConditions(row);
+    row.markAsDirty();
+    this.markRowsChanged();
     this.updateTabValidity();
     this.detectChanges();
+  }
+
+  /** Force the checkbox back to unchecked after a veto or a cancelled delete-conditions confirm. The box
+   * is unbound (`[value]`) and the user's click already flipped its visual state, but the model never
+   * left `false`, so re-setting `false` is a no-op the `[value]` binding won't re-push. Repaint the row so
+   * DevExtreme recreates the cell and the fresh `sympl-check-box` initialises unchecked from `[value]`. */
+  private revertApplyAlways(row: FormGroup, index: number): void {
+    row.get('ApplyAlways')?.setValue(false);
+    this.markRowsChanged();
+    this.grid?.instance?.repaintRows?.([index]);
   }
 
   /** Duplicate rule names would make legacy's per-name messages ambiguous, and legacy checks for them,
