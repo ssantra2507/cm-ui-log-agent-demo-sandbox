@@ -1,0 +1,13 @@
+.one-episode {
+  height: 40px;
+  vertical-align: top;
+}
+
+.medical-records-select__patient-name {
+  max-width: 50%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  display: inline-block;
+  vertical-align: bottom;
+}

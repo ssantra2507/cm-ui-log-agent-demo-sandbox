@@ -164,7 +164,27 @@ export class Navigation {
       this.nonpatientName
     );
 
-    const openPill = this.openitemsService.getItemByProp('componentKey', pillkey)?.route;
+    let openPill = this.openitemsService.getItemByProp('componentKey', pillkey)?.route;
+
+    // Medical Records Entry (MRE) and Inquiry (MRI) are the same underlying record, but GetPillKey bakes
+    // the functioncode in, so navigating to the record in the other mode never matches the pill already
+    // open for it. Try the exact key first, then the sibling mode's key.
+    if (!openPill && (this.functioncode === MidasFunctions.MRE || this.functioncode === MidasFunctions.MRI)) {
+      const alternateCode =
+        this.functioncode === MidasFunctions.MRE
+          ? this.cmFunctions.getViewFromEdit(this.functioncode)
+          : (this.cmFunctions.getEditFromView(this.functioncode) as MidasFunctions);
+      if (alternateCode) {
+        const alternatePillKey = moduleFunction?.GetPillKey(
+          alternateCode,
+          this.patientOID,
+          this.encounterOID,
+          this.episodeOID,
+          this.formOID
+        );
+        openPill = this.openitemsService.getItemByProp('componentKey', alternatePillKey)?.route;
+      }
+    }
 
     if (
       !openPill &&
@@ -230,43 +250,52 @@ export class Navigation {
       });
       this.close();
     } else if (globref === 'MIDFOC') {
-      // This is a Focus Form
+      // MedicalRecords (MRE) does NOT use requestUserFormInit — its FocusGet acquires the ^MIDFOC lock at
+      // component load time, and lock contention is announced in onAssignedField() when LockID === 0.
+      // Navigate directly, the same way inquiry mode (MRI) does above via the 'I'-ending check.
+      if (this.functioncode === MidasFunctions.MRE) {
+        this.router.navigate(routeparams, { state: { navParams: this.navParams } });
+        this.close();
+      } else {
+        // Standard Focus Form launched via requestUserFormInit (focus-search / home / worklist paths).
+        // initResponse carries the pre-navigation lock check result from UserForm_GetParams.
 
-      /*
-      Not Locked:
-        "LockID": 20116,
-      Locked:
-        "LockID": 0,
-        "LockMessage": "Record currently being processed by Andrew Smith.",
-      */
-      const key = 'initResponse';
-      const initResponse = this.navParams[key];
-      if (initResponse) {
-        if (initResponse?.LockID !== 0) {
-          // Not Locked!
-          this.close();
-          this.router.navigate(routeparams, {
-            state: { navParams: this.navParams },
-          });
-        } else {
-          const lockTitle = this.lockingService.getFocusLockedTitle(initResponse?.LockMessage);
-          if (initResponse?.EpisodeOID === 0) {
-            // This is a new episode. Read only access is not allowed. Should only happen for process at this point.
-            const lockMessage = this.lockingService.getFocusLockedMessage(initResponse?.LockMessage);
-            this.openMessage(lockTitle, lockMessage, MessageIcon.warning, [
-              { text: 'Close', value: 'Close', buttonType: MessageButtonType.primary, action: MessageAction.close },
-            ]);
+        /*
+        Not Locked:
+          "LockID": 20116,
+        Locked:
+          "LockID": 0,
+          "LockMessage": "Record currently being processed by Andrew Smith.",
+        */
+        const key = 'initResponse';
+        const initResponse = this.navParams[key];
+        if (initResponse) {
+          if (initResponse?.LockID !== 0) {
+            // Not Locked!
+            this.close();
+            this.router.navigate(routeparams, {
+              state: { navParams: this.navParams },
+            });
           } else {
-            const lockMessage = initResponse?.LockMessage;
-            this.openMessage(lockTitle, lockMessage, MessageIcon.warning, [
-              { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
-              {
-                text: 'Open as Read-Only',
-                value: 'oaro',
-                buttonType: MessageButtonType.primary,
-                action: MessageAction.save,
-              },
-            ]);
+            const lockTitle = this.lockingService.getFocusLockedTitle(initResponse?.LockMessage);
+            if (initResponse?.EpisodeOID === 0) {
+              // This is a new episode. Read only access is not allowed. Should only happen for process at this point.
+              const lockMessage = this.lockingService.getFocusLockedMessage(initResponse?.LockMessage);
+              this.openMessage(lockTitle, lockMessage, MessageIcon.warning, [
+                { text: 'Close', value: 'Close', buttonType: MessageButtonType.primary, action: MessageAction.close },
+              ]);
+            } else {
+              const lockMessage = initResponse?.LockMessage;
+              this.openMessage(lockTitle, lockMessage, MessageIcon.warning, [
+                { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+                {
+                  text: 'Open as Read-Only',
+                  value: 'oaro',
+                  buttonType: MessageButtonType.primary,
+                  action: MessageAction.save,
+                },
+              ]);
+            }
           }
         }
       }

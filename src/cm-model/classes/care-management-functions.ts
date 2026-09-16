@@ -375,6 +375,35 @@ export class CMFunctionsTree {
     },
   };
 
+  public static MedicalRecords: CMModuleFunction = {
+    IDEdit: MidasFunctions.MRE,
+    IDView: MidasFunctions.MRI,
+    FeatureLevel: FeatureLevel.Episode,
+    DefaultRoute: '/qualitymanagement/medical-records/',
+    // Cache specific nodes (hardcoded). Not valid for Focus, these are placeholders.
+    MidFMNumber: 9999,
+    GlobalReference: ['MIDFOC'],
+    GetPillKey: (
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number,
+      formOID: number
+    ) => {
+      return functionCode + '|' + patientOID + '|' + encounterOID + '|' + formOID + '|' + episodeOID;
+    },
+    GetRouteParams: (
+      baseRoute: string,
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number,
+      formOID: number
+    ) => {
+      return [baseRoute, functionCode, patientOID, encounterOID, formOID, episodeOID];
+    },
+  };
+
   // CASE MANAGEMENT
   public static ConcurrentReview: CMModuleFunction = {
     IDEdit: MidasFunctions.URE,
@@ -1299,6 +1328,27 @@ export class CareManagementFunctions {
       },
     },
     {
+      DisplayName: 'Medical Records Entry',
+      FunctionCode: MidasFunctions.MRE,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        ShowFacilitySearch: true,
+        HideEventNumberField: false,
+      },
+    },
+    {
+      DisplayName: 'Medical Records Inquiry',
+      FunctionCode: MidasFunctions.MRI,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        ReadOnly: true,
+        FormLevel: 'Encounter',
+        ShowFacilitySearch: true,
+        HideEventNumberField: false,
+      },
+    },
+    {
       DisplayName: 'Concurrent Review Entry',
       FunctionCode: MidasFunctions.URE,
       ClickAction: 'openPatientLookup',
@@ -1815,6 +1865,12 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.QARI,
+          },
+          {
+            FunctionCode: MidasFunctions.MRE,
+          },
+          {
+            FunctionCode: MidasFunctions.MRI,
           },
         ],
         columnSection: 1,

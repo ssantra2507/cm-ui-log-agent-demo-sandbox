@@ -197,7 +197,9 @@
               "../cm-registration/medical-history/**/*.spec.ts",
               "../cm-registration/member-relations/**/*.spec.ts",
               "../cm-services/registration/member-relations.service.spec.ts",
-              "../cm-services/registration/registration.service.spec.ts"
+              "../cm-services/registration/registration.service.spec.ts",
+              "../cm-quality-management/medical-records/**/*.spec.ts",
+              "../cm-services/qm/medical-records.service.spec.ts"
             ],
             "tsConfig": "tsconfig.spec.json",
             "karmaConfig": "karma.conf.js",
