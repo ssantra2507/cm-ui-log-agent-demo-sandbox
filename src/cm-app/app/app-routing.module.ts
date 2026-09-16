@@ -95,6 +95,20 @@ export const routes: Routes = [
     canActivate: [AuthenticationGuard],
     runGuardsAndResolvers: 'pathParamsChange',
   },
+  /*
+   * Patient / Encounter Data (System Management -> Patient / Encounter Data). Top-level for the same
+   * reason system-security and files-interfaces are: 'system-management' children are a bare
+   * ':FunctionCode' catch-all owned by the dictionaries screen, so MVENC would be swallowed by it.
+   */
+  {
+    path: 'patient-data-management',
+    loadChildren: () =>
+      import('src/cm-system-management/patient-data-management/patient-data-management-routing.module').then(
+        (m) => m.patientDataManagementRoutes
+      ),
+    canActivate: [AuthenticationGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+  },
   {
     path: 'preview',
     loadChildren: () => import('src/cm-form-preview/cm-form-preview.module').then((m) => m.CmFormPreviewModule),
