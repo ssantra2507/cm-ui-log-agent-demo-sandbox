@@ -1169,6 +1169,11 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                     if (this.authservice.allowLookupForSecuredEntry(this.cmFunction.FunctionCode)) {
                       // Redirect user to Episode Lookup
                       const lookupFunctionCode = this.inquiryFunctionCode;
+                      // Medical Records (MRE/MRI) requires FocusOID (Focus Definition OID) for navigation.
+                      // Other modules don't use formOID, so default to 0.
+                      const formOID = (lookupFunctionCode === MidasFunctions.MRE || lookupFunctionCode === MidasFunctions.MRI)
+                        ? (finalResponse.FocusOID ?? 0)
+                        : 0;
                       nv.navigate(
                         lookupFunctionCode,
                         this.patientOID,
@@ -1177,7 +1182,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                         this.nonpatientName,
                         this.messageRef,
                         this.modalRef,
-                        this.navParams
+                        this.navParams,
+                        formOID
                       );
                       this.searchStatusMessage = 'Opening module form.';
                     } else {
@@ -1190,6 +1196,12 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                     if (!this.hasEntryAccess && this.hasInquiryAccess && (inquiryResponse ?? true)) {
                       funcsCode = this.inquiryFunctionCode;
                     }
+                    const targetFunctionCode = funcsCode ?? finalResponse?.FunctionCode;
+                    // Medical Records (MRE/MRI) requires FocusOID (Focus Definition OID) for navigation.
+                    // Other modules don't use formOID, so default to 0.
+                    const formOID = (targetFunctionCode === MidasFunctions.MRE || targetFunctionCode === MidasFunctions.MRI)
+                      ? (finalResponse.FocusOID ?? 0)
+                      : 0;
                     nv.navigate(
                       funcsCode ?? finalResponse?.FunctionCode,
                       this.patientOID,
@@ -1198,7 +1210,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                       this.nonpatientName,
                       this.messageRef,
                       this.modalRef,
-                      this.navParams
+                      this.navParams,
+                      formOID
                     );
                     this.searchStatusMessage = 'Opening module form.';
                   }
@@ -3155,13 +3168,17 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   loadHelpDocument(): void {
     this.helpService.loadHelpDocument('PatientLookup_PatientLookup');
   }
-
+  
   /**
    * get the label of the field (either Event Number or QM Number) based on the Function code
    *
    * @return string - the label.
    */
   getLabel(): string {
+    // Medical Records uses "Med Rec ID" instead of "Event number"
+    if (this.cmFunction?.FunctionCode === MidasFunctions.MRE || this.cmFunction?.FunctionCode === MidasFunctions.MRI) {
+      return 'Med Rec ID';
+    }
     return this.cmFunction.LookupOptions?.EventLabel ?? 'Event number';
   }
 
