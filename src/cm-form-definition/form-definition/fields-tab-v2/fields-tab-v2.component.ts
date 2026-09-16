@@ -22,7 +22,7 @@ import { DxDataGridComponent } from 'devextreme-angular';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { MidasFunctions } from 'projects/cm-midas-api';
-import { Subscription, merge } from 'rxjs';
+import { Subscription } from 'rxjs';
 
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
@@ -1026,8 +1026,17 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
 
   /**
    * Track the open row's panel validity. Subscribed rather than computed per render because
-   * `isPanelInvalid` clones the row; `valueChanges` as well as `statusChanges` because a panel edit can
-   * flip panel validity while the row's own status — which also weighs `Criteria` — is unchanged.
+   * `isPanelInvalid` clones the row.
+   *
+   * `valueChanges` only, and deliberately not `statusChanges` as well. The verdict is a pure function
+   * of `row.value`: `customizeFormValidate` rebuilds the group through `populateFieldTable(row.value)`,
+   * so it derives its own validators from scratch and a live status transition cannot change the
+   * answer. Subscribing to both did the clone twice for every keystroke, since `setValue` emits on
+   * `valueChanges` and `statusChanges` in the same tick. `statusChanges` is also not the safety net it
+   * looks like: a write with `emitEvent: false` raises neither.
+   *
+   * The row's own status would be the wrong input regardless — it also weighs the grid-row `Criteria`
+   * cell, so it can stay INVALID across a panel becoming clean and emit nothing.
    *
    * No `detectChanges()` here: `panelInvalid` is read in the template, so writing it is what marks the
    * view dirty, and the panel children mutate the row *during* change detection (the sub-tab config
@@ -1041,7 +1050,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     if (!row) {
       return;
     }
-    this.panelValiditySub = merge(row.statusChanges, row.valueChanges)
+    this.panelValiditySub = row.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.panelInvalid.set(this.isPanelInvalid(row)));
   }

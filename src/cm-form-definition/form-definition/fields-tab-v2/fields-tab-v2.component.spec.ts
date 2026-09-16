@@ -996,6 +996,19 @@ describe('FieldsTabV2Component', () => {
       expect(component.panelInvalid()).toBeFalse();
     });
 
+    it('rebuilds the validation clone once per edit, not twice', () => {
+      // `customizeFormValidate` goes through `populateFieldTable`, so it is far too expensive to run
+      // twice for every keystroke inside the panel — which is what watching `statusChanges` alongside
+      // `valueChanges` did, since `setValue` emits on both in the same tick.
+      const [a] = seedRows({ Criteria: 'A' });
+      component.onRowExpanded({ key: component.rowKey(a) });
+      const clone = spyOn(service, 'customizeFormValidate').and.callThrough();
+
+      a.get('Mandatory')?.setValue(true);
+
+      expect(clone).toHaveBeenCalledTimes(1);
+    });
+
     it('stops tracking once the panel is closed', () => {
       const [a] = seedRows({ Criteria: 'A' });
       component.onRowExpanded({ key: component.rowKey(a) });
@@ -1110,6 +1123,30 @@ describe('FieldsTabV2Component', () => {
       const grid = stubGrid();
 
       const event = { key: component.rowKey(b), cancel: false };
+      component.onRowExpanding(event);
+
+      expect(event.cancel).toBeFalse();
+      expect(grid.collapseAll).toHaveBeenCalled();
+      expect(component.panelInvalid()).toBeFalse();
+    });
+
+    it('releases the panel when the invalid open row goes as a member of a deleted container', () => {
+      // The cascade takes the open row out without it being the row the user chose to delete, so the
+      // release cannot key off the deleted index — it asks whether the open row is still in the
+      // FormArray at all, which is why it sits after the MemberOf loop rather than beside `removeAt`.
+      const [, child] = seedRows(
+        { Criteria: 'Tab A', FieldID: 1 },
+        { Criteria: 'Child', FieldID: 2, MemberOf: 'Tab A' },
+      );
+      stubGrid();
+      component.onRowExpanded({ key: component.rowKey(child) });
+      blockPanels();
+
+      component['removeRowAndChildren'](0);
+      const grid = stubGrid();
+
+      expect(component.fieldsTab.length).toBe(0);
+      const event = { key: component.rowKey(child), cancel: false };
       component.onRowExpanding(event);
 
       expect(event.cancel).toBeFalse();
