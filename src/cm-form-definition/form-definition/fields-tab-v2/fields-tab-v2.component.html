@@ -17,8 +17,9 @@
     [rowDragging]="rowDragging"
     (onInitialized)="onGridInitialized($event)"
     (onSelectionChanged)="onSelectionChanged($event)"
-    (onRowExpanding)="onRowExpanding()"
+    (onRowExpanding)="onRowExpanding($event)"
     (onRowExpanded)="onRowExpanded($event)"
+    (onRowCollapsing)="onRowCollapsing($event)"
     (onRowCollapsed)="onRowCollapsed($event)"
     (onRowPrepared)="onRowPrepared($event)"
   >
@@ -209,16 +210,31 @@
     <div *dxTemplate="let cell of 'actionsCell'" class="fields-tab-v2__cell fields-tab-v2__actions">
       @if (isConfigOpen(cell.data)) {
       <!-- `toggleConfig` collapses an open row, so the close path is the one the menu's Customize item
-           already used — this button is a second way to reach it, not a second implementation. -->
-      <sympl-icon-button
-        [id]="'fieldsV2RowClose' + cell.rowIndex"
-        icon="si-x"
-        size="sm"
-        type="button"
-        aria-label="Close customizations"
-        [attr.data-testid]="'fields-tab-v2-close-' + cell.rowIndex"
-        (click)="toggleConfig(cell.data)"
-      ></sympl-icon-button>
+           already used — this button is a second way to reach it, not a second implementation.
+
+           The wrapper carries the tooltip rather than the button: a disabled button dispatches no
+           hover events, so a tooltip on the button itself would never open — and while the panel is
+           invalid the refusal is silent, making that tooltip the only explanation the user gets. -->
+      <span
+        class="fields-tab-v2__close"
+        [class.fields-tab-v2__close--blocked]="panelInvalid()"
+        [tooltip]="panelInvalid() ? 'Resolve the errors in this panel before closing it.' : ''"
+        container="body"
+        [adaptivePosition]="false"
+        triggers="mouseenter:mouseleave"
+      >
+        <sympl-icon-button
+          [id]="'fieldsV2RowClose' + cell.rowIndex"
+          icon="si-x"
+          size="sm"
+          type="button"
+          aria-label="Close customizations"
+          [disabled]="panelInvalid()"
+          [attr.aria-disabled]="panelInvalid()"
+          [attr.data-testid]="'fields-tab-v2-close-' + cell.rowIndex"
+          (click)="toggleConfig(cell.data)"
+        ></sympl-icon-button>
+      </span>
       } @else {
       <sympl-quick-menu
         [id]="'fieldsV2RowMenu' + cell.rowIndex"

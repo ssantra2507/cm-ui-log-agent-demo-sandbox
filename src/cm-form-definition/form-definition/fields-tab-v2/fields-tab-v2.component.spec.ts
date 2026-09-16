@@ -124,6 +124,14 @@ describe('FieldsTabV2Component', () => {
               !!deactivatedFieldNames && deactivatedFieldNames.has(row?.get('MemberOf')?.get('Name')?.value),
             isResponseTypeDisabled: () => false,
             fieldFacilityCheckForRDE: () => false,
+            // Panel-only validity: the real service clones the row through populateFieldTable and drops
+            // `Criteria`, so the customize panel's own fields are all that is left. The seeded clone
+            // carries no validators, i.e. "panel valid" — tests that need a blocked panel reassign this.
+            customizeFormValidate: (row: FormGroup) => {
+              const clone = realRow((row?.value ?? {}) as RowSeed);
+              clone.removeControl('Criteria');
+              return clone;
+            },
             // Backs the row's sympl-quick-menu (rowMenuItemsFor); the real builder is exercised by
             // field-tab.service.spec.ts, so a stub list is enough here.
             setDefaultMenuItems: () => [
@@ -922,6 +930,191 @@ describe('FieldsTabV2Component', () => {
       expect(grid.collapseRow).toHaveBeenCalledWith(component.rowKey(a));
       expect(grid.expandRow).not.toHaveBeenCalled();
       expect(a.get('isCustomize')?.value).toBeTrue();
+    });
+  });
+
+  /**
+   * A panel that still holds invalid fields may not be closed — otherwise the errors go off screen and
+   * only resurface on save. The refusal is silent (the close button is disabled and tooltipped), so
+   * these tests are the only thing pinning it.
+   *
+   * The enforcement point is `onRowExpanding`, not `onRowCollapsing`: DevExtreme's master-detail
+   * extender intercepts `collapseAll(-1)` before `changeRowExpand`, so the single-open collapse raises
+   * no event and cannot be vetoed — the new row must simply not open.
+   */
+  describe('customizations panel close guard', () => {
+    let service: { customizeFormValidate: (row: FormGroup) => FormGroup };
+
+    /** Make every panel report invalid, as a required panel field left blank would. */
+    const blockPanels = (): void => {
+      service.customizeFormValidate = () => new FormGroup({ Prompt: new FormControl('', () => ({ required: true })) });
+    };
+
+    const stubGrid = () => {
+      const grid = {
+        collapseAll: jasmine.createSpy('collapseAll'),
+        collapseRow: jasmine.createSpy('collapseRow'),
+        expandRow: jasmine.createSpy('expandRow'),
+        selectRows: jasmine.createSpy('selectRows'),
+      };
+      component['grid'] = { instance: grid } as never;
+      return grid;
+    };
+
+    beforeEach(() => {
+      service = TestBed.inject(FieldTabService) as never;
+    });
+
+    it('ignores the Field Name cell, which is edited outside the panel', () => {
+      // `Criteria` is required but lives in the grid row, always visible — blocking on it would trap the
+      // user in a panel that cannot show them the offending field.
+      const [a] = seedRows({ Criteria: '' });
+      component.onRowExpanded({ key: component.rowKey(a) });
+      expect(component.panelInvalid()).toBeFalse();
+    });
+
+    it('reports the open panel as invalid so the close button can disable itself', () => {
+      const [a] = seedRows({ Criteria: 'A' });
+      blockPanels();
+      component.onRowExpanded({ key: component.rowKey(a) });
+      expect(component.panelInvalid()).toBeTrue();
+    });
+
+    it('tracks edits inside the panel in both directions', () => {
+      // The signal is subscription-backed rather than recomputed per render, so this is what proves the
+      // close button re-enables the moment the user fixes the field.
+      const [a] = seedRows({ Criteria: 'A' });
+      component.onRowExpanded({ key: component.rowKey(a) });
+      expect(component.panelInvalid()).toBeFalse();
+
+      blockPanels();
+      a.get('Mandatory')?.setValue(true);
+      expect(component.panelInvalid()).toBeTrue();
+
+      service.customizeFormValidate = () => new FormGroup({ Prompt: new FormControl('ok') });
+      a.get('Mandatory')?.setValue(false);
+      expect(component.panelInvalid()).toBeFalse();
+    });
+
+    it('stops tracking once the panel is closed', () => {
+      const [a] = seedRows({ Criteria: 'A' });
+      component.onRowExpanded({ key: component.rowKey(a) });
+      component.onRowCollapsed({ key: component.rowKey(a) });
+      expect(component.panelInvalid()).toBeFalse();
+
+      blockPanels();
+      a.get('Mandatory')?.setValue(true);
+
+      expect(component.panelInvalid()).toBeFalse();
+    });
+
+    it('refuses to collapse an invalid panel and reveals its errors instead', () => {
+      const [a] = seedRows({ Criteria: 'A' });
+      a.get('isCustomize')?.setValue(true);
+      const grid = stubGrid();
+      blockPanels();
+
+      component.toggleConfig(a);
+
+      expect(grid.collapseRow).not.toHaveBeenCalled();
+      expect(a.get('isCustomize')?.value).toBeTrue();
+      expect(a.get('Mandatory')?.touched).toBeTrue();
+      // The reveal must not splash a required error onto the field name the user never touched.
+      expect(a.get('Criteria')?.touched).toBeFalse();
+    });
+
+    it('refuses to open another row while the open panel is invalid', () => {
+      const [a, b] = seedRows({ Criteria: 'A', FieldID: 1 }, { Criteria: 'B', FieldID: 2 });
+      const grid = stubGrid();
+      component.onRowExpanded({ key: component.rowKey(a) });
+      blockPanels();
+
+      component.toggleConfig(b);
+
+      // `collapseAll` is the silent one — reaching it would have closed the invalid panel for good.
+      expect(grid.collapseAll).not.toHaveBeenCalled();
+      expect(grid.expandRow).not.toHaveBeenCalled();
+      expect(a.get('isCustomize')?.value).toBeTrue();
+    });
+
+    it('cancels the grid expansion when a different row holds an invalid panel', () => {
+      const [a, b] = seedRows({ Criteria: 'A', FieldID: 1 }, { Criteria: 'B', FieldID: 2 });
+      const grid = stubGrid();
+      component.onRowExpanded({ key: component.rowKey(a) });
+      blockPanels();
+
+      const event = { key: component.rowKey(b), cancel: false };
+      component.onRowExpanding(event);
+
+      expect(event.cancel).toBeTrue();
+      expect(grid.collapseAll).not.toHaveBeenCalled();
+    });
+
+    it('lets the invalid row itself re-expand, so a pill restore is not blocked', () => {
+      // `queueOpenConfigRestore` points `openConfigRow` at the row *before* expanding it; refusing that
+      // would brick a definition that hydrates with an invalid panel already open.
+      const [, b] = seedRows({ Criteria: 'A', FieldID: 1 }, { Criteria: 'B', FieldID: 2 });
+      b.get('isCustomize')?.setValue(true);
+      const grid = stubGrid();
+      blockPanels();
+
+      component['queueOpenConfigRestore']();
+      const event = { key: component.rowKey(b), cancel: false };
+      component.onRowExpanding(event);
+
+      expect(grid.expandRow).toHaveBeenCalledWith(component.rowKey(b));
+      expect(event.cancel).toBeFalse();
+    });
+
+    it('cancels collapseRow and the keyboard toggle through onRowCollapsing', () => {
+      const [a] = seedRows({ Criteria: 'A' });
+      component.onRowExpanded({ key: component.rowKey(a) });
+
+      const allowed = { key: component.rowKey(a), cancel: false };
+      component.onRowCollapsing(allowed);
+      expect(allowed.cancel).toBeFalse();
+
+      blockPanels();
+      const refused = { key: component.rowKey(a), cancel: false };
+      component.onRowCollapsing(refused);
+      expect(refused.cancel).toBeTrue();
+    });
+
+    it('never blocks in inquiry mode', () => {
+      // `applyInquiryLock` disables the live rows, but the clone the service builds is enabled — so
+      // without the short-circuit a read-only definition would lock the panel open with no way out.
+      const [a] = seedRows({ Criteria: 'A' });
+      a.get('isCustomize')?.setValue(true);
+      const grid = stubGrid();
+      blockPanels();
+      fixture.componentRef.setInput('isInquiryMode', true);
+      component['applyInquiryLock']();
+
+      component.toggleConfig(a);
+
+      expect(component.panelInvalid()).toBeFalse();
+      expect(grid.collapseRow).toHaveBeenCalledWith(component.rowKey(a));
+    });
+
+    it('releases the panel when the invalid open row is deleted', () => {
+      // `openConfigRow` outlives the FormArray entry, so without the delete cleanup the detached group
+      // would go on cancelling every later expansion.
+      const [a, b] = seedRows({ Criteria: 'A', FieldID: 1 }, { Criteria: 'B', FieldID: 2 });
+      stubGrid();
+      component.onRowExpanded({ key: component.rowKey(a) });
+      blockPanels();
+
+      component['removeRowAndChildren'](0);
+      // Re-stubbed rather than reset: the delete runs change detection, which re-runs the @ViewChild
+      // query and — with no real grid under CUSTOM_ELEMENTS_SCHEMA — drops the previous stub.
+      const grid = stubGrid();
+
+      const event = { key: component.rowKey(b), cancel: false };
+      component.onRowExpanding(event);
+
+      expect(event.cancel).toBeFalse();
+      expect(grid.collapseAll).toHaveBeenCalled();
+      expect(component.panelInvalid()).toBeFalse();
     });
   });
 
