@@ -14,17 +14,34 @@
 
 .rules-tab-wrapper {
   min-height: 0;
+  /* Clips the grid/builder overflow at the container boundary so neither pane bleeds under the
+     Favorites/sidebar rail when it opens.
+     Safety on popup menus: `overflow: hidden` only clips absolutely-positioned descendants if the
+     element is their nearest *positioned* ancestor (position: relative/absolute/fixed). This wrapper
+     is NOT positioned — so absolutely-positioned popups (row action menus, condition dropdowns) are
+     NOT clipped by it and continue to escape via the positioned ancestor further up the tree. Only
+     in-flow content (the shrunk grid pane, the shrunk builder pane) is clipped here. */
+  overflow-x: hidden;
 }
 
-/* Master/detail (prototype MCM-AWS-Proto-2026-06 parity): the rule list holds a comfortable, stable
-   width so its columns never congest — it is the builder that gives up/absorbs width as the viewport
-   changes. This is why the prototype reads the same at any zoom: the grid looks identical, and the
-   builder flexes (and wraps its rows internally, see logic-block / logic-container) rather than the grid
-   being crushed. */
+/* Master/detail (prototype MCM-AWS-Proto-2026-06 parity): both panes prefer a comfortable fixed width —
+   the rule list 789px (its column total, so columns never congest) and the builder the Figma 588px — and
+   neither grows past it, so a wide screen reads exactly like the prototype with the surplus left as page
+   margin. When the row is squeezed (most visibly when the Favorites/sidebar rail opens and the shell
+   narrows this page to 75%), both panes shrink together in proportion to their widths (equal
+   `flex-shrink`) to fit the remaining width: the builder wraps its rows internally (logic-block /
+   logic-container) and the grid shows a horizontal scroller once below its column total, rather than
+   either overflowing the page under the rail. See the per-pane rules below. */
+/* `align-items: flex-start`, not `stretch`: the list pane carries an explicit pinned height (below) so it
+   stays tall for its own scroll, but the builder is a bordered white card floating on the grey page — with
+   `stretch` it was forced to the list's full height, so a short rule left a tall, mostly-empty card whose
+   border ran down through what should be grey page space (the "border in the grey area"). Top-aligning lets
+   the builder card hug its own content, so its border wraps only the white content and the surrounding page
+   stays grey. */
 .rules-tab-split {
   display: flex;
   gap: 16px;
-  align-items: stretch;
+  align-items: flex-start;
   min-height: 0;
 }
 
@@ -66,14 +83,25 @@
   @include rules-list-height(calc(100vh - 26.4rem), calc(100vh - 28.2rem));
 }
 
-/* Stable grid: grows with spare room (matching the roomy 80% view) but never shrinks below the width at
-   which all five columns show at their intended sizes — so at 100% zoom the table looks the same, not
-   squeezed. */
+/* The grid pane. `flex: 1 1 789px; max-width: 789px` keeps it at its comfortable 789px (the sum of the
+   column widths) whenever there is room — never wider, so the builder still sits flush beside it and the
+   right-aligned Add-rule button rides the grid's right edge — but lets it *give up* width down to
+   `min-width` when the row is squeezed. That squeeze is exactly what happens when the Favorites/sidebar
+   rail opens: the shell narrows this whole page to 75% (`body.sidebar-is-open .left-container`), so the
+   list and builder must share the smaller width instead of the grid staying fixed and shoving the builder
+   out under the rail. The grid itself is bound `[width]="100%"` (see the template), so it follows this
+   pane — showing its own horizontal scroller if the pane drops below the column total — rather than
+   overflowing. */
 .rules-tab-list {
   display: flex;
-  flex: 1 1 auto;
+  flex: 1 1 789px;
   flex-direction: column;
-  min-width: 560px;
+  /* `min-width: 0` (not `auto`) is essential: without it the flex item can't shrink below the DevExtreme
+     grid's min-content width (789px, the column total), so the pane stays 789px and shoves the builder out
+     under the rail. With it, once the builder has reached its floor the pane gives up width and the grid
+     shows its own horizontal scroller (see `[width]="100%"` in the template) instead of overflowing. */
+  min-width: 0;
+  max-width: 789px;
   min-height: 0;
   @include rules-list-height(calc(100vh - 24.6rem), calc(100vh - 26.5rem));
 }
@@ -87,9 +115,20 @@
 /* The builder is the flexible pane. It keeps the Figma 588px whenever there's room (so 80% zoom is
    unchanged) and shrinks toward a 380px floor when the viewport tightens at 100% — its inner When/Then
    rows wrap gracefully rather than crushing (logic-block / logic-container). */
+/* The builder pane shares the row: it prefers the Figma 588px (never exceeds it, so a wide screen keeps
+   the design width and the surplus stays as page margin on the right) and shrinks toward a 360px floor —
+   its When/Then rows wrap internally (logic-block / logic-container) rather than crushing — when the row
+   is squeezed, most notably while the Favorites/sidebar rail holds this page at 75%. */
 .rules-tab-builder {
-  flex: 0 1 588px;
-  min-width: 380px;
+  /* Equal shrink weight to the list (both `flex-shrink: 1`), so when the row is squeezed — most visibly
+     when the Favorites rail opens and the shell narrows this page to 75% — the deficit is shared between
+     the two panes in proportion to their widths, and *both* the grid and the builder shrink together. The
+     builder wraps its When/Then rows internally (logic-block / logic-container); the grid shows its own
+     horizontal scroller (see `[width]="100%"` in the template) once it drops below the column total. The
+     `overflow-x: hidden` on `.rules-tab-wrapper` clips anything that still overflows the split. */
+  flex: 1 1 588px;
+  min-width: 0;
+  max-width: 588px;
 }
 
 .rule-name-cell {
@@ -137,6 +176,9 @@ $dx-hovered-row: '.dx-data-row.dx-state-hover:not(.dx-selection):not(.dx-row-ins
 .rules-tab__grid {
   flex: 1 1 auto;
   min-height: 0;
+  /* Pair to the pane's `min-width: 0` above — lets the grid's own scroll container narrow below the column
+     total and show a horizontal scroller, rather than forcing the pane (and the whole row) wider. */
+  min-width: 0;
 }
 
 // -- DevExtreme grid internals, scoped to this component's grid -----------------------------------
