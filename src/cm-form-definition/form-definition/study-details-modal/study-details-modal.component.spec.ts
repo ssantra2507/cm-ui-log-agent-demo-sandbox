@@ -229,6 +229,14 @@ describe('StudyDetailsModalComponent', () => {
       expect(formDefinitionService.isRdeFormExist).toHaveBeenCalledWith('ALPHA');
     });
 
+    it('onNameBlur coerces a null control value to empty string', () => {
+      component.studyName = 'existing';
+      component.nameControl.setValue(null);
+      component.onNameBlur();
+      expect(component.nameControl.value).toBe('');
+      expect(formDefinitionService.isRdeFormExist).not.toHaveBeenCalled();
+    });
+
     it('onNameInput clears the duplicate verdict and cache', () => {
       component.isDuplicateName = true;
       component.duplicateMessage = 'x';
@@ -268,6 +276,24 @@ describe('StudyDetailsModalComponent', () => {
       component.onNameBlur();
       expect(formDefinitionService.isRdeFormExist).not.toHaveBeenCalled();
       expect(component.isDuplicateName).toBeFalse();
+    });
+
+    it('is not a duplicate when studyName is null and candidate matches the coerced empty string', () => {
+      component.studyName = null as unknown as string;
+      component.nameControl.setValue('');
+      component.onNameBlur();
+      expect(formDefinitionService.isRdeFormExist).not.toHaveBeenCalled();
+      expect(component.isDuplicateName).toBeFalse();
+    });
+
+    // The spec above never reaches `(this.studyName ?? '')` — the empty candidate short-circuits on
+    // `!candidate` first. A new definition (no prior studyName) with a real name typed in is the only
+    // path that actually evaluates the coercion, and it must still go out to the server check.
+    it('coerces a null studyName and still checks a real candidate against the server', () => {
+      component.studyName = null as unknown as string;
+      component.nameControl.setValue('BRAND NEW STUDY');
+      component.onNameBlur();
+      expect(formDefinitionService.isRdeFormExist).toHaveBeenCalled();
     });
 
     it('short-circuits on an empty candidate', () => {

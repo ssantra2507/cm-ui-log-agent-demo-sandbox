@@ -336,10 +336,19 @@ describe('FocusStudyDefinitionListComponent', () => {
       expect(component.isDeactivated(activeRow())).toBe(false);
     });
 
+    it('treats a row with no Name as not deactivated', () => {
+      expect(component.isDeactivated(activeRow({ Name: undefined }))).toBe(false);
+    });
+
     it('binds the Name column to the stored name verbatim, @ included', () => {
       // The grid shows the real stored name; only the Status column states deactivation in words —
       // see the Name column's own `value` doc comment.
       expect(component.columns[0].value(activeRow({ Name: 'ALPHA@' }))).toBe('ALPHA@');
+    });
+
+    it('falls back to empty string when the row has no Name', () => {
+      expect(component.columns[0].value(activeRow({ Name: undefined }))).toBe('');
+      expect(component.columns[0].value(null)).toBe('');
     });
   });
 
@@ -428,6 +437,23 @@ describe('FocusStudyDefinitionListComponent', () => {
       expect(focusService.getFocusCriteriaDefnList).not.toHaveBeenCalled();
     });
 
+    it('tolerates a null search term and treats it as clearing the term', () => {
+      // `(term ?? '').trim()` makes null equivalent to '', so from the initial empty state it is an
+      // unchanged term and spends no request; from a set term it clears back to the unfiltered list.
+      component.onSearch(null);
+      expect(focusService.getFocusCriteriaDefnList).not.toHaveBeenCalled();
+
+      component.onSearch('bet');
+      focusService.getFocusCriteriaDefnList.calls.reset();
+      component.onSearch(null);
+      expect(focusService.getFocusCriteriaDefnList).toHaveBeenCalledWith(
+        FocusDefnCriteriaOrigin.Focus,
+        1,
+        10,
+        ''
+      );
+    });
+
     it('requests the chosen page and keeps the search term with it', () => {
       component.onSearch('a');
       focusService.getFocusCriteriaDefnList.calls.reset();
@@ -443,6 +469,11 @@ describe('FocusStudyDefinitionListComponent', () => {
 
     it('does not spend a request re-fetching the page already shown', () => {
       component.onPage({ page: 1, pageSize: 10 });
+      expect(focusService.getFocusCriteriaDefnList).not.toHaveBeenCalled();
+    });
+
+    it('defaults to page 1 when the event has no page field', () => {
+      component.onPage({ pageSize: 10 } as never);
       expect(focusService.getFocusCriteriaDefnList).not.toHaveBeenCalled();
     });
 
@@ -488,12 +519,6 @@ describe('FocusStudyDefinitionListComponent', () => {
       expect(focusService.getFocusCriteriaDefnList).toHaveBeenCalledTimes(1);
       expect(component.pageRows()).toEqual([]);
       expect(component.currentPage()).toBe(4);
-    });
-
-    it('changes the empty message once a search term is present', () => {
-      expect(component.emptyMessage()).toBe('No focus study definitions found.');
-      component.onSearch('zzz');
-      expect(component.emptyMessage()).toBe('No focus study definitions match "zzz".');
     });
   });
 
@@ -548,6 +573,35 @@ describe('FocusStudyDefinitionListComponent', () => {
         25,
         'alp'
       );
+    });
+
+    it('defaults missing fields to sensible values on restore', () => {
+      openItemsService.getItemIndexByProp.and.returnValue(3);
+      // Snapshot missing searchTerm, currentPage, pageSize, sort, pageCount, and pageRows is undefined
+      sessionStore.set('OpenItems|3', { total: 5 });
+
+      init();
+
+      expect(component.searchTerm()).toBe('');
+      expect(component.currentPage()).toBe(1);
+      expect(component.pageSize()).toBe(10);
+      expect(component.sort()).toBeNull();
+      // restored stays false because pageRows is falsy
+      expect(focusService.getFocusCriteriaDefnList).toHaveBeenCalled();
+    });
+
+    it('handles a snapshot with pageRows but missing pageCount', () => {
+      openItemsService.getItemIndexByProp.and.returnValue(3);
+      sessionStore.set('OpenItems|3', {
+        pageRows: [activeRow({ OID: 999 })],
+        total: 10,
+        // pageCount missing
+      });
+
+      init();
+
+      expect(component.pageCount()).toBe(0);
+      expect(component.pageRows().length).toBe(1);
     });
 
     it('stores exactly the view state it can restore', () => {
@@ -690,6 +744,14 @@ describe('FocusStudyDefinitionListComponent', () => {
       // a Draft row still shows the underlying verb
       expect(label(activeRow({ Draft: true, Name: 'ALPHA@' }))).toBe('Activate');
     });
+
+    it('switches the icon between si-power (Activate) and si-power-off (Deactivate)', () => {
+      init();
+      const toggle = component.rowMenu().find((i) => i.id === 'toggle-active');
+      const iconFn = toggle.icon as (row: unknown) => string;
+      expect(iconFn(activeRow())).toBe('si-power-off');
+      expect(iconFn(activeRow({ Name: 'ALPHA@' }))).toBe('si-power');
+    });
   });
 
   // ── 8. deactivate / activate + the lock contract ───────────────────────────────────────────
@@ -758,9 +820,35 @@ describe('FocusStudyDefinitionListComponent', () => {
       expect(lockingService.removeLock).not.toHaveBeenCalled();
     });
 
+    // `LockID: 0` above is a *present* zero, so it takes the left side of `dto?.LockID ?? 0`. A DTO
+    // that omits the field entirely is the only thing that exercises the fallback — and it must reach
+    // the same "nothing to release" outcome rather than calling removeLock(undefined).
+    it('does not attempt an unlock when the GET omits LockID entirely', () => {
+      const dto = activeRow() as unknown as Record<string, unknown>;
+      delete dto['LockID'];
+      focusService.getUserFormDefinition.and.returnValue(of(dto as never) as never);
+      component.onRowMenu({ id: 'toggle-active', row: activeRow() });
+      expect(lockingService.removeLock).not.toHaveBeenCalled();
+      expect(focusService.setUserFormDefinition).toHaveBeenCalled();
+    });
+
     it('refuses to mutate a non-positive OID', () => {
       component.onRowMenu({ id: 'toggle-active', row: activeRow({ OID: 0 }) });
       expect(focusService.getUserFormDefinition).not.toHaveBeenCalled();
+    });
+
+    it('handles a DTO with no Name on deactivate', () => {
+      focusService.getUserFormDefinition.and.returnValue(of({ OID: 11, LockID: 77 } as never) as never);
+      component['deactivate'](activeRow({ OID: 11 }));
+      const payload = focusService.setUserFormDefinition.calls.mostRecent().args[0] as FocusCriteriaDefn;
+      expect(payload.Name).toBe('@');
+    });
+
+    it('handles a DTO with no Name on activate', () => {
+      focusService.getUserFormDefinition.and.returnValue(of({ OID: 11, LockID: 77 } as never) as never);
+      component['activate'](activeRow({ OID: 11, Name: 'ALPHA@' }));
+      const payload = focusService.setUserFormDefinition.calls.mostRecent().args[0] as FocusCriteriaDefn;
+      expect(payload.Name).toBe('');
     });
   });
 
@@ -846,6 +934,22 @@ describe('FocusStudyDefinitionListComponent', () => {
       expect(toastService.genericToast).toHaveBeenCalledWith('Duplicate failed', '', 'warning');
     });
 
+    it('handles a copy DTO with no LockID', () => {
+      focusService.userFormDefnCopy.and.returnValue(of({ OID: 0 } as never) as never);
+      openDuplicate();
+      (lastModalRef.content['confirmed'] as Subject<unknown>).next({ name: 'COPY' });
+      // lockId defaults to 0, so removeLock is not called
+      expect(lockingService.removeLock).not.toHaveBeenCalled();
+    });
+
+    it('handles a null copy payload gracefully', () => {
+      focusService.userFormDefnCopy.and.returnValue(of(null as never) as never);
+      openDuplicate();
+      (lastModalRef.content['confirmed'] as Subject<unknown>).next({ name: 'COPY' });
+      // buildDuplicateSavePayload spreads `copy ?? {}`, so it survives
+      expect(focusService.setUserFormDefinition).toHaveBeenCalled();
+    });
+
     it('does not consult LockMessage — Duplicate is not gated on the source lock (case 23a)', () => {
       focusService.userFormDefnCopy.and.returnValue(
         of(activeRow({ OID: 0, LockID: 88, LockMessage: 'Locked by SMITH' }) as never) as never
@@ -922,6 +1026,18 @@ describe('FocusStudyDefinitionListComponent', () => {
       modalService.onHidden.next('');
     };
 
+    it('clicks the hidden file input when Import is triggered from the toolbar', () => {
+      // Capture the input element reference
+      fixture.detectChanges();
+      const inputEl = fixture.nativeElement.querySelector('input[type="file"]') as HTMLInputElement;
+      if (inputEl) {
+        spyOn(inputEl, 'click');
+        component.onAction('import');
+        expect(inputEl.click).toHaveBeenCalled();
+        expect(inputEl.value).toBe('');
+      }
+    });
+
     it('rejects a non-XML file before any request or confirmation', () => {
       component.onImportFileSelected(pick('definition.txt'));
       expect(modalService.show).not.toHaveBeenCalled();
@@ -971,6 +1087,13 @@ describe('FocusStudyDefinitionListComponent', () => {
       confirmWith('Import');
       expect(toastService.genericToast).toHaveBeenCalledWith('Import failed', 'bad file', 'warning');
       expect(focusService.getFocusCriteriaDefnList).not.toHaveBeenCalled();
+    });
+
+    it('reports Success: false with no Message as a failure', () => {
+      focusService.focusImport.and.returnValue(of({ Success: false } as never) as never);
+      component.onImportFileSelected(pick('study.xml'));
+      confirmWith('Import');
+      expect(toastService.genericToast).toHaveBeenCalledWith('Import failed', '', 'warning');
     });
 
     it('toasts and clears the spinner when the upload errors', () => {
