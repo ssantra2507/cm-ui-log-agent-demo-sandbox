@@ -122,6 +122,11 @@ export class Navigation {
             lockCheckID = this.encounterOID;
           } else if (globref === 'MURSE') {
             lockCheckID = this.encounterOID;
+          } else if (globref === 'MIDFOC') {
+            // Get^mmFocus (mmFocus.MAC) locks on ELFN (EncounterOID) first, then PLFN (PatientOID),
+            // then EpOID last: `S LOCKLFN=$S(ELFN:ELFN,PLFN:PLFN,1:EpOID)`. Medical Records is
+            // Encounter-level, so EncounterOID is normally what's actually locked.
+            lockCheckID = this.encounterOID || this.patientOID || this.episodeOID;
           } else {
             lockCheckID = this.episodeOID || this.encounterOID;
           }
@@ -249,53 +254,44 @@ export class Navigation {
         state: { navParams: this.navParams },
       });
       this.close();
-    } else if (globref === 'MIDFOC') {
-      // MedicalRecords (MRE) does NOT use requestUserFormInit — its FocusGet acquires the ^MIDFOC lock at
-      // component load time, and lock contention is announced in onAssignedField() when LockID === 0.
-      // Navigate directly, the same way inquiry mode (MRI) does above via the 'I'-ending check.
-      if (this.functioncode === MidasFunctions.MRE) {
-        this.router.navigate(routeparams, { state: { navParams: this.navParams } });
-        this.close();
-      } else {
-        // Standard Focus Form launched via requestUserFormInit (focus-search / home / worklist paths).
-        // initResponse carries the pre-navigation lock check result from UserForm_GetParams.
+    } else if (globref === 'MIDFOC' && this.functioncode !== MidasFunctions.MRE) {
+      // Standard Focus Form launched via requestUserFormInit (focus-search / home / worklist paths).
+      // initResponse carries the pre-navigation lock check result from UserForm_GetParams.
+      //
+      // Medical Records Entry (MRE) does NOT use requestUserFormInit, so it falls through to the
+      // generic lockingService.lockCheck() branch below instead. Get^mmFocus (mmFocus.MAC) locks on
+      // "MIDFOC("_FocOID — a global subscripted by the Focus DEFINITION OID (this.formOID), not plain
+      // "MIDFOC" — which is why an earlier attempt at this (checking plain "MIDFOC" with the episode
+      // OID) always came back "Not Locked" against a record FocusGet correctly reported as locked.
 
-        /*
-        Not Locked:
-          "LockID": 20116,
-        Locked:
-          "LockID": 0,
-          "LockMessage": "Record currently being processed by Andrew Smith.",
-        */
-        const key = 'initResponse';
-        const initResponse = this.navParams[key];
-        if (initResponse) {
-          if (initResponse?.LockID !== 0) {
-            // Not Locked!
-            this.close();
-            this.router.navigate(routeparams, {
-              state: { navParams: this.navParams },
-            });
+      const key = 'initResponse';
+      const initResponse = this.navParams[key];
+      if (initResponse) {
+        if (initResponse?.LockID !== 0) {
+          // Not Locked!
+          this.close();
+          this.router.navigate(routeparams, {
+            state: { navParams: this.navParams },
+          });
+        } else {
+          const lockTitle = this.lockingService.getFocusLockedTitle(initResponse?.LockMessage);
+          if (initResponse?.EpisodeOID === 0) {
+            // This is a new episode. Read only access is not allowed. Should only happen for process at this point.
+            const lockMessage = this.lockingService.getFocusLockedMessage(initResponse?.LockMessage);
+            this.openMessage(lockTitle, lockMessage, MessageIcon.warning, [
+              { text: 'Close', value: 'Close', buttonType: MessageButtonType.primary, action: MessageAction.close },
+            ]);
           } else {
-            const lockTitle = this.lockingService.getFocusLockedTitle(initResponse?.LockMessage);
-            if (initResponse?.EpisodeOID === 0) {
-              // This is a new episode. Read only access is not allowed. Should only happen for process at this point.
-              const lockMessage = this.lockingService.getFocusLockedMessage(initResponse?.LockMessage);
-              this.openMessage(lockTitle, lockMessage, MessageIcon.warning, [
-                { text: 'Close', value: 'Close', buttonType: MessageButtonType.primary, action: MessageAction.close },
-              ]);
-            } else {
-              const lockMessage = initResponse?.LockMessage;
-              this.openMessage(lockTitle, lockMessage, MessageIcon.warning, [
-                { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
-                {
-                  text: 'Open as Read-Only',
-                  value: 'oaro',
-                  buttonType: MessageButtonType.primary,
-                  action: MessageAction.save,
-                },
-              ]);
-            }
+            const lockMessage = initResponse?.LockMessage;
+            this.openMessage(lockTitle, lockMessage, MessageIcon.warning, [
+              { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+              {
+                text: 'Open as Read-Only',
+                value: 'oaro',
+                buttonType: MessageButtonType.primary,
+                action: MessageAction.save,
+              },
+            ]);
           }
         }
       }
@@ -303,8 +299,15 @@ export class Navigation {
       // Employee Health's routing/menu global is 'MIDEH', but the server takes/reports its lock under
       // 'MIDEMP' (mmEmplHealth.MAC Lock^mmLock("MIDEMP", ...)) — checking 'MIDEH' always misses the real
       // lock. Remap only the global sent to the lock check; routing/menu wiring is unaffected.
-      const lockGlobref = globref === 'MIDEH' ? 'MIDEMP' : globref;
-      this.lockingService.lockCheck(lockGlobref, lockCheckID, null, FMDictNo).subscribe((lockStatus) => {
+      //
+      // Medical Records' ^MIDFOC lock is subscripted by the Focus DEFINITION OID (Get^mmFocus:
+      // `Lock^mmLock("MIDFOC("_FocOID, ...)` — see mmFocus.MAC), so the plain globref has to be
+      // rewritten to "MIDFOC(<formOID>" here. Screen (FMDictNo) is meaningless for it too — Medical
+      // Records carries no extended screen, and its MidFMNumber is an admitted 9999 placeholder — so 0
+      // is sent instead of relying on that placeholder happening to match no real screen.
+      const lockGlobref = globref === 'MIDEH' ? 'MIDEMP' : globref === 'MIDFOC' ? `MIDFOC(${this.formOID || 0}` : globref;
+      const lockFMDictNo = globref === 'MIDFOC' ? 0 : FMDictNo;
+      this.lockingService.lockCheck(lockGlobref, lockCheckID, null, lockFMDictNo).subscribe((lockStatus) => {
         if (lockStatus.Result === 'Not Locked') {
           this.router.navigate(routeparams, { state: { navParams: this.navParams } });
           this.close();

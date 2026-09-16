@@ -67,7 +67,35 @@ describe('MedicalRecordsService', () => {
         MRQA: true,
         CMASMT: false,
         CMOID: 0,
+        SaveOnly: 1,
       });
+    });
+
+    it('should default SaveOnly to 1 (keep the lock) when the caller omits it', () => {
+      apiFocusServiceSpy.focusSet.and.returnValue(of({} as any));
+      const data = { FocusOID: 55 } as Focus;
+
+      service.saveMedicalRecords(data).subscribe();
+
+      expect(apiFocusServiceSpy.focusSet).toHaveBeenCalledWith(jasmine.objectContaining({ SaveOnly: 1 }));
+    });
+
+    it('should pass SaveOnly = 1 for a plain Save', () => {
+      apiFocusServiceSpy.focusSet.and.returnValue(of({} as any));
+      const data = { FocusOID: 55 } as Focus;
+
+      service.saveMedicalRecords(data, 1).subscribe();
+
+      expect(apiFocusServiceSpy.focusSet).toHaveBeenCalledWith(jasmine.objectContaining({ SaveOnly: 1 }));
+    });
+
+    it('should pass SaveOnly = 0 for Save & close', () => {
+      apiFocusServiceSpy.focusSet.and.returnValue(of({} as any));
+      const data = { FocusOID: 55 } as Focus;
+
+      service.saveMedicalRecords(data, 0).subscribe();
+
+      expect(apiFocusServiceSpy.focusSet).toHaveBeenCalledWith(jasmine.objectContaining({ SaveOnly: 0 }));
     });
   });
 

@@ -11,9 +11,10 @@
  */
 import { Focus } from './focus';
 
-export interface FocusSetPayload { 
+export interface FocusSetPayload {
     Focus?: Focus;
     MRQA?: boolean;
     CMASMT?: boolean;
     CMOID?: number;
+    SaveOnly?: number;
 }

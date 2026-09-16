@@ -65,16 +65,21 @@ export class MedicalRecordsService {
   /** saveMedicalRecords persists the focus record.
    *  `MRQA: true, CMASMT: false, CMOID: 0` are fixed for this form and match
    *  `MedRecQA.vb FormDataSave` exactly — they are NOT caller options, so they are pinned here rather
-   *  than exposed as parameters. `FocusSet` carries no `SaveOnly`, so the server never releases the
-   *  `^MIDFOC` lock: `cleanupPage(lockId)` in the component is the only release path (CF-024).
+   *  than exposed as parameters. `SaveOnly` mirrors the `SetHCMCert`/`SetMicroResult` convention
+   *  (1 = Save, keep the lock; 0 = Save & close, release it) but is a modern-only addition to
+   *  `FocusSet` — the legacy WinForms client's `ServerFactory.vb FocusSet` call has no such parameter,
+   *  so whether `^FocusSet` actually honors it is unconfirmed. `cleanupPage(lockId)` in the component
+   *  remains the authoritative release path regardless (CF-024).
    * @param data the Focus payload built from the form (criteria responses on `Fields[i].Field.Values`)
+   * @param saveOnly 1 to keep the lock (plain Save), 0 to signal Save & close
    */
-  public saveMedicalRecords(data: Focus): Observable<FocusSetResult> {
+  public saveMedicalRecords(data: Focus, saveOnly: 0 | 1 = 1): Observable<FocusSetResult> {
     return this.apiFocusService.focusSet({
       Focus: data,
       MRQA: true,
       CMASMT: false,
       CMOID: 0,
+      SaveOnly: saveOnly,
     });
   }
 
