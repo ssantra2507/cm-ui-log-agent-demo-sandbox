@@ -1004,17 +1004,21 @@ export class FormDefinitionComponent
   }
 
   /**
-   * Second line of the pill: which definition this is.
+   * Second line of the pill: which definition this is — `<name> <type>`.
    *
    * The pill follows the app-wide two-line standard — line 1 is the screen (`Focus Definition`,
-   * from `getDefinitionName`), line 2 is the record. It is the display name, so the `@`
-   * deactivation marker is stripped: the pill must not expose the status flag as text.
+   * from `getDefinitionName`), line 2 is the record. The name is the *display* name, so the `@`
+   * deactivation marker is stripped: the pill must not expose the status flag as text. The type is
+   * appended into the same string rather than into the pill's `descriptionType` slot, which renders
+   * bold blue (`footer.component.scss` `.descType`) and is the encounter-type emphasis.
    *
    * `updateMyFooter` is deliberately not used — it guards `if (parameters.description)`
    * (`opencomponent.ts:172`), so it can never blank the line again once a name has been set.
    */
   private syncPillDescription(): void {
-    this.openItemsService?.setItemDescription(this.footerItemIndex, this.displayName);
+    const type = ((this.theForm?.getRawValue()?.focusDefnType as string) || this.deftype || '').trim();
+    const description = [this.displayName.trim(), type].filter(Boolean).join(' ');
+    this.openItemsService?.setItemDescription(this.footerItemIndex, description);
   }
 
   /**
@@ -1430,9 +1434,6 @@ export class FormDefinitionComponent
 
               this.name = storedData?.formName;
               this.theForm.get('name').setValue(this.name);
-              // The pill's own description survives in session, so this is a re-assert rather than
-              // a fix — it keeps the line correct if the stored name is the newer of the two.
-              this.syncPillDescription();
               this.formDefinitionService.enableEditInfo = storedData.enableEditInfo;
               this.screenMode = storedData.screenMode;
 
@@ -1441,6 +1442,9 @@ export class FormDefinitionComponent
               this.deftype = storedData?.defType;
               this.fieldTabService.formType = this.deftype;
               this.theForm.get('focusDefnType').setValue(this.deftype);
+              // After both name and type are restored — the pill's line 2 carries the two together.
+              // Its own description also survives in session, so this is a re-assert, not a fix.
+              this.syncPillDescription();
               this.theForm?.get('OID')?.setValue(this.serverFormOID);
               this.activeIndex = storedData?.activeIndex;
 
