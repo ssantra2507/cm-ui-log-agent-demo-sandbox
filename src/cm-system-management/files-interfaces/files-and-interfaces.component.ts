@@ -433,9 +433,10 @@ export class FilesAndInterfacesComponent
 
     this.confirmUnsavedInterfaceMappingChanges(
       () => {
-        // Reload the pair from the server so the in-progress edit (e.g. an added row) is actually
-        // thrown away, not just left dirty in a form the user is about to navigate away from.
-        this.interfaceMappingComponent.discardChanges();
+        // `leaveTab()`'s `cancelInterfaceMapping()` already fully resets the pair (clears `mappings`,
+        // `facilityStateCache`, session storage) synchronously — no need to also call `discardChanges()`,
+        // which would kick off an async server reload that resolves after that reset and re-populate a
+        // form the user has already navigated away from.
         leaveTab();
       },
       () => {
