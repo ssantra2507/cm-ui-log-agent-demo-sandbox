@@ -70,19 +70,6 @@
   line-height: 1.125rem;
 }
 
-.empty-message {
-  @include typography-content('bodymd', --alloy-alias-color-text-default);
-}
-
-/*
- * The grid's own no-data panel is suppressed (`[noDataText]=""`) so the projected `[empty]` content
- * can render instead; without a min-height the collapsed rows view would leave the message crowded
- * against the header row.
- */
-.listing-empty {
-  min-height: 58px;
-}
-
 /*
  * `border-radius` on a `<td>` has no visual effect while the table stays in `border-collapse:
  * collapse` (needed above so adjacent rows' borders merge into a single 1px divider), so the
@@ -115,6 +102,18 @@
    * value that theme already sets — hence the `!important`s on the colours it wins on specificity.
    * The token values themselves are unchanged from the PrimeNG-bodied version of this stylesheet.
    */
+  /*
+   * Empty result — header band only, no empty body box and no message (spec-01 §5, revised
+   * 2026-09-16). `[noDataText]=""` only blanks the *text* of dx's no-data panel; the rowsview it
+   * lives in keeps its own height (dx.light.css sizes an empty rowsview from
+   * `.dx-datagrid-nodata`'s container, not from its rows), which is the white block that was
+   * rendering under the header. Hiding the rowsview outright is what removes it, and it costs
+   * nothing here because there is no row content in this state.
+   */
+  .listing-table-wrapper--empty .dx-datagrid-rowsview {
+    display: none !important;
+  }
+
   .listing-table {
     &.dx-datagrid,
     .dx-datagrid {

@@ -348,11 +348,8 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
     showTotal: false,
   }));
 
-  public readonly emptyMessage = computed(() =>
-    this.searchTerm().trim()
-      ? `No focus study definitions match "${this.searchTerm().trim()}".`
-      : 'No focus study definitions found.'
-  );
+  // No empty-state message at all — an empty result (including a search miss) renders the grid
+  // header only, owned by `cm-listing-page` (spec-02 §States, revised 2026-09-16).
 
   // ---- lifecycle / pill ----
 

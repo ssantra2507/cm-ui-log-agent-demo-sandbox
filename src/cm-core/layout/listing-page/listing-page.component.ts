@@ -88,7 +88,6 @@ export class ListingPageComponent {
 
   public paging = input<ListingPaging | null>(null);
   public loading = input<boolean>(false);
-  public emptyMessage = input<string>('No items to display');
   public sort = input<ListingSort | null>(null);
 
   // ---- outputs ----
@@ -128,14 +127,14 @@ export class ListingPageComponent {
   public readonly pageSizeOptions = computed(() => this.paging()?.pageSizeOptions ?? [10, 25, 50, 100]);
 
   /**
-   * Whether to render the component's own empty block.
+   * No rows to render.
    *
-   * DevExtreme's `noDataText` is a plain string, so it cannot host the projected `[empty]` content
-   * the contract promises (spec-01 §5). The grid's built-in panel is therefore suppressed
-   * (`[noDataText]=""`) and the empty state is rendered here instead — one place that serves both
-   * the default message and a host override.
+   * There is **no** empty state (spec-01 §5, revised 2026-09-16): neither a message nor an empty
+   * body box. dx's own no-data panel is suppressed (`[noDataText]=""`) and this flag hides the
+   * rowsview, so an empty result — including a search miss — shows the header band and nothing
+   * else. Not gated on `loading()`, so the box is already gone while a fetch is in flight.
    */
-  public readonly showEmpty = computed(() => !this.loading() && this.displayRows().length === 0);
+  public readonly isEmpty = computed(() => this.displayRows().length === 0);
 
   /**
    * Rows in render order. Sorting is client-side and scoped to the rows currently bound (spec-01
