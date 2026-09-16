@@ -1,0 +1,175 @@
+<!--
+  System Management -> Patient Data Management.
+
+  Shell only: the title bar with the single shared Help affordance and the five-tab strip. Each tab
+  renders one legacy data-correction utility and owns nothing global.
+
+  **No `cm-form-footer`** — this is `common-layout-pattern.md`'s Exception B (master-detail,
+  list-driven): there is no page-level Save / Save & Close pair and no form-level Delete, because the
+  only mutating action is the atomic Move inside the Move Encounter tab's own confirmation panel.
+
+  Tabs render from `accessibleTabs`, which is `PATIENT_DATA_MANAGEMENT_TABS` filtered in place, so the
+  rendered order is the fixed order and the rendered index is the index `selectTab()` clicks.
+-->
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+
+<div class="patient-data-management-page position-relative" [attr.data-testid]="testIds.page">
+  <!--
+    Docked sidebar layout — the exact `.layout-container` > `.content-area`(`.with-sidebar`) +
+    `.sidebar-area`(`.visible`) mechanism `indicator-landing.component.html` uses for its crosstab
+    sidebar. `<cm-move-encounter-sidebar>` mounts here, at the shell level, sibling to the content area
+    — not inside `cm-move-encounter-tab`'s own template — so it renders outside the tab strip exactly
+    the way `<cm-app-crosstab-sidebar>` renders outside `cm-app-profile-tab`. The tab keeps owning its
+    signals/methods; this shell reaches them through `moveEncounterTabComponent`.
+  -->
+  <div class="patient-data-management-layout-container">
+    <div class="patient-data-management-content-area" [class.with-sidebar]="showMoveEncounterSidebar()">
+      <div class="d-flex flex-column pt-4 scrollbar patient-data-management-content">
+        <div class="flex-grow-1 d-flex flex-column col-md-12 padding-content">
+          <cm-form-header [title]="title" [attr.data-testid]="testIds.header"></cm-form-header>
+
+      @if (hasNoAccessibleTab) {
+        <div class="container-fluid no-padding alloybody form-background">
+          <div class="col-12 form-area mt-2 p-4">
+            <sympl-message-bar
+              lang="en"
+              icon-style="standard"
+              message-bar-type="information"
+              overlay="false"
+              persistent="true"
+              message="You do not have access to any part of Patient Data Management."
+              [attr.data-testid]="testIds.noAccess"
+            ></sympl-message-bar>
+          </div>
+        </div>
+      } @else {
+        <div class="container-fluid no-padding alloybody form-background">
+          <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area mt-2">
+            <div class="tabs-container">
+              <!-- Help sits to the right of the tab strip, topic-switching per active tab — the same
+                   tabs-with-help layout System Security and indicator-landing use. -->
+              <div class="tabs-with-help">
+                <sympl-tabs
+                  has-separator="false"
+                  has-extended-separator="false"
+                  #cmAlloyTabs
+                  (selectedTabWithInfo)="onTabSelect($event)"
+                  [attr.data-testid]="testIds.tabs"
+                >
+                  <!-- Tab 1 — Change Encounter Facility (18.28). Reserved scaffolding (D-2). -->
+                  @if (isTabRendered(TabId.ChangeEncounterFacility)) {
+                    <sympl-tab
+                      [name]="tabLabel(TabId.ChangeEncounterFacility)"
+                      disabled="false"
+                      [selected]="isTabActive(TabId.ChangeEncounterFacility)"
+                      [attr.data-testid]="testIds.tab + '-' + TabId.ChangeEncounterFacility"
+                    >
+                      <cm-pdm-reserved-tab
+                        [tabLabel]="tabLabel(TabId.ChangeEncounterFacility)"
+                      ></cm-pdm-reserved-tab>
+                    </sympl-tab>
+                  }
+
+                  <!-- Tab 2 — Move Encounter (MVENC, legacy SystemManager/EncMove.vb). Implemented.
+                       Its own state survives a pill round-trip through [restoredState] in and
+                       (stateChange) out; the shell persists it and releases the lock on teardown. -->
+                  @if (isTabRendered(TabId.MoveEncounter)) {
+                    <sympl-tab
+                      [name]="tabLabel(TabId.MoveEncounter)"
+                      disabled="false"
+                      [selected]="isTabActive(TabId.MoveEncounter)"
+                      [attr.data-testid]="testIds.tab + '-' + TabId.MoveEncounter"
+                    >
+                      <cm-move-encounter-tab
+                        [functionCode]="tabDescriptor(TabId.MoveEncounter)?.functionCode"
+                        [isInquiry]="isInquiryMode"
+                        [restoredState]="restoredMoveEncounterState"
+                        (stateChange)="onMoveEncounterStateChange($event)"
+                      ></cm-move-encounter-tab>
+                    </sympl-tab>
+                  }
+
+                  <!-- Tab 3 — Merge Patient (18.26). Reserved scaffolding (D-2). -->
+                  @if (isTabRendered(TabId.MergePatient)) {
+                    <sympl-tab
+                      [name]="tabLabel(TabId.MergePatient)"
+                      disabled="false"
+                      [selected]="isTabActive(TabId.MergePatient)"
+                      [attr.data-testid]="testIds.tab + '-' + TabId.MergePatient"
+                    >
+                      <cm-pdm-reserved-tab [tabLabel]="tabLabel(TabId.MergePatient)"></cm-pdm-reserved-tab>
+                    </sympl-tab>
+                  }
+
+                  <!-- Tab 4 — Merge Encounter. Reserved scaffolding (D-2). -->
+                  @if (isTabRendered(TabId.MergeEncounter)) {
+                    <sympl-tab
+                      [name]="tabLabel(TabId.MergeEncounter)"
+                      disabled="false"
+                      [selected]="isTabActive(TabId.MergeEncounter)"
+                      [attr.data-testid]="testIds.tab + '-' + TabId.MergeEncounter"
+                    >
+                      <cm-pdm-reserved-tab [tabLabel]="tabLabel(TabId.MergeEncounter)"></cm-pdm-reserved-tab>
+                    </sympl-tab>
+                  }
+
+                  <!-- Tab 5 — Record Delete (18.25). Reserved scaffolding (D-2). -->
+                  @if (isTabRendered(TabId.RecordDelete)) {
+                    <sympl-tab
+                      [name]="tabLabel(TabId.RecordDelete)"
+                      disabled="false"
+                      [selected]="isTabActive(TabId.RecordDelete)"
+                      [attr.data-testid]="testIds.tab + '-' + TabId.RecordDelete"
+                    >
+                      <cm-pdm-reserved-tab [tabLabel]="tabLabel(TabId.RecordDelete)"></cm-pdm-reserved-tab>
+                    </sympl-tab>
+                  }
+                </sympl-tabs>
+                <sympl-tertiary-button
+                  icon="si-help-circle"
+                  text="Help"
+                  class="help-action"
+                  aria-label="Open Help Document"
+                  (click)="onHelpRequested()"
+                  [attr.data-testid]="testIds.help"
+                ></sympl-tertiary-button>
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+        </div>
+      </div>
+    </div>
+
+    <!--
+      Docked sidebar — mirrors `indicator-landing.component.html`'s crosstab sidebar: a standalone
+      child component with no `@if` popping it in/out of the DOM (the width/opacity transition needs
+      the wrapper to stay mounted at `width: 0`), gated on the Move Encounter tab being the active one.
+      `moveEncounterTabComponent` is only set once `cm-move-encounter-tab` is actually rendered — the
+      `@if` guard keeps the bindings from evaluating against `undefined` before that (e.g. right after a
+      pill restore, before the sympl-tab's content projects).
+    -->
+    <div class="patient-data-management-sidebar-area" [class.visible]="showMoveEncounterSidebar()">
+      @if (moveEncounterTabComponent) {
+        <cm-move-encounter-sidebar
+          [panelTitle]="moveEncounterTabComponent.panelTitle"
+          [lockBanner]="moveEncounterTabComponent.lockBanner()"
+          [warningMessageHeader]="moveEncounterTabComponent.warningMessageHeader"
+          [warningMessage]="moveEncounterTabComponent.warningMessage"
+          [sourceSummary]="moveEncounterTabComponent.sourceSummary()"
+          [destinationPatientOID]="moveEncounterTabComponent.destinationPatientOID()"
+          [destinationPatientLabel]="moveEncounterTabComponent.destinationPatientLabel()"
+          [destinationPatientDOB]="moveEncounterTabComponent.destinationPatientDOB()"
+          [destinationPatientMRN]="moveEncounterTabComponent.destinationPatientMRN()"
+          [isPanelInquiry]="moveEncounterTabComponent.isPanelInquiry()"
+          [canMove]="moveEncounterTabComponent.canMove()"
+          (closed)="moveEncounterTabComponent.closePanel()"
+          (selectDestination)="moveEncounterTabComponent.openDestinationPatientLookup()"
+          (clearDestination)="moveEncounterTabComponent.clearDestinationPatient()"
+          (move)="moveEncounterTabComponent.moveEncounter()"
+        ></cm-move-encounter-sidebar>
+      }
+    </div>
+  </div>
+</div>

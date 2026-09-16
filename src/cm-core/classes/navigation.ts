@@ -18,7 +18,25 @@ import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from 
  * silently no-ops — see the `siblingItem` handling below. Omit it (as Reports currently does) to keep
  * the always-in-place-switch behavior; add it once that shell is confirmed to need the same guard.
  */
-const PILL_TAB_SWITCH_FUNCTION_CODE_GROUPS: { shell: string; codes: MidasFunctions[]; mountedRoutePrefix?: string }[] =
+const PILL_TAB_SWITCH_FUNCTION_CODE_GROUPS: {
+  shell: string;
+  codes: MidasFunctions[];
+  mountedRoutePrefix?: string;
+  /**
+   * When true, `renavigate()` skips its **pre-navigation** lock check for every code in the group.
+   *
+   * For a shell with no `IDView`, that check is worse than useless: a "Record is Locked" / "Form is
+   * Locked" modal shown there has no read-only function code to offer, so "Open as Read-Only" falls
+   * back to the generic "Available in desktop application only" toast and the user never reaches the
+   * screen at all. Such a shell answers read-only *itself*, from contention its own GET detects and
+   * surfaces (CF-024) — which is also the only place contention can be detected when the lockable
+   * record is chosen after the page is already open, as it is for Move Encounter.
+   *
+   * A group-level flag rather than a second hard-coded `const` per shell, so registering the next such
+   * shell is a data change here and not another special case in `renavigate()`.
+   */
+  skipPreNavigationLockCheck?: boolean;
+}[] =
   [
     { shell: 'Reports', codes: [MidasFunctions.RSPRE, MidasFunctions.SR, MidasFunctions.GRPT] },
     {
@@ -30,6 +48,16 @@ const PILL_TAB_SWITCH_FUNCTION_CODE_GROUPS: { shell: string; codes: MidasFunctio
       shell: 'SystemSecurity',
       codes: [MidasFunctions.SD, MidasFunctions.SCM, MidasFunctions.CS],
       mountedRoutePrefix: '/system-security',
+      skipPreNavigationLockCheck: true,
+    },
+    {
+      // Patient / Encounter Data. One code today (MVENC / Move Encounter); the four reserved tabs add
+      // theirs as their tasks land, which is also what makes a Favorite on a sibling switch this
+      // shell's tab in place instead of opening a second pill on the same encounter.
+      shell: 'PatientDataManagement',
+      codes: [MidasFunctions.MVENC],
+      mountedRoutePrefix: '/patient-data-management',
+      skipPreNavigationLockCheck: true,
     },
   ];
 
@@ -126,14 +154,15 @@ export class Navigation {
     const FMDictNo = moduleFunction?.MidFMNumber;
 
     const globref = moduleFunction?.GlobalReference?.length > 0 ? moduleFunction?.GlobalReference[0] : null;
-    // System Security's SD/SCM/CS skip this pre-navigation check: they have no IDView, so a modal
-    // shown here ("Record is Locked" / "Form is Locked") would fall back to the generic "Available in
-    // desktop application only" toast on "Open as Read-Only" instead of ever reaching the screen — it
-    // already answers read-only itself, per-tab, from lock contention its own GET detects (CF-024).
-    const isSystemSecurityCode = PILL_TAB_SWITCH_FUNCTION_CODE_GROUPS.find(
-      (group) => group.shell === 'SystemSecurity'
-    )?.codes.includes(this.functioncode);
-    const checkLock = this.functioncode !== moduleFunction?.IDView && !isSystemSecurityCode;
+    // Shells that opt out of the pre-navigation lock check (System Security's SD/SCM/CS, Patient /
+    // Encounter Data's MVENC). They have no IDView, so a modal shown here ("Record is Locked" / "Form is
+    // Locked") would fall back to the generic "Available in desktop application only" toast on "Open as
+    // Read-Only" instead of ever reaching the screen — each already answers read-only itself, from lock
+    // contention its own GET detects and surfaces (CF-024). See `skipPreNavigationLockCheck` above.
+    const skipsPreNavigationLockCheck = PILL_TAB_SWITCH_FUNCTION_CODE_GROUPS.some(
+      (group) => group.skipPreNavigationLockCheck && group.codes.includes(this.functioncode)
+    );
+    const checkLock = this.functioncode !== moduleFunction?.IDView && !skipsPreNavigationLockCheck;
 
     if (checkLock) {
       switch (moduleFunction?.FeatureLevel) {
