@@ -40,7 +40,7 @@
           <dx-data-grid
             id="tblRulesTab"
             class="rules-tab__grid color-table"
-            [height]="gridHeight()"
+            [height]="rows().length === 0 ? 'auto' : '100%'"
             [width]="789"
             [dataSource]="rows()"
             keyExpr="__gridRowKey"

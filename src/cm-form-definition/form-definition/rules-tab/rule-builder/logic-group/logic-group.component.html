@@ -71,11 +71,29 @@
 
             @if (!readOnly) {
               <span class="cm-fd-menu-strip">
-                <sympl-quick-menu
+                <!-- Direct `sympl-contextual-menu` (not `sympl-quick-menu`): the wrapper never forwards
+                     `directional-hint` to its inner menu, so the dropdown always fell back to `bottom-start`
+                     (left-aligned, opening rightwards) and ran off the right edge for this far-right kebab.
+                     Using the contextual menu directly lets us right-align it (`bottom-end`) so it opens
+                     leftwards and its right border stays inside the screen. -->
+                <button
+                  #condMenuBtn
+                  type="button"
+                  class="cm-fd-icon-btn"
+                  aria-label="Condition actions"
+                  aria-haspopup="true"
+                  (click)="condMenu.toggle()"
+                >
+                  <i class="si-more-horizontal si-sm"></i>
+                </button>
+                <sympl-contextual-menu
+                  #condMenu
+                  aria-label="Condition actions"
                   [items]="conditionMenuItems(conditionsOf(node)?.length > 1 || depth > 0)"
                   directional-hint="bottom-end"
+                  [target]="condMenuBtn"
                   (selected)="onConditionMenu(node, $index, $event.detail)"
-                ></sympl-quick-menu>
+                ></sympl-contextual-menu>
               </span>
             }
           </div>
