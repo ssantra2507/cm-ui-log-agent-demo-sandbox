@@ -81,6 +81,8 @@
           [inputAttr]="{ id: 'fieldsV2Name' + cell.rowIndex, 'data-testid': 'fields-tab-v2-name-' + cell.rowIndex }"
           (onFocusIn)="onFieldNameFocus(cell.data)"
           (onFocusOut)="onFieldNameChange(cell.data)"
+          (onKeyDown)="blockInvalidFieldNameKeys($event)"
+          (onInput)="stripInvalidFieldNameChars($event)"
         ></dx-text-box>
         } @else {
 

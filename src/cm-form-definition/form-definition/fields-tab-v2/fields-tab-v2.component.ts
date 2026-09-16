@@ -1368,6 +1368,21 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     this.previousFieldName = row?.get('Criteria')?.value ?? '';
   }
 
+  /** Backtick and tilde break downstream Cache lookups on the field name, so keystrokes for them are swallowed. */
+  public blockInvalidFieldNameKeys(e: { event?: KeyboardEvent }): void {
+    if (e?.event?.key === '`' || e?.event?.key === '~') {
+      e.event.preventDefault();
+    }
+  }
+
+  /** Catches paste/IME input that bypasses keydown by stripping the same disallowed characters. */
+  public stripInvalidFieldNameChars(e: { component?: { option: (name: string, value?: string) => string } }): void {
+    const value = e?.component?.option('value') ?? '';
+    if (value.includes('`') || value.includes('~')) {
+      e.component.option('value', value.replace(/[`~]/g, ''));
+    }
+  }
+
   /** Field name committed: flag duplicates, then repoint anything that referenced the old name. */
   public onFieldNameChange(row: FormGroup): void {
     const index = this.indexOf(row);
