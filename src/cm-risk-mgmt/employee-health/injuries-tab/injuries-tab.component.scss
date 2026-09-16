@@ -1,0 +1,14 @@
+/* Collapsible section-card wrapper (Figma tab-consolidation refactor) — mirrors medical-tab's
+ * .eh-section-card/.eh-section-header (ported rather than shared, same encapsulation reason noted in
+ * immunizations-testing-tab.component.scss). "Injury / illness events" outer section, wrapping the
+ * "Injury" grid — the outer section name/title layer was missing here, per Figma. */
+.eh-section-card {
+  background-color: #fff;
+  border-radius: 4px;
+  margin-bottom: 16px;
+  padding: 16px 16px 16px 0;
+}
+
+.eh-section-header {
+  cursor: pointer;
+}

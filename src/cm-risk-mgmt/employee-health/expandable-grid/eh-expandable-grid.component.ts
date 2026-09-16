@@ -77,6 +77,14 @@ export class EhExpandableGridComponent extends MidasTabPushComponent<unknown> im
    *  five existing EH consumers (Immunizations, Injuries, StdDxTests, CommunicableExposures, Interviews)
    *  are unaffected. */
   @Input() hasDuplicate = false;
+  /** Adds a chevron to the title header that collapses/expands the whole grid — the
+   *  `claims-mgmt/general` `.collapsible` idiom (per `common-layout-pattern.md`), opt-in so the four
+   *  existing flat-header EH consumers (Injuries, CommunicableExposures, Interviews, and StdDxTests
+   *  today) are unaffected. Off by default. */
+  @Input() collapsible = false;
+
+  /** Whether a `collapsible` grid's body is shown. Starts open so the first render still shows data. */
+  sectionOpen = true;
   /** Builds a fresh row FormGroup for this grid (supplied by the tab; wraps buildEmployeeHealthRow). */
   @Input() rowBuilder: () => UntypedFormGroup;
 

@@ -26,6 +26,17 @@ export class FollowupTabComponent extends MidasTabPushComponent<EmployeeHealthEv
   @Input() override theForm: UntypedFormGroup;
   @Input() override isInquiry: boolean;
 
+  /** Expand state for the single outer chevron-collapsible card (Figma shows it expanded by default) —
+   *  mirrors medical-tab's sectionExpanded/toggleSection, the outer section-name/title layer this tab
+   *  was missing per Figma ("Follow-Up" wrapping the "General follow-ups" grid). */
+  public sectionExpanded: Record<'followUp', boolean> = {
+    followUp: true,
+  };
+
+  public toggleSection(section: keyof FollowupTabComponent['sectionExpanded']): void {
+    this.sectionExpanded[section] = !this.sectionExpanded[section];
+  }
+
   constructor(modalService: BsModalService, cdRef: ChangeDetectorRef, private fb: FormBuilder) {
     super(modalService, cdRef);
   }
