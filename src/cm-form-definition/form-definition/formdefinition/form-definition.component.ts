@@ -86,6 +86,7 @@ import {
   StudyDetailsResult,
 } from '../study-details-modal/study-details-modal.component';
 import { IndexDbService } from './service/index-db.service';
+import { FormDefinitionTestIds } from './form-definition.testids';
 @Component({
   standalone: false,
   selector: 'cm-app-formdefinition',
@@ -97,6 +98,9 @@ export class FormDefinitionComponent
   extends ModuleComponent<FocusCriteriaDefn, FormDefinitionStorageEntity>
   implements OnInit, AfterViewInit, AfterViewChecked, OnDestroy
 {
+  readonly testIds: Readonly<Record<string, string>> = FormDefinitionTestIds;
+
+
   public headerContextMenu: Array<{}> = []; // This will hold conext menu items list
   /** variable holds list of focus definition type */
   public fdList: Array<[]>;

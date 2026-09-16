@@ -7,6 +7,7 @@ import { isIOSDevice } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { SubSink } from 'subsink';
+import { StudyDetailsModalTestIds } from './study-details-modal.testids';
 
 /** What the host receives on Save. `name` is uppercased, trimmed and carries **no** `@` suffix. */
 export interface StudyDetailsResult {
@@ -42,6 +43,9 @@ export interface StudyDetailsResult {
   changeDetection: ChangeDetectionStrategy.Default,
 })
 export class StudyDetailsModalComponent implements OnInit {
+  readonly testIds: Readonly<Record<string, string>> = StudyDetailsModalTestIds;
+
+
   // ---- initialState, set by the host through `Utilities.getModalOptions` ----
 
   /** Display name — the trailing `@` already stripped by the host. */
