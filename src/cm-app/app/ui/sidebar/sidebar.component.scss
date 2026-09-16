@@ -359,7 +359,7 @@
   overflow: hidden;
 
   .side-bar-wrapper {
-    height: 100%;
+    height: calc(100% - 4rem);
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -564,7 +564,7 @@
     display: flex;
     flex-direction: column;
     // Fill the sidebar exactly; the fields scroll internally rather than the whole panel
-    height: 100%;
+    height: calc(100% - 4rem);
     overflow: hidden;
   }
 
@@ -581,7 +581,7 @@
   // header nearly flush against the panel's top edge (and not at all once popped out, since `pt-2`
   // only applies when docked).
   .side-bar-wrapper {
-    height: 100%;
+    height: calc(100% - 4rem);
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -616,7 +616,7 @@
   overflow: hidden;
 
   .side-bar-wrapper {
-    height: 100%;
+    height: calc(100% - 4rem);
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -1187,7 +1187,7 @@
   overflow: hidden;
 
   .side-bar-wrapper {
-    height: 100%;
+    height: calc(100% - 4rem);
     display: flex;
     flex-direction: column;
     overflow: hidden;

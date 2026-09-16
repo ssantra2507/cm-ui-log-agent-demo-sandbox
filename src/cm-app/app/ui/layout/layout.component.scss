@@ -269,6 +269,13 @@ body.no-fixed-header-padding {
     overflow: hidden !important;
   }
 }
+// The Facility Assignment drawer follows the same pattern
+.sidebar-section-visible:has(.facility-assignment-template-section) {
+  .left-container:has(cm-concurrent-review-staff-assignment) + .side-bar {
+    height: calc(100dvh - 6.1rem) !important;
+    overflow: hidden !important;
+  }
+}
 // The Comments Template drawer runs down to the page's action footer, the same as the grid beside it.
 // Its form scrolls inside the panel, so the extra height goes to the fields rather than to empty
 // space under the pinned Cancel / Save row.
