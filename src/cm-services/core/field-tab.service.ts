@@ -385,7 +385,8 @@ export class FieldTabService {
     isInquiryMode: boolean = false,
     isRDE: boolean = false,
     rdeFormMandatoryFields?,
-    fieldsTab?
+    fieldsTab?,
+    isDraft: boolean = true
   ) {
     return [
       {
@@ -406,6 +407,7 @@ export class FieldTabService {
         icon: 'pi si-edit',
         key: 'Customize',
         disabled:
+          isInquiryMode ||
           !definitionGridData.get('ResponseValidation')?.get('Name')?.value ||
           !this.formType ||
           this.checkCustomizeErrors(fieldsTab)
@@ -418,6 +420,7 @@ export class FieldTabService {
         key: 'Delete',
         disabled:
           isInquiryMode ||
+          !isDraft ||
           definitionGridData.get('SystemField')?.value ||
           (isRDE && this.checkRDEDBFormFields(definitionGridData, isRDE, rdeFormMandatoryFields))
             ? true

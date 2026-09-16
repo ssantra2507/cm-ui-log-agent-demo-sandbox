@@ -213,7 +213,11 @@ export class Navigation {
     if (globref === 'MIDMR') {
       routeparams[3] = this.episodeOID;
     }
-    if (this.functioncode?.substring(this.functioncode?.length - 1) === 'I' || !checkLock) {
+    // Form Definition (globref MIDPFC) uses formOID *as* the lock id. A non-positive value is either
+    // the listing (0) or an unsaved definition's negative pill slot (-1, -2, …) — neither is a record,
+    // so there is nothing to lock. Checking anyway would send 0/-1 to lockCheck (CF-024).
+    const skipLockForUnsavedForm = globref === 'MIDPFC' && !(lockCheckID > 0);
+    if (this.functioncode?.substring(this.functioncode?.length - 1) === 'I' || !checkLock || skipLockForUnsavedForm) {
       this.router.navigate(routeparams, {
         state: { navParams: this.navParams },
       });

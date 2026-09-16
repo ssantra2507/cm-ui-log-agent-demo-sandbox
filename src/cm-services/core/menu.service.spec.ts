@@ -19,6 +19,7 @@ import { CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { Navigation } from 'src/cm-core/classes/navigation';
 import { FunctionListItem } from 'projects/cm-midas-api';
+import { SmartReportService } from 'src/cm-services/reporting/smart-report.service';
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
 
@@ -88,6 +89,7 @@ describe('MenuService', () => {
         { provide: ToastNotificationService, useValue: mockToastService },
         { provide: AuthService,           useValue: {}                },
         { provide: SessionStorageService, useValue: {}                },
+        { provide: SmartReportService,    useValue: jasmine.createSpyObj('SmartReportService', ['launchSmartReport']) },
       ],
     });
 

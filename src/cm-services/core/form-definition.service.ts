@@ -37,6 +37,14 @@ import {
 import { SubSink } from 'subsink';
 import { AuthenticationService } from './authentication.service';
 
+/** Payload for definition update notifications across pills */
+export interface DefinitionUpdatedPayload {
+  oid: number;
+  name: string;
+  draft?: boolean;
+  type?: string;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -52,6 +60,18 @@ export class FormDefinitionService {
   public enableEditInfo: boolean;
   public fieldActiveStatusChanged: boolean = false; // If user check or uncheck any field active checkbox it showud be true
   public customization = new Subject<void>();
+  /** Notifies when a definition is updated in an editor pill */
+  private definitionUpdatedSubject = new Subject<DefinitionUpdatedPayload>();
+  /**
+   * OIDs whose listing rows are known to be out of date because an editor pill saved them.
+   *
+   * This has to live on the service, not on the listing component: a pill switch destroys the
+   * listing (`shouldReuseRoute` is forced to `false`, `modulecomponent.ts:1943`), so at the moment
+   * the editor saves there is no listing instance subscribed to `definitionUpdated$` and the
+   * emission is dropped. The service is `providedIn: 'root'`, so this set outlives every pill and
+   * the rebuilt listing can *read* it instead of having to have been listening.
+   */
+  private readonly staleDefinitionOIDs = new Set<number>();
   private subSink = new SubSink();
   FavouriteClass$ = this.FavouriteClass.asObservable();
 
@@ -65,6 +85,7 @@ export class FormDefinitionService {
   public validateSaveModal: BsModalRef;
   public cancelSubscription;
   customization$ = this.customization.asObservable();
+  definitionUpdated$ = this.definitionUpdatedSubject.asObservable();
   constructor(
     private rdeDefinitionService: RDEService,
     private focusService: FocusService,
@@ -246,6 +267,43 @@ export class FormDefinitionService {
   triggerClassToggleFav() {
     this.FavouriteClass.next();
   }
+
+  /**
+   * Notifies subscribers that a definition has been updated in an editor pill.
+   * Used for cross-pill communication to invalidate cached listing data.
+   * @param payload - Contains OID, name, draft status, and type of the updated definition
+   */
+  public notifyDefinitionUpdated(payload: DefinitionUpdatedPayload): void {
+    this.markDefinitionStale(payload.oid);
+    this.definitionUpdatedSubject.next(payload);
+  }
+
+  /**
+   * Records that `oid`'s listing row can no longer be trusted, without broadcasting a payload.
+   *
+   * Separate from `notifyDefinitionUpdated` because **delete** needs the invalidation but has nothing
+   * worth broadcasting — the definition is gone, so there is no name/draft/type to hand a subscriber.
+   * The row is every bit as untrustworthy as an edited one, and the listing only ever reads the set.
+   *
+   * Non-positive OIDs are ignored: a negative `FormOID` is a client-side new-definition pill slot
+   * (`CF-024`) and can never match a row the server listed.
+   */
+  public markDefinitionStale(oid: number): void {
+    if (oid > 0) {
+      this.staleDefinitionOIDs.add(oid);
+    }
+  }
+
+  /** True when `oid` was saved in an editor pill since the last listing refresh. */
+  public isDefinitionStale(oid: number): boolean {
+    return this.staleDefinitionOIDs.has(oid);
+  }
+
+  /** Called by the listing once it has fetched fresh rows from the server. */
+  public clearStaleDefinitions(): void {
+    this.staleDefinitionOIDs.clear();
+  }
+
   /**
    * This method is used to validate the member of selection valid or not.
    * A grouping response type cannot be a member of itself

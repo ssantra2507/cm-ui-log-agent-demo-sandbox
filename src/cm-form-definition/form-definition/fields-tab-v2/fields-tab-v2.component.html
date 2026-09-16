@@ -71,30 +71,32 @@
 
    
     <div *dxTemplate="let cell of 'nameCell'" [formGroup]="cell.data" class="fields-tab-v2__cell fields-tab-v2__cell--name">
-      @if (isRowActive(cell.data)) {
-      <dx-text-box
-        formControlName="Criteria"
-        [maxLength]="80"
-        [readOnly]="isFieldNameLocked(cell.data)"
-        [placeholder]="'Field name'"
-        [inputAttr]="{ id: 'fieldsV2Name' + cell.rowIndex, 'data-testid': 'fields-tab-v2-name-' + cell.rowIndex }"
-        (onFocusIn)="onFieldNameFocus(cell.data)"
-        (onFocusOut)="onFieldNameChange(cell.data)"
-      ></dx-text-box>
-      } @else {
+      <div class="fields-tab-v2__cell-main">
+        @if (isRowActive(cell.data)) {
+        <dx-text-box
+          formControlName="Criteria"
+          [maxLength]="80"
+          [readOnly]="isFieldNameLocked(cell.data)"
+          [placeholder]="'Field name'"
+          [inputAttr]="{ id: 'fieldsV2Name' + cell.rowIndex, 'data-testid': 'fields-tab-v2-name-' + cell.rowIndex }"
+          (onFocusIn)="onFieldNameFocus(cell.data)"
+          (onFocusOut)="onFieldNameChange(cell.data)"
+        ></dx-text-box>
+        } @else {
 
-      <span
-        class="fields-tab-v2__value"
-        [class.alloylink]="cell.data?.get('Criteria')?.valid"
-        [class.fields-tab-v2__value--invalid]="cell.data?.get('Criteria')?.invalid"
-        [attr.data-testid]="'fields-tab-v2-name-' + cell.rowIndex"
-        [tooltip]="cell.data?.get('Criteria')?.value"
-        container="body"
-        [adaptivePosition]="false"
-        triggers="mouseenter:mouseleave"
-        >{{ cell.data?.get('Criteria')?.value }}</span
-      >
-      }
+        <span
+          class="fields-tab-v2__value"
+          [class.alloylink]="cell.data?.get('Criteria')?.valid"
+          [class.fields-tab-v2__value--invalid]="cell.data?.get('Criteria')?.invalid"
+          [attr.data-testid]="'fields-tab-v2-name-' + cell.rowIndex"
+          [tooltip]="cell.data?.get('Criteria')?.value"
+          container="body"
+          [adaptivePosition]="false"
+          triggers="mouseenter:mouseleave"
+          >{{ cell.data?.get('Criteria')?.value }}</span
+        >
+        }
+      </div>
       @if (cell.data?.get('Criteria')?.errors?.['duplicateName']) {
       <span class="fields-tab-v2__error">Field name must be unique.</span>
       } @else if (cell.data?.get('Criteria')?.invalid && cell.data?.get('Criteria')?.touched) {
@@ -111,94 +113,95 @@
       <span>Member Of</span>
       <sympl-icon name="si-info-square" size="sm" class="clickable">
         <sympl-tooltip
-          text="Fields whose response type can act as a container (e.g. Grid, Categorical) can be selected here to group this field under them."
+          text="Select a GRID, GROUP, or TAB container to group related fields"
         ></sympl-tooltip>
       </sympl-icon>
     </div>
 
     <div *dxTemplate="let cell of 'responseCell'" [formGroup]="cell.data" class="fields-tab-v2__cell fields-tab-v2__cell--select">
-      @if (isRowActive(cell.data)) {
-      <ng-container formGroupName="ResponseValidation">
+      <div class="fields-tab-v2__cell-main">
+        @if (isRowActive(cell.data)) {
         <dx-select-box
-          formControlName="Name"
-          displayExpr="DisplayValue"
-          valueExpr="DisplayValue"
-          [items]="responseTypeOptionsFor(cell.data)"
+          class="fields-tab-v2__select"
+          [dataSource]="responseTypeItemsFor(cell.data)"
+          displayExpr="text"
+          valueExpr="key"
           [searchEnabled]="true"
           [disabled]="isResponseTypeLocked(cell.data)"
-          [placeholder]="'Response type'"
-          [inputAttr]="{ 'data-testid': 'fields-tab-v2-response-' + cell.rowIndex }"
-          (onValueChanged)="onResponseTypeChange(cell.data)"
+          placeholder="Response type"
+          [value]="cell.data?.get('ResponseValidation')?.get('Name')?.value"
+          [dropDownOptions]="{ wrapperAttr: { class: 'fields-tab-v2__select-popup' } }"
+          [elementAttr]="{ 'data-testid': 'fields-tab-v2-response-' + cell.rowIndex }"
+          (onValueChanged)="onResponseTypeChange(cell.data, $event.value)"
         ></dx-select-box>
-      </ng-container>
-      } @else {
-      <!-- Truncated like the name cell, so it needs the same tooltip — "Combined Date/Time Picker" already
-           overflows at this width. See the name cell's note (CF-022). -->
-      <span
-        class="fields-tab-v2__value fields-tab-v2__value--text"
-        [attr.data-testid]="'fields-tab-v2-response-' + cell.rowIndex"
-        [tooltip]="cell.data?.get('ResponseValidation')?.get('Name')?.value"
-        container="body"
-        [adaptivePosition]="false"
-        triggers="mouseenter:mouseleave"
-        >{{ cell.data?.get('ResponseValidation')?.get('Name')?.value }}</span
-      >
-      }
+        } @else {
+
+        <span
+          class="fields-tab-v2__value fields-tab-v2__value--text"
+          [attr.data-testid]="'fields-tab-v2-response-' + cell.rowIndex"
+          [tooltip]="cell.data?.get('ResponseValidation')?.get('Name')?.value"
+          container="body"
+          [adaptivePosition]="false"
+          triggers="mouseenter:mouseleave"
+          >{{ cell.data?.get('ResponseValidation')?.get('Name')?.value }}</span
+        >
+        }
+      </div>
       @if (cell.data?.get('ResponseValidation')?.get('Name')?.invalid && cell.data?.touched) {
       <span class="fields-tab-v2__error">Response type is required.</span>
       }
     </div>
-
-    <!--
-      Both checkboxes are always rendered (there is no text form of a checkbox to fall back to), so the
-      read-only state has to reach them through `[disabled]` rather than through `isRowActive`. Required
-      in particular is *also* on the open Customizations panel, bound to the same `Mandatory` control —
-      see `isRowReadOnly`.
-    -->
     <div *dxTemplate="let cell of 'activeCell'" [formGroup]="cell.data" class="fields-tab-v2__cell text-center">
-      <dx-check-box
-        formControlName="Active"
-        [disabled]="isRowReadOnly(cell.data)"
-        [elementAttr]="{ 'data-testid': 'fields-tab-v2-active-' + cell.rowIndex }"
-        (onValueChanged)="onActiveChange(cell.data)"
-      ></dx-check-box>
+      <div class="fields-tab-v2__cell-main">
+        <dx-check-box
+          formControlName="Active"
+          [disabled]="isRowReadOnly(cell.data)"
+          [elementAttr]="{ 'data-testid': 'fields-tab-v2-active-' + cell.rowIndex }"
+          (onValueChanged)="onActiveChange(cell.data)"
+        ></dx-check-box>
+      </div>
     </div>
 
     <div *dxTemplate="let cell of 'requiredCell'" [formGroup]="cell.data" class="fields-tab-v2__cell text-center">
-      <dx-check-box
-        formControlName="Mandatory"
-        [disabled]="isRowReadOnly(cell.data)"
-        [elementAttr]="{ 'data-testid': 'fields-tab-v2-required-' + cell.rowIndex }"
-        (onValueChanged)="markRowEdited(cell.data)"
-      ></dx-check-box>
+      <div class="fields-tab-v2__cell-main">
+        <dx-check-box
+          formControlName="Mandatory"
+          [disabled]="isRowReadOnly(cell.data)"
+          [elementAttr]="{ 'data-testid': 'fields-tab-v2-required-' + cell.rowIndex }"
+          (onValueChanged)="markRowEdited(cell.data)"
+        ></dx-check-box>
+      </div>
     </div>
 
     <div *dxTemplate="let cell of 'memberCell'" [formGroup]="cell.data" class="fields-tab-v2__cell fields-tab-v2__cell--select">
-      @if (isRowActive(cell.data)) {
-      <ng-container formGroupName="MemberOf">
-        <!-- validateMemberOfList returns plain field names, so there is no displayExpr/valueExpr. -->
+      <div class="fields-tab-v2__cell-main">
+        @if (isRowActive(cell.data)) {
         <dx-select-box
-          formControlName="Name"
-          [items]="memberOfOptionsFor(cell.data)"
+          class="fields-tab-v2__select"
+          [dataSource]="memberOfItemsFor(cell.data)"
+          displayExpr="text"
+          valueExpr="key"
           [searchEnabled]="true"
           [showClearButton]="true"
           [disabled]="isRowLocked(cell.data) || cell.data?.get('MemberOfDisabled')?.value"
-          [placeholder]="'Member of'"
-          [inputAttr]="{ 'data-testid': 'fields-tab-v2-memberof-' + cell.rowIndex }"
-          (onValueChanged)="onMemberOfChange(cell.data)"
+          placeholder="Member of"
+          [value]="cell.data?.get('MemberOf')?.get('Name')?.value"
+          [dropDownOptions]="{ wrapperAttr: { class: 'fields-tab-v2__select-popup' } }"
+          [elementAttr]="{ 'data-testid': 'fields-tab-v2-memberof-' + cell.rowIndex }"
+          (onValueChanged)="onMemberOfChange(cell.data, $event.value)"
         ></dx-select-box>
-      </ng-container>
-      } @else {
-      <span
-        class="fields-tab-v2__value fields-tab-v2__value--text"
-        [attr.data-testid]="'fields-tab-v2-memberof-' + cell.rowIndex"
-        [tooltip]="cell.data?.get('MemberOf')?.get('Name')?.value"
-        container="body"
-        [adaptivePosition]="false"
-        triggers="mouseenter:mouseleave"
-        >{{ cell.data?.get('MemberOf')?.get('Name')?.value }}</span
-      >
-      }
+        } @else {
+        <span
+          class="fields-tab-v2__value fields-tab-v2__value--text"
+          [attr.data-testid]="'fields-tab-v2-memberof-' + cell.rowIndex"
+          [tooltip]="cell.data?.get('MemberOf')?.get('Name')?.value"
+          container="body"
+          [adaptivePosition]="false"
+          triggers="mouseenter:mouseleave"
+          >{{ cell.data?.get('MemberOf')?.get('Name')?.value }}</span
+        >
+        }
+      </div>
     </div>
 
     <div *dxTemplate="let cell of 'actionsCell'" class="fields-tab-v2__cell fields-tab-v2__actions">

@@ -17,6 +17,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormArray, FormGroup } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
+import { ISymplDropdownOption } from '@symplr-ux/alloy-components/dist/types/model/SymplDropdownOption.model';
 import { DxDataGridComponent } from 'devextreme-angular';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -28,7 +29,7 @@ import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.com
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { warningMessages } from 'src/cm-core/classes/constant';
-import { MemberOfTypes } from 'src/cm-model/form-definition';
+import { ExcludeList, MemberOfTypes } from 'src/cm-model/form-definition';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { RdeService } from 'src/cm-services/core/rde.service';
@@ -144,7 +145,16 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    */
   readonly displayDeactivatedItems = input(false);
   readonly isInquiryMode = input(false);
+  readonly isDraft = input(false);
   readonly screenModeValue = input<string>('');
+
+  /**
+   * The IndexedDB store holding this pill's field rows, supplied by the shell
+   * (`FormDefinitionComponent.storeName`). It carries the pill discriminator, so two definitions
+   * open at once no longer read each other's rows. Empty when unbound — the route-derived function
+   * code is then used, matching the pre-pill behaviour.
+   */
+  readonly storeName = input<string>('');
 
   @ViewChild(DxDataGridComponent) private grid: DxDataGridComponent;
 
@@ -158,15 +168,23 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   readonly singleResponseTypes = signal<ResponseTypeOption[]>([]);
 
   /**
-   * Bumped by `markRowsChanged()` after every structural change to `fieldsTab`.
-   *
-   * The FormArray is the single source of truth (see the class comment) and a `FormArray` is not
-   * reactive — nothing about pushing a control notifies a signal graph. So the array's *revision* is
-   * the signal, and `rows` is a `computed` that reads it. That is what lets the grid's data source be
-   * derived rather than assigned, and it is why there is no longer a `syncRows` that both rebuilds the
-   * array and calls `detectChanges()` by hand.
+   * `responseTypes`/`rdeResponseTypes`/`singleResponseTypes` as `sympl-dropdown`'s `{key, text}` shape.
+   * Kept as `computed`s rather than mapped inline in `responseTypeItemsFor`, because that method runs on
+   * every cell re-render: a `computed` hands back the *same* array while its source signal has not
+   * changed, and a fresh `.map()` on every call would not — which would reopen/reposition the dropdown's
+   * callout on every change-detection pass instead of just when the option list actually changes.
    */
+  private readonly responseTypeItems = computed<ISymplDropdownOption[]>(() => this.toDropdownOptions(this.responseTypes()));
+  private readonly rdeResponseTypeItems = computed<ISymplDropdownOption[]>(() =>
+    this.toDropdownOptions(this.rdeResponseTypes()),
+  );
+  private readonly singleResponseTypeItems = computed<ISymplDropdownOption[]>(() =>
+    this.toDropdownOptions(this.singleResponseTypes()),
+  );
+
+
   private readonly rowsRevision = signal(0);
+  private readonly isFieldsLoading = signal(false);
 
   readonly rows = computed<FormGroup[]>(() => {
     this.rowsRevision();
@@ -206,6 +224,9 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
 
   private readonly memberOfOptionsByFieldId = new Map<number, string[]>();
 
+  /** `memberOfOptionsByFieldId`, as the `{key, text}` options `sympl-dropdown` takes. */
+  private readonly memberOfItemsByFieldId = new Map<number, ISymplDropdownOption[]>();
+
   /**
    * Names of every field that can *contain* other fields (response type in `MemberOfTypes`). This is
    * the candidate list `validateMemberOfList` filters down per row — it is not itself an option list.
@@ -235,7 +256,8 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
 
   private readonly rowMenuCache = new WeakMap<FormGroup, { signature: string; items: ISymplContextualMenuItem[] }>();
 
- 
+
+
   public rowDragging: Record<string, unknown> = {};
 
   /**
@@ -258,7 +280,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
 
   private suppressRowEvents = 0;
 
- 
+
   private readonly prerenderedRowCount = 10;
   private readonly prerenderedRowChunkSize = 5;
 
@@ -343,8 +365,12 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    * "display deactivated items" toggle shows it too.
    *
    * Not `isEmpty`: `MidasTabPushComponent` already owns that name for its `(obj) => boolean` helper.
+   *
+   * Gated on `isFieldsLoading` too: while hydration is still in flight `rows()` is empty because
+   * nothing has arrived yet, not because the definition has no fields, and the two must not read the
+   * same to the template.
    */
-  readonly hasNoFields = computed<boolean>(() => this.rows().length === 0);
+  readonly hasNoFields = computed<boolean>(() => !this.isFieldsLoading() && this.rows().length === 0);
 
   public get isRdeForm(): boolean {
     return this.fieldTabService?.isRDEForm(this.functionCode);
@@ -392,6 +418,34 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     return this.isRdeForm ? this.rdeResponseTypes() : this.responseTypes();
   }
 
+  /** `responseTypeOptionsFor`, but as the `{key, text}` options `sympl-dropdown` takes. */
+  public responseTypeItemsFor(row: FormGroup): ISymplDropdownOption[] {
+    const current = row?.get('ResponseValidation')?.get('Name')?.value;
+    const isSingle = current === 'SELECT SINGLE' || current === 'DROP DOWN SINGLE SELECT';
+    if (row?.get('LocationToStore')?.value && isSingle) {
+      return this.singleResponseTypeItems();
+    }
+    return this.isRdeForm ? this.rdeResponseTypeItems() : this.responseTypeItems();
+  }
+
+
+  private isExcludedForNewDefinition(responseType: string): boolean {
+    return this.fieldsData.size === 0 && ExcludeList.ExcludeFromNew.includes(responseType);
+  }
+
+  private warnExcludedFromNew(responseType: string): void {
+    const message = warningMessages?.computaionStart + responseType + warningMessages?.computaionChangeWarning;
+    const modalOptions = this.formDefinitionService?.modalWindowConfig(message, false, false);
+    modalOptions.ignoreBackdropClick = true;
+    this.modalService?.show(MessageComponent, modalOptions);
+  }
+
+  private toDropdownOptions(options: ResponseTypeOption[]): ISymplDropdownOption[] {
+    return (options ?? [])
+      .filter((option) => option?.DisplayValue)
+      .map((option) => ({ key: option.DisplayValue, text: option.DisplayValue }));
+  }
+
   /** Prefer the sessionStorage cache so this tab and the legacy one share a single fetch. */
   private loadResponseTypes(): void {
     if (!this.functionCode) {
@@ -426,17 +480,34 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   }
 
   public getFieldsData(newForm: boolean): void {
-    const store = this.functionCode;
+    const store = this.storeName() || this.functionCode;
     if (!store) {
       return;
     }
+    this.isFieldsLoading.set(true);
     this.spinner?.show();
+    const finishLoading = (): void => {
+      this.isFieldsLoading.set(false);
+      this.spinner?.hide();
+    };
     const request = window?.indexedDB?.open(store);
+    if (!request) {
+      // No IndexedDB at all (blocked storage / private browsing). Nothing cached to read, so this is
+      // the empty state — and the spinner must still come down.
+      this.markRowsChanged();
+      finishLoading();
+      return;
+    }
     request.onsuccess = (event) => {
       const database = (event.target as IDBOpenDBRequest)?.result;
       if (database?.objectStoreNames?.contains(store)) {
         const objectStore = database.transaction(store, 'readonly')?.objectStore(store);
         const dataRequest = objectStore?.getAll();
+        if (!dataRequest) {
+          this.markRowsChanged();
+          finishLoading();
+          return;
+        }
         dataRequest.onsuccess = () => {
           this.fieldsData = new Set(dataRequest?.result?.[0]?.Criteria ?? []);
           if (this.fieldsData.size) {
@@ -450,17 +521,19 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
             // Store exists but holds no field: the empty state, same as a new definition.
             this.markRowsChanged();
           }
-          this.spinner?.hide();
+          finishLoading();
         };
+        dataRequest.onerror = () => finishLoading();
       } else {
         // No store was ever written — a brand-new definition. The empty state carries it from here.
         this.markRowsChanged();
-        this.spinner?.hide();
+        finishLoading();
       }
     };
+    request.onerror = () => finishLoading();
   }
 
-  
+
   private populateData(newForm: boolean): void {
     const stored = [...this.fieldsData];
     const deactivated = this.deactivatedNamesOf(stored);
@@ -626,6 +699,12 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     });
   }
 
+  /** Public entry point for external (save-handler) calls to mark all invalid rows as touched on failed save. */
+  public markInvalidRowsAsTouched(): void {
+    this.revealInvalidRows();
+    this.publishTabValidity();
+  }
+
   /**
    * Keep the shell's Apply/Save enablement in step with the rows' validity. `tabvalid` is inverted —
    * the shell reads it as "there is a problem".
@@ -694,6 +773,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    */
   private invalidateMemberOfOptions(): void {
     this.memberOfOptionsByFieldId.clear();
+    this.memberOfItemsByFieldId.clear();
   }
 
   public memberOfOptionsFor(row: FormGroup): string[] {
@@ -715,7 +795,25 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     return options;
   }
 
- 
+  /**
+   * `memberOfOptionsFor`, but as the `{key, text}` options `sympl-dropdown` takes. `validateMemberOfList`
+   * returns plain field names, so `key` and `text` are both that name.
+   *
+   * Cached the same way as `memberOfOptionsFor` and invalidated alongside it, rather than mapped inline
+   * on every call — see `responseTypeItems` for why a fresh array per render is the wrong shape for a
+   * `sympl-dropdown`'s `[options]`.
+   */
+  public memberOfItemsFor(row: FormGroup): ISymplDropdownOption[] {
+    const fieldId = row?.get('FieldID')?.value;
+    if (this.memberOfItemsByFieldId.has(fieldId)) {
+      return this.memberOfItemsByFieldId.get(fieldId);
+    }
+    const items = this.memberOfOptionsFor(row).map((name) => ({ key: name, text: name }));
+    this.memberOfItemsByFieldId.set(fieldId, items);
+    return items;
+  }
+
+
   public isRowActive(row: FormGroup): boolean {
     if (!row || this.isInquiryMode() || this.isConfigOpen(row)) {
       return false;
@@ -899,6 +997,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
         this.isRdeForm,
         this.rdeFormMandatoryFields,
         this.fieldsTab,
+        this.isDraft(),
       ) as ISymplContextualMenuItem[]) ?? [];
     const renamed = items.map((item) => (item?.key === 'CloneRow' ? { ...item, text: 'Duplicate row' } : item));
     this.rowMenuCache.set(row, { signature, items: renamed });
@@ -940,19 +1039,21 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     }
   }
 
- 
+
   public addRow(at: number = this.fieldsTab?.length ?? 0): void {
     if (this.isInquiryMode()) {
       return;
     }
     const index = Math.min(Math.max(at, 0), this.fieldsTab?.length ?? 0);
+    let row: FormGroup;
     this.suppressRowEvents++;
     try {
       this.fieldsTab?.insert(index, this.fieldTabService?.populateFieldTable({}));
-      const row = this.fieldsTab?.at(index);
+      row = this.fieldsTab?.at(index) as FormGroup;
       row?.get('FieldID')?.setValue(this.nextFieldId());
+      row?.get('Active')?.setValue(true);
       row?.markAsDirty();
-      this.selectedRow.set(row as FormGroup);
+      this.selectedRow.set(row);
     } finally {
       this.suppressRowEvents--;
     }
@@ -960,6 +1061,47 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     this.refreshDuplicateNames();
     this.publishTabValidity();
     this.markRowsChanged();
+    this.scheduleRevealAndFocus(row);
+  }
+
+  private scheduleRevealAndFocus(row: FormGroup): void {
+    const frame = requestAnimationFrame(() => this.revealAndFocusRow(row));
+    this.destroyRef.onDestroy(() => cancelAnimationFrame(frame));
+  }
+
+  private revealAndFocusRow(row: FormGroup): void {
+    const instance = this.grid?.instance;
+    const key = this.rowKey(row);
+    if (!instance || key === undefined) {
+      return;
+    }
+    Promise.resolve(instance.navigateToRow(key)).then(() => this.focusRowNameInput(row));
+  }
+
+  private focusRowNameInput(row: FormGroup): void {
+    const rowIndex = this.rows().indexOf(row);
+    const rowElement = rowIndex >= 0 ? (this.grid?.instance?.getRowElement(rowIndex)?.[0] as HTMLElement) : undefined;
+    const inputElement = rowElement?.querySelector<HTMLInputElement>('.fields-tab-v2__cell--name input');
+    if (!rowElement || !inputElement) {
+      return;
+    }
+    // navigateToRow already positioned the row; scrollIntoView only supplies the smooth animation, and
+    // only when the row isn't already fully in view.
+    if (!this.isRowFullyVisible(rowElement)) {
+      rowElement.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+    inputElement.focus();
+  }
+
+  /** True if `rowElement` is entirely within the grid's scrollable viewport already. */
+  private isRowFullyVisible(rowElement: HTMLElement): boolean {
+    const viewport = rowElement.closest('.dx-datagrid-rowsview');
+    if (!viewport) {
+      return true;
+    }
+    const rowRect = rowElement.getBoundingClientRect();
+    const viewportRect = viewport.getBoundingClientRect();
+    return rowRect.top >= viewportRect.top && rowRect.bottom <= viewportRect.bottom;
   }
 
 
@@ -1045,7 +1187,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       });
   }
 
-  
+
   private appendCopiedFields(fields: Record<string, unknown>[]): void {
     if (!fields.length) {
       return;
@@ -1154,15 +1296,43 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   }
 
   /**
-   * Response type changed. The editor binds `DisplayValue` only, so the matching option's `OID` and
-   * `Code` have to be patched back onto `ResponseValidation` — the save payload carries all three and
-   * a Name without its OID is rejected downstream.
+   * Response type changed. `sympl-dropdown` is not a `ControlValueAccessor` — it is bound with `[value]`
+   * / `(symplvalue)` like every other `sympl-dropdown` in the app (see `comment.component.html`,
+   * `standard-report-tab.component.html`) — so the new `DisplayValue` is written onto `Name` here rather
+   * than arriving already patched. From there the matching option's `OID` and `Code` still have to be
+   * patched back onto `ResponseValidation` — the save payload carries all three and a Name without its
+   * OID is rejected downstream.
+   *
+   * `value` is optional so existing callers that pre-set `Name` themselves (the specs) keep working.
    */
-  public onResponseTypeChange(row: FormGroup): void {
+  public onResponseTypeChange(row: FormGroup, value?: string): void {
     if (this.suppressRowEvents > 0) {
       return;
     }
-    const selected = row?.get('ResponseValidation')?.get('Name')?.value;
+    const nameControl = row?.get('ResponseValidation')?.get('Name');
+    const previous = nameControl?.value;
+    if (value !== undefined) {
+      this.suppressRowEvents++;
+      try {
+        nameControl?.setValue(value);
+      } finally {
+        this.suppressRowEvents--;
+      }
+    }
+    const selected = nameControl?.value;
+    if (selected !== previous && this.isExcludedForNewDefinition(selected)) {
+      this.warnExcludedFromNew(selected);
+        setTimeout(() => {
+        this.suppressRowEvents++;
+        try {
+          row.get('ResponseValidation')?.patchValue({ Name: '', OID: '', Code: '' });
+        } finally {
+          this.suppressRowEvents--;
+        }
+        this.detectChanges();
+      });
+      return;
+    }
     const match = this.responseTypeOptionsFor(row)?.find((option) => option?.DisplayValue === selected);
     if (match) {
       this.suppressRowEvents++;
@@ -1216,12 +1386,24 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   /**
    * Member Of changed: bind the container's FieldID into `MemberOf.OID`, reject a circular pairing,
    * and make the member follow its container's active state.
+   *
+   * `sympl-dropdown` is bound with `[value]`/`(symplvalue)`, not `formControlName` (see
+   * `onResponseTypeChange`), so `newName` is written onto `MemberOf.Name` here. Optional so the specs,
+   * which pre-set `Name` themselves, keep working.
    */
-  public onMemberOfChange(row: FormGroup): void {
+  public onMemberOfChange(row: FormGroup, newName?: string): void {
     if (this.suppressRowEvents > 0) {
       return;
     }
     const memberOfName = row?.get('MemberOf')?.get('Name');
+    if (newName !== undefined) {
+      this.suppressRowEvents++;
+      try {
+        memberOfName?.setValue(newName);
+      } finally {
+        this.suppressRowEvents--;
+      }
+    }
     const target = this.fieldsTab?.getRawValue()?.find((value) => value?.Criteria === memberOfName?.value);
 
     if (target) {
@@ -1251,7 +1433,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     this.detectChanges();
   }
 
- 
+
   private static readonly deactivatedPrefix = 'deact - ';
 
   /** " Copy", and the 80 characters `Criteria` is allowed (`populateFieldTable`, and the cell's editor). */
@@ -1312,7 +1494,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     return duplicated;
   }
 
- 
+
   private nextFieldId(): number {
     return this.formDefinitionService?.ReturnMax(this.fieldsTab?.getRawValue());
   }

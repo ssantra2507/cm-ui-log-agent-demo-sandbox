@@ -11,6 +11,8 @@ import { isIOSDevice } from 'src/cm-core/classes/utilities';
 })
 export class QualifyingCreteriaModalComponent implements OnInit {
   public QCText: string = 'No text on file.';
+  /** Text is withheld until the criteria fetch settles, so the placeholder never flashes first. */
+  public isLoaded: boolean = false;
   public FocusID: number;
   public title: string = 'Focus qualifying criteria';
   public message;
@@ -19,13 +21,25 @@ export class QualifyingCreteriaModalComponent implements OnInit {
   isIOSDevice = isIOSDevice;
 
   ngOnInit(): void {
-    if (this.FocusID) {
-      this.QCService?.fetchQCData(this.FocusID)?.subscribe((qc) => {
-        if (qc) this.QCText = qc;
-      });
-    }
+    // Two mutually exclusive modes. Payer info passes `message` straight in (certification /
+    // concurrent-review-entry); focus criteria is fetched from `FocusID`. The payer message wins and
+    // returns early — starting the fetch as well would let a late `next` overwrite it.
     if (this.payerStatus) {
       this.QCText = this.message;
+      this.isLoaded = true;
+      return;
+    }
+    const qcData$ = this.FocusID ? this.QCService?.fetchQCData(this.FocusID) : null;
+    if (qcData$) {
+      qcData$.subscribe({
+        next: (qc) => {
+          if (qc) this.QCText = qc;
+          this.isLoaded = true;
+        },
+        error: () => (this.isLoaded = true),
+      });
+    } else {
+      this.isLoaded = true;
     }
   }
   public closeModal(): void {
