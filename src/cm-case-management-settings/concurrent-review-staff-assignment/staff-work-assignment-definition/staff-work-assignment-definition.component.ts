@@ -406,8 +406,10 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
   private readAssignmentToggle(): void {
     this.subSink.sink = this.hcmApiService.hCMStaffAssignMethodGet().subscribe({
       next: (assignMethod) => {
-        this.multipleFacilityAssignments = !!assignMethod?.MultipleAssignment;
-        this.savedMultipleFacilityAssignments = this.multipleFacilityAssignments;
+        const value = !!assignMethod?.MultipleAssignment;
+        // Set both values atomically to prevent race condition with web component event emission
+        this.savedMultipleFacilityAssignments = value;
+        this.multipleFacilityAssignments = value;
         this.assignmentToggleResolved = true;
         this.cdr.markForCheck();
       },
