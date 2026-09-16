@@ -78,7 +78,7 @@
   flex: 0 0 auto;
   display: flex;
   flex-wrap: nowrap;
-  justify-content: center;
+  justify-content: flex-start;
   align-items: center;
   padding: 0.5rem 0.5rem 1rem;
   border-top: 1px solid var(--alloy-alias-color-border-subtle, #c0c7cf);
@@ -88,6 +88,14 @@
     white-space: nowrap;
     flex-shrink: 0;
   }
+}
+
+:host ::ng-deep .sympl-page-navigator__page-content {
+  padding: 0 0.5rem;
+}
+
+:host ::ng-deep .sympl-paginator__page-total {
+  padding-left: 1rem;
 }
 
 // `vertical-align: middle` needs a real table-cell box to center against the row's full height — a
