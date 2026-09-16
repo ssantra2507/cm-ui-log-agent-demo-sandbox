@@ -80,19 +80,12 @@
           type="text"
           formControlName="Criteria"
           [placeholder]="'Field name'"
-          maxlength="80"
-          minlength="1"
-          required="true"
-          [showMaxLengthError]="false"
-          [setTooltip]="false"
-          class="fields-tab-v2__input"
-          [id]="'fieldsV2Name' + cell.rowIndex"
-          [attr.data-testid]="'fields-tab-v2-name-' + cell.rowIndex"
-          [readonly]="isFieldNameLocked(cell.data)"
-          [cmclass]="cell.data?.get('Criteria')?.invalid ? 'form-icon-field-invalid' : ''"
-          (focusin)="onFieldNameFocus(cell.data)"
-          (focusout)="onFieldNameChange(cell.data)"
-        ></cm-text>
+          [inputAttr]="{ id: 'fieldsV2Name' + cell.rowIndex, 'data-testid': 'fields-tab-v2-name-' + cell.rowIndex }"
+          (onFocusIn)="onFieldNameFocus(cell.data)"
+          (onFocusOut)="onFieldNameChange(cell.data)"
+          (onKeyDown)="blockInvalidFieldNameKeys($event)"
+          (onInput)="stripInvalidFieldNameChars($event)"
+        ></dx-text-box>
         } @else {
 
         <span
