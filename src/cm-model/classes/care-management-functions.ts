@@ -1209,6 +1209,20 @@ export class CMFunctionsTree {
     },
   };
 
+  public static MessageBoard: CMModuleFunction = {
+    IDEdit: MidasFunctions.MBALL,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/files-interfaces/message-board/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.MBALL],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
   public static DataVisionSmartReport: CMModuleFunction = {
     IDEdit: MidasFunctions.DVR,
     FeatureLevel: FeatureLevel.System,
@@ -1930,6 +1944,13 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.CS,
       ClickAction: 'openDefaultRouteFunction',
     },
+    // System Management Utilities — Message Board
+    {
+      DisplayName: 'Message Board',
+      FunctionCode: MidasFunctions.MBALL,
+      ClickAction: 'openDefaultRouteFunction',
+      AlternateFunctionCodes: [MidasFunctions.MBME],
+    },
   ];
 
   /** Care Management Functions class constructor */
@@ -2379,6 +2400,18 @@ export class CareManagementFunctions {
           {
             FunctionCode: MidasFunctions.SD,
             AlternateFunctionCodes: [MidasFunctions.SCM, MidasFunctions.CS],
+          },
+        ],
+      },
+      {
+        FunctionCode: MidasFunctions.MBALL,
+        DisplayName: 'System Management Utilities',
+        icon: 'si-settings',
+        AlternateFunctionCodes: [MidasFunctions.MBME],
+        SubMenus: [
+          {
+            FunctionCode: MidasFunctions.MBALL,
+            AlternateFunctionCodes: [MidasFunctions.MBME],
           },
         ],
       },

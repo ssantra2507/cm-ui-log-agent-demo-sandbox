@@ -1,0 +1,176 @@
+@import 'src/cm-app/commonmixins.scss';
+
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+
+  .form-content {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 0.5rem 0;
+  }
+
+  .mb-3 {
+    margin-bottom: 1.25rem;
+  }
+}
+
+.alert-warning {
+  @include typography-content('bodysm', --alloy-alias-color-text-default);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-radius: 4px;
+  background-color: var(--alloy-alias-color-background-warning-subtle);
+  border: 1px solid var(--alloy-alias-color-border-warning);
+  margin-bottom: 1rem;
+}
+
+.form-label {
+  @include typography-content('bodysm', --alloy-alias-color-text-strong);
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+  display: block;
+  font-size: 0.875rem;
+}
+
+.validation-error {
+  color: var(--alloy-alias-color-text-danger);
+  font-size: 0.75rem;
+  margin-top: 0.25rem;
+}
+
+.character-counter {
+  @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+  font-size: 0.75rem;
+  margin-top: 0.5rem;
+  text-align: right;
+}
+
+// Ensure the message editor has proper height
+::ng-deep {
+  cm-comment {
+    display: block;
+    min-height: 250px;
+
+    .comment-container,
+    .comment-editor,
+    .ql-container {
+      min-height: 200px;
+    }
+
+    .ql-editor {
+      min-height: 180px;
+      max-height: 400px;
+    }
+
+    .quill-editor-wrapper,
+    quill-editor,
+    .angular-editor {
+      min-height: 200px;
+    }
+  }
+}
+
+.date-time-row {
+  display: flex;
+  gap: 1rem;
+
+  .date-field,
+  .time-field {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .date-field {
+    max-width: 50%;
+  }
+
+  .time-field {
+    max-width: 50%;
+  }
+}
+
+.add-recipient-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  background: none;
+  border: none;
+  color: var(--alloy-alias-color-text-link);
+  cursor: pointer;
+  font-size: 0.875rem;
+  font-weight: 400;
+  padding: 0;
+  text-decoration: none;
+  transition: color 0.15s ease;
+
+  &:hover {
+    color: var(--alloy-alias-color-text-link-hover);
+    text-decoration: underline;
+  }
+
+  &:focus {
+    outline: 2px solid var(--alloy-alias-color-border-focus);
+    outline-offset: 2px;
+  }
+
+  sympl-icon {
+    display: inline-flex;
+  }
+}
+
+.no-recipients-text {
+  @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+  font-size: 0.875rem;
+  font-style: italic;
+  padding: 0.75rem;
+  text-align: center;
+}
+
+.recipient-list {
+  border: 1px solid var(--alloy-alias-color-border-default);
+  border-radius: 4px;
+  max-height: 250px;
+  overflow-y: auto;
+  background-color: var(--alloy-alias-color-background-default);
+
+  .recipient-item {
+    border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
+    font-size: 0.875rem;
+    padding: 0.5rem 0.75rem;
+
+    &:last-child {
+      border-bottom: none;
+    }
+
+    &:hover {
+      background-color: var(--alloy-alias-color-background-hover);
+    }
+
+    span {
+      flex: 1;
+    }
+  }
+}
+
+.footer-buttons {
+  padding: 1.5rem 0 0.5rem;
+  border-top: 1px solid var(--alloy-alias-color-border-default);
+  background-color: var(--alloy-alias-color-background-default);
+  flex-shrink: 0;
+}

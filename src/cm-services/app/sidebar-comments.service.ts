@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { Inject, Injectable, signal } from '@angular/core';
 import { BehaviorSubject, Observable, Subject } from 'rxjs';
-import { CommentsObj, CrossTabObj, DocumentObj } from 'src/cm-model/sidebarComments';
+import { CommentsObj, CrossTabObj, DocumentObj, MessageBoardEntryObj } from 'src/cm-model/sidebarComments';
 import { DictTerm } from 'projects/cm-midas-api';
 
 /** Selected item from sidebar (crosstab or provider) */
@@ -52,6 +52,11 @@ export class SidebarCommentsService {
 
   readonly #crossTabCloseRequest = new Subject<void>();
   readonly crossTabCloseRequest$ = this.#crossTabCloseRequest.asObservable();
+
+  showMessageBoardSidebar = new BehaviorSubject<boolean>(false);
+  messageBoardDetails = new Subject<MessageBoardEntryObj>();
+  readonly #messageBoardSaved = new Subject<void>();
+  readonly messageBoardSaved$ = this.#messageBoardSaved.asObservable();
 
   readonly #showScheduleSidebar = new BehaviorSubject<boolean>(false);
   readonly #showGraphScheduleSidebar = new BehaviorSubject<boolean>(false);
@@ -121,6 +126,26 @@ export class SidebarCommentsService {
 
   requestCloseCrossTabSidebar(): void {
     this.#crossTabCloseRequest.next();
+  }
+
+  getMessageBoardSidebarStatus(): Observable<boolean> {
+    return this.showMessageBoardSidebar.asObservable();
+  }
+
+  setMessageBoardSidebarStatus(state: boolean): void {
+    this.showMessageBoardSidebar.next(state);
+  }
+
+  getMessageBoardDetails(): Observable<MessageBoardEntryObj> {
+    return this.messageBoardDetails.asObservable();
+  }
+
+  setMessageBoardDetails(data: MessageBoardEntryObj): void {
+    this.messageBoardDetails.next(data);
+  }
+
+  notifyMessageBoardSaved(): void {
+    this.#messageBoardSaved.next();
   }
 
   getScheduleSidebarStatus(): Observable<boolean> {

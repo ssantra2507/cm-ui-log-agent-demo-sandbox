@@ -177,7 +177,8 @@ body.no-fixed-header-padding {
     }
   }
   div.comments-template-section,
-  div.document-template-section {
+  div.document-template-section,
+  div.messageboard-template-section {
     position: fixed;
     height: calc(100% - 6.25rem);
     width: calc(100% - 6.25rem);

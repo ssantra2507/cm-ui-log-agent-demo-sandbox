@@ -39,7 +39,7 @@ import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.ser
 import { FormControl } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { SubSink } from 'subsink';
-import { CommentsObj, DocumentObj } from 'src/cm-model/sidebarComments';
+import { CommentsObj, DocumentObj, MessageBoardEntryObj } from 'src/cm-model/sidebarComments';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { DOCUMENT } from '@angular/common';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
@@ -93,6 +93,8 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   public showDocument: boolean = true;
   public documentDetails: DocumentObj;
+  public showMessageBoard: boolean = false;
+  public messageBoardDetails: MessageBoardEntryObj;
   public commentsForm = new FormControl('', [this.customValidators?.noInvalidCacheCharacters()]);
 
   public commentsDetails: CommentsObj;
@@ -163,6 +165,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     this.cmFunctions = new CareManagementFunctions();
     this.registerSidebarComments();
     this.registerSidebarDocument();
+    this.registerSidebarMessageBoard();
     this.registerSidebarDashboards();
     this.homeService.holdLatestHomePage.subscribe((response: HomePageUpdate) => this.setHomePageUpdate(response));
     this.renderer.listen(window, 'resize', () => {
@@ -623,6 +626,9 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       if (this.showDocument && !this.docCommentValid) {
         this.sidebarCommentStatus?.setDocumentSidebarStatus(false);
       }
+      if (this.showMessageBoard) {
+        this.sidebarCommentStatus?.setMessageBoardSidebarStatus(false);
+      }
     }
   }
 
@@ -677,6 +683,29 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       )
       .subscribe();
   }
+
+  public registerSidebarMessageBoard() {
+    this.subSink.sink = this.sidebarCommentStatus
+      .getMessageBoardSidebarStatus()
+      .pipe(
+        tap((status: boolean) => {
+          this.showMessageBoard = status;
+          this.toggleSidebarVisibility(status);
+        }),
+        switchMap((status: boolean) =>
+          status ? this.sidebarCommentStatus.getMessageBoardDetails() : EMPTY
+        ),
+        filter((details: MessageBoardEntryObj) => details?.id === 'sidebarMessageBoard'),
+        tap((details: MessageBoardEntryObj) => (this.messageBoardDetails = details))
+      )
+      .subscribe();
+  }
+
+  public onMessageBoardSaved() {
+    this.sidebarCommentStatus.notifyMessageBoardSaved();
+    this.closeSideBar();
+  }
+
   private toggleSidebarVisibility(show: boolean): void {
     const elem = this.document.body?.querySelector(show ? '.layout-container-div' : '.sidebar-section-visible');
     if (elem) {
