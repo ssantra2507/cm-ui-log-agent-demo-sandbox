@@ -491,11 +491,23 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       this.spinner?.hide();
     };
     const request = window?.indexedDB?.open(store);
+    if (!request) {
+      // No IndexedDB at all (blocked storage / private browsing). Nothing cached to read, so this is
+      // the empty state — and the spinner must still come down.
+      this.markRowsChanged();
+      finishLoading();
+      return;
+    }
     request.onsuccess = (event) => {
       const database = (event.target as IDBOpenDBRequest)?.result;
       if (database?.objectStoreNames?.contains(store)) {
         const objectStore = database.transaction(store, 'readonly')?.objectStore(store);
         const dataRequest = objectStore?.getAll();
+        if (!dataRequest) {
+          this.markRowsChanged();
+          finishLoading();
+          return;
+        }
         dataRequest.onsuccess = () => {
           this.fieldsData = new Set(dataRequest?.result?.[0]?.Criteria ?? []);
           if (this.fieldsData.size) {
