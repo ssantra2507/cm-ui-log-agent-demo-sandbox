@@ -73,6 +73,11 @@ export const RuleMessages = {
     `A Condition ${kind} is mandatory for Field ${field}.`,
   atLeastOneCondition: (ruleName: string) => `At least one Condition is required for Rule ${ruleName}.`,
   applyAlwaysVsPreventSave: 'Apply Always cannot be selected when the Action is Prevent Save.',
+  /** Legacy `OKToRemoveConditions`:15838 — the confirm shown when checking Apply Always would discard an
+   * existing condition tree. Verbatim legacy wording (the "Apply Always" phrasing matches the sibling
+   * `applyAlwaysVsPreventSave` message). */
+  applyAlwaysDeletesConditions: (ruleName: string) =>
+    `Checking Apply Always will delete all Conditions and Condition values for Rule ${ruleName}.`,
 };
 
 /** The six ordered comparisons legacy offers as a block. */
@@ -859,6 +864,40 @@ export class RulesTabService {
   /** Legacy `grdRules_BeforeColUpdate`:20819 — `Apply Always` and `Prevent Save` are mutually exclusive. */
   public applyAlwaysConflictsWithAction(applyAlways: boolean, action: RuleAction): boolean {
     return !!applyAlways && action === RuleAction.PreventSave;
+  }
+
+  /** Legacy `OKToRemoveConditions`:15793 — does the rule carry any *real* condition (a leaf whose field is
+   * picked, or a group containing one), as opposed to only the empty seeded placeholder? Checking Apply
+   * Always deletes the condition tree, so this decides whether that deletion needs confirming. A bare
+   * `<Add New Condition>` placeholder (`FieldID`/`ApplicationVariable`/`FieldTerm` all empty) has no Tag
+   * in legacy and is cleared silently. */
+  public ruleHasRealConditions(row: FormGroup): boolean {
+    const conditions = (row?.getRawValue()?.RootCondition?.Conditions ?? []) as UserFormDefnRuleCondition[];
+    const walk = (list: UserFormDefnRuleCondition[]): boolean =>
+      (list ?? []).some((c) =>
+        c?.Operator === RuleOperator.Group ? walk(c?.Conditions ?? []) : !!this.conditionFieldId(c)
+      );
+    return walk(conditions);
+  }
+
+  /** Legacy: checking Apply Always clears the whole condition tree
+   * (`grdRules.CellObjectValue(RULEOBJ_COLIDX, e.Row) = Nothing` + `ResetTvwConditions`,
+   * `UserFormDefinition.vb:20926-20929`), because an always-applied rule evaluates no conditions. Emptying
+   * the root group's children stops the stale conditions from riding along in the save payload
+   * (`toConditionDto` otherwise walks them verbatim). */
+  public clearRuleConditions(row: FormGroup): void {
+    (row?.get('RootCondition.Conditions') as FormArray)?.clear();
+  }
+
+  /** Legacy: unchecking Apply Always resets the tree to a single empty condition placeholder
+   * (`ResetTvwConditions` → "If: <Add New Condition>", `UserFormDefinition.vb:20949-20950`), so the builder
+   * reopens with an editable condition and the "at least one condition" gate is satisfiable. No-op when
+   * conditions already exist. */
+  public seedEmptyCondition(row: FormGroup): void {
+    const conditions = row?.get('RootCondition.Conditions') as FormArray;
+    if (conditions && conditions.length === 0) {
+      conditions.push(this.buildConditionGroup());
+    }
   }
 
   /** True when the operator needs no value at all (`Has Any Value` / `Has No Value`). */

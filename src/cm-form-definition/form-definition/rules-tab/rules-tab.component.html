@@ -193,11 +193,16 @@
             </div>
 
             <!-- Always Apply. Not bound with formControlName: this change has to be *vetoed* when it
-                 conflicts with Prevent Save, and a CVA write has already landed by the time we hear about it. -->
+                 conflicts with Prevent Save, and a CVA write has already landed by the time we hear about it.
+                 Bound with `[value]` (the property), not `[attr.checked]`: `sympl-check-box` reads the
+                 attribute only at init and then owns its own visual state, so an attribute rewrite after a
+                 veto/commit never re-syncs the box (it sticks). The `[value]` property setter does re-sync,
+                 matching the vetoable pattern in duplicate-focus-study-modal. `onApplyAlwaysChange` guards
+                 the echo the property write emits. -->
             <div *dxTemplate="let cell of 'alwaysCell'" class="rules-tab__cell text-center">
               <sympl-check-box
                 class="cm-fd-rule-checkbox"
-                [attr.checked]="cell.data?.get('ApplyAlways')?.value ? true : null"
+                [value]="!!cell.data?.get('ApplyAlways')?.value"
                 [disabled]="isRowReadOnly(cell.rowIndex)"
                 aria-label="Always Apply"
                 (symplvalue)="onApplyAlwaysChange(cell.rowIndex, $event.detail)"
