@@ -84,6 +84,10 @@
   z-index: 1;
 }
 
+.criteria-dropdown-row td:focus-within {
+  z-index: 2;
+}
+
 /* The response cell scrolls its own list (see the multi response type) so the ROW can stay pinned. */
 .criteria-multi-row td {
   height: 11.5rem;
