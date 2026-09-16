@@ -1,0 +1,147 @@
+<!--
+  Header padding, title sizing and the separator-not-border-bottom below all match
+  `crosstab-sidebar.component.html:1-18`/`.scss:25-58`'s `.sidebar-header` exactly.
+-->
+<div class="move-encounter-sidebar" [attr.data-testid]="testIds.panel">
+  <div class="sidebar-header">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+      <h3 class="sidebar-title mb-0">{{ panelTitle }}</h3>
+      <sympl-icon
+        name="si-x"
+        size="sm"
+        (click)="closed.emit()"
+        [attr.data-testid]="testIds.panel + '-close-btn'"
+      ></sympl-icon>
+    </div>
+    <sympl-separator type="horizontal"></sympl-separator>
+  </div>
+
+  <div class="sidebar-body">
+    @if (lockBanner) {
+      <!--
+        D-4: contention is announced twice — a one-button modal fires once, from the parent's
+        `selectEncounter`, the moment this row turns out to be locked; this banner stays up for as
+        long as the panel is open, mirroring System Security's "the modal is once; the bar is always"
+        (18.21 §3.5).
+      -->
+      <sympl-message-bar
+        lang="en"
+        icon-style="standard"
+        message-bar-type="warning"
+        overlay="false"
+        persistent="true"
+        [visible]="true"
+        class="d-block mb-3"
+        [message]="lockBanner"
+        [attr.data-testid]="testIds.lockBanner"
+      ></sympl-message-bar>
+    }
+
+    <!--
+      D-6 (revised): one condensed banner replaces the two separate legacy/irreversibility warnings —
+      confirmed against the design screenshot's exact wording. See move-encounter.constants.ts.
+      `header` + `message` (rather than one `message` string) is what makes "This action cannot be
+      undone." render bold — `sympl-message-bar`'s own `.sympl-message-bar__header` is `font-weight:
+      700`, `.sympl-message-bar__content` is 400 (`sympl-message-bar.cjs.entry.js`). `stacked="true"`
+      puts the header on its own line above the body instead of running them together inline.
+
+      `[visible]="true"` is REQUIRED, not decorative — confirmed by reading the compiled
+      `sympl-message-bar` source (`@symplr-ux/alloy-components`): its internal `state.visible`
+      defaults to `false` and `render()` returns nothing while it's false. `state.visible` only
+      flips to `true` via an explicit `show()` call or `componentWillRender`'s check on the `visible`
+      prop (deprecated for removal, but still the only declarative way to trigger it today).
+      Confirmed live via `getComputedStyle`/DOM inspection: without this, `innerHTML` is empty and
+      `clientHeight` is 0 — the bar silently renders nothing despite `message`/attrs all being
+      correctly set. The existing `term-edit.component.html` usage has this exact same gap and is
+      equally silently broken; not something to copy.
+    -->
+    <sympl-message-bar
+      lang="en"
+      icon-style="standard"
+      message-bar-type="warning"
+      overlay="false"
+      persistent="true"
+      stacked="true"
+      [visible]="true"
+      class="d-block mb-3"
+      [header]="warningMessageHeader"
+      [message]="warningMessage"
+      [attr.data-testid]="testIds.warningBanner"
+    ></sympl-message-bar>
+
+    <div class="panel-section" [attr.data-testid]="testIds.sourceSummary">
+      <div class="panel-section-title">Encounter</div>
+      @if (sourceSummary) {
+        <div class="summary-line">{{ sourceSummary.date }}</div>
+        <div class="summary-line">{{ sourceSummary.typeAndFacility }}</div>
+        <div class="summary-line">{{ sourceSummary.diagnosis }}</div>
+      }
+    </div>
+
+    <div class="panel-section">
+      <div class="panel-section-title">Destination patient</div>
+      @if (destinationPatientOID > 0) {
+        <div class="destination-card" [attr.data-testid]="testIds.destinationCard">
+          <div class="destination-card-row">
+            <div class="destination-card-cell">
+              <div class="destination-card-label">Moving to</div>
+              <div class="destination-card-value">{{ destinationPatientLabel || 'Selected patient' }}</div>
+            </div>
+            <div class="destination-card-cell">
+              <div class="destination-card-label">DOB</div>
+              <div class="destination-card-value">{{ destinationPatientDOB || '—' }}</div>
+            </div>
+            <div class="destination-card-cell">
+              <div class="destination-card-label">MRN / ID</div>
+              <div class="destination-card-value">{{ destinationPatientMRN || '—' }}</div>
+            </div>
+            <button
+              type="button"
+              class="destination-card-clear"
+              aria-label="Clear destination patient"
+              [disabled]="isPanelInquiry"
+              (click)="clearDestination.emit()"
+              [attr.data-testid]="testIds.clearDestinationBtn"
+            >
+              &#10005;
+            </button>
+          </div>
+        </div>
+      } @else {
+        <sympl-secondary-button
+          type="button"
+          size="sm"
+          icon="si-search"
+          text="Select destination patient"
+          [disabled]="isPanelInquiry"
+          (click)="selectDestination.emit()"
+          [attr.data-testid]="testIds.selectDestinationBtn"
+        ></sympl-secondary-button>
+      }
+    </div>
+  </div>
+
+  <!--
+    Right-aligned, close together — crosstab-sidebar's DEFAULT footer shape (`flex-end` + a 0.75rem gap,
+    `crosstab-sidebar.component.scss:294-298`), not its `.space-between` modifier (reserved for that
+    sidebar's own confirm views). Cancel as `sympl-tertiary-button` to match. There is no Save & Close:
+    the move is a single atomic action, not an edit to stage.
+  -->
+  <div class="sidebar-footer">
+    <div class="footer-buttons">
+      <sympl-tertiary-button
+        type="button"
+        text="Cancel"
+        (click)="closed.emit()"
+        [attr.data-testid]="testIds.cancelBtn"
+      ></sympl-tertiary-button>
+      <sympl-primary-button
+        type="button"
+        text="Move Encounter"
+        [disabled]="!canMove"
+        (click)="move.emit()"
+        [attr.data-testid]="testIds.moveBtn"
+      ></sympl-primary-button>
+    </div>
+  </div>
+</div>
