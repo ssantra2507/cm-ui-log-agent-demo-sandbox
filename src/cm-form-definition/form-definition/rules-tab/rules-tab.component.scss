@@ -198,21 +198,21 @@ $dx-hovered-row: '.dx-data-row.dx-state-hover:not(.dx-selection):not(.dx-row-ins
  * Most visible on a short list where the grid is a row or two tall and the popup opens downward past the
  * last row.
  *
- * Trigger on the components' own light-DOM open-state markers rather than `:focus-within` (the menu's
- * contextual panel does not reliably keep focus inside `sympl-quick-menu`, which is why the earlier
- * focus-only rule failed to fire): `sympl-quick-menu` stamps `.sympl-quick-menu--open` on its button
- * while open, and `sympl-dropdown` sets `aria-expanded="true"` on its combobox while the callout shows.
- * `:focus-within` is kept as a belt-and-suspenders fallback. Editing the Rule Name input matches none of
- * these, so a long (>583px, genuinely scrolling) grid keeps its scroll behaviour intact.
+ * Trigger *only* on the components' own light-DOM open-state markers, never `:focus-within`:
+ * `sympl-quick-menu` stamps `.sympl-quick-menu--open` on its button while open, and `sympl-dropdown` sets
+ * `aria-expanded="true"` on its combobox while the callout shows. `:focus-within` was tried as a fallback
+ * but had to be dropped — after the callout collapses the combobox trigger keeps focus, so a
+ * `:focus-within` match held the clip lifted (and the scrollbar re-layered) until focus left the cell,
+ * leaving scroll behaviour abnormal after the dropdown was already closed. The open-state markers clear
+ * the instant the popup collapses, so scroll returns to normal immediately. Editing the Rule Name input
+ * matches neither marker, so a long (>583px, genuinely scrolling) grid keeps its scroll behaviour intact.
  *
  * When a marker matches, lift the clip on *every* container between the popup and the page — the grid
  * host, the widget root, the rowsview, and both the native and simulated scroll wrappers — since the
  * exact clipping element differs by DevExtreme scroll mode.
  */
 :host ::ng-deep .rules-tab__grid:has(.sympl-quick-menu--open),
-:host ::ng-deep .rules-tab__grid:has(cm-staticdropdown [aria-expanded='true']),
-:host ::ng-deep .rules-tab__grid:has(cm-staticdropdown:focus-within),
-:host ::ng-deep .rules-tab__grid:has(sympl-quick-menu:focus-within) {
+:host ::ng-deep .rules-tab__grid:has(cm-staticdropdown [aria-expanded='true']) {
   &,
   .dx-widget,
   .dx-datagrid,
@@ -228,10 +228,17 @@ $dx-hovered-row: '.dx-data-row.dx-state-hover:not(.dx-selection):not(.dx-row-ins
   // The open row must paint above the rows below it (and the grid's own borders), or the popup slips
   // *behind* the following row instead of over it.
   .dx-data-row:has(.sympl-quick-menu--open),
-  .dx-data-row:has([aria-expanded='true']),
-  .dx-data-row:focus-within {
+  .dx-data-row:has([aria-expanded='true']) {
     position: relative;
     z-index: 5;
+  }
+
+  // …but the vertical scrollbar must stay above that lifted row. Giving the open row `z-index: 5` (a new
+  // stacking context) otherwise lets it paint over DevExtreme's scrollbar overlay, which carries no
+  // explicit z-index — the scrollbar then disappears behind the selected row. It sits at the far-right
+  // edge, clear of the mid-grid dropdown callout, so lifting it above the row is safe.
+  .dx-scrollable-scrollbar.dx-scrollbar-vertical {
+    z-index: 6;
   }
 }
 
@@ -261,6 +268,40 @@ $dx-hovered-row: '.dx-data-row.dx-state-hover:not(.dx-selection):not(.dx-row-ins
 
   &:active {
     cursor: grabbing;
+  }
+}
+
+/**
+ * The floating drag preview (`rowDragging.dragTemplate`) — a compact chip showing the rule name, used
+ * instead of DevExtreme's full row clone so the live `cm-staticdropdown` is never duplicated mid-drag.
+ * DevExtreme renders it in a detached drag container that carries none of this component's emulated-
+ * encapsulation attribute, so the rule is emitted globally via a leading `::ng-deep` (not `:host`-scoped)
+ * to reach it — mirroring why the `dx-*` overrides above use `::ng-deep`.
+ */
+::ng-deep .rules-tab__drag-preview {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 300px;
+  padding: 6px 10px;
+  font-size: 12px;
+  color: var(--alloy-alias-color-text-strong);
+  background: var(--alloy-comp-color-table-background-light);
+  border: 0.063rem solid var(--alloy-comp-color-table-border-strong);
+  border-radius: 4px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+
+  i {
+    color: var(--alloy-alias-color-text-subtle);
+    flex: 0 0 auto;
+  }
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }
 

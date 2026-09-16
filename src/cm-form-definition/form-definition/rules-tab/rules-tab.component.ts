@@ -179,6 +179,10 @@ export class RulesTabComponent
       showDragIcons: false,
       handle: '.rules-tab__drag-handle',
       dropFeedbackMode: 'push',
+      // Custom drag image. Without this DevExtreme deep-clones the whole row for the floating preview,
+      // and the cloned `cm-staticdropdown` (a hydrated Alloy web component) re-renders as a stray, empty
+      // open combobox over the row. A plain label preview avoids cloning the live cell controls entirely.
+      dragTemplate: this.dragTemplate,
       onDragStart: this.onDragStart,
       onReorder: this.onReorder,
     };
@@ -566,9 +570,39 @@ export class RulesTabComponent
    * A locked (system) row must not be draggable even though the grid allows reordering generally, and
    * neither may anything while the whole definition is locked.
    */
-  public onDragStart = (event: { fromData?: FormGroup; cancel?: boolean }): void => {
-    const from = this.indexOf(event?.fromData);
-    if (this.parentDisabled || from < 0 || this.isRowReadOnly(from)) {
+  /**
+   * The floating drag image. DevExtreme's default clones the entire row DOM — including the live
+   * `cm-staticdropdown` / `sympl-dropdown`, which re-renders as a stray empty open combobox in the clone.
+   * A lightweight label preview (the rule name) is cloned instead, so no live cell control is duplicated.
+   */
+  public dragTemplate = (dragInfo: { itemData?: FormGroup }): HTMLElement => {
+    const name = (dragInfo?.itemData?.get?.('Name')?.value as string)?.trim() || 'Rule';
+    const preview = document.createElement('div');
+    preview.className = 'rules-tab__drag-preview';
+    const grip = document.createElement('i');
+    grip.className = 'si-grip-vertical si-sm';
+    grip.setAttribute('aria-hidden', 'true');
+    const label = document.createElement('span');
+    label.textContent = name;
+    preview.appendChild(grip);
+    preview.appendChild(label);
+    return preview;
+  };
+
+  public onDragStart = (event: { fromIndex?: number; cancel?: boolean }): void => {
+    if (this.parentDisabled) {
+      event.cancel = true;
+      return;
+    }
+    // DevExtreme only populates the event's `fromData` when `rowDragging.data` is set (it isn't here),
+    // so the dragged row is resolved from the visible-row index instead — the same lookup `onReorder`
+    // uses. A lookup miss must *not* cancel the drag (reading the absent `fromData` made `indexOf`
+    // return -1 and cancelled every reorder); only a genuine per-row system lock does.
+    const visible = this.grid?.instance?.getVisibleRows?.() ?? [];
+    const moved =
+      visible[event?.fromIndex]?.rowType === 'data' ? (visible[event.fromIndex].data as FormGroup) : undefined;
+    const from = this.indexOf(moved);
+    if (from >= 0 && this.isRowReadOnly(from)) {
       event.cancel = true;
     }
   };
