@@ -522,6 +522,17 @@ export class SystemSecurityComponent
     // files-and-interfaces.component.ts:220.
     this.listenForSiblingTabSwitch(this.tabToFunctionCode, (tabId) => this.focusSiblingTab(tabId), this.destroyRef);
 
+    // When APIs are slow, a destroyed HomeComponent's async continuation (encryptString resolves
+    // after ~7 s) calls initializePageTracking() → selectItem(homeIndex), deselecting this pill,
+    // then hideSelf() → hidePill() → notifyPillEvent. Re-assert selection on each notifyPillEvent
+    // so the pill stays selected for as long as this component is alive.
+    this.subSink.sink = this.openItemsService.notifyPillEvent.subscribe(() => {
+      const myPill = this.openItemsService.getItem(this.footerItemIndex);
+      if (myPill && !myPill.isHidden && !myPill.selected) {
+        this.openItemsService.selectItem(this.footerItemIndex);
+      }
+    });
+
     if (fromStorage) {
       const stored = this.getStoredData();
       if (stored) {

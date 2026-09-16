@@ -161,7 +161,7 @@ export class SecurityDefinitionComponent extends MidasTabComponent<SecurityDefn>
       // `required` follows `Utilities.hasError`'s rule: hidden until a save has been attempted, so a
       // freshly loaded form is not covered in red before the user has done anything.
       if (control.hasError('required')) {
-          return `required`;
+          return `Required`;
       } else if (control.hasError('invalidNonNegativeInteger')) {
         return 'Enter a valid non-negative integer.';
       } else if (control.hasError('integer')) {

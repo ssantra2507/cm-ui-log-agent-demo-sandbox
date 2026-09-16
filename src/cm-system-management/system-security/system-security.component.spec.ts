@@ -177,7 +177,7 @@ describe('SystemSecurityComponent', () => {
         'getTraversalIndex',
         'getPreviousAvailablePill',
       ],
-      { pillCloseEvent: new Subject(), pillTabSwitch: new Subject(), accessArray: [], loadAction: null }
+      { pillCloseEvent: new Subject(), pillTabSwitch: new Subject(), notifyPillEvent: new Subject(), accessArray: [], loadAction: null }
     );
     openItemsService.getItemList.and.returnValue([]);
     openItemsService.registerItem.and.returnValue(0);
