@@ -29,12 +29,24 @@ export class FieldTabService {
   public workId;
   public elapsStatus: boolean = false;
 
+  /** Field (Criteria) names may not contain a backtick or tilde; both cause downstream lookup failures. */
+  private static noBacktickOrTilde(): ValidatorFn {
+    return (control: FormControl): { invalidFieldNameCharacter: string } | null => {
+      const val = control.value;
+      if (typeof val === 'string' && (val.includes('`') || val.includes('~'))) {
+        return { invalidFieldNameCharacter: '` or ~' };
+      }
+      return null;
+    };
+  }
+
   public populateFieldTable(rowData): FormGroup {
     return new FormGroup({
       Criteria: new FormControl('', {
         validators: [
           Validators.required,
           this.customValidators.noInvalidCacheCharacters(),
+          FieldTabService.noBacktickOrTilde(),
           Validators.maxLength(80),
           Validators.minLength(1),
         ],

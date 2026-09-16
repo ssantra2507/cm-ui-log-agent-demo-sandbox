@@ -454,6 +454,20 @@ $grid-height-esd-small: calc(100vh - 26.4rem);
   }
 
   /**
+   * Tooltip host for the close button. The wrapper, not the button, owns the tooltip — a disabled
+   * button dispatches no hover events — so the pointer has to reach the wrapper while the button
+   * itself is inert. Taking the pointer off the button here also makes the refusal real regardless of
+   * whether the Alloy custom element reflects its `disabled` property to the inner control.
+   */
+  &__close {
+    display: inline-flex;
+
+    &--blocked sympl-icon-button {
+      pointer-events: none;
+    }
+  }
+
+  /**
    * The expanded per-field config panel.
    *
    * The panel is `cm-app-response-type-subtab-config`, shared verbatim with the legacy tab, and both
