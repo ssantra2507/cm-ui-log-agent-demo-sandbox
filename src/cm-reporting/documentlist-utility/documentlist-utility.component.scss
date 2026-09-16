@@ -3,6 +3,13 @@
   padding-right: 3.5rem;
 }
 
+// Overrides the global `.card-area` (cm-app/styles.scss) fixed height, scoped to this
+// component only (Angular emulated encapsulation) - that height reserves a tall box
+// regardless of actual content, pushing the footer far below the visible results.
+.card-area {
+  height: auto;
+}
+
 :host ::ng-deep .sympl-date-range-input {
   border-bottom-right-radius: 2px;
   border-top-right-radius: 2px;
@@ -55,7 +62,6 @@
 
 .bottom-buttons {
   border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
-  position: relative;
 }
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1023px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: portrait) {
@@ -79,16 +85,13 @@
 
 .docWrapper {
   height: calc(100dvh - 35px);
+  position: relative;
 }
 
-.footer-wrap {
-  padding-top: 0.5rem;
-  padding-bottom: 0.5rem;
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  padding-right: calc(3.5rem + 12px);
+.padding-right {
+  padding-right: 2.3rem !important;
 }
+
 :host(.errorStyle) ::ng-deep .sympl-date-range-input {
   border: var(--alloy-alias-color-status-critical-strong) !important;
 }
