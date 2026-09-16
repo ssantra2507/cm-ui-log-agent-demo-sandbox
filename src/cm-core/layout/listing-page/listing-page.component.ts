@@ -14,7 +14,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DxDataGridModule } from 'devextreme-angular';
 import { NgxSpinnerModule } from 'ngx-spinner';
-import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
+import { Subject, debounce, distinctUntilChanged, timer } from 'rxjs';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import {
   ListingAction,
@@ -161,8 +161,15 @@ export class ListingPageComponent {
       }
     });
 
+    // `debounce` (not `debounceTime`) so the duration is re-read from the signal on every emission —
+    // `debounceTime` would freeze whatever `debounceMs()` returned when this pipe was constructed,
+    // ignoring a host that binds `search` later or changes its `debounceMs`.
     this.searchTerm$
-      .pipe(debounceTime(this.debounceMs()), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        debounce(() => timer(this.debounceMs())),
+        distinctUntilChanged(),
+        takeUntilDestroyed(this.destroyRef)
+      )
       .subscribe((term) => this.searchChange.emit(term));
   }
 
