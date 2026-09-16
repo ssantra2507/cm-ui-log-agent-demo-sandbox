@@ -141,6 +141,16 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
    */
   @Output() stateChange = new EventEmitter<MoveEncounterState>();
 
+  /**
+   * Emitted once, only on a successful `EncMoveSet`. The shell's `saveForm()` — reached from the
+   * standard Unsaved-Changes modal's "Save Changes" button when a destination patient is picked and
+   * the user tries to close the page — calls `moveEncounter()` directly but has no other way to know
+   * whether that specific attempt succeeded (`stateChange` alone can't be told apart from a plain
+   * `closePanel()`, which resets the same fields). The shell uses this to run the same
+   * save-then-leave step (`afterSuccessfulSave`) every other module runs after its own save.
+   */
+  @Output() moveSucceeded = new EventEmitter<void>();
+
   private readonly router = inject(Router);
   private readonly encMove = inject(EncMoveDataService);
   private readonly patientService = inject(PatientService);
@@ -220,7 +230,10 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
     return {
       date: row.StartDate || '—',
       typeAndFacility: [row.EncounterType, row.FacilityName].filter((part) => !!part).join(' · '),
-      diagnosis: row.Diagnosis || '—',
+      // Left empty, not '—': the confirmed design's summary block (PatientDataManagementPage.tsx's
+      // panelEncounter render) only shows the diagnosis line at all when a real diagnosis exists —
+      // there is no placeholder line for "no diagnosis on this encounter".
+      diagnosis: row.Diagnosis ?? '',
     };
   });
 
@@ -633,6 +646,7 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
     this.emitState();
 
     this.toastService.genericToast(MOVE_SUCCEEDED_MESSAGE, '', 'success');
+    this.moveSucceeded.emit();
   }
 
   /**

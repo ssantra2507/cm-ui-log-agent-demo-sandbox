@@ -138,7 +138,13 @@ describe('SecureCommentsComponent', () => {
       expect(findByLabel(component.nodes, 'System')?.expanded).toBeFalse();
     });
 
-    it('still fully expands new branches that did not exist on the previous build', () => {
+    // AB#1755740: an unseen key ("Care Management" is new this build) has no captured snapshot value
+    // to restore, so its default now comes from whether it has any checked/indeterminate descendant
+    // — mirroring legacy `TreeViewTriState.SetTreeNodeState`'s `Expand = (state == Checked ||
+    // Indeterminate)` rule — rather than unconditionally opening every unseen branch. This one is
+    // fully unchecked (`Secured: false`, no children), so it comes back collapsed. The
+    // previously-seen "System" still keeps the collapsed state set above, unrelated to this rule.
+    it('does not expand a new, fully-unchecked branch that did not exist on the previous build', () => {
       component.theModel = buildModel();
       component.ngDoCheck();
       findByLabel(component.nodes, 'System').expanded = false;
@@ -155,10 +161,7 @@ describe('SecureCommentsComponent', () => {
       component.theModel = grown;
       component.ngDoCheck();
 
-      // Unseen key ("Care Management" is new this build): no captured state to restore, so it keeps
-      // buildNode's own default (expanded) rather than silently rendering collapsed with no
-      // explanation. The previously-seen "System" still keeps the collapsed state set above.
-      expect(findByLabel(component.nodes, 'Care Management')?.expanded).toBeTrue();
+      expect(findByLabel(component.nodes, 'Care Management')?.expanded).toBeFalse();
       expect(findByLabel(component.nodes, 'System')?.expanded).toBeFalse();
     });
   });

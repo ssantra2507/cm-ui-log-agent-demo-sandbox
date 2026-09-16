@@ -23,7 +23,7 @@ import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { GetDefaultAccessLog } from 'src/cm-model/public-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { FormHeaderComponent } from 'src/cm-core/layout/public_api';
+import { FormFooterComponent, FormHeaderComponent } from 'src/cm-core/layout/public_api';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
@@ -62,14 +62,18 @@ import { ReservedTabComponent } from './tabs/reserved-tab/reserved-tab.component
  * `ReservedTabComponent` and will be filled in by their own tasks — Change Encounter Facility (18.28),
  * Merge Patient (18.26), Merge Encounter, Record Delete (18.25).
  *
- * ## Why this is a `ModuleComponent` with no footer
+ * ## Why this is a `ModuleComponent` with a one-action footer
  *
  * `ModuleComponent` for the pill lifecycle, the audit log, the Unsaved-Changes modal and
- * `cleanupPage` — all of which this screen needs. But the layout is `common-layout-pattern.md`'s
- * **Exception B** (master-detail, list-driven): there is no `cm-form-footer` Save / Save & Close pair
- * and no form-level Delete, because the only mutating action is a single atomic *Move* that lives
- * inside the tab's own confirmation panel, next to the warnings it has to be read with. `saveForm` is
- * therefore an intentional no-op (see its docblock), and there is no reactive form to validate.
+ * `cleanupPage` — all of which this screen needs. The layout is still `common-layout-pattern.md`'s
+ * **Exception B** (master-detail, list-driven) in spirit — there is no form-level Delete, and the
+ * `cm-form-footer` here has no plain Save (`[showSave]="false"`) — because the only mutating action is
+ * a single atomic *Move*, driven from a page-level Cancel / Move Encounter pair (relocated from the
+ * sidebar's own footer) rather than per-tab buttons. There is no reactive form to validate — `theForm`
+ * stays an empty group — but it is **not always pristine**: `onMoveEncounterStateChange` marks it
+ * dirty the moment a destination patient is picked, so trying to leave the page (footer Cancel, pill
+ * close) with a move in progress gets the same Unsaved-Changes prompt every other module shows, and
+ * `saveForm` runs the move itself when that prompt's own Save is clicked.
  *
  * Being patient-less it does its own init rather than calling the patient-centric `beforeOnInit()`,
  * mirroring `SystemSecurityComponent` and `CpmsMappingComponent`.
@@ -95,6 +99,7 @@ import { ReservedTabComponent } from './tabs/reserved-tab/reserved-tab.component
     NgxSpinnerModule,
     CmCoreModule,
     FormHeaderComponent,
+    FormFooterComponent,
     MoveEncounterTabComponent,
     MoveEncounterSidebarComponent,
     ReservedTabComponent,
@@ -245,14 +250,16 @@ export class PatientDataManagementComponent
   // ---------------------------------------------------------------------------
 
   /**
-   * An empty group, always — this screen has **no reactive form**.
+   * An empty group — this screen has no *typed* controls of its own, every value being either
+   * read-only or resolved through the shared patient-lookup modal (the Move button's enablement is a
+   * `computed()` inside the tab, not a validator on this group). The base class still dereferences
+   * `theForm` in `cancelForm`, `setFormStatus` and `getDataToStore`, so a real (if empty) group is
+   * created rather than left undefined.
    *
-   * Every value on it is either read-only or resolved through the shared patient-lookup modal, so
-   * there is nothing to type and nothing to validate; the Move button's enablement is a `computed()`
-   * inside the tab. An empty group is still created rather than left undefined because the base class
-   * dereferences `theForm` in `cancelForm`, `setFormStatus` and `getDataToStore` — and because an
-   * always-pristine group is exactly what makes Cancel leave without a spurious Unsaved-Changes
-   * prompt on a screen that never holds unsaved edits.
+   * It is **not** always pristine, though: `onMoveEncounterStateChange` marks it dirty the moment a
+   * destination patient is picked, purely so `cancelForm`'s existing `theForm.dirty` check can do its
+   * job — the same Unsaved-Changes prompt every other module gets when the user tries to leave a
+   * pending move in progress.
    */
   protected getReactiveForm(): UntypedFormGroup {
     return this.fb.group({});
@@ -272,16 +279,51 @@ export class PatientDataManagementComponent
   }
 
   /**
-   * Intentionally a no-op — this screen has no Save.
+   * There is still no footer Save — the only way this is reached is the base's `cancelForm`'s own
+   * "Save Changes" button, when the user tries to leave the page (Cancel, pill close) while a
+   * destination patient is picked. Performs the same atomic Move the panel's own Move Encounter button
+   * does; there is nothing else on this screen a generic Save could mean.
    *
-   * `saveForm` is abstract on `ModuleComponent`, but Exception B's layout has no footer Save to reach
-   * it: the one mutating action is the atomic Move inside the tab's confirmation panel, which posts
-   * directly and cannot be staged, batched or partially applied. Left as a no-op rather than wired to
-   * the move so that a future footer, a keyboard shortcut, or an inherited base-class call can never
-   * silently perform an irreversible patient reassignment the user did not confirm in the panel.
+   * A no-op when the tab is not mounted, which cannot happen through the modal (the modal only shows
+   * when `theForm.dirty`, which is only ever set once the tab exists to report a destination pick) but
+   * is still checked so a call from anywhere else can never throw on a null `ViewChild`.
    */
   public saveForm(): void {
-    // No-op by design. See the docblock.
+    this.moveEncounterTabComponent?.moveEncounter();
+  }
+
+  /**
+   * `moveEncounter()`'s own success path already resets the tab's state, toasts, and posts the
+   * detailed Modify audit entry (both patient OIDs) — `noAccessLog: true` here stops the base's own
+   * generic `accessLogAdd` from posting a second, less specific entry, and omitting the fourth
+   * argument (rather than passing `null`) stops `afterSuccessfulSave` from firing a second toast.
+   * `cleanupPage`/`router.navigate` still run, so a Save-and-close from the Unsaved-Changes modal
+   * actually leaves the page — the same as every other module's save-then-close path.
+   */
+  onMoveEncounterSucceeded(): void {
+    this.afterSuccessfulSave(true, false, false);
+  }
+
+  /**
+   * Page-level footer: `true`/`false` = Save & close / Save (this screen only shows Save & close,
+   * via `[showSave]="false"`), `null` = a split-button option (none here). Mirrors
+   * `SystemSecurityComponent.onSave` — `saveForm()` takes no argument because the Move Encounter
+   * action is atomic; there is no "stay open after Move" state to distinguish.
+   */
+  onSave(saveAndClose: boolean | null): void {
+    if (saveAndClose === null) {
+      return;
+    }
+    this.saveForm();
+  }
+
+  /**
+   * Footer Cancel — runs the same dirty-check flow as every other module's Cancel
+   * (`ModuleComponent.cancelForm`): prompts Unsaved-Changes when a destination patient is picked,
+   * closes immediately otherwise. Mirrors `SystemSecurityComponent.onCancel`.
+   */
+  onCancel(): void {
+    this.cancelForm(this.theForm, this.theData, this.accessLog);
   }
 
   // ---------------------------------------------------------------------------
@@ -376,6 +418,14 @@ export class PatientDataManagementComponent
         this.AccessLogID = stored.accessLogID;
         this.isDirty = stored.isDirty;
         this.assignDataFromStorage(stored);
+        // `setFormStatus()` reapplies `this.isDirty` onto `theForm` — without it, a pill restored with
+        // a destination patient still picked would stay pristine until the next state change, and
+        // Cancel/pill-close would skip the Unsaved-Changes prompt it should still show. The explicit
+        // `setItemIsDirty` alongside it is the same one-way-latch fix `onMoveEncounterStateChange` needs
+        // (see there) — `getOrInitializePill` may have found a pill whose stored dirty flag predates
+        // this restore, and only an explicit call here can ever set it back to `false`.
+        this.setFormStatus();
+        this.openItemsService.setItemIsDirty(this.footerItemIndex, this.isDirty);
       }
     } else {
       // Access audit on first open only (the Create/Modify/Access matrix): a pill restore is not a new
@@ -579,6 +629,22 @@ export class PatientDataManagementComponent
     this.moveEncounterState = state;
     this.moveEncounterPanelOpen.set(state.panelOpen);
     this.theData = { ...(this.theData ?? { OID: 0 }), moveEncounter: state };
+
+    // Dirty tracking: `cancelForm`'s Unsaved-Changes prompt (Cancel, pill close) reads `theForm.dirty`,
+    // and `getDataToStore` persists `this.isDirty` — `setFormStatus()` (the base's own helper) keeps
+    // the two in sync from this one flag, the same contract every other module's isDirty already
+    // follows, rather than a second, form-only one. Scoped to a destination pick specifically, per the
+    // confirmed requirement — opening the panel or picking only a source patient is not a pending edit.
+    this.isDirty = state.destinationPatientOID > 0;
+    this.setFormStatus();
+
+    // `setFormStatus()` only touches `theForm` — the base's own `ngDoCheck` (:364-366) is a one-way
+    // latch onto `openItemsService`'s pill-level dirty flag: it sets it to `true` whenever `theForm` is
+    // dirty, but nothing anywhere clears it back to `false` when the form goes pristine again.
+    // `cancelForm`'s guard ORs both flags together, so without this explicit reset, closing the
+    // sidebar's own panel (which correctly clears `theForm`) left the PAGE-level pill still reporting
+    // dirty forever after — a stale Unsaved-Changes prompt on a page with nothing left to save.
+    this.openItemsService.setItemIsDirty(this.footerItemIndex, this.isDirty);
   }
 
   // ---------------------------------------------------------------------------

@@ -44,10 +44,14 @@ export class MoveEncounterSidebarComponent {
   @Input() destinationPatientDOB = '';
   @Input() destinationPatientMRN = '';
   @Input() isPanelInquiry = false;
-  @Input() canMove = false;
 
+  /**
+   * Emitted when the header's close icon is clicked — this is the panel's own dismiss, never a page
+   * close, so it never asks a confirmation (closing the panel abandons an in-progress pick, it does not
+   * lose a saved change). Cancel and Move Encounter moved to the shell's page-level `cm-form-footer`
+   * (which *does* run the dirty-check flow) — this component no longer owns either action.
+   */
   @Output() closed = new EventEmitter<void>();
   @Output() selectDestination = new EventEmitter<void>();
   @Output() clearDestination = new EventEmitter<void>();
-  @Output() move = new EventEmitter<void>();
 }

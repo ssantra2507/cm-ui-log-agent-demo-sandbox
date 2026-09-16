@@ -137,11 +137,12 @@
                             formControlName="HISCode"
                             maxlength="40"
                             (ngModelChange)="onHisCodeChanged()"
+                            (onfocus)="onHisCodeFocus(rowIndex)"
                             [readonly]="!pairLoaded"
-                            [cmclass]="rowError(row, 'HISCode', 'HIS Code') ? 'form-icon-field-invalid' : 'form-icon-field'"
+                            [cmclass]="rowError(row, 'HISCode', 'HIS Code') && showRowErrorMessage(row, 'HISCode', rowIndex) ? 'form-icon-field-invalid' : 'form-icon-field'"
                             [attr.data-testid]="'interface-mapping-his-code-' + rowIndex"
                           ></cm-text>
-                          @if (rowError(row, 'HISCode', 'HIS Code')) {
+                          @if (rowError(row, 'HISCode', 'HIS Code') && showRowErrorMessage(row, 'HISCode', rowIndex)) {
                           <span class="text-invalid pt-0 ps-0 prompt-required-error">{{ rowError(row, 'HISCode', 'HIS Code') }}</span>
                           }
                         </div>

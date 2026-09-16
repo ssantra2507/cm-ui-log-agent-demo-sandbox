@@ -58,6 +58,7 @@ describe('PatientDataManagementComponent', () => {
   let router: jasmine.SpyObj<Router>;
   let location: jasmine.SpyObj<Location>;
   let encMove: jasmine.SpyObj<EncMoveDataService>;
+  let toastService: jasmine.SpyObj<ToastNotificationService>;
   let functionCode = MidasFunctions.MVENC;
 
   const emptyMoveEncounterState = (): MoveEncounterState => ({
@@ -144,6 +145,8 @@ describe('PatientDataManagementComponent', () => {
     encMove = jasmine.createSpyObj('EncMoveDataService', ['releaseLock']);
     encMove.releaseLock.and.returnValue(of(true));
 
+    toastService = jasmine.createSpyObj('ToastNotificationService', ['ErrorToast', 'genericToast', 'successToast']);
+
     const modalService = jasmine.createSpyObj('BsModalService', ['show', 'getModalsCount', 'hide'], {
       onHide: new Subject(),
       onHidden: new Subject(),
@@ -198,7 +201,7 @@ describe('PatientDataManagementComponent', () => {
         { provide: RulesService, useValue: rulesService },
         { provide: NgxSpinnerService, useValue: spinner },
         { provide: HelpService, useValue: helpService },
-        { provide: ToastNotificationService, useValue: jasmine.createSpyObj('ToastNotificationService', ['ErrorToast', 'genericToast']) },
+        { provide: ToastNotificationService, useValue: toastService },
         { provide: EncMoveDataService, useValue: encMove },
         { provide: Location, useValue: location },
         { provide: BsModalRef, useValue: { hide: jasmine.createSpy('hide') } },
@@ -341,10 +344,165 @@ describe('PatientDataManagementComponent', () => {
       expect(() => component['cleanUpForm']()).not.toThrow();
     });
 
-    it('saveForm() should be a no-op and never call the Move Encounter API', () => {
+    it('saveForm() should be a no-op when the Move Encounter tab is not mounted', () => {
       create();
+      expect(() => component.saveForm()).not.toThrow();
+    });
+
+    it('saveForm() should call moveEncounter() on the mounted tab', () => {
+      create();
+      const moveEncounterSpy = jasmine.createSpy('moveEncounter');
+      component.moveEncounterTabComponent = { moveEncounter: moveEncounterSpy } as any;
+
       component.saveForm();
-      expect(encMove.releaseLock).not.toHaveBeenCalled();
+
+      expect(moveEncounterSpy).toHaveBeenCalled();
+    });
+  });
+
+  describe('page-level footer: onSave / onCancel', () => {
+    // `cm-form-footer`'s (save) output: `true`/`false` both mean "run the move" (this screen only
+    // shows Save & close, via [showSave]="false"); `null` is a split-button option, which this footer
+    // never configures, so it must be a no-op.
+    it('onSave(true) should call saveForm()', () => {
+      create();
+      const moveEncounterSpy = jasmine.createSpy('moveEncounter');
+      component.moveEncounterTabComponent = { moveEncounter: moveEncounterSpy } as any;
+
+      component.onSave(true);
+
+      expect(moveEncounterSpy).toHaveBeenCalled();
+    });
+
+    it('onSave(null) should be a no-op', () => {
+      create();
+      const moveEncounterSpy = jasmine.createSpy('moveEncounter');
+      component.moveEncounterTabComponent = { moveEncounter: moveEncounterSpy } as any;
+
+      component.onSave(null);
+
+      expect(moveEncounterSpy).not.toHaveBeenCalled();
+    });
+
+    // onCancel() must run the same dirty-check flow as every other module's Cancel — delegate to the
+    // base's own cancelForm() with this screen's theForm/theData/accessLog, not a bespoke close.
+    it('onCancel() should delegate to cancelForm() with theForm, theData and accessLog', () => {
+      create();
+      component.ngOnInit();
+      const cancelFormSpy = spyOn(component, 'cancelForm');
+
+      component.onCancel();
+
+      expect(cancelFormSpy).toHaveBeenCalledWith(component.theForm, component.theData, component.accessLog);
+    });
+  });
+
+  describe('dirty tracking (destination-patient-picked -> Unsaved-Changes prompt)', () => {
+    it('onMoveEncounterStateChange should mark theForm dirty once a destination patient is picked', () => {
+      create();
+      component.ngOnInit();
+      openItemsService.setItemIsDirty.calls.reset();
+
+      component.onMoveEncounterStateChange({ ...emptyMoveEncounterState(), destinationPatientOID: 200 });
+
+      expect(component.theForm.dirty).toBeTrue();
+      expect(component.isDirty).toBeTrue();
+      expect(openItemsService.setItemIsDirty).toHaveBeenCalledWith(component.footerItemIndex, true);
+    });
+
+    it('onMoveEncounterStateChange should mark theForm pristine again once the destination is cleared', () => {
+      create();
+      component.ngOnInit();
+      component.onMoveEncounterStateChange({ ...emptyMoveEncounterState(), destinationPatientOID: 200 });
+      openItemsService.setItemIsDirty.calls.reset();
+
+      component.onMoveEncounterStateChange({ ...emptyMoveEncounterState(), destinationPatientOID: 0 });
+
+      expect(component.theForm.dirty).toBeFalse();
+      expect(component.isDirty).toBeFalse();
+    });
+
+    // The base's own `ngDoCheck` only ever sets the pill-level dirty flag to `true` — nothing there
+    // ever clears it, so without this explicit reset (see the comment on the call site), a page closed
+    // right after the sidebar's own Cancel would still show a stale Unsaved-Changes prompt.
+    it('should explicitly clear the pill-level dirty flag once the destination is cleared (base ngDoCheck never does)', () => {
+      create();
+      component.ngOnInit();
+      component.onMoveEncounterStateChange({ ...emptyMoveEncounterState(), destinationPatientOID: 200 });
+      openItemsService.setItemIsDirty.calls.reset();
+
+      component.onMoveEncounterStateChange({ ...emptyMoveEncounterState(), destinationPatientOID: 0 });
+
+      expect(openItemsService.setItemIsDirty).toHaveBeenCalledWith(component.footerItemIndex, false);
+    });
+
+    it('should NOT mark theForm dirty merely from opening the panel or picking a source patient', () => {
+      create();
+      component.ngOnInit();
+
+      component.onMoveEncounterStateChange({
+        ...emptyMoveEncounterState(),
+        sourcePatientOID: 100,
+        selectedEncounterOID: 10,
+        panelOpen: true,
+        destinationPatientOID: 0,
+      });
+
+      expect(component.theForm.dirty).toBeFalse();
+    });
+
+    it('should reapply a restored dirty flag onto theForm (mirrors initializePageTracking\'s own restore sequence)', () => {
+      create();
+      component.ngOnInit();
+      const stored = {
+        functionCode: MidasFunctions.MVENC,
+        theData: { OID: 0, moveEncounter: { ...emptyMoveEncounterState(), destinationPatientOID: 200 } },
+        activeTabId: PatientDataManagementTabId.MoveEncounter,
+        selectedTab: 'Move Encounter',
+        isDirty: true,
+      } as PatientDataManagementStorageEntity;
+
+      // `initializePageTracking` sets `this.isDirty` from `stored.isDirty` BEFORE calling
+      // `assignDataFromStorage`, then calls `setFormStatus()` and `setItemIsDirty()` — replicated here
+      // rather than calling `assignDataFromStorage` in isolation, which does not touch either on its own.
+      openItemsService.setItemIsDirty.calls.reset();
+      component.isDirty = stored.isDirty;
+      component['assignDataFromStorage'](stored);
+      component.setFormStatus();
+      component['openItemsService'].setItemIsDirty(component.footerItemIndex, component.isDirty);
+
+      expect(component.theForm.dirty).toBeTrue();
+      expect(openItemsService.setItemIsDirty).toHaveBeenCalledWith(component.footerItemIndex, true);
+    });
+  });
+
+  describe('onMoveEncounterSucceeded', () => {
+    it('should navigate away (save-and-close), matching every other module’s save-then-leave path', () => {
+      create();
+      component.ngOnInit();
+
+      component.onMoveEncounterSucceeded();
+
+      expect(router.navigate).toHaveBeenCalled();
+    });
+
+    it('should NOT post a second, generic audit entry (the tab already posted its own detailed one)', () => {
+      create();
+      component.ngOnInit();
+      accessLogService.addAuditLog.calls.reset();
+
+      component.onMoveEncounterSucceeded();
+
+      expect(accessLogService.addAuditLog).not.toHaveBeenCalled();
+    });
+
+    it('should NOT show a second, generic success toast (the tab already toasted)', () => {
+      create();
+      component.ngOnInit();
+
+      component.onMoveEncounterSucceeded();
+
+      expect(toastService.successToast).not.toHaveBeenCalled();
     });
   });
 

@@ -88,9 +88,12 @@
         </div>
 
         <!--
-          Legacy's txtLookup + btnLookup (:434, :568, :1848). Server-side: the term is an argument to
-          FolderGet, so it searches the whole folder rather than the capped page the grid holds. Enter
-          submits it, because legacy sets AcceptButton = btnLookup.
+          Legacy's txtLookup + btnLookup (:434, :568, :1848), server-side: the term is an argument to
+          FolderGet, so it searches the whole folder rather than the capped page the grid holds.
+          Divergence: no button — every keystroke feeds a debounced auto-search (`onLookupChange`/
+          `lookupInput$`), so the list filters as the user types instead of waiting for an explicit
+          submit. `(keyup.enter)` still fires immediately, bypassing the debounce, for a user who
+          wants the result right away rather than waiting the ~300ms out.
         -->
         <div class="d-flex align-items-end gap-2 p-2 fm-toolbar">
           <div class="fm-lookup">
@@ -104,16 +107,6 @@
               [attr.data-testid]="'file-manager-lookup-input'"
             ></sympl-text-field>
           </div>
-
-          <sympl-secondary-button
-            type="button"
-            size="sm"
-            text="Lookup"
-            icon="si-search"
-            [disabled]="!selectedFolder || isLocked"
-            (click)="runLookup()"
-            [attr.data-testid]="'file-manager-lookup-btn'"
-          ></sympl-secondary-button>
 
           <div class="flex-grow-1"></div>
 
@@ -239,6 +232,7 @@
                 Date Modified
                 <p-sortIcon field="DateModifiedDisplay"></p-sortIcon>
               </th>
+              <th style="width: 70px" class="text-center">Actions</th>
             </tr>
           </ng-template>
 
@@ -335,31 +329,97 @@
               >
                 {{ row.DateModifiedDisplay || '' }}
               </td>
+
+              <!--
+                Per-row "..." actions menu — the same kebab + Bootstrap dropdown-menu pattern used for
+                row actions elsewhere in this app (e.g. referrals.component.html), rather than a
+                dedicated selection-driven side panel: each row acts on ITSELF, independent of which row
+                (if any) is selected/highlighted for the preview. Open/Export carry no `isLocked` guard
+                because their own handlers don't need one (CF-021: read-only actions stay live even
+                while another row's rename is in progress); Rename/Delete visually grey out under
+                `isLocked` to match the guard their own handlers actually enforce.
+
+                Escape-to-close: Bootstrap's own dropdown JS listens for `keydown` via document-level
+                delegation matching `[data-bs-toggle="dropdown"]` or `.dropdown-menu` as the EVENT'S
+                TARGET (node_modules/bootstrap/js/dist/dropdown.js — `dataApiKeydownHandler`) — i.e. it
+                depends on one of those elements actually HOLDING keyboard focus. `sympl-icon` has no
+                `tabindex` by default, so a click never moves focus onto it and a later Escape lands
+                nowhere Bootstrap is listening. `tabindex="0"` here is the real fix — once the toggle is
+                focusable, clicking it (as any focusable element) moves focus there and Bootstrap's own
+                Escape handling works unassisted. `closeRowActionsMenu` is a defensive fallback only
+                (state-checked, so it can't re-open an already-closed menu), in case some environment
+                doesn't grant that focus.
+              -->
+              <td class="p-2 text-center">
+                @if (isActionable(row)) {
+                <div class="dropdown" (keydown.escape)="closeRowActionsMenu($event)">
+                  <sympl-icon
+                    [id]="'file-manager-row-actions-toggle-' + rowIndex"
+                    name="si-more-horizontal"
+                    class="action-button-dropdown"
+                    data-bs-toggle="dropdown"
+                    tabindex="0"
+                    aria-haspopup="true"
+                    aria-expanded="false"
+                    [attr.data-testid]="'file-manager-row-actions-' + rowIndex"
+                  ></sympl-icon>
+                  <ul
+                    class="dropdown-menu dropdown-menu-right grid-row-actions-menu p-1"
+                    [attr.aria-labelledby]="'file-manager-row-actions-toggle-' + rowIndex"
+                  >
+                    <li class="dropdown-header text-body">Row Actions</li>
+                    <li
+                      class="dropdown-item"
+                      (click)="openRow(row)"
+                      [attr.data-testid]="'file-manager-open-btn-' + rowIndex"
+                    >
+                      <sympl-icon name="si-eye" size="sm"></sympl-icon>
+                      Open
+                    </li>
+                    <li
+                      class="dropdown-item"
+                      (click)="downloadRow(row)"
+                      [attr.data-testid]="'file-manager-export-btn-' + rowIndex"
+                    >
+                      <sympl-icon name="si-download" size="sm"></sympl-icon>
+                      Export
+                    </li>
+                    @if (canModify) {
+                    <li
+                      class="dropdown-item"
+                      [ngClass]="isLocked ? 'dropdown-item-disabled' : ''"
+                      (click)="startRename(row)"
+                      [attr.data-testid]="'file-manager-rename-btn-' + rowIndex"
+                    >
+                      <sympl-icon name="si-pencil" size="sm"></sympl-icon>
+                      Rename
+                    </li>
+                    <li
+                      class="dropdown-item"
+                      [ngClass]="isLocked ? 'dropdown-item-disabled' : ''"
+                      (click)="deleteRow(row)"
+                      [attr.data-testid]="'file-manager-delete-btn-' + rowIndex"
+                    >
+                      <sympl-icon name="si-trash" size="sm"></sympl-icon>
+                      Delete
+                    </li>
+                    }
+                  </ul>
+                </div>
+                }
+              </td>
             </tr>
           </ng-template>
 
           <ng-template pTemplate="emptymessage">
             <tr>
-              <td colspan="3" class="p-3">
+              <td colspan="4" class="p-3">
                 {{ selectedFolder ? 'No files were found.' : 'Select a folder to see its files.' }}
               </td>
             </tr>
           </ng-template>
         </p-table>
         </div>
-      </div>
-    </div>
-
-    <!-- ============================ Actions (right panel) ============================ -->
-    <div class="col-md-2 fm-actions-col">
-      <div class="fm-pane">
-        <cm-file-manager-actions
-          [selectedFile]="selectedFile"
-          [canModify]="canModify"
-          [isLocked]="isLocked"
-          (actionClick)="onFileAction($event)"
-          [attr.data-testid]="'file-manager-actions'"
-        ></cm-file-manager-actions>
       </div>
     </div>
 
