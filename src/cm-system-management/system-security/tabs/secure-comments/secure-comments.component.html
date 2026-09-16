@@ -68,6 +68,8 @@
         selectionMode="checkbox"
         [selection]="theForm.get(controlName)?.value"
         (selectionChange)="onSelectionChange($event)"
+        (onNodeSelect)="onNodeCheckToggle($event, true)"
+        (onNodeUnselect)="onNodeCheckToggle($event, false)"
         [propagateSelectionUp]="true"
         [propagateSelectionDown]="true"
         emptyMessage=""
