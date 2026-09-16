@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { NO_ERRORS_SCHEMA, ViewContainerRef } from '@angular/core';
+import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
@@ -7,9 +7,7 @@ import { ToastrModule } from 'ngx-toastr';
 import { AuthService, CoreService as ApiCoreService, HomeService } from 'projects/cm-midas-api';
 import { AuthenticationService, CoreService } from 'src/cm-services/public-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
-import { By } from '@angular/platform-browser';
 import { ActivatedRoute } from '@angular/router';
-import { EhExpandableGridComponent } from '../expandable-grid/eh-expandable-grid.component';
 import { MedicalTabComponent } from './medical-tab.component';
 
 describe('MedicalTabComponent', () => {
@@ -50,6 +48,9 @@ describe('MedicalTabComponent', () => {
       Medications: fb.array([]),
       Allergies: fb.array([]),
       Immunizations: fb.array([]),
+      Risks: fb.array([]),
+      PastHistory: fb.array([]),
+      Visits: fb.array([]),
     });
     component.isInquiry = false;
   });
@@ -119,25 +120,6 @@ describe('MedicalTabComponent', () => {
       component.removeRow('Medications', 0);
 
       expect(component.getArray('Medications').dirty).toBeTrue();
-    });
-  });
-
-  // verifies immunizationRowBuilder (bound row-factory passed into the expandable grid) produces a fresh
-  // Immunizations row using the shared buildEmployeeHealthRow factory
-  describe('immunizationRowBuilder', () => {
-    it('should build a fresh Immunizations row group', () => {
-      const row = component.immunizationRowBuilder();
-
-      expect(row.get('Immunization')).toBeTruthy();
-      expect(row.get('Site')).toBeTruthy();
-      expect(row.get('Files')).toBeTruthy();
-    });
-
-    it('should build a new, independent group instance on each call', () => {
-      const first = component.immunizationRowBuilder();
-      const second = component.immunizationRowBuilder();
-
-      expect(first).not.toBe(second);
     });
   });
 
@@ -260,20 +242,6 @@ describe('MedicalTabComponent', () => {
       expect(bindings.get('Medication')).toEqual('Formulary');
       expect(bindings.get('Allergy')).toEqual('EmpHlthAllergies');
     });
-
-    it('should bind the Immunizations detail-panel fields to their established dictionaries', () => {
-      component.addRow('Immunizations');
-      fixture.detectChanges();
-
-      const bindings = dictionaryBindings(renderDetailTemplate(component.getArray('Immunizations').at(0)));
-
-      expect(bindings.get('Immunization')).toEqual('EmpHlthImmunization');
-      expect(bindings.get('FollowUpAction')).toEqual('EmpHlthActions');
-      expect(bindings.get('AdministeredBy')).toEqual('Employees');
-      expect(bindings.get('Route')).toEqual('MedicationRoute');
-      expect(bindings.get('Site')).toEqual('Site');
-      expect(bindings.get('Manufacturer')).toEqual('DrugManufacturers');
-    });
   });
 
   /** formControlName -> dictionary for every cm-dictionary under the given roots. */
@@ -283,17 +251,5 @@ describe('MedicalTabComponent', () => {
     return new Map(
       found.map((el: Element) => [el.getAttribute('formControlName') ?? '', el.getAttribute('dictionary') ?? ''])
     );
-  }
-
-  /** The expandable grid's detail panel only renders once PrimeNG expands a row, which needs a real
-   *  Table. Render the projected detail template directly instead — the bindings under test are static
-   *  attributes, so an embedded view of the same TemplateRef is equivalent and far less brittle. */
-  function renderDetailTemplate(row: unknown): Element[] {
-    const grid = fixture.debugElement.query(By.directive(EhExpandableGridComponent));
-    const view = grid.injector
-      .get(ViewContainerRef)
-      .createEmbeddedView(grid.componentInstance.detailTemplate, { $implicit: row });
-    view.detectChanges();
-    return view.rootNodes.filter((node: Node) => node.nodeType === Node.ELEMENT_NODE) as Element[];
   }
 });

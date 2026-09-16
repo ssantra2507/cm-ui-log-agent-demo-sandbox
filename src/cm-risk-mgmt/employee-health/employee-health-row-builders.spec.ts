@@ -208,14 +208,12 @@ describe('employee-health-row-builders', () => {
     });
 
     describe('StdDxTests', () => {
-      it('should create the 7 test fields, AnatomicSite/Comments detail fields, and a Files array', () => {
+      it('should create the 4 test fields, AnatomicSite/Comments detail fields, and a Files array', () => {
         const row = buildEmployeeHealthRow('StdDxTests', fb, cv);
         [
           'Test',
           'DateOfTest',
           'FinalResult',
-          'ResultDate',
-          'FollowUpAction',
           'FollowUpDate',
           'AnatomicSite',
           'Comments',

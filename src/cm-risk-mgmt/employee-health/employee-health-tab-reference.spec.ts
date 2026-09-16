@@ -128,29 +128,27 @@ describe('employee-health tab reference', () => {
       expect(GetEmployeeHealthTabReference().ByField).toEqual({
         Medications: EmployeeHealthTabs.Medical,
         Allergies: EmployeeHealthTabs.Medical,
-        Immunizations: EmployeeHealthTabs.Medical,
+        PastHistory: EmployeeHealthTabs.Medical,
+        Visits: EmployeeHealthTabs.Medical,
+        Risks: EmployeeHealthTabs.Medical,
         EmployeeHealthComments: EmployeeHealthTabs.Medical,
-        PastHistory: EmployeeHealthTabs.History,
-        Visits: EmployeeHealthTabs.History,
-        Risks: EmployeeHealthTabs.RisksTests,
-        StdDxTests: EmployeeHealthTabs.RisksTests,
+        Immunizations: EmployeeHealthTabs.ImmunizationsTesting,
+        StdDxTests: EmployeeHealthTabs.ImmunizationsTesting,
         Injuries: EmployeeHealthTabs.Injuries,
         CommunicableExposures: EmployeeHealthTabs.Exposures,
         EnvironmentalExposures: EmployeeHealthTabs.Exposures,
-        Followup: EmployeeHealthTabs.Followup,
-        Interviews: EmployeeHealthTabs.Interviews,
+        Followup: EmployeeHealthTabs.FollowupInterviews,
+        Interviews: EmployeeHealthTabs.FollowupInterviews,
       });
     });
 
-    it('should expose the 8 tabs in their present order', () => {
+    it('should expose the 6 tabs in their present order', () => {
       expect(enumNames(EmployeeHealthTabs)).toEqual([
         'Medical',
-        'History',
-        'RisksTests',
-        'Injuries',
+        'ImmunizationsTesting',
         'Exposures',
-        'Followup',
-        'Interviews',
+        'Injuries',
+        'FollowupInterviews',
         'UserFields',
       ]);
     });
