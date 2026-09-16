@@ -1232,6 +1232,15 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     } else {
       parsed = !!value;
     }
+    // A value that already matches the row is not a user action, and is dropped rather than reported as
+    // an edit. sympl-toggle emits `symplvalue` from its `value` watcher, so each card's Active state
+    // written from Angular comes straight back as if it had been switched — which means simply opening
+    // this drawer would report every rule as changed, marking the Assignment Definition tab dirty and
+    // lighting up the pill's unsaved-changes icon untouched. Switching the toggle by hand always flips
+    // the value, so a real change is never mistaken for this echo.
+    if (!!group?.get('Active')?.value === parsed) {
+      return;
+    }
     group.get('Active')?.setValue(parsed);
     this.onRuleFieldChange(index);
   }

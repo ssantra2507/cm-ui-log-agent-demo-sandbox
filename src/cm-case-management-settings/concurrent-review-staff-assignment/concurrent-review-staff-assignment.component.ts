@@ -25,7 +25,10 @@ import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions'
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { StaffWorkAssignmentDefinitionComponent } from './staff-work-assignment-definition/staff-work-assignment-definition.component';
+import {
+  AssignmentDefinitionStorageEntity,
+  StaffWorkAssignmentDefinitionComponent,
+} from './staff-work-assignment-definition/staff-work-assignment-definition.component';
 import {
   StaffWorkAssignmentComponent,
   StaffWorkAssignmentStorageEntity,
@@ -59,6 +62,8 @@ export interface ConcurrentReviewStaffAssignmentStorageEntity extends PillEntity
   reassignmentProcessing?: ReassignmentProcessingStorageEntity;
   /** Work Assignment tab state: the employee grid, the employee open, and any unsaved rule edits. */
   workAssignment?: StaffWorkAssignmentStorageEntity;
+  /** Assignment Definition tab state: the facility grid and the facility its drawer was open on. */
+  assignmentDefinition?: AssignmentDefinitionStorageEntity;
 }
 
 @Component({
@@ -130,6 +135,12 @@ export class ConcurrentReviewStaffAssignmentComponent
    * when the tab was never rendered on this visit.
    */
   private cachedWorkAssignment: StaffWorkAssignmentStorageEntity;
+
+  /**
+   * Assignment Definition state read back from session storage. Kept here so it is written out again even
+   * when the tab was never rendered on this visit.
+   */
+  private cachedAssignmentDefinition: AssignmentDefinitionStorageEntity;
 
   /** Handle for the deferred hand-off of stored state to the tabs, cleared if the pill closes first. */
   private restoreTimerId: ReturnType<typeof setTimeout> = null;
@@ -385,13 +396,20 @@ export class ConcurrentReviewStaffAssignmentComponent
     this.cachedPendingReviews = storedData.pendingReviews;
     this.cachedReassignmentProcessing = storedData.reassignmentProcessing;
     this.cachedWorkAssignment = storedData.workAssignment;
-    if (this.cachedPendingReviews || this.cachedReassignmentProcessing || this.cachedWorkAssignment) {
+    this.cachedAssignmentDefinition = storedData.assignmentDefinition;
+    if (
+      this.cachedPendingReviews ||
+      this.cachedReassignmentProcessing ||
+      this.cachedWorkAssignment ||
+      this.cachedAssignmentDefinition
+    ) {
       // The tabs are view children that do not exist yet, so hand their state over on the next tick.
       this.restoreTimerId = setTimeout(() => {
         this.restoreTimerId = null;
         this.pendingReviews?.assignDataFromStorage(this.cachedPendingReviews);
         this.reassignmentProcessing?.assignDataFromStorage(this.cachedReassignmentProcessing);
         this.workAssignment?.assignDataFromStorage(this.cachedWorkAssignment);
+        this.definitionComponent?.assignDataFromStorage(this.cachedAssignmentDefinition);
       });
     }
   }
@@ -404,6 +422,7 @@ export class ConcurrentReviewStaffAssignmentComponent
       pendingReviews: this.pendingReviews?.getDataToStore() ?? this.cachedPendingReviews,
       reassignmentProcessing: this.reassignmentProcessing?.getDataToStore() ?? this.cachedReassignmentProcessing,
       workAssignment: this.workAssignment?.getDataToStore() ?? this.cachedWorkAssignment,
+      assignmentDefinition: this.definitionComponent?.getDataToStore() ?? this.cachedAssignmentDefinition,
     };
   }
 
