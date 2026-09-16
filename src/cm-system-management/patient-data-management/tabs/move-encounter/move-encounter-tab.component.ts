@@ -16,7 +16,8 @@ import { Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { TableModule } from 'primeng/table';
-import { filter, skip, take } from 'rxjs/operators';
+import { Subscription } from 'rxjs';
+import { filter, retry, skip, take } from 'rxjs/operators';
 
 import { AccessLogAction, MidasFunctions } from 'projects/cm-midas-api';
 import { EncMove } from 'projects/cm-midas-api/model/encMove';
@@ -147,6 +148,9 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
   private readonly authenticationService = inject(AuthenticationService);
   private readonly toastService = inject(ToastNotificationService);
   private readonly cd = inject(ChangeDetectorRef);
+
+  /** The one live subscription on the shared patient-lookup result stream, if any. See `openPatientLookup`. */
+  private lookupResultSubscription?: Subscription;
 
   // ---------------------------------------------------------------------------
   // State
@@ -293,12 +297,23 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
    * initial `null`), and `take(1)` after the emptiness filter unsubscribes as soon as a real selection
    * arrives — so a cancelled modal leaves no live subscription behind and a later, unrelated lookup
    * cannot deliver into this callback.
+   *
+   * That "cancelled modal leaves no live subscription" claim only holds if the *cancel* path itself
+   * pushes a value the `filter` rejects. If it instead pushes nothing at all (closing the modal without
+   * emitting), this subscription stays armed indefinitely. Opening the SOURCE lookup, cancelling it,
+   * then opening the DESTINATION lookup leaves two live subscriptions on the same shared
+   * `patientLookupDetails` `BehaviorSubject` — a `.next()` from the destination pick satisfies both
+   * `filter`s at once, so `applySourcePatient` and `applyDestinationPatient` both run against the SAME
+   * details, silently applying the destination pick as the source too. `lookupResultSubscription`
+   * unsubscribes any previous still-armed lookup before arming a new one, so at most one is ever live.
    */
   private openPatientLookup(
     formLevel: 'Patient' | 'Encounter',
     lookupTitle: string,
     onSelected: (details: PatientLookupDetails) => void
   ): void {
+    this.lookupResultSubscription?.unsubscribe();
+
     const cmFunction: CMFunction = {
       FunctionCode: 'CMDL' as MidasFunctions,
       ClickAction: 'reportEncounterLookup',
@@ -314,13 +329,14 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
     const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
     this.modalService.show(PatientlookupComponent, modalOptions);
 
-    this.subSink.sink = this.patientService.patientLookupDetails
+    this.lookupResultSubscription = this.patientService.patientLookupDetails
       .pipe(
         skip(1),
         filter((details) => !!(details?.OID || details?.Name)),
         take(1)
       )
       .subscribe((details) => onSelected(details));
+    this.subSink.sink = this.lookupResultSubscription;
   }
 
   /**
@@ -373,6 +389,15 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
    * A previously held lock is released first — selecting a different encounter must not leave the
    * earlier one locked for everyone else. `loadingEncounter` blocks a second concurrent GET, so a
    * double click cannot produce two locks of which only one is ever released.
+   *
+   * `retry({ count: 1, delay: 300 })`: `EncMoveGetEncData` takes the record lock as a side effect of
+   * being *called* — server-side, not of the response arriving. If the response is lost in transit
+   * (dropped connection, timeout) after the server already ran it, this session now holds a lock whose
+   * id never reached the client — nothing in `lockId`/`theData` points at it, so no exit path can ever
+   * release it. There is no way to recover that specific id from here (it was never received), but a
+   * same-session re-request of the same encounter re-affirms its own lock and returns a fresh, ordinary
+   * response — so one bounded automatic retry turns most transient failures into a normal success that
+   * *does* get captured, instead of surfacing an error while quietly leaving the orphaned lock behind.
    */
   selectEncounter(encounterOID: number): void {
     if (this.isInquiry || this.loadingEncounter()) {
@@ -389,33 +414,40 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
     this.destinationPatientOID.set(0);
     this.destinationPatientLabel.set('');
 
-    this.subSink.sink = this.encMove.getEncounter(encounterOID).subscribe({
-      next: (payload) => {
-        this.loadingEncounter.set(false);
-        this.selectedEncounterOID.set(encounterOID);
-        // Carries the lock only (`LockID`/`LockMessage`) — the panel's summary reads the row already
-        // in `encounters()`, not this payload, so no display backfill happens here.
-        this.encounter.set(payload ?? null);
-        this.lockId.set(payload?.LockID ?? 0);
-        const lockMessage = payload?.LockMessage ?? '';
-        this.lockMessage.set(lockMessage);
-        this.panelOpen.set(true);
-        this.emitState();
-        this.cd?.detectChanges();
-        if (lockMessage) {
-          this.showLockContentionModal(lockMessage);
-        }
-      },
-      error: (err) => {
-        this.loadingEncounter.set(false);
-        console.error('Unable to load the encounter to move', err);
-        this.toastService.ErrorToast(
-          'Unable to open encounter',
-          'The encounter could not be read. Try again, or use the desktop application.'
-        );
-        this.cd?.detectChanges();
-      },
-    });
+    this.subSink.sink = this.encMove
+      .getEncounter(encounterOID)
+      .pipe(retry({ count: 1, delay: 300 }))
+      .subscribe({
+        next: (payload) => {
+          this.loadingEncounter.set(false);
+          this.selectedEncounterOID.set(encounterOID);
+          // Carries the lock only (`LockID`/`LockMessage`) — the panel's summary reads the row already
+          // in `encounters()`, not this payload, so no display backfill happens here. `SSNFrom` is
+          // blanked before it ever reaches a signal: `theData` (and this whole state) round-trips
+          // through unencrypted session storage on every pill save, and the SSN is never displayed or
+          // sent back on save (`moveEncounter()`'s command carries only OIDs and the lock id) — nothing
+          // downstream needs the real value.
+          this.encounter.set(payload ? { ...payload, SSNFrom: '' } : null);
+          this.lockId.set(payload?.LockID ?? 0);
+          const lockMessage = payload?.LockMessage ?? '';
+          this.lockMessage.set(lockMessage);
+          this.panelOpen.set(true);
+          this.emitState();
+          this.cd?.detectChanges();
+          if (lockMessage) {
+            this.showLockContentionModal(lockMessage);
+          }
+        },
+        error: (err) => {
+          this.loadingEncounter.set(false);
+          console.error('Unable to load the encounter to move', err);
+          this.toastService.ErrorToast(
+            'Unable to open encounter',
+            'The encounter could not be read. Try again, or use the desktop application.'
+          );
+          this.cd?.detectChanges();
+        },
+      });
   }
 
   /**
@@ -450,6 +482,10 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
    * `EncMoveGetPatData`'s response is merged **four fields only** (`MRNTo` / `PatientNameTo` /
    * `SSNTo` / `UniversalIDTo`). A wholesale overwrite would zero `LockID` and the From-side members,
    * which would silently make the move impossible.
+   *
+   * `SSNTo` is blanked rather than merged in: this state round-trips through unencrypted session
+   * storage on every pill save, and the SSN is never displayed (the "Moving to" card shows
+   * name/DOB/MRN only) or sent back on save — there is no reason to carry the real value at all.
    */
   private applyDestinationPatient(details: PatientLookupDetails): void {
     const patientOID = details?.OID ?? 0;
@@ -481,7 +517,7 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
                 ...current,
                 MRNTo: payload?.MRNTo ?? '',
                 PatientNameTo: payload?.PatientNameTo ?? '',
-                SSNTo: payload?.SSNTo ?? '',
+                SSNTo: '',
                 UniversalIDTo: payload?.UniversalIDTo ?? '',
               }
             : current
