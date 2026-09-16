@@ -206,11 +206,35 @@ export class ListingPageComponent {
    * The page number is `detail.page`, **not** `detail.current` (`current` is the element's *input*
    * property, not part of the event payload), and the paginator has already reset itself to page 1
    * when the page size changed, so `detail.page` is authoritative for both interactions.
+   *
+   * Leaving the page **resets the sort direction to ascending while keeping the sort field**, and
+   * drops the row selection — parity with the document list, the app's other client-sorted +
+   * server-paged grid (`document-list.component.ts:552-564`: `currentIndex = -1`, `sortOrder = 1`,
+   * then the field is re-applied to the incoming page). Because sorting here is a `computed` over
+   * `rows()`, the reset needs no re-sort call: the new page renders ascending on the same field as
+   * soon as the host swaps `rows`.
    */
   public onPaginate(event: unknown): void {
     const detail = (event as { detail?: { page?: number; pageSize?: number } })?.detail ?? {};
     const pageSize = detail.pageSize ?? this.paging()?.pageSize ?? this.pageSizeOptions()[0];
+    this.resetSortDirectionForNewPage();
+    this.selected = null;
     this.pageChange.emit({ page: detail.page ?? 1, pageSize });
+  }
+
+  /**
+   * Re-seats the active sort at ascending on the same field. `sortChange` is emitted so a host
+   * persisting sort state (the pill restore) records the direction the user will actually see —
+   * a silent reset would leave the host holding `desc` for an ascending grid.
+   */
+  private resetSortDirectionForNewPage(): void {
+    const current = this.activeSort();
+    if (!current?.field || current.order === 1) {
+      return;
+    }
+    const next: ListingSort = { field: current.field, order: 1 };
+    this.activeSort.set(next);
+    this.sortChange.emit(next);
   }
 
   public onRowActivate(row: unknown): void {
