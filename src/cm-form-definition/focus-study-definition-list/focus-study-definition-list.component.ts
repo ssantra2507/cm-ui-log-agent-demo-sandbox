@@ -40,6 +40,7 @@ import {
   DuplicateFocusStudyModalComponent,
   DuplicateFocusStudyResult,
 } from './duplicate-focus-study-modal/duplicate-focus-study-modal.component';
+import { FocusStudyDefinitionListTestIds } from './focus-study-definition-list.testids';
 
 /** One listing row. The list call returns the same DTO the editor reads, so no row type of our own. */
 export type FocusDefnRow = FocusCriteriaDefn;
@@ -113,6 +114,9 @@ export const FOCUS_IMPORT_CODE = MidasFunctions.FDI;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyDefnListEntity> implements OnInit {
+  readonly testIds: Readonly<Record<string, string>> = FocusStudyDefinitionListTestIds;
+
+
   private readonly destroyRef = inject(DestroyRef);
   private readonly focusService = inject(FocusService);
   private readonly authService = inject(AuthenticationService);

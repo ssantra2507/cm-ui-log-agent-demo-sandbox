@@ -92,6 +92,7 @@
                     [attr.aria-label]="detailsToolLabel"
                     [disabled]="isInquiryMode ? true : false"
                     (click)="openStudyDetails()"
+                    [attr.data-testid]="testIds.studydetailslnkBtn"
                   >
                   </sympl-tertiary-button>
                   <span class="tools-divider" aria-hidden="true">|</span>
@@ -102,6 +103,7 @@
                     class="mirror-sympl-tools-menu tools-strong"
                     aria-label="Open Help Document"
                     (click)="loadHelpDocument()"
+                    [attr.data-testid]="testIds.helpBtn"
                   >
                   </sympl-tertiary-button>
                   <!--
@@ -126,10 +128,11 @@
                       class="mirror-sympl-tools-menu"
                       aria-label="Display options"
                       (click)="toggleSettingsPopup()"
+                      [attr.data-testid]="testIds.settingsBtn"
                     >
                     </sympl-tertiary-button>
                     <!-- `settings-overlay` is styled in this component's sheet — see the note there. -->
-                    <sympl-overlay-panel #settingsOverlay class="settings-overlay" direction="bottom">
+                    <sympl-overlay-panel #settingsOverlay class="settings-overlay" direction="bottom" [attr.data-testid]="testIds.settingsOverlay">
                       <div class="settings-panel-content">
                         <!--
                           Two sections, per the design: `Display Options` (toggles) then
@@ -174,6 +177,7 @@
                             [disabled]="isInquiryMode ? true : false"
                             [attr.value]="draft"
                             (symplvalue)="onSettingToggle('draft', $event)"
+                            [attr.data-testid]="testIds.chkDraft"
                           ></sympl-toggle>
                           <span class="settings-option-name">Draft</span>
                         </div>
@@ -186,6 +190,7 @@
                             [disabled]="isInquiryMode ? true : false"
                             [attr.value]="authentication"
                             (symplvalue)="onSettingToggle('authentication', $event)"
+                            [attr.data-testid]="testIds.chkAuthentication"
                           ></sympl-toggle>
                           <span class="settings-option-name">Required authentication</span>
                         </div>
@@ -198,6 +203,7 @@
                             [disabled]="isInquiryMode ? true : false"
                             [attr.value]="displayDeactivatedItems"
                             (symplvalue)="onSettingToggle('displayDeactivatedItems', $event)"
+                            [attr.data-testid]="testIds.chkDisplayDeactivatedItems"
                           ></sympl-toggle>
                           <span class="settings-option-name">Display inactive items</span>
                         </div>
@@ -209,6 +215,7 @@
                             [disabled]="isInquiryMode ? true : false"
                             [attr.value]="preview"
                             (symplvalue)="onSettingToggle('preview', $event)"
+                            [attr.data-testid]="testIds.chkPreview"
                           ></sympl-toggle>
                           <!--
                             `Display rules in preview`, per Figma `17639:116684`. The control is still
@@ -234,6 +241,7 @@
                           [attr.aria-label]="activationLabel"
                           [disabled]="isInquiryMode"
                           (click)="onActivationFromSettings()"
+                          [attr.data-testid]="testIds.studyactivationlnkBtn"
                         >
                           <i class="si si-power" aria-hidden="true"></i>
                           <span class="settings-option-name">{{ activationLabel }}</span>
@@ -247,6 +255,7 @@
                           aria-label="Delete form"
                           [disabled]="isInquiryMode"
                           (click)="onDeleteFromSettings()"
+                          [attr.data-testid]="testIds.deleteFormBtn"
                         >
                           <i class="si si-trash-2" aria-hidden="true"></i>
                           <span class="settings-option-name">Delete</span>
@@ -262,6 +271,7 @@
                     class="mirror-sympl-tools-menu"
                     aria-label="Preview form"
                     (click)="onPreview()"
+                    [attr.data-testid]="testIds.previewBtn"
                   >
                   </sympl-tertiary-button>
                 </div>
@@ -306,6 +316,7 @@
                       type="button"
                       [disabled]="isInquiryMode || CriteriaInvalid || tabvalid ? true : false"
                       (click)="contextVisible = !contextVisible"
+                      [attr.data-testid]="testIds.addRowBtn"
                     >
                     </sympl-secondary-button>
                     <sympl-contextual-menu
@@ -318,6 +329,7 @@
                       (selected)="onbuttonMenuClick($event.detail)"
                       (menuClose)="contextVisible = false"
                       (menuOpen)="getMenuList()"
+                      [attr.data-testid]="testIds.contextualMenu"
                     ></sympl-contextual-menu>
                   </div>
                   <div class="mt-2">
@@ -330,6 +342,7 @@
                       size="sm"
                       type="button"
                       [disabled]="isInquiryMode || !theForm?.controls?.focusDefnType?.valid ? true : false"
+                      [attr.data-testid]="testIds.databaseFieldsBtn"
                     >
                     </sympl-icon-button>
                     }
@@ -352,6 +365,7 @@
                             : 'iPadPreview'
                         )
                       "
+                      [attr.data-testid]="testIds.previewBtn2"
                     >
                     </sympl-icon-button>
                   </div>
@@ -365,8 +379,9 @@
                     has-extended-separator="false"
                     #cmAlloyTabs
                     (selectedTabWithInfo)="tabSelect($event)"
+                    [attr.data-testid]="testIds.cmAlloyTabs"
                   >
-                    <sympl-tab [selected]="activeIndex === 'Fields'" name="Fields">
+                    <sympl-tab [selected]="activeIndex === 'Fields'" name="Fields" [attr.data-testid]="testIds.fields">
                       @if (isDataLoaded) {
                       <cm-app-fields-tab-v2
                         [theForm]="theForm"
@@ -386,12 +401,13 @@
                             !formDefinitionService?.enableEditInfo &&
                             !isEsd
                         }"
+                        [attr.data-testid]="testIds.cmAppFieldsTabV2"
                       ></cm-app-fields-tab-v2>
                       }
                     </sympl-tab>
-                    <sympl-tab [selected]="activeIndex === 'Rules'" name="Rules"> Rules </sympl-tab>
+                    <sympl-tab [selected]="activeIndex === 'Rules'" name="Rules" [attr.data-testid]="testIds.rules"> Rules </sympl-tab>
                     @if (isFD) {
-                    <sympl-tab [selected]="activeIndex === 'Qualifying Criteria'" name="Qualifying Criteria">
+                    <sympl-tab [selected]="activeIndex === 'Qualifying Criteria'" name="Qualifying Criteria" [attr.data-testid]="testIds.qualifyingCriteria">
                       <cm-app-qualifying-criteria-tab
                         [theModel]="qualifyingCriteria"
                         [placeHolder]="placeHolderText.quality"
@@ -403,10 +419,11 @@
                             (draft || authentication || displayDeactivatedItems || preview) &&
                             !formDefinitionService?.enableEditInfo
                         }"
+                        [attr.data-testid]="testIds.cmAppQualifyingCriteriaTab"
                       ></cm-app-qualifying-criteria-tab>
                     </sympl-tab>
                     } @if (isRDE) {
-                    <sympl-tab [selected]="activeIndex === 'Description'" name="Description">
+                    <sympl-tab [selected]="activeIndex === 'Description'" name="Description" [attr.data-testid]="testIds.description">
                       <cm-app-qualifying-criteria-tab
                         [theModel]="qualifyingCriteria"
                         [theForm]="theForm.get('qualifyingTab')"
@@ -418,20 +435,22 @@
                             (draft || authentication || displayDeactivatedItems || preview) &&
                             !formDefinitionService?.enableEditInfo
                         }"
+                        [attr.data-testid]="testIds.cmAppQualifyingCriteriaTab2"
                       ></cm-app-qualifying-criteria-tab>
                     </sympl-tab>
                     }
-                    <sympl-tab [selected]="activeIndex === 'Form'" name="Form">
+                    <sympl-tab [selected]="activeIndex === 'Form'" name="Form" [attr.data-testid]="testIds.form">
                       <cm-app-forms-tab
                         [theForm]="theForm.get('formTab')"
                         [formDesignerType]="isFD"
                         [focusRestrictionDropdown]="draft || authentication || displayDeactivatedItems || preview"
                         [theModel]="formsTabData"
                         [focusRestrictionValue]="focusRestrictionValue"
+                        [attr.data-testid]="testIds.cmAppFormsTab"
                       ></cm-app-forms-tab>
                     </sympl-tab>
                     @if (isRDE) {
-                    <sympl-tab [selected]="activeIndex === 'Save Options'" name="Save Options">
+                    <sympl-tab [selected]="activeIndex === 'Save Options'" name="Save Options" [attr.data-testid]="testIds.saveOptions">
                       <cm-app-rde-save-options-tab
                         [theModel]="rdesaveOptionsData"
                         [ngClass]="scrollbarRDE"
@@ -443,6 +462,7 @@
                             !formDefinitionService?.enableEditInfo
                         }"
                         [rdeSaveForm]="theForm"
+                        [attr.data-testid]="testIds.cmAppRdeSaveOptionsTab"
                       ></cm-app-rde-save-options-tab>
                     </sympl-tab>
                     }
@@ -473,6 +493,7 @@
                         type="button"
                         disabled="false"
                         (click)="toggleMinMax('Preview')"
+                        [attr.data-testid]="testIds.expandBtn"
                       >
                       </sympl-icon-button>
                     </div>
@@ -485,6 +506,7 @@
                         type="button"
                         disabled="false"
                         (click)="tabView($event)"
+                        [attr.data-testid]="testIds.fieldsBtn"
                       >
                       </sympl-icon-button>
                     </div>
@@ -522,6 +544,7 @@
                         type="button"
                         disabled="false"
                         (click)="toggleMinMax('Feild')"
+                        [attr.data-testid]="testIds.expandBtn2"
                       >
                       </sympl-icon-button>
                     </div>
@@ -534,6 +557,7 @@
                         type="button"
                         disabled="false"
                         (click)="tabView($event)"
+                        [attr.data-testid]="testIds.previewBtn3"
                       >
                       </sympl-icon-button>
                     </div>
@@ -577,6 +601,7 @@
                       name="reviewDate"
                       class="align-fix-date"
                       [placeholder]="'MM/DD/YYYY'"
+                      [attr.data-testid]="testIds.reviewDate"
                     ></cm-date>
                     @if ( hasError(previewScreen?.controls?.reviewDate) && previewScreen?.controls?.reviewDate?.touched
                     ) {
@@ -595,7 +620,7 @@
                   >
                     <label class="ControlLabel">Focus ID</label>
                     <div>
-                      <cm-text readonly="true" [placeholder]="'Enter Focus ID'"></cm-text>
+                      <cm-text readonly="true" [placeholder]="'Enter Focus ID'" [attr.data-testid]="testIds.cmText"></cm-text>
                     </div>
                   </div>
                   }
@@ -609,6 +634,7 @@
                           size="sm"
                           type="button"
                           disabled="false"
+                          [attr.data-testid]="testIds.refreshBtn"
                         >
                         </sympl-icon-button>
                       </div>
@@ -635,6 +661,7 @@
                           type="button"
                           disabled="false"
                           (click)="isViewPanelMaximize = !isViewPanelMaximize"
+                          [attr.data-testid]="testIds.expandBtn3"
                         >
                         </sympl-icon-button>
                         } @if (!isViewPanelMaximize) {
@@ -645,6 +672,7 @@
                           type="button"
                           disabled="false"
                           (click)="isViewPanelMaximize = !isViewPanelMaximize"
+                          [attr.data-testid]="testIds.collapseBtn"
                         >
                         </sympl-icon-button>
                         }
@@ -680,6 +708,7 @@
                                 : 'iPadPreview'
                             )
                           "
+                          [attr.data-testid]="testIds.fieldsBtn2"
                         ></sympl-icon-button>
                       </div>
                       }
@@ -687,7 +716,7 @@
                   </div>
                 </div>
                 <div class="row pt-2 m-1 pl-2">
-                  <cm-app-preview-screen></cm-app-preview-screen>
+                  <cm-app-preview-screen [attr.data-testid]="testIds.cmAppPreviewScreen"></cm-app-preview-screen>
                 </div>
               </div>
               }
@@ -709,6 +738,7 @@
       (formClose)="cancelForm(theForm, theData, this.accessLog)"
       (formSaveAndClose)="saveForm(false)"
       (formSaveAndContinue)="saveForm(true)"
+      [attr.data-testid]="testIds.cmAppButtons"
     ></cm-app-buttons>
   </div>
 </form>
