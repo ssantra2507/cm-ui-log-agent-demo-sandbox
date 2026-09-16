@@ -1668,4 +1668,81 @@ describe('SidebarComponent', () => {
       expect(sidebarCommentsServiceMock.requestWorkAssignmentFacilityChange).not.toHaveBeenCalled();
     });
   });
+
+  describe('FACILITY ASSIGNMENT DRAWER — Second Assignment', () => {
+    beforeEach(() => {
+      // Registered by hand, the way the Work Assignment suite does it, so the drawer is listening to the
+      // status subject before the facility below is put in front of it.
+      component.registerSidebarFacilityAssignment();
+      facilityAssignmentSidebarStatusSubject.next(true);
+
+      component.facilityAssignmentDetails = {
+        index: 0,
+        facilityOID: 10,
+        facilityName: 'Midas General Hospital',
+        numberOfAssignVars: 1,
+        firstAssignment: 1,
+        secondAssignment: null,
+        assignmentOptions: [
+          { key: 1, text: 'Location' },
+          { key: 2, text: 'Attending Physician' },
+        ],
+      } as never;
+      component.facilityAssignBy = 1;
+      component.facilityFirstAssignment = 1;
+      component.facilitySecondAssignment = null;
+      component.facilitySecondAssignmentTouched = false;
+    });
+
+    afterEach(() => {
+      facilityAssignmentSidebarStatusSubject.next(false);
+      authServiceMock.setSideBarState.calls.reset();
+    });
+
+    it('says nothing on the field when two encounter fields have only just been picked', () => {
+      component.onFacilityAssignByChange(2);
+
+      expect(component.facilityAssignmentSecondRequired).toBeTrue();
+      expect(component.facilitySecondAssignmentError).toBe('');
+    });
+
+    it('reports "Required" on the field once it has been left empty', () => {
+      component.onFacilityAssignByChange(2);
+      component.onFacilitySecondAssignmentBlur();
+
+      expect(component.facilitySecondAssignmentError).toBe('Required');
+    });
+
+    it('says nothing once the field is answered', () => {
+      component.onFacilityAssignByChange(2);
+      component.onFacilitySecondAssignmentBlur();
+      component.onFacilityAssignmentFieldChange(2, 2);
+
+      expect(component.facilitySecondAssignmentError).toBe('');
+    });
+
+    it('starts clean again after dropping back to one encounter field', () => {
+      component.onFacilityAssignByChange(2);
+      component.onFacilitySecondAssignmentBlur();
+
+      component.onFacilityAssignByChange(1);
+      expect(component.facilitySecondAssignmentTouched).toBeFalse();
+
+      // Back on two fields the field is unanswered again, but not by this user's doing.
+      component.onFacilityAssignByChange(2);
+      expect(component.facilitySecondAssignmentError).toBe('');
+    });
+
+    it('does not carry the empty field over to the next facility the drawer opens on', () => {
+      component.onFacilityAssignByChange(2);
+      component.onFacilitySecondAssignmentBlur();
+      expect(component.facilitySecondAssignmentError).toBe('Required');
+
+      // Closing the drawer drops everything of the facility it was on.
+      facilityAssignmentSidebarStatusSubject.next(false);
+
+      expect(component.facilitySecondAssignmentTouched).toBeFalse();
+      expect(component.facilitySecondAssignmentError).toBe('');
+    });
+  });
 });

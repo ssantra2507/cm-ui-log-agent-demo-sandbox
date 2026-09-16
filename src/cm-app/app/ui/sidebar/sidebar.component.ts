@@ -204,6 +204,15 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   public facilitySecondAssignment: number | null = null;
 
+  /**
+   * Whether the user has been in and out of the Second Assignment dropdown without answering it.
+   *
+   * Choosing "Two Encounter Fields" makes the field mandatory, but the user has not failed to fill it in
+   * merely by revealing it, so the field only reports being empty once they have left it that way. Reset
+   * whenever the drawer moves to another facility, or the field stops applying.
+   */
+  public facilitySecondAssignmentTouched = false;
+
   public readonly facilityAssignByOptions: { key: number; text: string }[] = [
     { key: 1, text: 'Single Encounter Field' },
     { key: 2, text: 'Two Encounter Fields' },
@@ -1342,6 +1351,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
             this.facilityAssignBy = 1;
             this.facilityFirstAssignment = null;
             this.facilitySecondAssignment = null;
+            this.facilitySecondAssignmentTouched = false;
           }
           this.showFacilityAssignment = status;
           this.toggleSidebarVisibility(status);
@@ -1358,6 +1368,8 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
           this.facilityAssignBy = details?.numberOfAssignVars === 2 ? 2 : 1;
           this.facilityFirstAssignment = details?.firstAssignment ?? null;
           this.facilitySecondAssignment = details?.secondAssignment ?? null;
+          // Another facility's fields are not ones this user has left empty.
+          this.facilitySecondAssignmentTouched = false;
         })
       )
       .subscribe();
@@ -1409,6 +1421,22 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   }
 
   /**
+   * What the Second Assignment dropdown states under itself, empty while it has nothing to report.
+   *
+   * Held back until the field has been left empty rather than shown the moment two fields are asked for:
+   * revealing a mandatory field is not the same as failing to answer it, and the tab keeps Save shut
+   * until it is answered either way. See `facilitySecondAssignmentTouched`.
+   */
+  get facilitySecondAssignmentError(): string {
+    return this.facilityAssignmentSecondRequired && this.facilitySecondAssignmentTouched ? 'Required' : '';
+  }
+
+  /** The user has left the Second Assignment dropdown; from here on an empty one is reported as such. */
+  onFacilitySecondAssignmentBlur(): void {
+    this.facilitySecondAssignmentTouched = true;
+  }
+
+  /**
    * The same field cannot be used twice. Now that the first field is kept out of the second dropdown
    * this is not reachable by picking, so it stands as a guard on a pair pushed in already colliding.
    */
@@ -1422,6 +1450,9 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   onFacilityAssignByChange(count: number): void {
     this.facilityAssignBy = count === 2 ? 2 : 1;
+    // A field that has only just been asked for has not been left empty by the user, and one that no
+    // longer applies has nothing to report — either way the dropdown starts clean.
+    this.facilitySecondAssignmentTouched = false;
     if (this.facilityAssignBy === 1) {
       // Dropping back to one field would otherwise leave a stale second value in the payload.
       this.facilitySecondAssignment = null;
