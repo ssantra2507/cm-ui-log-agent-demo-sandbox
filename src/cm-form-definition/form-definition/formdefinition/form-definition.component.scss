@@ -608,6 +608,22 @@ body .p-dropdown {
   display: none;
 }
 
+/*
+ * Alloy's stock knob (0.75rem, `sympl-toggle.css`) sits slightly off-centre in its own
+ * 0.875rem track and reads small against this row's label. Bumping both a touch keeps the
+ * track's footprint (and the 8px gap the design in `17639:117654` calls for) intact while the
+ * ball fills it properly — pinned here per-module rather than touching Alloy's own CSS.
+ */
+.settings-toggle ::ng-deep .sympl-toggle {
+  height: 1rem;
+}
+
+.settings-toggle ::ng-deep .sympl-toggle .sympl-toggle-slider::before {
+  width: 0.9rem;
+  height: 0.9rem;
+  margin-top: -0.45rem;
+}
+
 /* ------------------------------------------------------------------------- *
  * Tab strip — Figma `Left Tabs + Icons` (17639:132029).
  *
