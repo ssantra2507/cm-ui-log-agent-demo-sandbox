@@ -50,6 +50,8 @@ interface FacilityMappingSnapshot {
   LoadedMidicNum: number;
   /** Whether this pair's last Save attempt was rejected, so inline errors reappear on restore. */
   SubmittedInvalid: boolean;
+  /** Whether this pair had unsaved edits when snapshotted — see {@link InterfaceMappingComponent.hasUnsavedWork}. */
+  Dirty: boolean;
 }
 
 /** The Facility + Dictionary pair to restore on the next fresh instantiation of this component. */
@@ -571,8 +573,16 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
    * stays silent (and non-blocking) pre-Save, but a row with actual invalid content — e.g. a HIS Code
    * rejected by {@link CMValidators.noInvalidCacheCharacters} — is visibly wrong regardless of
    * `submittedInvalid`, so the Directory picker must not let the user switch away from it either.
+   *
+   * Requires {@link pairLoaded}: `guardMissingPair` also sets `submittedInvalid` for the "no pair picked
+   * yet" case, where the Directory field's own `required` error is the thing that should be visible on
+   * the field itself — this must not disable it.
    */
   public get hasBlockingRowError(): boolean {
+    if (!this.pairLoaded) {
+      return false;
+    }
+
     if (!this.theForm?.invalid) {
       return false;
     }
@@ -612,8 +622,10 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
       return;
     }
 
-    // Check for unsaved changes before switching
-    if (this.theForm?.dirty) {
+    // Check for unsaved changes before switching. `hasUnsavedWork`, not raw `theForm.dirty` — the latter
+    // also flips true from merely picking a dictionary (see {@link pairFormDirty}), which would pop this
+    // modal on every facility switch after the first dictionary pick, edits or not.
+    if (this.hasUnsavedWork) {
       this.confirmDiscardChangesBeforeFacilitySwitch(facility);
       return;
     }
@@ -695,9 +707,23 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
     this.theForm.get('FacilityCode').setValue(facility.Code ?? '');
 
     // Reset to unselected-pair state - no dictionary loaded yet
+    this.clearLoadedPair();
+    this.theForm.get('Directory').setValue(EMPTY_DICT_TERM);
+
+    // Always mark pristine - facility switching is navigation, not editing
+    this.theForm.markAsPristine();
+  }
+
+  /**
+   * Resets everything about the currently-loaded pair back to the unselected state (grid hidden,
+   * `pairLoaded = false`) — shared by {@link performFacilitySwitch} and {@link onDirectoryChanged}'s
+   * clear-the-Directory-value path. Deliberately leaves the `Directory` control itself untouched: a
+   * facility switch also resets the picker to {@link EMPTY_DICT_TERM}, while a user-initiated Directory
+   * clear has already set it there by the time this runs.
+   */
+  private clearLoadedPair(): void {
     this.pairLoaded = false;
     this.mappings.clear();
-    this.theForm.get('Directory').setValue(EMPTY_DICT_TERM);
     this.theForm.get('DictionaryNumber').setValue('');
     this.theForm.get('DefaultUnmappedCodes').setValue(false);
     this.midasCodeDictData = null;
@@ -706,9 +732,6 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
     this.loadedDirectoryOID = 0;
     this.loadedDirectoryValue = null;
     this.submittedInvalid = false;
-
-    // Always mark pristine - facility switching is navigation, not editing
-    this.theForm.markAsPristine();
   }
 
   /** Saves the outgoing pair's state into {@link facilityStateCache}; `directoryOID` is the pair being left. */
@@ -729,6 +752,7 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
       MidasCodeDictionaryMissing: this.midasCodeDictionaryMissing,
       LoadedMidicNum: this.loadedMidicNum,
       SubmittedInvalid: this.submittedInvalid,
+      Dirty: this.pairFormDirty,
     });
     this.facilityLastDirectory.set(facilityOID, directoryOID);
   }
@@ -758,6 +782,42 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
     this.persistLastPair();
 
     this.restoringSnapshot = false;
+
+    // `push`/`clear()` above don't themselves dirty the FormArray — restore the snapshot's own dirty
+    // state (not just its value), scoped to `mappings` so a later re-capture of this pair (see
+    // {@link pairFormDirty}) still reports it correctly if the user leaves without touching it again.
+    if (snapshot.Dirty) {
+      this.mappings.markAsDirty();
+    }
+  }
+
+  /**
+   * True when the pair currently on screen has actual data edits. Deliberately excludes the
+   * Facility/Directory pickers' own dirty state — Angular marks a `formControlName`-bound control dirty
+   * on any value change, but *picking* a pair is navigation, not an edit, and must never by itself read
+   * as unsaved work.
+   */
+  private get pairFormDirty(): boolean {
+    return this.mappings.dirty || (this.theForm?.get('DefaultUnmappedCodes')?.dirty ?? false);
+  }
+
+  /**
+   * True when there is unsaved work anywhere in this component's session — either the pair currently on
+   * screen ({@link pairFormDirty}), or a different pair sitting dirty in {@link facilityStateCache} (e.g.
+   * the user added a mapping to Dictionary A, then switched to Dictionary B without saving). Drives the
+   * pill/tab dirty icon and the discard-changes gates (`files-and-interfaces.component.ts`) instead of
+   * `theForm.dirty`, which bundles in the pickers and only ever reflects whichever pair is displayed now.
+   */
+  public get hasUnsavedWork(): boolean {
+    if (this.pairFormDirty) {
+      return true;
+    }
+    for (const snapshot of this.facilityStateCache.values()) {
+      if (snapshot.Dirty) {
+        return true;
+      }
+    }
+    return false;
   }
 
   // -----------------------------------------------------------------------------------------------
@@ -779,9 +839,32 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
   /**
    * Directory picker stays editable; snapshots the outgoing pair first and restores the incoming
    * pair's snapshot if one exists. Blocked while {@link hasBlockingRowError} is true, same as {@link selectFacility}.
+   *
+   * A cleared Directory (`!this.directoryOID`) is **not** the same as "nothing picked yet" when a pair
+   * was already loaded — the Angular port deliberately keeps this picker editable after load (unlike
+   * legacy, which makes it read-only — see the class doc comment), so "user clears an already-loaded
+   * Dictionary" is a reachable state legacy never had to handle. That case must reset to the
+   * unselected-pair state (grid hidden, `pairLoaded = false`), same as switching facilities; only a
+   * genuinely-empty picker with nothing loaded should just return.
    */
   public onDirectoryChanged(): void {
-    if (this.restoringSnapshot || !this.directoryOID) {
+    if (this.restoringSnapshot) {
+      return;
+    }
+
+    if (!this.directoryOID) {
+      if (this.pairLoaded) {
+        const outgoingFacilityOID = this.facilityOID;
+        if (outgoingFacilityOID) {
+          // Capture before clearing, so a dirty pair isn't lost if the user picks it again later.
+          this.captureFacilitySnapshot(outgoingFacilityOID, this.loadedDirectoryOID);
+        }
+        this.clearLoadedPair();
+        // The now-empty grid must not itself read as dirty — clearing the Directory value is
+        // navigation, same reasoning as {@link performFacilitySwitch}; the outgoing pair's own dirty
+        // state was already preserved in the snapshot above.
+        this.theForm.markAsPristine();
+      }
       return;
     }
 
@@ -974,8 +1057,11 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
   // -----------------------------------------------------------------------------------------------
 
   /**
-   * Adds an empty row. Disabled while the form is invalid, per common-grid-pattern.md §3 — the button
-   * carries a tooltip saying so, so the block is visible rather than silent.
+   * Adds an empty row. Disabled while a row has a real (non-`required`-only) error, per
+   * common-grid-pattern.md §3 — the button carries a tooltip saying so, so the block is visible rather
+   * than silent. A freshly-added row's own not-yet-filled `required` fields must not count here — same
+   * "empty ≠ invalid input" reasoning as {@link hasBlockingRowError} — otherwise every add after the
+   * first would immediately disable the button again.
    */
   public addRow(): void {
     if (!this.canAddRow) {
@@ -987,7 +1073,13 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
   }
 
   public get canAddRow(): boolean {
-    return this.pairLoaded && !this.midasCodeDictionaryMissing && !this.theForm?.invalid;
+    if (!this.pairLoaded || this.midasCodeDictionaryMissing) {
+      return false;
+    }
+
+    return !this.mappings.controls.some(
+      (row) => this.hasVisibleRowError(row.get('HISCode')) || this.hasVisibleRowError(row.get('MidasTerm'))
+    );
   }
 
   /**
@@ -1043,6 +1135,36 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
     return Utilities.validationError(field, label, this.submittedInvalid);
   }
 
+  /** Row index whose HIS Code field was focused most recently — see {@link duplicateHisCodeMessageRowIndex}. */
+  private focusedHisCodeRowIndex = -1;
+
+  public onHisCodeFocus(rowIndex: number): void {
+    this.focusedHisCodeRowIndex = rowIndex;
+  }
+
+  /**
+   * The one row index that should visibly flag the duplicate-HIS-Code error (red border + message) when
+   * several rows share the same value — preferring the row the user is currently on, falling back to the
+   * first duplicate so a row is always flagged once Save has been attempted, even before any offending
+   * row has been focused.
+   */
+  private get duplicateHisCodeMessageRowIndex(): number {
+    const duplicateIndexes = this.mappings.controls
+      .map((row, index) => (row.get('HISCode')?.hasError('duplicateHisCode') ? index : -1))
+      .filter((index) => index !== -1);
+    return duplicateIndexes.includes(this.focusedHisCodeRowIndex)
+      ? this.focusedHisCodeRowIndex
+      : duplicateIndexes[0] ?? -1;
+  }
+
+  /** Gates both the invalid border (`cmclass`) and the message text for this row — see {@link duplicateHisCodeMessageRowIndex}. */
+  public showRowErrorMessage(row: AbstractControl, controlName: string, rowIndex: number): boolean {
+    if (controlName !== 'HISCode' || !row?.get(controlName)?.hasError('duplicateHisCode')) {
+      return true;
+    }
+    return rowIndex === this.duplicateHisCodeMessageRowIndex;
+  }
+
   public fieldError(controlName: string, label: string): string | boolean {
     const field = this.theForm?.get(controlName);
     const suppressed = this.suppressUngatedRequired(field);
@@ -1074,9 +1196,9 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
 
     // Refreshed again: un-gates every row's inline message instead of a modal with nothing to point at.
     updateFormValidity(this.theForm);
-    this.submittedInvalid = true;
 
     if (this.theForm.invalid) {
+      this.submittedInvalid = true;
       this.focusInvalidField = true;
       this.saveFailed.emit();
       return;
@@ -1145,9 +1267,9 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
 
     // Refreshed again: un-gates every row's inline message instead of a modal with nothing to point at.
     updateFormValidity(this.theForm);
-    this.submittedInvalid = true;
 
     if (this.theForm.invalid) {
+      this.submittedInvalid = true;
       this.focusInvalidField = true;
       return;
     }
@@ -1205,10 +1327,9 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
   }
 
   /**
-   * Returns to the unselected state. Legacy has no in-place equivalent — its Cancel closes the form,
-   * and reopening it is the only way to pick a different pair, because `LoadFormData` makes both
-   * pickers read-only (:602-603). This is that round trip without leaving the page; the shell's own
-   * Close button is the page-level Cancel.
+   * Returns to the unselected state. Used only by the tab-switch discard flow
+   * (`FilesAndInterfacesComponent.confirmDiscardInterfaceMappingChanges`) — the tab's own Cancel
+   * button closes the module via `cancelForm()`, matching legacy's Cancel (which always closes).
    */
   public cancelInterfaceMapping(): void {
     this.pairLoaded = false;
