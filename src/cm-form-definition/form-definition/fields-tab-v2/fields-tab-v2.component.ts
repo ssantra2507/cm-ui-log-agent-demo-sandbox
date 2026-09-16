@@ -1350,10 +1350,24 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     this.detectChanges();
   }
 
-  /** Active toggled: members follow their container, so enablement has to be re-evaluated. */
-  public onActiveChange(row: FormGroup): void {
+  /**
+   * Active toggled: members follow their container, so enablement has to be re-evaluated.
+   *
+   * `sympl-check-box` is bound with `[value]`/`(symplvalue)` (not a CVA `formControlName`) so the new
+   * state arrives as `checked` and is written onto the control here — the same shape the Rules tab uses
+   * for Always Apply. `checked` is optional so existing callers that toggle the control directly (the
+   * specs) keep working. The equality check swallows the echo the `[value]` binding emits when the row
+   * re-renders after this enablement pass, so re-processing can't loop.
+   */
+  public onActiveChange(row: FormGroup, checked?: boolean): void {
     if (this.suppressRowEvents > 0) {
       return;
+    }
+    if (checked !== undefined) {
+      if (checked === !!row.get('Active')?.value) {
+        return;
+      }
+      row.get('Active')?.setValue(checked);
     }
     this.markRowEdited(row);
     const deactivated = this.deactivatedNames();
