@@ -22,6 +22,7 @@ import { DxDataGridComponent } from 'devextreme-angular';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { MidasFunctions } from 'projects/cm-midas-api';
+import { Subscription, merge } from 'rxjs';
 
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
@@ -93,6 +94,11 @@ interface DxRowEvent {
   data?: FormGroup;
   rowElement?: HTMLElement;
   rowType?: string;
+  /**
+   * `RowExpandingEvent`/`RowCollapsingEvent` are `Cancelable`; the expanded/collapsed pair are not.
+   * Setting it aborts the state change *and* suppresses the matching past-tense event.
+   */
+  cancel?: boolean;
 }
 
 interface DxReorderEvent {
@@ -253,6 +259,17 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   private readonly openConfigRow = signal<FormGroup | null>(null);
 
   readonly configReady = signal(false);
+
+  /**
+   * Whether the open Customizations panel currently holds validation errors, ignoring the grid-row
+   * `Criteria` cell. Cached in a signal rather than computed in the template: the answer comes from
+   * `FieldTabService.customizeFormValidate`, which rebuilds a whole row FormGroup through
+   * `populateFieldTable`, and the close button's `[disabled]` binding is read on every pass.
+   */
+  readonly panelInvalid = signal(false);
+
+  /** Live subscription behind `panelInvalid`, one at a time — only one panel can be open. */
+  private panelValiditySub: Subscription | null = null;
 
   private readonly rowMenuCache = new WeakMap<FormGroup, { signature: string; items: ISymplContextualMenuItem[] }>();
 
@@ -633,6 +650,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     // Hydration is the one place the open row arrives already flagged rather than through
     // `setCustomizeFlag`, so the reference the row menus key off has to be picked up here too.
     this.openConfigRow.set(this.rowToRestore);
+    this.watchPanelValidity(this.rowToRestore);
     this.restoreOpenConfig();
   }
 
@@ -826,6 +844,49 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     return !!row?.get('isCustomize')?.value;
   }
 
+  /**
+   * Panel-only validity for a row: the fields *inside* the Customizations panel, excluding the
+   * grid-row `Criteria` cell, which is edited outside the panel and so must never hold it open.
+   *
+   * `customizeFormValidate` is the same clone-minus-`Criteria` the row menu's own customize guard
+   * (`FieldTabService.checkCustomizeErrors`) is based on, so the two cannot disagree. Optionally
+   * *invoked* because the service stub the specs use does not implement it.
+   *
+   * Inquiry mode is never blocking: `applyInquiryLock` disables the live rows, but the clone is built
+   * enabled, so any imperfect stored value would report INVALID and permanently disable the close
+   * button on a screen where the user can change nothing.
+   */
+  private isPanelInvalid(row: FormGroup | null | undefined): boolean {
+    if (!row || this.isInquiryMode()) {
+      return false;
+    }
+    return !!this.fieldTabService?.customizeFormValidate?.(row)?.invalid;
+  }
+
+  /**
+   * The open row that refuses to give up the panel, or null. `target` is the row a caller is trying to
+   * open — re-opening the row that is already open is never blocked by itself, which is what keeps the
+   * pill restore in `restoreOpenConfig` working for a definition that hydrates invalid.
+   */
+  private blockingPanelRow(target: FormGroup | null | undefined): FormGroup | null {
+    const open = this.openConfigRow();
+    return open && open !== target && this.isPanelInvalid(open) ? open : null;
+  }
+
+  /**
+   * Best-effort reveal for a refused close: mark everything except `Criteria` touched so the panel's
+   * inline errors show. Best-effort because `customizeFormValidate` re-derives validators from the
+   * row's current *value*, so the clone can be invalid where the live control is not.
+   */
+  private revealPanelErrors(row: FormGroup | null | undefined): void {
+    Object.keys(row?.controls ?? {}).forEach((name) => {
+      if (name !== 'Criteria') {
+        row.get(name)?.markAllAsTouched();
+      }
+    });
+    this.detectChanges();
+  }
+
   /** System fields are read-only: no rename, no reorder, no delete. */
   public isRowLocked(row: FormGroup): boolean {
     return this.isInquiryMode() || !!row?.get('SystemField')?.value;
@@ -912,9 +973,37 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     this.markRowsChanged();
   };
 
-  /** The config panel is a single shared surface, so only one row may be expanded at a time. */
-  public onRowExpanding(): void {
+  /**
+   * The config panel is a single shared surface, so only one row may be expanded at a time — and the
+   * collapse that enforces that is refused while the open panel has errors.
+   *
+   * This, rather than `onRowCollapsing`, is where the refusal has to bite: DevExtreme's master-detail
+   * extender intercepts `collapseAll(-1)` before it reaches `changeRowExpand` (see
+   * `grid_core/master_detail/m_master_detail.js`), so that call raises no collapsing/collapsed event
+   * and cannot be vetoed. The only way to stop it is to not open the new row at all.
+   */
+  public onRowExpanding(event?: DxRowEvent): void {
+    const blocking = this.blockingPanelRow(this.rowFromKey(event?.key));
+    if (blocking) {
+      if (event) {
+        event.cancel = true;
+      }
+      this.revealPanelErrors(blocking);
+      return;
+    }
     this.grid?.instance?.collapseAll(-1);
+  }
+
+  /**
+   * Covers the collapses that *do* go through `changeRowExpand` — `collapseRow(key)` and DevExtreme's
+   * keyboard expand toggle. Not the `collapseAll(-1)` path; see `onRowExpanding`.
+   */
+  public onRowCollapsing(event: DxRowEvent): void {
+    const row = this.rowFromKey(event?.key);
+    if (this.isPanelInvalid(row)) {
+      event.cancel = true;
+      this.revealPanelErrors(row);
+    }
   }
 
   public onRowExpanded(event: DxRowEvent): void {
@@ -936,6 +1025,28 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   }
 
   /**
+   * Track the open row's panel validity. Subscribed rather than computed per render because
+   * `isPanelInvalid` clones the row; `valueChanges` as well as `statusChanges` because a panel edit can
+   * flip panel validity while the row's own status — which also weighs `Criteria` — is unchanged.
+   *
+   * No `detectChanges()` here: `panelInvalid` is read in the template, so writing it is what marks the
+   * view dirty, and the panel children mutate the row *during* change detection (the sub-tab config
+   * disables/enables `Mandatory` on init), where a re-entrant `detectChanges` throws. Same reasoning as
+   * `configReady` in `deferConfigPanel`.
+   */
+  private watchPanelValidity(row: FormGroup | null): void {
+    this.panelValiditySub?.unsubscribe();
+    this.panelValiditySub = null;
+    this.panelInvalid.set(this.isPanelInvalid(row));
+    if (!row) {
+      return;
+    }
+    this.panelValiditySub = merge(row.statusChanges, row.valueChanges)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.panelInvalid.set(this.isPanelInvalid(row)));
+  }
+
+  /**
    * Mirror the expanded state onto the row's `isCustomize` control. The sub-tab config components and
    * the saved payload both read it, so grid state and form state must not diverge.
    */
@@ -953,6 +1064,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     // Which row is open is part of every row's menu — the shared builder disables "Customize row" while
     // an open row is invalid — so `rowMenuItemsFor` needs to know without going looking for it.
     this.openConfigRow.set(expanded ? row : null);
+    this.watchPanelValidity(expanded ? row : null);
   }
 
   /**
@@ -964,7 +1076,20 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       return;
     }
     if (row.get('isCustomize')?.value) {
+      // Silent refusal. The close button is already disabled while the panel is invalid, so this only
+      // catches the menu/programmatic path and a one-tick-stale `panelInvalid`.
+      if (this.isPanelInvalid(row)) {
+        this.revealPanelErrors(row);
+        return;
+      }
       this.grid?.instance?.collapseRow(this.rowKey(row));
+      return;
+    }
+    // Checked *before* `collapseAll(-1)`: that call is silent, so a later cancel in `onRowExpanding`
+    // would otherwise leave the refused panel collapsed with its `isCustomize` still set.
+    const blocking = this.blockingPanelRow(row);
+    if (blocking) {
+      this.revealPanelErrors(blocking);
       return;
     }
     this.grid?.instance?.collapseAll(-1);
@@ -975,6 +1100,12 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   private expandConfig(index: number): void {
     const row = this.fieldsTab?.at(index);
     if (!row) {
+      return;
+    }
+    // Same ordering hazard as `toggleConfig`: the silent `collapseAll(-1)` has to be gated up front.
+    const blocking = this.blockingPanelRow(row as FormGroup);
+    if (blocking) {
+      this.revealPanelErrors(blocking);
       return;
     }
     this.grid?.instance?.collapseAll(-1);
@@ -1273,6 +1404,15 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       }
     }
     this.selectedRow.set(null);
+    // A removed row must not go on holding the panel: `openConfigRow` outlives the FormArray entry and
+    // `collapseAll(-1)` raises no collapsed event, so without this a deleted *invalid* open row would
+    // keep `blockingPanelRow` returning a detached group and cancel every later expand.
+    if (this.openConfigRow() && this.indexOf(this.openConfigRow()) < 0) {
+      this.grid?.instance?.collapseAll(-1);
+      this.openConfigRow.set(null);
+      this.watchPanelValidity(null);
+      this.configReady.set(false);
+    }
     this.fieldsTab.markAsDirty();
     this.refreshMemberOfNames();
     this.invalidateMemberOfOptions();
