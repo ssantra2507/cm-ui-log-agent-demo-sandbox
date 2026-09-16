@@ -50,9 +50,9 @@ $grid-height-esd-small: calc(100vh - 26.4rem);
   @include grid-height($grid-height-edit-info, calc(100vh - 32.1rem));
 }
 
-.fieldstab-header-small .fields-tab-v2 {
-  @include grid-height($grid-height-header-small, calc(100vh - 29rem));
-}
+// .fieldstab-header-small .fields-tab-v2 {
+//   @include grid-height($grid-height-header-small, calc(100vh - 29rem));
+// }
 
 .fieldstab-Esd-small .fields-tab-v2 {
   @include grid-height($grid-height-esd-small, calc(100vh - 28.2rem));
