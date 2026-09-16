@@ -1004,7 +1004,7 @@ export class FormDefinitionComponent
   }
 
   /**
-   * Second line of the pill: which definition this is — `<name> <type>`.
+   * Second line of the pill: which definition this is — `<name> - <type>`.
    *
    * The pill follows the app-wide two-line standard — line 1 is the screen (`Focus Definition`,
    * from `getDefinitionName`), line 2 is the record. The name is the *display* name, so the `@`
@@ -1017,7 +1017,7 @@ export class FormDefinitionComponent
    */
   private syncPillDescription(): void {
     const type = ((this.theForm?.getRawValue()?.focusDefnType as string) || this.deftype || '').trim();
-    const description = [this.displayName.trim(), type].filter(Boolean).join(' ');
+    const description = [this.displayName.trim(), type].filter(Boolean).join(' - ');
     this.openItemsService?.setItemDescription(this.footerItemIndex, description);
   }
 
