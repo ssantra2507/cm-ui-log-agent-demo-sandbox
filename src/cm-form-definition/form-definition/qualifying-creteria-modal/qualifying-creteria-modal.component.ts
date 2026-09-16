@@ -21,6 +21,14 @@ export class QualifyingCreteriaModalComponent implements OnInit {
   isIOSDevice = isIOSDevice;
 
   ngOnInit(): void {
+    // Two mutually exclusive modes. Payer info passes `message` straight in (certification /
+    // concurrent-review-entry); focus criteria is fetched from `FocusID`. The payer message wins and
+    // returns early — starting the fetch as well would let a late `next` overwrite it.
+    if (this.payerStatus) {
+      this.QCText = this.message;
+      this.isLoaded = true;
+      return;
+    }
     const qcData$ = this.FocusID ? this.QCService?.fetchQCData(this.FocusID) : null;
     if (qcData$) {
       qcData$.subscribe({
@@ -31,10 +39,6 @@ export class QualifyingCreteriaModalComponent implements OnInit {
         error: () => (this.isLoaded = true),
       });
     } else {
-      this.isLoaded = true;
-    }
-    if (this.payerStatus) {
-      this.QCText = this.message;
       this.isLoaded = true;
     }
   }
