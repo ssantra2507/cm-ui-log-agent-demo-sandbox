@@ -1,0 +1,803 @@
+import { Location } from '@angular/common';
+import { ChangeDetectorRef, NO_ERRORS_SCHEMA, signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { UntypedFormBuilder } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.service';
+import { CoreService as ApiCoreService } from 'projects/cm-midas-api/api/core.service';
+import { NgxSpinnerService } from 'ngx-spinner';
+import { ToastrService } from 'ngx-toastr';
+import { BehaviorSubject, of, Subject } from 'rxjs';
+
+import { AccessLogAction, MidasFunctions } from 'projects/cm-midas-api';
+import { CMValidators } from 'src/cm-core/classes/validators';
+import { HelpService } from 'src/cm-help/service/help.service';
+import {
+  AccessLogService,
+  AuthenticationService,
+  CoreService,
+  DictionaryService,
+  EncounterService,
+  LockingService,
+  OpenitemsService,
+  PatientService,
+} from 'src/cm-services/public-api';
+import { DocumentService } from 'src/cm-services/core/document.service';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
+import { LoaderService } from 'src/cm-services/core/loader.service';
+import { RulesService } from 'src/cm-services/core/rules.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { EncMoveDataService } from 'src/cm-services/system-management/enc-move.service';
+
+import { PatientDataManagementComponent } from './patient-data-management.component';
+import {
+  MoveEncounterState,
+  PatientDataManagementStorageEntity,
+  PatientDataManagementTabId,
+} from './models/patient-data-management-tab';
+
+/**
+ * Logic-level tests for the Patient / Encounter Data shell — mirrors `system-security.component.spec.ts`
+ * (same `ModuleComponent` base, same constructor shape). The template is never rendered
+ * (`fixture.detectChanges()` is not called, and the component's own template is overridden to an empty
+ * one) because the behaviour under test — tab access/permissions, pill lifecycle, the Move Encounter
+ * lock release, and the shell-level sidebar wiring — is all in the class; rendering Alloy's
+ * `<sympl-tabs>` in ChromeHeadless adds nothing but flake.
+ */
+describe('PatientDataManagementComponent', () => {
+  let component: PatientDataManagementComponent;
+  let fixture: ComponentFixture<PatientDataManagementComponent>;
+  let authenticationService: jasmine.SpyObj<AuthenticationService>;
+  let patientService: jasmine.SpyObj<PatientService>;
+  let openItemsService: jasmine.SpyObj<OpenitemsService>;
+  let accessLogService: jasmine.SpyObj<AccessLogService>;
+  let helpService: jasmine.SpyObj<HelpService>;
+  let router: jasmine.SpyObj<Router>;
+  let location: jasmine.SpyObj<Location>;
+  let encMove: jasmine.SpyObj<EncMoveDataService>;
+  let functionCode = MidasFunctions.MVENC;
+
+  const emptyMoveEncounterState = (): MoveEncounterState => ({
+    sourcePatientOID: 0,
+    sourcePatientLabel: '',
+    sourcePatientDOB: '',
+    sourcePatientMRN: '',
+    encounters: [],
+    selectedEncounterOID: 0,
+    encounter: null,
+    lockId: 0,
+    lockMessage: '',
+    destinationPatientOID: 0,
+    destinationPatientLabel: '',
+    destinationPatientDOB: '',
+    destinationPatientMRN: '',
+    panelOpen: false,
+  });
+
+  beforeEach(() => {
+    patientService = jasmine.createSpyObj('PatientService', ['clearPatient', 'getPatDemo']);
+
+    authenticationService = jasmine.createSpyObj(
+      'AuthenticationService',
+      ['isUserLoggedIn', 'getSubLevelSecurityLevelForFunction'],
+      { loggedIn: true, loggingOut: false }
+    );
+    authenticationService.isUserLoggedIn.and.returnValue(true);
+    // Full access by default: every function-coded tab is accessible (sub-level 0 = full access).
+    authenticationService.getSubLevelSecurityLevelForFunction.and.returnValue(0);
+
+    openItemsService = jasmine.createSpyObj(
+      'OpenitemsService',
+      [
+        'getItemList',
+        'registerItem',
+        'setItemRoute',
+        'removeItem',
+        'getItemIndexByProp',
+        'selectItem',
+        'getItem',
+        'getItemProp',
+        'setItemIsDirty',
+        'setItemName',
+        'setItemDescription',
+        'setItemDescriptionMod',
+        'setItemDescriptionType',
+        'setItemKey',
+        'cameFromWorklist',
+        'getTraversalIndex',
+        'getPreviousAvailablePill',
+        'markTraversal',
+      ],
+      { pillCloseEvent: new Subject(), pillTabSwitch: new Subject(), accessArray: [], loadAction: null }
+    );
+    openItemsService.getItemList.and.returnValue([]);
+    openItemsService.registerItem.and.returnValue(0);
+    // -1 = fromStorage false (fresh open) by default; individual tests override for the restore path.
+    openItemsService.getItemIndexByProp.and.returnValue(-1);
+    openItemsService.getTraversalIndex.and.returnValue(-1);
+    openItemsService.getPreviousAvailablePill.and.returnValue(-1);
+    openItemsService.getItem.and.returnValue({ componentKey: 'PatientDataManagement' } as any);
+    openItemsService.getItemProp.and.returnValue(null);
+    openItemsService.cameFromWorklist.and.returnValue(false);
+
+    accessLogService = jasmine.createSpyObj('AccessLogService', ['setAccessLogAction', 'addAuditLog']);
+    accessLogService.setAccessLogAction.and.callFake(
+      (_action: AccessLogAction, _oid: number, base: any) => ({ ...base, Action: AccessLogAction.Access } as any)
+    );
+    accessLogService.addAuditLog.and.returnValue(of(1));
+
+    helpService = jasmine.createSpyObj('HelpService', ['loadHelpDocument']);
+
+    router = jasmine.createSpyObj('Router', ['navigate', 'parseUrl', 'serializeUrl'], {
+      events: new Subject(),
+      routeReuseStrategy: { shouldReuseRoute: () => true },
+      url: '/patient-data-management/MVENC',
+    });
+    router.parseUrl.and.returnValue({ root: { children: { primary: { segments: [{ path: 'MVENC' }] } } } } as any);
+    router.serializeUrl.and.returnValue('/patient-data-management/MVENC');
+
+    location = jasmine.createSpyObj('Location', ['replaceState']);
+
+    encMove = jasmine.createSpyObj('EncMoveDataService', ['releaseLock']);
+    encMove.releaseLock.and.returnValue(of(true));
+
+    const modalService = jasmine.createSpyObj('BsModalService', ['show', 'getModalsCount', 'hide'], {
+      onHide: new Subject(),
+      onHidden: new Subject(),
+    });
+    modalService.getModalsCount.and.returnValue(0);
+    modalService.show.and.returnValue({ content: {}, hide: () => undefined } as unknown as BsModalRef);
+
+    const spinner = jasmine.createSpyObj('NgxSpinnerService', ['show', 'hide']);
+
+    const rulesService = jasmine.createSpyObj('RulesService', [
+      'setValidationDisplayStatus',
+      'setclikedsaveformStatus',
+      'setclickedcancelformStatus',
+      'getInterQualValue',
+    ]);
+    rulesService.getInterQualValue.and.returnValue(new Subject());
+
+    TestBed.configureTestingModule({
+      imports: [PatientDataManagementComponent],
+      providers: [
+        { provide: AuthenticationService, useValue: authenticationService },
+        { provide: PatientService, useValue: patientService },
+        { provide: UntypedFormBuilder, useValue: new UntypedFormBuilder() },
+        { provide: Router, useValue: router },
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: { paramMap: { get: (key: string) => (key === 'FunctionCode' ? functionCode : null) } },
+          },
+        },
+        { provide: ToastrService, useValue: jasmine.createSpyObj('ToastrService', ['success', 'error']) },
+        { provide: BsModalService, useValue: modalService },
+        { provide: OpenitemsService, useValue: openItemsService },
+        CMValidators,
+        { provide: LockingService, useValue: jasmine.createSpyObj('LockingService', ['removeLock']) },
+        {
+          provide: CoreService,
+          useValue: jasmine.createSpyObj('CoreService', ['getSecureComment'], {
+            countOfDocument: signal(false),
+            listOfDocument: signal(null),
+          }),
+        },
+        { provide: AccessLogService, useValue: accessLogService },
+        {
+          provide: FieldRulesService,
+          useValue: jasmine.createSpyObj('FieldRulesService', ['getFieldRules'], {
+            showRules$: new BehaviorSubject(false),
+            userFieldLoaded$: new BehaviorSubject(false),
+          }),
+        },
+        { provide: LoaderService, useValue: { isLoading: new BehaviorSubject(false) } },
+        { provide: RulesService, useValue: rulesService },
+        { provide: NgxSpinnerService, useValue: spinner },
+        { provide: HelpService, useValue: helpService },
+        { provide: ToastNotificationService, useValue: jasmine.createSpyObj('ToastNotificationService', ['ErrorToast', 'genericToast']) },
+        { provide: EncMoveDataService, useValue: encMove },
+        { provide: Location, useValue: location },
+        { provide: BsModalRef, useValue: { hide: jasmine.createSpy('hide') } },
+        { provide: ChangeDetectorRef, useValue: { detectChanges: jasmine.createSpy(), markForCheck: jasmine.createSpy() } },
+        // The rest of this base class's own `inject()`-based dependencies (not used directly by this
+        // shell, but part of `ModuleComponent`'s DI closure — same set `system-security.component.spec.ts`
+        // needs for the identical base).
+        { provide: DictionaryService, useValue: jasmine.createSpyObj('DictionaryService', ['getDictionary']) },
+        { provide: EncounterService, useValue: jasmine.createSpyObj('EncounterService', ['getEncounter']) },
+        {
+          provide: DocumentViewerService,
+          useValue: jasmine.createSpyObj('DocumentViewerService', ['addDocumentToDocList']),
+        },
+        {
+          provide: ApiCoreService,
+          useValue: (() => {
+            const apiCoreService = jasmine.createSpyObj('ApiCoreService', ['addAccessLog', 'getSiteParameter']);
+            apiCoreService.getSiteParameter.and.returnValue(of(''));
+            return apiCoreService;
+          })(),
+        },
+        {
+          provide: DocumentService,
+          useValue: (() => {
+            const documentService = jasmine.createSpyObj('DocumentService', ['documentCount', 'documentGenerateList']);
+            documentService.documentCount.and.returnValue(of(0));
+            documentService.documentGenerateList.and.returnValue(of({ Items: [] } as any));
+            return documentService;
+          })(),
+        },
+        {
+          provide: SidebarCommentsService,
+          useValue: (() => {
+            const sidebar = jasmine.createSpyObj('SidebarCommentsService', [
+              'getDocumentSidebarStatus',
+              'getCommentSidebarStatus',
+              'getCommentDetails',
+              'setCommentSidebarStatus',
+              'setDocumentSidebarStatus',
+              'setCommentDetails',
+              'setDocumentDetails',
+            ]);
+            sidebar.getDocumentSidebarStatus.and.returnValue(of(false));
+            sidebar.getCommentSidebarStatus.and.returnValue(of(false));
+            sidebar.getCommentDetails.and.returnValue(of(null));
+            return sidebar;
+          })(),
+        },
+        {
+          provide: UIControlComponentService,
+          useValue: jasmine.createSpyObj('UIControlComponentService', [
+            'clearUIControlList',
+            'addUIControl',
+            'getUIControlList',
+          ]),
+        },
+      ],
+      schemas: [NO_ERRORS_SCHEMA],
+    });
+
+    // Template replaced with an empty one — the class-level behaviour under test does not depend on the
+    // real Alloy tab-strip render, and rendering it here would only add ChromeHeadless flake (same
+    // reasoning, same technique as system-security.component.spec.ts).
+    TestBed.overrideComponent(PatientDataManagementComponent, { set: { template: '', imports: [], styles: [] } });
+  });
+
+  const create = (launchCode = MidasFunctions.MVENC) => {
+    functionCode = launchCode;
+    fixture = TestBed.createComponent(PatientDataManagementComponent);
+    component = fixture.componentInstance;
+    return component;
+  };
+
+  describe('construction', () => {
+    it('survives the base constructor', () => {
+      expect(() => create()).not.toThrow();
+      expect(component.title).toBe('Patient Data Management');
+    });
+  });
+
+  describe('ngOnInit', () => {
+    it('should clear any patient context left over from the previous screen (CF-030)', () => {
+      create();
+      component.ngOnInit();
+      expect(patientService.clearPatient).toHaveBeenCalled();
+    });
+
+    it('should read functionCode from the route paramMap', () => {
+      create(MidasFunctions.MVENC);
+      component.ngOnInit();
+      expect(component.functionCode).toBe(MidasFunctions.MVENC);
+    });
+
+    it('should disable route reuse so a Favorite/mega-menu re-launch always re-runs ngOnInit', () => {
+      create();
+      component.ngOnInit();
+      expect((router.routeReuseStrategy.shouldReuseRoute as any)()).toBeFalse();
+    });
+
+    it('should default theData to { OID: 0 } when nothing was set', () => {
+      create();
+      component.ngOnInit();
+      expect(component.theData).toEqual(jasmine.objectContaining({ OID: 0 }));
+    });
+
+    it('should build an empty, always-pristine reactive form', () => {
+      create();
+      component.ngOnInit();
+      expect(component.theForm.dirty).toBeFalse();
+      expect(Object.keys(component.theForm.controls).length).toBe(0);
+    });
+
+    it('should compute accessibleTabs via setTabAccess', () => {
+      create();
+      component.ngOnInit();
+      expect(component.accessibleTabs.length).toBeGreaterThan(0);
+    });
+
+    it('should log a shell Access entry on a fresh (non-restored) open', () => {
+      create();
+      component.ngOnInit();
+      expect(accessLogService.addAuditLog).toHaveBeenCalled();
+    });
+  });
+
+  describe('getReactiveForm / getTabReferences / cleanUpForm / saveForm', () => {
+    it('getReactiveForm() should return an empty FormGroup', () => {
+      create();
+      const group = component['getReactiveForm']();
+      expect(Object.keys(group.controls).length).toBe(0);
+    });
+
+    it('getTabReferences() should return an empty ByField map, not null', () => {
+      create();
+      expect(component['getTabReferences']()).toEqual({ ByField: {} });
+    });
+
+    it('cleanUpForm() should not throw (nothing to normalise)', () => {
+      create();
+      expect(() => component['cleanUpForm']()).not.toThrow();
+    });
+
+    it('saveForm() should be a no-op and never call the Move Encounter API', () => {
+      create();
+      component.saveForm();
+      expect(encMove.releaseLock).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('tab access (setTabAccess, via ngOnInit)', () => {
+    it('should render every tab when the user has full access', () => {
+      authenticationService.getSubLevelSecurityLevelForFunction.and.returnValue(0);
+      create();
+      component.ngOnInit();
+
+      expect(component.accessibleTabs.map((tab) => tab.id)).toContain(PatientDataManagementTabId.MoveEncounter);
+      expect(component.hasNoAccessibleTab).toBeFalse();
+    });
+
+    it('should always render reserved (no-function-code) tabs regardless of permission', () => {
+      authenticationService.getSubLevelSecurityLevelForFunction.and.returnValue(-1);
+      create();
+      component.ngOnInit();
+
+      // Reserved tabs (functionCode: null) render for anyone who can reach the shell.
+      expect(component.accessibleTabs.map((tab) => tab.id)).toContain(PatientDataManagementTabId.ChangeEncounterFacility);
+      expect(component.accessibleTabs.map((tab) => tab.id)).not.toContain(PatientDataManagementTabId.MoveEncounter);
+    });
+
+    it('hasNoAccessibleTab should be false while at least the reserved tabs render', () => {
+      authenticationService.getSubLevelSecurityLevelForFunction.and.returnValue(-1);
+      create();
+      component.ngOnInit();
+      // Reserved tabs have no function code, so they always render — accessibleTabs is never empty here.
+      expect(component.hasNoAccessibleTab).toBeFalse();
+    });
+
+    it('should land on the tab matching the launching function code when accessible', () => {
+      create(MidasFunctions.MVENC);
+      component.ngOnInit();
+      expect(component.activeTabId()).toBe(PatientDataManagementTabId.MoveEncounter);
+    });
+
+    it('should fall back to the first implemented accessible tab when the launch code matches none', () => {
+      create('SOME_OTHER_CODE' as MidasFunctions);
+      component.ngOnInit();
+      expect(component.activeTabId()).toBe(PatientDataManagementTabId.MoveEncounter);
+    });
+  });
+
+  describe('logAccessOnce (private, exercised via ngOnInit on a fresh open)', () => {
+    it('should NOT log when the user is not logged in', () => {
+      authenticationService.isUserLoggedIn.and.returnValue(false);
+      // `jasmine.createSpyObj`'s third-argument properties are defined non-writable — a plain
+      // assignment silently no-ops, so `loggedIn` has to be redefined, not just reassigned.
+      Object.defineProperty(authenticationService, 'loggedIn', { value: false, configurable: true });
+      create();
+      component.ngOnInit();
+      expect(accessLogService.addAuditLog).not.toHaveBeenCalled();
+    });
+
+    it('should log against the landed-on tab function code, with both patient/encounter OIDs at 0', () => {
+      create(MidasFunctions.MVENC);
+      component.ngOnInit();
+
+      const logged = accessLogService.addAuditLog.calls.mostRecent().args[0];
+      expect(logged.FunctionCode).toBe(MidasFunctions.MVENC);
+      expect(logged.EncounterOID).toBe(0);
+      expect(logged.PatientOID).toBe(0);
+      expect(logged.EntryLog).toBeTrue();
+    });
+
+    it('should capture AccessLogID from the response when not already set', () => {
+      accessLogService.addAuditLog.and.returnValue(of(999));
+      create();
+      component.ngOnInit();
+      expect(component.AccessLogID).toBe(999);
+    });
+
+    it('should NOT log when accessLog.Action is null', () => {
+      accessLogService.setAccessLogAction.and.returnValue({ Action: null } as any);
+      create();
+      component.ngOnInit();
+      expect(accessLogService.addAuditLog).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('focusSiblingTab (private — the listenForSiblingTabSwitch callback)', () => {
+    it('should switch to the requested tab and sync the pill', () => {
+      create();
+      component.ngOnInit();
+
+      component['focusSiblingTab'](PatientDataManagementTabId.MergePatient);
+
+      expect(component.activeTabId()).toBe(PatientDataManagementTabId.MergePatient);
+      expect(component.selectedTab).toBe(component.tabLabel(PatientDataManagementTabId.MergePatient));
+    });
+
+    it('should do nothing when the tab is already active', () => {
+      create(MidasFunctions.MVENC);
+      component.ngOnInit();
+      const before = component.activeTabId();
+
+      component['focusSiblingTab'](PatientDataManagementTabId.MoveEncounter);
+
+      expect(component.activeTabId()).toBe(before);
+    });
+
+    it('should do nothing when the tab id is not accessible', () => {
+      authenticationService.getSubLevelSecurityLevelForFunction.and.returnValue(-1);
+      create();
+      component.ngOnInit();
+      const before = component.activeTabId();
+
+      component['focusSiblingTab'](PatientDataManagementTabId.MoveEncounter);
+
+      expect(component.activeTabId()).toBe(before);
+    });
+  });
+
+  describe('onTabSelect', () => {
+    // Move Encounter is the only tab with a real function code today, and `ngOnInit` always lands on
+    // it (it's the only *implemented* tab, so it wins the "first implemented accessible tab" fallback
+    // regardless of launch code) — there is no second function-coded sibling yet to switch "away from
+    // and back to" through `onTabSelect` itself. `syncPillToTab` (private) is exercised directly instead,
+    // which is exactly what `onTabSelect` calls once its own same-tab guard has already passed; the
+    // guard itself is covered separately below ("should NOT call syncPillToTab ... already-active").
+    it('should rewrite the pill URL when syncPillToTab runs for a real function code', () => {
+      create();
+      component.ngOnInit();
+
+      component['syncPillToTab'](MidasFunctions.MVENC);
+
+      expect(component.functionCode).toBe(MidasFunctions.MVENC);
+      expect(location.replaceState).toHaveBeenCalledWith('/patient-data-management/MVENC');
+    });
+
+    it('should do nothing when the label does not match any accessible tab', () => {
+      create();
+      component.ngOnInit();
+      const before = component.activeTabId();
+
+      component.onTabSelect({ detail: { name: 'No Such Tab', index: 0 } });
+
+      expect(component.activeTabId()).toBe(before);
+    });
+
+    it('should NOT call syncPillToTab (no URL rewrite) when re-selecting the already-active tab', () => {
+      create(MidasFunctions.MVENC);
+      component.ngOnInit();
+      location.replaceState.calls.reset();
+
+      component.onTabSelect({ detail: { name: component.tabLabel(PatientDataManagementTabId.MoveEncounter), index: 1 } });
+
+      expect(location.replaceState).not.toHaveBeenCalled();
+    });
+
+    it('should NOT rewrite the URL for a reserved tab (no function code)', () => {
+      create();
+      component.ngOnInit();
+      location.replaceState.calls.reset();
+
+      component.onTabSelect({ detail: { name: component.tabLabel(PatientDataManagementTabId.RecordDelete), index: 4 } });
+
+      expect(location.replaceState).not.toHaveBeenCalled();
+    });
+
+    it('should not rewrite the URL when the current route has no path segments', () => {
+      router.parseUrl.and.returnValue({ root: { children: { primary: undefined } } } as any);
+      create();
+      component.ngOnInit();
+
+      expect(() =>
+        component.onTabSelect({ detail: { name: component.tabLabel(PatientDataManagementTabId.MoveEncounter), index: 1 } })
+      ).not.toThrow();
+      expect(location.replaceState).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('ngAfterViewInit', () => {
+    it('should not throw when selectedTab is empty', () => {
+      create();
+      expect(() => component.ngAfterViewInit()).not.toThrow();
+    });
+
+    it('should call setActiveTab (via the base) when selectedTab is set', () => {
+      create();
+      component.ngOnInit();
+      spyOn<any>(component, 'setActiveTab');
+
+      component.ngAfterViewInit();
+
+      expect(component['setActiveTab']).toHaveBeenCalled();
+    });
+  });
+
+  describe('cleanupPage', () => {
+    it('should release the lock held by the Move Encounter tab state', () => {
+      create();
+      component.ngOnInit();
+      component.onMoveEncounterStateChange({ ...emptyMoveEncounterState(), lockId: 77 });
+
+      component.cleanupPage();
+
+      expect(encMove.releaseLock).toHaveBeenCalledWith(77);
+    });
+
+    it('should also release an explicitly-passed lock id, deduplicated against the state lock', () => {
+      create();
+      component.ngOnInit();
+      component.onMoveEncounterStateChange({ ...emptyMoveEncounterState(), lockId: 77 });
+
+      component.cleanupPage(77);
+
+      expect(encMove.releaseLock).toHaveBeenCalledTimes(1);
+    });
+
+    it('should release a distinct extra lock id in addition to the state lock', () => {
+      create();
+      component.ngOnInit();
+      component.onMoveEncounterStateChange({ ...emptyMoveEncounterState(), lockId: 77 });
+
+      component.cleanupPage(88);
+
+      expect(encMove.releaseLock).toHaveBeenCalledWith(77);
+      expect(encMove.releaseLock).toHaveBeenCalledWith(88);
+    });
+
+    it('should NOT call releaseLock when no lock is held anywhere', () => {
+      create();
+      component.ngOnInit();
+
+      component.cleanupPage();
+
+      expect(encMove.releaseLock).not.toHaveBeenCalled();
+    });
+
+    it('should zero the mirrored moveEncounterState lock id after releasing it', () => {
+      create();
+      component.ngOnInit();
+      component.onMoveEncounterStateChange({ ...emptyMoveEncounterState(), lockId: 77 });
+
+      component.cleanupPage();
+
+      expect(component['moveEncounterState']?.lockId).toBe(0);
+    });
+
+    it('should call the base cleanupPage with an explicit 0, not the released lock id', () => {
+      create();
+      component.ngOnInit();
+      component.onMoveEncounterStateChange({ ...emptyMoveEncounterState(), lockId: 77 });
+
+      component.cleanupPage(77);
+
+      // The base only calls lockingService.removeLock when its own lockOID argument is > 0; passing 0
+      // here (not 77) is what keeps it from also calling the WRONG release routine (UnlockFunction).
+      const lockingService = TestBed.inject(LockingService) as jasmine.SpyObj<LockingService>;
+      expect(lockingService.removeLock).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('onMoveEncounterStateChange', () => {
+    it('should mirror panelOpen onto moveEncounterPanelOpen', () => {
+      create();
+      component.ngOnInit();
+
+      component.onMoveEncounterStateChange({ ...emptyMoveEncounterState(), panelOpen: true });
+
+      expect(component.moveEncounterPanelOpen()).toBeTrue();
+    });
+
+    it('should persist the state onto theData.moveEncounter', () => {
+      create();
+      component.ngOnInit();
+      const state = { ...emptyMoveEncounterState(), sourcePatientOID: 100 };
+
+      component.onMoveEncounterStateChange(state);
+
+      expect(component.theData.moveEncounter).toEqual(state);
+    });
+  });
+
+  describe('showMoveEncounterSidebar', () => {
+    it('should be false when the panel is open but the active tab is NOT Move Encounter', () => {
+      create();
+      component.ngOnInit();
+      component['focusSiblingTab'](PatientDataManagementTabId.MergePatient);
+      component.onMoveEncounterStateChange({ ...emptyMoveEncounterState(), panelOpen: true });
+
+      expect(component.showMoveEncounterSidebar()).toBeFalse();
+    });
+
+    it('should be false when Move Encounter is active but the panel is closed', () => {
+      create(MidasFunctions.MVENC);
+      component.ngOnInit();
+      component.onMoveEncounterStateChange({ ...emptyMoveEncounterState(), panelOpen: false });
+
+      expect(component.showMoveEncounterSidebar()).toBeFalse();
+    });
+
+    it('should be true only when Move Encounter is active AND the panel is open', () => {
+      create(MidasFunctions.MVENC);
+      component.ngOnInit();
+      component.onMoveEncounterStateChange({ ...emptyMoveEncounterState(), panelOpen: true });
+
+      expect(component.showMoveEncounterSidebar()).toBeTrue();
+    });
+  });
+
+  describe('getDataToStore', () => {
+    it('should return the persisted shell shape', () => {
+      create(MidasFunctions.MVENC);
+      component.ngOnInit();
+
+      const stored = component['getDataToStore']() as PatientDataManagementStorageEntity;
+
+      expect(stored.functionCode).toBe(MidasFunctions.MVENC);
+      expect(stored.activeTabId).toBe(PatientDataManagementTabId.MoveEncounter);
+      expect(stored.theData).toEqual(component.theData);
+    });
+
+    it('should fall back to the first tab id when activeTabId is null', () => {
+      create();
+      // Deliberately skip ngOnInit so activeTabId() stays at its signal default of null.
+      const stored = component['getDataToStore']() as PatientDataManagementStorageEntity;
+      expect(stored.activeTabId).toBe(component.allTabs[0].id);
+    });
+  });
+
+  describe('assignDataFromStorage', () => {
+    it('should do nothing when stored is falsy', () => {
+      create();
+      component.ngOnInit();
+      const before = component.theData;
+
+      component['assignDataFromStorage'](null);
+
+      expect(component.theData).toBe(before);
+    });
+
+    it('should restore theData, the mirrored move-encounter state, and the panel-open flag', () => {
+      create();
+      component.ngOnInit();
+      const moveState: MoveEncounterState = { ...emptyMoveEncounterState(), sourcePatientOID: 100, panelOpen: true };
+      const stored: PatientDataManagementStorageEntity = {
+        functionCode: MidasFunctions.MVENC,
+        theData: { OID: 0, moveEncounter: moveState },
+        activeTabId: PatientDataManagementTabId.MoveEncounter,
+        selectedTab: 'Move Encounter',
+      } as PatientDataManagementStorageEntity;
+
+      component['assignDataFromStorage'](stored);
+
+      expect(component.restoredMoveEncounterState).toEqual(moveState);
+      expect(component.moveEncounterPanelOpen()).toBeTrue();
+    });
+
+    it('should default restoredMoveEncounterState to null when theData carries no moveEncounter', () => {
+      create();
+      component.ngOnInit();
+      const stored: PatientDataManagementStorageEntity = {
+        functionCode: MidasFunctions.MVENC,
+        theData: { OID: 0 },
+        activeTabId: PatientDataManagementTabId.MoveEncounter,
+        selectedTab: 'Move Encounter',
+      } as PatientDataManagementStorageEntity;
+
+      component['assignDataFromStorage'](stored);
+
+      expect(component.restoredMoveEncounterState).toBeNull();
+      expect(component.moveEncounterPanelOpen()).toBeFalse();
+    });
+
+    it('should accept a stored activeTabId that is still accessible', () => {
+      create();
+      component.ngOnInit();
+      const stored: PatientDataManagementStorageEntity = {
+        functionCode: MidasFunctions.MVENC,
+        theData: { OID: 0 },
+        activeTabId: PatientDataManagementTabId.MergePatient,
+        selectedTab: 'Merge Patient',
+      } as PatientDataManagementStorageEntity;
+
+      component['assignDataFromStorage'](stored);
+
+      expect(component.activeTabId()).toBe(PatientDataManagementTabId.MergePatient);
+    });
+
+    // Session storage is client-writable: a tampered activeTabId naming a tab this user cannot see
+    // (or that does not exist) must never be trusted.
+    it('should IGNORE a stored activeTabId that is not accessible, keeping the current tab', () => {
+      authenticationService.getSubLevelSecurityLevelForFunction.and.returnValue(-1);
+      create();
+      component.ngOnInit();
+      const before = component.activeTabId();
+      const stored: PatientDataManagementStorageEntity = {
+        functionCode: MidasFunctions.MVENC,
+        theData: { OID: 0 },
+        activeTabId: PatientDataManagementTabId.MoveEncounter,
+        selectedTab: 'Move Encounter',
+      } as PatientDataManagementStorageEntity;
+
+      component['assignDataFromStorage'](stored);
+
+      expect(component.activeTabId()).toBe(before);
+    });
+  });
+
+  describe('template helpers', () => {
+    beforeEach(() => {
+      create();
+      component.ngOnInit();
+    });
+
+    it('isTabRendered should be true for an accessible tab', () => {
+      expect(component.isTabRendered(PatientDataManagementTabId.MoveEncounter)).toBeTrue();
+    });
+
+    it('isTabRendered should be false for an inaccessible tab', () => {
+      authenticationService.getSubLevelSecurityLevelForFunction.and.returnValue(-1);
+      component.ngOnInit();
+      expect(component.isTabRendered(PatientDataManagementTabId.MoveEncounter)).toBeFalse();
+    });
+
+    it('isTabActive should be true only for the current active tab', () => {
+      expect(component.isTabActive(PatientDataManagementTabId.MoveEncounter)).toBeTrue();
+      expect(component.isTabActive(PatientDataManagementTabId.RecordDelete)).toBeFalse();
+    });
+
+    it('tabDescriptor should return the matching descriptor', () => {
+      expect(component.tabDescriptor(PatientDataManagementTabId.MoveEncounter)?.label).toBe('Move Encounter');
+    });
+
+    it('tabDescriptor should return undefined for an unknown id', () => {
+      expect(component.tabDescriptor('Unknown' as PatientDataManagementTabId)).toBeUndefined();
+    });
+
+    it('tabLabel should return the label, or empty string when the tab is unknown', () => {
+      expect(component.tabLabel(PatientDataManagementTabId.MoveEncounter)).toBe('Move Encounter');
+      expect(component.tabLabel('Unknown' as PatientDataManagementTabId)).toBe('');
+    });
+
+    it('activeTabDescriptor should return the descriptor for the current activeTabId', () => {
+      expect(component.activeTabDescriptor?.id).toBe(PatientDataManagementTabId.MoveEncounter);
+    });
+
+    it('activeTabHelpKey should read the active tab descriptor help key', () => {
+      expect(component.activeTabHelpKey()).toBe(component.tabDescriptor(PatientDataManagementTabId.MoveEncounter)?.helpDocumentKey ?? '');
+    });
+  });
+
+  describe('onHelpRequested', () => {
+    it('should load the active tab help document', () => {
+      create();
+      component.ngOnInit();
+
+      component.onHelpRequested();
+
+      expect(helpService.loadHelpDocument).toHaveBeenCalledWith(component.activeTabHelpKey());
+    });
+  });
+});
