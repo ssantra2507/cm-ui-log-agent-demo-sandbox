@@ -2,7 +2,7 @@
      section/grid structure per Figma — the outer section name/title layer was missing here). -->
 <div class="eh-section-card">
   <div class="d-flex align-items-center gap-2 eh-section-header" (click)="toggleSection('medicalImmunization')">
-    <sympl-icon [name]="sectionExpanded.medicalImmunization ? 'si-chevron-down' : 'si-chevron-right'" size="md" type="button" [attr.tabindex]="0" (keydown.enter)="$event.preventDefault(); toggleSection('medicalImmunization')" [attr.data-testid]="testIds.medicalImmunizationChevron"></sympl-icon>
+    <sympl-icon [name]="sectionExpanded.medicalImmunization ? 'si-chevron-up' : 'si-chevron-down'" size="md" type="button" [attr.tabindex]="0" (keydown.enter)="$event.preventDefault(); toggleSection('medicalImmunization')" [attr.data-testid]="testIds.medicalImmunizationChevron"></sympl-icon>
     <header class="heading-small">Immunization</header>
   </div>
   @if (sectionExpanded.medicalImmunization) {
@@ -129,7 +129,7 @@
 <!-- Section 2: Diagnostic Testing (outer section-card, same two-tier structure as Section 1). -->
 <div class="eh-section-card">
   <div class="d-flex align-items-center gap-2 eh-section-header" (click)="toggleSection('diagnosticTesting')">
-    <sympl-icon [name]="sectionExpanded.diagnosticTesting ? 'si-chevron-down' : 'si-chevron-right'" size="md" type="button" [attr.tabindex]="0" (keydown.enter)="$event.preventDefault(); toggleSection('diagnosticTesting')" [attr.data-testid]="testIds.diagnosticTestingChevron"></sympl-icon>
+    <sympl-icon [name]="sectionExpanded.diagnosticTesting ? 'si-chevron-up' : 'si-chevron-down'" size="md" type="button" [attr.tabindex]="0" (keydown.enter)="$event.preventDefault(); toggleSection('diagnosticTesting')" [attr.data-testid]="testIds.diagnosticTestingChevron"></sympl-icon>
     <header class="heading-small">Diagnostic Testing</header>
   </div>
   @if (sectionExpanded.diagnosticTesting) {

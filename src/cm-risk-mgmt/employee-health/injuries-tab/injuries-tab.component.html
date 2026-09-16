@@ -2,7 +2,7 @@
      section/grid structure per Figma — the outer section name/title layer was missing here). -->
 <div class="eh-section-card">
   <div class="d-flex align-items-center gap-2 eh-section-header" (click)="toggleSection('injuryIllnessEvents')">
-    <sympl-icon [name]="sectionExpanded.injuryIllnessEvents ? 'si-chevron-down' : 'si-chevron-right'" size="md" type="button" [attr.tabindex]="0" (keydown.enter)="$event.preventDefault(); toggleSection('injuryIllnessEvents')" [attr.data-testid]="testIds.injuryIllnessEventsChevron"></sympl-icon>
+    <sympl-icon [name]="sectionExpanded.injuryIllnessEvents ? 'si-chevron-up' : 'si-chevron-down'" size="md" type="button" [attr.tabindex]="0" (keydown.enter)="$event.preventDefault(); toggleSection('injuryIllnessEvents')" [attr.data-testid]="testIds.injuryIllnessEventsChevron"></sympl-icon>
     <header class="heading-small">Injury / illness events</header>
   </div>
   @if (sectionExpanded.injuryIllnessEvents) {

@@ -1,0 +1,14 @@
+// Shared collapsible section-card wrapper for Employee Health's main section expanders
+// (Medication & Allergies, Medical History, Health risk, Interview log, Injury / illness events,
+// Immunization, Diagnostic Testing, Follow-Up). Angular's per-component style encapsulation means
+// each tab's .scss still compiles its own copy of this CSS, but the source of truth lives here once.
+@mixin eh-section-card {
+  background-color: #fff;
+  border-radius: 4px;
+  margin-bottom: 16px;
+  padding: 16px 16px 0 0;
+}
+
+@mixin eh-section-header {
+  cursor: pointer;
+}

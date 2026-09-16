@@ -2,7 +2,7 @@
      per Figma/screenshot — the outer section name/title layer was missing here). -->
 <div class="eh-section-card">
   <div class="d-flex align-items-center gap-2 eh-section-header" (click)="toggleSection('interviews')">
-    <sympl-icon [name]="sectionExpanded.interviews ? 'si-chevron-down' : 'si-chevron-right'" size="md" type="button" [attr.tabindex]="0" (keydown.enter)="$event.preventDefault(); toggleSection('interviews')" [attr.data-testid]="testIds.interviewsChevron"></sympl-icon>
+    <sympl-icon [name]="sectionExpanded.interviews ? 'si-chevron-up' : 'si-chevron-down'" size="md" type="button" [attr.tabindex]="0" (keydown.enter)="$event.preventDefault(); toggleSection('interviews')" [attr.data-testid]="testIds.interviewsChevron"></sympl-icon>
     <header class="heading-small">Interviews</header>
   </div>
   @if (sectionExpanded.interviews) {
