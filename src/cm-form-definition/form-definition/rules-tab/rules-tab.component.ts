@@ -202,6 +202,20 @@ export class RulesTabComponent
     // The rows were populated in `ngOnChanges`, before the grid existed, so sync the initial selection
     // onto the grid now that it is up.
     this.syncGridSelection();
+    // Covers opening straight into Rules (e.g. a restored pill): the panel is visible at view-init, so a
+    // deferred remeasure lands the correct dimensions. A tab *switch* into Rules is driven by the parent
+    // calling `repaintGrid()` from its tab-select handler (the panel is hidden until then). See below.
+    this.repaintGrid();
+  }
+
+  /**
+   * Force DevExtreme to remeasure the grid. The Rules tab content is created eagerly (`@if (isDataLoaded)`)
+   * while its `sympl-tab` panel is still hidden, so the grid initialises at 0px and caches that — the grid
+   * body and its centred `noDataText` empty-state panel then render blank until a stray window resize
+   * forces a remeasure (which is why it only appeared once DevTools opened). Deferred a tick so the panel's
+   * post-switch layout is applied before we read dimensions. */
+  public repaintGrid(): void {
+    setTimeout(() => this.grid?.instance?.updateDimensions());
   }
 
   public ngOnChanges(changes: SimpleChanges): void {
@@ -464,6 +478,9 @@ export class RulesTabComponent
       this.blockOnInvalidRow(blockedIndex);
       return;
     }
+    // Adding a fresh rule is not a blocked situation, so clear the error surface: the new empty row must
+    // NOT show its `Rule Name` required error on sight (it renders only after a block or a save attempt).
+    this.blockedRowErrors = false;
     const group = this.rulesTabService.buildNewRuleGroup();
     if (key === 'AddTop') {
       this.rulesArray.insert(0, group);
@@ -757,10 +774,15 @@ export class RulesTabComponent
 
   /** Re-runs the array's validity and clears the blocked-row error surface once everything resolves.
    * `blockedRowErrors` is what makes a lone `required` error render before the user has tried to save
-   * (CF-001) — leaving it on after the row validates would keep unrelated messages visible. */
+   * (CF-001) — leaving it on after the row validates would keep unrelated messages visible. It is only
+   * ever turned ON by an actual block (`blockOnInvalidRow`) or a duplicate-name (`onNameBlur`); this method
+   * only turns it OFF once the array is valid. It must NOT set the flag from `invalid` alone, or simply
+   * adding a new (still-blank) rule would immediately surface that row's `Rule Name` required error. */
   private updateTabValidity(): void {
     this.updateFormValidity(this.rulesArray);
-    this.blockedRowErrors = this.rulesArray?.invalid ?? false;
+    if (!this.rulesArray?.invalid) {
+      this.blockedRowErrors = false;
+    }
   }
 
   private nextCopyName(name: string): string {

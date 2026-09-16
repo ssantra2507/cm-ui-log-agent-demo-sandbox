@@ -40,7 +40,7 @@
           <dx-data-grid
             id="tblRulesTab"
             class="rules-tab__grid color-table"
-            [height]="rows().length === 0 ? 'auto' : '100%'"
+            [height]="'100%'"
             [width]="789"
             [dataSource]="rows()"
             keyExpr="__gridRowKey"
@@ -50,7 +50,7 @@
             [hoverStateEnabled]="true"
             [columnAutoWidth]="false"
             [wordWrapEnabled]="false"
-            [noDataText]="'No rules defined.'"
+            [noDataText]="'No rules have been added. Select &quot;Add rule&quot; to create one.'"
             [rowDragging]="rowDragging"
             (onInitialized)="onGridInitialized($event)"
             (onRowClick)="onRowClick($event)"

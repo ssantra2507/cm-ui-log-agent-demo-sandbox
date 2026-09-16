@@ -273,6 +273,12 @@ export class FormDefinitionComponent
   tabSelect(event) {
     if (event?.detail) {
       this.activeIndex = event?.detail?.name;
+      // The Rules tab's DevExtreme grid measures 0px while its panel is hidden and caches that, so its
+      // body/empty-state renders blank until a resize. Now that the panel is the active (visible) one,
+      // tell the tab to remeasure. See `RulesTabComponent.repaintGrid`.
+      if (this.activeIndex === 'Rules') {
+        this.rulesTab?.repaintGrid();
+      }
     }
   }
 
