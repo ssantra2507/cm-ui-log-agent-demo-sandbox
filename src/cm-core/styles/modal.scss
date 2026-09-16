@@ -137,6 +137,40 @@ modal-container .document-details {
   resize: none;
 }
 
+/*
+ * The shared `.modal-content` above reserves 490px of height and stays user-resizable — defaults
+ * sized for larger dialogs, not this small fixed confirmation form (spec-02 §3a), which otherwise
+ * shows the resize grip's squared-off corner and a block of empty space below its buttons.
+ */
+.duplicate-focus-study-modal .modal-content {
+  min-height: auto;
+  height: auto;
+  resize: none;
+  border-bottom-right-radius: 10px;
+}
+
+/*
+ * Same problem as `.duplicate-focus-study-modal` above: the shared `.modal-content` reserves a
+ * 500px min-width / 490px min-height and stays user-resizable, which is sized for larger dialogs.
+ * Figma `18440:23760` (Modal) is a fixed 754x258 frame, not this app's 500px Bootstrap default —
+ * without a width override the dialog clamps to 500px and the resize grip adds a block of empty
+ * space below the Cancel/Apply buttons.
+ */
+.study-details-modal {
+  /* Bootstrap caps `.modal-dialog` at 500px, which clamped the 754px frame regardless of the
+     width set on `.modal-content` below — this class *is* the dialog (see `getModalOptions`). */
+  max-width: min(754px, 95vw);
+
+  .modal-content {
+    width: 100%;
+    min-width: 0;
+    min-height: auto;
+    height: auto;
+    resize: none;
+    border-bottom-right-radius: 10px;
+  }
+}
+
 .home-config-modal .modal-content {
   min-height: 400px;
   height: 400px;

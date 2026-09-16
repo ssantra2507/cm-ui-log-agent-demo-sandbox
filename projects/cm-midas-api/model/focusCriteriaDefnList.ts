@@ -11,6 +11,8 @@
  */
 import { FocusCriteriaDefn } from './focusCriteriaDefn';
 
-export interface FocusCriteriaDefnList { 
+export interface FocusCriteriaDefnList {
     FocusCriteriaDefnList?: Array<FocusCriteriaDefn>;
+    TotalCount?: number;
+    PageCount?: number;
 }

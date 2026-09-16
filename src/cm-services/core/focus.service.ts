@@ -1,7 +1,13 @@
 import { Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
 import {
   CoreService,
   FileDictTerm,
+  FocusCriteriaDefn,
+  FocusCriteriaDefnList,
+  FocusDefnCriteriaOrigin,
+  FocusImportRequest,
+  FocusImportResult,
   FocusService as ApiFocusService,
   ProcessFocusLUParams,
   UserFormForm,
@@ -198,4 +204,91 @@ export class FocusService {
       return this.apiFocusService?.getIndicatorMsg(formOid);
     }
   }
+
+  // ─── Focus Study Definition listing ────────────────────────────────────────────────────────
+
+  /**
+   * Lists focus definitions for an origin, **one server-side page at a time**.
+   *
+   * The response's `TotalCount` / `PageCount` are what drive the pager — never the returned array's
+   * length, which is only ever the current page. Both are populated on every call, including the
+   * unpaged one, so callers read a single shape.
+   *
+   * `searchText` filters on the definition name (case-insensitive, the deactivated `@` suffix ignored)
+   * and is applied **before** paging, so a match on page 4 is still reachable from page 1.
+   *
+   * ⚠ **Sorting is not a server concern.** Cache exposes no sort parameter, so `cm-listing-page`
+   * sorts the page it is handed — a sort re-orders the current page only. Cross-page sorting needs
+   * a sort parameter on Cache's `getFocusCriteriaDefnList`; it cannot be faked here.
+   *
+   * @param origin which definition family to list; the Focus Study Definition listing uses `Focus`
+   * @param curPage 1-based page number; ignored when `pageSize` is 0
+   * @param pageSize rows per page; `0` returns every row unpaged (the pre-pagination behaviour)
+   * @param searchText optional name filter
+   */
+  public getFocusCriteriaDefnList(
+    origin: FocusDefnCriteriaOrigin = FocusDefnCriteriaOrigin.Focus,
+    curPage: number = 1,
+    pageSize: number = 0,
+    searchText: string = ''
+  ): Observable<FocusCriteriaDefnList> {
+    return this.apiFocusService.getFocusCriteriaDefnList(origin, curPage, pageSize, searchText);
+  }
+
+  /**
+   * Reads one definition. ⚠ **This acquires a record lock** (the response carries `LockID` /
+   * `LockMessage`); there is no separate acquire endpoint, and nothing releases it automatically —
+   * every caller must `POST api/Core/Unlock` with the returned `LockID`.
+   * @param focusOID the definition OID
+   * @param inquiryMode true to read without taking an entry lock
+   */
+  public getUserFormDefinition(focusOID: number, inquiryMode: boolean = false): Observable<FocusCriteriaDefn> {
+    return this.apiFocusService.getUserFormDefinition(focusOID, inquiryMode);
+  }
+
+  /**
+   * Persists a definition and returns its OID.
+   * @param definition the definition DTO
+   * @param saveOnly 0 = save and release, matching the legacy `UserFormDefnSet` call
+   */
+  public setUserFormDefinition(definition: FocusCriteriaDefn, saveOnly: number = 0): Observable<number> {
+    return this.apiFocusService.setUserFormDefinition(definition, saveOnly);
+  }
+
+  /**
+   * Server-side copy of a definition — the same Cache method the legacy client uses, so criteria,
+   * rules, sub-criteria and grid members are copied by Cache rather than re-derived in TypeScript.
+   * The returned DTO still carries the *source's* name; the caller overrides it before saving.
+   * @param focusOID the source definition OID
+   * @param newFocusType the type to create the copy as — always the source's own type
+   */
+  public userFormDefnCopy(focusOID: number, newFocusType: string): Observable<FocusCriteriaDefn> {
+    return this.apiFocusService.userFormDefnCopy(focusOID, newFocusType);
+  }
+
+  /**
+   * Exports a definition as XML. The XML is generated server-side — never build it client-side.
+   * @param focusName the definition name; legacy requires the file name to equal it
+   */
+  public focusExport(focusName: string): Observable<Blob> {
+    return this.apiFocusService.focusExport(focusName);
+  }
+
+  /**
+   * Uploads the import file to the server's temp folder and returns its file OID.
+   * @param file the `.xml` file the user chose
+   * @param originalFileName the file's own name — the server identifies the focus from it
+   */
+  public focusImportFileUpload(file: Blob, originalFileName: string): Observable<number> {
+    return this.apiFocusService.focusImportFileUpload(file, originalFileName);
+  }
+
+  /**
+   * Imports a previously uploaded definition file. ⚠ Destructive — confirm before calling.
+   * @param request the uploaded file's OID + its original file name
+   */
+  public focusImport(request: FocusImportRequest): Observable<FocusImportResult> {
+    return this.apiFocusService.focusImport(request);
+  }
+
 }

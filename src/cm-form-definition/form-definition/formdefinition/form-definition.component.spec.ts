@@ -54,6 +54,8 @@ import { ChangeDetectorRef } from '@angular/core';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
+import { RdeService } from 'src/cm-services/core/rde.service';
+import { StudyDetailsModalComponent } from '../study-details-modal/study-details-modal.component';
 import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
 import { QualifyingCreteriaModalComponent } from '../qualifying-creteria-modal/qualifying-creteria-modal.component';
 import { FormDefinitionStorageEntity, validationMessage } from 'src/cm-model/form-definition';
@@ -197,6 +199,15 @@ describe('FormDefinitionComponent', () => {
         FocusService,
         DocumentListService,
         FormBuilder,
+        {
+          // Plain stubs, not jasmine spies: several tests below call `spyOn(component['rdeService'], ...)`
+          // themselves, and spyOn cannot re-spy a method that is already a spy.
+          provide: RdeService,
+          useValue: {
+            getRDEFormTypeMandatoryFields: () => [],
+            getRDEFOrmMandatoryFields: () => of(null),
+          },
+        },
         {
           provide: AuthenticationService,
           useClass: MockAuthenticationService,
@@ -362,17 +373,24 @@ describe('FormDefinitionComponent', () => {
   it(`should call applyChange only when the IsDuplicate is true`, () => {
     component.theForm.get('name').setValue('Test');
     component.NotDuplicateFormName = 'DIFFERENT';
-    component.fieldsTabComponent = { updateApply: jasmine.createSpy('updateApply') } as any;
+    component.fieldsTabComponent = {
+      updateApply: jasmine.createSpy('updateApply'),
+      refreshDuplicateNames: jasmine.createSpy('refreshDuplicateNames').and.returnValue([]),
+    } as any;
     const response = {
       IsDuplicate: true,
     };
     spyOn(formDefinitionService, 'isRdeFormExist').and.returnValue(of(response));
+    // Re-opening Study details on a detected duplicate now goes through the modal rather than
+    // flipping enableEditInfo back on directly — see enableEditBInfo's own doc comment.
+    const modalShow = spyOn(component.modalService, 'show').and.returnValue({} as any);
     component.onFormNameChange();
     expect(component['isExistingFormName']).toBe(true);
     component.applyChange();
-    // Assert — ValidateFormName re-enables edit when duplicate is detected
+    // Assert — ValidateFormName (called from applyChange) re-opens Study details when duplicate is detected
     expect(component.isDuplicateName).toBe(true);
-    expect(component.formDefinitionService.enableEditInfo).toBe(true);
+    expect(component.formDefinitionService.enableEditInfo).toBe(false);
+    expect(modalShow).toHaveBeenCalledWith(StudyDetailsModalComponent, jasmine.anything());
   });
   it(`should call applyChange only when the IsDuplicate is false`, () => {
     component.theForm.get('name').setValue('Test');
@@ -409,12 +427,14 @@ describe('FormDefinitionComponent', () => {
     expect(component.formDefinitionService.enableEditInfo).toBe(false);
   });
 
-  it('should enable edit mode when enableEditBInfo() is called', () => {
-    // Call enableEditBInfo() to enable edit mode
+  it('should open Study details when enableEditBInfo() is called', () => {
+    // enableEditBInfo no longer flips enableEditInfo directly — it opens the Study details modal,
+    // which now owns the name/type edit that the old inline panel used to.
+    const modalShow = spyOn(component.modalService, 'show').and.returnValue({} as any);
+
     component.enableEditBInfo();
 
-    // Check if edit mode is enabled
-    expect(component.formDefinitionService.enableEditInfo).toBe(true);
+    expect(modalShow).toHaveBeenCalledWith(StudyDetailsModalComponent, jasmine.anything());
   });
 
   //
@@ -447,12 +467,15 @@ describe('FormDefinitionComponent', () => {
     expect(component.isFD).toBeTruthy();
   });
 
-  it('should disable add above button when disableAddabove is true', () => {
+  it('offers only add to top / add to bottom, whatever disableAddabove says', () => {
     component.functionCode = MidasFunctions.FD;
     component.disabledAddabove = true;
     spyOn(component, 'assignFormValue');
     component.ngAfterViewInit();
-    expect(component.items[2]).toEqual({ text: 'Add above selected', key: 'AddSelected', disabled: true });
+    expect(component.items).toEqual([
+      { text: 'Add to top', key: 'AddTop', disabled: false },
+      { text: 'Add to bottom', key: 'AddBottom', disabled: false },
+    ]);
   });
 
   it('should set isESD to true if functionCode is MidasFunctions.ESD', () => {
@@ -462,16 +485,12 @@ describe('FormDefinitionComponent', () => {
 
     expect(component.isEsd).toBeTruthy();
   });
-  it('should disable add above button when disableAddabove is true', () => {
+  it('offers only add to top / add to bottom for ESD too', () => {
     component.functionCode = MidasFunctions.ESD;
     component.disabledAddabove = true;
     spyOn(component, 'assignFormValue');
     component.ngAfterViewInit();
-    expect(component.items[2]).toEqual({
-      text: 'Add above selected',
-      key: 'AddSelected',
-      disabled: component.disabledAddabove,
-    });
+    expect(component.items.map((item) => item.key)).toEqual(['AddTop', 'AddBottom']);
   });
 
   it('should update disabledAddabove when disableAddaboveESD$ emits', () => {
@@ -579,16 +598,12 @@ describe('FormDefinitionComponent', () => {
     component.ngAfterViewInit();
     expect(component.isEsd).toBeFalsy();
   });
-  it('should disable add above button when disableAddabove is true', () => {
+  it('offers only add to top / add to bottom for RDEDR too', () => {
     component.functionCode = MidasFunctions.RDEDR;
     component.disabledAddabove = true;
     spyOn(component, 'assignFormValue');
     component.ngAfterViewInit();
-    expect(component.items[2]).toEqual({
-      text: 'Add above selected',
-      key: 'AddSelected',
-      disabled: component.disabledAddabove,
-    });
+    expect(component.items.map((item) => item.key)).toEqual(['AddTop', 'AddBottom']);
   });
   //ToggleFormClass
   const mockElementRef = jasmine.createSpyObj('ElementRef', ['nativeElement']);
@@ -698,18 +713,24 @@ describe('FormDefinitionComponent', () => {
   it('should set menu items correctly - true', () => {
     formDefinitionService.disableAddabove = true;
     component['getMenuList']();
-    expect(component.items.length).toBe(3);
+    expect(component.items.length).toBe(2);
     expect(component.items[0]).toEqual({ text: 'Add to top', key: 'AddTop', disabled: false });
     expect(component.items[1]).toEqual({ text: 'Add to bottom', key: 'AddBottom', disabled: false });
-    expect(component.items[2]).toEqual({ text: 'Add above selected', key: 'AddSelected', disabled: true });
   });
   it('should set menu items correctly - false', () => {
     formDefinitionService.disableAddabove = false;
     component['getMenuList']();
-    expect(component.items.length).toBe(3);
+    expect(component.items.length).toBe(2);
     expect(component.items[0]).toEqual({ text: 'Add to top', key: 'AddTop', disabled: false });
     expect(component.items[1]).toEqual({ text: 'Add to bottom', key: 'AddBottom', disabled: false });
-    expect(component.items[2]).toEqual({ text: 'Add above selected', key: 'AddSelected', disabled: false });
+  });
+
+  it('never offers add above selected, in either disableAddabove state', () => {
+    for (const disabled of [true, false]) {
+      formDefinitionService.disableAddabove = disabled;
+      component['getMenuList']();
+      expect(component.items.some((item) => item.key === 'AddSelected')).toBeFalse();
+    }
   });
 
   it('should set header section config properly', () => {
@@ -820,6 +841,25 @@ describe('FormDefinitionComponent', () => {
     component.footerItemIndex = 5;
     const proceduceDeleteFormSpy = spyOn(focusService, 'proceduceDeleteForm').and.returnValue(of(response));
     component.DeletingFormIfOk();
+  });
+
+  /**
+   * The listing pill is destroyed while this editor is open, so it cannot observe an event — the
+   * deleted OID has to be recorded on the singleton service, before `closePill` navigates and the
+   * listing is rebuilt, or the listing restores a snapshot that still contains the deleted row.
+   */
+  it('DeletingFormIfOk() marks the deleted definition stale before closing the pill', () => {
+    component.formOID = 42;
+    component.footerItemIndex = 5;
+    spyOn(focusService, 'proceduceDeleteForm').and.returnValue(of(null));
+    const markStaleSpy = spyOn(formDefinitionService, 'markDefinitionStale');
+    const closePillSpy = spyOn(TestBed.inject(OpenitemsService), 'closePill');
+
+    component.DeletingFormIfOk();
+
+    expect(markStaleSpy).toHaveBeenCalledWith(42);
+    expect(closePillSpy).toHaveBeenCalledWith(5);
+    expect(markStaleSpy).toHaveBeenCalledBefore(closePillSpy);
   });
 
   it('should test delete', fakeAsync(() => {
@@ -1277,9 +1317,9 @@ describe('FormDefinitionComponent', () => {
       expect(component.saveForm).toHaveBeenCalledWith(false);
     });
 
-    it('should call saveForm(true) for Save & continue', () => {
+    it('should call saveForm(true) for Save', () => {
       spyOn(component, 'saveForm');
-      component['updateParentEvent']('Save & continue');
+      component['updateParentEvent']('Save');
       expect(component.saveForm).toHaveBeenCalledWith(true);
     });
 
@@ -1486,6 +1526,10 @@ describe('FormDefinitionComponent', () => {
       component.theForm.get('focusDefnType').setValue('Process');
       component.isDuplicateName = false;
       component['isLoading'] = false;
+      // saveForm short-circuits with the "no fields added" modal when fieldsTab is empty —
+      // give it one row so the tests below can reach the behaviour past that guard.
+      const fieldsTab = component.theForm.get('fieldsTab') as FormArray;
+      fieldsTab.push(new FormGroup({ Name: new FormControl('Field1'), Edited: new FormControl(false) }));
     });
 
     it('should set closeEvent and saveClicked', () => {
@@ -1504,7 +1548,10 @@ describe('FormDefinitionComponent', () => {
 
     it('should call applyChange when enableEditInfo is true', () => {
       formDefinitionService.enableEditInfo = true;
-      component.fieldsTabComponent = { updateApply: jasmine.createSpy('updateApply') } as any;
+      component.fieldsTabComponent = {
+        updateApply: jasmine.createSpy('updateApply'),
+        refreshDuplicateNames: jasmine.createSpy('refreshDuplicateNames').and.returnValue([]),
+      } as any;
       spyOn(component as any, 'validateAnyActiveStatusChange');
       spyOn(component, 'applyChange').and.callFake(() => {});
       component.saveForm(false);
@@ -1593,7 +1640,7 @@ describe('FormDefinitionComponent', () => {
       spyOn(formDefinitionService, 'setRdeUserFormData').and.returnValue(of(1));
       spyOn(component as any, 'saveAndContinueMessage');
       component.saveDefinition();
-      expect(formDefinitionService.setRdeUserFormData).toHaveBeenCalled();
+      expect(formDefinitionService.setRdeUserFormData).toHaveBeenCalledWith(component['theData']);
       expect(component['saveAndContinueMessage']).toHaveBeenCalledWith(1);
     });
 
@@ -1613,6 +1660,23 @@ describe('FormDefinitionComponent', () => {
       spyOn(component as any, 'handleError');
       component.saveDefinition();
       expect(component['handleError']).toHaveBeenCalledWith('Save Failed!', 'Unable to save the form');
+    });
+
+    /**
+     * Save & Close is fed by `setRdeUserFormData`, whose `Observable<number>` IS the saved OID. A new
+     * definition still carries its negative pill slot in `formOID` at this point, so publishing
+     * `formOID` would put a client-side discriminator on a channel that promises server OIDs.
+     */
+    it('Save & Close publishes the server OID, not the negative new-form pill slot', () => {
+      component['saveAnCancelStatus'] = false;
+      component.formOID = -2;
+      spyOn(formDefinitionService, 'setRdeUserFormData').and.returnValue(of(1234));
+      spyOn(component as any, 'afterSuccessfulSave');
+      const notifySpy = spyOn(formDefinitionService, 'notifyDefinitionUpdated');
+
+      component.saveDefinition();
+
+      expect(notifySpy).toHaveBeenCalledWith(jasmine.objectContaining({ oid: 1234 }));
     });
   });
 
@@ -1933,19 +1997,22 @@ describe('FormDefinitionComponent', () => {
 
   // ====== ngOnInit branches ======
   describe('ngOnInit', () => {
-    it('should call enableEditBInfo and setBreadCrumbValues when newPageStatus and formOID is 0', () => {
+    it('should call getDataToStore and setDefaultFormsTabValues when newPageStatus and formOID is 0', () => {
+      // The Study details modal (enableEditBInfo's target) now opens from ngAfterViewInit instead —
+      // applyChange() (its Save handler) reaches into the Fields tab, which does not exist yet here.
+      // ngOnInit only prepares the data getDataToStore() needs.
       (route.snapshot as any).paramMap = convertToParamMap({
         FunctionCode: MidasFunctions.FD, FormOID: '0', PatientOID: '1', EncounterOID: '1', EpisodeOID: '1',
       });
       const openItemsService = TestBed.inject(OpenitemsService);
       openItemsService.newPageStatus = true;
-      spyOn(component, 'enableEditBInfo');
+      spyOn(component as any, 'getDataToStore').and.callThrough();
       spyOn(component, 'setDefaultFormsTabValues');
       spyOn(component as any, 'initializePageTracking');
       spyOn(component as any, 'setFormNameReference');
       spyOn(component as any, 'getMenuList');
       component.ngOnInit();
-      expect(component.enableEditBInfo).toHaveBeenCalled();
+      expect(component['getDataToStore']).toHaveBeenCalled();
       expect(component.setDefaultFormsTabValues).toHaveBeenCalled();
     });
 
@@ -2292,6 +2359,10 @@ describe('FormDefinitionComponent', () => {
     spyOn(formDefinitionService, 'getFormDefinitionType').and.returnValue('Process');
     component.functionCode = MidasFunctions.FD;
     component['saveAnCancelStatus'] = true;
+    // storeName is now scoped per pill (functionCode|footerItemIndex), so two definitions open at
+    // once no longer share (and clobber) one IndexedDB store — see the `storeName` getter's own
+    // doc comment.
+    component.footerItemIndex = 3;
     const indexDbService = component['indexDbService'];
     spyOn(indexDbService, 'updateStore');
     const response = {
@@ -2303,7 +2374,7 @@ describe('FormDefinitionComponent', () => {
       Draft: true, AuthenticationRequired: false, Preview: false,
     };
     component['loadData'](response);
-    expect(indexDbService.updateStore).toHaveBeenCalledWith(MidasFunctions.FD, { Criteria: [{ field: 1 }] });
+    expect(indexDbService.updateStore).toHaveBeenCalledWith(`${MidasFunctions.FD}|3`, { Criteria: [{ field: 1 }] });
   });
 
   // ====== loadData with isEdit true ======

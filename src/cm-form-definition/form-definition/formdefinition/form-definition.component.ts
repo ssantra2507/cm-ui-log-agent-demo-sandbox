@@ -25,6 +25,7 @@ import {
   constantFocusDefinition,
   defTypeArray,
   deleteFMsg,
+  fieldsTabComponentText,
   theDataInterface,
   warningMessages,
 } from 'src/cm-core/classes/constant';
@@ -65,9 +66,15 @@ import { CareManagementFunctions } from 'src/cm-model/classes/care-management-fu
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { FocusService as coreFocusService } from 'src/cm-services/core/focus.service';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
+import { PatientService } from 'src/cm-services/core/patient.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
-import { FieldsTabComponent } from '../fields-tab/fields-tab.component';
+import { HelpService } from 'src/cm-help/service/help.service';
+import { FieldsTabV2Component } from '../fields-tab-v2/fields-tab-v2.component';
 import { QualifyingCreteriaModalComponent } from '../qualifying-creteria-modal/qualifying-creteria-modal.component';
+import {
+  StudyDetailsModalComponent,
+  StudyDetailsResult,
+} from '../study-details-modal/study-details-modal.component';
 import { IndexDbService } from './service/index-db.service';
 @Component({
   standalone: false,
@@ -90,6 +97,46 @@ export class FormDefinitionComponent
   public theForm = this.getDefaultFormDefinition();
   //FormOID - form OID */
   public formOID: number = 0;
+
+  /**
+   * True while this pill holds an **unsaved** definition.
+   *
+   * The Focus Study Definition listing opens every `Create Focus Study` click on its own
+   * synthetic **negative** `FormOID` slot (`-1`, `-2`, …) so two unsaved definitions get two
+   * distinct pill keys (`FD|0|0|-1|0`). New-mode is therefore `formOID <= 0`, never `=== 0` —
+   * a `=== 0` test would put a slot pill into edit mode and try to load OID `-1`.
+   */
+  public get isNewFormSlot(): boolean {
+    return !(this.formOID > 0);
+  }
+
+  /**
+   * The OID that may be sent to the server. A negative slot is a client-side pill discriminator
+   * only and must never reach `GetUserFormDefinition` / `SetUserFormDefinition` or a lock check
+   * (`CF-024` — never act on a non-positive OID).
+   */
+  public get serverFormOID(): number {
+    return this.formOID > 0 ? this.formOID : 0;
+  }
+
+  /**
+   * IndexedDB database/store name for **this pill**.
+   *
+   * The Fields-tab `Criteria` rows live only in IndexedDB (`getDataToStore()` deliberately omits
+   * them), and the store used to be named after the function code alone — so every open definition
+   * of the same code shared one database holding one record. With the listing screen opening
+   * several definitions at once that meant: `addDataIntoStore` silently no-oped for the second
+   * pill onwards (`onupgradeneeded` only fires for a brand-new DB), `updateStore`'s `clear()` wiped
+   * a sibling's state, `getAll()[0]` returned whichever pill wrote last, and closing one pill
+   * `deleteDatabase`'d the state of all the others.
+   *
+   * Appending `footerItemIndex` — the same discriminator `openItemKey` uses for sessionStorage —
+   * gives each pill its own database, which makes every existing `IndexDbService` method correct
+   * as written. `deleteAllDataBase()` at logout still enumerates and drops them all.
+   */
+  public get storeName(): string {
+    return this.functionCode + '|' + this.footerItemIndex;
+  }
   /**   constantRDE  for constants */
   constantRDE = constantRDE;
   placeHolderText = placeHolderText;
@@ -115,6 +162,12 @@ export class FormDefinitionComponent
   public isEsd: boolean = false;
   public isRDE: boolean = false;
   public isFD: boolean = false;
+  /**
+   * The only one of the four display options that starts `true` — deliberately: a brand-new
+   * definition is a draft and never goes through `loadData`, so this default *is* the new-form
+   * behaviour (matched by `draft: new FormControl(true)`). For an existing definition `loadData`
+   * overwrites it from `response.Draft`, so the `true` is only ever seen before that response lands.
+   */
   public draft: boolean = true;
   public authentication: boolean = false;
   public displayDeactivatedItems: boolean = false;
@@ -127,7 +180,6 @@ export class FormDefinitionComponent
   focusRestrictionValue: string;
   items: ISymplContextualMenuItem[];
   contextVisible: boolean = false;
-  public fieldsTab: FieldsTabComponent;
   public disabledAddabove: boolean = true;
   screenMode: string = 'default';
   public isTabPanelMaximize: boolean = true;
@@ -144,7 +196,21 @@ export class FormDefinitionComponent
   cmFunctions;
   maxcount: number = 35;
   @ViewChild('headerheight', { static: true }) myElementRef: ElementRef;
-  @ViewChild(FieldsTabComponent) fieldsTabComponent: FieldsTabComponent;
+  @ViewChild(FieldsTabV2Component) fieldsTabComponent: FieldsTabV2Component;
+  /**
+   * The `Settings` popover. `sympl-overlay-panel` is a web component, so it is driven through its
+   * own `show()`/`hide()`/`visible` rather than an Angular binding — same as the Scheduled Reports
+   * calendar filter panel (`report-calendar.component.ts`).
+   */
+  @ViewChild('settingsOverlay') settingsOverlay: ElementRef<HTMLElement>;
+  /** The open `Study details` modal, so a second click cannot stack a second one. */
+  private studyDetailsRef: BsModalRef;
+  /**
+   * True once the new-definition prompt has been shown for this pill. A pill restored from the
+   * session snapshot re-runs `ngAfterViewInit`, and without this the modal would reappear over a
+   * definition the user has already named.
+   */
+  private studyDetailsPrompted: boolean = false;
   entryCode: MidasFunctions;
   inquiryCode: MidasFunctions;
   public disableFocusDefnTypeList: boolean = true;
@@ -205,11 +271,22 @@ export class FormDefinitionComponent
     public fieldTabService: FieldTabService,
     protected toastService: ToastNotificationService,
     private indexDbService: IndexDbService,
-    private location: Location
+    private location: Location,
+    // `ModuleComponent`'s 2nd parameter. It used to be passed as `null` here, on the reasoning that the
+    // Form Designer is an administrative screen with no patient banner — but the base class *uses* it on
+    // paths this screen reaches (CF-030):
+    //   - `cleanupPage()` calls `this.patientService?.clearPatient()`, which the optional chain turned into
+    //     a silent no-op, so patient context carried in from a previously-visited patient form survived
+    //     leaving this screen;
+    //   - `handleCriticalError()` calls `this.patientService.clearPatient()` with **no** optional chain,
+    //     which threw a TypeError on null from inside the error handler — masking the original error.
+    // Having no patient banner is why the service must be *cleared*, not a reason to withhold it.
+    public patientService: PatientService,
+    protected helpService: HelpService
   ) {
     super(
       authenticationService,
-      null,
+      patientService,
       fb,
       router,
       route,
@@ -252,6 +329,11 @@ export class FormDefinitionComponent
     this.episodeOID = Number(this.route.snapshot.paramMap.get('EpisodeOID'));
     this.patientOID = Number(this.route.snapshot.paramMap.get('PatientOID'));
     this.encounterOID = Number(this.route.snapshot.paramMap.get('EncounterOID'));
+    // Purge any patient context carried over from a previously-visited patient-keyed form (CF-030). This
+    // screen renders no `<app-patheader>`, so stale context here has nothing to correct it and would show
+    // a patient banner on an administrative definition screen. Cleared up front, before the service calls
+    // below, rather than relying on `cleanupPage()` — which only runs on the way *out*.
+    this.patientService?.clearPatient();
     this.coreService.setCommonCodes(this.functionCode, this.episodeOID, this.patientOID, this.encounterOID);
     this.isDataLoaded = false;
     this.fieldTabService.formType = '';
@@ -268,12 +350,15 @@ export class FormDefinitionComponent
 
     this.formOID = parseInt(this.route?.snapshot?.paramMap?.get('FormOID'));
     this.functionCode = this.route?.snapshot?.paramMap?.get('FunctionCode') as MidasFunctions;
-    if (this.openItemsService?.newPageStatus && this.formOID === 0) {
-      this.enableEditBInfo();
+    if (this.openItemsService?.newPageStatus && this.isNewFormSlot) {
+      // The `Study details` modal takes over from the old inline editor here, but it is opened from
+      // `ngAfterViewInit` — `applyChange()` (its Save handler) reaches into the Fields tab, which
+      // does not exist yet at this point.
+      this.getDataToStore();
       this.setBreadCrumbValues();
       this.setDefaultFormsTabValues();
     }
-    if (this.formOID === 0 && this.route?.snapshot?.paramMap?.get('FunctionCode') === MidasFunctions.ESD) {
+    if (this.isNewFormSlot && this.route?.snapshot?.paramMap?.get('FunctionCode') === MidasFunctions.ESD) {
       this.assignUDFName();
     }
     this.screenMode = this.isTabDevice ? 'iPadDefault' : 'default';
@@ -318,6 +403,25 @@ export class FormDefinitionComponent
       this.isFormCommentInlineError = data;
       this.cdRef.detectChanges();
     });
+    this.promptForNewDefinitionDetails();
+  }
+
+  /**
+   * A new definition asks for its name and type before it shows anything else.
+   *
+   * The pill opens, this modal opens on top of it, and the two outcomes are: `Cancel` closes the
+   * pill entirely (the user never wanted the definition), `Save` reveals the empty definition page.
+   * This replaces the old inline `Name` + `Type` + `Apply` strip.
+   */
+  private promptForNewDefinitionDetails(): void {
+    if (this.studyDetailsPrompted || this.isInquiryMode) {
+      return;
+    }
+    if (!(this.openItemsService?.newPageStatus && this.isNewFormSlot)) {
+      return;
+    }
+    this.studyDetailsPrompted = true;
+    this.openStudyDetails();
   }
 
   /** Setting default values for forms tab  */
@@ -342,7 +446,7 @@ export class FormDefinitionComponent
     };
 
     this.breadCrumbValues =
-      this.openItemsService?.newPageStatus && this.formOID === 0
+      this.openItemsService?.newPageStatus && this.isNewFormSlot
         ? [initialCrumb]
         : [initialCrumb, { text: this.name, key: '' }];
   }
@@ -356,7 +460,29 @@ export class FormDefinitionComponent
     this.saveClicked = true;
     this.invalidTabAndFields?.clear();
 
+    /**
+     * Re-run the cross-row field-name check before anything reads `theForm.valid`.
+     *
+     * The Fields tab flags a duplicate on the row's own `Criteria` control, which is what makes the
+     * FormArray — and therefore `theForm` — invalid. But that flag is applied with `setErrors` rather
+     * than by a validator, so it is dropped whenever the control is revalidated for any other reason,
+     * and a name that was typed but never blurred was never checked at all. Either way the form could
+     * read as valid with two identical names in it, and the first thing to object was the server
+     * ("… is a duplicate Field Name. Any changes made to the data on this form were not saved.").
+     * Recomputing here closes both holes: the invalid path below takes over from this point.
+     */
+    const duplicateFieldNames = this.fieldsTabComponent?.refreshDuplicateNames() ?? [];
+
     if (this.theForm?.valid && !this.isLoading) {
+      /** Check if no fields have been added to the form */
+      const fieldsTab = this.theForm?.get('fieldsTab') as FormArray;
+      if (!fieldsTab || fieldsTab.length === 0) {
+        this.subSink.sink = this.formDefinitionService
+          ?.userResponseModal(validationMessage?.No_Fields_Added_Error, false)
+          .subscribe(() => {});
+        return;
+      }
+
       /** Build data for save method */
       if (this.isDuplicateName) {
         return;
@@ -382,7 +508,30 @@ export class FormDefinitionComponent
         const InputField = this.elementRef?.nativeElement?.querySelector(`#formname input`);
         if (InputField !== null) this.renderer?.selectRootElement(InputField)?.focus();
       } else {
-        this.processInvalidSave(this.setFormDefinitionForm());
+        /**
+         * A duplicate field name gets its own message, naming the field, rather than the generic
+         * "One or more problems found" — the user has to know *which* name to change, which is the whole
+         * point of the legacy alert.
+         *
+         * `userResponseModal`, not a toast: every validation message in this module is a
+         * MessageComponent modal (see `Active_Checkbox_Warning`, `UserField_UncheckDraft`, the RDE
+         * mandatory-field list below), and `toastService` here is reserved for load/open failures. Which
+         * is also why `processInvalidSave` is asked not to display its own message — it still runs,
+         * because it is what marks the Fields tab invalid and moves the user to it, but a validation
+         * failure must not raise a toaster alongside the modal.
+         */
+        if (duplicateFieldNames.length) {
+          this.subSink.sink = this.formDefinitionService
+            ?.userResponseModal(
+              fieldsTabComponentText.getModalOptionsMessage1 +
+                duplicateFieldNames.join(', ') +
+                fieldsTabComponentText.getModalOptionsMessage2,
+              false,
+            )
+            .subscribe(() => {});
+        }
+        this.fieldsTabComponent?.markInvalidRowsAsTouched();
+        this.processInvalidSave(this.setFormDefinitionForm(), !duplicateFieldNames.length);
         this.formDefinitionService?.triggercustomization();
       }
     }
@@ -579,7 +728,7 @@ export class FormDefinitionComponent
     if (this.saveAnCancelStatus === true) {
       this.subSink.sink = this.formDefinitionService?.GetSaveddata(this.theData).subscribe(
         (response: FocusCriteriaDefn) => {
-          if ((this.formOID !== 0 && response.OID === this.formOID) || this.formOID === 0) {
+          if ((!this.isNewFormSlot && response.OID === this.formOID) || this.isNewFormSlot) {
             this.formDefinitionService.fieldActiveStatusChanged = false;
             this.saveAndContinueMessage(response);
           } else {
@@ -592,7 +741,7 @@ export class FormDefinitionComponent
     } else {
       this.subSink.sink = this.formDefinitionService?.setRdeUserFormData(this.theData).subscribe(
         (response: number) => {
-          if ((this.formOID !== 0 && response === this.formOID) || this.formOID === 0) {
+          if ((!this.isNewFormSlot && response === this.formOID) || this.isNewFormSlot) {
             this.formDefinitionService.fieldActiveStatusChanged = false;
             this.saveAndContinueMessage(response);
           } else {
@@ -648,9 +797,9 @@ export class FormDefinitionComponent
       const updateObj = {
         Criteria: response.Criteria,
       };
-      this.indexDbService?.updateStore(this.functionCode, updateObj);
+      this.indexDbService?.updateStore(this.storeName, updateObj);
     } else {
-      this.indexDbService?.addDataIntoStore(this.functionCode, response);
+      this.indexDbService?.addDataIntoStore(this.storeName, response);
     }
     this.isDataLoaded = true;
     if (this.isEdit) {
@@ -661,7 +810,7 @@ export class FormDefinitionComponent
     }
     this.setBreadCrumbValues();
     this.cdRef.detectChanges();
-    this.spinner.hide();
+    this.fieldsTabComponent?.getFieldsData(false);
   }
   /*
    * * Save and continue/Close Logic
@@ -675,12 +824,37 @@ export class FormDefinitionComponent
       this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
       this.loadData(response);
       this.fieldsTabComponent.getFieldsData(true);
-      if (this.formOID === 0) {
+      if (this.isNewFormSlot) {
+        // Frees the negative slot too: rewriteURL overwrites whatever sat in the FormOID position.
         this.rewriteURL(response.OID);
       }
       this.toastService.successToast();
+
+      // Notify listing component that definition has been updated
+      this.formDefinitionService.notifyDefinitionUpdated({
+        oid: response.OID,
+        name: response.Name || this.name,
+        draft: response.Draft,
+        type: response.Type
+      });
     } else {
       this.formDefinitionService.formNameRef = '';
+
+      // Notify listing component that definition has been updated.
+      //
+      // `response` IS the saved OID in this branch — it is fed by `setRdeUserFormData`
+      // (`Observable<number>`), not by `GetSaveddata`, so there is no `.OID` to read. Publishing
+      // `this.formOID` instead would leak the synthetic negative pill slot for a new definition
+      // (`isNewFormSlot`), which is a client-side discriminator and never a server OID. For an
+      // existing definition the two are identical — `saveDefinition` has already proved
+      // `response === this.formOID` before calling here.
+      this.formDefinitionService.notifyDefinitionUpdated({
+        oid: Number(response),
+        name: this.name,
+        draft: this.draft,
+        type: this.type
+      });
+
       this.afterSuccessfulSave();
     }
   }
@@ -726,7 +900,7 @@ export class FormDefinitionComponent
   private updateParentEvent(identifier): void {
     if (identifier === 'Save & close') {
       this.saveForm(false);
-    } else if (identifier === 'Save & continue') {
+    } else if (identifier === 'Save') {
       this.saveForm(true);
     } else if (identifier === 'Apply') {
       this.applyChange();
@@ -771,7 +945,9 @@ export class FormDefinitionComponent
       this.fieldsTabData = this.theForm?.getRawValue()?.fieldsTab;
     }
 
-    this.fieldsTabComponent.updateApply();
+    // Optional: a brand-new definition applies its name from the modal before the Fields tab has
+    // rendered anything, so the view child is not guaranteed to exist at this point.
+    this.fieldsTabComponent?.updateApply();
     this.name = this.theForm?.getRawValue()?.name;
     this.openService.userSelectedValue = this.theForm?.getRawValue()?.name;
     this.openItemsService.setItemFormName(this.footerItemIndex, this.theForm?.getRawValue()?.name);
@@ -782,15 +958,270 @@ export class FormDefinitionComponent
     this.setHeaderSectionConfig();
     this.formDefinitionService.enableEditInfo = false; // when user enable edit info section and to use in child component
     /**Bellow properties are used for new form  */
-    if (this.formOID === 0) this.openItemsService.newPageStatus = false;
+    if (this.isNewFormSlot) this.openItemsService.newPageStatus = false;
 
     this.setBreadCrumbValues();
     this.ValidateFormName();
   }
+  /**
+   * Opens `Study details`.
+   *
+   * Kept under its original name because it is what every "the header needs editing" path already
+   * calls — the header tools bar, and `ValidateFormName` when the server refuses a duplicate name.
+   * It no longer flips `formDefinitionService.enableEditInfo`: there is no inline panel left to
+   * reveal, and the flag is still read by the tabs' height classes, which must not shrink.
+   */
   public enableEditBInfo(): void {
     this.getDataToStore();
-    // when user enable edit info section and to use in child component
-    this.formDefinitionService.enableEditInfo = true;
+    this.openStudyDetails();
+  }
+
+  /** The tools-bar label. Only Focus Definition is a *study*; the same shell also serves RDE/ESD. */
+  public get detailsToolLabel(): string {
+    return this.isFD ? 'Focus study details' : 'Details';
+  }
+
+  /**
+   * A definition is deactivated when its stored name carries a trailing `@` — the legacy Active
+   * flag, encoded in the name rather than as a boolean. The listing reads the same marker
+   * (`focus-study-definition-list.component.ts` → `isDeactivated`).
+   */
+  public get isDeactivated(): boolean {
+    return !!this.theForm?.getRawValue()?.name?.includes('@');
+  }
+
+  /** The display name, `@` stripped — what the user is allowed to see and edit. */
+  public get displayName(): string {
+    /* `getRawValue()` is untyped, so the name is narrowed here rather than returned as `any`. */
+    const name = this.theForm?.getRawValue()?.name as string | undefined;
+    return (name ?? '').replaceAll('@', '');
+  }
+
+  /**
+   * The `Status options` entry in the `Settings` popover. The design says `Activate study`; the same
+   * shell also serves RDE and User Field definitions, where there is no study to speak of.
+   */
+  public get activationLabel(): string {
+    const verb = this.isDeactivated ? 'Activate' : 'Deactivate';
+    return this.isFD ? `${verb} study` : verb;
+  }
+
+  /** Same gates the header quick menu used: not ESD, and the definition must exist. */
+  public get canToggleActivation(): boolean {
+    return !this.isEsd && !this.isNewFormSlot;
+  }
+
+  /** Same gate the header quick menu used: an existing definition that has at least one field. */
+  public get canDelete(): boolean {
+    return !this.isNewFormSlot && this.fieldsTabData?.length > 0;
+  }
+
+  /**
+   * Opens the name/type modal. Save commits through `applyChange()` — the same handler the old
+   * `Apply` button used — so nothing about how a definition is persisted changes here.
+   */
+  public openStudyDetails(): void {
+    if (this.isInquiryMode || this.studyDetailsRef?.content) {
+      return;
+    }
+    const isNew = this.isNewFormSlot && !!this.openItemsService?.newPageStatus;
+    // The type list is lazy in this screen; the dropdown needs it populated before it is shown.
+    this.getFocusDefinitionType();
+    const modalOptions = Utilities.getModalOptions<StudyDetailsModalComponent>(
+      {
+        studyName: this.displayName,
+        studyType: this.theForm?.getRawValue()?.focusDefnType || this.deftype || '',
+        isNewDefinition: isNew,
+        isFocusDefinition: this.isFD,
+        // `fdList` is declared `Array<[]>` but holds `{ FocusDefnType, type }` (see
+        // `getFocusDefinitionType`), so the cast goes through `unknown`.
+        typeOptions: (this.fdList ?? []) as unknown as Array<{ type: string }>,
+        nameMaxLength: this.isEsd ? 41 : 35,
+      },
+      'study-details-modal modal-dialog-centered'
+    );
+    // This is an edit form with a required, validated name, so it is always dismissed deliberately
+    // — through `Cancel` or the `X`. A stray backdrop click used to throw the edit away silently
+    // (and, for a new definition, leave a pill that had never been named).
+    modalOptions.ignoreBackdropClick = true;
+    this.studyDetailsRef = this.modalService.show(StudyDetailsModalComponent, modalOptions);
+    const content = this.studyDetailsRef?.content as StudyDetailsModalComponent;
+    this.subSink.sink = content?.confirmed?.subscribe((result: StudyDetailsResult) =>
+      this.onStudyDetailsSaved(result)
+    );
+    this.subSink.sink = content?.cancelled?.subscribe(() => this.onStudyDetailsCancelled(isNew));
+    // Escape (and any other dismissal ngx-bootstrap performs itself) hides the modal without going
+    // through the component's `cancel()`, so neither output fires. Without this the ref would stay
+    // set with a live `content` and the guard above would refuse every later open — the tools-bar
+    // entry looked dead once the modal had been dismissed rather than cancelled.
+    this.subSink.sink = this.studyDetailsRef?.onHidden?.subscribe(() => {
+      if (!this.studyDetailsRef) {
+        return; // Save/Cancel already handled it; they clear the ref before the hide animation ends.
+      }
+      this.onStudyDetailsCancelled(isNew);
+    });
+  }
+
+  /**
+   * Save: write the name and type back, then run the existing `applyChange()`.
+   *
+   * The `@` deactivation marker is re-applied here because the modal deliberately never showed it —
+   * dropping it would silently reactivate a deactivated definition on a rename.
+   */
+  private onStudyDetailsSaved(result: StudyDetailsResult): void {
+    this.studyDetailsRef = null;
+    const wasDeactivated = this.isDeactivated;
+    this.maxcount = wasDeactivated ? 36 : 35;
+    this.theForm?.patchValue({
+      name: wasDeactivated ? `${result?.name}@` : result?.name,
+      ...(result?.type ? { focusDefnType: result.type } : {}),
+    });
+    if (result?.type) {
+      this.fieldTabService.formType = result.type;
+    }
+    this.theForm?.get('name')?.markAsDirty();
+    this.isExistingFormName = true;
+    this.applyChange();
+    this.cdRef.detectChanges();
+  }
+
+  /** Cancel: a definition that was never named has no page to go back to, so the pill closes. */
+  private onStudyDetailsCancelled(wasNew: boolean): void {
+    this.studyDetailsRef = null;
+    if (wasNew) {
+      this.openItemsService?.closePill(this.footerItemIndex);
+      return;
+    }
+    this.cdRef.detectChanges();
+  }
+
+  /** Loads Help documentation. Empty key, matching the Focus Study Definition listing. */
+  public loadHelpDocument(): void {
+    this.helpService?.loadHelpDocument('');
+  }
+
+  /**
+   * Preview is presentation-only in this pass: the tools-bar entry exists so the header matches the
+   * design, but the preview panel it should open is not wired for Focus Definition and fixing it is
+   * out of this change's scope.
+   */
+  public onPreview(): void {
+    return;
+  }
+
+  /** Shows/hides the `Settings` popover through the web component's own API. */
+  public toggleSettingsPopup(): void {
+    const panel = this.settingsPanel;
+    if (!panel) {
+      return;
+    }
+    if (panel.visible) {
+      panel.hide();
+    } else {
+      panel.show();
+    }
+  }
+
+  /**
+   * The `Status options` actions dismiss the popover before they run.
+   *
+   * A display option leaves it open — the user is expected to set several — but these two either
+   * change the definition's status or raise a confirmation dialog, and a popover left hanging over
+   * that dialog is what made them read as tools-bar buttons in the first place.
+   */
+  public onActivationFromSettings(): void {
+    this.settingsPanel?.hide();
+    this.toggleActivation();
+  }
+
+  public onDeleteFromSettings(): void {
+    this.settingsPanel?.hide();
+    this.deleteForm();
+  }
+
+  /** `sympl-overlay-panel`'s imperative API. Typed here rather than at each call site. */
+  private get settingsPanel(): { visible: boolean; show(): void; hide(): void } | null {
+    return (
+      (this.settingsOverlay?.nativeElement as unknown as {
+        visible: boolean;
+        show(): void;
+        hide(): void;
+      }) ?? null
+    );
+  }
+
+  /**
+   * A display option changed. The four flags are ordinary form controls, so the change is already
+   * on the form — this only refreshes the header chips (and the Fields tab's
+   * `displayDeactivatedItems` input) that used to be refreshed by `Apply`.
+   */
+  public onSettingChanged(): void {
+    this.setHeaderSectionConfig();
+    this.theForm?.markAsDirty();
+    this.cdRef.detectChanges();
+  }
+
+  /**
+   * `sympl-toggle` emits its new value on `symplvalue`; it is not a reactive-form control.
+   *
+   * All four display options go through here. `draft` and `authentication` were checkboxes bound with
+   * `formControlName` until the design showed every row as a toggle — they are still the same form
+   * controls, only written imperatively now, so `Save` sees exactly what it saw before.
+   *
+   * **This handler is authoritative over the element.** `sympl-toggle.value` is a `mutable` Stencil
+   * prop and `toggle()` flips it unconditionally, so the switch changes itself before we are asked
+   * whether the change is allowed. The template drives it with a one-way `[attr.value]` binding (see
+   * the comment there for why it is an *attribute* binding), and Angular only writes when the *bound
+   * expression* changes — so on any path that rejects the event, nothing in Angular changes and the
+   * element is left showing a state the form never took, with nothing to ever correct it. Every
+   * rejection therefore writes the form's value back onto the element itself; see `syncToggleElement`.
+   */
+  public onSettingToggle(
+    control: 'draft' | 'authentication' | 'displayDeactivatedItems' | 'preview',
+    event: Event
+  ): void {
+    const value = !!(event as CustomEvent<boolean>)?.detail;
+    // Compare against the field the template renders (`[attr.value]="draft"`), not `getRawValue()`. The
+    // two are written in lockstep — `setHeaderSectionConfig` copies control to field — but the guard
+    // has to be judging the state the *user* was shown, or a rejection reverts to something else.
+    const current = !!this[control];
+    if (this.isInquiryMode || value === current) {
+      this.syncToggleElement(event.target, current);
+      return;
+    }
+    this.theForm?.get(control)?.setValue(value);
+    this.onSettingChanged();
+  }
+
+  /**
+   * Forces a `sympl-toggle` back onto `value`, undoing the self-flip `toggle()` performed.
+   *
+   * Writing the prop re-fires the component's own `@Watch('value')`, which re-emits `symplvalue` and
+   * so re-enters `onSettingToggle`. That recursion terminates immediately: Stencil stores the new
+   * value before running watchers, so the re-entrant call finds the element already in agreement and
+   * the guard below skips the write.
+   */
+  private syncToggleElement(target: EventTarget | null, value: boolean): void {
+    const toggle = target as (HTMLElement & { value?: boolean }) | null;
+    if (toggle && !!toggle.value !== value) {
+      toggle.value = value;
+    }
+  }
+
+  /**
+   * Activate / Deactivate, moved out of the header quick menu onto the tools bar.
+   *
+   * **Behaviour is unchanged — this is a relocation.** It flips the `@` marker on the name and
+   * leaves the form dirty; the status is persisted by Save / Save & close, not by this click. No
+   * server call and no toast here (the listing's row action is the immediate-write path).
+   */
+  public toggleActivation(): void {
+    if (this.isInquiryMode || !this.canToggleActivation) {
+      return;
+    }
+    this.nameFieldValue(this.isDeactivated ? 'Activate form' : 'Deactivate form');
+    this.theForm?.get('name')?.markAsDirty();
+    this.cdRef.detectChanges();
   }
 
   /** getFormDetails will check the url changes and call data */
@@ -803,7 +1234,7 @@ export class FormDefinitionComponent
   /** assignFormValue assign form value based on save and edit  */
   public assignFormValue(): void {
     this.formOID = parseInt(this.route.snapshot.paramMap.get('FormOID'));
-    if (this.formOID !== 0) {
+    if (!this.isNewFormSlot) {
       this.isEdit = true;
       const storedData = this.getStoredData();
       if (!storedData) {
@@ -814,17 +1245,18 @@ export class FormDefinitionComponent
       }
     } else {
       this.isEdit = this.isRDE ? true : false;
-      this.indexDbService.addDataIntoStore(this.functionCode, { Criteria: [] });
+      this.indexDbService.addDataIntoStore(this.storeName, { Criteria: [] });
       /** theData may required to be changed for the new form once the save functionality is implemented. */
       this.theData = {
-        OID: this.formOID,
+        // Never the negative slot — a slot is a pill discriminator, not an OID (CF-024).
+        OID: this.serverFormOID,
         Name: this.theForm.value.name,
         Draft: this.draft,
         LockID: -1,
         LockMessage: '',
         StandardFileNumber:
           (this.functionCode === MidasFunctions.ESD || this.functionCode === ('ESDI' as MidasFunctions)) &&
-          this.formOID === 0
+          this.isNewFormSlot
             ? this.openItemsService?.standardFileNumber
             : '',
       };
@@ -937,14 +1369,16 @@ export class FormDefinitionComponent
    */
 
   getDataFromStorage(parameters) {
-    this.subSink.sink = this.indexDbService?.isStoreExist(parameters?.FunctionCode).subscribe((isExist) => {
+    // Read this pill's own store, not the function code's shared one — see `storeName`.
+    const storeName = parameters?.FunctionCode + '|' + this.footerItemIndex;
+    this.subSink.sink = this.indexDbService?.isStoreExist(storeName).subscribe((isExist) => {
       if (isExist) {
-        const request = window?.indexedDB?.open(parameters?.FunctionCode);
+        const request = window?.indexedDB?.open(storeName);
         request.onsuccess = (event) => {
           let database = (event.target as IDBOpenDBRequest)?.result;
-          if (database?.objectStoreNames?.contains(parameters?.FunctionCode)) {
-            let transaction = database?.transaction(parameters?.FunctionCode, 'readonly');
-            const objectStore = transaction?.objectStore(parameters?.FunctionCode);
+          if (database?.objectStoreNames?.contains(storeName)) {
+            let transaction = database?.transaction(storeName, 'readonly');
+            const objectStore = transaction?.objectStore(storeName);
             const dataRequest = objectStore?.getAll();
             dataRequest.onsuccess = () => {
               const storedData = dataRequest?.result[0];
@@ -982,7 +1416,7 @@ export class FormDefinitionComponent
               this.deftype = storedData?.defType;
               this.fieldTabService.formType = this.deftype;
               this.theForm.get('focusDefnType').setValue(this.deftype);
-              this.theForm?.get('OID')?.setValue(this.formOID);
+              this.theForm?.get('OID')?.setValue(this.serverFormOID);
               this.activeIndex = storedData?.activeIndex;
 
               this.formDefinitionService.formNameRef = storedData?.existingName;
@@ -1005,7 +1439,7 @@ export class FormDefinitionComponent
    */
   public deleteDataFromStorage() {
     this.sessionStorage?.removeItem('OpenItems|' + this.footerItemIndex);
-    this.indexDbService?.deleteDatabase(this.functionCode);
+    this.indexDbService?.deleteDatabase(this.storeName);
     this.formDefinitionService.formNameRef = '';
     this.openService.userSelectedValue = '';
     this.fieldTabService?.tabvalid?.next(false);
@@ -1017,7 +1451,7 @@ export class FormDefinitionComponent
    */
   public updateIndexDBData() {
     const updateObj = this.getSessionData();
-    this.indexDbService?.updateStore(this.functionCode, updateObj);
+    this.indexDbService?.updateStore(this.storeName, updateObj);
     this.formDefinitionService.formNameRef = '';
     this.openService.userSelectedValue = '';
   }
@@ -1055,7 +1489,7 @@ export class FormDefinitionComponent
       this.getFocusDefinitionType();
       this.deftype = storedData?.defType;
       this.theForm.get('focusDefnType').setValue(this.deftype);
-      this.theForm?.get('OID')?.setValue(this.formOID);
+      this.theForm?.get('OID')?.setValue(this.serverFormOID);
 
       this.formDefinitionService.formNameRef = storedData?.existingName;
       this.openItemsService.newPageStatus = storedData?.newFormStatus;
@@ -1240,6 +1674,22 @@ export class FormDefinitionComponent
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
     }
   }
+
+  /**
+   * Overrides `ModuleComponent.showRecordLockedOnLoadMessage` rather than touching the shared base
+   * class: reaching this route already means `Navigation.routeToPage()`'s own lock modal showed
+   * "Record is Locked"/"Form is Locked" and the user chose Open as Read-Only, which is what put
+   * `functionCode` on `inquiryCode` (FDI) in the first place. `setInquiryMode` would otherwise show
+   * the same message a second time on load, which reads as a duplicate popup rather than a new
+   * discovery.
+   */
+  protected showRecordLockedOnLoadMessage(formdata: FocusCriteriaDefn): void {
+    if (this.functionCode === this.inquiryCode) {
+      return;
+    }
+    super.showRecordLockedOnLoadMessage(formdata);
+  }
+
   private setEntryInquiryCodes(EC: MidasFunctions, IC: MidasFunctions): void {
     this.entryCode = EC;
     this.inquiryCode = IC;
@@ -1252,7 +1702,7 @@ export class FormDefinitionComponent
     }
     this.headerContextMenu = this.formDefinitionService?.setHeaderItems(
       endsWithAt,
-      this.formOID,
+      this.serverFormOID,
       this.functionCode,
       this.fieldsTabData?.length
     );
@@ -1280,7 +1730,7 @@ export class FormDefinitionComponent
     const modalOptions = Utilities.getModalOptions<QualifyingCreteriaModalComponent>(
       {
         title: quickMenu.qcDisplay + this.name,
-        FocusID: this.formOID,
+        FocusID: this.serverFormOID,
       },
       'qualifying-criteria-modal modal-dialog-centered'
     );
@@ -1331,11 +1781,19 @@ export class FormDefinitionComponent
     }
   }
 
+  /**
+   * The "Add Row" menu offers exactly two positions: top and bottom.
+   *
+   * "Add above selected" used to be a third entry, permanently disabled until a row was selected —
+   * a menu item that is dead most of the time it is seen. `onbuttonMenuClick` still handles its
+   * `AddSelected` key and the service still exposes `triggerAddaboveselectedRow()` /
+   * `disableAddabove`, because both fields tabs subscribe to that trigger; restoring the entry is a
+   * one-line change here and needs no work in either tab.
+   */
   protected getMenuList() {
     this.items = [
       { text: 'Add to top', key: 'AddTop', disabled: false },
       { text: 'Add to bottom', key: 'AddBottom', disabled: false },
-      { text: 'Add above selected', key: 'AddSelected', disabled: this.formDefinitionService.disableAddabove },
     ];
   }
 
@@ -1434,6 +1892,10 @@ export class FormDefinitionComponent
     this.subSink.sink = this.focusService
       ?.proceduceDeleteForm(this.formOID, parseInt(this.theData?.StandardFileNumber), this.theData?.LockID)
       .subscribe(() => {
+        // The listing pill was destroyed when this editor opened, so it cannot observe an event —
+        // record the OID on the singleton service *before* `closePill` navigates, because that
+        // navigation is what rebuilds the listing and makes it read the set.
+        this.formDefinitionService.markDefinitionStale(this.formOID);
         this.openItemsService?.closePill(this.footerItemIndex);
         this.deleteDataFromStorage();
       });
@@ -1459,7 +1921,7 @@ export class FormDefinitionComponent
         LockMessage: '',
         StandardFileNumber:
           (this.functionCode === MidasFunctions.ESD || this.functionCode === ('ESDI' as MidasFunctions)) &&
-          this.formOID === 0
+          this.isNewFormSlot
             ? this.openItemsService?.standardFileNumber
             : '',
       };

@@ -1,0 +1,1501 @@
+import {
+  AfterViewInit,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  DestroyRef,
+  Input,
+  OnInit,
+  ViewChild,
+  ViewEncapsulation,
+  computed,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { AbstractControl, FormArray, FormGroup } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
+import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
+import { ISymplDropdownOption } from '@symplr-ux/alloy-components/dist/types/model/SymplDropdownOption.model';
+import { DxDataGridComponent } from 'devextreme-angular';
+import { NgxSpinnerService } from 'ngx-spinner';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { MidasFunctions } from 'projects/cm-midas-api';
+
+import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
+import { MessageComponent } from 'src/cm-core/modal/message/message.component';
+import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
+import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { warningMessages } from 'src/cm-core/classes/constant';
+import { ExcludeList, MemberOfTypes } from 'src/cm-model/form-definition';
+import { FieldTabService } from 'src/cm-services/core/field-tab.service';
+import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
+import { RdeService } from 'src/cm-services/core/rde.service';
+
+/** One selectable response type as returned by `FormDefinitionService.ResponseType()`. */
+interface ResponseTypeOption {
+  DisplayValue?: string;
+  OID?: string;
+  Code?: string;
+}
+
+/**
+ * Response-type lists keyed by function code (`FD`, `RDEDP`), plus the shared `Single` list. This is
+ * the shape actually returned at runtime and the shape cached in `sessionStorage.responseType`.
+ *
+ * NOTE: `FormDefinitionService.ResponseType()` is *declared* as `Observable<ResponseTypeObjectAPI>`
+ * — a single flat `{OID, Description, Code, DisplayValue}`. That annotation does not match the
+ * runtime payload, which is this map, hence the explicit localised cast at the call site below.
+ * Correcting the service signature is a separate change and would touch every existing consumer.
+ */
+type ResponseTypeMap = Record<string, ResponseTypeOption[]>;
+
+/**
+ * The property each row FormGroup is stamped with so the grid has a **JSON-serialisable** key, and the
+ * one thing `rowRenderingMode: 'virtual'` cannot work here without.
+ *
+ * Every scroll-driven viewport update goes through the grid's *changes-only* render path — the rows
+ * scroll controller's `positionChanged` calls `m_virtual_scrolling`'s `loadViewport()`, which calls
+ * `updateItems({ repaintChangesOnly: true })`, which lands in `m_data_controller._applyChangesOnly`.
+ * That method diffs old against new rows by an identity string it builds as
+ * `` `${row.rowType},${JSON.stringify(row.key)}` ``.
+ *
+ * With no key configured, DevExtreme's `key` for a row *is* the data item — here the row's `FormGroup`,
+ * whose `parent`/`root` back-references make it circular. So the first scroll past the initially
+ * rendered window threw `TypeError: Converting circular structure to JSON` from inside the scroll
+ * handler, the viewport update was abandoned, and the DOM stayed frozen at the rows of the first
+ * (full, non-diffing) render — a viewport plus `prerenderedRowCount`, i.e. ~25 rows, however long the
+ * definition was. Note this is *not* specific to `scrolling.mode: 'virtual'`: `loadViewport` takes the
+ * changes-only path for `isVirtualRowRendering(...)` too, which is what this grid switches on.
+ *
+ * A plain incrementing number sidesteps it: `JSON.stringify(7)` is `'7'`, and per-row identity is
+ * exactly what the diff wants. It has to be a *property on the FormGroup* rather than a lookup of our
+ * own, because `keyExpr` is compiled into a getter over the data item (`compileGetter`) and takes no
+ * function form. `FieldID` cannot serve — it is a form *control*, not a property, so the getter would
+ * read `undefined` for every row and every key would collide.
+ */
+const GRID_ROW_KEY = '__gridRowKey' as const;
+
+/** A row FormGroup once `rowKey` has stamped it. See `GRID_ROW_KEY`. */
+type KeyedRow = FormGroup & { [GRID_ROW_KEY]?: number };
+
+/**
+ * Source of the stamped keys. Module-level and never reset, so keys stay unique across a pill switch
+ * that rebuilds this component against the same `theForm`, and across the two tabs coexisting.
+ */
+let gridRowKeySequence = 0;
+
+/** Minimal shape of the DevExtreme grid events this component handles. */
+interface DxRowEvent {
+  key?: unknown;
+  data?: FormGroup;
+  rowElement?: HTMLElement;
+  rowType?: string;
+}
+
+interface DxReorderEvent {
+  fromIndex: number;
+  toIndex: number;
+}
+
+/**
+ * FieldsTabV2Component — the Form Designer **Fields** tab, rendered with the DevExtreme DataGrid.
+ *
+ * The grid is presentation only. `theForm.fieldsTab` (a `FormArray` of row `FormGroup`s built by the
+ * shared `FieldTabService.populateFieldTable()`) remains the single source of truth for order,
+ * membership and validation, and is what the shell serialises into `SetUserFormDefinition`. Cells
+ * bind to it directly with `formControlName`, so the persisted contract is unchanged; DevExtreme's
+ * own editing/data-cache features are intentionally left off so there is no second copy to diff.
+ *
+ * The `@Input()` surface and the three members the shell reaches into (`getFieldsData`,
+ * `updateApply`, `formOID`) are fixed by `form-definition.component.ts` and must not be renamed.
+ *
+ * Not re-implemented here — these are separate components/services, reused as-is: the response-type
+ * sub-tab config panels (reached through `cm-app-response-type-subtab-config` in the master-detail
+ * row) and the categorical/radio-group/explorer menu builders on `FieldTabService`.
+ */
+@Component({
+  standalone: false,
+  selector: 'cm-app-fields-tab-v2',
+  templateUrl: './fields-tab-v2.component.html',
+  styleUrls: ['./fields-tab-v2.component.scss'],
+  encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class FieldsTabV2Component extends MidasTabPushComponent<unknown> implements OnInit, AfterViewInit {
+  /*
+   * `theForm` and `theModel` are **decorator** inputs, not signal inputs, and cannot be converted.
+   * `MidasTabComponent` already declares both as `@Input()` plain properties and its own helpers
+   * dereference them directly (`isInvalid`, `isGridInvalid`, `getGridRowCount`, `addControllerToGroup`
+   * all call `this.theForm.get(...)`). Turning either into a signal here would leave every inherited
+   * method calling `.get()` on a function. They are redeclared only to narrow the base's
+   * `UntypedFormGroup` and to keep the shell's binding contract visible at the top of the file.
+   */
+  @Input() theModel = [];
+  @Input() theForm: FormGroup;
+
+  /**
+   * The inputs this component owns outright, as signals.
+   *
+   * `displayDeactivatedItems` is the one that pays for itself immediately: `rows` is a `computed` over
+   * it, so switching the toggle re-derives the grid's data source by itself and the whole `ngOnChanges`
+   * hook this component used to carry is gone.
+   */
+  readonly displayDeactivatedItems = input(false);
+  readonly isInquiryMode = input(false);
+  readonly isDraft = input(false);
+  readonly screenModeValue = input<string>('');
+
+  /**
+   * The IndexedDB store holding this pill's field rows, supplied by the shell
+   * (`FormDefinitionComponent.storeName`). It carries the pill discriminator, so two definitions
+   * open at once no longer read each other's rows. Empty when unbound — the route-derived function
+   * code is then used, matching the pre-pill behaviour.
+   */
+  readonly storeName = input<string>('');
+
+  @ViewChild(DxDataGridComponent) private grid: DxDataGridComponent;
+
+  private readonly destroyRef = inject(DestroyRef);
+
+  /** Response-type options for a normal Form Definition. */
+  readonly responseTypes = signal<ResponseTypeOption[]>([]);
+  /** Response-type options for an RDE definition. */
+  readonly rdeResponseTypes = signal<ResponseTypeOption[]>([]);
+  /** The subset used when a field already stores a single-select value. */
+  readonly singleResponseTypes = signal<ResponseTypeOption[]>([]);
+
+  /**
+   * `responseTypes`/`rdeResponseTypes`/`singleResponseTypes` as `sympl-dropdown`'s `{key, text}` shape.
+   * Kept as `computed`s rather than mapped inline in `responseTypeItemsFor`, because that method runs on
+   * every cell re-render: a `computed` hands back the *same* array while its source signal has not
+   * changed, and a fresh `.map()` on every call would not — which would reopen/reposition the dropdown's
+   * callout on every change-detection pass instead of just when the option list actually changes.
+   */
+  private readonly responseTypeItems = computed<ISymplDropdownOption[]>(() => this.toDropdownOptions(this.responseTypes()));
+  private readonly rdeResponseTypeItems = computed<ISymplDropdownOption[]>(() =>
+    this.toDropdownOptions(this.rdeResponseTypes()),
+  );
+  private readonly singleResponseTypeItems = computed<ISymplDropdownOption[]>(() =>
+    this.toDropdownOptions(this.singleResponseTypes()),
+  );
+
+
+  private readonly rowsRevision = signal(0);
+  private readonly isFieldsLoading = signal(false);
+
+  readonly rows = computed<FormGroup[]>(() => {
+    this.rowsRevision();
+    const all = (this.fieldsTab?.controls ?? []) as FormGroup[];
+    const visible = this.displayDeactivatedItems() ? [...all] : all.filter((row) => row.get('Active')?.value !== false);
+    // Stamped here rather than where rows are built, because they are built in four places (hydration,
+    // add, duplicate, copy-from) and only one of them is this component's — `populateFieldTable` is
+    // shared with the legacy tab. This is the single point every row passes through on its way to the
+    // grid, so keying it here is what guarantees the grid never sees an unkeyed row.
+    visible.forEach((row) => this.rowKey(row));
+    return visible;
+  });
+
+  /**
+   * The grid key for a row, assigning one on first use. See `GRID_ROW_KEY` for why the grid needs one.
+   *
+   * Public because everything that hands the grid a key goes through it, and the specs drive those
+   * paths (`onRowExpanded` receives a *key*, not a row).
+   */
+  public rowKey(row: FormGroup | null | undefined): number | undefined {
+    const keyed = row as KeyedRow;
+    if (!keyed) {
+      return undefined;
+    }
+    keyed[GRID_ROW_KEY] ??= ++gridRowKeySequence;
+    return keyed[GRID_ROW_KEY];
+  }
+
+  /**
+   * The inverse: the row a grid key belongs to. `onRowExpanded`/`onRowCollapsed` carry only `key`
+   * (`RowExpandedEvent` is `EventInfo & RowKeyInfo` — there is no `data` on it), so the row has to be
+   * resolved before `setCustomizeFlag` can write to it.
+   */
+  private rowFromKey(key: unknown): FormGroup | null {
+    return this.rows().find((row) => (row as KeyedRow)[GRID_ROW_KEY] === key) ?? null;
+  }
+
+  private readonly memberOfOptionsByFieldId = new Map<number, string[]>();
+
+  /** `memberOfOptionsByFieldId`, as the `{key, text}` options `sympl-dropdown` takes. */
+  private readonly memberOfItemsByFieldId = new Map<number, ISymplDropdownOption[]>();
+
+  /**
+   * Names of every field that can *contain* other fields (response type in `MemberOfTypes`). This is
+   * the candidate list `validateMemberOfList` filters down per row — it is not itself an option list.
+   */
+  private memberOfNames: string[] = [];
+
+  /** `memberOfNames` as a set, so the per-row "is this field a container?" test is not a list scan. */
+  private readonly memberOfNameSet = new Set<string>();
+
+  /**
+   * Names of the fields whose response type is `GRID`, collected in the same pass as `memberOfNames`.
+   *
+   * This is what `isMemberOfDisabled` used to ask `isSelectedMemberOfIsGrid` for, once per row — and
+   * each of those calls spread `fieldsData` into a fresh array *and* scanned it, so hydrating 1000
+   * fields allocated 1000 thousand-element arrays before scanning them. Same answer, one pass.
+   */
+  private readonly gridFieldNames = new Set<string>();
+
+  /** The response type that makes a container store its members as a grid. */
+  private static readonly gridResponseType = 'GRID';
+
+  private readonly selectedRow = signal<FormGroup | null>(null);
+
+  private readonly openConfigRow = signal<FormGroup | null>(null);
+
+  readonly configReady = signal(false);
+
+  private readonly rowMenuCache = new WeakMap<FormGroup, { signature: string; items: ISymplContextualMenuItem[] }>();
+
+
+
+  public rowDragging: Record<string, unknown> = {};
+
+  /**
+   * Form OID from the route. `0` means an unsaved definition and therefore no IndexedDB store yet. The
+   * parent shell rewrites it after the first successful save (see `rewriteURL`) and reads it back, so
+   * it stays public even though the hydration path no longer branches on it.
+   */
+  public formOID: number;
+
+  /** Field rows as read out of IndexedDB — the hydration source, not the edit surface. */
+  private fieldsData: Set<Record<string, unknown>> = new Set();
+
+  /** RDE form types whose DB-backed fields must stay enabled/undeletable. */
+  private rdeFormMandatoryFields;
+
+  /** Field name before the current rename, so Member Of references can follow the rename. */
+  private previousFieldName = '';
+
+  private rowToRestore: FormGroup = null;
+
+  private suppressRowEvents = 0;
+
+
+  private readonly prerenderedRowCount = 10;
+  private readonly prerenderedRowChunkSize = 5;
+
+
+  constructor(
+    private readonly fieldTabService: FieldTabService,
+    private readonly formDefinitionService: FormDefinitionService,
+    private readonly rdeService: RdeService,
+    private readonly spinner: NgxSpinnerService,
+    private readonly route: ActivatedRoute,
+    modalService: BsModalService,
+    cdRef: ChangeDetectorRef,
+  ) {
+    super(modalService, cdRef);
+  }
+
+  ngOnInit(): void {
+    this.rowDragging = {
+      allowReordering: !this.isInquiryMode(),
+      // Our own grip column supplies the handle (see the template), so DevExtreme's built-in icon is
+      // off and `handle` restricts the drag to that glyph — a row is otherwise click-to-edit, and a
+      // whole-row drag surface would fight with selecting a row to edit it.
+      showDragIcons: false,
+      handle: '.fields-tab-v2__drag-handle',
+      dropFeedbackMode: 'push',
+      onDragStart: this.onDragStart,
+      onReorder: this.onReorder,
+    };
+    this.resolveFunctionCode();
+    this.formOID = parseInt(this.route?.snapshot?.paramMap?.get('FormOID'), 10);
+    this.loadResponseTypes();
+    this.getFieldsData(false);
+    this.initShellActions();
+  }
+
+  ngAfterViewInit(): void {
+    this.restoreOpenConfig();
+  }
+
+
+  public onGridInitialized(event: { component?: { option?: (name: string, value: unknown) => void } }): void {
+    event?.component?.option?.('scrolling.prerenderedRowCount', this.prerenderedRowCount);
+    event?.component?.option?.('scrolling.prerenderedRowChunkSize', this.prerenderedRowChunkSize);
+  }
+
+
+  private initShellActions(): void {
+    this.formDefinitionService?.addtopRow$?.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.addRow(0));
+    this.formDefinitionService?.addbottomRow$
+      ?.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.addRow(this.fieldsTab?.length ?? 0));
+    this.formDefinitionService?.addaboveSelectedRow$
+      ?.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.addRow(this.selectedIndex >= 0 ? this.selectedIndex : 0));
+    this.fieldTabService?.selectMultiple?.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      if (this.selectedIndex >= 0) {
+        this.expandConfig(this.selectedIndex);
+      }
+    });
+  }
+
+  /**
+   * The shell does **not** bind `functionCode` on the Fields tab, so it is read off the route: the
+   * only way into this screen is
+   * `formdefinition/entry/:FunctionCode/:PatientOID/:EncounterOID/:FormOID/:EpisodeOID`. An
+   * explicitly bound input still wins, so the component stays testable outside the route.
+   */
+  private resolveFunctionCode(): void {
+    if (!this.functionCode) {
+      this.functionCode = this.route?.snapshot?.paramMap?.get('FunctionCode') as MidasFunctions;
+    }
+  }
+
+  /** The rows FormArray. Single source of truth for order, membership and validation. */
+  public get fieldsTab(): FormArray {
+    return this.theForm?.get('fieldsTab') as FormArray;
+  }
+
+  /**
+   * Whether to show the empty state instead of a list of fields. Keyed off `rows` — what the grid is
+   * actually rendering — rather than off the FormArray, so hiding the last deactivated field with the
+   * "display deactivated items" toggle shows it too.
+   *
+   * Not `isEmpty`: `MidasTabPushComponent` already owns that name for its `(obj) => boolean` helper.
+   *
+   * Gated on `isFieldsLoading` too: while hydration is still in flight `rows()` is empty because
+   * nothing has arrived yet, not because the definition has no fields, and the two must not read the
+   * same to the template.
+   */
+  readonly hasNoFields = computed<boolean>(() => !this.isFieldsLoading() && this.rows().length === 0);
+
+  public get isRdeForm(): boolean {
+    return this.fieldTabService?.isRDEForm(this.functionCode);
+  }
+
+  /** FormArray index of a row. The grid only ever hands back the FormGroup itself. */
+  public indexOf(row: FormGroup): number {
+    return this.fieldsTab?.controls?.indexOf(row) ?? -1;
+  }
+
+  /**
+   * FormArray index of the selected row, or -1. Derived from `selectedRow` so there is one source of
+   * truth for the selection and no index to go stale behind an insert, a delete or a drag.
+   *
+   * Kept assignable because that is how the row commands express "select what I just inserted", and
+   * `at()` treats a negative index as an offset from the end — so a clear has to be spelt out rather
+   * than left to `at(-1)`, which would select the *last* row.
+   */
+  public get selectedIndex(): number {
+    return this.indexOf(this.selectedRow());
+  }
+
+  public set selectedIndex(index: number) {
+    this.selectedRow.set(index >= 0 ? ((this.fieldsTab?.at(index) as FormGroup) ?? null) : null);
+  }
+
+  private markRowsChanged(): void {
+    this.rowsRevision.update((revision) => revision + 1);
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Response types
+  // ---------------------------------------------------------------------------------------------
+
+  /**
+   * Response-type list for a given row: a field that already *stores* a single-select value is
+   * restricted to the single-select list, because widening it would orphan the stored value.
+   */
+  public responseTypeOptionsFor(row: FormGroup): ResponseTypeOption[] {
+    const current = row?.get('ResponseValidation')?.get('Name')?.value;
+    const isSingle = current === 'SELECT SINGLE' || current === 'DROP DOWN SINGLE SELECT';
+    if (row?.get('LocationToStore')?.value && isSingle) {
+      return this.singleResponseTypes();
+    }
+    return this.isRdeForm ? this.rdeResponseTypes() : this.responseTypes();
+  }
+
+  /** `responseTypeOptionsFor`, but as the `{key, text}` options `sympl-dropdown` takes. */
+  public responseTypeItemsFor(row: FormGroup): ISymplDropdownOption[] {
+    const current = row?.get('ResponseValidation')?.get('Name')?.value;
+    const isSingle = current === 'SELECT SINGLE' || current === 'DROP DOWN SINGLE SELECT';
+    if (row?.get('LocationToStore')?.value && isSingle) {
+      return this.singleResponseTypeItems();
+    }
+    return this.isRdeForm ? this.rdeResponseTypeItems() : this.responseTypeItems();
+  }
+
+
+  private isExcludedForNewDefinition(responseType: string): boolean {
+    return this.fieldsData.size === 0 && ExcludeList.ExcludeFromNew.includes(responseType);
+  }
+
+  private warnExcludedFromNew(responseType: string): void {
+    const message = warningMessages?.computaionStart + responseType + warningMessages?.computaionChangeWarning;
+    const modalOptions = this.formDefinitionService?.modalWindowConfig(message, false, false);
+    modalOptions.ignoreBackdropClick = true;
+    this.modalService?.show(MessageComponent, modalOptions);
+  }
+
+  private toDropdownOptions(options: ResponseTypeOption[]): ISymplDropdownOption[] {
+    return (options ?? [])
+      .filter((option) => option?.DisplayValue)
+      .map((option) => ({ key: option.DisplayValue, text: option.DisplayValue }));
+  }
+
+  /** Prefer the sessionStorage cache so this tab and the legacy one share a single fetch. */
+  private loadResponseTypes(): void {
+    if (!this.functionCode) {
+      return;
+    }
+    const code = this.isRdeForm ? MidasFunctions.RDEDP : MidasFunctions.FD;
+    const cached = JSON.parse(sessionStorage?.getItem('responseType')) || {};
+
+    if (cached[code]) {
+      this.applyResponseTypes(code, cached);
+      return;
+    }
+
+    this.formDefinitionService
+      ?.ResponseType(this.functionCode)
+      ?.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((response) => {
+        // See the ResponseTypeMap note: the service's declared type is narrower than its payload.
+        // No `detectChanges()`: the lists are signals, and the cell editors read them through
+        // `responseTypeOptionsFor`, so writing them is what schedules the render.
+        this.applyResponseTypes(code, response as unknown as ResponseTypeMap);
+      });
+  }
+
+  private applyResponseTypes(code: string, source: ResponseTypeMap): void {
+    this.singleResponseTypes.set(source?.Single ?? []);
+    if (code === MidasFunctions.RDEDP) {
+      this.rdeResponseTypes.set(source?.[MidasFunctions.RDEDP] ?? []);
+    } else {
+      this.responseTypes.set(source?.[MidasFunctions.FD] ?? []);
+    }
+  }
+
+  public getFieldsData(newForm: boolean): void {
+    const store = this.storeName() || this.functionCode;
+    if (!store) {
+      return;
+    }
+    this.isFieldsLoading.set(true);
+    this.spinner?.show();
+    const finishLoading = (): void => {
+      this.isFieldsLoading.set(false);
+      this.spinner?.hide();
+    };
+    const request = window?.indexedDB?.open(store);
+    if (!request) {
+      // No IndexedDB at all (blocked storage / private browsing). Nothing cached to read, so this is
+      // the empty state — and the spinner must still come down.
+      this.markRowsChanged();
+      finishLoading();
+      return;
+    }
+    request.onsuccess = (event) => {
+      const database = (event.target as IDBOpenDBRequest)?.result;
+      if (database?.objectStoreNames?.contains(store)) {
+        const objectStore = database.transaction(store, 'readonly')?.objectStore(store);
+        const dataRequest = objectStore?.getAll();
+        if (!dataRequest) {
+          this.markRowsChanged();
+          finishLoading();
+          return;
+        }
+        dataRequest.onsuccess = () => {
+          this.fieldsData = new Set(dataRequest?.result?.[0]?.Criteria ?? []);
+          if (this.fieldsData.size) {
+            if (this.isRdeForm) {
+              this.rdeFormMandatoryFields = this.rdeService?.getRDEFormTypeMandatoryFields(this.functionCode);
+            }
+            this.refreshMemberOfNames();
+            this.populateData(newForm);
+            this.revealInvalidRows();
+          } else {
+            // Store exists but holds no field: the empty state, same as a new definition.
+            this.markRowsChanged();
+          }
+          finishLoading();
+        };
+        dataRequest.onerror = () => finishLoading();
+      } else {
+        // No store was ever written — a brand-new definition. The empty state carries it from here.
+        this.markRowsChanged();
+        finishLoading();
+      }
+    };
+    request.onerror = () => finishLoading();
+  }
+
+
+  private populateData(newForm: boolean): void {
+    const stored = [...this.fieldsData];
+    const deactivated = this.deactivatedNamesOf(stored);
+
+    this.suppressRowEvents++;
+    try {
+      if (newForm) {
+        stored.forEach((data, index) => {
+          const row = this.fieldsTab?.at(index) as FormGroup;
+          if (row) {
+            this.applyStoredValues(row, data, deactivated);
+          }
+        });
+      } else {
+        const built = stored.map((data) => {
+          const row = this.fieldTabService?.populateFieldTable(data);
+          if (row) {
+            this.applyStoredValues(row, data, deactivated);
+          }
+          return row;
+        });
+        this.fieldsTab?.clear({ emitEvent: false });
+        built.forEach((row) => {
+          if (row) {
+            this.fieldsTab?.push(row, { emitEvent: false });
+          }
+        });
+      }
+    } finally {
+      this.suppressRowEvents--;
+    }
+    // Nothing bubbled out of the rows while they were being filled in, so the array — and `theForm` above
+    // it — are brought back in step here. No `onlySelf`: the shell gates Save on
+    // `theForm.get('fieldsTab').status`, and the root's own status has to reflect these rows too.
+    this.fieldsTab?.updateValueAndValidity({ emitEvent: false });
+    this.invalidateMemberOfOptions();
+    // A stored definition can already contain a clash — it has to fail here, not on the next save.
+    this.refreshDuplicateNames();
+    this.applyInquiryLock();
+    this.publishTabValidity();
+    this.markRowsChanged();
+    this.queueOpenConfigRestore();
+  }
+
+  /** Write one stored field onto its row. Shared by the two `populateData` paths. */
+  private applyStoredValues(row: FormGroup, data: Record<string, unknown>, deactivatedNames: Set<string>): void {
+    row.patchValue(data, { emitEvent: false });
+    row.get('Edited')?.setValue(data?.Edited, { emitEvent: false });
+    row.get('isCustomize')?.setValue(!!data?.isCustomize, { emitEvent: false });
+    row.get('MemberOfDisabled')?.setValue(this.isMemberOfDisabled(data), { emitEvent: false });
+    this.applyActiveEnablement(row, deactivatedNames);
+  }
+
+
+  private deactivatedNamesOf(stored: Record<string, unknown>[]): Set<string> {
+    const names = new Set<string>();
+    stored.forEach((data) => {
+      if (data?.Active === false) {
+        names.add(String(data?.Criteria ?? ''));
+      }
+    });
+    return names;
+  }
+
+  /** The same set, read off the live rows — for the paths that run after the rows are attached. */
+  private deactivatedNames(): Set<string> {
+    const names = new Set<string>();
+    this.fieldsTab?.controls?.forEach((row) => {
+      if (row.get('Active')?.value === false) {
+        names.add(String(row.get('Criteria')?.value ?? ''));
+      }
+    });
+    return names;
+  }
+
+
+  private applyInquiryLock(): void {
+    if (!this.isInquiryMode()) {
+      return;
+    }
+    this.suppressRowEvents++;
+    try {
+      this.fieldsTab?.disable({ emitEvent: false });
+    } finally {
+      this.suppressRowEvents--;
+    }
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Pill state
+  // ---------------------------------------------------------------------------------------------
+
+
+  private queueOpenConfigRestore(): void {
+    this.rowToRestore =
+      ((this.fieldsTab?.controls as FormGroup[]) ?? []).find((row) => !!row.get('isCustomize')?.value) ?? null;
+    // Hydration is the one place the open row arrives already flagged rather than through
+    // `setCustomizeFlag`, so the reference the row menus key off has to be picked up here too.
+    this.openConfigRow.set(this.rowToRestore);
+    this.restoreOpenConfig();
+  }
+
+  /** Applies a queued restore, if there is one and the grid is up. Safe to call more than once. */
+  private restoreOpenConfig(): void {
+    const row = this.rowToRestore;
+    if (!row || !this.grid?.instance) {
+      return;
+    }
+    // Clear first: expandRow re-enters this component through onRowExpanded, and the restore is one-shot.
+    this.rowToRestore = null;
+    this.selectedRow.set(row);
+    this.grid.instance.selectRows([this.rowKey(row)], false);
+    this.grid.instance.expandRow(this.rowKey(row));
+    this.detectChanges();
+  }
+
+  /**
+   * Decide whether a row's Active checkbox is editable: system and RDE DB-backed fields are locked,
+   * and a member of a deactivated container follows its container.
+   *
+   * `deactivatedNames` is handed in rather than looked up per row: `isParentDeactivated` resolves the
+   * container by scanning the whole FormArray, and this runs for every row on hydration and on every
+   * Active toggle. The set is the same answer, precomputed once by the caller.
+   */
+  private applyActiveEnablement(row: FormGroup, deactivatedNames: Set<string>): void {
+    const active = row.get('Active');
+    const criteria = row.get('Criteria')?.value;
+    const memberOfName = row.get('MemberOf')?.get('Name')?.value;
+
+    if (
+      this.fieldTabService?.fieldDisableCheck(row, this.isInquiryMode(), this.isRdeForm) ||
+      this.fieldTabService?.checkRDEDBFormFields(row, this.isRdeForm, this.rdeFormMandatoryFields) ||
+      (!active?.value && memberOfName !== '' && !this.memberOfNameSet.has(criteria)) ||
+      (this.memberOfNameSet.has(criteria) &&
+        this.fieldTabService?.isParentDeactivated(row, this.fieldsTab, deactivatedNames))
+    ) {
+      active?.disable({ emitEvent: false });
+    } else {
+      active?.enable({ emitEvent: false });
+    }
+  }
+
+  /**
+   * Member Of is fixed for system fields, for saved members of a GRID, and in inquiry mode.
+   *
+   * The GRID test reads the precomputed `gridFieldNames` instead of asking `isSelectedMemberOfIsGrid`,
+   * which took the whole field list as an argument and scanned it — once per row, off a fresh copy.
+   */
+  private isMemberOfDisabled(data): boolean {
+    return !!(
+      data?.SystemField ||
+      (data?.LocationToStore && this.gridFieldNames.has(data?.MemberOf?.Name)) ||
+      this.isInquiryMode()
+    );
+  }
+
+  /** Mark rows that arrived invalid as touched so their inline errors show without a click. */
+  private revealInvalidRows(): void {
+    this.fieldsTab?.controls?.forEach((row) => {
+      if (row.get('Criteria')?.invalid || row.get('ResponseValidation')?.get('Name')?.invalid) {
+        row.markAsTouched();
+      }
+    });
+  }
+
+  /** Public entry point for external (save-handler) calls to mark all invalid rows as touched on failed save. */
+  public markInvalidRowsAsTouched(): void {
+    this.revealInvalidRows();
+    this.publishTabValidity();
+  }
+
+  /**
+   * Keep the shell's Apply/Save enablement in step with the rows' validity. `tabvalid` is inverted —
+   * the shell reads it as "there is a problem".
+   *
+   * DISABLED counts as no problem: an inquiry-mode FormArray reports DISABLED rather than VALID (see
+   * `applyInquiryLock`), and reporting that as a validation failure would light up the invalid-tab
+   * treatment on a definition the user is only reading.
+   */
+  private publishTabValidity(): void {
+    const status = this.fieldsTab?.status;
+    this.fieldTabService?.tabvalid?.next(status !== 'VALID' && status !== 'DISABLED');
+  }
+
+  /** Clear the per-row edited flags once the parent has applied the changes. */
+  public updateApply(): void {
+    this.suppressRowEvents++;
+    try {
+      this.fieldsTab?.controls?.forEach((row) => row.get('Edited')?.setValue(false));
+    } finally {
+      this.suppressRowEvents--;
+    }
+  }
+
+  private refreshMemberOfNames(renamedTo: string = null): void {
+    if (renamedTo !== null && this.previousFieldName !== '' && renamedTo.trim() !== '') {
+      this.suppressRowEvents++;
+      try {
+        this.fieldsTab?.controls?.forEach((row) => {
+          const memberOf = row.get('MemberOf')?.get('Name');
+          if (memberOf?.value === this.previousFieldName) {
+            memberOf.setValue(renamedTo);
+          }
+        });
+      } finally {
+        this.suppressRowEvents--;
+      }
+    }
+
+    // Before hydration the FormArray is still empty, so seed from the stored rows instead.
+    const source = this.fieldsTab?.length ? this.fieldsTab.getRawValue() : [...this.fieldsData];
+    this.memberOfNames = [];
+    this.memberOfNameSet.clear();
+    this.gridFieldNames.clear();
+    source.forEach((rowValue) => {
+      const criteria = rowValue?.Criteria;
+      const responseType = rowValue?.ResponseValidation?.Name;
+      // Collected here rather than in its own pass: `isMemberOfDisabled` needs it for every row and this
+      // is already the one place that walks the field set looking at response types.
+      if (responseType === FieldsTabV2Component.gridResponseType && criteria) {
+        this.gridFieldNames.add(criteria);
+      }
+      if (MemberOfTypes?.includes(responseType) && criteria?.trim() !== '' && !this.memberOfNameSet.has(criteria)) {
+        this.memberOfNames.push(criteria);
+        this.memberOfNameSet.add(criteria);
+      }
+    });
+  }
+
+  /**
+   * Drop every precomputed Member Of list, so the next row that needs one recomputes it. Called from
+   * each path that can change what a legal container is — a rename, a response-type change, an insert,
+   * a delete, a reorder, a copy-in.
+   *
+   * This replaces an eager "recompute the list for all rows" pass. See `memberOfOptionsByFieldId` for
+   * why: the lists are per-row, expensive, and all but one of them is never read.
+   */
+  private invalidateMemberOfOptions(): void {
+    this.memberOfOptionsByFieldId.clear();
+    this.memberOfItemsByFieldId.clear();
+  }
+
+  public memberOfOptionsFor(row: FormGroup): string[] {
+    const fieldId = row?.get('FieldID')?.value;
+    // `has`, not a falsy check on the value: an empty list is a real answer and must be cached too, or
+    // the rows that have no legal container would recompute on every change-detection pass.
+    if (this.memberOfOptionsByFieldId.has(fieldId)) {
+      return this.memberOfOptionsByFieldId.get(fieldId);
+    }
+    if (!row || !this.memberOfNames.length) {
+      return [];
+    }
+    const options = (this.formDefinitionService?.validateMemberOfList(
+      row,
+      [...this.memberOfNames],
+      this.fieldsTab?.value,
+    ) ?? []) as unknown as string[];
+    this.memberOfOptionsByFieldId.set(fieldId, options);
+    return options;
+  }
+
+  /**
+   * `memberOfOptionsFor`, but as the `{key, text}` options `sympl-dropdown` takes. `validateMemberOfList`
+   * returns plain field names, so `key` and `text` are both that name.
+   *
+   * Cached the same way as `memberOfOptionsFor` and invalidated alongside it, rather than mapped inline
+   * on every call — see `responseTypeItems` for why a fresh array per render is the wrong shape for a
+   * `sympl-dropdown`'s `[options]`.
+   */
+  public memberOfItemsFor(row: FormGroup): ISymplDropdownOption[] {
+    const fieldId = row?.get('FieldID')?.value;
+    if (this.memberOfItemsByFieldId.has(fieldId)) {
+      return this.memberOfItemsByFieldId.get(fieldId);
+    }
+    const items = this.memberOfOptionsFor(row).map((name) => ({ key: name, text: name }));
+    this.memberOfItemsByFieldId.set(fieldId, items);
+    return items;
+  }
+
+
+  public isRowActive(row: FormGroup): boolean {
+    if (!row || this.isInquiryMode() || this.isConfigOpen(row)) {
+      return false;
+    }
+    const selected = this.selectedRow();
+    return !!selected && selected === row;
+  }
+
+  public isConfigOpen(row: FormGroup): boolean {
+    return !!row?.get('isCustomize')?.value;
+  }
+
+  /** System fields are read-only: no rename, no reorder, no delete. */
+  public isRowLocked(row: FormGroup): boolean {
+    return this.isInquiryMode() || !!row?.get('SystemField')?.value;
+  }
+
+
+  public isRowReadOnly(row: FormGroup): boolean {
+    return this.isRowLocked(row) || this.isConfigOpen(row);
+  }
+
+  /** Field name is fixed for system fields, RDE facility fields and inquiry mode. */
+  public isFieldNameLocked(row: FormGroup): boolean {
+    return !!(
+      this.isInquiryMode() ||
+      row?.get('SystemField')?.value ||
+      (this.isRdeForm && this.fieldTabService?.fieldFacilityCheckForRDE(row))
+    );
+  }
+
+  /** Response type is fixed once the field is stored in a way that makes the type load-bearing. */
+  public isResponseTypeLocked(row: AbstractControl): boolean {
+    return !!this.fieldTabService?.isResponseTypeDisabled(row, this.isInquiryMode(), this.isRdeForm);
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Grid events
+  // ---------------------------------------------------------------------------------------------
+
+  /**
+   * Single-row selection drives the row highlight *and* which row shows editors, so the cell templates
+   * have to be re-evaluated: the row being left goes back to plain text and the row being entered
+   * grows its editors.
+   */
+  public onSelectionChanged(event: { selectedRowsData?: FormGroup[] }): void {
+    this.selectedRow.set(event?.selectedRowsData?.[0] ?? null);
+    this.detectChanges();
+  }
+
+  /** Flag invalid rows so the shared `.invalid-row` styling applies. */
+  public onRowPrepared(event: DxRowEvent): void {
+    if (event?.rowType === 'data' && event?.data?.invalid && event?.data?.touched) {
+      event.rowElement?.classList?.add('invalid-row');
+    }
+  }
+
+  /**
+   * A system field must not be draggable even though the grid allows reordering generally, and neither
+   * must the row whose Customizations panel is open — its handle is hidden, but the drop target the
+   * grid computes is the *rendered* row, and dragging it would slide the panel out from under the
+   * pointer mid-edit.
+   */
+  public onDragStart = (event: { fromData?: FormGroup; cancel?: boolean }): void => {
+    if (this.isRowReadOnly(event?.fromData)) {
+      event.cancel = true;
+    }
+  };
+
+
+  public onReorder = (event: DxReorderEvent): void => {
+    const visible = this.grid?.instance?.getVisibleRows?.() ?? [];
+    const moved = visible[event?.fromIndex]?.rowType === 'data' ? (visible[event.fromIndex].data as FormGroup) : undefined;
+    const target = visible[event?.toIndex]?.data as FormGroup;
+    const from = this.indexOf(moved);
+    if (from < 0) {
+      return;
+    }
+    const control = this.fieldsTab.at(from);
+    this.fieldsTab.removeAt(from);
+
+    let to = target ? this.indexOf(target) : this.fieldsTab.length;
+    if (to < 0) {
+      to = this.fieldsTab.length;
+    }
+    // Dragging downwards means the row lands *after* the row it was dropped onto.
+    if (event.toIndex > event.fromIndex) {
+      to += 1;
+    }
+    this.fieldsTab.insert(Math.min(to, this.fieldsTab.length), control);
+    this.fieldsTab.markAsDirty();
+    this.selectedRow.set(control as FormGroup);
+    // Reordering changes nothing about who may contain whom, but the cached lists are keyed by FieldID
+    // and the rule reads the array's order, so they are dropped rather than reasoned about.
+    this.invalidateMemberOfOptions();
+    this.markRowsChanged();
+  };
+
+  /** The config panel is a single shared surface, so only one row may be expanded at a time. */
+  public onRowExpanding(): void {
+    this.grid?.instance?.collapseAll(-1);
+  }
+
+  public onRowExpanded(event: DxRowEvent): void {
+    this.setCustomizeFlag(this.rowFromKey(event?.key), true);
+    this.deferConfigPanel();
+    this.detectChanges();
+  }
+
+  public onRowCollapsed(event: DxRowEvent): void {
+    this.setCustomizeFlag(this.rowFromKey(event?.key), false);
+    this.configReady.set(false);
+    this.detectChanges();
+  }
+
+  private deferConfigPanel(): void {
+    this.configReady.set(false);
+    const frame = requestAnimationFrame(() => this.configReady.set(true));
+    this.destroyRef.onDestroy(() => cancelAnimationFrame(frame));
+  }
+
+  /**
+   * Mirror the expanded state onto the row's `isCustomize` control. The sub-tab config components and
+   * the saved payload both read it, so grid state and form state must not diverge.
+   */
+  private setCustomizeFlag(row: FormGroup, expanded: boolean): void {
+    if (!row?.get) {
+      return;
+    }
+    this.suppressRowEvents++;
+    try {
+      this.fieldsTab?.controls?.forEach((control) => control.get('isCustomize')?.setValue(false));
+      row.get('isCustomize')?.setValue(expanded);
+    } finally {
+      this.suppressRowEvents--;
+    }
+    // Which row is open is part of every row's menu — the shared builder disables "Customize row" while
+    // an open row is invalid — so `rowMenuItemsFor` needs to know without going looking for it.
+    this.openConfigRow.set(expanded ? row : null);
+  }
+
+  /**
+   * The chevron row action. Only one row's config panel may be open, so expanding one collapses the
+   * rest; `isCustomize` is kept in step by the expanded/collapsed handlers rather than set here.
+   */
+  public toggleConfig(row: FormGroup): void {
+    if (!row) {
+      return;
+    }
+    if (row.get('isCustomize')?.value) {
+      this.grid?.instance?.collapseRow(this.rowKey(row));
+      return;
+    }
+    this.grid?.instance?.collapseAll(-1);
+    this.grid?.instance?.expandRow(this.rowKey(row));
+  }
+
+  /** Open the config panel for a row programmatically (used by the multi-select response config). */
+  private expandConfig(index: number): void {
+    const row = this.fieldsTab?.at(index);
+    if (!row) {
+      return;
+    }
+    this.grid?.instance?.collapseAll(-1);
+    this.grid?.instance?.expandRow(this.rowKey(row as FormGroup));
+  }
+
+  public rowMenuItemsFor(row: FormGroup): ISymplContextualMenuItem[] {
+    if (!row) {
+      return [];
+    }
+    const signature = this.rowMenuSignature(row);
+    const cached = this.rowMenuCache.get(row);
+    if (cached?.signature === signature) {
+      return cached.items;
+    }
+    const items =
+      (this.fieldTabService?.setDefaultMenuItems(
+        row,
+        this.isInquiryMode(),
+        this.isRdeForm,
+        this.rdeFormMandatoryFields,
+        this.fieldsTab,
+        this.isDraft(),
+      ) as ISymplContextualMenuItem[]) ?? [];
+    const renamed = items.map((item) => (item?.key === 'CloneRow' ? { ...item, text: 'Duplicate row' } : item));
+    this.rowMenuCache.set(row, { signature, items: renamed });
+    return renamed;
+  }
+
+  /**
+   * The inputs `setDefaultMenuItems` decides enablement from: the row's own response type, name and
+   * system flag, plus inquiry mode and the state of the open Customizations panel — the one piece of
+   * *global* state in there, since an invalid open row disables "Customize row" on every row.
+   */
+  private rowMenuSignature(row: FormGroup): string {
+    // Serialised rather than concatenated: a field name is free text, so joining on any separator lets
+    // two different states run together into the same signature and hand back a stale menu.
+    return JSON.stringify([
+      row.get('ResponseValidation')?.get('Name')?.value,
+      row.get('Criteria')?.value,
+      row.get('SystemField')?.value,
+      row.get('LocationToStore')?.value,
+      this.isInquiryMode(),
+      this.fieldTabService?.formType,
+      this.openConfigRow()?.status ?? '',
+    ]);
+  }
+
+  /** Dispatches a quick-menu selection to the same commands the legacy tab's context menu uses. */
+  public onRowMenuSelected(key: string | number, row: FormGroup): void {
+    const index = this.indexOf(row);
+    switch (key) {
+      case 'CloneRow':
+        this.duplicateRow(index);
+        return;
+      case 'Customize':
+        this.toggleConfig(row);
+        return;
+      case 'Delete':
+        this.deleteRow(index);
+        return;
+    }
+  }
+
+
+  public addRow(at: number = this.fieldsTab?.length ?? 0): void {
+    if (this.isInquiryMode()) {
+      return;
+    }
+    const index = Math.min(Math.max(at, 0), this.fieldsTab?.length ?? 0);
+    let row: FormGroup;
+    this.suppressRowEvents++;
+    try {
+      this.fieldsTab?.insert(index, this.fieldTabService?.populateFieldTable({}));
+      row = this.fieldsTab?.at(index) as FormGroup;
+      row?.get('FieldID')?.setValue(this.nextFieldId());
+      row?.get('Active')?.setValue(true);
+      row?.markAsDirty();
+      this.selectedRow.set(row);
+    } finally {
+      this.suppressRowEvents--;
+    }
+    this.invalidateMemberOfOptions();
+    this.refreshDuplicateNames();
+    this.publishTabValidity();
+    this.markRowsChanged();
+    this.scheduleRevealAndFocus(row);
+  }
+
+  private scheduleRevealAndFocus(row: FormGroup): void {
+    const frame = requestAnimationFrame(() => this.revealAndFocusRow(row));
+    this.destroyRef.onDestroy(() => cancelAnimationFrame(frame));
+  }
+
+  private revealAndFocusRow(row: FormGroup): void {
+    const instance = this.grid?.instance;
+    const key = this.rowKey(row);
+    if (!instance || key === undefined) {
+      return;
+    }
+    Promise.resolve(instance.navigateToRow(key)).then(() => this.focusRowNameInput(row));
+  }
+
+  private focusRowNameInput(row: FormGroup): void {
+    const rowIndex = this.rows().indexOf(row);
+    const rowElement = rowIndex >= 0 ? (this.grid?.instance?.getRowElement(rowIndex)?.[0] as HTMLElement) : undefined;
+    const inputElement = rowElement?.querySelector<HTMLInputElement>('.fields-tab-v2__cell--name input');
+    if (!rowElement || !inputElement) {
+      return;
+    }
+    // navigateToRow already positioned the row; scrollIntoView only supplies the smooth animation, and
+    // only when the row isn't already fully in view.
+    if (!this.isRowFullyVisible(rowElement)) {
+      rowElement.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+    inputElement.focus();
+  }
+
+  /** True if `rowElement` is entirely within the grid's scrollable viewport already. */
+  private isRowFullyVisible(rowElement: HTMLElement): boolean {
+    const viewport = rowElement.closest('.dx-datagrid-rowsview');
+    if (!viewport) {
+      return true;
+    }
+    const rowRect = rowElement.getBoundingClientRect();
+    const viewportRect = viewport.getBoundingClientRect();
+    return rowRect.top >= viewportRect.top && rowRect.bottom <= viewportRect.bottom;
+  }
+
+
+  public duplicateRow(index: number): void {
+    const source = this.fieldsTab?.at(index);
+    if (!source || this.isInquiryMode()) {
+      return;
+    }
+
+    if (source.invalid) {
+      source.markAllAsTouched();
+      this.selectedRow.set(source as FormGroup);
+      this.publishTabValidity();
+      this.markRowsChanged();
+      return;
+    }
+    this.suppressRowEvents++;
+    try {
+      const copy = this.fieldTabService?.populateFieldTable(source.value);
+      copy.patchValue(source.value);
+      copy.get('Criteria')?.setValue(this.copyNameFor(source.get('Criteria')?.value));
+      copy.get('FieldID')?.setValue(this.nextFieldId());
+      copy.get('LocationToStore')?.setValue('');
+      copy.get('isCustomize')?.setValue(false);
+      this.fieldsTab.insert(index + 1, copy);
+      copy.markAsDirty();
+      this.selectedRow.set(copy);
+    } finally {
+      this.suppressRowEvents--;
+    }
+    this.invalidateMemberOfOptions();
+    // Still scored: the " Copy" name is unique in the ordinary case, but duplicating the same row twice —
+    // or duplicating a row whose "… Copy" already exists — clashes, and both sides need flagging.
+    this.refreshDuplicateNames();
+    this.publishTabValidity();
+    this.markRowsChanged();
+  }
+
+
+  public openCopyFieldsLookup(): void {
+    if (this.isInquiryMode()) {
+      return;
+    }
+    const selectionMode: 'single' | 'multiple' = 'single';
+    const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
+      {
+        dictionary: DictionaryEnum.FocusCriteriaDefn,
+        lookuptitle: 'Focus Study Definition',
+        fieldLabelText: 'Copy fields from',
+        selectionMode,
+        searchSelectors: ['Code', 'Description'],
+        functionCode: this.functionCode,
+        showDeactivate: false,
+      },
+      'dictionary-lookup-modal',
+      false,
+    );
+    const modalRef = this.modalService?.show(DictLookupComponent, modalOptions);
+
+    // Same `onHide` handshake the dictionary control and `certification` use: the lookup reports its
+    // result by leaving it on the modal instance, not through an output.
+    const onHide = this.modalService?.onHide?.subscribe(() => {
+      onHide?.unsubscribe();
+      const selected = modalRef?.content?.selectedData?.[0];
+      const focusOID = Number(selected?.OID);
+      if (focusOID) {
+        this.copyFieldsFrom(focusOID);
+      }
+    });
+  }
+
+  private copyFieldsFrom(focusOID: number): void {
+    this.spinner?.show();
+    this.formDefinitionService
+      ?.getRdeUserFormData(focusOID)
+      ?.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (definition) => {
+          this.appendCopiedFields((definition?.Criteria ?? []) as unknown as Record<string, unknown>[]);
+          this.spinner?.hide();
+        },
+        error: () => this.spinner?.hide(),
+      });
+  }
+
+
+  private appendCopiedFields(fields: Record<string, unknown>[]): void {
+    if (!fields.length) {
+      return;
+    }
+    const newIdBySourceId = new Map<number, number>();
+    const copied: FormGroup[] = [];
+
+    this.suppressRowEvents++;
+    try {
+      fields.forEach((data) => {
+        const row = this.fieldTabService?.populateFieldTable(data);
+        if (!row) {
+          return;
+        }
+        row.patchValue(data);
+        const fieldId = this.nextFieldId();
+        this.fieldsTab?.push(row);
+        row.get('FieldID')?.setValue(fieldId);
+        row.get('LocationToStore')?.setValue('');
+        row.get('isCustomize')?.setValue(false);
+        // Copied fields have never been saved here, so they are all pending changes.
+        row.get('Edited')?.setValue(true);
+        row.markAsDirty();
+        newIdBySourceId.set(Number(data?.FieldID), fieldId);
+        copied.push(row);
+      });
+
+      copied.forEach((row) => {
+        const memberOfOID = row.get('MemberOf')?.get('OID');
+        const remapped = newIdBySourceId.get(Number(memberOfOID?.value));
+        if (remapped) {
+          memberOfOID.setValue(remapped);
+        }
+      });
+    } finally {
+      this.suppressRowEvents--;
+    }
+
+    this.fieldsTab?.markAsDirty();
+    const deactivated = this.deactivatedNames();
+    copied.forEach((row) => this.applyActiveEnablement(row, deactivated));
+    this.refreshMemberOfNames();
+    this.invalidateMemberOfOptions();
+    // Copied names are the source definition's, so they can collide with anything already here.
+    this.refreshDuplicateNames();
+    this.publishTabValidity();
+    this.markRowsChanged();
+  }
+
+  /** Confirm, then remove the row and any rows that named it as their container. */
+  public deleteRow(index: number): void {
+    const row = this.fieldsTab?.at(index);
+    if (!row || this.isRowLocked(row as FormGroup)) {
+      return;
+    }
+    const message = warningMessages.warningStart + row.get('Criteria')?.value + warningMessages.responseDeleteWarning;
+    const modalOptions = this.formDefinitionService?.modalWindowConfig(message, true, true);
+    modalOptions.ignoreBackdropClick = true;
+    const modalRef = this.modalService?.show(MessageComponent, modalOptions);
+
+    // The message modal reports its outcome on hide rather than through an output, so follow the
+    // established `modalServiceResposeCheck` handshake instead of inventing a second pattern.
+    const onHide = this.modalService?.onHide?.subscribe(() => {
+      if (this.fieldTabService?.modalServiceResposeCheck(modalRef)) {
+        this.removeRowAndChildren(index);
+      }
+      onHide?.unsubscribe();
+    });
+  }
+
+  /**
+   * Remove a row plus its members. Children are resolved from the FormArray, never from rendered
+   * rows, so this stays correct for rows the grid has virtualised away.
+   */
+  private removeRowAndChildren(index: number): void {
+    const name = this.fieldsTab?.at(index)?.get('Criteria')?.value;
+    this.fieldsTab.removeAt(index);
+    if (name) {
+      for (let i = this.fieldsTab.length - 1; i >= 0; i--) {
+        if (this.fieldsTab.at(i)?.get('MemberOf')?.get('Name')?.value === name) {
+          this.fieldsTab.removeAt(i);
+        }
+      }
+    }
+    this.selectedRow.set(null);
+    this.fieldsTab.markAsDirty();
+    this.refreshMemberOfNames();
+    this.invalidateMemberOfOptions();
+    // Deleting one of two clashing rows makes the survivor unique again.
+    this.refreshDuplicateNames();
+    this.publishTabValidity();
+    this.markRowsChanged();
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Cell edits
+  // ---------------------------------------------------------------------------------------------
+
+  /** Flag the row edited so the shell's dirty tracking and save path pick it up. */
+  public markRowEdited(row: FormGroup): void {
+    if (this.suppressRowEvents > 0) {
+      return;
+    }
+    row?.get('Edited')?.setValue(true);
+    row?.markAsDirty();
+  }
+
+  /**
+   * Response type changed. `sympl-dropdown` is not a `ControlValueAccessor` — it is bound with `[value]`
+   * / `(symplvalue)` like every other `sympl-dropdown` in the app (see `comment.component.html`,
+   * `standard-report-tab.component.html`) — so the new `DisplayValue` is written onto `Name` here rather
+   * than arriving already patched. From there the matching option's `OID` and `Code` still have to be
+   * patched back onto `ResponseValidation` — the save payload carries all three and a Name without its
+   * OID is rejected downstream.
+   *
+   * `value` is optional so existing callers that pre-set `Name` themselves (the specs) keep working.
+   */
+  public onResponseTypeChange(row: FormGroup, value?: string): void {
+    if (this.suppressRowEvents > 0) {
+      return;
+    }
+    const nameControl = row?.get('ResponseValidation')?.get('Name');
+    const previous = nameControl?.value;
+    if (value !== undefined) {
+      this.suppressRowEvents++;
+      try {
+        nameControl?.setValue(value);
+      } finally {
+        this.suppressRowEvents--;
+      }
+    }
+    const selected = nameControl?.value;
+    if (selected !== previous && this.isExcludedForNewDefinition(selected)) {
+      this.warnExcludedFromNew(selected);
+        setTimeout(() => {
+        this.suppressRowEvents++;
+        try {
+          row.get('ResponseValidation')?.patchValue({ Name: '', OID: '', Code: '' });
+        } finally {
+          this.suppressRowEvents--;
+        }
+        this.detectChanges();
+      });
+      return;
+    }
+    const match = this.responseTypeOptionsFor(row)?.find((option) => option?.DisplayValue === selected);
+    if (match) {
+      this.suppressRowEvents++;
+      try {
+        row.get('ResponseValidation')?.patchValue(match);
+      } finally {
+        this.suppressRowEvents--;
+      }
+    }
+    // A row can become (or stop being) a container purely by changing its response type.
+    this.refreshMemberOfNames();
+    this.invalidateMemberOfOptions();
+    this.markRowEdited(row);
+    this.publishTabValidity();
+    this.detectChanges();
+  }
+
+  /** Active toggled: members follow their container, so enablement has to be re-evaluated. */
+  public onActiveChange(row: FormGroup): void {
+    if (this.suppressRowEvents > 0) {
+      return;
+    }
+    this.markRowEdited(row);
+    const deactivated = this.deactivatedNames();
+    this.fieldsTab?.controls?.forEach((control) => this.applyActiveEnablement(control as FormGroup, deactivated));
+    this.publishTabValidity();
+    // A deactivated row may need to disappear (or reappear) depending on the display toggle.
+    this.markRowsChanged();
+  }
+
+  /** Remember the pre-edit field name so Member Of references can follow a rename. */
+  public onFieldNameFocus(row: FormGroup): void {
+    this.previousFieldName = row?.get('Criteria')?.value ?? '';
+  }
+
+  /** Field name committed: flag duplicates, then repoint anything that referenced the old name. */
+  public onFieldNameChange(row: FormGroup): void {
+    const index = this.indexOf(row);
+    if (index < 0) {
+      return;
+    }
+    this.refreshDuplicateNames();
+    this.refreshMemberOfNames(row?.get('Criteria')?.value ?? '');
+    this.previousFieldName = '';
+    this.invalidateMemberOfOptions();
+    this.markRowEdited(row);
+    this.publishTabValidity();
+    this.detectChanges();
+  }
+
+  /**
+   * Member Of changed: bind the container's FieldID into `MemberOf.OID`, reject a circular pairing,
+   * and make the member follow its container's active state.
+   *
+   * `sympl-dropdown` is bound with `[value]`/`(symplvalue)`, not `formControlName` (see
+   * `onResponseTypeChange`), so `newName` is written onto `MemberOf.Name` here. Optional so the specs,
+   * which pre-set `Name` themselves, keep working.
+   */
+  public onMemberOfChange(row: FormGroup, newName?: string): void {
+    if (this.suppressRowEvents > 0) {
+      return;
+    }
+    const memberOfName = row?.get('MemberOf')?.get('Name');
+    if (newName !== undefined) {
+      this.suppressRowEvents++;
+      try {
+        memberOfName?.setValue(newName);
+      } finally {
+        this.suppressRowEvents--;
+      }
+    }
+    const target = this.fieldsTab?.getRawValue()?.find((value) => value?.Criteria === memberOfName?.value);
+
+    if (target) {
+      row.get('MemberOf')?.get('OID')?.setValue(target.FieldID);
+      if (target.MemberOf?.Name && target.MemberOf.Name === row.get('Criteria')?.value) {
+        const message = `${row.get('Criteria')?.value} cannot be a member of ${target.Criteria}, ${
+          target.Criteria
+        } already a member of ${row.get('Criteria')?.value}`;
+        const modalOptions = this.formDefinitionService?.modalWindowConfig(message, false, false);
+        modalOptions.ignoreBackdropClick = true;
+        this.modalService?.show(MessageComponent, modalOptions);
+        this.suppressRowEvents++;
+        try {
+          memberOfName?.setValue('');
+        } finally {
+          this.suppressRowEvents--;
+        }
+        row.get('MemberOf')?.get('OID')?.setValue('');
+      }
+    } else if (!memberOfName?.value) {
+      row.get('MemberOf')?.get('OID')?.setValue('');
+    }
+
+    this.applyActiveEnablement(row, this.deactivatedNames());
+    this.markRowEdited(row);
+    this.invalidateMemberOfOptions();
+    this.detectChanges();
+  }
+
+
+  private static readonly deactivatedPrefix = 'deact - ';
+
+  /** " Copy", and the 80 characters `Criteria` is allowed (`populateFieldTable`, and the cell's editor). */
+  private static readonly copySuffix = ' Copy';
+  private static readonly nameMaxLength = 80;
+
+
+  private copyNameFor(value: unknown): string {
+    const name = String(value ?? '').trim();
+    const room = FieldsTabV2Component.nameMaxLength - FieldsTabV2Component.copySuffix.length;
+    return `${name.substring(0, room).trimEnd()}${FieldsTabV2Component.copySuffix}`;
+  }
+
+  private duplicateKey(value: unknown): string {
+    const name = String(value ?? '')
+      .trim()
+      .toLowerCase();
+    return name.startsWith(FieldsTabV2Component.deactivatedPrefix)
+      ? name.substring(FieldsTabV2Component.deactivatedPrefix.length).trim()
+      : name;
+  }
+
+  public refreshDuplicateNames(): string[] {
+    const controls = this.fieldsTab?.controls ?? [];
+    const counts = new Map<string, number>();
+    const labels = new Map<string, string>();
+    controls.forEach((row) => {
+      const value = row.get('Criteria')?.value;
+      const key = this.duplicateKey(value);
+      if (key) {
+        counts.set(key, (counts.get(key) ?? 0) + 1);
+        if (!labels.has(key)) {
+          labels.set(key, String(value ?? '').trim());
+        }
+      }
+    });
+
+    const duplicated: string[] = [];
+    controls.forEach((row) => {
+      const control = row.get('Criteria');
+      const key = this.duplicateKey(control?.value);
+      const isDuplicate = !!key && (counts.get(key) ?? 0) > 1;
+
+      if (isDuplicate) {
+        control?.setErrors({ ...(control.errors ?? {}), duplicateName: true });
+        control?.markAsTouched();
+        if (!duplicated.includes(labels.get(key))) {
+          duplicated.push(labels.get(key));
+        }
+      } else if (control?.errors?.duplicateName) {
+        // Clear only our own error key; leave any Validators errors (required/maxLength/...) intact.
+        const rest = { ...control.errors };
+        delete rest.duplicateName;
+        control.setErrors(Object.keys(rest).length ? rest : null);
+      }
+    });
+    this.detectChanges();
+    return duplicated;
+  }
+
+
+  private nextFieldId(): number {
+    return this.formDefinitionService?.ReturnMax(this.fieldsTab?.getRawValue());
+  }
+}

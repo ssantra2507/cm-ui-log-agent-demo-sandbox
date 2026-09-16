@@ -1,0 +1,839 @@
+@use 'sass:list';
+@use 'src/cm-app/variables' as *;
+@use 'src/cm-app/commonmixins' as *;
+
+
+$active-row-outline: var(--alloy-comp-color-table-border-strong);
+$active-row-background: var(--alloy-comp-color-table-background-light);
+
+
+$config-field-height: 2.375rem;
+
+/**
+ * Draw the active row's outline with insets rather than real borders, so moving the highlight between
+ * rows never changes a row's height. `$edge` adds the vertical shadow that closes the outline off at
+ * the row's first or last cell.
+ */
+@mixin active-row-edges($edge: null) {
+  $shadows: (inset 0 0.063rem 0 $active-row-outline, inset 0 -0.063rem 0 $active-row-outline);
+  @if $edge {
+    $shadows: list.append($shadows, $edge, comma);
+  }
+  box-shadow: $shadows;
+}
+
+$dx-hovered-row: '.dx-data-row.dx-state-hover:not(.dx-selection):not(.dx-row-inserted):not(.dx-row-removed):not(.dx-edit-row):not(.dx-row-focused)';
+
+$grid-height-default: calc(100vh - 24.6rem);
+$grid-height-edit-info: calc(100vh - 30.2rem);
+$grid-height-header-small: calc(100vh - 27rem);
+$grid-height-esd-small: calc(100vh - 26.4rem);
+
+/**
+ * Small-screen tiers, mirroring the legacy tab's own `max-device-width: 1024px` block (again less
+ * DevExtreme's header row). Nested inside each rule rather than collected into one trailing
+ * `@media` block: a bare `.fields-tab-v2` inside a media query ties with the base `.fields-tab-v2`
+ * rule on specificity, so whichever came later in the file would win — nesting removes the ordering
+ * hazard entirely.
+ */
+@mixin grid-height($wide, $narrow) {
+  height: $wide;
+
+  @media only screen and (max-device-width: 1024px) {
+    height: $narrow;
+  }
+}
+
+// The modifier lands on the component host, so these are descendant selectors, not `&` modifiers.
+// Each is two classes to the base rule's one, so they win regardless of source order.
+.edit-info .fields-tab-v2 {
+  @include grid-height($grid-height-edit-info, calc(100vh - 32.1rem));
+}
+
+// .fieldstab-header-small .fields-tab-v2 {
+//   @include grid-height($grid-height-header-small, calc(100vh - 29rem));
+// }
+
+.fieldstab-Esd-small .fields-tab-v2 {
+  @include grid-height($grid-height-esd-small, calc(100vh - 28.2rem));
+}
+
+.fields-tab-v2 {
+  display: flex;
+  flex-direction: column;
+  @include grid-height($grid-height-default, calc(100vh - 26.5rem));
+  min-height: 0;
+
+  &__toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex: 0 0 auto;
+    padding-bottom: 0.25rem;
+    gap: 0.5rem;
+  }
+
+  &__grid {
+    flex: 1 1 auto;
+    min-height: 0;
+
+  
+    .dx-datagrid-headers {
+      background-color: var(--alloy-comp-color-table-background-subtle);
+      @include typography-content(supportlabelsm, --alloy-alias-color-text-strong);
+      @include border(--alloy-comp-color-table-border-light, '');
+
+      /**
+       * `dx.light.css` gives both `.dx-datagrid-headers` and `.dx-datagrid-rowsview` `position: relative`
+       * with no `z-index` of their own, so they land in the same auto-`z-index` paint layer and stack by
+       * DOM order — rowsview, being the later sibling, paints over headers. That is invisible normally
+       * (the two never overlap), but the Member Of header's tooltip callout (see the `nth-child(6)` rule
+       * below) escapes the header band on purpose, and without this it was popping up only to be painted
+       * over by the row underneath it.
+       */
+      z-index: 1;
+    }
+
+    /**
+     * Remove DevExtreme's master-detail expand chevron. The design has no chevron — the Customizations
+     * panel is opened from the row's overflow menu (`toggleConfig`) — but the column cannot be turned
+     * off through the API: `masterDetail.enabled` makes `_getExpandColumnsCore()` push
+     * `{ type: 'detailExpand' }` onto the *generated* expand columns, which is a different list from
+     * the declared ones. So `<dxi-column type="detailExpand" [visible]="false">` is silently ignored,
+     * and `customizeColumns` never sees it either (it runs on `this._columns`).
+     *
+     * Collapsing it in CSS is safe here because its 30px comes from a rule on the cells themselves
+     * (`.dx-datagrid-content .dx-datagrid-table .dx-row .dx-command-expand { width: 30px }`) and not
+     * from a `<col>` width. Zero-widthing the cell rather than `display: none`-ing it keeps one cell
+     * per row in both the header and the body, so header and data columns cannot drift apart.
+     */
+    .dx-command-expand {
+      width: 0 !important;
+      min-width: 0 !important;
+      max-width: 0 !important;
+      padding: 0 !important;
+      border: none !important;
+      overflow: hidden;
+
+      // The chevron itself would otherwise still paint outside the zero-width cell.
+      > * {
+        display: none;
+      }
+    }
+
+    /**
+     * Blank out DevExtreme's placeholder texture on the virtual spacer row.
+     *
+     * `rowRenderingMode: 'virtual'` covers the part of the scroll range it has not built with a single
+     * `.dx-virtual-row`, and `dx.light.css` gives that row's cells a `::before` carrying a base64 PNG
+     * of grey bars — a drawing of a row of content. That is the "skeleton" seen mid-scroll, and it is
+     * misleading here: nothing is loading (the FormGroups are already in memory — see
+     * `virtualThreshold`), the row simply has no DOM yet. `prerenderedRowCount` is what keeps that row
+     * out of the viewport in the first place; blanking the texture is for the case a buffer cannot
+     * cover — a scrollbar fling — so that frame reads as empty grid rather than as content that never
+     * resolves.
+     *
+     * `!important` because DevExtreme's own selector
+     * (`.dx-datagrid .dx-datagrid-rowsview .dx-virtual-row > td:not(.dx-datagrid-group-space)::before`)
+     * carries more classes than anything reachable from inside this component's `&__grid` nesting.
+     */
+    .dx-datagrid-rowsview .dx-virtual-row > td::before {
+      background-image: none !important;
+    }
+
+    /**
+     * The design rules *between* the header captions but not between the data cells, so the vertical
+     * lines are put on the header cells rather than switched on grid-wide with `showColumnLines`.
+     * Weight and token follow the legacy header divider (`.p-datatable-thead tr th.p-element` gets
+     * `border-right: 0.125rem solid table-border-light`).
+     */
+    .dx-datagrid-headers .dx-header-row > td:not(:last-child) {
+      @include border(--alloy-comp-color-table-border-light, 'right', 0.125rem);
+    }
+
+    /**
+     * The Member Of header's info-icon tooltip (`sympl-tooltip`, in the `memberHeader` template) sat
+     * invisible instead of popping up over the grid.
+     *
+     * Its callout is `position: absolute` and *not* portaled to `<body>` — it renders as a descendant of
+     * its own header cell. DevExtreme's own `.dx-header-row > td { overflow: hidden }` — there for
+     * truncating long captions — clips that callout before it can escape below the header band, so it
+     * has nowhere to paint.
+     *
+     * Column order is fixed here (this grid does not enable column reordering), so `nth-child(6)` reaches
+     * only that one cell — drag, Field Name, Response Type, Active, Required, then Member Of — without
+     * loosening the truncation the other header captions still rely on.
+     */
+    .dx-datagrid-headers .dx-header-row > td:nth-child(6) {
+      overflow: visible;
+    }
+
+    /**
+     * The `<td>` fix above was not enough: the header row also sits inside DevExtreme's own
+     * `.dx-datagrid-scroll-container` (`dx.light.css`: `.dx-datagrid-scroll-container { overflow:
+     * hidden; width: 100% }`), used to sync the fixed header horizontally with the scrollable body.
+     * That wrapper clips independently of the td's own overflow, so the callout was rendering at full
+     * size (per DevTools) but cropped to the header band's height before it ever reached the row below.
+     *
+     * Headers here scroll in sync via a transform, not native overflow, so opening this up costs
+     * nothing functionally — it only ever existed to hide sub-pixel overshoot at the header's edges.
+     */
+    .dx-datagrid-headers .dx-datagrid-scroll-container {
+      overflow: visible;
+    }
+
+    /**
+     * Top-aligned: each cell's `&__cell-main` box (below) is a fixed height and sits first, so it lands
+     * on the same line for every column whether or not an error line follows it. Centring the *cell*
+     * here instead would centre that fixed box (plus any error text after it) as one block, which drifts
+     * the box itself up or down depending on whether this particular cell has error text — the exact
+     * misalignment this is replacing.
+     */
+    .dx-datagrid-content .dx-datagrid-table .dx-row > td {
+      padding: 0.25rem 0.5rem;
+      vertical-align: top;
+    }
+
+    /**
+     * …but not the master-detail cell, which is the Customizations panel's own container and owns its
+     * padding (see `__config`). Left with the data-cell padding above it inset the panel half a rem from
+     * the grid's edges and dropped it a quarter rem below the row, so the row's outline and the panel's
+     * border did not meet and the block visibly came apart. Matched selector-for-selector with that rule
+     * plus the cell's own class, so it wins on specificity without `!important`.
+     */
+    .dx-datagrid-content .dx-datagrid-table .dx-row > td.dx-master-detail-cell {
+      padding: 0;
+    }
+
+    /**
+     * The row's *minimum* height, sized to the design system's control height plus the cell padding
+     * above — same 3.375rem as before. A row with no error is exactly this tall, so nothing about a
+     * normal row's look changes. A row with an error grows past it to fit the error line, exactly as a
+     * table row growing to fit its tallest cell always has — but every cell's `&__cell-main` box (below)
+     * stays pinned to this same top 2.875rem regardless, so growth only ever adds blank/error space below
+     * the shared line, never moves it.
+     */
+    .dx-datagrid-content .dx-datagrid-table .dx-data-row > td {
+      height: 3.375rem;
+    }
+
+    // A row that failed validation, flagged from onRowPrepared.
+    .dx-data-row.invalid-row > td {
+      background-color: var(--alloy-alias-color-background-danger-subtle);
+    }
+
+    /**
+     * Hover is `table-background-light` — the row hover every other grid in the app uses, whether it is
+     * a PrimeNG table (`tbody.p-element.p-datatable-tbody > tr:hover`, styles.scss) or an Alloy one
+     * (`.grid-row-border:hover`). See `$dx-hovered-row` for why the selector is this long.
+     */
+    .dx-datagrid-table #{$dx-hovered-row} > td:not(.dx-focused) {
+      background-color: var(--alloy-comp-color-table-background-light);
+      color: inherit;
+    }
+
+    /**
+     * …but an invalid row stays red while hovered. Its own rule above is only two classes, so it lost to
+     * the same vendor hover rule and the row went grey — turning the one signal that says "fix this
+     * field" off at exactly the moment the pointer is on it. One more class than the hover rule, so red
+     * holds and the row is not silently recoloured on the way to clicking it.
+     */
+    .dx-datagrid-table #{$dx-hovered-row}.invalid-row > td:not(.dx-focused) {
+      background-color: var(--alloy-alias-color-background-danger-subtle);
+    }
+
+    /**
+     * The selected row is the design's "active" row: tinted for the whole width *and* outlined, so it
+     * reads as the one being worked on rather than merely as a hover — legacy tints the two the same
+     * and distinguishes selection by the border alone. Retinted from DevExtreme's own `#e6e6e6`.
+     *
+     * `:hover` is repeated because dx.light.css tints a hovered selected row separately
+     * (`.dx-datagrid-rowsview .dx-selection.dx-row:not(.dx-row-focused):hover > td`). That rule is *four*
+     * classes, so `.dx-data-row.dx-selection:hover > td` alone only tied it and nothing but the order in
+     * which Angular injects this sheet against the global `@import` kept the active row from going grey
+     * on hover. `.dx-datagrid-rowsview` makes it five and settles it.
+     */
+    .dx-datagrid-rowsview .dx-data-row.dx-selection > td,
+    .dx-datagrid-rowsview .dx-data-row.dx-selection:hover > td {
+      background-color: $active-row-background;
+      color: inherit;
+      @include active-row-edges;
+    }
+
+    /**
+     * Close the outline off at both ends of the row. Both edges are one hairline, as on the legacy
+     * row's `border` — the prototype's thicker left accent bar is not carried over.
+     */
+    .dx-datagrid-rowsview .dx-data-row.dx-selection > td:first-child,
+    .dx-datagrid-rowsview .dx-data-row.dx-selection:hover > td:first-child {
+      @include active-row-edges(inset 0.063rem 0 0 $active-row-outline);
+    }
+
+    .dx-datagrid-rowsview .dx-data-row.dx-selection > td:last-child,
+    .dx-datagrid-rowsview .dx-data-row.dx-selection:hover > td:last-child {
+      @include active-row-edges(inset -0.063rem 0 0 $active-row-outline);
+    }
+
+    // Alloy checks are green; DevExtreme's default is its own accent blue.
+    .dx-checkbox-checked .dx-checkbox-icon {
+      background-color: $checkbox-active-color;
+      border-color: $checkbox-active-color;
+      color: $bg-white;
+    }
+  }
+
+  // Editors fill their column; DevExtreme editors are inline-block by default.
+  &__cell {
+    .dx-textbox,
+    .dx-selectbox {
+      width: 100%;
+    }
+  }
+
+  /**
+   * The fixed-height, vertically-centred box every cell's actual control sits in — the same 2.875rem the
+   * cell's `td` used to be entirely (3.375rem minus its 0.25rem top/bottom padding), just carved out
+   * explicitly now instead of implied by `vertical-align: middle` on the `td`. Because it is a fixed
+   * height rather than a shrink-wrapped one, and because it always comes first, it lands in the same
+   * place whether or not an error line follows it in this cell — which is the point: a normal cell looks
+   * exactly as it did under the old centring, and a cell with an error grows the `td` below this box
+   * instead of shifting it.
+   */
+  &__cell-main {
+    display: flex;
+    align-items: center;
+    height: 2.875rem;
+  }
+
+  &__select.dx-selectbox.dx-texteditor.dx-editor-outlined {
+    @include border(--alloy-alias-color-border-default, '');
+    border-radius: 0.125rem;
+    background-color: var(--alloy-alias-color-background-light);
+
+    .dx-texteditor-input {
+      @include typography-content(bodymd, --alloy-alias-color-text-default);
+      padding: calc(0.5rem - 0.063rem) 0.5rem;
+    }
+
+    /**
+     * The chevron: `sympl-dropdown-chevron` is a flat 32×32 hit target with a transparent fill in every
+     * state — only the icon inside it changes. `.dx-texteditor-buttons-container` / `.dx-dropdowneditor-
+     * button` / `.dx-dropdowneditor-icon` are the three nested layers DevExtreme wraps its own arrow in,
+     * each sized and radiused for its own theme (34px button, 4px radius; 32px icon, 3px radius) and
+     * filled grey on hover/active — nested here, they all inherit this rule's four-class prefix, which is
+     * comfortably past every vendor selector below (the deepest, the hover/active icon fill, is three).
+     */
+    .dx-texteditor-buttons-container {
+      height: 2rem;
+      flex: 0 0 auto;
+    }
+
+    .dx-dropdowneditor-button {
+      width: 2rem;
+      min-width: 2rem;
+      height: 2rem;
+      padding: 0;
+      border-radius: 0;
+      background: transparent;
+    }
+
+    .dx-dropdowneditor-icon {
+      width: 2rem;
+      height: 2rem;
+      border-radius: 0;
+      border-color: transparent;
+      background-color: transparent;
+      color: var(--alloy-alias-color-graphic-default);
+
+      &::before {
+        color: var(--alloy-alias-color-graphic-default);
+      }
+    }
+
+    // Alloy's chevron carries no hover/active fill; DevExtreme's does (a grey circle behind the arrow).
+    &.dx-dropdowneditor-active .dx-dropdowneditor-icon,
+    .dx-dropdowneditor-button.dx-state-active .dx-dropdowneditor-icon,
+    &.dx-state-hover .dx-dropdowneditor-icon {
+      background-color: transparent;
+      border-color: transparent;
+      color: var(--alloy-alias-color-graphic-default);
+    }
+
+    &.dx-state-focused {
+      border-color: var(--alloy-alias-color-border-secondary-strong);
+      box-shadow: 0 0 0.25rem 0 var(--alloy-alias-color-border-secondary-subtle);
+    }
+
+    &.dx-state-disabled {
+      opacity: 0.5;
+    }
+
+    // DevExtreme's default focus/hover border repaint fights the ring above; the widget owns its own now.
+    &.dx-state-hover:not(.dx-state-focused),
+    &::before {
+      border-color: var(--alloy-alias-color-border-default);
+    }
+  }
+
+  /**
+   * A cell's read-only rendering. No border, no background: an inactive row is a list entry, not a
+   * disabled input. Truncated rather than wrapped, so row heights stay uniform however long a field
+   * name is — the same `overflow/text-overflow/white-space` trio the legacy tab puts on its `td`s.
+   *
+   * Deliberately layout-only, with no type or colour. The field name gets those from the global
+   * `alloylink` class (as the legacy tab's output template does), and `typography-content` emits
+   * `color: … !important` — so setting a colour here too would leave two `!important` single-class
+   * rules fighting, with nothing but stylesheet order deciding whether field names came out blue.
+   * The `--text` / `--invalid` modifiers below own type and colour for the cells that need them.
+   */
+  &__value {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  // Response Type and Member Of read as ordinary body text, not as links.
+  &__value--text {
+    @include typography-content(bodymd, --alloy-alias-color-text-default);
+  }
+
+  /**
+   * An invalid field name. Not the global `text-invalid`: that is `bodysm` and sets
+   * `display: inline-block; word-wrap: break-word`, which would shrink the name and undo the
+   * truncation above. Only the colour is borrowed.
+   */
+  &__value--invalid {
+    @include typography-content(bodymd, --alloy-alias-color-status-critical-strong);
+  }
+
+  /**
+   * The reorder grip. Only the glyph is the drag handle (`rowDragging.handle`), so the cursor is set
+   * here rather than on the cell — anywhere else in the row is a click-to-edit target.
+   */
+  &__drag {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 2.875rem;
+    color: var(--alloy-alias-color-text-subtle);
+  }
+
+  &__drag-handle {
+    cursor: grab;
+
+    &:active {
+      cursor: grabbing;
+    }
+  }
+
+  /**
+   * The required marker on a column header, matching `.required-table-header-col` on the legacy tab:
+   * red, and appended by CSS so the caption stays a clean string for the header template to print.
+   */
+  &__header-required::after {
+    content: '*';
+    color: $error;
+    display: inline;
+    margin-right: 0.125rem;
+    position: relative;
+  }
+
+  &__header-hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  &__actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    height: 2.875rem;
+    gap: 0.25rem;
+  }
+
+  /**
+   * The expanded per-field config panel.
+   *
+   * The panel is `cm-app-response-type-subtab-config`, shared verbatim with the legacy tab, and both
+   * it and `fields-tab` are `ViewEncapsulation.None` — so their stylesheets are effectively global and
+   * reach in here whether or not this tab wants them. Everything below is scoped under `__config` so it
+   * corrects the panel *for this tab only* and the legacy tab keeps rendering exactly as it does today.
+   *
+   * Surface and outline: the panel is `background-primary-light` (`#e6f7fb`) inside the same
+   * `$active-row-outline` the active row carries, with `border-top: 0` so the two meet. Both halves
+   * sharing one fill and one accent border is the point — the row and the panel it opened are one
+   * block, which is what the design shows and what tells the user the panel below belongs to the row
+   * above rather than to the list.
+   *
+   * The fill is deliberately the *same value* as the active row's `table-background-light`, so there is
+   * no seam where the row ends. An earlier revision made this `background-default` (`#f2f6fa`) to hold
+   * the panel apart from the row; that was the wrong reading of the design.
+   */
+  &__config {
+    /**
+     * Anchor for the "Required" checkbox. The shared panel positions it `absolute; right: 0` and has no
+     * positioned ancestor of its own, so it resolved against the nearest positioned element outside the
+     * grid entirely and landed clipped against the tab's right edge, outside the panel it belongs to.
+     * One `position: relative` here puts it back on the "Customizations" line, inside the padding box —
+     * `top` stays `auto`, so its vertical static position (the header flex row) is untouched.
+     */
+    position: relative;
+    padding: 0.75rem 0.875rem 1rem;
+    background-color: var(--alloy-alias-color-background-primary-light);
+    border: 0.063rem solid $active-row-outline;
+    border-top: 0;
+
+    // The panel insets itself to a centred 96%; here the padding above owns the inset, so the two
+    // would compound and leave the content off-centre against the columns it configures.
+    .customize {
+      width: 100%;
+      margin: 0;
+    }
+
+    // "Customizations" carries its own `primary-light` fill (with `!important`), which on the neutral
+    // surface above showed as a cyan chip floating behind the word. Padding is the panel's now.
+    //
+    // The caption is bold: the panel only exists while it is open, so weighting it here is exactly
+    // "bold when the container is opened" without needing a state class. `headingxs` from the shared
+    // sheet sets the weight too, hence the override.
+    .header-Customizations {
+      background-color: transparent !important;
+      padding: 0 !important;
+      font-weight: 700;
+    }
+
+    // Header line: the caption and the absolutely-positioned Required checkbox share a baseline.
+    .customize > .grid > .d-flex {
+      align-items: center;
+      min-height: 1.5rem;
+    }
+
+   
+    .checkbox-text {
+      top: 2.75rem;
+      right: 0.875rem;
+      padding-right: 0 !important;
+    }
+
+    /**
+     * The shared rules nudge the input by fractions of a rem (`left: .1rem`, `top: .2rem`, both
+     * `!important`) and drop the label 0.5rem, which is how a box and its text end up on different lines;
+     * flex alignment does the job without either offset.
+     */
+    .checkbox-text input {
+      left: 0 !important;
+      top: 0 !important;
+    }
+
+    .checkbox-text .mandatory-label {
+      margin-top: 0;
+    }
+
+    /**
+     * Dead space under the fields. `tabset` renders with `.tab-container`, which the legacy tab's sheet
+     * pins to `height: 8.75rem` globally — a fixed height, so every response type reserved 140px
+     * regardless of what it needs (a two-field Elapsed Time left most of it blank, and anything taller
+     * overflowed it). The panel is a master-detail row that can be as tall as its content.
+     */
+    .tab-container {
+      height: auto;
+    }
+
+    // The tab strip's own 1rem side margins offset it from the caption above and the fields below;
+    // the panel's padding is the single left edge everything lines up on.
+    .responseType_sub_tab {
+      margin-bottom: 0;
+
+      tabset.tab-container ul.nav.nav-tabs {
+        margin-left: 0;
+        margin-right: 0;
+      }
+
+      // // Separate the strip from its panel, the way a tab strip reads everywhere else in the app.
+      // ul.nav.nav-tabs {
+      //   @include border(--alloy-comp-color-table-border-light, 'bottom');
+      // }
+    }
+
+    /**
+     * Same left edge again for the tab body, which ships with its own `px-3`.
+     *
+     * Matched on the *direct child* of the tab pane — the shared panel's one `.form-group px-3 pb-1`
+     * wrapper — and not on `.form-group` anywhere inside it. `.form-group` is also a Bootstrap column
+     * on the Prompt and Layout tabs (`<div class="form-group col-sm-4">`), so the loose descendant
+     * selector stripped those columns' 0.75rem gutter while their `.row`'s matching -0.75rem margin
+     * stayed: Alignment and Numbering hung 12px left of the Prompt label above them, and left of their
+     * own validation-message columns in the next `.row`, which are plain `col-sm-4` and kept the gutter.
+     */
+    .tab-content > .tab-pane > .form-group {
+      padding-left: 0 !important;
+      padding-right: 0 !important;
+      padding-top: 0.75rem;
+    }
+
+    /**
+     * A single-line editor stops at a readable width instead of running the full width of the grid.
+     * `elapsed` puts its two dictionaries in a `col-sm-10`, which at this tab's width is ~1400px of
+     * input for a lookup that holds a field name. Capped on the controls themselves rather than on the
+     * Bootstrap columns, so the response types that legitimately need the full width for a table
+     * (`categorical`, `lookup`) are unaffected.
+     */
+    cm-dictionary,
+    cm-text {
+      display: block;
+      max-width: 30rem;
+    }
+
+
+    /**
+     * The Alignment dropdown's chevron sat a third of the way across its box instead of at the right edge.
+     *
+     * `<p-dropdown class="form-control p-0 align-dropdown">` puts the field chrome — `form-control`'s
+     * border, radius and background — on the *component host*. PrimeNG's `.p-dropdown` is the container
+     * div it renders inside that host, and the theme makes it `inline-flex`, so it shrinks to its content:
+     * with nothing selected that is an empty label plus the 2.357rem trigger, about 55px, which ended
+     * well short of the host's right border and took the chevron with it. `p-0` on the host says the inner
+     * box is meant to fill it; nothing was making it do so.
+     *
+     * The legacy tab never shows this because it stretches the inner box under `#tblFieldsTab .p-dropdown`
+     * — this grid is `#tblFieldsTabV2`, so none of that id's rules reach here.
+     *
+     * The inner box's own border and fill are dropped rather than left to sit inside the host's: both are
+     * 1px of the same colour on adjacent edges, which reads as a 2px border. `box-shadow` is deliberately
+     * left alone so the theme's `.p-focus` ring still appears.
+     *
+     * Height is set here and not on the host: Bootstrap 5's `.form-control` carries no height, only
+     * padding, and `p-0` removes that — so the host is only ever as tall as this box. Hence the inner box
+     * gets `$config-field-height` *less the host's two 1px borders*, which is what brings the host itself
+     * to the shared height and puts it on one bottom edge with the Numbering input beside it.
+     * `display: flex` rather than the theme's `inline-flex` for the same reason: an inline box would add
+     * the line-box descender gap under it inside the host.
+     */
+    .p-dropdown {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      height: calc(#{$config-field-height} - 0.126rem);
+      border: 0;
+      background: transparent;
+
+      .p-dropdown-label {
+        padding-left: 0.375rem;
+        padding-right: 0;
+        @include typography-content('bodymd', --alloy-alias-color-text-default);
+      }
+    }
+
+    /**
+     * The other half of that pairing: the single-line inputs on the same two tabs (Numbering, and Layout's
+     * prompt width / field width / row / column / field height) take the shared height explicitly instead
+     * of whatever `.form-control` happens to compute, so Numbering's bottom edge meets Alignment's.
+     *
+     * Set on the input rather than on the `cm-text` host: the host also emits the clear-X button and the
+     * max-length message as siblings of the input's wrapper, and a height on the host would either clip
+     * the message or reserve room for a button that is `display: none` until focus.
+     */
+    cm-app-layout-tab,
+    cm-app-prompt-tab {
+      cm-text .form-control {
+        height: $config-field-height;
+      }
+    }
+
+    /**
+     * The 1px vertical tick that appeared immediately after the "Prompt" label.
+     *
+     * It is the `cm-comment` host's own border. The host carries `form-area` (a full 1px border plus a
+     * fill, from `cm-core/styles/module-form.scss`) and `br-1` (`border-right`, from the module's sheet),
+     * but nothing gives the host a `display` — so it is an *inline* box sitting right after the label,
+     * whose only content is a block-level `<form>`. That splits the inline into fragments around the
+     * block, and the empty leading fragment still paints its border edges: zero width, one line tall,
+     * beside the label. The textarea's own `form-control` border is the field the design actually wants,
+     * so the host's chrome is dropped rather than tidied up.
+     *
+     * Dropped instead of `display: block`, which would have removed the fragment too but would also let
+     * the host's dormant `col-lg-6` take effect and halve the textarea's width. Nothing else about the
+     * layout moves: an inline box with no border contributes nothing to paint. Only the border is reset —
+     * the host's `bg-white` fill needs no answer, because a zero-width fragment has no area to fill.
+     */
+    cm-comment {
+      border: 0;
+    }
+
+
+    cm-app-layout-tab .row > [class*='col-sm-']:not(.col-sm-12),
+    cm-app-prompt-tab .row > [class*='col-sm-']:not(.col-sm-12) {
+      flex: 0 0 9.25rem;
+      max-width: 9.25rem;
+    }
+
+    cm-dictionarymultr > div {
+      height: auto;
+      overflow: visible;
+    }
+
+  
+    #tblFieldsTabV2 & {
+      .p-datatable > .p-datatable-wrapper {
+        height: auto !important;
+      }
+
+      #tblCategoricaltab,
+      #tblRadiotab {
+        .p-datatable-table tbody {
+          height: auto !important;
+        }
+
+        .p-datatable-scrollable-table > .p-datatable-thead {
+          position: static;
+        }
+      }
+    }
+  }
+
+  /**
+   * Stand-in for the Customizations panel during the one frame between a row expanding and the panel
+   * being built (see the `fieldConfig` template and `deferConfigPanel`).
+   *
+   * Laid out to the panel's own metrics — the caption line, then the tab strip, then the 9.25rem field
+   * pitch the Layout and Prompt tabs use — so the expanded row is the same height before and after the
+   * swap and nothing below it moves. Padding is *not* set here: this block sits inside `__config`, which
+   * already owns the panel's padding and its accent border, so the skeleton appears inside the same
+   * outlined surface the real panel will occupy.
+   *
+   * No colours and no animation of its own — `sympl-skeleton` brings both, which is the point of using
+   * it rather than hand-rolling grey divs.
+   */
+  &__config-skeleton {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  &__config-skeleton-tabs,
+  &__config-skeleton-fields {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  &__error {
+    display: block;
+    @include typography-content(bodyxs, --alloy-alias-color-status-critical-strong);
+  }
+
+  /**
+   * Empty state: the message and its two actions sit under the column headers, centred, with the rest
+   * of the tab left blank — the grid still shows its header row so the columns read as a table that
+   * has nothing in it yet, rather than as a missing table.
+   */
+  /*
+   * Spacing is taken from the Figma handoff frame (node 17639:121994), which specifies it exactly and —
+   * unlike the header band and the active-row outline — does so without colliding with an Alloy token:
+   * 40px of vertical breathing room around the block, 16px between the message and its actions, 12px
+   * between the two buttons.
+   */
+  &__empty {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    padding: 2.5rem 1rem;
+  }
+
+  &__empty-text {
+    margin: 0;
+    text-align: center;
+    @include typography-content(bodymd, --alloy-alias-color-text-default);
+  }
+
+  &__empty-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  /**
+   * With no rows the grid is bound `height: auto` (see the template) so it can collapse to its header.
+   * Two things fight that and are undone here:
+   *
+   *  - DevExtreme reserves a fixed 100px for the message it would otherwise centre in the empty
+   *    rowsview (`.dx-datagrid-rowsview.dx-empty { height: 100px }`). That is a `height`, not a
+   *    `min-height`, and carries two classes — hence `.dx-empty` in the selector below rather than a
+   *    bare `.dx-datagrid-rowsview`, which would lose on specificity;
+   *  - `flex: 1 1 auto` on `__grid` would stretch the grid to fill the tab and push the block below it
+   *    out of view.
+   */
+  &--empty {
+    justify-content: flex-start;
+
+    .fields-tab-v2__grid {
+      flex: 0 0 auto;
+    }
+
+    .dx-datagrid-rowsview.dx-empty {
+      height: 0;
+    }
+  }
+}
+
+/**
+ * The Response Type / Member Of popup list. `dx-select-box` renders its popup through DevExtreme's own
+ * overlay (a sibling of `<body>`'s content, not a descendant of `.fields-tab-v2`), which is the whole
+ * point — it is what lets the list escape the grid's scroll clipping — so this cannot live nested under
+ * `.fields-tab-v2` and has to target the `wrapperAttr` class handed to `[dropDownOptions]` in the
+ * template instead. Retinted item-for-item against `sympl-dropdown`'s own popup CSS.
+ */
+.fields-tab-v2__select-popup {
+  /**
+   * `wrapperAttr` lands this class on the popup's `$wrapper()` — the same element `dx.light.css` styles
+   * as `.dx-popup-wrapper > .dx-overlay-content` (two classes). `.fields-tab-v2__select-popup
+   * .dx-overlay-content` alone only ties that, so which one painted depended on injection order, not on
+   * anything written here. `.dx-popup-wrapper` is always present on that same wrapper (`_popupWrapperClass()`
+   * appends `dx-selectbox-popup-wrapper` to it, never replaces it) — chaining it is what wins outright.
+   */
+  &.dx-popup-wrapper .dx-overlay-content {
+    border: 0;
+    border-radius: 0.125rem;
+    background-color: var(--alloy-alias-color-background-light);
+    box-shadow: 0 0.25rem 0.4375rem 0 rgba(41, 46, 53, 0.13);
+  }
+
+  // `sympl-callout__content` pads the flyout 1rem top/bottom and lets each item own its own horizontal
+  // inset; DevExtreme's `.dx-list` has no padding at all, so the items sat flush against the shadowed edge.
+  .dx-list {
+    padding: 1rem 0;
+  }
+
+  .dx-list-item {
+    @include typography-content(bodysm, --alloy-alias-color-text-default);
+    padding: 0.25rem 0.5rem;
+  }
+
+  /**
+   * The state colours are `!important` rather than out-specified, because the rules they are replacing
+   * are not simple ones to out-chain: `dx.light.css` writes them as
+   * `.dx-list:not(.dx-list-select-decorator-enabled) .dx-list-item.dx-state-hover` /
+   * `…dx-list-item.dx-list-item-selected` — the `:not()` guard alone counts two classes, for four (and
+   * five, focused-and-selected) in total. Matching that chain would tie this sheet to an implementation
+   * detail (the decorator guard) that is not this component's to depend on, and the next DevExtreme
+   * upgrade is free to change it. `!important` is what the grid rules above already reach for once a
+   * vendor selector is this deep (see `.dx-virtual-row > td::before`) — same trade here.
+   */
+  .dx-list-item.dx-state-hover {
+    background-color: var(--alloy-alias-color-background-secondary-subtle) !important;
+  }
+
+  .dx-list-item-selected {
+    background-color: var(--alloy-alias-color-border-secondary-subtle) !important;
+  }
+
+  // Alloy marks keyboard focus with an inset ring, not a fill — matching `.sympl-dropdown-item:focus-visible`.
+  .dx-list-item.dx-state-focused {
+    background-color: var(--alloy-alias-color-background-light) !important;
+    box-shadow: inset 0 0 0 0.063rem var(--alloy-alias-color-border-secondary-subtle) !important;
+  }
+}

@@ -44,7 +44,7 @@ describe('ButtonsTabComponent', () => {
     expect(buttonElement.getAttribute('text')).toEqual(expectedButtonName);
   });
   it('sympl-secondary-button', () => {
-    const expectedButtonName = 'Save & continue';
+    const expectedButtonName = 'Save';
     const buttonElement: HTMLButtonElement = fixture.nativeElement.querySelector('sympl-secondary-button');
     expect(buttonElement).toBeTruthy();
     expect(buttonElement.getAttribute('text')).toEqual(expectedButtonName);
