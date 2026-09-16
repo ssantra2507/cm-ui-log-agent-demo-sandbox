@@ -750,13 +750,60 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
     }
 
     this.facilities = [...this.facilities, ...added].sort((left, right) => left.name.localeCompare(right.name));
+    added.forEach((facility) => this.seedAssignedFacility(facility));
     this.openOrUpdateSidebar();
     this.toastService.genericToast(
       added.length === 1 ? 'Facility assigned' : `${added.length} facilities assigned`,
-      'Configure at least one rule, then save the page to keep the assignment.',
+      'Save the page to keep the assignment.',
       'success'
     );
     this.cdr.markForCheck();
+  }
+
+  /**
+   * Records a freshly assigned facility's rules as edits, which is what puts Save and the pill's
+   * unsaved-changes icon within reach — both read `saveDisabled`.
+   *
+   * The assignment is not held anywhere of its own: an employee works a facility because they have an
+   * assignment record against one of its rules, so nothing survives the next read until a rule is
+   * written. Each active rule therefore starts out edited holding the values it already has — none, on
+   * a fresh assignment, which is the same "assigns all work that matches this rule" the drawer shows
+   * for a rule with an empty value tree. A rule the user then configures replaces that entry.
+   *
+   * An inactive rule is left out: its card is not even clickable, and it assigns no work. A facility
+   * whose rules are all inactive therefore seeds nothing and leaves Save disabled, since there is no
+   * rule the employee could be given.
+   */
+  private seedAssignedFacility(facility: WorkAssignmentFacilityRow): void {
+    facility.rules
+      ?.filter((rule) => rule.active)
+      .forEach((rule) => {
+        const key = this.ruleKey(facility.facilityOID, rule.index);
+        if (!this.editedNodes.has(key)) {
+          this.editedNodes.set(key, this.loadedNodes.get(key) ?? []);
+        }
+        this.primeRuleFields(rule);
+      });
+  }
+
+  /**
+   * Reads a rule's assignment variables before the drawer has opened it. The write reports how many
+   * levels the rule has, and that count comes from this read — a rule assigned but never opened would
+   * otherwise be written as having none. Already-known rules are left alone; opening one re-reads it
+   * anyway, along with the dictionaries the picker needs.
+   */
+  private primeRuleFields(rule: WorkAssignmentRuleRow): void {
+    if (this.ruleFields.has(rule.ruleOID)) {
+      return;
+    }
+    this.subSink.sink = this.hcmApiService
+      .hCMAssignWorkByRulesGetProp(rule.ruleOID)
+      .pipe(catchError(() => of(null as HCMAssignWorkByRulesFormData | null)))
+      .subscribe((formData: HCMAssignWorkByRulesFormData | null) => {
+        if (formData) {
+          this.ruleFields.set(rule.ruleOID, this.toFields(formData));
+        }
+      });
   }
 
   /**
