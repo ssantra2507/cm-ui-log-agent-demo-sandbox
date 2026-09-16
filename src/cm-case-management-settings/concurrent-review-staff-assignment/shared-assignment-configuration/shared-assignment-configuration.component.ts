@@ -276,6 +276,11 @@ export class SharedAssignmentConfigurationComponent extends CleanUpComponent imp
       },
       { emitEvent: false }
     );
-    this.theForm.markAsPristine();
+    // Mark pristine after change detection completes to prevent race conditions
+    this.ngZone.run(() => {
+      setTimeout(() => {
+        this.theForm.markAsPristine();
+      });
+    });
   }
 }
