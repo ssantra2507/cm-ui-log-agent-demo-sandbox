@@ -90,11 +90,11 @@
   }
 }
 
-::ng-deep .sympl-page-navigator__page-content {
+:host ::ng-deep .sympl-page-navigator__page-content {
   padding: 0 0.5rem;
 }
 
-::ng-deep .sympl-paginator__page-total {
+:host ::ng-deep .sympl-paginator__page-total {
   padding-left: 1rem;
 }
 
