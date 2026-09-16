@@ -69,10 +69,6 @@ describe('MoveEncounterSidebarComponent', () => {
       expect(component.isPanelInquiry).toBeFalse();
     });
 
-    it('should default canMove to false', () => {
-      expect(component.canMove).toBeFalse();
-    });
-
     it('should expose the shared MoveEncounterTestIds', () => {
       expect(component.testIds).toBe(MoveEncounterTestIds);
     });
@@ -99,13 +95,6 @@ describe('MoveEncounterSidebarComponent', () => {
       let emitted = false;
       component.clearDestination.subscribe(() => (emitted = true));
       component.clearDestination.emit();
-      expect(emitted).toBeTrue();
-    });
-
-    it('should emit move', () => {
-      let emitted = false;
-      component.move.subscribe(() => (emitted = true));
-      component.move.emit();
       expect(emitted).toBeTrue();
     });
   });
@@ -157,15 +146,18 @@ describe('MoveEncounterSidebarComponent', () => {
 
   describe('TEMPLATE — encounter summary (@if sourceSummary)', () => {
     // Branch: sourceSummary null — no summary lines render, just the section title.
-    it('should render no summary lines when sourceSummary is null', () => {
+    it('should render no summary date/lines when sourceSummary is null', () => {
       component.sourceSummary = null;
       fixture.detectChanges();
       const section = byTestId(MoveEncounterTestIds.sourceSummary);
+      expect(section?.querySelectorAll('.summary-date').length).toBe(0);
       expect(section?.querySelectorAll('.summary-line').length).toBe(0);
     });
 
-    // Branch: sourceSummary set — all three lines render with the given values.
-    it('should render date, type/facility, and diagnosis lines when sourceSummary is set', () => {
+    // Branch: sourceSummary set with a diagnosis — date renders in its own bold tier, type/facility and
+    // diagnosis render as the two subtler `.summary-line`s (confirmed design: date is 14px bold, the
+    // rest 13px subtle — see the sidebar's own SCSS comment).
+    it('should render the date, type/facility, and diagnosis when sourceSummary has a diagnosis', () => {
       const summary: MoveEncounterSourceSummary = {
         date: '6/16/2010',
         typeAndFacility: 'I · Midas Medical Center',
@@ -174,11 +166,28 @@ describe('MoveEncounterSidebarComponent', () => {
       component.sourceSummary = summary;
       fixture.detectChanges();
 
+      const section = byTestId(MoveEncounterTestIds.sourceSummary);
+      expect(section?.querySelector('.summary-date')?.textContent).toContain(summary.date);
+      const lines = section?.querySelectorAll('.summary-line');
+      expect(lines?.length).toBe(2);
+      expect(lines?.[0].textContent).toContain(summary.typeAndFacility);
+      expect(lines?.[1].textContent).toContain(summary.diagnosis);
+    });
+
+    // Branch: no diagnosis on this encounter — the confirmed design has no placeholder line for it at
+    // all (unlike date/type-and-facility, which always render).
+    it('should NOT render a diagnosis line when diagnosis is empty', () => {
+      const summary: MoveEncounterSourceSummary = {
+        date: '6/16/2010',
+        typeAndFacility: 'I · Midas Medical Center',
+        diagnosis: '',
+      };
+      component.sourceSummary = summary;
+      fixture.detectChanges();
+
       const lines = byTestId(MoveEncounterTestIds.sourceSummary)?.querySelectorAll('.summary-line');
-      expect(lines?.length).toBe(3);
-      expect(lines?.[0].textContent).toContain(summary.date);
-      expect(lines?.[1].textContent).toContain(summary.typeAndFacility);
-      expect(lines?.[2].textContent).toContain(summary.diagnosis);
+      expect(lines?.length).toBe(1);
+      expect(lines?.[0].textContent).toContain(summary.typeAndFacility);
     });
   });
 
@@ -271,47 +280,6 @@ describe('MoveEncounterSidebarComponent', () => {
       fixture.detectChanges();
 
       expect((byTestId(MoveEncounterTestIds.clearDestinationBtn) as HTMLButtonElement)?.disabled).toBeFalse();
-    });
-  });
-
-  describe('TEMPLATE — footer', () => {
-    // Cancel always emits closed, regardless of canMove/isPanelInquiry.
-    it('should emit closed when Cancel is clicked', () => {
-      fixture.detectChanges();
-      let emitted = false;
-      component.closed.subscribe(() => (emitted = true));
-
-      byTestId(MoveEncounterTestIds.cancelBtn)?.dispatchEvent(new Event('click'));
-
-      expect(emitted).toBeTrue();
-    });
-
-    // Move Encounter emits move when clicked.
-    it('should emit move when the Move Encounter button is clicked', () => {
-      fixture.detectChanges();
-      let emitted = false;
-      component.move.subscribe(() => (emitted = true));
-
-      byTestId(MoveEncounterTestIds.moveBtn)?.dispatchEvent(new Event('click'));
-
-      expect(emitted).toBeTrue();
-    });
-
-    // [disabled]="!canMove" — both branches. `sympl-primary-button` is unregistered in this test
-    // environment, so the binding lands as a JS property, not an HTML attribute (see the trigger note
-    // above) — assert the property.
-    it('should disable the Move Encounter button when canMove is false', () => {
-      component.canMove = false;
-      fixture.detectChanges();
-
-      expect((byTestId(MoveEncounterTestIds.moveBtn) as any)?.disabled).toBeTrue();
-    });
-
-    it('should NOT disable the Move Encounter button when canMove is true', () => {
-      component.canMove = true;
-      fixture.detectChanges();
-
-      expect((byTestId(MoveEncounterTestIds.moveBtn) as any)?.disabled).toBeFalse();
     });
   });
 });

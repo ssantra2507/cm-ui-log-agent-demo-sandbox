@@ -67,6 +67,22 @@ describe('FormFooterComponent', () => {
     expect(renderedButtonLabels()).not.toContain(DEFAULT_FORM_FOOTER_LABELS.cancel);
   });
 
+  // showSave gates the plain Save (stay-open) button only — Save & close and Cancel still render.
+  it('should hide Save when showSave is false', () => {
+    fixture.componentRef.setInput('showSave', false);
+    fixture.detectChanges();
+
+    expect(renderedButtonLabels()).toEqual([DEFAULT_FORM_FOOTER_LABELS.saveClose, DEFAULT_FORM_FOOTER_LABELS.cancel]);
+  });
+
+  it('should still render Save & close and Cancel when showSave is false', () => {
+    fixture.componentRef.setInput('showSave', false);
+    fixture.detectChanges();
+
+    expect(renderedButtonLabels()).toContain(DEFAULT_FORM_FOOTER_LABELS.saveClose);
+    expect(renderedButtonLabels()).toContain(DEFAULT_FORM_FOOTER_LABELS.cancel);
+  });
+
   it('should emit save(true) when Save & close is clicked', () => {
     const emitted: (boolean | null)[] = [];
     component.save.subscribe((value) => emitted.push(value));

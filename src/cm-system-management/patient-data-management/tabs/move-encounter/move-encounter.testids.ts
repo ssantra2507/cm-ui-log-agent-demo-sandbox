@@ -22,6 +22,4 @@ export const MoveEncounterTestIds = {
   destinationCard: 'move-encounter-destination-card',
   selectDestinationBtn: 'move-encounter-select-destination-btn',
   clearDestinationBtn: 'move-encounter-clear-destination-btn',
-  cancelBtn: 'move-encounter-cancel-btn',
-  moveBtn: 'move-encounter-move-btn',
 } as const;

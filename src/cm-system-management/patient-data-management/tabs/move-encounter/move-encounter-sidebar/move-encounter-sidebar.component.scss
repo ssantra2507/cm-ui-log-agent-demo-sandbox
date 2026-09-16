@@ -32,26 +32,12 @@
     }
   }
 
+  /* No `.sidebar-footer` — Cancel/Move Encounter moved to the shell's page-level `cm-form-footer`. */
   .sidebar-body {
     flex: 1;
     overflow-y: auto;
     overflow-x: hidden;
     padding: 0 1.5rem 1.5rem;
-  }
-
-  .sidebar-footer {
-    padding: 0.5rem 1.5rem;
-    border-top: 0.063rem solid var(--alloy-alias-color-border-subtle, #dee2e6);
-    background: var(--alloy-alias-color-background-default, #fff);
-    flex-shrink: 0;
-    min-height: 50px;
-
-    .footer-buttons {
-      display: flex;
-      gap: 0.75rem;
-      justify-content: flex-end;
-      align-items: center;
-    }
   }
 }
 
@@ -59,13 +45,38 @@
   margin-bottom: 1.25rem;
 }
 
+/*
+ * Sizes/colors matched to the confirmed design's own literal values
+ * (`PatientDataManagementPage.tsx`'s panel-encounter block: label/date `text-strong`, secondary lines
+ * `text-subtle`, at 12/14/13px respectively) rather than inherited body text — the reference design
+ * gives the date real visual weight (14px bold) distinct from the 12px bold section label above it,
+ * and the type/facility/diagnosis lines a lighter, smaller, subdued color.
+ */
 .panel-section-title {
-  font-weight: 600;
-  margin-bottom: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--alloy-alias-color-text-strong, #2d4460);
+  margin-bottom: 0.25rem;
+}
+
+.summary-date {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--alloy-alias-color-text-strong, #2d4460);
 }
 
 .summary-line {
+  font-size: 0.8125rem;
+  color: var(--alloy-alias-color-text-subtle, #627388);
   padding: 0.125rem 0;
+}
+
+/* The encounter block is followed by a rule, same as the confirmed design's `border-b` — nothing
+   separates Destination patient from the footer below it, so this is scoped to Encounter only. */
+.panel-section--encounter {
+  padding-bottom: 1rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid var(--alloy-alias-color-border-subtle, #c0c7cf);
 }
 
 .destination-card {

@@ -7,8 +7,10 @@
  * ViewEncapsulation.None (required to reach inside Alloy's shadow-less <sympl-tabs> internals), so an
  * unscoped rule here would leak to every screen in the app.
  *
- * There is no `cm-form-footer` block here — unlike System Security, this screen has no footer at all
- * (Exception B), so the scroll container simply takes the full height.
+ * `cm-form-footer` sits as a sibling AFTER `.patient-data-management-layout-container`, not nested
+ * inside the content column — a full-width band spanning both the content area and the docked sidebar
+ * when it's open, matching the Concurrent Review reference pattern. Only rendered while the Move
+ * Encounter tab is active (see the `.html`); the reserved tabs have no footer.
  */
 
 /*
@@ -48,6 +50,21 @@ cm-patient-data-management {
     display: flex;
     flex: 1 1 auto;
     min-height: 0;
+  }
+
+  // cm-form-footer's template positions its action band with Bootstrap's bare `.position-absolute`
+  // (no offsets), which only renders correctly in a static-flow page. This page's shell is a flex
+  // column, so the band is put back in flow: that gives the footer host real height, the scroll
+  // container above it gets the rest, and the strip stays visible. Same fix as
+  // system-security.component.scss:86-93 — no `::ng-deep` needed here either, since this component is
+  // also ViewEncapsulation.None (its CSS is emitted verbatim, already global).
+  cm-form-footer {
+    flex: 0 0 auto;
+
+    .position-absolute,
+    .global-actions {
+      position: static !important;
+    }
   }
 
   /*
