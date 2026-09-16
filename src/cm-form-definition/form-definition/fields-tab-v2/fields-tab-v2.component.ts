@@ -1051,6 +1051,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       this.fieldsTab?.insert(index, this.fieldTabService?.populateFieldTable({}));
       row = this.fieldsTab?.at(index) as FormGroup;
       row?.get('FieldID')?.setValue(this.nextFieldId());
+      row?.get('Active')?.setValue(true);
       row?.markAsDirty();
       this.selectedRow.set(row);
     } finally {
