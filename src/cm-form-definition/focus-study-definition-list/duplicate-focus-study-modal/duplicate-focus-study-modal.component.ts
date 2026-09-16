@@ -7,6 +7,7 @@ import { isIOSDevice } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { SubSink } from 'subsink';
+import { DuplicateFocusStudyModalTestIds } from './duplicate-focus-study-modal.testids';
 
 /** What the host receives on confirm. `name` is already uppercased and validated. */
 export interface DuplicateFocusStudyResult {
@@ -47,6 +48,9 @@ export const FOCUS_NAME_MAX_LENGTH = 35;
   changeDetection: ChangeDetectionStrategy.Default,
 })
 export class DuplicateFocusStudyModalComponent implements OnInit {
+  readonly testIds: Readonly<Record<string, string>> = DuplicateFocusStudyModalTestIds;
+
+
   /** Source display name — the trailing `@` already stripped by the host. */
   public sourceName = '';
   /** `COPY OF <DISPLAY NAME>`, in full. Never pre-clipped. */

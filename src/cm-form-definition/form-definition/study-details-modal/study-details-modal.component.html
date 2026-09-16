@@ -8,7 +8,7 @@
   <!-- Header `18440:23761`: 754x40 — 8px/16px padding around a 24px row. -->
   <div class="study-details-header">
     <span class="study-details-title">{{ headerText }}</span>
-    <button type="button" class="study-details-close" aria-label="Close" (click)="cancel()">
+    <button type="button" class="study-details-close" aria-label="Close" (click)="cancel()" [attr.data-testid]="testIds.closeBtn">
       <i class="si si-x"></i>
     </button>
   </div>
@@ -29,6 +29,7 @@
         [ngClass]="{ form_type_border: !!validationMessage }"
         (focusout)="onNameBlur()"
         (input)="onNameInput()"
+        [attr.data-testid]="testIds.studyDetailsName"
       ></cm-text>
       @if (validationMessage) {
       <span class="text-invalid">{{ validationMessage }}</span>
@@ -59,6 +60,7 @@
         [value]="type"
         [Isdisabled]="!isTypeEditable"
         (dropdownValueChanged)="onTypeChange($event)"
+        [attr.data-testid]="testIds.cmStaticdropdown"
       ></cm-staticdropdown>
       @if (!isTypeEditable) {
       <span class="study-details-hint">{{ typeLabel }} cannot be changed after creation.</span>
@@ -80,6 +82,7 @@
         type="button"
         text="Cancel"
         (click)="cancel()"
+        [attr.data-testid]="testIds.cancelBtn"
       ></sympl-secondary-button>
       <sympl-primary-button
         id="study-details-save"
@@ -87,6 +90,7 @@
         text="Apply"
         [disabled]="isSaveDisabled"
         (click)="save()"
+        [attr.data-testid]="testIds.applyBtn"
       ></sympl-primary-button>
     </div>
   </div>

@@ -23,6 +23,7 @@
               id="defaultChecked"
               formControlName="Mandatory"
               [checked]="defGridRowData?.get('Mandatory')?.value"
+              [attr.data-testid]="testIds.mandatory"
             />
             <!--
               Labelled "Required" to match the Fields tab's Required column, which binds this same
@@ -46,73 +47,74 @@
           <div class="form-group px-3 pb-1">
             @switch (tabItem?.tabTitle) { @case ('Instructions') {
             <div>
-              <cm-app-instructions-tab [definitionGridData]="defGridRowData"></cm-app-instructions-tab>
+              <cm-app-instructions-tab [definitionGridData]="defGridRowData" [attr.data-testid]="testIds.cmAppInstructionsTab + '-' + $index"></cm-app-instructions-tab>
             </div>
             } @case ('Prompt') {
             <div>
-              <cm-app-prompt-tab [definitionGridData]="defGridRowData"></cm-app-prompt-tab>
+              <cm-app-prompt-tab [definitionGridData]="defGridRowData" [attr.data-testid]="testIds.cmAppPromptTab + '-' + $index"></cm-app-prompt-tab>
             </div>
             } @case ('Layout') {
             <div>
-              <cm-app-layout-tab [definitionGridData]="defGridRowData"></cm-app-layout-tab>
+              <cm-app-layout-tab [definitionGridData]="defGridRowData" [attr.data-testid]="testIds.cmAppLayoutTab + '-' + $index"></cm-app-layout-tab>
             </div>
             } @case ('Line') {
             <div>
-              <cm-app-line-tab [definitionGridData]="defGridRowData"></cm-app-line-tab>
+              <cm-app-line-tab [definitionGridData]="defGridRowData" [attr.data-testid]="testIds.cmAppLineTab + '-' + $index"></cm-app-line-tab>
             </div>
             } @case ('Label') {
             <div>
-              <cm-app-label-tab [definitionGridData]="defGridRowData"></cm-app-label-tab>
+              <cm-app-label-tab [definitionGridData]="defGridRowData" [attr.data-testid]="testIds.cmAppLabelTab + '-' + $index"></cm-app-label-tab>
             </div>
             } @case ('Single/Multi-Select') {
             <div>
-              <cm-app-response-select-multiple [definitionGridData]="defGridRowData"></cm-app-response-select-multiple>
+              <cm-app-response-select-multiple [definitionGridData]="defGridRowData" [attr.data-testid]="testIds.cmAppResponseSelectMultiple + '-' + $index"></cm-app-response-select-multiple>
             </div>
             } @case ('HTML') {
             <div>
-              <cm-app-html-tab [definitionGridData]="defGridRowData"></cm-app-html-tab>
+              <cm-app-html-tab [definitionGridData]="defGridRowData" [attr.data-testid]="testIds.cmAppHtmlTab + '-' + $index"></cm-app-html-tab>
             </div>
             } @case ('Image') {
             <div>
-              <cm-app-image-tab [definitionGridData]="defGridRowData"></cm-app-image-tab>
+              <cm-app-image-tab [definitionGridData]="defGridRowData" [attr.data-testid]="testIds.cmAppImageTab + '-' + $index"></cm-app-image-tab>
             </div>
             } @case ('Numeric') {
             <div>
-              <cm-app-numeric-tab [definitionGridData]="defGridRowData"></cm-app-numeric-tab>
+              <cm-app-numeric-tab [definitionGridData]="defGridRowData" [attr.data-testid]="testIds.cmAppNumericTab + '-' + $index"></cm-app-numeric-tab>
             </div>
             } @case ('Radio Group') {
             <div>
-              <cm-app-response-radiogroup [definitionGridData]="defGridRowData"></cm-app-response-radiogroup>
+              <cm-app-response-radiogroup [definitionGridData]="defGridRowData" [attr.data-testid]="testIds.cmAppResponseRadiogroup + '-' + $index"></cm-app-response-radiogroup>
             </div>
             } @case ('Text') {
             <div>
-              <cm-app-text-tab [definitionGridData]="defGridRowData"></cm-app-text-tab>
+              <cm-app-text-tab [definitionGridData]="defGridRowData" [attr.data-testid]="testIds.cmAppTextTab + '-' + $index"></cm-app-text-tab>
             </div>
             } @case ('Elapsed Combo') {
             <div>
-              <cm-app-elapsed [tabName]="tabItem?.tabTitle" [definitionGridData]="defGridRowData"></cm-app-elapsed>
+              <cm-app-elapsed [tabName]="tabItem?.tabTitle" [definitionGridData]="defGridRowData" [attr.data-testid]="testIds.cmAppElapsed + '-' + $index"></cm-app-elapsed>
             </div>
             } @case ('Elapsed Days') {
             <div>
-              <cm-app-elapsed [tabName]="tabItem?.tabTitle" [definitionGridData]="defGridRowData"></cm-app-elapsed>
+              <cm-app-elapsed [tabName]="tabItem?.tabTitle" [definitionGridData]="defGridRowData" [attr.data-testid]="testIds.cmAppElapsed2 + '-' + $index"></cm-app-elapsed>
             </div>
             } @case ('Elapsed Time') {
             <div>
-              <cm-app-elapsed [tabName]="tabItem?.tabTitle" [definitionGridData]="defGridRowData"></cm-app-elapsed>
+              <cm-app-elapsed [tabName]="tabItem?.tabTitle" [definitionGridData]="defGridRowData" [attr.data-testid]="testIds.cmAppElapsed3 + '-' + $index"></cm-app-elapsed>
             </div>
             } @case ('Comments') {
             <div>
-              <cm-app-comments-tab [definitionGridData]="defGridRowData"></cm-app-comments-tab>
+              <cm-app-comments-tab [definitionGridData]="defGridRowData" [attr.data-testid]="testIds.cmAppCommentsTab + '-' + $index"></cm-app-comments-tab>
             </div>
             } @case ('Categorical') {
             <div>
-              <cm-app-categorical-tab [definitionGridData]="defGridRowData"></cm-app-categorical-tab>
+              <cm-app-categorical-tab [definitionGridData]="defGridRowData" [attr.data-testid]="testIds.cmAppCategoricalTab + '-' + $index"></cm-app-categorical-tab>
             </div>
             } @case ('Explorer') {
             <div>
               <cm-app-explorer-tab
                 [tabName]="tabItem?.tabTitle"
                 [definitionGridData]="defGridRowData"
+                [attr.data-testid]="testIds.cmAppExplorerTab + '-' + $index"
               ></cm-app-explorer-tab>
             </div>
             } @case ('Lookup') {
@@ -120,6 +122,7 @@
               <cm-app-lookup-tab
                 [tabName]="tabItem?.tabTitle"
                 [definitionGridData]="defGridRowData"
+                [attr.data-testid]="testIds.cmAppLookupTab + '-' + $index"
               ></cm-app-lookup-tab>
             </div>
             } }

@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { FocusService } from 'src/cm-services/core/focus.service';
 import { isIOSDevice } from 'src/cm-core/classes/utilities';
+import { QualifyingCreteriaModalTestIds } from './qualifying-creteria-modal.testids';
 
 @Component({
   standalone: false,
@@ -10,6 +11,9 @@ import { isIOSDevice } from 'src/cm-core/classes/utilities';
   styleUrls: ['./qualifying-creteria-modal.component.scss'],
 })
 export class QualifyingCreteriaModalComponent implements OnInit {
+  readonly testIds: Readonly<Record<string, string>> = QualifyingCreteriaModalTestIds;
+
+
   public QCText: string = 'No text on file.';
   /** Text is withheld until the criteria fetch settles, so the placeholder never flashes first. */
   public isLoaded: boolean = false;
