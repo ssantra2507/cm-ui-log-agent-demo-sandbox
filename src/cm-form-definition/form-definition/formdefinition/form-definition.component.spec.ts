@@ -2831,14 +2831,14 @@ describe('FormDefinitionComponent', () => {
 
   // ====== syncPillDescription ======
   describe('syncPillDescription', () => {
-    it('should update pill description with name and type', () => {
+    it('should update pill description with name and type joined by a spaced hyphen', () => {
       const openItemsService = TestBed.inject(OpenitemsService);
       component.footerItemIndex = 3;
       component.theForm.get('name').setValue('MyForm');
       component.theForm.get('focusDefnType').setValue('Process');
       spyOn(openItemsService, 'setItemDescription');
       component['syncPillDescription']();
-      expect(openItemsService.setItemDescription).toHaveBeenCalledWith(3, 'MyForm Process');
+      expect(openItemsService.setItemDescription).toHaveBeenCalledWith(3, 'MyForm - Process');
     });
 
     it('should strip @ from name in pill description', () => {
@@ -2848,7 +2848,7 @@ describe('FormDefinitionComponent', () => {
       component.theForm.get('focusDefnType').setValue('Patient');
       spyOn(openItemsService, 'setItemDescription');
       component['syncPillDescription']();
-      expect(openItemsService.setItemDescription).toHaveBeenCalledWith(2, 'TEST Patient');
+      expect(openItemsService.setItemDescription).toHaveBeenCalledWith(2, 'TEST - Patient');
     });
 
     it('should use deftype when focusDefnType is empty', () => {
@@ -2859,7 +2859,18 @@ describe('FormDefinitionComponent', () => {
       component.deftype = 'Encounter';
       spyOn(openItemsService, 'setItemDescription');
       component['syncPillDescription']();
-      expect(openItemsService.setItemDescription).toHaveBeenCalledWith(1, 'Form Encounter');
+      expect(openItemsService.setItemDescription).toHaveBeenCalledWith(1, 'Form - Encounter');
+    });
+
+    it('should not leave a dangling separator when the type is missing', () => {
+      const openItemsService = TestBed.inject(OpenitemsService);
+      component.footerItemIndex = 4;
+      component.theForm.get('name').setValue('MyForm');
+      component.theForm.get('focusDefnType').setValue('');
+      component.deftype = '';
+      spyOn(openItemsService, 'setItemDescription');
+      component['syncPillDescription']();
+      expect(openItemsService.setItemDescription).toHaveBeenCalledWith(4, 'MyForm');
     });
 
     it('should handle empty name and type gracefully', () => {
