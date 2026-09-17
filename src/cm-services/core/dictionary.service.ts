@@ -537,6 +537,12 @@ export class DictionaryService {
             ) {
               item[label] = 'Indicators';
             }
+            // Cache's FunctionList row for SD still carries the older, module-qualified caption
+            // ("System Security Parameters"); the tab itself is labelled 'Security Parameters'
+            // (system-security-tab.ts) and the two are otherwise never reconciled.
+            if (item[code] === MidasFunctions.SD) {
+              item[label] = 'Security Parameters';
+            }
           }
           // If ENTRY function, do not filter
           // If INQUIRY function - filter only if ENTRY function exists
