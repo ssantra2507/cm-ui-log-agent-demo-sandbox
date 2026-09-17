@@ -4,6 +4,7 @@ import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { of, Subject, throwError } from 'rxjs';
+import * as fileSaver from 'file-saver';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { ReportingService } from 'src/cm-services/reporting/reporting.service';
@@ -26,11 +27,12 @@ describe('ReportDocumentDefinitionComponent', () => {
   let mockPatientService: jasmine.SpyObj<PatientService>;
   let mockAuthService: jasmine.SpyObj<AuthenticationService>;
   let mockMenuService: jasmine.SpyObj<MenuService>;
+  let mockModalService: jasmine.SpyObj<BsModalService>;
 
   const rows = [
-    { name: 'Zebra report', reportType: 'ReporTrack Report' as const },
-    { name: 'Alpha document', reportType: 'ReporTrack Document' as const },
-    { name: 'Beta report', reportType: 'ReporTrack Report' as const },
+    { oid: 1, name: 'Zebra report', reportType: 'ReporTrack Report' as const },
+    { oid: 2, name: 'Alpha document', reportType: 'ReporTrack Document' as const },
+    { oid: 3, name: 'Beta report', reportType: 'ReporTrack Report' as const },
   ];
 
   beforeEach(async () => {
@@ -55,8 +57,13 @@ describe('ReportDocumentDefinitionComponent', () => {
     mockReportingService = jasmine.createSpyObj('ReportingService', [
       'loadReportDocumentList',
       'primeReportDocumentLookups',
+      'reportDocumentHasAssociatedView',
+      'deleteReportDocument',
+      'exportReportDocument',
     ]);
     mockReportingService.loadReportDocumentList.and.returnValue(of(rows));
+    mockReportingService.reportDocumentHasAssociatedView.and.returnValue(of(false));
+    mockReportingService.deleteReportDocument.and.returnValue(of({ Deleted: true, Message: '' }));
     mockToastService = jasmine.createSpyObj('ToastNotificationService', ['ErrorToast', 'genericToast']);
     mockPatientService = jasmine.createSpyObj('PatientService', ['clearPatient', 'clearNonPatient']);
     mockAuthService = jasmine.createSpyObj('AuthenticationService', [
@@ -64,6 +71,7 @@ describe('ReportDocumentDefinitionComponent', () => {
     ]);
     mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
     mockMenuService = jasmine.createSpyObj('MenuService', ['openDefaultRouteFunction']);
+    mockModalService = jasmine.createSpyObj('BsModalService', ['show', 'hide']);
 
     await TestBed.configureTestingModule({
       imports: [ReportDocumentDefinitionComponent],
@@ -80,9 +88,9 @@ describe('ReportDocumentDefinitionComponent', () => {
         { provide: ActivatedRoute, useValue: { snapshot: { params: { FunctionCode: 'RPTRK' } } } },
         // `OpenComponent` takes BsModalService as a constructor parameter, but unlike 17.1's host this
         // component does NOT import CmCoreModule (whose `ModalModule.forRoot()` supplies the real service),
-        // so nothing provides it and the real one resolves to NG0200. It is never used here — this screen
-        // opens no modal — so a stub is the honest substitute.
-        { provide: BsModalService, useValue: jasmine.createSpyObj('BsModalService', ['show', 'hide']) },
+        // so nothing provides it and the real one resolves to NG0200. Stubbed — the delete confirm dialog
+        // uses it directly now, so tests drive it via `mockModalService.show`.
+        { provide: BsModalService, useValue: mockModalService },
       ],
     })
       .overrideComponent(ReportDocumentDefinitionComponent, {
@@ -132,6 +140,27 @@ describe('ReportDocumentDefinitionComponent', () => {
       mockRouter.navigate.calls.reset();
       mockOpenitemsService.pillCloseEvent.next({ id: component.footerItemIndex + 99 });
       expect(mockRouter.navigate).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('pill restore', () => {
+    it('should restore search, filter, and list view state from a found pill', () => {
+      mockOpenitemsService.getItemIndexByProp.and.returnValue(5);
+      (component as any).sessionStorage.getItemAsValue = () => ({
+        searchTerm: 'restored',
+        typeFilter: 'DOCUMENT',
+        pageNumber: 4,
+        sortField: 'reportType',
+        sortOrder: -1,
+      });
+
+      fixture.detectChanges();
+
+      expect(component.searchTerm()).toBe('restored');
+      expect(component.typeFilter()).toBe('DOCUMENT');
+      expect(component.restoredPage()).toBe(4);
+      expect(component.restoredSortField()).toBe('reportType');
+      expect(component.restoredSortOrder()).toBe(-1);
     });
   });
 
@@ -200,6 +229,27 @@ describe('ReportDocumentDefinitionComponent', () => {
       expect(component.searchTerm()).toBe('');
       expect(component.filteredRows().length).toBe(3);
     });
+
+    it('should read the term from a CustomEvent.detail', () => {
+      component.onSearchChange(new CustomEvent('symplvalue', { detail: 'zebra' }));
+      expect(component.searchTerm()).toBe('zebra');
+    });
+
+    it('should read the term from a native input event target', () => {
+      const input = document.createElement('input');
+      input.value = 'alpha';
+      component.onSearchChange({ target: input } as unknown as Event);
+      expect(component.searchTerm()).toBe('alpha');
+    });
+
+    it('should report a plural result count', () => {
+      expect(component.resultCountLabel()).toBe('3 results');
+    });
+
+    it('should persist state on Enter (search already applies live)', () => {
+      component.onSearch();
+      expect(component.searchTerm()).toBe('');
+    });
   });
 
   // Every affordance resolves the TARGET's code, never RPTRK (CF-026), and absence HIDES it.
@@ -255,13 +305,24 @@ describe('ReportDocumentDefinitionComponent', () => {
       expect(mockMenuService.openDefaultRouteFunction).not.toHaveBeenCalled();
       expect(mockToastService.genericToast).toHaveBeenCalled();
     });
+
+    it('should stub-open a Document row the same way as a Report row', () => {
+      component.onRowAction({ action: 'open', row: rows[1] });
+      expect(mockMenuService.openDefaultRouteFunction).not.toHaveBeenCalled();
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(
+        jasmine.stringMatching(/Opening/),
+        jasmine.any(String),
+        'warning'
+      );
+    });
   });
 
   describe('stubbed actions', () => {
     beforeEach(() => fixture.detectChanges());
 
     it('should warn rather than fail for each unimplemented row action', () => {
-      (['duplicate', 'export', 'delete'] as const).forEach((action) => {
+      // 'delete' and 'export' are implemented now — covered separately, not in this stub loop.
+      (['duplicate'] as const).forEach((action) => {
         mockToastService.genericToast.calls.reset();
         component.onRowAction({ action, row: rows[0] });
         expect(mockToastService.genericToast).toHaveBeenCalled();
@@ -274,6 +335,179 @@ describe('ReportDocumentDefinitionComponent', () => {
       component.onCreateOptionSelected(new CustomEvent('selected', { detail: 'report' }));
       component.onCreateOptionSelected(new CustomEvent('selected', { detail: 'document' }));
       expect(mockToastService.genericToast).toHaveBeenCalledTimes(3);
+    });
+  });
+
+  describe('export', () => {
+    let saveAsSpy: jasmine.Spy;
+
+    beforeEach(() => {
+      saveAsSpy = spyOn(fileSaver, 'saveAs');
+      fixture.detectChanges();
+    });
+
+    it('should decode the base64 stream and save it as <name>.xml', () => {
+      mockReportingService.exportReportDocument.and.returnValue(of({ Name: 'Zebra report', FileStream: btoa('hello') }));
+
+      component.onRowAction({ action: 'export', row: rows[0] });
+
+      expect(mockReportingService.exportReportDocument).toHaveBeenCalledWith(rows[0]);
+      expect(saveAsSpy).toHaveBeenCalledWith(jasmine.any(Blob), 'Zebra report.xml');
+    });
+
+    it('should toast and not save when the server returns no content', () => {
+      mockReportingService.exportReportDocument.and.returnValue(of({ Name: 'Zebra report', FileStream: '' }));
+
+      component.onRowAction({ action: 'export', row: rows[0] });
+
+      expect(saveAsSpy).not.toHaveBeenCalled();
+      expect(mockToastService.ErrorToast).toHaveBeenCalledWith(
+        'Unable to export Zebra report',
+        'The server returned no file content.'
+      );
+    });
+
+    it('should toast when the export request fails', () => {
+      mockReportingService.exportReportDocument.and.returnValue(throwError(() => new Error('500')));
+
+      component.onRowAction({ action: 'export', row: rows[0] });
+
+      expect(saveAsSpy).not.toHaveBeenCalled();
+      expect(mockToastService.ErrorToast).toHaveBeenCalledWith('Unable to export Zebra report', 'Please try again.');
+    });
+
+    it('should toast and not save when the stream is not valid base64', () => {
+      mockReportingService.exportReportDocument.and.returnValue(of({ Name: 'Zebra report', FileStream: '!!!not base64!!!' }));
+
+      component.onRowAction({ action: 'export', row: rows[0] });
+
+      expect(saveAsSpy).not.toHaveBeenCalled();
+      expect(mockToastService.ErrorToast).toHaveBeenCalled();
+    });
+  });
+
+  describe('delete', () => {
+    /** A confirm ref whose `onHidden` resolves to `value` — mirrors the export/delete confirm dialog contract. */
+    const modalRefWith = (value: string | undefined) => {
+      const hidden = new Subject<unknown>();
+      mockModalService.show.and.returnValue({ content: value === undefined ? {} : { value }, onHidden: hidden } as any);
+      return hidden;
+    };
+
+    beforeEach(() => fixture.detectChanges());
+
+    it('should check for an associated view before showing any confirm', () => {
+      mockReportingService.reportDocumentHasAssociatedView.and.returnValue(of(false));
+      modalRefWith(undefined);
+
+      component.onRowAction({ action: 'delete', row: rows[0] });
+
+      expect(mockReportingService.reportDocumentHasAssociatedView).toHaveBeenCalledWith(rows[0]);
+      expect(mockModalService.show).toHaveBeenCalled();
+    });
+
+    it('should show the NO-VIEW confirm message when there is no associated view', () => {
+      mockReportingService.reportDocumentHasAssociatedView.and.returnValue(of(false));
+      modalRefWith(undefined);
+
+      component.onRowAction({ action: 'delete', row: rows[0] });
+
+      const options = mockModalService.show.calls.mostRecent().args[1] as { initialState: { message: string } };
+      expect(options.initialState.message).not.toContain('There is a view associated');
+    });
+
+    it('should show the VIEW confirm message when an associated view exists', () => {
+      mockReportingService.reportDocumentHasAssociatedView.and.returnValue(of(true));
+      modalRefWith(undefined);
+
+      component.onRowAction({ action: 'delete', row: rows[0] });
+
+      const options = mockModalService.show.calls.mostRecent().args[1] as { initialState: { message: string } };
+      expect(options.initialState.message).toContain('There is a view associated');
+    });
+
+    it('should fall back to the NO-VIEW message when the associated-view check itself fails', () => {
+      mockReportingService.reportDocumentHasAssociatedView.and.returnValue(throwError(() => new Error('500')));
+      modalRefWith(undefined);
+
+      component.onRowAction({ action: 'delete', row: rows[0] });
+
+      const options = mockModalService.show.calls.mostRecent().args[1] as { initialState: { message: string } };
+      expect(options.initialState.message).not.toContain('There is a view associated');
+    });
+
+    it('should do nothing when the confirm is dismissed rather than answered Yes', () => {
+      const hidden = modalRefWith(undefined);
+
+      component.onRowAction({ action: 'delete', row: rows[0] });
+      hidden.next(null);
+
+      expect(mockReportingService.deleteReportDocument).not.toHaveBeenCalled();
+    });
+
+    it('should delete and reload the list on Yes', () => {
+      const hidden = modalRefWith('Yes');
+      mockReportingService.deleteReportDocument.and.returnValue(of({ Deleted: true, Message: '' }));
+      mockReportingService.loadReportDocumentList.calls.reset();
+
+      component.onRowAction({ action: 'delete', row: rows[0] });
+      hidden.next(null);
+
+      expect(mockReportingService.deleteReportDocument).toHaveBeenCalledWith(rows[0]);
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(`${rows[0].name} has been deleted.`, '', 'success');
+      expect(mockReportingService.loadReportDocumentList).toHaveBeenCalledTimes(1);
+    });
+
+    it('should use the server-provided message on a successful delete when one is given', () => {
+      const hidden = modalRefWith('Yes');
+      mockReportingService.deleteReportDocument.and.returnValue(
+        of({ Deleted: true, Message: 'Zebra report has been deleted.  The associated view was NOT deleted.' })
+      );
+
+      component.onRowAction({ action: 'delete', row: rows[0] });
+      hidden.next(null);
+
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(
+        'Zebra report has been deleted.  The associated view was NOT deleted.',
+        '',
+        'success'
+      );
+    });
+
+    it('should toast an error and NOT reload when the delete result is Deleted:false', () => {
+      const hidden = modalRefWith('Yes');
+      mockReportingService.deleteReportDocument.and.returnValue(of({ Deleted: false, Message: '' }));
+      mockReportingService.loadReportDocumentList.calls.reset();
+
+      component.onRowAction({ action: 'delete', row: rows[0] });
+      hidden.next(null);
+
+      expect(mockToastService.ErrorToast).toHaveBeenCalledWith(`${rows[0].name} has NOT been deleted.`);
+      expect(mockReportingService.loadReportDocumentList).not.toHaveBeenCalled();
+    });
+
+    it('should use the server-provided message on a failed delete when one is given', () => {
+      const hidden = modalRefWith('Yes');
+      mockReportingService.deleteReportDocument.and.returnValue(
+        of({ Deleted: false, Message: 'Zebra report has NOT been deleted.  The associated view has been deleted.' })
+      );
+
+      component.onRowAction({ action: 'delete', row: rows[0] });
+      hidden.next(null);
+
+      expect(mockToastService.ErrorToast).toHaveBeenCalledWith(
+        'Zebra report has NOT been deleted.  The associated view has been deleted.'
+      );
+    });
+
+    it('should toast an error when the delete request itself fails', () => {
+      const hidden = modalRefWith('Yes');
+      mockReportingService.deleteReportDocument.and.returnValue(throwError(() => new Error('500')));
+
+      component.onRowAction({ action: 'delete', row: rows[0] });
+      hidden.next(null);
+
+      expect(mockToastService.ErrorToast).toHaveBeenCalledWith(`${rows[0].name} has NOT been deleted.`);
     });
   });
 

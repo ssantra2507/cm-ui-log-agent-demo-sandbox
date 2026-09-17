@@ -8,6 +8,8 @@ import { HCMService } from 'projects/cm-midas-api/api/hCM.service';
 import { UserReportDefn } from 'projects/cm-midas-api/model/userReportDefn';
 import { UserReportDefnListResponse } from 'projects/cm-midas-api/model/userReportDefnListResponse';
 import { UserReportDefnListRow } from 'projects/cm-midas-api/model/userReportDefnListRow';
+import { FileItem } from 'projects/cm-midas-api/model/fileItem';
+import { ReportDocumentDeleteResult } from 'projects/cm-midas-api/model/reportDocumentDeleteResult';
 import { UserReportDefnDeleteResult } from 'projects/cm-midas-api/model/userReportDefnDeleteResult';
 import { UserReportDefnDocumentInfo } from 'projects/cm-midas-api/model/userReportDefnDocumentInfo';
 import { DocumentGroupListResponse } from 'projects/cm-midas-api/model/documentGroupListResponse';
@@ -87,6 +89,7 @@ export type ReportDocumentType = (typeof REPORT_DOCUMENT_TYPES)[number];
 
 /** One row of the Report & Document Definition landing list (17.13). */
 export interface ReportDocumentRow {
+  oid: number;
   name: string;
   /** Stamped per source dictionary set — see `REPORT_DOCUMENT_TYPES`. */
   reportType: ReportDocumentType;
@@ -707,13 +710,44 @@ export class ReportingService {
       (payload as { Dict?: unknown[] })?.Dict ?? (Array.isArray(payload) ? payload : []);
     return rows
       .map((row) => {
-        const record = row as { Name?: unknown; Description?: unknown; DisplayValue?: unknown };
+        const record = row as { OID?: unknown; Name?: unknown; Description?: unknown; DisplayValue?: unknown };
         return {
+          oid: Number(record.OID ?? 0),
           name: ((record.Name ?? record.Description ?? record.DisplayValue ?? '') as string).trim(),
           reportType,
         };
       })
       .filter((row) => !!row.name);
+  }
+
+  /**
+   * Whether deleting `row` would also delete an associated SQL view — read BEFORE the confirm dialog is
+   * shown, because legacy picks one of two confirm messages depending on it
+   * (`ReporTrackUtilities.vb:1329-1331` vs. `:1346-1350`).
+   */
+  public reportDocumentHasAssociatedView(row: ReportDocumentRow): Observable<boolean> {
+    return this.reporTrackService.reporTrackReportHasAssociatedView(row.oid, row.name);
+  }
+
+  /**
+   * Deletes one landing-list row (17.13) — full port of legacy `ReporTrackUtilities.btnDelete_Click`'s
+   * report/document branch (`:1321-1370`), server-side (`ReporTrackController.ReporTrackReportDelete`).
+   * `Message` carries the server's own wording for a partial/failed outcome; empty means a clean delete.
+   */
+  public deleteReportDocument(row: ReportDocumentRow): Observable<ReportDocumentDeleteResult> {
+    return this.reporTrackService.reporTrackReportDelete(row.oid, row.name);
+  }
+
+  /**
+   * Exports one landing-list row to XML (legacy `ReporTrackUtilities.ReportExport`, `:670-711`). The
+   * caller turns the base64 `FileItem.FileStream` into a browser download — same convention as
+   * `CrystalReportFileService.fileGet`.
+   */
+  public exportReportDocument(row: ReportDocumentRow): Observable<FileItem> {
+    return this.reporTrackService.reporTrackReportDocumentExport(
+      row.name,
+      row.reportType === 'ReporTrack Document'
+    );
   }
 
   /** Maps a dictionary lookup result set onto document rows carrying Name + OID. */

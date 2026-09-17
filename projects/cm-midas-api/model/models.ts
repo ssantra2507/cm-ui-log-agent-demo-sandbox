@@ -416,6 +416,7 @@ export * from './reporTrackReportParameter';
 export * from './reporTrackSQLDataType';
 export * from './reportChosenPatient';
 export * from './reportDataTsfr';
+export * from './reportDocumentDeleteResult';
 export * from './reportExcelFieldInfo';
 export * from './reportList';
 export * from './reportListItem';

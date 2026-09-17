@@ -11,6 +11,7 @@ describe('ReportDocumentListComponent', () => {
 
   const makeRows = (count: number): ReportDocumentRow[] =>
     Array.from({ length: count }, (_, i) => ({
+      oid: i + 1,
       // Zero-padded so a lexicographic sort and a numeric one agree — the assertions are then about the
       // ORDER the component produced, not about string-vs-number collation.
       name: `Row ${String(count - i).padStart(3, '0')}`,
@@ -59,6 +60,29 @@ describe('ReportDocumentListComponent', () => {
       component.onHeaderClick('reportType');
       expect(component.sortField).toBe('reportType');
       expect(component.sortOrder).toBe(1);
+    });
+
+    it('should toggle back to ascending on a THIRD click of the same column', () => {
+      bind(makeRows(3));
+      component.onHeaderClick('name'); // -> descending
+      component.onHeaderClick('name'); // -> ascending again
+      expect(component.sortOrder).toBe(1);
+      expect(component.sortedRows().map((r) => r.name)).toEqual(['Row 001', 'Row 002', 'Row 003']);
+    });
+
+    it('should leave the row order alone when the sort field is empty', () => {
+      bind(makeRows(3));
+      component.onHeaderClick('' as never);
+      // Unsorted means the ORIGINAL bind order survives, not name-ascending.
+      expect(component.sortedRows().map((r) => r.name)).toEqual(['Row 003', 'Row 002', 'Row 001']);
+    });
+
+    it('should treat equal values as a tie (comparator returns 0)', () => {
+      bind([
+        { oid: 1, name: 'Same', reportType: 'ReporTrack Report' },
+        { oid: 2, name: 'Same', reportType: 'ReporTrack Document' },
+      ]);
+      expect(component.sortedRows().map((r) => r.oid)).toEqual([1, 2]);
     });
 
     it('should return to page 1 when the sort changes', () => {
@@ -143,6 +167,21 @@ describe('ReportDocumentListComponent', () => {
       expect(component.columnCount()).toBe(3);
     });
 
+    it('should show the Actions column for canOpen alone', () => {
+      bind(makeRows(3), { canOpen: true });
+      expect(component.showActionsColumn()).toBeTrue();
+    });
+
+    it('should show the Actions column for canDuplicate alone', () => {
+      bind(makeRows(3), { canDuplicate: true });
+      expect(component.showActionsColumn()).toBeTrue();
+    });
+
+    it('should show the Actions column for canExport alone', () => {
+      bind(makeRows(3), { canExport: true });
+      expect(component.showActionsColumn()).toBeTrue();
+    });
+
     /**
      * The Name cell used to be a hyperlink to Open. It is now plain text — Open is offered once, by the
      * Actions column button — so no anchor may render in that cell for any permission combination.
@@ -176,8 +215,8 @@ describe('ReportDocumentListComponent', () => {
   describe('the type column', () => {
     it('should render the stamped reportType verbatim — no inference from the name', () => {
       bind([
-        { name: 'Looks like a document', reportType: 'ReporTrack Report' },
-        { name: 'Looks like a report', reportType: 'ReporTrack Document' },
+        { oid: 1, name: 'Looks like a document', reportType: 'ReporTrack Report' },
+        { oid: 2, name: 'Looks like a report', reportType: 'ReporTrack Document' },
       ]);
       // Sorted by NAME ascending, so "Looks like a document" comes first — and it keeps the
       // 'ReporTrack Report' type it was stamped with by the dictionary set it came back on. The names are

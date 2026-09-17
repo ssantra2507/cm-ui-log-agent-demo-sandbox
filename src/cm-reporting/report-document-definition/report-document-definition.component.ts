@@ -11,11 +11,15 @@ import {
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { take } from 'rxjs';
+import { saveAs } from 'file-saver';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { MidasFunctions } from 'projects/cm-midas-api/model/midasFunctions';
 import { OpenComponent, PillParameter } from 'src/cm-core/classes/opencomponent';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { PillEntity } from 'src/cm-model/public-api';
 import { closePillEventData, OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
@@ -374,11 +378,116 @@ export class ReportDocumentDefinitionComponent
         this.notAvailable('Duplicate');
         break;
       case 'export':
-        this.notAvailable('Export');
+        this.exportRow(event.row);
         break;
       case 'delete':
-        this.notAvailable('Delete');
+        this.confirmDelete(event.row);
         break;
+    }
+  }
+
+  /**
+   * Full port of legacy `ReporTrackUtilities.btnDelete_Click`'s report/document branch
+   * (`ReporTrackUtilities.vb:1321-1370`): check for an associated SQL view FIRST (`:1322-1326`), pick the
+   * matching one of the two confirm messages, then delete (`:1332-1343` / `:1351-1369`) and reload the
+   * list so the row is gone.
+   */
+  private confirmDelete(row: ReportDocumentRow): void {
+    this.reportingService
+      .reportDocumentHasAssociatedView(row)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (hasAssociatedView) => this.showDeleteConfirm(row, hasAssociatedView),
+        // A failed check must not silently skip the confirm — fall back to the NO-VIEW message, which is
+        // the safer of the two (it never claims a view will be removed).
+        error: () => this.showDeleteConfirm(row, false),
+      });
+  }
+
+  private showDeleteConfirm(row: ReportDocumentRow, hasAssociatedView: boolean): void {
+    const message = hasAssociatedView
+      ? `You are about to delete ${row.name}.\n\nThere is a view associated with this report that will be deleted and \nany User Report Processing entries using this report will also be deleted.\n\nThis action cannot be undone.\n\nAre you sure you wish to proceed?`
+      : `You are about to delete ${row.name}.\nAny User Report Processing entries using this report will also be deleted.\nThis action cannot be undone.\n\nAre you sure you wish to proceed?`;
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Midas',
+        message,
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'No', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ],
+      },
+      'message-dialog'
+    );
+    const messageRef = this.modalService.show(MessageComponent, modalOptions);
+    messageRef.onHidden?.pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      // CF-008 — only the affirmative value mutates anything; a dismiss leaves `value` unset.
+      if (messageRef?.content?.value !== 'Yes') {
+        return;
+      }
+      this.deleteRow(row);
+    });
+  }
+
+  private deleteRow(row: ReportDocumentRow): void {
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    this.reportingService
+      .deleteReportDocument(row)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (result) => {
+          if (result.Deleted) {
+            this.toastService.genericToast(
+              result.Message || `${row.name} has been deleted.`,
+              '',
+              'success'
+            );
+            this.loadList();
+          } else {
+            this.spinner.hide();
+            this.toastService.ErrorToast(result.Message || `${row.name} has NOT been deleted.`);
+          }
+        },
+        error: () => {
+          this.spinner.hide();
+          this.toastService.ErrorToast(`${row.name} has NOT been deleted.`);
+        },
+      });
+  }
+
+  /** Legacy `ReporTrackUtilities.ReportExport` (`:670-711`) — downloads the row as `<name>.xml`. */
+  private exportRow(row: ReportDocumentRow): void {
+    this.reportingService
+      .exportReportDocument(row)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (item) => {
+          const blob = ReportDocumentDefinitionComponent.toBlob(item?.FileStream ?? '');
+          if (!blob) {
+            this.toastService.ErrorToast(`Unable to export ${row.name}`, 'The server returned no file content.');
+            return;
+          }
+          saveAs(blob, `${row.name}.xml`);
+        },
+        error: () => this.toastService.ErrorToast(`Unable to export ${row.name}`, 'Please try again.'),
+      });
+  }
+
+  /** `FileItem.FileStream` is base64 — same decode as `crystal-file-maintenance.component.ts`'s `toBlob`. */
+  private static toBlob(base64: string): Blob | null {
+    if (!base64) {
+      return null;
+    }
+    try {
+      const binary = atob(base64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      return new Blob([bytes], { type: 'application/xml' });
+    } catch {
+      return null;
     }
   }
 

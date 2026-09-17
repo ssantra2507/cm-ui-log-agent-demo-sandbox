@@ -50,6 +50,7 @@ describe('ReportingService (17.15 Report Group definition + 17.1 User Report Def
       'userReportDefnColumnLoad',
       'getRptType',
       'reporTrackRptDocLookupsPrime',
+      'reporTrackReportDocumentExport',
     ]);
     hcm = jasmine.createSpyObj('HCMService', ['codeCheckDuplicate']);
 
@@ -1197,8 +1198,8 @@ describe('ReportingService (17.15 Report Group definition + 17.1 User Report Def
 
       service.loadReportDocumentList().subscribe((rows) => {
         expect(rows).toEqual([
-          { name: 'Census Report', reportType: 'ReporTrack Report' },
-          { name: 'Discharge Letter', reportType: 'ReporTrack Document' },
+          { oid: 1, name: 'Census Report', reportType: 'ReporTrack Report' },
+          { oid: 2, name: 'Discharge Letter', reportType: 'ReporTrack Document' },
         ]);
         done();
       });
@@ -1208,7 +1209,7 @@ describe('ReportingService (17.15 Report Group definition + 17.1 User Report Def
       stubLookups([{ Name: 'Census Report' }], [], true);
 
       service.loadReportDocumentList().subscribe((rows) => {
-        expect(rows).toEqual([{ name: 'Census Report', reportType: 'ReporTrack Report' }]);
+        expect(rows).toEqual([{ oid: 0, name: 'Census Report', reportType: 'ReporTrack Report' }]);
         done();
       });
     });
@@ -1227,7 +1228,7 @@ describe('ReportingService (17.15 Report Group definition + 17.1 User Report Def
       stubLookups([{ OID: 1 }, { Name: '   ' }, { Name: 'Real' }], []);
 
       service.loadReportDocumentList().subscribe((rows) => {
-        expect(rows).toEqual([{ name: 'Real', reportType: 'ReporTrack Report' }]);
+        expect(rows).toEqual([{ oid: 0, name: 'Real', reportType: 'ReporTrack Report' }]);
         done();
       });
     });
@@ -1290,6 +1291,24 @@ describe('ReportingService (17.15 Report Group definition + 17.1 User Report Def
         expect(primed).toBeFalse();
         done();
       });
+    });
+  });
+
+  describe('exportReportDocument (17.13)', () => {
+    it('should pass isDocument=false for a ReporTrack Report row', () => {
+      reporTrack.reporTrackReportDocumentExport.and.returnValue(of({ FileStream: '', Name: '' }) as never);
+
+      service.exportReportDocument({ oid: 1, name: 'Census Report', reportType: 'ReporTrack Report' });
+
+      expect(reporTrack.reporTrackReportDocumentExport).toHaveBeenCalledWith('Census Report', false);
+    });
+
+    it('should pass isDocument=true for a ReporTrack Document row', () => {
+      reporTrack.reporTrackReportDocumentExport.and.returnValue(of({ FileStream: '', Name: '' }) as never);
+
+      service.exportReportDocument({ oid: 2, name: 'Discharge Letter', reportType: 'ReporTrack Document' });
+
+      expect(reporTrack.reporTrackReportDocumentExport).toHaveBeenCalledWith('Discharge Letter', true);
     });
   });
 });
