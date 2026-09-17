@@ -668,35 +668,74 @@ describe('RuleBuilderComponent', () => {
   // =========================================================================
 
   describe('scrollFirstProblemIntoView (private)', () => {
-    it('should scroll to cm-fd-then-section when blockMessage contains "action"', fakeAsync(() => {
+    it('should target cm-fd-then-section when blockMessage contains "action"', fakeAsync(() => {
       component.blockMessage = 'An Action is mandatory';
-      const mockEl = { scrollIntoView: jasmine.createSpy('scrollIntoView') };
-      spyOn(document, 'getElementById').and.returnValue(mockEl as any);
+      const mockSection = {
+        querySelector: jasmine.createSpy('querySelector').and.returnValue(null),
+        scrollIntoView: jasmine.createSpy('scrollIntoView'),
+      };
+      spyOn(document, 'getElementById').and.returnValue(mockSection as any);
 
       component['scrollFirstProblemIntoView']();
-      tick(10);
+      tick(200);
 
       expect(document.getElementById).toHaveBeenCalledWith('cm-fd-then-section');
-      expect(mockEl.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' });
     }));
 
-    it('should scroll to cm-fd-if-section when blockMessage does not contain "action"', fakeAsync(() => {
+    it('should target cm-fd-if-section when blockMessage does not contain "action"', fakeAsync(() => {
       component.blockMessage = 'A Field is mandatory';
-      const mockEl = { scrollIntoView: jasmine.createSpy('scrollIntoView') };
-      spyOn(document, 'getElementById').and.returnValue(mockEl as any);
+      const mockSection = {
+        querySelector: jasmine.createSpy('querySelector').and.returnValue(null),
+        scrollIntoView: jasmine.createSpy('scrollIntoView'),
+      };
+      spyOn(document, 'getElementById').and.returnValue(mockSection as any);
 
       component['scrollFirstProblemIntoView']();
-      tick(10);
+      tick(200);
 
       expect(document.getElementById).toHaveBeenCalledWith('cm-fd-if-section');
     }));
 
-    it('should not throw when element is not found', fakeAsync(() => {
+    it('should scroll to and focus the invalid element when found inside section', fakeAsync(() => {
+      component.blockMessage = 'A Field is mandatory';
+      const mockInvalid = {
+        scrollIntoView: jasmine.createSpy('scrollIntoView'),
+        focus: jasmine.createSpy('focus'),
+      };
+      const mockSection = {
+        querySelector: jasmine.createSpy('querySelector').and.returnValue(mockInvalid),
+        scrollIntoView: jasmine.createSpy('scrollIntoView'),
+      };
+      spyOn(document, 'getElementById').and.returnValue(mockSection as any);
+
+      component['scrollFirstProblemIntoView']();
+      tick(200);
+
+      expect(mockInvalid.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' });
+      expect(mockInvalid.focus).toHaveBeenCalled();
+      expect(mockSection.scrollIntoView).not.toHaveBeenCalled();
+    }));
+
+    it('should fall back to section scroll when no invalid element found', fakeAsync(() => {
+      component.blockMessage = 'A Field is mandatory';
+      const mockSection = {
+        querySelector: jasmine.createSpy('querySelector').and.returnValue(null),
+        scrollIntoView: jasmine.createSpy('scrollIntoView'),
+      };
+      spyOn(document, 'getElementById').and.returnValue(mockSection as any);
+
+      component['scrollFirstProblemIntoView']();
+      tick(200);
+
+      expect(mockSection.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' });
+    }));
+
+    it('should not throw when section element is not found', fakeAsync(() => {
       component.blockMessage = 'error';
       spyOn(document, 'getElementById').and.returnValue(null);
       expect(() => {
         component['scrollFirstProblemIntoView']();
-        tick(10);
+        tick(200);
       }).not.toThrow();
     }));
   });
