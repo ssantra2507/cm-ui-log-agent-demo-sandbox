@@ -213,7 +213,16 @@ export class SecureCommentsComponent extends MidasTabComponent<SecureCommentInfo
    */
   private onTreeClickCapture(event: MouseEvent): void {
     const target = event.target as HTMLElement | null;
-    if (!target || target.closest('.p-checkbox')) {
+    // AB#1755906: this listener is bound to the whole component host (see `ngAfterViewInit`'s docs
+    // on why), not just the tree — without this guard it also swallowed clicks on the "Expand all" /
+    // "Collapse all" buttons above the tree (neither is `.p-checkbox` nor `.p-tree-toggler`, so they
+    // fell through to the unconditional `stopPropagation()` below and their own `(click)` handler
+    // never ran, in both edit and read-only mode). Anything outside the tree is none of this
+    // listener's business.
+    if (!target?.closest('.secure-comments-tree')) {
+      return;
+    }
+    if (target.closest('.p-checkbox')) {
       // A literal checkbox click — let it proceed untouched; PrimeNG's own tri-state
       // propagateSelectionUp/Down needs to run via the row's own `onNodeClick`.
       return;
