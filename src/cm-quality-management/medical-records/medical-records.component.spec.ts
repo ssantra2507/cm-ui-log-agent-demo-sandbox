@@ -1290,6 +1290,20 @@ describe('MedicalRecordsComponent', () => {
 
       expect(navSpy).toHaveBeenCalled();
     });
+
+    it('should send SaveOnly = 1 on a plain Save, to keep the lock', () => {
+      component.saveForm(false);
+
+      const saveOnly = medicalRecordsServiceMock.saveMedicalRecords.calls.mostRecent().args[1];
+      expect(saveOnly).toBe(1);
+    });
+
+    it('should send SaveOnly = 0 on Save & close, to release the lock', () => {
+      component.saveForm(true);
+
+      const saveOnly = medicalRecordsServiceMock.saveMedicalRecords.calls.mostRecent().args[1];
+      expect(saveOnly).toBe(0);
+    });
   });
 
   describe('audit logging (AC 9.1-9.3)', () => {

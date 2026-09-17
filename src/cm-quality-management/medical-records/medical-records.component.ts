@@ -482,14 +482,14 @@ export class MedicalRecordsComponent
       // until the user explicitly chooses "Open as Read-Only". Clicking "Cancel" navigates away via
       // the base-class leavePage() path, so no cleanup is needed here.
       this.showRecordLockedOnLoadMessage({ ...this.medicalRecords, OID: this.recordOID() } as Focus, () => {
-        this.isInquiryMode = true;
-        this.isInquiry.set(true);
-        this.medicalRecordsForm.disable({ emitEvent: false });
-        if (this.theData?.LockID) {
-          this.lockingService.removeLock(this.theData.LockID);
+      this.isInquiryMode = true;
+      this.isInquiry.set(true);
+      this.medicalRecordsForm.disable({ emitEvent: false });
+      if (this.theData?.LockID) {
+        this.lockingService.removeLock(this.theData.LockID);
         }
       });
-    }
+      }
 
     if (this.isInquiryMode) {
       // isInquiryMode was already true before load (e.g. MRI function code path set at ngOnInit).
@@ -829,7 +829,10 @@ export class MedicalRecordsComponent
     this.theData = this.medicalRecords;
     const wasNew = this.recordOID() === 0;
 
-    this.subSink.sink = this.medicalRecordsService.saveMedicalRecords(payload).subscribe(
+    // SaveOnly mirrors SetHCMCert/SetMicroResult: 1 = Save, keep the lock; 0 = Save & close, release
+    // it. Whether ^FocusSet actually honors this is unconfirmed (no legacy WinForms caller sends it),
+    // so cleanupPage(lockId) below remains the real release path either way.
+    this.subSink.sink = this.medicalRecordsService.saveMedicalRecords(payload, saveAndClose ? 0 : 1).subscribe(
       (result) => {
         // Server-side special validation can veto the save (legacy shows the message and returns focus).
         if (result?.StopSave) {

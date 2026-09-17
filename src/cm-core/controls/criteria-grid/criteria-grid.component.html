@@ -22,7 +22,7 @@
         <!-- Criteria text is display-only. The full text is kept in the title attribute so a wrapped or
              clipped cell still reveals its value. -->
         <td class="criteria-label" [title]="cell.label">
-          <span [class.required]="cell.mandatory">{{ cell.label }}</span>
+          <span [class.required-grid]="cell.mandatory">{{ cell.label }}</span>
           @if (cell.helpText) {
             <sympl-tertiary-button
               icon="si-info"
