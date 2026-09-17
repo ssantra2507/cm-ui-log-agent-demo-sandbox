@@ -420,6 +420,40 @@ describe('SystemSecurityComponent', () => {
       expect(openItemsService.setItemKey).toHaveBeenCalledWith(component.footerItemIndex, 'SCM');
     });
 
+    it('registers the pill with the path-only router URL, stripping query params, so pill matching is not broken by transient URL extras', () => {
+      create('SD');
+      component.ngOnInit();
+
+      // routeArr.join('/') would produce '/system-security//SD' (double slash from trailing slash
+      // in DefaultRoute). After the fix, Route uses this.router.url.split('?')[0].split('#')[0],
+      // which the router stub exposes as '/system-security/SD' — the clean, canonical path that
+      // syncPillToTab will also store, so getOrInitializePill's route lookup succeeds on re-entry.
+      // Query params and fragment are stripped so transient URL extras are never baked into the route.
+      expect(openItemsService.registerItem).toHaveBeenCalledWith(
+        jasmine.any(String),
+        jasmine.any(String),
+        '/system-security/SD',
+        jasmine.any(String)
+      );
+    });
+
+    it('leaves componentKey at the switch-to tab when not-mounted sibling navigation replays its function code', () => {
+      // Simulate: Nav.renavigate re-navigated to the existing pill's route carrying CS in nav state
+      // because the shell was not mounted. The base captures this as requestedSiblingFunctionCode.
+      (TestBed.inject(Router) as jasmine.SpyObj<any>).currentNavigation.and.returnValue({
+        extras: { state: { navParams: { pillTabSwitchFunctionCode: 'CS' } } },
+      });
+
+      create('SD');
+      component.ngOnInit();
+
+      // listenForSiblingTabSwitch synchronously fires → syncPillToTab('CS') → setItemKey(idx, 'CS').
+      // updateMyFooter({ componentKey: 'SD' }) runs BEFORE listenForSiblingTabSwitch (after
+      // assignDataFromStorage), so it is not re-run afterward and does not overwrite 'CS' to 'SD'.
+      const allKeyCalls = openItemsService.setItemKey.calls.all();
+      expect(allKeyCalls[allKeyCalls.length - 1].args[1]).toBe('CS');
+    });
+
     it('contributes no form group for a tab the user cannot see', () => {
       authenticationService.getSubLevelSecurityLevelForFunction.and.callFake((code: any) => (code === 'SD' ? 0 : -1));
       create();
@@ -1164,6 +1198,40 @@ describe('SystemSecurityComponent', () => {
       (restored as any).assignDataFromStorage(stored);
 
       expect(restored.secureCommentsExpandedState).toEqual({ '0-0': true });
+    });
+
+    it('shows the favorites-requested tab rather than the session-stored tab on not-mounted sibling re-entry', () => {
+      // Scenario: SS pill was open on SD; user navigated away; user clicked CS in favourites while
+      // on a different module. Nav.renavigate (not-mounted path) re-navigated to the existing SD
+      // pill's route, putting pillTabSwitchFunctionCode=CS in nav state. The shell remounts at the
+      // SD route (functionCode='SD') so getOrInitializePill finds the existing pill (fromStorage=true)
+      // and assignDataFromStorage restores the session-stored SD tab. Before the fix,
+      // listenForSiblingTabSwitch had already synchronously replayed CS before assignDataFromStorage
+      // ran, so the restore overwrote it and the user saw SD instead of CS. After the fix,
+      // listenForSiblingTabSwitch runs after assignDataFromStorage and wins.
+      (TestBed.inject(Router) as jasmine.SpyObj<any>).currentNavigation.and.returnValue({
+        extras: { state: { navParams: { pillTabSwitchFunctionCode: 'CS' } } },
+      });
+      openItemsService.getItemIndexByProp.and.returnValue(0); // existing pill found → fromStorage=true
+
+      const remounted = create('SD');
+      // Return a stored entity that has SD as the active tab (what the session recorded when the
+      // user left). assignDataFromStorage reads activeTabId and would restore SD; the fix ensures
+      // the subsequent listenForSiblingTabSwitch replay overrides that with CS.
+      spyOn(remounted as any, 'getStoredData').and.returnValue({
+        activeTabId: SystemSecurityTabId.SecurityDefinition,
+        loadedTabIds: [SystemSecurityTabId.SecurityDefinition],
+        isDirty: false,
+        submittedInvalid: false,
+        secureComments: false,
+        secureOverride: false,
+        accessLogID: null,
+        invalidTabAndFields: null,
+      });
+      remounted.ngOnInit();
+      component = remounted;
+
+      expect(component.activeTabId()).toBe(SystemSecurityTabId.ConfidentialityStatement);
     });
   });
 
