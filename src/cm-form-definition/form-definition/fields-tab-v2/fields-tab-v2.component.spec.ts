@@ -1961,6 +1961,7 @@ describe('FieldsTabV2Component', () => {
       const database = {
         objectStoreNames: { contains: () => true },
         transaction: () => ({ objectStore: () => ({ getAll: () => null }) }),
+        close: jasmine.createSpy('close'),
       };
       const request = { onsuccess: null as never, onerror: null as never } as unknown as IDBOpenDBRequest;
       spyOn(window.indexedDB, 'open').and.returnValue(request);
@@ -1971,18 +1972,22 @@ describe('FieldsTabV2Component', () => {
 
       expect(component.hasNoFields()).toBeTrue();
       expect(spinner.hide).toHaveBeenCalled();
+      expect(database.close).toHaveBeenCalled();
     });
 
     it('shows the empty state when the store has never been written', () => {
+      const database = {
+        objectStoreNames: { contains: () => false },
+        close: jasmine.createSpy('close'),
+      };
       const request = { onsuccess: null as never, onerror: null as never } as unknown as IDBOpenDBRequest;
       spyOn(window.indexedDB, 'open').and.returnValue(request);
 
       component.getFieldsData(false);
-      (request.onsuccess as (event: unknown) => void)({
-        target: { result: { objectStoreNames: { contains: () => false } } },
-      });
+      (request.onsuccess as (event: unknown) => void)({ target: { result: database } });
 
       expect(component.hasNoFields()).toBeTrue();
+      expect(database.close).toHaveBeenCalled();
     });
 
     it('populates the rows once the stored data request resolves', () => {
@@ -1994,6 +1999,7 @@ describe('FieldsTabV2Component', () => {
       const database = {
         objectStoreNames: { contains: () => true },
         transaction: () => ({ objectStore: () => ({ getAll: () => dataRequest }) }),
+        close: jasmine.createSpy('close'),
       };
       const request = { onsuccess: null as never, onerror: null as never } as unknown as IDBOpenDBRequest;
       spyOn(window.indexedDB, 'open').and.returnValue(request);
@@ -2003,6 +2009,7 @@ describe('FieldsTabV2Component', () => {
       (dataRequest.onsuccess as () => void)();
 
       expect(component.fieldsTab.getRawValue().map((row) => row.Criteria)).toEqual(['Stored']);
+      expect(database.close).toHaveBeenCalled();
     });
 
     it('shows the empty state when the store exists but holds no fields', () => {
@@ -2010,6 +2017,7 @@ describe('FieldsTabV2Component', () => {
       const database = {
         objectStoreNames: { contains: () => true },
         transaction: () => ({ objectStore: () => ({ getAll: () => dataRequest }) }),
+        close: jasmine.createSpy('close'),
       };
       const request = { onsuccess: null as never, onerror: null as never } as unknown as IDBOpenDBRequest;
       spyOn(window.indexedDB, 'open').and.returnValue(request);
@@ -2019,6 +2027,7 @@ describe('FieldsTabV2Component', () => {
       (dataRequest.onsuccess as () => void)();
 
       expect(component.hasNoFields()).toBeTrue();
+      expect(database.close).toHaveBeenCalled();
     });
 
     it('stops the spinner when the stored-data request itself fails', () => {
@@ -2026,6 +2035,7 @@ describe('FieldsTabV2Component', () => {
       const database = {
         objectStoreNames: { contains: () => true },
         transaction: () => ({ objectStore: () => ({ getAll: () => dataRequest }) }),
+        close: jasmine.createSpy('close'),
       };
       const request = { onsuccess: null as never, onerror: null as never } as unknown as IDBOpenDBRequest;
       spyOn(window.indexedDB, 'open').and.returnValue(request);
@@ -2036,6 +2046,7 @@ describe('FieldsTabV2Component', () => {
       (dataRequest.onerror as () => void)();
 
       expect(spinner.hide).toHaveBeenCalled();
+      expect(database.close).toHaveBeenCalled();
     });
 
     it('stops the spinner when the database itself fails to open', () => {
@@ -2049,6 +2060,102 @@ describe('FieldsTabV2Component', () => {
       expect(spinner.hide).toHaveBeenCalled();
     });
 
+    it('closes the connection when getAll succeeds with data', () => {
+      const dataRequest = {
+        onsuccess: null as never,
+        onerror: null as never,
+        result: [{ Criteria: [{ Criteria: 'Field', FieldID: 1, Active: true }] }],
+      } as unknown as IDBRequest;
+      const database = {
+        objectStoreNames: { contains: () => true },
+        transaction: () => ({ objectStore: () => ({ getAll: () => dataRequest }) }),
+        close: jasmine.createSpy('close'),
+      };
+      const request = { onsuccess: null as never, onerror: null as never } as unknown as IDBOpenDBRequest;
+      spyOn(window.indexedDB, 'open').and.returnValue(request);
+
+      component.getFieldsData(false);
+      (request.onsuccess as (event: unknown) => void)({ target: { result: database } });
+      (dataRequest.onsuccess as () => void)();
+
+      expect(database.close).toHaveBeenCalled();
+    });
+
+    it('closes the connection when getAll succeeds with empty Criteria', () => {
+      const dataRequest = { onsuccess: null as never, onerror: null as never, result: [{ Criteria: [] }] } as unknown as IDBRequest;
+      const database = {
+        objectStoreNames: { contains: () => true },
+        transaction: () => ({ objectStore: () => ({ getAll: () => dataRequest }) }),
+        close: jasmine.createSpy('close'),
+      };
+      const request = { onsuccess: null as never, onerror: null as never } as unknown as IDBOpenDBRequest;
+      spyOn(window.indexedDB, 'open').and.returnValue(request);
+
+      component.getFieldsData(false);
+      (request.onsuccess as (event: unknown) => void)({ target: { result: database } });
+      (dataRequest.onsuccess as () => void)();
+
+      expect(database.close).toHaveBeenCalled();
+    });
+
+    it('closes the connection when dataRequest is null', () => {
+      const database = {
+        objectStoreNames: { contains: () => true },
+        transaction: () => ({ objectStore: () => ({ getAll: () => null }) }),
+        close: jasmine.createSpy('close'),
+      };
+      const request = { onsuccess: null as never, onerror: null as never } as unknown as IDBOpenDBRequest;
+      spyOn(window.indexedDB, 'open').and.returnValue(request);
+
+      component.getFieldsData(false);
+      (request.onsuccess as (event: unknown) => void)({ target: { result: database } });
+
+      expect(database.close).toHaveBeenCalled();
+    });
+
+    it('closes the connection when dataRequest errors', () => {
+      const dataRequest = { onsuccess: null as never, onerror: null as never } as unknown as IDBRequest;
+      const database = {
+        objectStoreNames: { contains: () => true },
+        transaction: () => ({ objectStore: () => ({ getAll: () => dataRequest }) }),
+        close: jasmine.createSpy('close'),
+      };
+      const request = { onsuccess: null as never, onerror: null as never } as unknown as IDBOpenDBRequest;
+      spyOn(window.indexedDB, 'open').and.returnValue(request);
+
+      component.getFieldsData(false);
+      (request.onsuccess as (event: unknown) => void)({ target: { result: database } });
+      (dataRequest.onerror as () => void)();
+
+      expect(database.close).toHaveBeenCalled();
+    });
+
+    it('closes the connection when store does not exist', () => {
+      const database = {
+        objectStoreNames: { contains: () => false },
+        close: jasmine.createSpy('close'),
+      };
+      const request = { onsuccess: null as never, onerror: null as never } as unknown as IDBOpenDBRequest;
+      spyOn(window.indexedDB, 'open').and.returnValue(request);
+
+      component.getFieldsData(false);
+      (request.onsuccess as (event: unknown) => void)({ target: { result: database } });
+
+      expect(database.close).toHaveBeenCalled();
+    });
+
+    it('does not close when open request errors because no connection exists', () => {
+      const request = { onsuccess: null as never, onerror: null as never } as unknown as IDBOpenDBRequest;
+      spyOn(window.indexedDB, 'open').and.returnValue(request);
+      const spinner = TestBed.inject(NgxSpinnerService);
+
+      component.getFieldsData(false);
+      (request.onerror as () => void)();
+
+      // No database connection to close; only finishLoading() is called
+      expect(spinner.hide).toHaveBeenCalled();
+    });
+
     it('loads RDE mandatory fields and reveals rows that hydrate already invalid', () => {
       const dataRequest = {
         onsuccess: null as never,
@@ -2058,6 +2165,7 @@ describe('FieldsTabV2Component', () => {
       const database = {
         objectStoreNames: { contains: () => true },
         transaction: () => ({ objectStore: () => ({ getAll: () => dataRequest }) }),
+        close: jasmine.createSpy('close'),
       };
       const request = { onsuccess: null as never, onerror: null as never } as unknown as IDBOpenDBRequest;
       spyOn(window.indexedDB, 'open').and.returnValue(request);
@@ -2078,6 +2186,7 @@ describe('FieldsTabV2Component', () => {
 
       expect(getRDEFormTypeMandatoryFields).toHaveBeenCalled();
       expect(revealInvalidRows).toHaveBeenCalled();
+      expect(database.close).toHaveBeenCalled();
     });
   });
 
@@ -2647,6 +2756,7 @@ describe('FieldsTabV2Component', () => {
       const database = {
         objectStoreNames: { contains: () => true },
         transaction: () => ({ objectStore: () => ({ getAll: () => dataRequest }) }),
+        close: jasmine.createSpy('close'),
       };
       const request = { onsuccess: null as never, onerror: null as never } as unknown as IDBOpenDBRequest;
       spyOn(window.indexedDB, 'open').and.returnValue(request);
@@ -2658,6 +2768,7 @@ describe('FieldsTabV2Component', () => {
       (dataRequest.onsuccess as () => void)();
 
       expect(component.hasNoFields()).toBeTrue();
+      expect(database.close).toHaveBeenCalled();
     });
 
     // Cover line 595: deactivated item with no Criteria

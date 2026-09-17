@@ -526,12 +526,22 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     }
     request.onsuccess = (event) => {
       const database = (event.target as IDBOpenDBRequest)?.result;
+      // Every exit below has to close this connection. `open()` *creates* the database when it does
+      // not exist yet - an empty one, with no object store - so a read that leaves the connection
+      // open holds a version-1 handle on a store-less database. The next write then needs a version
+      // change to create the store, and a version change is blocked by any open connection: the
+      // write is rejected and the caller's catch swallows it, so the tab renders empty and the
+      // field list is silently never cached.
+      const closeAndFinish = (): void => {
+        database?.close();
+        finishLoading();
+      };
       if (database?.objectStoreNames?.contains(store)) {
         const objectStore = database.transaction(store, 'readonly')?.objectStore(store);
         const dataRequest = objectStore?.getAll();
         if (!dataRequest) {
           this.markRowsChanged();
-          finishLoading();
+          closeAndFinish();
           return;
         }
         dataRequest.onsuccess = () => {
@@ -547,13 +557,13 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
             // Store exists but holds no field: the empty state, same as a new definition.
             this.markRowsChanged();
           }
-          finishLoading();
+          closeAndFinish();
         };
-        dataRequest.onerror = () => finishLoading();
+        dataRequest.onerror = () => closeAndFinish();
       } else {
         // No store was ever written — a brand-new definition. The empty state carries it from here.
         this.markRowsChanged();
-        finishLoading();
+        closeAndFinish();
       }
     };
     request.onerror = () => finishLoading();

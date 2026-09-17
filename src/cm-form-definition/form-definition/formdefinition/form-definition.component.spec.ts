@@ -387,6 +387,31 @@ describe('FormDefinitionComponent', () => {
     });
   });
 
+  describe('revealLoadedForm', () => {
+    it('should return early without revealing when the view is destroyed', () => {
+      // Mock the ChangeDetectorRef to report as destroyed
+      Object.defineProperty(component.cdRef, 'destroyed', { value: true, configurable: true });
+      component.isDataLoaded = false;
+      spyOn(component.cdRef, 'detectChanges');
+
+      component['revealLoadedForm']();
+
+      expect(component.isDataLoaded).toBe(false);
+      expect(component.cdRef.detectChanges).not.toHaveBeenCalled();
+    });
+
+    it('should set isDataLoaded and call detectChanges when view is live', () => {
+      Object.defineProperty(component.cdRef, 'destroyed', { value: false, configurable: true });
+      component.isDataLoaded = false;
+      spyOn(component.cdRef, 'detectChanges');
+
+      component['revealLoadedForm']();
+
+      expect(component.isDataLoaded).toBe(true);
+      expect(component.cdRef.detectChanges).toHaveBeenCalled();
+    });
+  });
+
   it('should onFormNameChange', () => {
     component.onFormNameChange();
     expect(component['isDuplicateName']).toBe(false);
