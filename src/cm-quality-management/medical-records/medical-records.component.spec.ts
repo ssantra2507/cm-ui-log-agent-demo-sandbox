@@ -17,6 +17,7 @@ import {
   HomeService as ApiHomeService,
   PatientService as ApiPatientService,
   QMService as ApiQMService,
+  NeonatalService as ApiNeonatalService,
   BaseFieldTypes,
   DocumentListService,
   DocumentViewerService,
@@ -240,6 +241,7 @@ describe('MedicalRecordsComponent', () => {
         CMValidators,
         { provide: MedicalRecordsService, useValue: medicalRecordsServiceMock },
         { provide: ApiQMService, useValue: jasmine.createSpyObj('QMService', ['getObstetricsLockStatus']) },
+        { provide: ApiNeonatalService, useValue: jasmine.createSpyObj('NeonatalService', ['getNeonatalLockStatus']) },
         { provide: RDEService, useValue: jasmine.createSpyObj('RDEService', ['getUserFormLibrary', 'getUserForm']) },
         { provide: RdeService, useValue: jasmine.createSpyObj('RdeService', ['getRdeFormStateParams']) },
         {

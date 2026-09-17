@@ -14,6 +14,7 @@ export class StaticdropdownComponent {
   @Input() optionList: Array<[]>;
   @Input() value: string | number;
   @Input() Isdisabled: boolean = false;
+  @Input() readonly: boolean = false;
   @Input() showClear: boolean = false;
   @Input() searchable: boolean = false;
   @Output() dropdownValueChanged = new EventEmitter();

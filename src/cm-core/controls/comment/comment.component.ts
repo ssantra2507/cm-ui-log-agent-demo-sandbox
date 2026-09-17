@@ -118,8 +118,16 @@ export class CommentComponent
 
   private EpisodeOID: string;
 
-  /** showNewCommentLabel value consider maintain old comments state when switch module to module  */
-  public showNewCommentLabel: boolean = false;
+  /**
+   * showNewCommentLabel value consider maintain old comments state when switch module to module.
+   *
+   * Also settable directly as an input: the setTemplateParams() path is a single BehaviorSubject, so a
+   * form with several inline comment fields can only ever register one of them — the rest fell back to
+   * the hardcoded "Add Comment" label. Declaring it an @Input lets a template opt in per control
+   * (alongside [templateText]); setTemplateParams() still overwrites it for registered ids, so every
+   * existing consumer is unaffected.
+   */
+  @Input() public showNewCommentLabel: boolean = false;
 
   public elemDetails;
 
