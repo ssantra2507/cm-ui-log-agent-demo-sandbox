@@ -3,16 +3,17 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
+  computed,
   CUSTOM_ELEMENTS_SCHEMA,
-  EventEmitter,
+  DestroyRef,
+  effect,
   inject,
-  Input,
-  OnChanges,
-  OnDestroy,
+  input,
   OnInit,
-  Output,
-  SimpleChanges,
+  output,
+  signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -23,7 +24,6 @@ import {
   MsgBoardMessageRecipient,
 } from 'projects/cm-midas-api';
 import { take } from 'rxjs/operators';
-import { SubSink } from 'subsink';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -35,6 +35,7 @@ import {
 import { DictlookupSelectValueComponent } from 'src/cm-core/modal/dictlookup-select-value/dictlookup-select-value.component';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { MessageBoardService } from 'src/cm-services/message-board/message-board.service';
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 
 @Component({
   selector: 'cm-app-message-board-entry-panel',
@@ -46,149 +47,183 @@ import { MessageBoardService } from 'src/cm-services/message-board/message-board
   templateUrl: './message-board-entry-panel.component.html',
   styleUrl: './message-board-entry-panel.component.scss',
 })
-export class MessageBoardEntryPanelComponent implements OnInit, OnChanges, OnDestroy {
-  @Input() messageData: MsgBoardMessageDefinition = null;
-  @Input() recipients: MsgBoardMessageRecipient[] = [];
-  @Input() isCreateMode: boolean = true;
-  @Input() popOutStatus: boolean = false;
+export class MessageBoardEntryPanelComponent implements OnInit {
+  // Angular 21 signal-based inputs/outputs
+  messageData = input<MsgBoardMessageDefinition>(null);
+  recipients = input<MsgBoardMessageRecipient[]>([]);
+  isCreateMode = input<boolean>(true);
+  popOutStatus = input<boolean>(false);
 
-  @Output() saved = new EventEmitter<void>();
-  @Output() cancelled = new EventEmitter<void>();
+  saved = output<void>();
+  cancelled = output<void>();
 
-  private subSink = new SubSink();
+  // Services with inject()
+  private destroyRef = inject(DestroyRef);
   private messageBoardService = inject(MessageBoardService);
   private authenticationService = inject(AuthenticationService);
   private modalService = inject(BsModalService);
   private customValidators = inject(CMValidators);
   private cdr = inject(ChangeDetectorRef);
+  private uiControlService = inject(UIControlComponentService);
 
-  entryForm: FormGroup;
-  recipientList: MsgBoardMessageRecipient[] = [];
-  isReadOnly = false;
-  submittedInvalid = false;
+  // Signal-based component state
+  entryForm = signal<FormGroup>(null);
+  recipientList = signal<MsgBoardMessageRecipient[]>([]);
+  isReadOnly = signal(false);
+  submittedInvalid = signal(false);
   private bsModalRef: BsModalRef;
+
+  // Computed signal for sendToAll - replaces getter
+  sendToAll = computed(() =>
+    (this.entryForm()?.get('sendToAll')?.value as boolean) ?? false
+  );
 
   ngOnInit(): void {
     this.initForm();
     this.checkAuthorization();
-  }
+    this.initializeCommentComponent();
 
-  ngOnChanges(changes: SimpleChanges): void {
-    if (changes.messageData || changes.isCreateMode || changes.recipients) {
+    // Angular 21 effect - react to input changes
+    effect(() => {
+      // Track input changes
+      const data = this.messageData();
+      const mode = this.isCreateMode();
+      const recipientData = this.recipients();
+
+      // Re-initialize when inputs change
       this.initForm();
       this.checkAuthorization();
-    }
-  }
-
-  ngOnDestroy(): void {
-    this.subSink.unsubscribe();
+      this.initializeCommentComponent();
+    });
   }
 
   private initForm(): void {
     const now = new Date();
     const endDefault = new Date(now.getTime() + 24 * 60 * 60 * 1000); // +24 hours
+    const currentMessageData = this.messageData();
+    const currentRecipients = this.recipients();
+    const createMode = this.isCreateMode();
 
     const groupValidators = [
       this.customValidators.startNotAfterEndValidator('startDate', 'endDate', 'End Date cannot be before Start Date.'),
     ];
 
-    if (this.isCreateMode) {
-      this.entryForm = new FormGroup(
+    if (createMode) {
+      this.entryForm.set(new FormGroup(
         {
           subject: new FormControl('', [Validators.required, this.customValidators.noInvalidCacheCharacters()]),
           message: new FormControl(''),
-          startDate: new FormControl(now, [Validators.required]),
-          startTime: new FormControl(now, [Validators.required]),
-          endDate: new FormControl(endDefault, [Validators.required]),
-          endTime: new FormControl(endDefault, [Validators.required]),
+          startDate: new FormControl(null, [Validators.required]),
+          startTime: new FormControl(null, [Validators.required]),
+          endDate: new FormControl(null, [Validators.required]),
+          endTime: new FormControl(null, [Validators.required]),
           sendToAll: new FormControl(false),
         },
         { validators: groupValidators }
-      );
-      this.recipientList = [];
+      ));
+      this.recipientList.set([]);
     } else {
       // Edit mode: pre-populate from messageData
-      this.entryForm = new FormGroup(
+      this.entryForm.set(new FormGroup(
         {
-          subject: new FormControl(this.messageData?.Subject ?? '', [
+          subject: new FormControl(currentMessageData?.Subject ?? '', [
             Validators.required,
             this.customValidators.noInvalidCacheCharacters(),
           ]),
-          message: new FormControl(this.messageData?.Message ?? ''),
+          message: new FormControl(currentMessageData?.Message ?? ''),
           startDate: new FormControl(
-            this.messageData?.StartDate ? new Date(this.messageData.StartDate) : now,
+            currentMessageData?.StartDate ? new Date(currentMessageData.StartDate) : now,
             [Validators.required]
           ),
           startTime: new FormControl(
-            this.messageData?.StartTime ? new Date(this.messageData.StartTime) : now,
+            currentMessageData?.StartTime ? new Date(currentMessageData.StartTime) : now,
             [Validators.required]
           ),
           endDate: new FormControl(
-            this.messageData?.EndDate ? new Date(this.messageData.EndDate) : endDefault,
+            currentMessageData?.EndDate ? new Date(currentMessageData.EndDate) : endDefault,
             [Validators.required]
           ),
           endTime: new FormControl(
-            this.messageData?.EndTime ? new Date(this.messageData.EndTime) : endDefault,
+            currentMessageData?.EndTime ? new Date(currentMessageData.EndTime) : endDefault,
             [Validators.required]
           ),
-          sendToAll: new FormControl(this.messageData?.SendToAll ?? false),
+          sendToAll: new FormControl(currentMessageData?.SendToAll ?? false),
         },
         { validators: groupValidators }
-      );
-      this.recipientList = this.recipients ? [...this.recipients] : [];
+      ));
+      this.recipientList.set(currentRecipients ? [...currentRecipients] : []);
     }
 
-    this.submittedInvalid = false;
-    this.cdr.markForCheck();
+    this.submittedInvalid.set(false);
   }
 
   private checkAuthorization(): void {
-    if (!this.isCreateMode && this.messageData) {
+    const currentMessageData = this.messageData();
+    const createMode = this.isCreateMode();
+    const form = this.entryForm();
+
+    if (!createMode && currentMessageData) {
       const currentUserOID = this.authenticationService.getUser()?.OID;
-      const isAuthor = this.messageData?.From?.OID === currentUserOID;
+      const isAuthor = currentMessageData?.From?.OID === currentUserOID;
       const hasMBALL = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
         'MBALL' as MidasFunctions
       );
-      this.isReadOnly = !isAuthor && !hasMBALL;
+      this.isReadOnly.set(!isAuthor && !hasMBALL);
 
-      if (this.isReadOnly) {
-        this.entryForm.disable();
+      if (this.isReadOnly()) {
+        form?.disable();
+      } else {
+        form?.enable();
       }
     } else {
-      this.isReadOnly = false;
+      this.isReadOnly.set(false);
+      if (form) {
+        form.enable();
+      }
     }
-    this.cdr.markForCheck();
   }
 
-  get sendToAll(): boolean {
-    return (this.entryForm?.get('sendToAll')?.value as boolean) ?? false;
-  }
+  private initializeCommentComponent(): void {
+    // Initialize cm-comment component with template params
+    // This is required for the comment component to render properly in the sidebar
+    setTimeout(() => {
+      this.uiControlService?.setTemplateParams({
+        id: 'messageBoardMessage',
+        inSidebar: true,
+        showTemplateSelection: false,
+        showNewCommentLabel: false,
+      });
 
-  getMessageLength(): number {
-    const messageValue = this.entryForm?.get('message')?.value;
-    return messageValue ? String(messageValue).length : 0;
+      // Trigger change detection to ensure component updates
+      this.cdr.detectChanges();
+
+      // Refresh spell checking after a delay to ensure textarea is rendered
+      setTimeout(() => {
+        Utilities.refreshKeyotiControls();
+      }, 100);
+    }, 0);
   }
 
   onSave(): void {
-    this.submittedInvalid = false;
+    this.submittedInvalid.set(false);
+    const form = this.entryForm();
 
-    if (this.entryForm.invalid) {
-      this.submittedInvalid = true;
-      this.entryForm.markAllAsTouched();
-      this.cdr.markForCheck();
+    if (form.invalid) {
+      this.submittedInvalid.set(true);
+      form.markAllAsTouched();
       return;
     }
 
     // Validate recipients when sendToAll is unchecked
-    if (!this.sendToAll && this.recipientList.length === 0) {
-      this.submittedInvalid = true;
-      this.cdr.markForCheck();
+    if (!this.sendToAll() && this.recipientList().length === 0) {
+      this.submittedInvalid.set(true);
       return;
     }
 
-    const formValue = this.entryForm.getRawValue();
+    const formValue = form.getRawValue();
+    const currentMessageData = this.messageData();
     const payload = {
-      ...this.messageData,
+      ...currentMessageData,
       Subject: formValue.subject,
       Message: formValue.message,
       StartDate: formValue.startDate,
@@ -196,25 +231,26 @@ export class MessageBoardEntryPanelComponent implements OnInit, OnChanges, OnDes
       EndDate: formValue.endDate,
       EndTime: formValue.endTime,
       SendToAll: formValue.sendToAll,
-      Recipients: this.recipientList,
+      Recipients: this.recipientList(),
     };
 
-    this.subSink.sink = this.messageBoardService
+    this.messageBoardService
       .saveMessageBoardMessage(payload, new Date())
-      .pipe(take(1))
+      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
           this.saved.emit();
         },
         error: () => {
-          this.cdr.markForCheck();
+          // Error handling
         },
       });
   }
 
   onCancel(): void {
+    const form = this.entryForm();
     // D-5: Cancel confirmation — "Save changes before closing?"
-    if (this.entryForm.dirty) {
+    if (form.dirty) {
       const modalOptions = Utilities.getModalOptions<MessageComponent>(
         {
           title: 'Unsaved Changes',
@@ -229,30 +265,33 @@ export class MessageBoardEntryPanelComponent implements OnInit, OnChanges, OnDes
       );
 
       const modalRef = this.modalService.show(MessageComponent, modalOptions);
-      this.subSink.sink = this.modalService.onHidden.pipe(take(1)).subscribe(() => {
-        const result = modalRef.content?.value;
-        if (result === 'Yes') {
-          this.onSave();
-        } else if (result === 'No') {
-          this.cancelled.emit();
-        }
-        // 'Cancel' or Escape/backdrop => stay in panel, do nothing
-      });
+      this.modalService.onHidden
+        .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+        .subscribe(() => {
+          const result = modalRef.content?.value;
+          if (result === 'Yes') {
+            this.onSave();
+          } else if (result === 'No') {
+            this.cancelled.emit();
+          }
+          // 'Cancel' or Escape/backdrop => stay in panel, do nothing
+        });
     } else {
       this.cancelled.emit();
     }
   }
 
   removeRecipient(index: number): void {
-    this.recipientList.splice(index, 1);
-    this.cdr.markForCheck();
+    const currentList = this.recipientList();
+    currentList.splice(index, 1);
+    this.recipientList.set([...currentList]);
   }
 
   addRecipient(): void {
     // First set up the recipient DLU on the server, then open the lookup modal
-    this.subSink.sink = this.messageBoardService
+    this.messageBoardService
       .setupMessageBoardRecipientDLU()
-      .pipe(take(1))
+      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
           this.openRecipientLookup();
@@ -261,7 +300,8 @@ export class MessageBoardEntryPanelComponent implements OnInit, OnChanges, OnDes
   }
 
   private openRecipientLookup(): void {
-    const ignoreList = this.recipientList.map((r) => r?.Recipient?.OID).filter(Boolean);
+    const currentRecipients = this.recipientList();
+    const ignoreList = currentRecipients.map((r) => r?.Recipient?.OID).filter(Boolean);
 
     const modalOptions = Utilities.getModalOptions<DictlookupSelectValueComponent>(
       {
@@ -278,19 +318,24 @@ export class MessageBoardEntryPanelComponent implements OnInit, OnChanges, OnDes
 
     this.bsModalRef = this.modalService.show(DictlookupSelectValueComponent, modalOptions);
 
-    this.subSink.sink = this.modalService.onHidden.pipe(take(1)).subscribe(() => {
-      if (this.bsModalRef?.content?.selectedData && !this.bsModalRef.content.isClosedByXButton) {
-        const selected = this.bsModalRef.content.selectedData;
-        for (const item of selected) {
-          const alreadyExists = this.recipientList.some(
-            (r) => r?.Recipient?.OID === item.OID
-          );
-          if (!alreadyExists) {
-            this.recipientList.push({ Recipient: item, IsGroup: false });
+    this.modalService.onHidden
+      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        if (this.bsModalRef?.content?.selectedData && !this.bsModalRef.content.isClosedByXButton) {
+          const selected = this.bsModalRef.content.selectedData;
+          const updatedList = [...currentRecipients];
+
+          for (const item of selected) {
+            const alreadyExists = updatedList.some(
+              (r) => r?.Recipient?.OID === item.OID
+            );
+            if (!alreadyExists) {
+              updatedList.push({ Recipient: item, IsGroup: false });
+            }
           }
+
+          this.recipientList.set(updatedList);
         }
-        this.cdr.markForCheck();
-      }
-    });
+      });
   }
 }

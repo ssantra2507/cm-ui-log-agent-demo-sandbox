@@ -4,16 +4,18 @@ import {
   ChangeDetectorRef,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
+  DestroyRef,
   HostListener,
   inject,
-  OnDestroy,
   OnInit,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
+import { SortEvent } from 'primeng/api';
 import { TableModule } from 'primeng/table';
 import { MidasFunctions, MsgBoardMessageDefinition } from 'projects/cm-midas-api';
 import { take } from 'rxjs/operators';
@@ -57,8 +59,9 @@ interface MessageBoardState extends PillEntity {
 })
 export class MessageBoardComponent
   extends OpenComponent<MessageBoardState>
-  implements OnInit, OnDestroy
+  implements OnInit
 {
+  private destroyRef = inject(DestroyRef);
   private route = inject(ActivatedRoute);
   private messageBoardService = inject(MessageBoardService);
   private sidebarCommentService = inject(SidebarCommentsService);
@@ -76,6 +79,18 @@ export class MessageBoardComponent
   messages = signal<MsgBoardMessageDefinition[]>([]);
   isLoading = signal<boolean>(false);
   hasMBALL = signal<boolean>(false);
+
+  // Custom sorting variables
+  sortField: string = '';
+  sortOrder: number = 1;
+
+  // Header configuration for custom sorting
+  headerConfig: { field: string; dataType: 'string' | 'number' | 'date'; isDictionary?: boolean }[] = [
+    { field: 'EndDate', dataType: 'date' },
+    { field: 'EndTime', dataType: 'string' },
+    { field: 'From.DisplayValue', dataType: 'string' },
+    { field: 'Subject', dataType: 'string' },
+  ];
 
   /** Handler to store data on page close/refresh */
   @HostListener('window:pagehide')
@@ -114,18 +129,22 @@ export class MessageBoardComponent
     this.initializePageTracking();
 
     // Subscribe to save events from the sidebar entry panel
-    this.subSink.sink = this.sidebarCommentService.messageBoardSaved$.subscribe(() => {
-      this.loadMessages();
-    });
+    this.sidebarCommentService.messageBoardSaved$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.loadMessages();
+      });
 
     // Subscribe to pill close events
-    this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event) => {
-      console.log('[MessageBoard] Pill close event received:', event, 'footerItemIndex:', this.footerItemIndex);
-      if (event?.id === this.footerItemIndex) {
-        console.log('[MessageBoard] Closing this pill');
-        this.closePill();
-      }
-    });
+    this.openItemsService.pillCloseEvent
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((event) => {
+        console.log('[MessageBoard] Pill close event received:', event, 'footerItemIndex:', this.footerItemIndex);
+        if (event?.id === this.footerItemIndex) {
+          console.log('[MessageBoard] Closing this pill');
+          this.closePill();
+        }
+      });
   }
 
   loadMessages(): void {
@@ -134,19 +153,17 @@ export class MessageBoardComponent
     const getAll = filter === 'all';
     const sentToYou = filter === 'sentToYou';
 
-    this.subSink.sink = this.messageBoardService
+    this.messageBoardService
       .getMessageBoardDefinitions(getAll, sentToYou, this.includeExpired(), this.searchText() || undefined)
-      .pipe(take(1))
+      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (response) => {
           this.messages.set(response?.Definitions ?? []);
           this.isLoading.set(false);
-          this.cdr.markForCheck();
         },
         error: () => {
           this.messages.set([]);
           this.isLoading.set(false);
-          this.cdr.markForCheck();
         },
       });
   }
@@ -180,9 +197,9 @@ export class MessageBoardComponent
   }
 
   openEditPanel(definition: MsgBoardMessageDefinition): void {
-    this.subSink.sink = this.messageBoardService
+    this.messageBoardService
       .getMessageBoardRecipient(definition.ReferenceID)
-      .pipe(take(1))
+      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
       .subscribe((recipient) => {
         this.sidebarCommentService.setMessageBoardSidebarStatus(true);
         this.sidebarCommentService.setMessageBoardDetails({
@@ -208,19 +225,21 @@ export class MessageBoardComponent
     );
 
     const modalRef = this.modalService.show(MessageComponent, modalOptions);
-    this.subSink.sink = this.modalService.onHidden.pipe(take(1)).subscribe(() => {
-      // CF-008: Only proceed on explicit 'Yes'
-      if (modalRef.content?.value === 'Yes') {
-        this.subSink.sink = this.messageBoardService
-          .deleteMessageBoardMessages([definition])
-          .pipe(take(1))
-          .subscribe({
-            next: () => {
-              this.loadMessages();
-            },
-          });
-      }
-    });
+    this.modalService.onHidden
+      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        // CF-008: Only proceed on explicit 'Yes'
+        if (modalRef.content?.value === 'Yes') {
+          this.messageBoardService
+            .deleteMessageBoardMessages([definition])
+            .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+            .subscribe({
+              next: () => {
+                this.loadMessages();
+              },
+            });
+        }
+      });
   }
 
   /** Check if current user is the author of a message */
@@ -232,6 +251,48 @@ export class MessageBoardComponent
   /** Check if user can edit/delete a message (author OR has MBALL) */
   canModify(message: MsgBoardMessageDefinition): boolean {
     return this.isAuthor(message) || this.hasMBALL();
+  }
+
+  /** Format time string for display */
+  formatTime(timeString?: string): string {
+    if (!timeString) {
+      return '';
+    }
+
+    // If already in 12-hour format (contains 'AM' or 'PM'), return as-is
+    if (timeString.includes('AM') || timeString.includes('PM') || timeString.includes('am') || timeString.includes('pm')) {
+      return timeString;
+    }
+
+    // Parse HH:mm:ss or HH:mm format
+    const timeParts = timeString.split(':');
+    if (timeParts.length < 2) {
+      return timeString; // Return as-is if format is unexpected
+    }
+
+    const hours = parseInt(timeParts[0], 10);
+    const minutes = timeParts[1];
+
+    if (isNaN(hours)) {
+      return timeString; // Return as-is if parsing fails
+    }
+
+    // Convert to 12-hour format
+    const period = hours >= 12 ? 'PM' : 'AM';
+    const displayHours = hours === 0 ? 12 : hours > 12 ? hours - 12 : hours;
+
+    return `${displayHours}:${minutes} ${period}`;
+  }
+
+  /** Custom sort handler matching certification module pattern */
+  customSort(event: SortEvent): void {
+    this.sortField = event.field;
+    this.sortOrder = event.order;
+
+    // Clone the messages array for sorting (Utilities.customSort modifies in place)
+    const messagesToSort = [...this.messages()];
+    Utilities.customSort(event, messagesToSort, this.headerConfig);
+    this.messages.set(messagesToSort as MsgBoardMessageDefinition[]);
   }
 
   /** Initialize pill tracking and restore state if returning to existing pill */
@@ -315,14 +376,6 @@ export class MessageBoardComponent
     const targetRoute = returnRoute && returnRoute !== '' ? returnRoute : '/home';
     console.log('[MessageBoard] Navigating to:', targetRoute);
     this.router.navigate([targetRoute]);
-  }
-
-  ngOnDestroy(): void {
-    // Store data in session when leaving the page, unless logging out
-    if (this.authenticationService.getUser()) {
-      this.saveDataToSessionStorage();
-    }
-    this.subSink.unsubscribe();
   }
 
   onHelp(): void {

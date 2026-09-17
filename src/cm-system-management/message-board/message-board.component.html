@@ -4,10 +4,15 @@
     <!-- Page Title and Help -->
     <div class="page-header">
       <h1 class="page-title">Message Board</h1>
-      <button type="button" class="help-link" (click)="onHelp()">
-        <sympl-icon name="si-help-circle" size="sm"></sympl-icon>
-        Help
-      </button>
+      <div class="page-actions">
+        <sympl-tertiary-button
+          icon="si-help-circle"
+          text="Help"
+          aria-label="Open Help Document"
+          (click)="onHelp()"
+        >
+        </sympl-tertiary-button>
+      </div>
     </div>
 
     <!-- Toolbar -->
@@ -16,11 +21,14 @@
         <!-- Subject Search -->
         <div class="search-field">
           <label class="search-label">Search by subject</label>
-          <cm-text
-            [value]="searchText()"
-            (valueChange)="onSearchChange($event)"
-            placeholder="Filter by subject..."
-          ></cm-text>
+          <div class="search-input-wrapper">
+            <sympl-icon name="si-search" size="sm" class="search-icon"></sympl-icon>
+            <cm-text
+              [value]="searchText()"
+              (valueChange)="onSearchChange($event)"
+              placeholder="Filter by subject..."
+            ></cm-text>
+          </div>
         </div>
 
         <!-- Display Filter -->
@@ -82,38 +90,78 @@
     <!-- Messages Table -->
     <div class="message-board-table">
       <p-table
+        class="overflow-class table-selector"
         [value]="messages()"
         [sortMode]="'single'"
         [loading]="isLoading()"
-        styleClass="p-datatable-sm"
         [scrollable]="true"
         scrollHeight="calc(100vh - 350px)"
+        [columnResizeMode]="'expand'"
+        responsiveLayout="scroll"
+        [customSort]="true"
+        (onSort)="customSort($event)"
       >
         <ng-template pTemplate="header">
           <tr>
-            <th pSortableColumn="EndDate" style="width: 120px">
-              End Date <p-sortIcon field="EndDate"></p-sortIcon>
+            <th class="border-gap end-date-width position-relative" pSortableColumn="EndDate">
+              End date
+              <i
+                class="si-sm float-end"
+                [ngClass]="{
+                  'si-arrow-up-down': sortField !== 'EndDate' || sortOrder === null,
+                  'si-arrow-up': sortField === 'EndDate' && sortOrder === 1,
+                  'si-arrow-down': sortField === 'EndDate' && sortOrder === -1
+                }"
+              ></i>
+              <span class="border-space-between"></span>
             </th>
-            <th pSortableColumn="EndTime" style="width: 110px">
-              End Time <p-sortIcon field="EndTime"></p-sortIcon>
+            <th class="border-gap end-time-width position-relative" pSortableColumn="EndTime">
+              End time
+              <i
+                class="si-sm float-end"
+                [ngClass]="{
+                  'si-arrow-up-down': sortField !== 'EndTime' || sortOrder === null,
+                  'si-arrow-up': sortField === 'EndTime' && sortOrder === 1,
+                  'si-arrow-down': sortField === 'EndTime' && sortOrder === -1
+                }"
+              ></i>
+              <span class="border-space-between"></span>
             </th>
-            <th pSortableColumn="From.DisplayValue" style="width: 180px">
-              From <p-sortIcon field="From.DisplayValue"></p-sortIcon>
+            <th class="border-gap from-width position-relative" pSortableColumn="From.DisplayValue">
+              From
+              <i
+                class="si-sm float-end"
+                [ngClass]="{
+                  'si-arrow-up-down': sortField !== 'From.DisplayValue' || sortOrder === null,
+                  'si-arrow-up': sortField === 'From.DisplayValue' && sortOrder === 1,
+                  'si-arrow-down': sortField === 'From.DisplayValue' && sortOrder === -1
+                }"
+              ></i>
+              <span class="border-space-between"></span>
             </th>
-            <th pSortableColumn="Subject">
-              Subject <p-sortIcon field="Subject"></p-sortIcon>
+            <th class="border-gap position-relative" pSortableColumn="Subject">
+              Subject
+              <i
+                class="si-sm float-end"
+                [ngClass]="{
+                  'si-arrow-up-down': sortField !== 'Subject' || sortOrder === null,
+                  'si-arrow-up': sortField === 'Subject' && sortOrder === 1,
+                  'si-arrow-down': sortField === 'Subject' && sortOrder === -1
+                }"
+              ></i>
+              <span class="border-space-between"></span>
             </th>
-            <th style="width: 180px; text-align: center">Actions</th>
+            <th class="actions-width">Actions</th>
           </tr>
         </ng-template>
 
         <ng-template pTemplate="body" let-message>
-          <tr (dblclick)="openEditPanel(message)">
-            <td>{{ message.EndDate | date: 'M/d/yyyy' }}</td>
-            <td>{{ message.EndTime | date: 'h:mm a' }}</td>
-            <td>{{ message.From?.DisplayValue }}</td>
-            <td>{{ message.Subject }}</td>
-            <td class="actions-col">
+          <tr class="align-top" (dblclick)="openEditPanel(message)">
+            <td class="p-2">{{ message.EndDate ? (message.EndDate | date: 'M/d/yyyy') : '' }}</td>
+            <td class="p-2">{{ formatTime(message.EndTime) }}</td>
+            <td class="p-2">{{ message.From?.DisplayValue }}</td>
+            <td class="p-2">{{ message.Subject }}</td>
+            <td class="p-2 actions-col">
               <div class="action-buttons">
                 <sympl-tertiary-button
                   icon="si-pencil"

@@ -124,6 +124,25 @@ body.no-fixed-header-padding {
     width: 68.5%;
   }
 }
+
+// Message Board sidebar needs more width and height for the form
+.sidebar-section-visible:has(.messageboard-template-section) {
+  .side-bar {
+    width: 35% !important;
+    min-width: 450px !important;
+    overflow: hidden !important;
+    height: calc(100dvh - 6.4rem) !important;
+  }
+  .left-container {
+    width: 65% !important;
+  }
+
+  // Increase sidenav-section height for message board
+  .sidenav-section {
+    height: calc(100% - 10px) !important;
+    overflow: hidden !important;
+  }
+}
 .sidebar-section-visible {
   .side-bar {
     height: calc(100dvh - 8.4rem) !important;

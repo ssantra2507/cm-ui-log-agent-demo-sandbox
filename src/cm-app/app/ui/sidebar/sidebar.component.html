@@ -384,7 +384,9 @@
   <!-- Message Board section-->
   @if (showMessageBoard) {
   <div class="messageboard-template-section bookMarkBarWrap">
+    @if(sidebarState){
     <div class="popout-overlay modal-backdrop" (click)="closeSideBar()"></div>
+    }
     <div
       id="side-bar-section"
       class="side-bar-wrapper pe-0 ps-0"
@@ -402,34 +404,24 @@
         ></sympl-icon>
       </div>
       }@else{
-      <div class="px-2 mx-1 d-flex justify-content-end my-3 close-btn bookMarkBarBtnWrap">
-        <sympl-icon
-          name="si-x"
-          class="col-auto cursorStyle"
-          size="md"
-          aria-label="Close"
-          (click)="closeSideBar()"
-        ></sympl-icon>
-      </div>
-      }
-      <div class="mx-3 d-flex" [ngClass]="sidebarState ? 'pb-1' : 'review-heading-border align-items-center'">
-        <div class="col px-0 pb-1">
-          <div class="header-text mb-0 review-comments" [id]="'sidebarMessageBoard'">
+      <div class="messageboard-header-wrapper">
+        <div class="header-text-wrapper">
+          <div class="header-text" [id]="'sidebarMessageBoard'">
             {{ messageBoardDetails?.isCreateMode ? 'New Message' : 'Edit Message' }}
           </div>
         </div>
-        <div class="col-auto pe-0 pb-1 popout-section">
-          <sympl-tertiary-button
-            type="button"
-            icon="si-arrow-up-right"
-            aria-label="Popout"
-            text="Pop out"
-            (click)="popOutCommentSection()"
-          >
-          </sympl-tertiary-button>
+        <div class="close-btn-wrapper">
+          <sympl-icon
+            name="si-x"
+            class="cursorStyle"
+            size="md"
+            aria-label="Close"
+            (click)="closeSideBar()"
+          ></sympl-icon>
         </div>
       </div>
-      <div class="mx-3" [ngClass]="sidebarState ? 'pb-3' : ''">
+      }
+      <div class="messageboard-content" [ngClass]="sidebarState ? 'pb-3' : ''">
         @if(messageBoardDetails){
         <cm-app-message-board-entry-panel
           [messageData]="messageBoardDetails.message"
