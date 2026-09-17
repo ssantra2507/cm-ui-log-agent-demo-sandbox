@@ -841,14 +841,57 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
     // Both assignment-field screens write the same object through `HCMStaffAssignMethodSet`, and each
     // decides for itself whether it has anything to write.
     if (!this.priorityRuleAssignment) {
+      // The per-facility screen reports an unanswered Second Assignment on the click itself, so Save is
+      // offered while the grid holds a half set up facility — see its `validateForSave`.
+      if (this.multipleFacilityAssignments) {
+        return !this.assignmentSelectionChanged && (this.facilityAssignment?.saveDisabled ?? true);
+      }
       // Changing the toggle is a change to save in its own right — it replaces every stored assignment —
       // so Save opens up even on an untouched screen, as long as that screen is complete enough to post.
       if (this.assignmentSelectionChanged) {
-        return this.activeAssignmentScreen?.saveIncomplete ?? true;
+        return this.sharedConfiguration?.saveIncomplete ?? true;
       }
-      return this.activeAssignmentScreen?.saveDisabled ?? true;
+      return this.sharedConfiguration?.saveDisabled ?? true;
     }
     return this.isInquiryMode || this.theForm.invalid || this.theForm.pristine;
+  }
+
+  /**
+   * Whether the Facility Assignment drawer is open on a facility with First Assignment and Second
+   * Assignment both empty. A facility is assigned on at least one encounter field, so nothing about it can
+   * be written while neither has been chosen. Closed drawer, nothing to report.
+   */
+  private get facilityAssignmentUnanswered(): boolean {
+    const drawer = this.sidebarCommentsService.getFacilityAssignmentDraft();
+    return !!drawer && !drawer.firstAssignment && !drawer.secondAssignment;
+  }
+
+  /**
+   * Whether the Assignment Definition tab's assignment-field screen has everything it needs to be
+   * written, asking whichever fields are still unanswered to state "Required" under themselves when it
+   * does not. Nothing is posted in that case — not even a confirmed "Multiple Facility Assignments"
+   * change, which would drop every stored assignment.
+   */
+  private validateAssignmentScreen(): boolean {
+    if (this.multipleFacilityAssignments) {
+      // A facility part-way through a two-field setup, anywhere in the grid: the drawer is brought back
+      // to it with "Required" under the dropdown that was left empty.
+      if (this.facilityAssignment?.validateForSave() === false) {
+        return false;
+      }
+      // The open facility has both dropdowns empty. That changes nothing on the grid, so the check above
+      // never sees it — the drawer's own values are read instead.
+      if (this.facilityAssignmentUnanswered) {
+        this.sidebarCommentsService.requestFacilityAssignmentValidation();
+        return false;
+      }
+      return true;
+    }
+    if (this.sharedConfiguration?.saveIncomplete) {
+      this.sharedConfiguration.reportUnanswered();
+      return false;
+    }
+    return true;
   }
 
   save(saveAndClose: boolean = false): void {
@@ -918,7 +961,17 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
    * stored today.
    */
   private saveAssignMethod(saveAndClose: boolean): void {
+    // Unanswered dropdowns are reported ahead of the gate below, so Save and Save & close state which
+    // field is missing rather than being dropped with nothing shown on screen.
+    if (!this.validateAssignmentScreen()) {
+      return;
+    }
     if (this.saveDisabled) {
+      // Nothing to write, and answered throughout. Save has nothing to do, but Save & close still closes
+      // the pill rather than leaving the button looking broken.
+      if (saveAndClose) {
+        this.saveComplete.emit(true);
+      }
       return;
     }
     if (this.assignmentSelectionChanged) {

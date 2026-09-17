@@ -62,6 +62,7 @@ import {
 import { HelpService } from 'src/cm-help/service/help.service';
 import {
   FacilityAssignmentSidebarDetails,
+  FacilityAssignmentUpdate,
   SidebarCommentsService,
   SysRuleFunctionRow,
   SysRuleFunctionsSidebarDetails,
@@ -212,6 +213,9 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
    * whenever the drawer moves to another facility, or the field stops applying.
    */
   public facilitySecondAssignmentTouched = false;
+
+  /** The same, for the First Assignment dropdown, which every facility has to answer. */
+  public facilityFirstAssignmentTouched = false;
 
   public readonly facilityAssignByOptions: { key: number; text: string }[] = [
     { key: 1, text: 'Single Encounter Field' },
@@ -1352,6 +1356,8 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
             this.facilityFirstAssignment = null;
             this.facilitySecondAssignment = null;
             this.facilitySecondAssignmentTouched = false;
+            this.facilityFirstAssignmentTouched = false;
+            this.sidebarCommentStatus.setFacilityAssignmentDraft(null);
           }
           this.showFacilityAssignment = status;
           this.toggleSidebarVisibility(status);
@@ -1370,9 +1376,18 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
           this.facilitySecondAssignment = details?.secondAssignment ?? null;
           // Another facility's fields are not ones this user has left empty.
           this.facilitySecondAssignmentTouched = false;
+          this.facilityFirstAssignmentTouched = false;
+          this.publishFacilityAssignmentDraft();
         })
       )
       .subscribe();
+
+    // Save was clicked with a dropdown still unanswered: from here on the fields report being empty
+    // themselves, the same way leaving them that way by hand does.
+    this.subSink.sink = this.sidebarCommentStatus.facilityAssignmentValidate$.subscribe(() => {
+      this.facilitySecondAssignmentTouched = true;
+      this.facilityFirstAssignmentTouched = true;
+    });
   }
 
   /** Encounter fields the first dropdown offers, as the Assignment Definition tab read them. */
@@ -1437,6 +1452,20 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   }
 
   /**
+   * What the First Assignment dropdown states under itself. Every facility assigns on at least one
+   * encounter field, so an empty one is reported once the user has left it that way — or once Save has
+   * been clicked on it, which is the same unanswered field reached from the other direction.
+   */
+  get facilityFirstAssignmentError(): string {
+    return !this.facilityFirstAssignment && this.facilityFirstAssignmentTouched ? 'Required' : '';
+  }
+
+  /** The user has left the First Assignment dropdown; from here on an empty one is reported as such. */
+  onFacilityFirstAssignmentBlur(): void {
+    this.facilityFirstAssignmentTouched = true;
+  }
+
+  /**
    * The same field cannot be used twice. Now that the first field is kept out of the second dropdown
    * this is not reachable by picking, so it stands as a guard on a pair pushed in already colliding.
    */
@@ -1487,12 +1516,31 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     if (!this.facilityAssignmentDetails) {
       return;
     }
-    this.sidebarCommentStatus.requestFacilityAssignmentUpdate({
+    this.sidebarCommentStatus.requestFacilityAssignmentUpdate(this.facilityAssignmentSelection());
+    this.publishFacilityAssignmentDraft();
+  }
+
+  /**
+   * Leaves the drawer's values where the Assignment Definition tab can read them on the Save click.
+   *
+   * Separate from the update above because the tab takes that as an edit to a facility, and drops one
+   * that changes nothing — a facility opened with both dropdowns empty being exactly that. Save still has
+   * to see those empty fields to report them.
+   */
+  private publishFacilityAssignmentDraft(): void {
+    this.sidebarCommentStatus.setFacilityAssignmentDraft(
+      this.facilityAssignmentDetails ? this.facilityAssignmentSelection() : null
+    );
+  }
+
+  /** The drawer's values as the tab reads them. */
+  private facilityAssignmentSelection(): FacilityAssignmentUpdate {
+    return {
       index: this.facilityAssignmentDetails.index,
       numberOfAssignVars: this.facilityAssignBy,
       firstAssignment: this.facilityFirstAssignment,
       secondAssignment: this.facilityAssignBy === 2 ? this.facilitySecondAssignment : null,
-    });
+    };
   }
 
   closeFacilityAssignment(): void {

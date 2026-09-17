@@ -63,6 +63,9 @@ export class SharedAssignmentConfigurationComponent extends CleanUpComponent imp
    */
   secondAssignmentTouched = false;
 
+  /** The same, for the First Assignment dropdown, which the site always has to answer. */
+  firstAssignmentTouched = false;
+
   /**
    * The assignment record the last read returned, kept so the form can be filled from it. Null until the
    * first read comes back with one.
@@ -122,6 +125,36 @@ export class SharedAssignmentConfigurationComponent extends CleanUpComponent imp
   get secondAssignmentError(): string {
     const missing = this.showSecondAssignment && !this.theForm?.get('SecondAssignment')?.value;
     return missing && this.secondAssignmentTouched ? 'Required' : '';
+  }
+
+  /**
+   * What the First Assignment dropdown states under itself. The site assigns on at least one encounter
+   * field, so an empty one is reported once the user has left it that way — or once Save has been clicked
+   * on it, which is the same unanswered field reached from the other direction.
+   */
+  get firstAssignmentError(): string {
+    return !this.theForm?.get('FirstAssignment')?.value && this.firstAssignmentTouched ? 'Required' : '';
+  }
+
+  /** The user has left the First Assignment dropdown; from here on an empty one is reported as such. */
+  onFirstAssignmentBlur(): void {
+    // The web component emits outside Angular's zone, so the write is brought back in by hand.
+    this.ngZone.run(() => {
+      this.firstAssignmentTouched = true;
+      this.cdr.markForCheck();
+    });
+  }
+
+  /**
+   * States every dropdown the configuration is still waiting on, raised by the Save click.
+   *
+   * The fields are held back from reporting themselves until they have been left empty, so a Save that
+   * cannot go out would otherwise be refused with nothing shown on screen.
+   */
+  reportUnanswered(): void {
+    this.firstAssignmentTouched = true;
+    this.secondAssignmentTouched = true;
+    this.cdr.markForCheck();
   }
 
   /** The user has left the Second Assignment dropdown; from here on an empty one is reported as such. */
@@ -316,5 +349,6 @@ export class SharedAssignmentConfigurationComponent extends CleanUpComponent imp
     });
     // What was read back is the stored setup, not a field this user has left empty.
     this.secondAssignmentTouched = false;
+    this.firstAssignmentTouched = false;
   }
 }

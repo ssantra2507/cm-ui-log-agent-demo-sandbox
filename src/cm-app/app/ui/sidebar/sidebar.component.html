@@ -762,8 +762,11 @@
                 [value]="facilityFirstAssignment"
                 [searchable]="true"
                 [showClear]="true"
+                required
                 [maxHeight]="facilityAssignmentMenuHeight"
+                [errorMessage]="facilityFirstAssignmentError"
                 (symplvalue)="onFacilityAssignmentFieldChange(1, $event.detail)"
+                (symplBlur)="onFacilityFirstAssignmentBlur()"
               ></sympl-dropdown>
             </div>
 
@@ -781,6 +784,7 @@
                     [value]="facilitySecondAssignment"
                     [searchable]="true"
                     [showClear]="true"
+                    required
                     [maxHeight]="facilityAssignmentMenuHeight"
                     [errorMessage]="facilitySecondAssignmentError"
                     (symplvalue)="onFacilityAssignmentFieldChange(2, $event.detail)"

@@ -37,7 +37,9 @@
           [searchable]="true"
           [showClear]="true"
           [maxHeight]="assignmentFieldMenuHeight"
+          [errorMessage]="firstAssignmentError"
           (symplvalue)="onAssignmentFieldChange('FirstAssignment', $event.detail)"
+          (symplBlur)="onFirstAssignmentBlur()"
         ></sympl-dropdown>
       }
     </div>
