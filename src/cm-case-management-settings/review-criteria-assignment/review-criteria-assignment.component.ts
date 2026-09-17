@@ -73,8 +73,8 @@ export class ReviewCriteriaAssignmentComponent
   /** True when this pill was opened read-only (e.g. "Open as Read-Only" on a locked record) - mirrors CertificationComponent.isInquiryMode */
   isInquiryMode = false;
 
-  /** False hides the InterQual column entirely - false when site param INTERQUAL? = 'N' */
-  showInterQualColumn = true;
+  /** False hides the InterQualMRS column entirely - false when site param INTERQUALMRS? = 'N' */
+  showInterQualMRSColumn = true;
 
   /** False hides the MCG column entirely - false when site param MCG GUIDELINES? = 'N' */
   showMCGColumn = true;
@@ -290,13 +290,13 @@ export class ReviewCriteriaAssignmentComponent
     return group;
   }
 
-  /** Each column is hidden independently when its own site parameter is 'N' (e.g. InterQual = Y and MCG = N shows only the InterQual column) */
+  /** Each column is hidden independently when its own site parameter is 'N' (e.g. InterQualMRS = Y and MCG = N shows only the InterQualMRS column) */
   private loadMCGColumnVisibility(): void {
     this.subSink.sink = forkJoin([
-      this.coreService.getSiteParameter('INTERQUAL?'),
+      this.coreService.getSiteParameter('INTERQUALMRS?'),
       this.coreService.getSiteParameter('MCG GUIDELINES?'),
-    ]).subscribe(([interQualParam, mcgParam]) => {
-      this.showInterQualColumn = interQualParam !== 'N';
+    ]).subscribe(([interQualMRSParam, mcgParam]) => {
+      this.showInterQualMRSColumn = interQualMRSParam !== 'N';
       this.showMCGColumn = mcgParam !== 'N';
     });
   }
@@ -447,7 +447,7 @@ private buildCriteriaGroup(response?: FacilityCriteriaAssignment): FormGroup {
       const facility = row.get('Facility')?.value as DictTerm;
       const g = this.criteriaByRow.get(row);
       const c = g ? g.value : this.buildCriteriaGroup().value;
-      return `${facility?.Name ?? ''}: InterQual ${this.describe(c.InterQualActive, c.InterQualTabOrder)}, MCG ${this.describe(
+      return `${facility?.Name ?? ''}: InterQualMRS ${this.describe(c.InterQualMRSActive, c.InterQualTabOrderMRS)}, MCG ${this.describe(
         c.MillimanActive,
         c.MillimanTabOrder
       )}`;
@@ -474,14 +474,19 @@ private buildCriteriaGroup(response?: FacilityCriteriaAssignment): FormGroup {
       const interQualMRSActive = this.parseToggleValue(criteria.InterQualMRSActive);
       // debug: show criteria values before building request
 
+      // Concurrent Review Entry only renders the MCG/InterQualMRS tabs when their TabOrder is > 0
+      // (see ConcurrentReviewEntryComponent.showAndHideTabs) - it never has a UI of its own to set
+      // that value, and per that method's own comment the actual number is meaningless in CM Web, so
+      // turning a criteria on here has to stamp a positive TabOrder itself or the tab can never appear.
+      // Turning it off leaves the stored TabOrder alone; Active === 'N' already keeps the tab hidden.
       const request: FacilityCriteriaAssignment = {
         FacilityOID: facility.OID,
         InterQual: interQualActive ? 'Y' : 'N',
         InterQualTabOrder: criteria.InterQualTabOrder,
         Milliman: millimanActive ? 'Y' : 'N',
-        MillimanTabOrder: criteria.MillimanTabOrder,
+        MillimanTabOrder: millimanActive ? criteria.MillimanTabOrder || 1 : criteria.MillimanTabOrder,
         InterQualMRS: interQualMRSActive ? 'Y' : 'N',
-        InterQualTabOrderMRS: criteria.InterQualTabOrderMRS,
+        InterQualTabOrderMRS: interQualMRSActive ? criteria.InterQualTabOrderMRS || 1 : criteria.InterQualTabOrderMRS,
       };
       return this.hcmApiService.facilityCriteriaSet(request).pipe(catchError((err) => of({ error: err })));
     });
