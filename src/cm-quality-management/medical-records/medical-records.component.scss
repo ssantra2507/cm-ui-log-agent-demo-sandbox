@@ -64,12 +64,14 @@
   min-height: 1px;
 }
 
-/* position-relative on the host form anchors the cm-form-footer's position-absolute strip to the
-   form element instead of escaping to .layout-container-div (position: fixed, full viewport width).
-   This is the same pattern used by cm-app-concurrent-review-entry and keeps the footer inside the
-   left-container so it automatically shifts left when the favourites sidebar opens. */
-:host > form {
-  position: relative;
+/* Outer container height — override the global patientdetails-* heights to leave room for the
+   footer band below the scrollable area. Mirrors Surgery's values (global minus ~2.6rem). */
+:host .patientdetails-collapsed {
+  height: calc(100dvh - 11.7rem);
+}
+
+:host .patientdetails-expanded {
+  height: calc(100dvh - 17.5rem);
 }
 
 /* Inset the button strip to the card's edges. Vertical padding is deliberately left to the footer's own
