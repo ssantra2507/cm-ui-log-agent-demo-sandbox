@@ -9,6 +9,7 @@ import { BehaviorSubject, Observable, Subject, of } from 'rxjs';
 import { FieldsTabV2Component } from './fields-tab-v2.component';
 import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { RdeService } from 'src/cm-services/core/rde.service';
@@ -33,6 +34,12 @@ describe('FieldsTabV2Component', () => {
   let addbottomRow: Subject<void>;
   let addaboveSelectedRow: Subject<void>;
   let tabvalid: BehaviorSubject<boolean>;
+  /**
+   * `CommonPropertiesService.inlineError` — how `cm-comment` reports the errors it is *showing* on every
+   * keystroke, before blur writes the text through to the row. Stubbed as the bare subject because the
+   * real service resolves a site parameter over HTTP in a field initialiser.
+   */
+  let inlineError: BehaviorSubject<boolean>;
   /**
    * `BsModalService.onHide` is how the confirmation modal reports its outcome — the component
    * subscribes to it and only then acts. It must therefore be a Subject the test can emit on: a bare
@@ -98,6 +105,7 @@ describe('FieldsTabV2Component', () => {
     addbottomRow = new Subject<void>();
     addaboveSelectedRow = new Subject<void>();
     tabvalid = new BehaviorSubject<boolean>(false);
+    inlineError = new BehaviorSubject<boolean>(false);
 
     await TestBed.configureTestingModule({
       declarations: [FieldsTabV2Component],
@@ -159,6 +167,7 @@ describe('FieldsTabV2Component', () => {
             getRdeUserFormData: () => of({ Criteria: [] }),
           },
         },
+        { provide: CommonPropertiesService, useValue: { inlineError } },
         { provide: RdeService, useValue: { getRDEFormTypeMandatoryFields: () => [] } },
         { provide: NgxSpinnerService, useValue: jasmine.createSpyObj('NgxSpinnerService', ['show', 'hide']) },
       ],
@@ -1070,6 +1079,70 @@ describe('FieldsTabV2Component', () => {
 
       blockPanels();
       a.get('Mandatory')?.setValue(true);
+
+      expect(component.panelInvalid()).toBeFalse();
+    });
+
+    it('blocks on the errors a panel text area is showing before blur writes them to the row', () => {
+      // The Prompt/Instructions/HTML areas are `cm-comment`, which only writes through to the row in
+      // `updateValues()` on blur — so the row stays valid while the control is already showing
+      // "Cannot contain …". Without this the close button stayed enabled until the user clicked out.
+      const [a] = seedRows({ Criteria: 'A' });
+      component.onRowExpanded({ key: component.rowKey(a) });
+      expect(component.panelInvalid()).toBeFalse();
+
+      inlineError.next(true);
+      expect(component.panelInvalid()).toBeTrue();
+
+      // And re-enables the moment the offending character is deleted, without waiting for blur either.
+      inlineError.next(false);
+      expect(component.panelInvalid()).toBeFalse();
+    });
+
+    it('refuses to collapse a panel whose text area is showing an error', () => {
+      const [a] = seedRows({ Criteria: 'A' });
+      const grid = stubGrid();
+      component.onRowExpanded({ key: component.rowKey(a) });
+      inlineError.next(true);
+
+      component.toggleConfig(a);
+
+      expect(grid.collapseRow).not.toHaveBeenCalled();
+      expect(a.get('isCustomize')?.value).toBeTrue();
+    });
+
+    it('does not inherit a text area error raised before the panel opened', () => {
+      // `inlineError` is a BehaviorSubject fed by every comment control on the screen, so subscribing
+      // replays a verdict about a control that is not in this panel — and often no longer exists.
+      const [a] = seedRows({ Criteria: 'A' });
+      inlineError.next(true);
+
+      component.onRowExpanded({ key: component.rowKey(a) });
+
+      expect(component.panelInvalid()).toBeFalse();
+    });
+
+    it('drops the text area error when the panel closes', () => {
+      const [a] = seedRows({ Criteria: 'A' });
+      component.onRowExpanded({ key: component.rowKey(a) });
+      inlineError.next(true);
+
+      component.onRowCollapsed({ key: component.rowKey(a) });
+
+      expect(component.panelInvalid()).toBeFalse();
+      // No lingering subscription either: a later emission belongs to some other screen's control.
+      inlineError.next(true);
+      expect(component.panelInvalid()).toBeFalse();
+    });
+
+    it('never blocks on a text area error in inquiry mode', () => {
+      // Same reasoning as `isPanelInvalid`: nothing on this screen is editable, so a blocked close
+      // button would trap the user with no way to clear it.
+      const [a] = seedRows({ Criteria: 'A' });
+      fixture.componentRef.setInput('isInquiryMode', true);
+      component.onRowExpanded({ key: component.rowKey(a) });
+
+      inlineError.next(true);
 
       expect(component.panelInvalid()).toBeFalse();
     });

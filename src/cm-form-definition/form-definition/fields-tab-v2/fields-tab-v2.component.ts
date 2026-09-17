@@ -22,7 +22,7 @@ import { DxDataGridComponent } from 'devextreme-angular';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { MidasFunctions } from 'projects/cm-midas-api';
-import { Subscription } from 'rxjs';
+import { Subscription, skip } from 'rxjs';
 
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
@@ -31,6 +31,7 @@ import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { warningMessages } from 'src/cm-core/classes/constant';
 import { ExcludeList, MemberOfTypes } from 'src/cm-model/form-definition';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { RdeService } from 'src/cm-services/core/rde.service';
@@ -265,14 +266,33 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   readonly configReady = signal(false);
 
   /**
-   * Whether the open Customizations panel currently holds validation errors, ignoring the grid-row
-   * `Criteria` cell. Cached in a signal rather than computed in the template: the answer comes from
+   * Whether the open panel's *row value* holds validation errors, ignoring the grid-row `Criteria`
+   * cell. Cached in a signal rather than computed in the template: the answer comes from
    * `FieldTabService.customizeFormValidate`, which rebuilds a whole row FormGroup through
    * `populateFieldTable`, and the close button's `[disabled]` binding is read on every pass.
    */
-  readonly panelInvalid = signal(false);
+  private readonly panelValueInvalid = signal(false);
 
-  /** Live subscription behind `panelInvalid`, one at a time — only one panel can be open. */
+  /**
+   * Errors the open panel is showing that the row value does not know about yet.
+   *
+   * `cm-comment` (the Prompt/Instructions/HTML text areas) only writes through to the row control in
+   * `updateValues()`, which its template calls on **blur** — so `CriteriaInstructions` and friends stay
+   * clean while the control itself is already rendering `Cannot contain …` for an invalid cache
+   * character. Watching the row alone therefore left the close button enabled until the user clicked
+   * out of the text area. The control publishes that live verdict on every keystroke through
+   * `CommonPropertiesService.inlineError`, which is the same channel the legacy Fields tab's
+   * `PromptTabComponent.onChange` feeds into `validateAddrow`.
+   */
+  private readonly panelInlineError = signal(false);
+
+  /**
+   * Whether the open Customizations panel currently holds validation errors — the close button's
+   * `[disabled]`, and the tooltip that explains it.
+   */
+  readonly panelInvalid = computed(() => this.panelValueInvalid() || this.panelInlineError());
+
+  /** Live subscriptions behind `panelInvalid`, one set at a time — only one panel can be open. */
   private panelValiditySub: Subscription | null = null;
 
   private readonly rowMenuCache = new WeakMap<FormGroup, { signature: string; items: ISymplContextualMenuItem[] }>();
@@ -310,6 +330,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     private readonly fieldTabService: FieldTabService,
     private readonly formDefinitionService: FormDefinitionService,
     private readonly rdeService: RdeService,
+    private readonly commonProperties: CommonPropertiesService,
     private readonly spinner: NgxSpinnerService,
     private readonly route: ActivatedRoute,
     modalService: BsModalService,
@@ -868,13 +889,23 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   }
 
   /**
+   * `isPanelInvalid` plus the errors only the open panel's own controls know about — see
+   * `panelInlineError`. Every guard that refuses to *give up* an open panel asks this, so the refusal
+   * and the disabled close button always agree; `isPanelInvalid` on its own stays the right question for
+   * a row whose panel is not on screen, which has no live controls to ask.
+   */
+  private isOpenPanelInvalid(row: FormGroup | null | undefined): boolean {
+    return this.isPanelInvalid(row) || (!!row && row === this.openConfigRow() && this.panelInlineError());
+  }
+
+  /**
    * The open row that refuses to give up the panel, or null. `target` is the row a caller is trying to
    * open — re-opening the row that is already open is never blocked by itself, which is what keeps the
    * pill restore in `restoreOpenConfig` working for a definition that hydrates invalid.
    */
   private blockingPanelRow(target: FormGroup | null | undefined): FormGroup | null {
     const open = this.openConfigRow();
-    return open && open !== target && this.isPanelInvalid(open) ? open : null;
+    return open && open !== target && this.isOpenPanelInvalid(open) ? open : null;
   }
 
   /**
@@ -1004,7 +1035,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    */
   public onRowCollapsing(event: DxRowEvent): void {
     const row = this.rowFromKey(event?.key);
-    if (this.isPanelInvalid(row)) {
+    if (this.isOpenPanelInvalid(row)) {
       event.cancel = true;
       this.revealPanelErrors(row);
     }
@@ -1050,13 +1081,24 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   private watchPanelValidity(row: FormGroup | null): void {
     this.panelValiditySub?.unsubscribe();
     this.panelValiditySub = null;
-    this.panelInvalid.set(this.isPanelInvalid(row));
+    this.panelValueInvalid.set(this.isPanelInvalid(row));
+    // Never inherited across panels: the flag belongs to a text area that is being destroyed with the
+    // panel it lived in.
+    this.panelInlineError.set(false);
     if (!row) {
       return;
     }
     this.panelValiditySub = row.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.panelInvalid.set(this.isPanelInvalid(row)));
+      .subscribe(() => this.panelValueInvalid.set(this.isPanelInvalid(row)));
+    // `skip(1)`: `inlineError` is a `BehaviorSubject`, so subscribing replays whatever the last comment
+    // control anywhere on the screen left behind. Only emissions raised while *this* panel is open —
+    // i.e. by its own text areas — are ours to act on.
+    this.panelValiditySub.add(
+      this.commonProperties?.inlineError
+        ?.pipe(skip(1), takeUntilDestroyed(this.destroyRef))
+        .subscribe((invalid) => this.panelInlineError.set(!!invalid && !this.isInquiryMode())),
+    );
   }
 
   /**
@@ -1091,7 +1133,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     if (row.get('isCustomize')?.value) {
       // Silent refusal. The close button is already disabled while the panel is invalid, so this only
       // catches the menu/programmatic path and a one-tick-stale `panelInvalid`.
-      if (this.isPanelInvalid(row)) {
+      if (this.isOpenPanelInvalid(row)) {
         this.revealPanelErrors(row);
         return;
       }
