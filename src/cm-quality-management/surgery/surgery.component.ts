@@ -3,6 +3,8 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
+  effect,
+  EffectRef,
   OnDestroy,
   OnInit,
   ViewChild,
@@ -148,6 +150,10 @@ export class SurgeryComponent
    *  call zeroes out sidebarEnabled via the registerForSidebarDocument subscription. */
   private lastDocumentStatus = false;
 
+  /** Reacts to coreService.countOfDocument (set true by DocumentListComponent whenever a document is
+   * added/generated/deleted) and refreshes the "Documents" badge count via commonEffect()/countOfList(). */
+  private countEffect: EffectRef;
+
   constructor(
     protected override authenticationService: AuthenticationService,
     public override patientService: PatientService,
@@ -200,6 +206,27 @@ export class SurgeryComponent
     );
     this.moduleFunction = this.careManagementFunctions?.getFunctionFromFunctionCode(MidasFunctions.SE);
     this.rowBuilders = new SurgeryRowBuilders(this.fb, this.customValidators);
+    this.countEffect = effect(() => {
+      this.commonEffect();
+    });
+  }
+
+  /**
+   * Refreshes the "Document list (n)" toolbar count.
+   *
+   * MUST be overridden here even though the base already implements it (modulecomponent.ts:432): this
+   * component is `ChangeDetectionStrategy.OnPush`, and the base assigns `documentLength` inside a
+   * subscribe callback with no `markForCheck()`. Adding/deleting a document in the sidebar therefore
+   * refetched the count correctly but left the toolbar label painted with the OLD number until some
+   * unrelated interaction happened to dirty the view. Mirrors obstetrics.component.ts:244-250 (CF-010).
+   */
+  public override countOfList(): void {
+    this.subSink.sink = this.documentService?.documentCount(this.valueData).subscribe((res) => {
+      this.documentLength = res;
+      this.coreService.countOfDocument?.set(false);
+      this.cd.markForCheck();
+      this.cd.detectChanges();
+    });
   }
 
   ngOnInit(): void {
@@ -350,6 +377,7 @@ export class SurgeryComponent
       }
     }
     this.sidebarCommentService.setDocumentSidebarStatus(false);
+    this.countEffect?.destroy();
     super.ngOnDestroy();
   }
 
@@ -1130,6 +1158,14 @@ export class SurgeryComponent
   }
 
   private finishSave(saveAndClose: boolean): void {
+    // Flush document-list comments/attachments to the API before the entity save, exactly as every
+    // sibling form does (workers-compensation.component.ts:892-893). Without this the comment only ever
+    // lives in the FormArray/sessionStorage and is discarded when documentList is stripped below.
+    // sharedProcessSessionStorageData covers pages not currently rendered (read from storage);
+    // sharedDocumentListSave covers the live FormArray, filtered to dirty comments / touched Files.
+    this.sharedProcessSessionStorageData();
+    this.sharedDocumentListSave();
+
     // SaveOnly sent in the tuple even though SurgerySet cannot forward it (CF-027) — 1 = stay, 0 = close.
     this.saveOnly = !saveAndClose || this.documentGenerateSelected ? 1 : 0;
 
