@@ -262,8 +262,12 @@ export class SharedAssignmentConfigurationComponent extends CleanUpComponent imp
     return null;
   }
 
+  get isDirty(): boolean {
+    return this.theForm.dirty;
+  }
+
   get saveDisabled(): boolean {
-    return this.theForm.invalid || this.theForm.pristine;
+    return this.theForm.invalid;
   }
 
   /**

@@ -1096,8 +1096,14 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
 
   // ── Save ────────────────────────────────────────────────────────────────────
 
+  /** saveDisabled - gated only by isInquiryMode; isDirty tracks edits separately for the pill. */
   get saveDisabled(): boolean {
-    return this.isInquiryMode || this.editedNodes.size === 0;
+    return this.isInquiryMode;
+  }
+
+  /** isDirty - true once a rule has been edited this session; drives the pill's unsaved-changes indicator. */
+  get isDirty(): boolean {
+    return this.editedNodes.size > 0;
   }
 
   public triggerSave(saveAndClose: boolean = false): void {
@@ -1123,7 +1129,9 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
       .filter((request): request is HCMAssignWorkByRulesAssData => request !== null);
 
     if (!requests.length) {
+      // No edits: skip API call but emit saveComplete for Save & Close to work
       this.editedNodes.clear();
+      this.saveComplete.emit(saveAndClose);
       return;
     }
 
