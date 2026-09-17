@@ -6,7 +6,8 @@
   autocorrect="off"
   autocapitalize="off"
   spellcheck="false"
-  class="h-100">
+  class="h-100"
+  [(appSelectFirstInvalid)]="selectInvalidField">
   <div
     class="d-flex flex-column pb-1 scrollbar"
     [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'">
@@ -43,7 +44,17 @@
       <!-- main form pane. Held back until the first load settles so the spinner — not a form with an
            empty criteria list and no read-only decision applied yet — is what the user sees. -->
       @if (moduleInitialized()) {
-      <div #mainform class="container-fluid no-padding alloybody ipad-container-padding padding-content">
+      <!-- A nested `<form>`, not a `<div>`: `SelectFirstInvalidDirective` (bound above, on the outer
+           form) only searches under a `form` ancestor — same convention Certification's per-tab
+           `<form [formGroup]="theForm">` already relies on, so the shared directive stays untouched. -->
+      <form
+        #mainform
+        [formGroup]="medicalRecordsForm"
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="off"
+        spellcheck="false"
+        class="container-fluid no-padding alloybody ipad-container-padding padding-content">
         <div class="row g-0">
           <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 bg-white form-area card-border">
             @if (focusName()) {
@@ -182,7 +193,7 @@
             </div>
           </div>
         </div>
-      </div>
+      </form>
       }
     </div>
   </div>

@@ -15,7 +15,7 @@ import { CriteriaCell } from './criteria-cell';
       [id]="'criteriaComment' + cell.index"
       [secure]="false"
       [override]="state.secureOverride()"
-      commentsCSS="form-control"
+      [commentsCSS]="requiredMessage() ? 'form-control form-icon-field-invalid' : 'form-control'"
       [viewonly]="isReadonly"
       [commentRows]="2"
       [externalErrorMessage]="requiredMessage()"

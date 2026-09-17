@@ -43,6 +43,7 @@ import { Utilities, updateFormValidity } from 'src/cm-core/classes/utilities';
 import { MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { DetailMessageComponent } from 'src/cm-core/modal/detailmessage/detailmessage.component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
 import { FormHeaderComponent } from 'src/cm-core/layout/form-header/form-header.component';
 import { FormFooterComponent } from 'src/cm-core/layout/form-footer/form-footer.component';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
@@ -100,7 +101,15 @@ import { MedicalRecordsTestIds } from './medical-records.testids';
 @Component({
   standalone: true,
   selector: 'cm-app-medical-records',
-  imports: [CommonModule, NgxSpinnerModule, CmCoreModule, FormHeaderComponent, FormFooterComponent, CriteriaGridComponent],
+  imports: [
+    CommonModule,
+    NgxSpinnerModule,
+    CmCoreModule,
+    FormHeaderComponent,
+    FormFooterComponent,
+    CriteriaGridComponent,
+    SelectFirstInvalidDirective,
+  ],
   // On the host, not the grid: the grid renders through the registry while `save` encodes through it,
   // and one instance is what guarantees both resolve a criterion the same way.
   providers: [...provideCriteriaGrid()],
@@ -182,6 +191,11 @@ export class MedicalRecordsComponent
   public readonly commentsMaxLength = 32500;
   /** `MaxLength = 25` on `txtFocusID` (MedRecQA.vb:393) — NOT 30, and NOT mandatory. */
   public readonly focusIDMaxLength = 25;
+
+  /** flips true on a failed save to trigger `SelectFirstInvalidDirective` (same convention as
+   *  Certification), so the user lands on the first invalid field — static or criteria row —
+   *  instead of having to scroll and hunt for it themselves. */
+  public selectInvalidField = false;
 
   public readonly testIds = MedicalRecordsTestIds;
 
@@ -468,14 +482,14 @@ export class MedicalRecordsComponent
       // until the user explicitly chooses "Open as Read-Only". Clicking "Cancel" navigates away via
       // the base-class leavePage() path, so no cleanup is needed here.
       this.showRecordLockedOnLoadMessage({ ...this.medicalRecords, OID: this.recordOID() } as Focus, () => {
-        this.isInquiryMode = true;
-        this.isInquiry.set(true);
-        this.medicalRecordsForm.disable({ emitEvent: false });
-        if (this.theData?.LockID) {
-          this.lockingService.removeLock(this.theData.LockID);
+      this.isInquiryMode = true;
+      this.isInquiry.set(true);
+      this.medicalRecordsForm.disable({ emitEvent: false });
+      if (this.theData?.LockID) {
+        this.lockingService.removeLock(this.theData.LockID);
         }
       });
-    }
+      }
 
     if (this.isInquiryMode) {
       // isInquiryMode was already true before load (e.g. MRI function code path set at ngOnInit).
@@ -746,6 +760,7 @@ export class MedicalRecordsComponent
       // field — passing `null` threw before either could happen, so an invalid form failed silently
       // (AC 6.1). `checkForFormArrays` is what walks the criteria rows.
       this.processInvalidSave(MedicalRecordsTabs, true, this.medicalRecordsForm, true);
+      this.selectInvalidField = true;
       this.cd.markForCheck();
       return;
     }
@@ -795,7 +810,10 @@ export class MedicalRecordsComponent
     this.theData = this.medicalRecords;
     const wasNew = this.recordOID() === 0;
 
-    this.subSink.sink = this.medicalRecordsService.saveMedicalRecords(payload).subscribe(
+    // SaveOnly mirrors SetHCMCert/SetMicroResult: 1 = Save, keep the lock; 0 = Save & close, release
+    // it. Whether ^FocusSet actually honors this is unconfirmed (no legacy WinForms caller sends it),
+    // so cleanupPage(lockId) below remains the real release path either way.
+    this.subSink.sink = this.medicalRecordsService.saveMedicalRecords(payload, saveAndClose ? 0 : 1).subscribe(
       (result) => {
         // Server-side special validation can veto the save (legacy shows the message and returns focus).
         if (result?.StopSave) {

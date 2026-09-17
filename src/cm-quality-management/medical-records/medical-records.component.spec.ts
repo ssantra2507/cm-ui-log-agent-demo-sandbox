@@ -1173,6 +1173,9 @@ describe('MedicalRecordsComponent', () => {
       expect(medicalRecordsServiceMock.saveMedicalRecords).not.toHaveBeenCalled();
       expect(component.submittedInvalid).toBeTrue();
       expect(invalidSpy).toHaveBeenCalledWith(MedicalRecordsTabs, true, component.medicalRecordsForm, true);
+      // Drives SelectFirstInvalidDirective so the user lands on the first invalid field instead of
+      // having to scroll and hunt for it.
+      expect(component.selectInvalidField).toBeTrue();
     });
 
     it('should save a valid form and adopt the server-assigned record OID', () => {
@@ -1286,6 +1289,20 @@ describe('MedicalRecordsComponent', () => {
       component.saveForm(true);
 
       expect(navSpy).toHaveBeenCalled();
+    });
+
+    it('should send SaveOnly = 1 on a plain Save, to keep the lock', () => {
+      component.saveForm(false);
+
+      const saveOnly = medicalRecordsServiceMock.saveMedicalRecords.calls.mostRecent().args[1];
+      expect(saveOnly).toBe(1);
+    });
+
+    it('should send SaveOnly = 0 on Save & close, to release the lock', () => {
+      component.saveForm(true);
+
+      const saveOnly = medicalRecordsServiceMock.saveMedicalRecords.calls.mostRecent().args[1];
+      expect(saveOnly).toBe(0);
     });
   });
 
