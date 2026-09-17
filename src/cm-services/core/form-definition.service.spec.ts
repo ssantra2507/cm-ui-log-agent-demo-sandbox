@@ -795,7 +795,7 @@ describe('FormDefinitionService', () => {
 
     it('should return empty filteredData when LocationToStore is empty and ResponseValidation.Name is empty', () => {
       const rowData = { value: { LocationToStore: '', Criteria: '', ResponseValidation: { Name: '' }, MemberOf: { Name: '' } } };
-      const result = service.validateMemberOfList(rowData, ['Item1'], fieldData);
+      const result = service.validateMemberOfList(rowData, ['Item1'], fieldData) as unknown as string[];
       expect(result.length).toBe(0);
     });
 
@@ -832,6 +832,19 @@ describe('FormDefinitionService', () => {
       const fd = [{ Criteria: 'GridItem', ResponseValidation: { Name: 'GRID' } }];
       const result = service['extractDataFromTheList']('GRID', selectedRowData, memberList, fd, true);
       expect(result as any).not.toContain('GridItem');
+    });
+
+    // Every production call passes `checkCondition` explicitly, so the parameter's default is never
+    // exercised. Omitting the argument pins it at false — the same filtering as the first spec above.
+    it('defaults checkCondition to false when the argument is omitted', () => {
+      const selectedRowData = { Criteria: 'Group1' };
+      const memberList = [{ value: 'GROUP' }, { value: 'TAB' }];
+      const fd = [{ Criteria: 'Group1', ResponseValidation: { Name: 'GRID' } }];
+      const isSelectedMemberOfIsGrid = spyOn(service as any, 'isSelectedMemberOfIsGrid');
+      const result = service['extractDataFromTheList']('GRID', selectedRowData, memberList, fd);
+      expect(result).toEqual([{ value: 'GROUP' }, { value: 'TAB' }]);
+      // The false arm never consults the GRID check — that call only happens under checkCondition.
+      expect(isSelectedMemberOfIsGrid).not.toHaveBeenCalled();
     });
   });
 
@@ -1028,6 +1041,72 @@ describe('FormDefinitionService', () => {
 
       expect(service.isDefinitionStale(7)).toBeTrue();
       expect(payloads).toEqual([{ oid: 7, name: 'STUDY A', draft: true, type: 'Process' }]);
+    });
+  });
+
+  // ─── COVERAGE GAP TESTS ────────────────────────────────────────────────────
+
+  describe('COVERAGE GAPS', () => {
+    // Line 122 partial: || {} default when JSON.parse returns null
+    it('ResponseType uses || {} default when cached value is null', () => {
+      spyOn(sessionStorage, 'getItem').and.returnValue('null');
+      spyOn(service, 'getResponseType').and.returnValue(of({ Results: { Dict: ['X'] } }) as any);
+      service.ResponseType(MidasFunctions.FD);
+      // JSON.parse('null') → null, then || {} gives {}, so responseType[FD] is undefined → fetch runs
+      expect(service.getResponseType).toHaveBeenCalled();
+    });
+
+    // Line 292 partial: else branch when LocationToStore populated but isSelectedMemberOfIsGrid false
+    it('validateMemberOfList filters non-GRID items from saved field', () => {
+      const fieldData = [
+        { Criteria: 'TextItem', ResponseValidation: { Name: 'TEXT' } },
+        { Criteria: 'GridItem', ResponseValidation: { Name: 'GRID' } },
+      ];
+      const rowData = { value: { LocationToStore: 'loc', Criteria: 'SelfRef', MemberOf: { Name: 'GridItem' } } };
+      const result = service.validateMemberOfList(rowData, ['TextItem', 'GridItem', 'SelfRef'], fieldData) as unknown as string[];
+      // For saved field, filter checks isSelectedMemberOfIsGrid per item:
+      // GridItem → true → return data === MemberOf.Name → 'GridItem' === 'GridItem' → true (included)
+      // TextItem → false → else branch → return data !== Criteria → 'TextItem' !== 'SelfRef' → true
+      // SelfRef → false → else → 'SelfRef' !== 'SelfRef' → false (excluded)
+      expect(result).toContain('GridItem');
+      expect(result).toContain('TextItem');
+      expect(result).not.toContain('SelfRef');
+    });
+
+    // Line 294 uncovered + partial: MemberOf is null so ?.Name returns undefined
+    it('validateMemberOfList handles null MemberOf in saved field', () => {
+      const fieldData = [{ Criteria: 'Grid1', ResponseValidation: { Name: 'GRID' } }];
+      const rowData = { value: { LocationToStore: 'saved', Criteria: 'Field1', MemberOf: null } };
+      const result = service.validateMemberOfList(rowData, ['Grid1', 'Field1'], fieldData) as unknown as string[];
+      // MemberOf is null → line 294: data === null?.Name → data === undefined → always false
+      // So GRID items get filtered out, non-GRID items go to else branch
+      expect(result).not.toContain('Field1');
+    });
+
+    // Line 338 partial: memberList?.filter when memberList is null
+    it('extractDataFromTheList handles null memberList', () => {
+      const selectedRowData = { value: { Criteria: 'X' } };
+      const result = service['extractDataFromTheList']('GRID', selectedRowData, null, [], false);
+      // memberList?.filter returns undefined when memberList is null
+      expect(result).toBeUndefined();
+    });
+
+    // Line 410 partial: || operator — second condition matches when first doesn't
+    it('getResponseTypeSubtabConfig matches on functionCode when formDefinitionType differs', () => {
+      // `formDefinitionType` matches no entry in responseTypeSubtabMap, so the config can only be
+      // resolved by the second half of the `||` — the functionCode arm. 'ESD' is the User Field
+      // Definition entry, and it is not 'FD', so the trailing FocusSubTabPatient override stays off.
+      service.formDefinitionType = 'NoSuchType';
+      const result = service.getResponseTypeSubtabConfig('ESD', false);
+      expect(result).toBe(responseTypeSubTabCommonConfig.FieldSubTabsUFD);
+    });
+
+    // Line 411 uncovered: forEach body executes but if condition never true
+    it('getResponseTypeSubtabConfig when no mapItem matches and not RDE/FD', () => {
+      service.formDefinitionType = 'NonExistent';
+      const result = service.getResponseTypeSubtabConfig('UNKNOWN', false);
+      // forEach runs, if never true, subTabData stays {}, isRDE false so no override, FD check false
+      expect(result).toEqual({});
     });
   });
 });

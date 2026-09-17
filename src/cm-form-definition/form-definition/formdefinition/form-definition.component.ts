@@ -76,6 +76,7 @@ import {
   StudyDetailsResult,
 } from '../study-details-modal/study-details-modal.component';
 import { IndexDbService } from './service/index-db.service';
+import { FormDefinitionTestIds } from './form-definition.testids';
 @Component({
   standalone: false,
   selector: 'cm-app-formdefinition',
@@ -87,6 +88,9 @@ export class FormDefinitionComponent
   extends ModuleComponent<FocusCriteriaDefn, FormDefinitionStorageEntity>
   implements OnInit, AfterViewInit, AfterViewChecked, OnDestroy
 {
+  readonly testIds: Readonly<Record<string, string>> = FormDefinitionTestIds;
+
+
   public headerContextMenu: Array<{}> = []; // This will hold conext menu items list
   /** variable holds list of focus definition type */
   public fdList: Array<[]>;
@@ -769,6 +773,9 @@ export class FormDefinitionComponent
     this.theForm.get('name')?.setValue(response?.Name);
     this.NotDuplicateFormName = response?.Name;
     this.name = response?.Name;
+    // The pill is created in `initializePageTracking`, before this fetch, so its second line can
+    // only be filled once the definition has actually arrived.
+    this.syncPillDescription();
     this.fieldsTabData = response?.Criteria;
     this.theData = this.buildTheData(response);
     this.qualifyingCriteria = response?.QualifyingCriteria?.trimEnd();
@@ -951,6 +958,9 @@ export class FormDefinitionComponent
     this.name = this.theForm?.getRawValue()?.name;
     this.openService.userSelectedValue = this.theForm?.getRawValue()?.name;
     this.openItemsService.setItemFormName(this.footerItemIndex, this.theForm?.getRawValue()?.name);
+    // `formName` is not what the pill renders — the second line reads `description`. A rename
+    // through Study details lands here, so the pill is re-labelled from the same place.
+    this.syncPillDescription();
     /**Reset edit status when user click Apply Button */
     this.fieldsTabData?.forEach((data) => {
       data.Edited = false;
@@ -995,6 +1005,24 @@ export class FormDefinitionComponent
     /* `getRawValue()` is untyped, so the name is narrowed here rather than returned as `any`. */
     const name = this.theForm?.getRawValue()?.name as string | undefined;
     return (name ?? '').replaceAll('@', '');
+  }
+
+  /**
+   * Second line of the pill: which definition this is — `<name> - <type>`.
+   *
+   * The pill follows the app-wide two-line standard — line 1 is the screen (`Focus Definition`,
+   * from `getDefinitionName`), line 2 is the record. The name is the *display* name, so the `@`
+   * deactivation marker is stripped: the pill must not expose the status flag as text. The type is
+   * appended into the same string rather than into the pill's `descriptionType` slot, which renders
+   * bold blue (`footer.component.scss` `.descType`) and is the encounter-type emphasis.
+   *
+   * `updateMyFooter` is deliberately not used — it guards `if (parameters.description)`
+   * (`opencomponent.ts:172`), so it can never blank the line again once a name has been set.
+   */
+  private syncPillDescription(): void {
+    const type = ((this.theForm?.getRawValue()?.focusDefnType as string) || this.deftype || '').trim();
+    const description = [this.displayName.trim(), type].filter(Boolean).join(' - ');
+    this.openItemsService?.setItemDescription(this.footerItemIndex, description);
   }
 
   /**
@@ -1221,6 +1249,8 @@ export class FormDefinitionComponent
     }
     this.nameFieldValue(this.isDeactivated ? 'Activate form' : 'Deactivate form');
     this.theForm?.get('name')?.markAsDirty();
+    // The `@` toggle rewrites the stored name, so the pill's second line is re-derived from it.
+    this.syncPillDescription();
     this.cdRef.detectChanges();
   }
 
@@ -1416,6 +1446,9 @@ export class FormDefinitionComponent
               this.deftype = storedData?.defType;
               this.fieldTabService.formType = this.deftype;
               this.theForm.get('focusDefnType').setValue(this.deftype);
+              // After both name and type are restored — the pill's line 2 carries the two together.
+              // Its own description also survives in session, so this is a re-assert, not a fix.
+              this.syncPillDescription();
               this.theForm?.get('OID')?.setValue(this.serverFormOID);
               this.activeIndex = storedData?.activeIndex;
 

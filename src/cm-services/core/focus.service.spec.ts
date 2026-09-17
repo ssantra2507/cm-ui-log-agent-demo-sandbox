@@ -49,6 +49,12 @@ describe('FocusService', () => {
     expect(apiFocusService.focusLookupByIDAllTypes).toHaveBeenCalledWith('20-1', true, true);
   });
 
+  it('findFocusID uses false as the default for Precheck', () => {
+    apiFocusService.focusLookupByIDAllTypes.and.returnValue(of({}) as never);
+    service.findFocusID('20-1', true);
+    expect(apiFocusService.focusLookupByIDAllTypes).toHaveBeenCalledWith('20-1', true, false);
+  });
+
   it('autoAssignFocusID delegates to focusIDAutoAssign', () => {
     apiFocusService.focusIDAutoAssign.and.returnValue(of('') as never);
     service.autoAssignFocusID('2024-01-01');

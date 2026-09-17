@@ -16,13 +16,12 @@
   [columns]="columns"
   [rows]="pageRows()"
   rowKey="OID"
-  [search]="search"
+  [search]="search()"
   [actions]="toolbarActions()"
   [rowMenu]="rowMenu()"
   rowActionMode="menu"
   [paging]="paging()"
   [loading]="loading()"
-  [emptyMessage]="emptyMessage()"
   [sort]="sort()"
   (searchChange)="onSearch($event)"
   (sortChange)="onSort($event)"
@@ -30,6 +29,7 @@
   (rowActivate)="onRowActivate($event)"
   (actionInvoke)="onAction($event)"
   (rowMenuInvoke)="onRowMenu($event)"
+  [attr.data-testid]="testIds.focusStudyDefinition"
 ></cm-listing-page>
 
 <!-- Import has no visible input of its own; the toolbar link drives this picker. -->

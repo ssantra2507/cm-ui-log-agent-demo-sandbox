@@ -264,15 +264,18 @@ describe('ListingPageComponent', () => {
   // ---- EMPTY / LOADING (cases 13, 14) ----
 
   describe('empty and loading states', () => {
-    it('renders the empty message when there are no rows', () => {
+    // spec-01 §5 (revised 2026-09-16): there is deliberately no empty state — no message and no
+    // empty body box. An empty result hides the rowsview so only the header band renders.
+    it('renders the header band only, with no empty-state message, when there are no rows', () => {
       fixture.componentRef.setInput('title', 'Listing');
       fixture.componentRef.setInput('columns', columns);
       fixture.componentRef.setInput('rows', []);
-      fixture.componentRef.setInput('emptyMessage', 'No focus study definitions found.');
       fixture.detectChanges();
-      expect(fixture.nativeElement.querySelector('[data-testid="listing-empty"]')?.textContent?.trim()).toBe(
-        'No focus study definitions found.'
-      );
+      expect(component.isEmpty()).toBe(true);
+      expect(fixture.nativeElement.querySelector('[data-testid="listing-empty"]')).toBeNull();
+      expect(
+        fixture.nativeElement.querySelector('.listing-table-wrapper--empty')
+      ).toBeTruthy();
     });
 
     it('shows the spinner while loading', () => {
@@ -325,6 +328,18 @@ describe('ListingPageComponent', () => {
     it('offers the Alloy-fixed page sizes by default', () => {
       expect(component.pageSizeOptions()).toEqual([10, 25, 50, 100]);
     });
+
+    // Third rung of the `??` chain: no detail.pageSize AND no bound paging, so the size can only come
+    // from the first Alloy page-size option. A host that renders the grid before its paging state
+    // arrives takes exactly this path.
+    it('falls back to the first page-size option when neither the event nor the paging input carries a size', () => {
+      fixture.componentRef.setInput('paging', null);
+      fixture.detectChanges();
+      let event: { page: number; pageSize: number } = null;
+      component.pageChange.subscribe((value) => (event = value));
+      component.onPaginate({ detail: { page: 4 } });
+      expect(event).toEqual({ page: 4, pageSize: component.pageSizeOptions()[0] });
+    });
   });
 
   describe('search', () => {
@@ -376,5 +391,242 @@ describe('ListingPageComponent', () => {
       fixture.detectChanges();
       expect(component.rowId(rows[0])).toBe('Beta');
     });
+
+    it('returns null when columnFor cannot find a matching column', () => {
+      setBaseInputs();
+      expect(component.columnFor('NonExistentField')).toBeNull();
+      expect(component.columnFor(undefined)).toBeNull();
+    });
+
+    it('handles null/undefined rows input gracefully', () => {
+      fixture.componentRef.setInput('title', 'Test');
+      fixture.componentRef.setInput('columns', columns);
+      fixture.componentRef.setInput('rows', null);
+      fixture.detectChanges();
+      expect(component.displayRows()).toEqual([]);
+      expect(component.isEmpty()).toBe(true);
+    });
+
+    it('handles null search input and falls back to default debounce', () => {
+      setBaseInputs();
+      fixture.componentRef.setInput('search', null);
+      fixture.detectChanges();
+      // debounceMs computed should return 300 when search() is null
+      expect((component as any).debounceMs()).toBe(300);
+    });
+
+    it('returns null for primaryField when no column has type link', () => {
+      const nonLinkColumns: ListingColumn[] = [
+        { field: 'Name', header: 'Name', type: 'text', dataType: 'string' },
+        { field: 'Count', header: 'Count', type: 'text', dataType: 'number' },
+      ];
+      fixture.componentRef.setInput('title', 'Test');
+      fixture.componentRef.setInput('columns', nonLinkColumns);
+      fixture.componentRef.setInput('rows', rows);
+      fixture.detectChanges();
+      expect(component.primaryField()).toBeNull();
+    });
+
+    it('handles onSelectionChanged with null or missing event data', () => {
+      setBaseInputs();
+      component.selected = rows[0];
+
+      component.onSelectionChanged(null as any);
+      expect(component.selected).toBeNull();
+
+      component.selected = rows[0];
+      component.onSelectionChanged({} as any);
+      expect(component.selected).toBeNull();
+
+      component.selected = rows[0];
+      component.onSelectionChanged({ selectedRowsData: [] } as any);
+      expect(component.selected).toBeNull();
+    });
+  });
+
+  // ---- COMPUTED VALUE FUNCTIONS & CUSTOM SORTING ----
+
+  describe('column value functions and custom sorting', () => {
+    it('uses a column value function when present and handles null returns', () => {
+      const customColumn: ListingColumn = {
+        field: 'Computed',
+        header: 'Computed',
+        type: 'text',
+        value: (row: unknown) => null,
+      };
+      setBaseInputs();
+      expect(component.cellValue(rows[0], customColumn)).toBe('');
+
+      const anotherColumn: ListingColumn = {
+        field: 'Computed',
+        header: 'Computed',
+        type: 'text',
+        value: (row: unknown) => (row as TestRow).Name.toUpperCase(),
+      };
+      expect(component.cellValue(rows[0], anotherColumn)).toBe('BETA');
+    });
+
+    it('sorts using column value function when present', () => {
+      const valueColumn: ListingColumn = {
+        field: 'StatusPriority',
+        header: 'Status',
+        type: 'text',
+        dataType: 'string',
+        value: (row: unknown) => {
+          const status = (row as TestRow).Status;
+          return status === 'Active' ? 'A' : status === 'Draft' ? 'B' : 'C';
+        },
+      };
+      const columnsWithValue = [...columns, valueColumn];
+      fixture.componentRef.setInput('title', 'Test');
+      fixture.componentRef.setInput('columns', columnsWithValue);
+      fixture.componentRef.setInput('rows', rows);
+      fixture.detectChanges();
+
+      component.onSortClick(valueColumn);
+      const sorted = component.displayRows() as TestRow[];
+      expect(sorted[0].Status).toBe('Active');
+      expect(sorted[1].Status).toBe('Draft');
+      expect(sorted[2].Status).toBe('Deactivated');
+    });
+
+    it('handles null values in string comparison during sort', () => {
+      const nullableRows: TestRow[] = [
+        { OID: 1, Name: 'Alpha', Count: 1, When: '2026-01-01', Status: 'Active' },
+        { OID: 2, Name: null as any, Count: 2, When: '2026-02-01', Status: 'Draft' },
+        { OID: 3, Name: 'Gamma', Count: 3, When: '2026-03-01', Status: 'Active' },
+      ];
+      fixture.componentRef.setInput('title', 'Test');
+      fixture.componentRef.setInput('columns', columns);
+      fixture.componentRef.setInput('rows', nullableRows);
+      fixture.detectChanges();
+
+      component.onSortClick(columns[0]);
+      const sorted = component.displayRows() as TestRow[];
+      // The comparator coerces a null to '' for ordering only — it never rewrites the row, so the
+      // null survives into displayRows and simply sorts first.
+      expect(sorted[0].Name).toBeNull();
+      expect(sorted[1].Name).toBe('Alpha');
+      expect(sorted[2].Name).toBe('Gamma');
+    });
+
+    // `compare` coerces BOTH operands, and a single null only ever lands on one side of the pairs the
+    // sort happens to generate. Two nulls guarantee the second operand's fallback is taken too.
+    it('coerces both operands when two rows carry a null value', () => {
+      const nullableRows: TestRow[] = [
+        { OID: 1, Name: null as any, Count: 1, When: '2026-01-01', Status: 'Active' },
+        { OID: 2, Name: 'Beta', Count: 2, When: '2026-02-01', Status: 'Draft' },
+        { OID: 3, Name: null as any, Count: 3, When: '2026-03-01', Status: 'Active' },
+      ];
+      fixture.componentRef.setInput('title', 'Test');
+      fixture.componentRef.setInput('columns', columns);
+      fixture.componentRef.setInput('rows', nullableRows);
+      fixture.detectChanges();
+
+      component.onSortClick(columns[0]);
+      const sorted = component.displayRows() as TestRow[];
+      expect(sorted.map((row) => row.Name)).toEqual([null, null, 'Beta']);
+    });
+  });
+
+  // ---- PAGINATION SORT RESET ----
+
+  describe('pagination sort reset behavior', () => {
+    it('resets sort direction to ascending when paginating from desc', () => {
+      setBaseInputs();
+      fixture.componentRef.setInput('paging', { currentPage: 1, pageSize: 10, total: 42 });
+      fixture.detectChanges();
+
+      const emitted: { field: string; order: number }[] = [];
+      component.sortChange.subscribe((sort) => emitted.push(sort as { field: string; order: number }));
+
+      // Sort desc
+      component.onSortClick(columns[0]);
+      component.onSortClick(columns[0]);
+      expect(component.activeSort()).toEqual({ field: 'Name', order: -1 });
+
+      // Now paginate
+      component.onPaginate({ detail: { page: 2, pageSize: 10 } });
+
+      expect(component.activeSort()).toEqual({ field: 'Name', order: 1 });
+      expect(component.selected).toBeNull();
+      expect(emitted[emitted.length - 1]).toEqual({ field: 'Name', order: 1 });
+    });
+
+    it('does not emit sortChange when paginating with no active sort', () => {
+      setBaseInputs();
+      fixture.componentRef.setInput('paging', { currentPage: 1, pageSize: 10, total: 42 });
+      fixture.detectChanges();
+
+      const emitted: unknown[] = [];
+      component.sortChange.subscribe((sort) => emitted.push(sort));
+
+      component.onPaginate({ detail: { page: 2, pageSize: 10 } });
+
+      expect(emitted.length).toBe(0);
+    });
+
+    it('does not emit sortChange when paginating and sort is already ascending', () => {
+      setBaseInputs();
+      fixture.componentRef.setInput('paging', { currentPage: 1, pageSize: 10, total: 42 });
+      fixture.detectChanges();
+
+      const emitted: unknown[] = [];
+      component.sortChange.subscribe((sort) => emitted.push(sort));
+
+      component.onSortClick(columns[0]);
+      emitted.length = 0;
+
+      component.onPaginate({ detail: { page: 2, pageSize: 10 } });
+
+      expect(emitted.length).toBe(0);
+    });
+  });
+
+  // ---- ROW MENU FUNCTION ICON ----
+
+  describe('row menu with function icon', () => {
+    it('resolves a function icon per row', () => {
+      const menuWithFunctionIcon: ListingRowMenuItem[] = [
+        {
+          id: 'toggle',
+          text: 'Toggle',
+          icon: (row: unknown) => ((row as TestRow).Locked ? 'si-lock' : 'si-unlock'),
+        },
+      ];
+      setBaseInputs();
+      fixture.componentRef.setInput('rowMenu', menuWithFunctionIcon);
+
+      expect(component.menuItems(rows[2]).find((i) => i.key === 'toggle')?.icon).toBe('si-lock');
+      expect(component.menuItems(rows[0]).find((i) => i.key === 'toggle')?.icon).toBe('si-unlock');
+    });
+  });
+
+  // ---- DEBOUNCE DURATION SELECTOR ----
+
+  describe('debounce duration selector reactivity', () => {
+    it('re-reads debounceMs signal on each emission', fakeAsync(() => {
+      setBaseInputs();
+      fixture.componentRef.setInput('search', { label: 'Search', debounceMs: 100 });
+      fixture.detectChanges();
+
+      const emitted: string[] = [];
+      component.searchChange.subscribe((term) => emitted.push(term));
+
+      component.onSearch('first');
+      tick(100);
+      expect(emitted).toEqual(['first']);
+
+      // Change debounceMs mid-flight
+      fixture.componentRef.setInput('search', { label: 'Search', debounceMs: 500 });
+      fixture.detectChanges();
+
+      component.onSearch('second');
+      tick(100);
+      expect(emitted).toEqual(['first']);
+
+      tick(400);
+      expect(emitted).toEqual(['first', 'second']);
+    }));
   });
 });

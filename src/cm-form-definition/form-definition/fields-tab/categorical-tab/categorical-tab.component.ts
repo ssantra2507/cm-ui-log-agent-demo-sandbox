@@ -3,6 +3,7 @@ import { AbstractControl, FormArray, FormBuilder, FormGroup } from '@angular/for
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
+import { CategoricalTabTestIds } from './categorical-tab.testids';
 
 @Component({
   standalone: false,
@@ -13,6 +14,9 @@ import { FormDefinitionService } from 'src/cm-services/core/form-definition.serv
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CategoricalTabComponent implements OnInit {
+  readonly testIds: Readonly<Record<string, string>> = CategoricalTabTestIds;
+
+
   @Input() definitionGridData;
   @Input() isInquiryMode: boolean;
 
