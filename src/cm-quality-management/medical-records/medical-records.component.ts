@@ -761,9 +761,10 @@ export class MedicalRecordsComponent
         take(1)
       ).subscribe(() => {
         if (!this.medicalRecordsForm.valid) {
-          this.submittedInvalid = true;
-          this.processInvalidSave(MedicalRecordsTabs, true, this.medicalRecordsForm, true);
-          this.cd.markForCheck();
+                this.submittedInvalid = true;
+                this.processInvalidSave(MedicalRecordsTabs, true, this.medicalRecordsForm, true);
+                this.selectInvalidField = true;
+                this.cd.markForCheck();
         } else {
           this.submittedInvalid = false;
           this.finishSave(saveAndClose);
