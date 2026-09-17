@@ -211,7 +211,7 @@ describe('DataScanComponent', () => {
         jasmine.objectContaining({
           Title: 'Data Scan',
           activeTab: 'Critical Events',
-          missingDataScan: { numberOfDays: 3 },
+          missingDataScan: { numberOfDays: 3, scanResultMessage: '' },
         })
       );
     });

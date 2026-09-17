@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, NgZone, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, Input, NgZone, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { forkJoin, Observable, tap } from 'rxjs';
 import { DictTerm, HCMService, HCMStaffAssignMethod, HCMStaffAssignMethodAssignment } from 'projects/cm-midas-api';
@@ -12,7 +12,23 @@ import { readAssignmentFieldOptions, readFacilityOptions } from '../assignment-l
 import { assignmentTerm, emptyTerm } from '../assignment-payload';
 
 /** Column the facility grid is sorted by. */
-type FacilitySortColumn = 'facility' | 'assignment';
+export type FacilitySortColumn = 'facility' | 'assignment';
+
+/**
+ * Grid state handed to the pill for session storage through the Assignment Definition tab, and read back
+ * from it. Restoring the facility the drawer was open on brings the drawer back with it.
+ *
+ * The facility is stored as its OID rather than its grid index: the grid is rebuilt from the dictionary
+ * and the server on every visit, so an index can point at a different facility by the time the pill is
+ * reopened.
+ */
+export interface FacilityAssignmentStorageEntity {
+  filterText?: string;
+  sortColumn?: FacilitySortColumn;
+  sortAscending?: boolean;
+  currentPage?: number;
+  selectedFacilityOID?: number;
+}
 
 /** A row of the facility grid. `index` points back into the `facilities` array. */
 interface FacilityAssignmentRow {
@@ -46,6 +62,12 @@ const ASSIGNMENT_SEPARATOR = ' · ';
   imports: [CommonModule],
 })
 export class FacilityAssignmentDefinitionComponent extends CleanUpComponent implements OnInit, OnDestroy {
+  /**
+   * Grid state the pill was left with, or null on a first open. Set by the Assignment Definition tab
+   * before this view is created, so the first read already knows which facility to come back to.
+   */
+  @Input() restoreState: FacilityAssignmentStorageEntity | null = null;
+
   /** One entry per facility, in the order the grid was built. Row indices point in here. */
   facilities: HCMStaffAssignMethodAssignment[] = [];
 
@@ -86,7 +108,22 @@ export class FacilityAssignmentDefinitionComponent extends CleanUpComponent impl
 
   ngOnInit(): void {
     this.registerForSidebar();
+    // Filter and sort stand on their own; the page and the selected facility wait for the rows to exist.
+    this.filterText = this.restoreState?.filterText ?? this.filterText;
+    this.sortColumn = this.restoreState?.sortColumn ?? this.sortColumn;
+    this.sortAscending = this.restoreState?.sortAscending ?? this.sortAscending;
     this.load();
+  }
+
+  /** Grid state for the pill's session storage entry, collected by the Assignment Definition tab. */
+  getDataToStore(): FacilityAssignmentStorageEntity {
+    return {
+      filterText: this.filterText,
+      sortColumn: this.sortColumn,
+      sortAscending: this.sortAscending,
+      currentPage: this.currentPage,
+      selectedFacilityOID: Number(this.facilities[this.selectedIndex]?.Facility?.OID) || undefined,
+    };
   }
 
   override ngOnDestroy(): void {
@@ -231,14 +268,21 @@ export class FacilityAssignmentDefinitionComponent extends CleanUpComponent impl
     if (!this.sidebarOpen) {
       this.sidebarCommentsService.setFacilityAssignmentSidebarStatus(true);
     }
-    const terms = this.assignmentTerms(facility);
+    // Which pair the facility holds is what says how many fields it assigns on — see `assignmentTerms`.
+    // Read field by field rather than off that list, so a facility part-way through a two-field setup
+    // still opens the drawer on two fields with the unanswered one empty, instead of being taken for a
+    // single-field facility and having its one answered field shown as the only field it has.
+    const single = Number(facility.SingleAssignment?.OID) || 0;
+    const first = Number(facility.FirstAssignment?.OID) || 0;
+    const second = Number(facility.SecondAssignment?.OID) || 0;
+    const twoFields = !single && (first > 0 || second > 0);
     this.sidebarCommentsService.setFacilityAssignmentDetails({
       index: this.selectedIndex,
       facilityOID: Number(facility.Facility?.OID) || 0,
       facilityName: facility.Facility?.Name ?? '',
-      numberOfAssignVars: terms.length === 2 ? 2 : 1,
-      firstAssignment: Number(terms[0]?.OID) || null,
-      secondAssignment: Number(terms[1]?.OID) || null,
+      numberOfAssignVars: twoFields ? 2 : 1,
+      firstAssignment: (twoFields ? first : single) || null,
+      secondAssignment: twoFields ? second || null : null,
       assignmentOptions: this.assignmentOptions,
     });
   }
@@ -320,7 +364,13 @@ export class FacilityAssignmentDefinitionComponent extends CleanUpComponent impl
    * replaces the site-wide method outright, which is what the prompt before it warns about.
    */
   private load(): void {
-    const previousOID = Number(this.facilities[this.selectedIndex]?.Facility?.OID) || 0;
+    // A facility restored from session storage is only looked for on the first read; after that the
+    // drawer's own row is the one to come back to, so a save that reloads the grid does not jump back to
+    // where the pill was left.
+    const restore = this.restoreState;
+    this.restoreState = null;
+    const previousOID =
+      Number(this.facilities[this.selectedIndex]?.Facility?.OID) || Number(restore?.selectedFacilityOID) || 0;
 
     this.subSink.sink = forkJoin({
       options: readAssignmentFieldOptions(this.dictionaryService),
@@ -359,6 +409,9 @@ export class FacilityAssignmentDefinitionComponent extends CleanUpComponent impl
 
         this.dirty = false;
         this.loaded = true;
+        if (restore?.currentPage) {
+          this.currentPage = restore.currentPage;
+        }
         this.clampPage();
         this.cdr.markForCheck();
       },
@@ -378,22 +431,26 @@ export class FacilityAssignmentDefinitionComponent extends CleanUpComponent impl
     }
   }
 
-  /** Nothing to write until the drawer has changed a facility, and not while one is half set up. */
-  get saveDisabled(): boolean {
-    return !this.dirty || this.saveIncomplete;
+  /** Whether the drawer has changed a facility since the last read or save. */
+  get isDirty(): boolean {
+    return this.dirty;
   }
 
   /**
-   * Whether any facility is part-way through a two-field setup. The second field is mandatory once a
+   * A facility left half set up does not close Save: the click reports the unanswered dropdown. See
+   * `validateForSave`.
+   */
+  get saveDisabled(): boolean {
+    return false;
+  }
+
+  /**
+   * Whether a facility is part-way through a two-field setup. The second field is mandatory once a
    * facility assigns on two encounter fields — a first field alone has nothing to pair with — so one
    * unanswered dropdown holds the whole write back, wherever in the grid it is.
    *
    * A facility with nothing set at all is not incomplete: it is left out of the payload entirely.
    */
-  get saveIncomplete(): boolean {
-    return this.facilities.some((facility) => this.assignmentIncomplete(facility));
-  }
-
   private assignmentIncomplete(assignment: HCMStaffAssignMethodAssignment): boolean {
     if (Number(assignment?.SingleAssignment?.OID) > 0) {
       return false;
@@ -402,6 +459,35 @@ export class FacilityAssignmentDefinitionComponent extends CleanUpComponent impl
     const second = Number(assignment?.SecondAssignment?.OID) > 0;
     // Exactly one of the pair chosen — the other is still waiting on an answer.
     return first !== second;
+  }
+
+  /**
+   * Whether the grid is complete enough to write, called on the Save click.
+   *
+   * An incomplete facility is not written and not reported as a toast either: the drawer is brought back
+   * to that facility and its Second Assignment dropdown states "Required" under itself, which is the
+   * field the user has to answer. The row is paged and unfiltered into view first, so the facility being
+   * reported on is the one on screen behind the drawer.
+   */
+  validateForSave(): boolean {
+    const index = this.facilities.findIndex((facility) => this.assignmentIncomplete(facility));
+    if (index < 0) {
+      return true;
+    }
+    this.revealFacility(index);
+    this.selectFacility(index);
+    this.sidebarCommentsService.requestFacilityAssignmentValidation();
+    this.cdr.markForCheck();
+    return false;
+  }
+
+  /** Brings a facility onto the visible page, dropping a filter that hides it. */
+  private revealFacility(index: number): void {
+    if (!this.filteredRows.some((row) => row.index === index)) {
+      this.filterText = '';
+    }
+    const position = this.filteredRows.findIndex((row) => row.index === index);
+    this.currentPage = position >= 0 ? Math.floor(position / this.pageSize) + 1 : 1;
   }
 
   /**

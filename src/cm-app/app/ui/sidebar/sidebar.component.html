@@ -640,6 +640,7 @@
                     type="button"
                     class="rule-card__remove"
                     aria-label="Rule info"
+                    [class.rule-info-active]="isRuleInfoVisible(i)"
                     [id]="'rule-info-anchor-' + i"
                     (click)="showRuleInfo(i, $event)"
                   >
@@ -761,8 +762,11 @@
                 [value]="facilityFirstAssignment"
                 [searchable]="true"
                 [showClear]="true"
+                required
                 [maxHeight]="facilityAssignmentMenuHeight"
+                [errorMessage]="facilityFirstAssignmentError"
                 (symplvalue)="onFacilityAssignmentFieldChange(1, $event.detail)"
+                (symplBlur)="onFacilityFirstAssignmentBlur()"
               ></sympl-dropdown>
             </div>
 
@@ -780,8 +784,11 @@
                     [value]="facilitySecondAssignment"
                     [searchable]="true"
                     [showClear]="true"
+                    required
                     [maxHeight]="facilityAssignmentMenuHeight"
+                    [errorMessage]="facilitySecondAssignmentError"
                     (symplvalue)="onFacilityAssignmentFieldChange(2, $event.detail)"
+                    (symplBlur)="onFacilitySecondAssignmentBlur()"
                   ></sympl-dropdown>
                 </div>
               }
@@ -789,10 +796,9 @@
           }
         }
 
-        @if (facilityAssignmentSecondRequired) {
-          <div class="facility-assignment-error">Second Assignment is required when assigning on two encounter fields.</div>
-        }
-
+        <!-- Second Assignment reports being unanswered on the field itself — see
+             `facilitySecondAssignmentError`. Only the duplicate guard, which is about the pair rather
+             than one field, is still stated under both of them. -->
         @if (facilityAssignmentDuplicate) {
           <div class="facility-assignment-error">The two assignment fields have to be different.</div>
         }
@@ -957,7 +963,7 @@
               [disabled]="!rule.active"
               (click)="openWorkAssignmentRule(rule)"
             >
-              <span class="wa-card__body">
+              <span class="wa-card__body facility-btn">
                 <span class="wa-card__title">
                   {{ rule.ruleName }}
                   @if (!rule.active) { <span class="wa-badge">Inactive</span> }
@@ -1046,6 +1052,7 @@
   @if (showCommentTemplate) {
   <cm-app-comment-template-defn
     [popOut]="sidebarState"
+    (popOutRequested)="popOutCommentSection()"
     (closed)="closeCommentTemplate()"
   ></cm-app-comment-template-defn>
   }
@@ -1131,7 +1138,7 @@
             <div class="reschedule-review-subtitle">{{ rescheduleReviewDetails.EncounterNo }}</div>
           }
         </div>
-        <div class="col-auto pe-0 pb-1 popout-section">
+        <div class="col-auto pe-0 pb-1">
           <sympl-tertiary-button
             type="button"
             icon="si-arrow-up-right"
@@ -1156,7 +1163,7 @@
         </div>
         <div class="col-12 px-2 mb-3 form-icon-wrapper">
           <label for="inpRescheduledDate"><span class="required-asterisk">*</span>Rescheduled Date</label>
-          <cm-date id="inpRescheduledDate" formControlName="RescheduledDate" cmclass="form-icon-field"></cm-date>
+          <cm-date id="inpRescheduledDate" formControlName="RescheduledDate" cmclass="form-icon-field sidebarCalendar"></cm-date>
           @if (rescheduleReviewForm.get('RescheduledDate')?.touched && rescheduleReviewForm.get('RescheduledDate')?.hasError('pastDate')) {
             <div class="reschedule-date-error">Must not be a date in the past</div>
           }

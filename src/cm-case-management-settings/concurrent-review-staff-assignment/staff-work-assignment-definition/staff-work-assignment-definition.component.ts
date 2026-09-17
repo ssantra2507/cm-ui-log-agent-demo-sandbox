@@ -28,10 +28,32 @@ import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { CoreService } from 'src/cm-services/core/core.service';
 import { LockingService } from 'src/cm-services/core/locking.service';
 import { SharedAssignmentConfigurationComponent } from '../shared-assignment-configuration/shared-assignment-configuration.component';
-import { FacilityAssignmentDefinitionComponent } from '../facility-assignment-definition/facility-assignment-definition.component';
+import {
+  FacilityAssignmentDefinitionComponent,
+  FacilityAssignmentStorageEntity,
+} from '../facility-assignment-definition/facility-assignment-definition.component';
 
 /** Column the facility grid is sorted by. */
-type FacilitySortColumn = 'facility' | 'rules';
+export type FacilitySortColumn = 'facility' | 'rules';
+
+/**
+ * Tab state handed to the pill for session storage, and read back from it. Restoring the facility the
+ * rules drawer was open on brings the drawer back with it, the way the Work Assignment tab restores the
+ * employee it had open.
+ *
+ * The facility is stored as its OID rather than its grid index: the grid is rebuilt from the dictionary
+ * and the server on every visit, so an index can point at a different facility by the time the pill is
+ * reopened.
+ */
+export interface AssignmentDefinitionStorageEntity {
+  filterText?: string;
+  sortColumn?: FacilitySortColumn;
+  sortAscending?: boolean;
+  currentPage?: number;
+  selectedFacilityOID?: number;
+  /** State of the "Multiple Facility Assignments" grid, when the tab was left on that side. */
+  facilityAssignment?: FacilityAssignmentStorageEntity;
+}
 
 /** A row of the facility grid. `index` points back into the `Facilities` form array. */
 interface FacilityGridRow {
@@ -150,6 +172,19 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
   currentPage = 1;
 
   private assignmentRulesSidebarEnabled = false;
+
+  /**
+   * Tab state read back from session storage, held until the facility grid this restores onto has
+   * actually loaded — restoring the selection any earlier would have nothing to select against.
+   */
+  private restoreState: AssignmentDefinitionStorageEntity | null = null;
+
+  /**
+   * State of the per-facility assignment grid, from the pill's storage entry until that grid is created,
+   * and its fallback afterwards: the grid is only mounted on one side of the "Multiple Facility
+   * Assignments" toggle, so when the tab is left on the other side this is the only copy there is.
+   */
+  facilityAssignmentRestoreState: FacilityAssignmentStorageEntity | null = null;
 
   /** LockID from the API response, required for save */
   private lockID: number = 0;
@@ -409,10 +444,70 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
       this.loadAssignMethByRules();
       return;
     }
-    if (this.assignmentSelectionChanged || this.activeAssignmentScreen?.saveDisabled === false) {
+    if (this.isDirty) {
       return;
     }
     this.readAssignmentToggle();
+  }
+
+  // ── Pill state ──────────────────────────────────────────────────────────────
+
+  /** Tab state for the pill to hand to session storage when it is left. */
+  getDataToStore(): AssignmentDefinitionStorageEntity {
+    return {
+      filterText: this.filterText,
+      sortColumn: this.sortColumn,
+      sortAscending: this.sortAscending,
+      currentPage: this.currentPage,
+      selectedFacilityOID: Number(this.selectedFacility?.OID) || undefined,
+      // The per-facility grid only exists on one side of the toggle; on the other side its own last
+      // state is all there is to store back.
+      facilityAssignment: this.facilityAssignment?.getDataToStore() ?? this.facilityAssignmentRestoreState ?? undefined,
+    };
+  }
+
+  /**
+   * Hands the tab back its filter, sort, page and — once the facility grid this restores onto has
+   * loaded — the facility the rules drawer was open on. The grid is read asynchronously, and only once
+   * this tab is actually shown, so a restore arriving first is held in `restoreState` until
+   * `loadAssignMethByRules` has something to select against.
+   */
+  assignDataFromStorage(state: AssignmentDefinitionStorageEntity | undefined): void {
+    if (!state) {
+      return;
+    }
+    this.filterText = state.filterText ?? this.filterText;
+    this.sortColumn = state.sortColumn ?? this.sortColumn;
+    this.sortAscending = state.sortAscending ?? this.sortAscending;
+    this.facilityAssignmentRestoreState = state.facilityAssignment ?? null;
+    this.restoreState = state;
+    if (this.facilitiesFormArray.length) {
+      this.applyRestoreState();
+    }
+  }
+
+  /**
+   * Reselects the facility the rules drawer was open on. `selectFacility` is what reopens the drawer, so
+   * putting the selection back is what brings the drawer back — the same way the Work Assignment tab
+   * restores the employee it had open.
+   */
+  private applyRestoreState(): void {
+    const state = this.restoreState;
+    this.restoreState = null;
+    if (!state) {
+      return;
+    }
+    this.currentPage = state.currentPage ?? this.currentPage;
+    this.clampPage();
+    const index = state.selectedFacilityOID
+      ? this.facilitiesFormArray.controls.findIndex(
+          (control) => Number((control.get('Facility').value as DictTerm)?.OID) === state.selectedFacilityOID
+        )
+      : -1;
+    if (index >= 0) {
+      this.selectFacility(index);
+    }
+    this.cdr.markForCheck();
   }
 
   get selectedFacility(): DictTerm | null {
@@ -649,6 +744,12 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
         }
 
         this.clampPage();
+        // A pill coming back from session storage: the rows to select against only exist now. Kept after
+        // the reselect above rather than folded into it, since the read is kicked off before the stored
+        // state is handed over and so cannot know the facility to look for.
+        if (this.restoreState) {
+          this.applyRestoreState();
+        }
         this.theForm.markAsPristine();
         this.cdr.markForCheck();
       },
@@ -729,7 +830,7 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
   get isDirty(): boolean {
     if (!this.priorityRuleAssignment) {
       // The toggle only differs from what was stored once the user has moved it.
-      return this.assignmentSelectionChanged || !(this.activeAssignmentScreen?.saveDisabled ?? true);
+      return this.assignmentSelectionChanged || (this.activeAssignmentScreen?.isDirty ?? false);
     }
     return this.theForm.dirty;
   }
@@ -738,14 +839,57 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
     // Both assignment-field screens write the same object through `HCMStaffAssignMethodSet`, and each
     // decides for itself whether it has anything to write.
     if (!this.priorityRuleAssignment) {
+      // The per-facility screen reports an unanswered Second Assignment on the click itself, so Save is
+      // offered while the grid holds a half set up facility — see its `validateForSave`.
+      if (this.multipleFacilityAssignments) {
+        return !this.assignmentSelectionChanged && (this.facilityAssignment?.saveDisabled ?? true);
+      }
       // Changing the toggle is a change to save in its own right — it replaces every stored assignment —
       // so Save opens up even on an untouched screen, as long as that screen is complete enough to post.
       if (this.assignmentSelectionChanged) {
-        return this.activeAssignmentScreen?.saveIncomplete ?? true;
+        return this.sharedConfiguration?.saveIncomplete ?? true;
       }
-      return this.activeAssignmentScreen?.saveDisabled ?? true;
+      return this.sharedConfiguration?.saveDisabled ?? true;
     }
-    return this.isInquiryMode || this.theForm.invalid || this.theForm.pristine;
+    return this.isInquiryMode || this.theForm.invalid;
+  }
+
+  /**
+   * Whether the Facility Assignment drawer is open on a facility with First Assignment and Second
+   * Assignment both empty. A facility is assigned on at least one encounter field, so nothing about it can
+   * be written while neither has been chosen. Closed drawer, nothing to report.
+   */
+  private get facilityAssignmentUnanswered(): boolean {
+    const drawer = this.sidebarCommentsService.getFacilityAssignmentDraft();
+    return !!drawer && !drawer.firstAssignment && !drawer.secondAssignment;
+  }
+
+  /**
+   * Whether the Assignment Definition tab's assignment-field screen has everything it needs to be
+   * written, asking whichever fields are still unanswered to state "Required" under themselves when it
+   * does not. Nothing is posted in that case — not even a confirmed "Multiple Facility Assignments"
+   * change, which would drop every stored assignment.
+   */
+  private validateAssignmentScreen(): boolean {
+    if (this.multipleFacilityAssignments) {
+      // A facility part-way through a two-field setup, anywhere in the grid: the drawer is brought back
+      // to it with "Required" under the dropdown that was left empty.
+      if (this.facilityAssignment?.validateForSave() === false) {
+        return false;
+      }
+      // The open facility has both dropdowns empty. That changes nothing on the grid, so the check above
+      // never sees it — the drawer's own values are read instead.
+      if (this.facilityAssignmentUnanswered) {
+        this.sidebarCommentsService.requestFacilityAssignmentValidation();
+        return false;
+      }
+      return true;
+    }
+    if (this.sharedConfiguration?.saveIncomplete) {
+      this.sharedConfiguration.reportUnanswered();
+      return false;
+    }
+    return true;
   }
 
   save(saveAndClose: boolean = false): void {
@@ -815,10 +959,21 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
    * stored today.
    */
   private saveAssignMethod(saveAndClose: boolean): void {
-    if (this.saveDisabled) {
+    // Unanswered dropdowns are reported ahead of the gate below, so Save and Save & close state which
+    // field is missing rather than being dropped with nothing shown on screen.
+    if (!this.validateAssignmentScreen()) {
       return;
     }
-    if (this.assignmentSelectionChanged) {
+    if (this.saveDisabled) {
+      // Nothing to write, and answered throughout. Save has nothing to do, but Save & close still closes
+      // the pill rather than leaving the button looking broken.
+      if (saveAndClose) {
+        this.saveComplete.emit(true);
+      }
+      return;
+    }
+    // Show confirmation when there are ANY unsaved changes (toggle OR form fields) — AB#1752043
+    if (this.isDirty && !this.priorityRuleAssignment) {
       this.confirmAssignmentSelectionChange(() => this.writeAssignMethod(saveAndClose));
       return;
     }
@@ -841,28 +996,20 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
   }
 
   /**
-   * The two prompts MIDAS shows before a changed selection is written: the first asks whether to go
-   * ahead, the second states what the write does. Both have to be answered, and dismissing either one
-   * without answering leaves the stored assignments alone.
+   * Confirmation prompt shown before a changed selection is written. Dismissing without answering
+   * leaves the stored assignments alone. AB#1752043: Second confirmation popup removed per user request.
    */
   private confirmAssignmentSelectionChange(onConfirmed: () => void): void {
     this.showAssignmentMessage(
       'You\'ve changed the selection in the Multiple Assignments checkbox. All CURRENT staff ' +
         'assignments will be deleted.<br /><br />Do you want to continue?',
-      MessageIcon.info,
+      MessageIcon.warning, // AB#1752043: Use warning icon for destructive action
       [
         { text: 'No', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.close },
         { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
       ],
       'Yes',
-      () =>
-        this.showAssignmentMessage(
-          'Current staff assignments will be deleted.',
-          MessageIcon.warning,
-          [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.save }],
-          'OK',
-          onConfirmed
-        )
+      onConfirmed // AB#1752043: Proceed directly after first confirmation, second popup removed
     );
   }
 
@@ -879,7 +1026,7 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
     onAccept: () => void
   ): void {
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
-      { title: 'Midas', message, icon, responseButtons },
+      { title: '', message, icon, responseButtons }, // AB#1752043: Remove "Midas" title per Alloy standards
       'message-dialog'
     );
     const messageRef: BsModalRef<MessageComponent> = this.modalService.show(MessageComponent, modalOptions);

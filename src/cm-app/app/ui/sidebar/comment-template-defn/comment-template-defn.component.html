@@ -16,10 +16,17 @@
     <div class="row review-heading-border ctd-panel-heading d-flex align-items-center">
       <div class="col px-0">
         <div class="body-lg--bold mb-0 review-comments">
-          {{ commentTemplateIsNew ? 'New Template' : 'Edit Template' }}
+          {{ commentTemplateIsReadOnly ? 'View Template' : (commentTemplateIsNew ? 'New Template' : 'Edit Template') }}
         </div>
       </div>
       <div class="col-auto pe-0 popout-section">
+        <sympl-tertiary-button
+          type="button"
+          icon="si-arrow-up-right"
+          aria-label="Popout"
+          text="Pop out"
+          (click)="popOutPanel()"
+        ></sympl-tertiary-button>
         <sympl-tertiary-button
           type="button"
           icon="si-x"
@@ -33,8 +40,8 @@
       <!-- Template Name + Code -->
       <div class="ctd-panel-name-row">
         <div class="ctd-panel-name">
-          <label for="inpTemplateName" class="ctd-panel-label">
-            Template Name <span class="text-danger req-color">*</span>
+          <label for="inpTemplateName" class="ctd-panel-label ctd-Template-Name">
+            <span class="text-danger req-color">*</span> Template Name
           </label>
           <cm-text
             id="inpTemplateName"
@@ -52,7 +59,7 @@
           }
         </div>
         <div class="ctd-panel-code">
-          <label for="inpTemplateCode" class="ctd-panel-label ctd-panel-label-sm">Code</label>
+          <label for="inpTemplateCode" class="ctd-panel-label ctd-panel-label-sm ctd-Template-Name">Code</label>
           <cm-text
             id="inpTemplateCode"
             formControlName="Code"
@@ -65,8 +72,10 @@
 
       <!-- Areas where available -->
       <div class="ctd-panel-field">
-        <label class="ctd-panel-label">Areas where available</label>
-        <button type="button" class="ctd-panel-select-button" (click)="openCommentTemplateAreasLookup()">
+        <label class="ctd-panel-label">
+          <span class="text-danger req-color">*</span> Areas where available
+        </label>
+        <button type="button" class="ctd-panel-select-button" (click)="openCommentTemplateAreasLookup()" [disabled]="commentTemplateIsReadOnly">
           <span>Select areas where available...</span>
           <sympl-icon name="si-search" size="sm"></sympl-icon>
         </button>
@@ -75,13 +84,15 @@
             @for (area of commentTemplateFunctions; track area.OID) {
               <div class="ctd-chip">
                 <span>{{ area.Name }}</span>
-                <sympl-icon
-                  name="si-x"
-                  size="sm"
-                  class="cursor-pointer ctd-chip-remove"
-                  [attr.aria-label]="'Remove ' + area.Name"
-                  (click)="removeCommentTemplateFunction(area.OID)"
-                ></sympl-icon>
+                @if (!commentTemplateIsReadOnly) {
+                  <sympl-icon
+                    name="si-x"
+                    size="sm"
+                    class="cursor-pointer ctd-chip-remove"
+                    [attr.aria-label]="'Remove ' + area.Name"
+                    (click)="removeCommentTemplateFunction(area.OID)"
+                  ></sympl-icon>
+                }
               </div>
             }
           </div>
@@ -92,7 +103,7 @@
       <div class="ctd-panel-content" formArrayName="Prompts">
         <div class="ctd-panel-content-header">
           <label class="ctd-panel-label">Content</label>
-          <sympl-secondary-button size="sm" text="+ Add" (click)="addCommentTemplatePrompt()"></sympl-secondary-button>
+          <sympl-secondary-button size="sm" text="+ Add" (click)="addCommentTemplatePrompt()" [disabled]="commentTemplateIsReadOnly"></sympl-secondary-button>
         </div>
 
         @if (getCommentTemplatePromptControls().length === 0) {
@@ -116,16 +127,13 @@
               <div class="ctd-lines-group">
                 <!-- The floor is 0, not 1: a stored prompt that skips no lines carries 0, and the
                      attribute is also a validator, so min="1" held the whole form invalid. -->
-                <input
+                <cm-text
                   [id]="'inpContentLines' + i"
-                  type="number"
-                  [min]="commentTemplateLimits.promptLinesMin"
-                  [max]="commentTemplateLimits.promptLinesMax"
-                  class="form-control ctd-lines-input"
+                  type="text"
                   formControlName="Lines"
                   placeholder="1"
-                  aria-label="Empty lines after text"
-                />
+                  cmclass="form-control form-icon-field ctd-lines-input"
+                ></cm-text>
                 <label
                   class="ctd-panel-label ctd-panel-label-sm ctd-lines-label"
                   [attr.for]="'inpContentLines' + i"
@@ -133,7 +141,7 @@
                   Empty lines after text
                 </label>
               </div>
-              <button type="button" class="ctd-content-remove" (click)="removeCommentTemplatePrompt(i)">
+              <button type="button" class="ctd-content-remove" (click)="removeCommentTemplatePrompt(i)" [disabled]="commentTemplateIsReadOnly">
                 <sympl-icon name="si-trash-2" size="sm"></sympl-icon>
                 Remove
               </button>
@@ -161,16 +169,18 @@
     <div class="ctd-panel-footer">
       <sympl-tertiary-button
         type="button"
-        text="Cancel"
+        [text]="commentTemplateIsReadOnly ? 'Close' : 'Cancel'"
         class="text-nowrap button-pad"
         (click)="closePanel()"
       ></sympl-tertiary-button>
-      <sympl-primary-button
-        type="button"
-        [text]="commentTemplateIsNew ? 'Save Template' : 'Save Changes'"
-        class="text-nowrap button-pad"
-        (click)="saveCommentTemplate()"
-      ></sympl-primary-button>
+      @if (!commentTemplateIsReadOnly) {
+        <sympl-primary-button
+          type="button"
+          [text]="commentTemplateIsNew ? 'Save Template' : 'Save Changes'"
+          class="text-nowrap button-pad"
+          (click)="saveCommentTemplate()"
+        ></sympl-primary-button>
+      }
     </div>
   </div>
 </div>

@@ -22,7 +22,9 @@
   }
 
   @if (facilityAssignmentVisible) {
-    <cm-facility-assignment-definition></cm-facility-assignment-definition>
+    <cm-facility-assignment-definition
+      [restoreState]="facilityAssignmentRestoreState"
+    ></cm-facility-assignment-definition>
   }
 
   @if (facilityRulesVisible) {
@@ -115,7 +117,6 @@
                     [attr.aria-label]="'Edit rules for ' + row.name"
                     (click)="selectFacility(row.index)"
                   >
-                    <sympl-icon name="si-edit-2" size="sm"></sympl-icon>
                     Edit rules
                   </button>
                 </td>

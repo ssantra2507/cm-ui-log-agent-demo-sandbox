@@ -132,6 +132,8 @@ export type WorkAssignmentView = 'facilities' | 'rules' | 'rule';
  * step lives in `view` rather than in the drawer's own state.
  */
 export interface WorkAssignmentSidebarDetails {
+  /** Needed only for the HCMStaffAssignValid cross-employee duplicate check on adding a level-1 value. */
+  employeeOID: number;
   employeeName: string;
   employeeNo: string;
   jobTitle: string;
@@ -177,7 +179,7 @@ export interface CommentTemplatePromptRow {
 
 /** Template pushed into the drawer for editing. `mode` drives the heading and the save button label. */
 export interface CommentTemplateSidebarDetails {
-  mode: 'new' | 'edit';
+  mode: 'new' | 'edit' | 'readonly';
   name: string;
   code: string;
   functions: DictTerm[];
@@ -294,6 +296,18 @@ export class SidebarCommentsService {
 
   readonly #facilityAssignmentUpdate = new Subject<FacilityAssignmentUpdate>();
   readonly facilityAssignmentUpdate$ = this.#facilityAssignmentUpdate.asObservable();
+
+  readonly #facilityAssignmentValidate = new Subject<void>();
+  readonly facilityAssignmentValidate$ = this.#facilityAssignmentValidate.asObservable();
+
+  /**
+   * What the Facility Assignment drawer is currently showing, or null while it is closed.
+   *
+   * Held here as well as in the drawer so the Assignment Definition tab can read the open facility's
+   * selection on the Save click. Values the drawer never pushed as an edit — a facility with both
+   * dropdowns still empty changes nothing on the tab's list — are only visible this way.
+   */
+  readonly #facilityAssignmentDraft = new BehaviorSubject<FacilityAssignmentUpdate | null>(null);
 
   showWorkAssignmentSidebar = new BehaviorSubject<boolean>(false);
 
@@ -497,6 +511,27 @@ export class SidebarCommentsService {
   /** Push the drawer's edited assignment method back to the Assignment Definition tab. */
   requestFacilityAssignmentUpdate(update: FacilityAssignmentUpdate): void {
     this.#facilityAssignmentUpdate.next(update);
+  }
+
+  /**
+   * Ask the Facility Assignment drawer to report the fields it is still waiting on.
+   *
+   * Raised by the Assignment Definition tab when Save is clicked on a facility that assigns on two
+   * encounter fields with only one of them chosen: the field states "Required" under itself rather than
+   * the tab refusing the click with nothing shown.
+   */
+  requestFacilityAssignmentValidation(): void {
+    this.#facilityAssignmentValidate.next();
+  }
+
+  /** The drawer states what it is showing; null once it has closed. */
+  setFacilityAssignmentDraft(draft: FacilityAssignmentUpdate | null): void {
+    this.#facilityAssignmentDraft.next(draft);
+  }
+
+  /** The open facility's selection as the drawer holds it, or null while the drawer is closed. */
+  getFacilityAssignmentDraft(): FacilityAssignmentUpdate | null {
+    return this.#facilityAssignmentDraft.value;
   }
 
   getWorkAssignmentSidebarStatus(): Observable<boolean> {

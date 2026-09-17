@@ -356,7 +356,7 @@ describe('StaffWorklistPendingReviewsComponent', () => {
         buildRow({ PatientName: 'Adams, Ann', StartDate: '01/15/2026' }),
         buildRow({ PatientName: 'Brown, Cid', StartDate: '02/20/2026' }),
       ];
-      component.markDirty();
+      component['applySort']();
     });
 
     it('should sort by patient name ascending by default', () => {
@@ -669,6 +669,15 @@ describe('StaffWorklistPendingReviewsComponent', () => {
   describe('ngOnDestroy', () => {
     it('should not throw when destroyed', () => {
       expect(() => component.ngOnDestroy()).not.toThrow();
+    });
+  });
+
+  describe('saveDisabled', () => {
+    it('should enable Save button by default when form is valid', () => {
+      component.theForm.get('Date')?.setValue('01/01/2026');
+      component.pendingCases = [buildRow()];
+      component['applySort']();
+      expect(component.saveDisabled()).toBeFalse();
     });
   });
 

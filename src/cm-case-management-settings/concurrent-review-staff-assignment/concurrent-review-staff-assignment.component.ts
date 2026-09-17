@@ -25,10 +25,14 @@ import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions'
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { StaffWorkAssignmentDefinitionComponent } from './staff-work-assignment-definition/staff-work-assignment-definition.component';
+import {
+  AssignmentDefinitionStorageEntity,
+  StaffWorkAssignmentDefinitionComponent,
+} from './staff-work-assignment-definition/staff-work-assignment-definition.component';
 import {
   StaffWorkAssignmentComponent,
   StaffWorkAssignmentStorageEntity,
+  WORK_ASSIGNMENT_STORAGE_KEY,
 } from './staff-work-assignment/staff-work-assignment.component';
 import {
   PendingReviewsStorageEntity,
@@ -59,6 +63,8 @@ export interface ConcurrentReviewStaffAssignmentStorageEntity extends PillEntity
   reassignmentProcessing?: ReassignmentProcessingStorageEntity;
   /** Work Assignment tab state: the employee grid, the employee open, and any unsaved rule edits. */
   workAssignment?: StaffWorkAssignmentStorageEntity;
+  /** Assignment Definition tab state: the facility grid and the facility its drawer was open on. */
+  assignmentDefinition?: AssignmentDefinitionStorageEntity;
 }
 
 @Component({
@@ -130,6 +136,12 @@ export class ConcurrentReviewStaffAssignmentComponent
    * when the tab was never rendered on this visit.
    */
   private cachedWorkAssignment: StaffWorkAssignmentStorageEntity;
+
+  /**
+   * Assignment Definition state read back from session storage. Kept here so it is written out again even
+   * when the tab was never rendered on this visit.
+   */
+  private cachedAssignmentDefinition: AssignmentDefinitionStorageEntity;
 
   /** Handle for the deferred hand-off of stored state to the tabs, cleared if the pill closes first. */
   private restoreTimerId: ReturnType<typeof setTimeout> = null;
@@ -256,13 +268,14 @@ export class ConcurrentReviewStaffAssignmentComponent
       return this.workAssignment?.saveDisabled ?? true;
     }
     if (this.activeTab === 'Assignment Definition') {
-      // The assignment-field screens know their own dirty state and can be gated on it.
-      if (this.assignmentFieldModeActive) {
-        return this.definitionComponent?.saveDisabled ?? true;
-      }
-      // Per-facility rules track their dirty state in the rules sidebar, which is flushed on save, so
-      // that mode otherwise keeps Save enabled — except while the record is locked by another user and
-      // forced read-only, when there is nothing this tab may write.
+      // Save stays open in both of this tab's modes — except while the record is locked by another user
+      // and forced read-only, when there is nothing this tab may write.
+      //
+      // The assignment-field screens are deliberately not gated on their dirty state: an assignment left
+      // with a dropdown unanswered is not an edit those screens can see, and the click is what reports
+      // those fields as "Required". The tab decides for itself whether there is anything to write, and a
+      // Save with nothing to write does nothing. Per-facility rules track their dirty state in the rules
+      // sidebar, which is only flushed on save, so that mode has never been gated here either.
       return this.definitionComponent?.isInquiryMode ?? false;
     }
     return false;
@@ -280,9 +293,7 @@ export class ConcurrentReviewStaffAssignmentComponent
     return (
       (this.pendingReviews?.isDirty ?? false) ||
       (this.rescheduleReviews?.isDirty ?? false) ||
-      // Work Assignment is the one tab whose Save gate is an edit signal: it opens only once the user
-      // has edited a rule, so it can stand in for a dirty flag.
-      this.workAssignment?.saveDisabled === false ||
+      (this.workAssignment?.isDirty ?? false) ||
       (this.definitionComponent?.isDirty ?? false)
     );
   }
@@ -364,6 +375,14 @@ export class ConcurrentReviewStaffAssignmentComponent
     // pill closes rather than lagging behind the navigation.
     this.definitionComponent?.releaseLock();
     this.workAssignment?.releaseLock();
+    // The Work Assignment tab keeps its own restore copy outside this pill's entity, which `purgeSelf`
+    // knows nothing about — so it is dropped here too, leaving the next open of the screen empty. Done
+    // through the tab when it exists so it also stops its own teardown writing the state back.
+    if (this.workAssignment) {
+      this.workAssignment.discardStoredState();
+    } else {
+      this.sessionStorage?.removeItem(WORK_ASSIGNMENT_STORAGE_KEY);
+    }
     this.purgeSelf();
     this.router.navigate([this.getReturnRoute()]);
   }
@@ -385,13 +404,20 @@ export class ConcurrentReviewStaffAssignmentComponent
     this.cachedPendingReviews = storedData.pendingReviews;
     this.cachedReassignmentProcessing = storedData.reassignmentProcessing;
     this.cachedWorkAssignment = storedData.workAssignment;
-    if (this.cachedPendingReviews || this.cachedReassignmentProcessing || this.cachedWorkAssignment) {
+    this.cachedAssignmentDefinition = storedData.assignmentDefinition;
+    if (
+      this.cachedPendingReviews ||
+      this.cachedReassignmentProcessing ||
+      this.cachedWorkAssignment ||
+      this.cachedAssignmentDefinition
+    ) {
       // The tabs are view children that do not exist yet, so hand their state over on the next tick.
       this.restoreTimerId = setTimeout(() => {
         this.restoreTimerId = null;
         this.pendingReviews?.assignDataFromStorage(this.cachedPendingReviews);
         this.reassignmentProcessing?.assignDataFromStorage(this.cachedReassignmentProcessing);
         this.workAssignment?.assignDataFromStorage(this.cachedWorkAssignment);
+        this.definitionComponent?.assignDataFromStorage(this.cachedAssignmentDefinition);
       });
     }
   }
@@ -404,6 +430,7 @@ export class ConcurrentReviewStaffAssignmentComponent
       pendingReviews: this.pendingReviews?.getDataToStore() ?? this.cachedPendingReviews,
       reassignmentProcessing: this.reassignmentProcessing?.getDataToStore() ?? this.cachedReassignmentProcessing,
       workAssignment: this.workAssignment?.getDataToStore() ?? this.cachedWorkAssignment,
+      assignmentDefinition: this.definitionComponent?.getDataToStore() ?? this.cachedAssignmentDefinition,
     };
   }
 
@@ -472,6 +499,11 @@ export class ConcurrentReviewStaffAssignmentComponent
       }
       if (tabName !== 'Reschedule Reviews') {
         this.sidebarCommentsService.setRescheduleReviewSidebarStatus(false);
+      }
+      if (tabName === 'Work Assignment') {
+        // Its drawer was closed on the way out, and the sidebar only re-reads the details it holds when
+        // that status turns back on — so the tab is asked to push them again.
+        this.workAssignment?.onTabActivated();
       }
       if (tabName === 'Assignment Definition') {
         // Which of the tab's assignment-field pages applies is stored server-side, so it is re-read on
