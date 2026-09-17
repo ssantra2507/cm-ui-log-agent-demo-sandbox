@@ -174,8 +174,10 @@ body.no-fixed-header-padding {
 // The Reschedule Review drawer is a narrow single-column form, so it keeps the default 25% width
 // rather than the 35% the wider Reassigned Reviews / Assignment Rules drawers need.
 .sidebar-is-open {
+  .sidebar-section-visible:has(.reschedule-review-template-section),
   .sidebar-section-visible:has(.reassigned-reviews-template-section),
-  .sidebar-section-visible:has(.assignment-rules-template-section) {
+  .sidebar-section-visible:has(.assignment-rules-template-section),
+  .sidebar-section-visible:has(.facility-assignment-template-section) {
     .left-container:has(cm-concurrent-review-staff-assignment) {
       width: 65%;
     }
@@ -214,14 +216,24 @@ body.no-fixed-header-padding {
     .left-container:has(cm-concurrent-review-staff-assignment) .bottom-buttons.global-actions {
       width: 75%;
     }
+    .sidebar-section-visible:has(.reschedule-review-template-section) {
+      .left-container:has(cm-concurrent-review-staff-assignment) .bottom-buttons.global-actions {
+        width: 100%;
+      }
+    }
     .sidebar-section-visible:has(.assignment-rules-template-section) {
       .left-container:has(cm-concurrent-review-staff-assignment) .bottom-buttons.global-actions {
-        width: 65%;
+        width: 100%;
+      }
+    }
+    .sidebar-section-visible:has(.facility-assignment-template-section) {
+      .left-container:has(cm-concurrent-review-staff-assignment) .bottom-buttons.global-actions {
+        width: 100%;
       }
     }
     .sidebar-section-visible:has(.work-assignment-template-section) {
       .left-container:has(cm-concurrent-review-staff-assignment) .bottom-buttons.global-actions {
-        width: 60%;
+        width: 100%;
       }
     }
   }
@@ -269,6 +281,13 @@ body.no-fixed-header-padding {
     overflow: hidden !important;
   }
 }
+// The Facility Assignment drawer follows the same pattern
+.sidebar-section-visible:has(.facility-assignment-template-section) {
+  .left-container:has(cm-concurrent-review-staff-assignment) + .side-bar {
+    height: calc(100dvh - 6.1rem) !important;
+    overflow: hidden !important;
+  }
+}
 // The Comments Template drawer runs down to the page's action footer, the same as the grid beside it.
 // Its form scrolls inside the panel, so the extra height goes to the fields rather than to empty
 // space under the pinned Cancel / Save row.
@@ -304,7 +323,7 @@ body.no-fixed-header-padding {
     position: fixed;
     height: calc(100% - 6.25rem);
     width: calc(100% - 6.25rem);
-    top: 0.625rem;
+    top: 2.25rem;
     left: 3.125rem;
     z-index: 999;
     .popout-overlay,
@@ -315,7 +334,7 @@ body.no-fixed-header-padding {
       position: absolute;
       height: calc(100% - 6.25rem);
       background: var(--bs-white);
-      top: 50%;
+      top: 55%;
       left: 50%;
       transform: translate(-50%, -50%);
       box-shadow: 0 0 0.5rem 0 var(--alloy-alias-color-border-midtone);

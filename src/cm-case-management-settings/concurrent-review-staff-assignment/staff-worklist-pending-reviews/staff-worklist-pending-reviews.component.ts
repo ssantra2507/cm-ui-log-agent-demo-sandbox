@@ -597,12 +597,12 @@ export class StaffWorklistPendingReviewsComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * saveDisabled - Save is offered as soon as the grid holds unsaved edits. Removing a row is a
-   * saveable change in its own right, so removing the last case leaves Save enabled even though the
-   * grid is now empty; only the cases that remain have to carry a reviewer.
+   * saveDisabled - Save is offered whenever the data on screen is valid, regardless of the
+   * `HCM - PRIORITY RULE ASSIGNMENT` site parameter. `isDirty` only drives the pill's unsaved-changes
+   * indicator (see `hasUnsavedChanges` on the parent), so it must not also gate this button.
    */
   saveDisabled(): boolean {
-    return !this.isDirty || !this.allReviewersAssigned() || !!this.theForm?.get('Date')?.invalid;
+    return !this.allReviewersAssigned() || !!this.theForm?.get('Date')?.invalid;
   }
 
   /**

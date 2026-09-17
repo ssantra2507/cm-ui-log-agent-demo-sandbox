@@ -37,7 +37,9 @@
           [searchable]="true"
           [showClear]="true"
           [maxHeight]="assignmentFieldMenuHeight"
+          [errorMessage]="firstAssignmentError"
           (symplvalue)="onAssignmentFieldChange('FirstAssignment', $event.detail)"
+          (symplBlur)="onFirstAssignmentBlur()"
         ></sympl-dropdown>
       }
     </div>
@@ -58,7 +60,9 @@
               [searchable]="true"
               [showClear]="true"
               [maxHeight]="assignmentFieldMenuHeight"
+              [errorMessage]="secondAssignmentError"
               (symplvalue)="onAssignmentFieldChange('SecondAssignment', $event.detail)"
+              (symplBlur)="onSecondAssignmentBlur()"
             ></sympl-dropdown>
           }
         </div>
@@ -66,12 +70,9 @@
     }
   </div>
 
-  <!-- The validator reports one error at a time, so these never show together. Both are held back until
-       the form is dirty, so the card does not open on an error the user has not caused yet. -->
-  @if (theForm?.dirty && theForm?.errors?.secondAssignmentRequired) {
-    <div class="sac-error">Second Assignment is required when assigning on two encounter fields.</div>
-  }
-
+  <!-- Second Assignment reports being unanswered under the field itself — see `secondAssignmentError`.
+       The duplicate guard is about the pair rather than one field, so it is still stated under both of
+       them, and held back until the form is dirty so the card does not open on it. -->
   @if (theForm?.dirty && theForm?.errors?.duplicateAssignment) {
     <div class="sac-error">The two assignment fields have to be different.</div>
   }

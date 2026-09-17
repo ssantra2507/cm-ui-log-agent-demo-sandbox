@@ -56,6 +56,17 @@ export class SharedAssignmentConfigurationComponent extends CleanUpComponent imp
   readonly assignmentFieldMenuHeight = 180;
 
   /**
+   * Whether the user has been in and out of the Second Assignment dropdown without answering it.
+   *
+   * Choosing "Two Encounter Fields" makes the field mandatory, but the user has not failed to fill it in
+   * merely by revealing it, so the field only reports being empty once they have left it that way.
+   */
+  secondAssignmentTouched = false;
+
+  /** The same, for the First Assignment dropdown, which the site always has to answer. */
+  firstAssignmentTouched = false;
+
+  /**
    * The assignment record the last read returned, kept so the form can be filled from it. Null until the
    * first read comes back with one.
    */
@@ -82,9 +93,12 @@ export class SharedAssignmentConfigurationComponent extends CleanUpComponent imp
       { validators: (group: AbstractControl) => this.configurationValidator(group) }
     );
 
-    // Dropping back to one field would otherwise leave a stale second value in the payload.
     this.subSink.sink = this.theForm.get('AssignBy').valueChanges.subscribe((mode: AssignByMode) => {
+      // A field that has only just been asked for has not been left empty by the user, and one that no
+      // longer applies has nothing to report — either way the dropdown starts clean.
+      this.secondAssignmentTouched = false;
       if (mode === 'single') {
+        // Dropping back to one field would otherwise leave a stale second value in the payload.
         this.theForm.get('SecondAssignment').setValue(null);
       }
     });
@@ -99,6 +113,57 @@ export class SharedAssignmentConfigurationComponent extends CleanUpComponent imp
   /** The second dropdown only applies when work is split on two fields. */
   get showSecondAssignment(): boolean {
     return this.assignByMode === 'two';
+  }
+
+  /**
+   * What the Second Assignment dropdown states under itself, empty while it has nothing to report.
+   *
+   * Held back until the field has been left empty rather than shown the moment two fields are asked for:
+   * revealing a mandatory field is not the same as failing to answer it, and Save stays shut until it is
+   * answered either way. See `secondAssignmentTouched`.
+   */
+  get secondAssignmentError(): string {
+    const missing = this.showSecondAssignment && !this.theForm?.get('SecondAssignment')?.value;
+    return missing && this.secondAssignmentTouched ? 'Required' : '';
+  }
+
+  /**
+   * What the First Assignment dropdown states under itself. The site assigns on at least one encounter
+   * field, so an empty one is reported once the user has left it that way — or once Save has been clicked
+   * on it, which is the same unanswered field reached from the other direction.
+   */
+  get firstAssignmentError(): string {
+    return !this.theForm?.get('FirstAssignment')?.value && this.firstAssignmentTouched ? 'Required' : '';
+  }
+
+  /** The user has left the First Assignment dropdown; from here on an empty one is reported as such. */
+  onFirstAssignmentBlur(): void {
+    // The web component emits outside Angular's zone, so the write is brought back in by hand.
+    this.ngZone.run(() => {
+      this.firstAssignmentTouched = true;
+      this.cdr.markForCheck();
+    });
+  }
+
+  /**
+   * States every dropdown the configuration is still waiting on, raised by the Save click.
+   *
+   * The fields are held back from reporting themselves until they have been left empty, so a Save that
+   * cannot go out would otherwise be refused with nothing shown on screen.
+   */
+  reportUnanswered(): void {
+    this.firstAssignmentTouched = true;
+    this.secondAssignmentTouched = true;
+    this.cdr.markForCheck();
+  }
+
+  /** The user has left the Second Assignment dropdown; from here on an empty one is reported as such. */
+  onSecondAssignmentBlur(): void {
+    // The web component emits outside Angular's zone, so the write is brought back in by hand.
+    this.ngZone.run(() => {
+      this.secondAssignmentTouched = true;
+      this.cdr.markForCheck();
+    });
   }
 
   /**
@@ -197,8 +262,12 @@ export class SharedAssignmentConfigurationComponent extends CleanUpComponent imp
     return null;
   }
 
+  get isDirty(): boolean {
+    return this.theForm.dirty;
+  }
+
   get saveDisabled(): boolean {
-    return this.theForm.invalid || this.theForm.pristine;
+    return this.theForm.invalid;
   }
 
   /**
@@ -276,6 +345,14 @@ export class SharedAssignmentConfigurationComponent extends CleanUpComponent imp
       },
       { emitEvent: false }
     );
-    this.theForm.markAsPristine();
+    // Mark pristine after change detection completes to prevent race conditions
+    this.ngZone.run(() => {
+      setTimeout(() => {
+        this.theForm.markAsPristine();
+      });
+    });
+    // What was read back is the stored setup, not a field this user has left empty.
+    this.secondAssignmentTouched = false;
+    this.firstAssignmentTouched = false;
   }
 }

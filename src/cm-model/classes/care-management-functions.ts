@@ -641,13 +641,17 @@ export class CMFunctionsTree {
     },
   };
   public static DataScan: CMModuleFunction = {
-    IDEdit: MidasFunctions.URMDS,
+    IDEdit: MidasFunctions.URCES,
     FeatureLevel: FeatureLevel.System,
     DefaultRoute: '/case-management-settings/dataScan/',
     MidFMNumber: 1,
-    GlobalReference: [MidasFunctions.URMDS],
+    GlobalReference: [MidasFunctions.URCES],
+    // AB#1753080: Always return the primary function code to ensure a single pill key
+    // regardless of which tab (Critical Events/Missing Data) is active. Returning the
+    // passed functionCode caused duplicate pills when switching tabs and navigating away.
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     GetPillKey: (functionCode: MidasFunctions) => {
-      return functionCode;
+      return MidasFunctions.URCES;
     },
     GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
       return [baseRoute, functionCode];
@@ -1309,8 +1313,12 @@ export class CareManagementFunctions {
     },
     {
       DisplayName: 'Data Scans',
-      FunctionCode: MidasFunctions.URMDS,
+      FunctionCode: MidasFunctions.URCES,
       ClickAction: 'openDefaultRouteFunction',
+      // Keep menu item visible if user has access to EITHER sub-scan (tab). DataScanComponent
+      // already hides the specific tab whose own code (URCES/URMDS) is unchecked - only hide this
+      // menu entry once access to both is absent.
+      accessFunctionCodes: [MidasFunctions.URCES, MidasFunctions.URMDS],
     },
     {
       DisplayName: 'Reassign Pending Concurrent Reviews',
@@ -1678,7 +1686,7 @@ export class CareManagementFunctions {
             FunctionCode: MidasFunctions.CSA,
           },
           {
-            FunctionCode: MidasFunctions.URMDS,
+            FunctionCode: MidasFunctions.URCES,
           },
           {
             FunctionCode: MidasFunctions.URET,

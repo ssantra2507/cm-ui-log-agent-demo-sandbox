@@ -51,6 +51,7 @@
   padding: 0.625rem 0.75rem;
   white-space: nowrap;
   text-align: left;
+  border-right: .063rem solid var(--alloy-comp-color-table-border-light);
 }
 
 .ctd-sort-button {
@@ -202,16 +203,44 @@
   &:hover {
     text-decoration: underline;
   }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+
+    &:hover {
+      text-decoration: none;
+    }
+  }
 }
 
+// Alloy builds the glyph as an `<i class="sympl-icon sympl-icon--default">` that Stencil creates at
+// runtime, so emulated encapsulation never stamps it and a scoped rule would compile to
+// `.sympl-icon--default[_ngcontent-x]::before` and match nothing — ::ng-deep is the way through. The
+// glyph is a mask, so its colour is `background-color` on ::before; the button's `color` does not reach
+// it. Targeting `.sympl-icon` rather than `.sympl-icon--default` keeps this holding if the icon is ever
+// given a `color` attribute.
 .ctd-action-edit {
   color: var(--alloy-alias-color-text-primary-default);
+
+  ::ng-deep .sympl-icon::before {
+    background-color: var(--alloy-alias-color-graphic-primary);
+  }
 }
 
-.ctd-action-danger {
-  color: var(--alloy-alias-color-text-subtle);
+// Activate and Deactivate are the same button in either state, and both read as ordinary row actions
+// alongside Edit rather than as a destructive one - so no red, and no colour change on hover.
+.ctd-action-activation {
+  color: var(--alloy-alias-color-text-primary-default);
 
-  &:hover {
-    color: var(--alloy-alias-color-feedback-danger-default);
+  ::ng-deep .sympl-icon::before {
+    background-color: var(--alloy-alias-color-graphic-primary);
   }
+}
+
+.page-container{
+  padding:1rem;
+  border:1px solid var(--alloy-comp-color-table-border-default);
+  background: #fff;
+  border-radius: 4px;
 }

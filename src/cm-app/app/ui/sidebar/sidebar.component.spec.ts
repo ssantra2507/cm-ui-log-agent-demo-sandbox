@@ -3,7 +3,8 @@ import { SidebarComponent } from './sidebar.component';
 import { NO_ERRORS_SCHEMA, ElementRef } from '@angular/core';
 import { Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
-import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { CoreService } from 'src/cm-services/core/core.service';
+import { FormBuilder, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { BehaviorSubject, of, Subject, EMPTY } from 'rxjs';
 import { AuthenticationService, DictionaryService, FavoritesService, OpenitemsService, HomeService } from 'src/cm-services/public-api';
@@ -11,7 +12,7 @@ import { RemindernoteService } from 'src/cm-services/app/remindernote.service';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { MenuService } from 'src/cm-services/core/menu.service';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { SidebarCommentsService, WorkAssignmentSidebarDetails } from 'src/cm-services/app/sidebar-comments.service';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
@@ -19,6 +20,7 @@ import { CareManagementFunctions, CMFunction } from 'src/cm-model/classes/care-m
 import { FunctionListItem, HCMService, MidasFunctions, ReporTrackService } from 'projects/cm-midas-api';
 import { MidasUser, ReminderNote } from 'src/cm-model/user';
 import { Utilities, MAX_WINDOW_WIDTH_IPAD } from 'src/cm-core/classes/utilities';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 type UICMFunction = FunctionListItem & CMFunction;
 
@@ -110,6 +112,7 @@ describe('SidebarComponent', () => {
   const commentTemplateSaveSubject = new Subject<any>();
   const commentTemplateCodeAssignedSubject = new Subject<string>();
   const facilityAssignmentSidebarStatusSubject = new BehaviorSubject<boolean>(false);
+  const facilityAssignmentValidateSubject = new Subject<void>();
 
   const sidebarCommentsServiceMock = {
     getCommentSidebarStatus: jasmine.createSpy('getCommentSidebarStatus').and.returnValue(commentSidebarStatusSubject.asObservable()),
@@ -162,6 +165,8 @@ describe('SidebarComponent', () => {
     setFacilityAssignmentSidebarStatus: jasmine.createSpy('setFacilityAssignmentSidebarStatus'),
     getFacilityAssignmentDetails: jasmine.createSpy('getFacilityAssignmentDetails').and.returnValue(EMPTY),
     requestFacilityAssignmentUpdate: jasmine.createSpy('requestFacilityAssignmentUpdate'),
+    setFacilityAssignmentDraft: jasmine.createSpy('setFacilityAssignmentDraft'),
+    facilityAssignmentValidate$: facilityAssignmentValidateSubject.asObservable(),
     doclistComments: doclistCommentsSubject,
     adjustCommentSectionHeight: jasmine.createSpy('adjustCommentSectionHeight').and.returnValue({
       hostElem: null, elemHeight: 100, elemWidth: 200,
@@ -204,6 +209,12 @@ describe('SidebarComponent', () => {
     hCMAssignMethByRulesGetRuleInfo: jasmine.createSpy('hCMAssignMethByRulesGetRuleInfo').and.returnValue(EMPTY),
     hCMReschReviewSet: jasmine.createSpy('hCMReschReviewSet').and.returnValue(of({})),
     reportListGet: jasmine.createSpy('reportListGet').and.returnValue(of({ Reports: [] })),
+    hCMAssignWorkByRulesValidate: jasmine.createSpy('hCMAssignWorkByRulesValidate').and.returnValue(of('')),
+    hCMStaffAssignValid: jasmine.createSpy('hCMStaffAssignValid').and.returnValue(of('')),
+  };
+
+  const coreServiceMock = {
+    getSiteParameter: jasmine.createSpy('getSiteParameter').and.returnValue(of('')),
   };
 
   const toastrServiceMock = {
@@ -211,6 +222,13 @@ describe('SidebarComponent', () => {
     error: jasmine.createSpy('error'),
     warning: jasmine.createSpy('warning'),
     info: jasmine.createSpy('info'),
+  };
+
+  const toastNotificationServiceMock = {
+    successToast: jasmine.createSpy('successToast'),
+    ErrorToast: jasmine.createSpy('ErrorToast'),
+    warningToast: jasmine.createSpy('warningToast'),
+    infoToast: jasmine.createSpy('infoToast'),
   };
 
   const dashboardSidebarStatusSubject = new BehaviorSubject<boolean>(false);
@@ -274,6 +292,9 @@ describe('SidebarComponent', () => {
         { provide: HCMService, useValue: hcmServiceMock },
         { provide: ReporTrackService, useValue: { getUserProccessingReports: jasmine.createSpy('getUserProccessingReports').and.returnValue(of({ Reports: [] })) } },
         { provide: ToastrService, useValue: toastrServiceMock },
+        { provide: ToastNotificationService, useValue: toastNotificationServiceMock },
+        { provide: CoreService, useValue: coreServiceMock },
+        FormBuilder,
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
@@ -1530,6 +1551,211 @@ describe('SidebarComponent', () => {
       component.saveRescheduleReview();
 
       expect(sidebarCommentsServiceMock.requestRescheduleReviewSave).not.toHaveBeenCalled();
+    });
+  });
+
+  // ════════════════════════════════════════════
+  // Work Assignment drawer
+  // ════════════════════════════════════════════
+  // The drawer is presentation only — the Work Assignment tab owns the data and every API call — so
+  // what is covered here is the state the drawer keeps for itself: the unassign toggle and the
+  // "Assign facility" callout.
+  describe('WORK ASSIGNMENT DRAWER', () => {
+    const workAssignmentDetailsSubject = new Subject<WorkAssignmentSidebarDetails>();
+
+    /** Details as the tab pushes them, with only the fields the facility list reads filled in. */
+    const detailsFor = (
+      view: 'facilities' | 'rules' | 'rule',
+      facilityOIDs: number[],
+      assignableOIDs: number[] = []
+    ): WorkAssignmentSidebarDetails => ({
+      employeeOID: 1,
+      employeeName: 'Reviewer, One',
+      employeeNo: 'E1',
+      jobTitle: '',
+      department: '',
+      view,
+      facilities: facilityOIDs.map((facilityOID) => ({
+        facilityOID,
+        name: `Facility ${facilityOID}`,
+        rules: [],
+      })),
+      assignableFacilities: assignableOIDs.map((facilityOID) => ({
+        facilityOID,
+        name: `Facility ${facilityOID}`,
+        ruleCount: 1,
+      })),
+    });
+
+    beforeEach(() => {
+      sidebarCommentsServiceMock.getWorkAssignmentDetails.and.returnValue(
+        workAssignmentDetailsSubject.asObservable()
+      );
+      component.registerSidebarWorkAssignment();
+      workAssignmentSidebarStatusSubject.next(true);
+    });
+
+    afterEach(() => {
+      workAssignmentSidebarStatusSubject.next(false);
+      sidebarCommentsServiceMock.getWorkAssignmentDetails.and.returnValue(EMPTY);
+      sidebarCommentsServiceMock.requestWorkAssignmentFacilityChange.calls.reset();
+      authServiceMock.setSideBarState.calls.reset();
+    });
+
+    it('keeps unassign mode while the employee still holds a facility', () => {
+      workAssignmentDetailsSubject.next(detailsFor('facilities', [10, 20]));
+      component.toggleWorkAssignmentUnassignMode();
+
+      workAssignmentDetailsSubject.next(detailsFor('facilities', [20]));
+
+      expect(component.workAssignmentUnassignMode).toBeTrue();
+    });
+
+    // AB#1750611: the "Done" toggle only renders while the list has a facility, so a mode left on over
+    // an empty list could not be turned off — and it also hides "Assign facility", leaving no way to
+    // add the facility back.
+    it('leaves unassign mode once the last facility is unassigned', () => {
+      workAssignmentDetailsSubject.next(detailsFor('facilities', [10]));
+      component.toggleWorkAssignmentUnassignMode();
+      expect(component.workAssignmentUnassignMode).toBeTrue();
+
+      component.unassignWorkAssignmentFacility(10);
+      expect(sidebarCommentsServiceMock.requestWorkAssignmentFacilityChange).toHaveBeenCalledWith({
+        action: 'unassign',
+        facilityOIDs: [10],
+      });
+
+      // The tab drops the facility and pushes the list back, still on the facility view.
+      workAssignmentDetailsSubject.next(detailsFor('facilities', [], [10]));
+
+      expect(component.workAssignmentUnassignMode).toBeFalse();
+      expect(component.canAssignWorkAssignmentFacility).toBeTrue();
+    });
+
+    it('offers the unassigned facility again in the callout', () => {
+      workAssignmentDetailsSubject.next(detailsFor('facilities', [], [10, 20]));
+
+      component.toggleWorkAssignmentAssignCallout();
+      expect(component.showWorkAssignmentAssignCallout).toBeTrue();
+      expect(component.workAssignmentAssignableRows.map((row) => row.facilityOID)).toEqual([10, 20]);
+
+      component.toggleWorkAssignmentAssignSelection(10);
+      component.confirmWorkAssignmentAssign();
+
+      expect(sidebarCommentsServiceMock.requestWorkAssignmentFacilityChange).toHaveBeenCalledWith({
+        action: 'assign',
+        facilityOIDs: [10],
+      });
+      // Assigning closes the callout, so reopening it does not come back pre-ticked.
+      expect(component.showWorkAssignmentAssignCallout).toBeFalse();
+      expect(component.workAssignmentAssignCount).toBe(0);
+    });
+
+    it('drops the callout and unassign mode on the way into a facility', () => {
+      workAssignmentDetailsSubject.next(detailsFor('facilities', [10], [20]));
+      component.toggleWorkAssignmentUnassignMode();
+      component.toggleWorkAssignmentAssignCallout();
+
+      workAssignmentDetailsSubject.next(detailsFor('rules', [10], [20]));
+
+      expect(component.workAssignmentUnassignMode).toBeFalse();
+      expect(component.showWorkAssignmentAssignCallout).toBeFalse();
+    });
+
+    it('hides "Assign facility" only when the definition has nothing left to offer', () => {
+      workAssignmentDetailsSubject.next(detailsFor('facilities', [10]));
+      expect(component.canAssignWorkAssignmentFacility).toBeFalse();
+
+      // Kept while the definition is still being read, so the button does not flash in after it lands.
+      workAssignmentDetailsSubject.next({ ...detailsFor('facilities', [10]), loadingAssignable: true });
+      expect(component.canAssignWorkAssignmentFacility).toBeTrue();
+    });
+
+    it('does not act on either facility request in read-only mode', () => {
+      workAssignmentDetailsSubject.next({ ...detailsFor('facilities', [10], [20]), isReadOnly: true });
+
+      component.toggleWorkAssignmentAssignSelection(20);
+      component.confirmWorkAssignmentAssign();
+      component.unassignWorkAssignmentFacility(10);
+
+      expect(sidebarCommentsServiceMock.requestWorkAssignmentFacilityChange).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('FACILITY ASSIGNMENT DRAWER — Second Assignment', () => {
+    beforeEach(() => {
+      // Registered by hand, the way the Work Assignment suite does it, so the drawer is listening to the
+      // status subject before the facility below is put in front of it.
+      component.registerSidebarFacilityAssignment();
+      facilityAssignmentSidebarStatusSubject.next(true);
+
+      component.facilityAssignmentDetails = {
+        index: 0,
+        facilityOID: 10,
+        facilityName: 'Midas General Hospital',
+        numberOfAssignVars: 1,
+        firstAssignment: 1,
+        secondAssignment: null,
+        assignmentOptions: [
+          { key: 1, text: 'Location' },
+          { key: 2, text: 'Attending Physician' },
+        ],
+      } as never;
+      component.facilityAssignBy = 1;
+      component.facilityFirstAssignment = 1;
+      component.facilitySecondAssignment = null;
+      component.facilitySecondAssignmentTouched = false;
+    });
+
+    afterEach(() => {
+      facilityAssignmentSidebarStatusSubject.next(false);
+      authServiceMock.setSideBarState.calls.reset();
+    });
+
+    it('says nothing on the field when two encounter fields have only just been picked', () => {
+      component.onFacilityAssignByChange(2);
+
+      expect(component.facilityAssignmentSecondRequired).toBeTrue();
+      expect(component.facilitySecondAssignmentError).toBe('');
+    });
+
+    it('reports "Required" on the field once it has been left empty', () => {
+      component.onFacilityAssignByChange(2);
+      component.onFacilitySecondAssignmentBlur();
+
+      expect(component.facilitySecondAssignmentError).toBe('Required');
+    });
+
+    it('says nothing once the field is answered', () => {
+      component.onFacilityAssignByChange(2);
+      component.onFacilitySecondAssignmentBlur();
+      component.onFacilityAssignmentFieldChange(2, 2);
+
+      expect(component.facilitySecondAssignmentError).toBe('');
+    });
+
+    it('starts clean again after dropping back to one encounter field', () => {
+      component.onFacilityAssignByChange(2);
+      component.onFacilitySecondAssignmentBlur();
+
+      component.onFacilityAssignByChange(1);
+      expect(component.facilitySecondAssignmentTouched).toBeFalse();
+
+      // Back on two fields the field is unanswered again, but not by this user's doing.
+      component.onFacilityAssignByChange(2);
+      expect(component.facilitySecondAssignmentError).toBe('');
+    });
+
+    it('does not carry the empty field over to the next facility the drawer opens on', () => {
+      component.onFacilityAssignByChange(2);
+      component.onFacilitySecondAssignmentBlur();
+      expect(component.facilitySecondAssignmentError).toBe('Required');
+
+      // Closing the drawer drops everything of the facility it was on.
+      facilityAssignmentSidebarStatusSubject.next(false);
+
+      expect(component.facilitySecondAssignmentTouched).toBeFalse();
+      expect(component.facilitySecondAssignmentError).toBe('');
     });
   });
 });

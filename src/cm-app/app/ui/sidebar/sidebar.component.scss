@@ -359,7 +359,7 @@
   overflow: hidden;
 
   .side-bar-wrapper {
-    height: 100%;
+    height: calc(100% - 4rem);
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -506,6 +506,11 @@
     overflow-y: auto;
     min-height: 0;
 
+    // AB#1744633: Show X button for dictionary fields in reschedule section
+    ::ng-deep cm-dictionary .form-icon.fa-times {
+      display: inline-block;
+    }
+
     label {
       display: block;
       margin-bottom: 0.25rem;
@@ -548,6 +553,7 @@
     gap: 0.5rem;
     border-top: 1px solid var(--alloy-comp-color-table-border-light, #e0e0e0);
     padding-top: 0.75rem;
+    padding-right: .4rem;
     margin-top: auto;
   }
 
@@ -575,7 +581,7 @@
   // header nearly flush against the panel's top edge (and not at all once popped out, since `pt-2`
   // only applies when docked).
   .side-bar-wrapper {
-    height: 100%;
+    height: calc(100% - 4rem);
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -637,7 +643,7 @@
     // The dropdowns are the last thing in the body and the body is now a clipping box, so this reserves
     // an open option list's height below them, as `.sac-form` does on the shared card. Keep it at or
     // above `facilityAssignmentMenuHeight`.
-    padding: 1rem 1.25rem 12rem 0.5rem;
+    padding: 1rem 1.25rem  0.5rem;
   }
 
   .facility-assignment-group-label {
@@ -692,6 +698,19 @@
   .facility-assignment-field ::ng-deep .sympl-callout {
     top: 100% !important;
     left: 0 !important;
+  }
+
+  // Alloy's `sympl-error` states the message behind a critical icon (`sympl-icon si-sm
+  // sympl-icon--critical si-error`). This drawer states "Required" as text alone — matching the shared
+  // assignment configuration card, which the two edit the same values through — so the icon is dropped
+  // and the message's leading padding, which only existed to clear it, goes with it. The screen-reader
+  // copy `sympl-error` renders alongside is left in place.
+  .facility-assignment-field ::ng-deep sympl-error .sympl-icon {
+    display: none;
+  }
+
+  .facility-assignment-field ::ng-deep sympl-error .sympl-error__message {
+    padding-left: 0;
   }
 }
 
@@ -960,6 +979,10 @@
       background: var(--alloy-alias-color-background-subtle);
     }
   }
+}
+.rule-info-active{
+  color: var(--alloy-alias-color-feedback-danger-default);
+  background: var(--alloy-alias-color-background-subtle);
 }
 
 .rule-action-menu {
@@ -1236,7 +1259,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  padding: 0 0.25rem 0.75rem;
+  padding: 0 .75rem .75rem 0rem;
 }
 
 .wa-card {
@@ -1317,7 +1340,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
-  margin: 0.5rem 0.25rem 0.75rem;
+  margin: 0.5rem 0.60rem 0.75rem;
   padding: 0 0.25rem;
 
   &__title {
@@ -1427,6 +1450,29 @@
   background: var(--alloy-alias-color-background-subtle);
   color: var(--alloy-alias-color-text-subtle);
 }
+.wa-callout__item{
+  font-weight: 500!important;
+}
+// Rule row: name on the left, status tag pushed to the right so it sits next to the Edit link.
+.facility-btn {
+  flex: 1;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+
+  .wa-card__title {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .wa-tag {
+    margin-left: auto;
+    align-self: center;
+    white-space: nowrap;
+  }
+}
 
 .wa-tag {
   align-self: flex-start;
@@ -1436,9 +1482,17 @@
   border: 0.0625rem solid var(--alloy-comp-color-table-border-default);
   color: var(--alloy-alias-color-text-subtle);
 
+  // Configured badge wears the disabled primary-CTA look Alloy ships: primary CTA
+  // tokens at 50% opacity, so it reads as a static state and not a clickable Save.
   &--configured {
-    border-color: var(--alloy-alias-color-feedback-success-default);
-    color: var(--alloy-alias-color-feedback-success-default);
+    font-family: Lato, Tahoma, Verdana, sans-serif;
+    font-weight: 400;
+    background-color: var(--alloy-comp-color-action-primarycta-background-default);
+    border-color: var(--alloy-comp-color-action-primarycta-border-default);
+    color: var(--alloy-comp-color-action-primarycta-text-default);
+    opacity: 0.5;
+    cursor: default;
+    pointer-events: none;
   }
 }
 

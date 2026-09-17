@@ -4,7 +4,7 @@
     <sympl-icon name="si-x" size="md" aria-label="Close" (click)="close()"></sympl-icon>
   </div>
 
-  <!-- One crumb per assignment level this wizard walks, the current one numbered. -->
+  <!-- One numbered crumb per assignment level this wizard walks, the current one highlighted. -->
   <div class="wav-steps">
     @for (step of levels; track step.level; let index = $index) {
       @if (index > 0) {
@@ -15,9 +15,7 @@
         [class.wav-step--current]="index === stepIndex"
         [class.wav-step--done]="index < stepIndex"
       >
-        @if (index === stepIndex) {
-          <span class="wav-step__badge">{{ index + 1 }}</span>
-        }
+        <span class="wav-step__badge">{{ index + 1 }}</span>
         {{ step.prompt }}
       </span>
     }
@@ -28,8 +26,8 @@
     <div class="wav-context">
       @for (item of contextSteps; track $index) {
         <span class="wav-context__item">
-          <span class="wav-context__label">{{ item.prompt }}:</span>
-          <strong>{{ item.name }}</strong>
+          <span class="wav-context__label">{{ item.prompt }} :</span>
+          <strong> {{ item.name }}</strong>
         </span>
       }
     </div>

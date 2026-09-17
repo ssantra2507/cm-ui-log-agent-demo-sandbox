@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -28,6 +28,7 @@ describe('CommentTemplateDefnComponent', () => {
       commentTemplateCodeAssigned$: commentTemplateCodeAssignedSubject.asObservable(),
       requestCommentTemplateCode: jasmine.createSpy('requestCommentTemplateCode'),
       requestCommentTemplateSave: jasmine.createSpy('requestCommentTemplateSave'),
+      setCommentTemplateDetails: jasmine.createSpy('setCommentTemplateDetails'),
     };
 
     modalServiceMock = {
@@ -259,5 +260,99 @@ describe('CommentTemplateDefnComponent', () => {
     openDrawer(null);
 
     expect(component.commentTemplateForm.get('Name').value).toBe('Advance Directives');
+  });
+
+  // ─── AB#1749793: CONTINUOUS STATE SYNCHRONIZATION ───────────────────
+  // The drawer must publish its form state back to the service as the user types, not just on
+  // destroy. This ensures unsaved edits are captured when pill-switching happens.
+  it('publishes form state back to service when user types (debounced)', fakeAsync(() => {
+    openDrawer({ mode: 'new', oid: null, name: '', code: '', functions: [], prompts: [{ Comments: '', Lines: '' }] });
+
+    // Type into the name field
+    component.commentTemplateForm.get('Name').setValue('My New Template');
+
+    // Debounce is 300ms, so nothing published yet
+    tick(250);
+    expect(sidebarCommentsServiceMock.setCommentTemplateDetails).not.toHaveBeenCalled();
+
+    // After debounce period, state is published
+    tick(100);
+    expect(sidebarCommentsServiceMock.setCommentTemplateDetails).toHaveBeenCalled();
+    const published = sidebarCommentsServiceMock.setCommentTemplateDetails.calls.mostRecent().args[0];
+    expect(published.name).toBe('My New Template');
+    expect(published.mode).toBe('new');
+  }));
+
+  it('publishes form state immediately when function (area) is added', () => {
+    openDrawer({ mode: 'new', oid: null, name: '', code: '', functions: [], prompts: [] });
+    sidebarCommentsServiceMock.setCommentTemplateDetails.calls.reset();
+
+    component.commentTemplateFunctions = [{ OID: 7, Name: 'Discharge Planning', Code: 'DP' }];
+    // publishCurrentStateToService is called after functions change (via openCommentTemplateAreasLookup)
+    component['publishCurrentStateToService']();
+
+    expect(sidebarCommentsServiceMock.setCommentTemplateDetails).toHaveBeenCalled();
+    const published = sidebarCommentsServiceMock.setCommentTemplateDetails.calls.mostRecent().args[0];
+    expect(published.functions.length).toBe(1);
+    expect(published.functions[0].OID).toBe(7);
+  });
+
+  it('publishes form state immediately when function (area) is removed', () => {
+    openDrawer({
+      mode: 'edit',
+      oid: 12,
+      name: 'Template',
+      code: '5',
+      functions: [
+        { OID: 7, Name: 'Discharge Planning', Code: 'DP' },
+        { OID: 8, Name: 'CDI', Code: 'CDI' },
+      ],
+      prompts: [],
+    });
+    sidebarCommentsServiceMock.setCommentTemplateDetails.calls.reset();
+
+    // Remove one function
+    component.removeCommentTemplateFunction(7);
+
+    // Should publish immediately (not debounced)
+    expect(sidebarCommentsServiceMock.setCommentTemplateDetails).toHaveBeenCalled();
+    const published = sidebarCommentsServiceMock.setCommentTemplateDetails.calls.mostRecent().args[0];
+    expect(published.functions.length).toBe(1);
+    expect(published.functions[0].OID).toBe(8);
+  });
+
+  it('publishes form state on destroy as final safeguard', () => {
+    openDrawer({ mode: 'new', oid: null, name: 'Typed but not saved', code: '', functions: [], prompts: [] });
+    sidebarCommentsServiceMock.setCommentTemplateDetails.calls.reset();
+
+    component.ngOnDestroy();
+
+    expect(sidebarCommentsServiceMock.setCommentTemplateDetails).toHaveBeenCalled();
+    const published = sidebarCommentsServiceMock.setCommentTemplateDetails.calls.mostRecent().args[0];
+    expect(published.name).toBe('Typed but not saved');
+  });
+
+  it('publishes complete state including prompts when user edits content', fakeAsync(() => {
+    openDrawer({ mode: 'new', oid: null, name: 'Template', code: '', functions: [], prompts: [{ Comments: '', Lines: '' }] });
+    sidebarCommentsServiceMock.setCommentTemplateDetails.calls.reset();
+
+    // Edit a prompt
+    component.commentTemplatePromptsArray.at(0).get('Comments').setValue('New content here');
+    component.commentTemplatePromptsArray.at(0).get('Lines').setValue('3');
+
+    tick(350); // Wait for debounce
+
+    expect(sidebarCommentsServiceMock.setCommentTemplateDetails).toHaveBeenCalled();
+    const published = sidebarCommentsServiceMock.setCommentTemplateDetails.calls.mostRecent().args[0];
+    expect(published.prompts.length).toBe(1);
+    expect(published.prompts[0].Comments).toBe('New content here');
+    expect(published.prompts[0].Lines).toBe('3');
+  }));
+
+  it('does not crash when publishing state before form is built', () => {
+    // Before openDrawer is called, form doesn't exist yet
+    expect(() => {
+      component['publishCurrentStateToService']();
+    }).not.toThrow();
   });
 });

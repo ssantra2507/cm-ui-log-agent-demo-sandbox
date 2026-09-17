@@ -16,10 +16,30 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-import { DictTerm, Dictionary, DictLookupResults, FunctionListItem, HomePageUpdate, HCMService, ReminderNoteUserNotes } from 'projects/cm-midas-api';
+import {
+  DictTerm,
+  Dictionary,
+  DictLookupResults,
+  FunctionListItem,
+  HomePageUpdate,
+  HCMService,
+  ReminderNoteUserNotes,
+} from 'projects/cm-midas-api';
 import { ReporTrackService } from 'projects/cm-midas-api';
 import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
-import { BehaviorSubject, EMPTY, Observable, Subscription, distinctUntilChanged, filter, map, switchMap, tap } from 'rxjs';
+import {
+  BehaviorSubject,
+  EMPTY,
+  Observable,
+  Subscription,
+  catchError,
+  distinctUntilChanged,
+  filter,
+  map,
+  of,
+  switchMap,
+  tap,
+} from 'rxjs';
 import { MAX_WINDOW_WIDTH_IPAD, Utilities } from 'src/cm-core/classes/utilities';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { RemoteDataentryLookupComponent } from 'src/cm-core/modal/openremotedataentry/openremotedataentry.component';
@@ -42,6 +62,7 @@ import {
 import { HelpService } from 'src/cm-help/service/help.service';
 import {
   FacilityAssignmentSidebarDetails,
+  FacilityAssignmentUpdate,
   SidebarCommentsService,
   SysRuleFunctionRow,
   SysRuleFunctionsSidebarDetails,
@@ -62,6 +83,8 @@ import { DOCUMENT } from '@angular/common';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { ToastrService } from 'ngx-toastr';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { CoreService } from 'src/cm-services/core/core.service';
 import { FavoritelookupComponent } from './favoritelookup/favoritelookup.component';
 import {
   WorkAssignmentAddLevel,
@@ -182,6 +205,18 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   public facilitySecondAssignment: number | null = null;
 
+  /**
+   * Whether the user has been in and out of the Second Assignment dropdown without answering it.
+   *
+   * Choosing "Two Encounter Fields" makes the field mandatory, but the user has not failed to fill it in
+   * merely by revealing it, so the field only reports being empty once they have left it that way. Reset
+   * whenever the drawer moves to another facility, or the field stops applying.
+   */
+  public facilitySecondAssignmentTouched = false;
+
+  /** The same, for the First Assignment dropdown, which every facility has to answer. */
+  public facilityFirstAssignmentTouched = false;
+
   public readonly facilityAssignByOptions: { key: number; text: string }[] = [
     { key: 1, text: 'Single Encounter Field' },
     { key: 2, text: 'Two Encounter Fields' },
@@ -292,7 +327,9 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     @Inject(DOCUMENT) private document: Document,
     private hcmService: HCMService,
     private reporTrackService: ReporTrackService,
-    private toastService: ToastrService
+    private toastService: ToastrService,
+    private toastNotificationService: ToastNotificationService,
+    private coreService: CoreService
   ) {}
 
   /** Initialize current instance */
@@ -1232,6 +1269,15 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     } else {
       parsed = !!value;
     }
+    // A value that already matches the row is not a user action, and is dropped rather than reported as
+    // an edit. sympl-toggle emits `symplvalue` from its `value` watcher, so each card's Active state
+    // written from Angular comes straight back as if it had been switched — which means simply opening
+    // this drawer would report every rule as changed, marking the Assignment Definition tab dirty and
+    // lighting up the pill's unsaved-changes icon untouched. Switching the toggle by hand always flips
+    // the value, so a real change is never mistaken for this echo.
+    if (!!group?.get('Active')?.value === parsed) {
+      return;
+    }
     group.get('Active')?.setValue(parsed);
     this.onRuleFieldChange(index);
   }
@@ -1309,6 +1355,9 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
             this.facilityAssignBy = 1;
             this.facilityFirstAssignment = null;
             this.facilitySecondAssignment = null;
+            this.facilitySecondAssignmentTouched = false;
+            this.facilityFirstAssignmentTouched = false;
+            this.sidebarCommentStatus.setFacilityAssignmentDraft(null);
           }
           this.showFacilityAssignment = status;
           this.toggleSidebarVisibility(status);
@@ -1325,9 +1374,20 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
           this.facilityAssignBy = details?.numberOfAssignVars === 2 ? 2 : 1;
           this.facilityFirstAssignment = details?.firstAssignment ?? null;
           this.facilitySecondAssignment = details?.secondAssignment ?? null;
+          // Another facility's fields are not ones this user has left empty.
+          this.facilitySecondAssignmentTouched = false;
+          this.facilityFirstAssignmentTouched = false;
+          this.publishFacilityAssignmentDraft();
         })
       )
       .subscribe();
+
+    // Save was clicked with a dropdown still unanswered: from here on the fields report being empty
+    // themselves, the same way leaving them that way by hand does.
+    this.subSink.sink = this.sidebarCommentStatus.facilityAssignmentValidate$.subscribe(() => {
+      this.facilitySecondAssignmentTouched = true;
+      this.facilityFirstAssignmentTouched = true;
+    });
   }
 
   /** Encounter fields the first dropdown offers, as the Assignment Definition tab read them. */
@@ -1376,6 +1436,36 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   }
 
   /**
+   * What the Second Assignment dropdown states under itself, empty while it has nothing to report.
+   *
+   * Held back until the field has been left empty rather than shown the moment two fields are asked for:
+   * revealing a mandatory field is not the same as failing to answer it, and the tab keeps Save shut
+   * until it is answered either way. See `facilitySecondAssignmentTouched`.
+   */
+  get facilitySecondAssignmentError(): string {
+    return this.facilityAssignmentSecondRequired && this.facilitySecondAssignmentTouched ? 'Required' : '';
+  }
+
+  /** The user has left the Second Assignment dropdown; from here on an empty one is reported as such. */
+  onFacilitySecondAssignmentBlur(): void {
+    this.facilitySecondAssignmentTouched = true;
+  }
+
+  /**
+   * What the First Assignment dropdown states under itself. Every facility assigns on at least one
+   * encounter field, so an empty one is reported once the user has left it that way — or once Save has
+   * been clicked on it, which is the same unanswered field reached from the other direction.
+   */
+  get facilityFirstAssignmentError(): string {
+    return !this.facilityFirstAssignment && this.facilityFirstAssignmentTouched ? 'Required' : '';
+  }
+
+  /** The user has left the First Assignment dropdown; from here on an empty one is reported as such. */
+  onFacilityFirstAssignmentBlur(): void {
+    this.facilityFirstAssignmentTouched = true;
+  }
+
+  /**
    * The same field cannot be used twice. Now that the first field is kept out of the second dropdown
    * this is not reachable by picking, so it stands as a guard on a pair pushed in already colliding.
    */
@@ -1389,6 +1479,9 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   onFacilityAssignByChange(count: number): void {
     this.facilityAssignBy = count === 2 ? 2 : 1;
+    // A field that has only just been asked for has not been left empty by the user, and one that no
+    // longer applies has nothing to report — either way the dropdown starts clean.
+    this.facilitySecondAssignmentTouched = false;
     if (this.facilityAssignBy === 1) {
       // Dropping back to one field would otherwise leave a stale second value in the payload.
       this.facilitySecondAssignment = null;
@@ -1423,12 +1516,31 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     if (!this.facilityAssignmentDetails) {
       return;
     }
-    this.sidebarCommentStatus.requestFacilityAssignmentUpdate({
+    this.sidebarCommentStatus.requestFacilityAssignmentUpdate(this.facilityAssignmentSelection());
+    this.publishFacilityAssignmentDraft();
+  }
+
+  /**
+   * Leaves the drawer's values where the Assignment Definition tab can read them on the Save click.
+   *
+   * Separate from the update above because the tab takes that as an edit to a facility, and drops one
+   * that changes nothing — a facility opened with both dropdowns empty being exactly that. Save still has
+   * to see those empty fields to report them.
+   */
+  private publishFacilityAssignmentDraft(): void {
+    this.sidebarCommentStatus.setFacilityAssignmentDraft(
+      this.facilityAssignmentDetails ? this.facilityAssignmentSelection() : null
+    );
+  }
+
+  /** The drawer's values as the tab reads them. */
+  private facilityAssignmentSelection(): FacilityAssignmentUpdate {
+    return {
       index: this.facilityAssignmentDetails.index,
       numberOfAssignVars: this.facilityAssignBy,
       firstAssignment: this.facilityFirstAssignment,
       secondAssignment: this.facilityAssignBy === 2 ? this.facilitySecondAssignment : null,
-    });
+    };
   }
 
   closeFacilityAssignment(): void {
@@ -1475,6 +1587,12 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
           // The callout and the unassign toggle belong to the facility list, so leaving it drops both.
           if (details?.view !== 'facilities') {
             this.closeWorkAssignmentAssignCallout();
+            this.workAssignmentUnassignMode = false;
+          } else if (!details?.facilities?.length) {
+            // An empty list takes the "Done" toggle down with it — the header only renders it while the
+            // employee holds a facility — so the mode has to be dropped from here. Left on, it also keeps
+            // "Assign facility" hidden, which stranded an employee whose only facility had just been
+            // unassigned: nothing on screen could turn the mode off or add a facility back.
             this.workAssignmentUnassignMode = false;
           }
           this.workAssignmentDetails = details;
@@ -1684,7 +1802,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
         // its own Add button for going deeper.
         excludeOIDs: branch.map((child) => child.term?.OID).filter((oid): oid is number => oid != null),
       },
-      'work-assignment-add-modal',
+      'work-assignment-add-modal modal-dialog-centered',
       false
     );
     this.bsModalRef = this.modalService.show(WorkAssignmentAddValuesComponent, modalOptions);
@@ -1696,9 +1814,97 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       if (!chain.length) {
         return;
       }
-      this.graftWorkAssignmentChain(branch, chain);
-      this.sidebarCommentStatus.requestWorkAssignmentNodesChange(nodes);
+      const commit = (): void => {
+        this.graftWorkAssignmentChain(branch, chain);
+        this.sidebarCommentStatus.requestWorkAssignmentNodesChange(nodes);
+      };
+      // Only the top-level value is exclusive across employees — HCMStaffAssignValid's Primary/Secondary
+      // pair has no notion of a path deeper than that, and the reported duplicate (the same Location on
+      // two employees) only ever happens at level 1.
+      if (parentPath === null) {
+        this.validateWorkAssignmentPrimaryValue(chain, commit);
+        return;
+      }
+      commit();
     });
+  }
+
+  /**
+   * Site parameter `staff-work-assignment-definition.component.ts`'s `resolveAssignmentMode` also reads,
+   * to choose between the per-facility rules grid (Y) and the encounter-field assignment screens (N).
+   * The two duplicate-value checks below follow the same split: Y validates against the rule tree
+   * (HCMAssignWorkByRulesValidate, keyed by AssignOID), N or empty validates against the encounter-field
+   * assignment (HCMStaffAssignValid, keyed by Primary/Secondary) instead.
+   */
+  private static readonly PRIORITY_RULE_ASSIGNMENT_PARAMETER = 'HCM - PRIORITY RULE ASSIGNMENT';
+
+  /**
+   * Checks the value about to be added at level 1 against every other employee holding the same
+   * facility — the same Location (or whatever the rule's first field is) should not end up assigned to
+   * two employees at once. Which endpoint answers that depends on the site's assignment mode. A
+   * non-empty response names who already has it (e.g. "3100 East already assigned to Sahithi,Paladi"),
+   * ready to show as-is; empty means the value is free and `onValid` grafts it in.
+   */
+  private validateWorkAssignmentPrimaryValue(chain: DictTerm[], onValid: () => void): void {
+    const employeeOID = this.workAssignmentDetails?.employeeOID ?? 0;
+    const facilityOID = this.workAssignmentDetails?.facilityOID ?? 0;
+    const primary = chain[0];
+    if (!employeeOID || !facilityOID || !primary) {
+      onValid();
+      return;
+    }
+    const secondary = chain[1];
+    const assignOID = this.workAssignmentRule?.assignOID ?? 0;
+
+    this.subSink.sink = this.coreService
+      .getSiteParameter(SidebarComponent.PRIORITY_RULE_ASSIGNMENT_PARAMETER)
+      .pipe(
+        switchMap((parameter) => {
+          const useRuleValidate = String(parameter ?? '').trim().toUpperCase() === 'Y' && !!assignOID;
+          return useRuleValidate
+            ? this.hcmService.hCMAssignWorkByRulesValidate({
+                FacilityOID: facilityOID,
+                EmployeeOID: employeeOID,
+                AssignOID: assignOID,
+                // AssignVar1..4 are typed String server-side, so the OID travels as its string form.
+                AssignVar1: String(primary.OID),
+                AssignVar2: '',
+                AssignVar3: '',
+                AssignVar4: '',
+              })
+            : this.hcmService.hCMStaffAssignValid({
+                EmployeeOID: employeeOID,
+                FacilityOID: facilityOID,
+                PrimaryOID: primary.OID,
+                PrimaryName: primary.Name,
+                SecondaryOID: secondary?.OID ?? 0,
+                SecondaryName: secondary?.Name ?? '',
+                TagFlag: 0,
+              });
+        }),
+        map((result) => ({ ok: true as const, result })),
+        // A failed check is not the same as a clear one — with no answer either way, the value is kept
+        // out rather than let through, or a check that could not run would look the same as one that
+        // ran and found nothing.
+        catchError(() => of({ ok: false as const, result: null as string | null }))
+      )
+      .subscribe(({ ok, result }) => {
+        if (!ok) {
+          this.toastNotificationService.ErrorToast(
+            'Unable to add value',
+            'Could not verify whether this value is already assigned to another employee. Please try again.'
+          );
+          return;
+        }
+        // The endpoint answers with a bare string: empty/blank means the value is free, otherwise it
+        // is a ready-to-show message naming who already has it.
+        const conflict = result?.trim();
+        if (conflict) {
+          this.toastNotificationService.ErrorToast('Unable to add value', conflict);
+          return;
+        }
+        onValid();
+      });
   }
 
   /**
