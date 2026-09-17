@@ -740,9 +740,13 @@ export class SystemSecurityComponent
         // Round-trip contract: the text legacy reads back lives at
         // Facilities[0].ConfidentialityStatement, so it is written onto the control the save payload
         // reads rather than only being displayed.
+        let statementText = (statement?.Facilities?.[0]?.ConfidentialityStatement ?? '').replace(/\r/g, '').replace(/\n+$/, '');
+        if (statementText.charCodeAt(0) === 4) {
+          statementText = statementText.split('\n').slice(1).join('\n');
+        }
         this.tabForm(SystemSecurityTabId.ConfidentialityStatement)
           ?.get(CONFIDENTIALITY_STATEMENT_CONTROL)
-          ?.setValue(statement?.Facilities?.[0]?.ConfidentialityStatement ?? '', { emitEvent: false });
+          ?.setValue(statementText, { emitEvent: false });
         this.applyLockState(SystemSecurityTabId.ConfidentialityStatement, statement?.LockID, statement?.LockMessage);
         this.finishTabLoad(SystemSecurityTabId.ConfidentialityStatement);
       },
@@ -1250,8 +1254,16 @@ export class SystemSecurityComponent
    */
   private buildConfidentialityStatementPayload(): ConfidentialityStatement {
     const existing = this.theData?.ConfidentialityStatement ?? {};
-    const text: string =
-      this.tabForm(SystemSecurityTabId.ConfidentialityStatement)?.get(CONFIDENTIALITY_STATEMENT_CONTROL)?.value ?? '';
+    let text: string = (
+      this.tabForm(SystemSecurityTabId.ConfidentialityStatement)?.get(CONFIDENTIALITY_STATEMENT_CONTROL)?.value ?? ''
+    ).replace(/\r/g, '').replace(/\n+$/, '');
+
+    // cm-comment's updateValues() writes a charCode(4)-prefixed staging value back to the external
+    // control to signal an uncommitted new comment. Strip that internal marker (and its header line)
+    // before sending to the server — cm-comment's own code documents this as a required pre-save step.
+    if (text.charCodeAt(0) === 4) {
+      text = text.split('\n').slice(1).join('\n');
+    }
 
     const facilities: ConfidentialityStatementFacility[] = [...(existing.Facilities ?? [])];
     const existingRow = facilities[0] ?? {};
@@ -1407,9 +1419,15 @@ export class SystemSecurityComponent
       this.enableRestoredTab(SystemSecurityTabId.SecureComments);
     }
     if (this.loadedTabs.has(SystemSecurityTabId.ConfidentialityStatement)) {
+      let restoredText = (
+        this.theData?.ConfidentialityStatement?.Facilities?.[0]?.ConfidentialityStatement ?? ''
+      ).replace(/\r/g, '').replace(/\n+$/, '');
+      if (restoredText.charCodeAt(0) === 4) {
+        restoredText = restoredText.split('\n').slice(1).join('\n');
+      }
       this.tabForm(SystemSecurityTabId.ConfidentialityStatement)
         ?.get(CONFIDENTIALITY_STATEMENT_CONTROL)
-        ?.setValue(this.theData?.ConfidentialityStatement?.Facilities?.[0]?.ConfidentialityStatement ?? '', {
+        ?.setValue(restoredText, {
           emitEvent: false,
         });
       this.enableRestoredTab(SystemSecurityTabId.ConfidentialityStatement);
