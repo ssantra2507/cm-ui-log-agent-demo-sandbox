@@ -116,17 +116,6 @@
                 [adaptivePosition]="false"
               ></sympl-icon>
             </div>
-            <cm-text
-              [formControlName]="controls.numberGraceLogins"
-              inputmode="numeric"
-              [maxlength]="3"
-              [readonly]="isInquiry"
-              [cmclass]="fieldClass(controls.numberGraceLogins)"
-              [attr.data-testid]="testIds.numberGraceLogins"
-            ></cm-text>
-            @if (errorText(controls.numberGraceLogins)) {
-            <span class="text-invalid">{{ errorText(controls.numberGraceLogins) }}</span>
-            }
           </div>
           <div class="col-md-6">
             <div class="d-flex align-items-center pb-1">
@@ -144,6 +133,23 @@
                 [adaptivePosition]="false"
               ></sympl-icon>
             </div>
+          </div>
+        </div>
+        <div class="row">
+          <div class="col-md-6">
+            <cm-text
+              [formControlName]="controls.numberGraceLogins"
+              inputmode="numeric"
+              [maxlength]="3"
+              [readonly]="isInquiry"
+              [cmclass]="fieldClass(controls.numberGraceLogins)"
+              [attr.data-testid]="testIds.numberGraceLogins"
+            ></cm-text>
+            @if (errorText(controls.numberGraceLogins)) {
+            <span class="text-invalid">{{ errorText(controls.numberGraceLogins) }}</span>
+            }
+          </div>
+          <div class="col-md-6">
             <cm-text
               [formControlName]="controls.numberPasswordAttempts"
               inputmode="numeric"
