@@ -351,19 +351,80 @@ describe('CommentTemplateDefnComponent', () => {
 
   // Cache rejects ~ ^ \ wherever they are typed, and Code was the one field left without the check —
   // the save went through and failed at the back end instead of saying so under the box.
-  it('holds the save and reports invalid characters typed into Code', () => {
-    openDrawer({ mode: 'new', oid: null, name: 'Advance Directives', code: '', functions: [], prompts: [] });
-    const codeControl = component.commentTemplateForm.get('Code');
-    codeControl.setValue('AD^1');
+  describe('invalid characters in Code', () => {
+    it('holds the save and reports what was typed', () => {
+      openDrawer({ mode: 'new', oid: null, name: 'Advance Directives', code: '', functions: [], prompts: [] });
+      const codeControl = component.commentTemplateForm.get('Code');
+      codeControl.setValue('AD^1');
 
-    component.saveCommentTemplate();
+      component.saveCommentTemplate();
 
-    expect(codeControl.errors['invalidCacheCharacters']).toBe('^');
-    expect(codeControl.touched).withContext('touched is what the inline message is gated on').toBeTrue();
-    expect(sidebarCommentsServiceMock.requestCommentTemplateSave).not.toHaveBeenCalled();
-    expect(dictionaryServiceMock.getAutoAssignCode)
-      .withContext('an invalid code is not blank, so nothing is auto-assigned over it')
-      .not.toHaveBeenCalled();
+      expect(codeControl.errors['invalidCacheCharacters']).toBe('^');
+      expect(codeControl.touched).withContext('touched is what the inline message is gated on').toBeTrue();
+      expect(sidebarCommentsServiceMock.requestCommentTemplateSave).not.toHaveBeenCalled();
+      expect(dictionaryServiceMock.getAutoAssignCode)
+        .withContext('an invalid code is not blank, so nothing is auto-assigned over it')
+        .not.toHaveBeenCalled();
+    });
+
+    // The message names the offending characters, so all three are reported rather than only the first.
+    it('names every invalid character in the message', () => {
+      openDrawer({ mode: 'new', oid: null, name: 'Advance Directives', code: '', functions: [], prompts: [] });
+      component.commentTemplateForm.get('Code').setValue('A^B~C\\D');
+
+      expect(component.commentTemplateForm.get('Code').errors['invalidCacheCharacters']).toBe('^, ~, or \\');
+    });
+
+    it('leaves an ordinary code alone and saves it', () => {
+      openDrawer({ mode: 'edit', oid: 12, name: 'Advance Directives', code: 'AD-1', functions: [], prompts: [] });
+
+      expect(component.commentTemplateForm.get('Code').valid).toBeTrue();
+
+      component.saveCommentTemplate();
+
+      expect(sidebarCommentsServiceMock.requestCommentTemplateSave.calls.mostRecent().args[0].code).toBe('AD-1');
+    });
+
+    it('accepts the code the screen assigns for a new template', () => {
+      openDrawer({ mode: 'new', oid: null, name: 'Advance Directives', code: '', functions: [], prompts: [] });
+      component.onCommentTemplateNameBlur();
+
+      commentTemplateCodeAssignedSubject.next('99');
+
+      expect(component.commentTemplateForm.get('Code').value).toBe('99');
+      expect(component.commentTemplateForm.valid).withContext('an assigned code never trips the check').toBeTrue();
+    });
+  });
+
+  // The subscription used to be added to the SubSink on every emission, so a drawer reopened for another
+  // template left the previous form's subscription alive alongside the live one.
+  describe('the form-changes subscription', () => {
+    it('follows the form built for the template now on screen', fakeAsync(() => {
+      openDrawer({ mode: 'new', oid: null, name: '', code: '', functions: [], prompts: [] });
+      openDrawer({ mode: 'edit', oid: 12, name: 'CDI Query', code: '9', functions: [], prompts: [] });
+      sidebarCommentsServiceMock.setCommentTemplateDetails.calls.reset();
+
+      component.commentTemplateForm.get('Name').setValue('CDI Query revised');
+      tick(350);
+
+      expect(sidebarCommentsServiceMock.setCommentTemplateDetails).toHaveBeenCalledTimes(1);
+      expect(sidebarCommentsServiceMock.setCommentTemplateDetails.calls.mostRecent().args[0].name).toBe(
+        'CDI Query revised'
+      );
+    }));
+
+    it('is dropped with the drawer, so a torn-down form publishes nothing more', fakeAsync(() => {
+      openDrawer({ mode: 'new', oid: null, name: 'Typed but not saved', code: '', functions: [], prompts: [] });
+      const nameControl = component.commentTemplateForm.get('Name');
+
+      component.ngOnDestroy();
+      sidebarCommentsServiceMock.setCommentTemplateDetails.calls.reset();
+
+      nameControl.setValue('Typed after the drawer went away');
+      tick(350);
+
+      expect(sidebarCommentsServiceMock.setCommentTemplateDetails).not.toHaveBeenCalled();
+    }));
   });
 
   // ─── The state published above comes straight back out of the service's replaying subject. Acting on
@@ -418,6 +479,18 @@ describe('CommentTemplateDefnComponent', () => {
       expect(sidebarCommentsServiceMock.setCommentTemplateDetails).toHaveBeenCalledTimes(1);
       expect(sidebarCommentsServiceMock.setCommentTemplateDetails.calls.mostRecent().args[0].name).toBe('Second');
     }));
+
+    // The echo overwrites `commentTemplateDetails`, which is where the heading, the Save label and the
+    // read-only gate all read the mode from — a publish that dropped it would unlock a locked template.
+    it('keeps a locked template read-only', () => {
+      openDrawer({ mode: 'readonly', oid: 12, name: 'Advance Directives', code: '5', functions: [], prompts: [] });
+      component['publishCurrentStateToService']();
+
+      echoLastPublish();
+
+      expect(component.commentTemplateIsReadOnly).toBeTrue();
+      expect(component.commentTemplateForm.disabled).toBeTrue();
+    });
 
     it('still builds the form for the next template opened', fakeAsync(() => {
       openDrawer({ mode: 'new', oid: null, name: '', code: '', functions: [], prompts: [] });
