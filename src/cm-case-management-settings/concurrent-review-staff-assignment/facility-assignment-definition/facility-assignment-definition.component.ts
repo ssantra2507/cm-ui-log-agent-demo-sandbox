@@ -431,15 +431,17 @@ export class FacilityAssignmentDefinitionComponent extends CleanUpComponent impl
     }
   }
 
+  /** Whether the drawer has changed a facility since the last read or save. */
+  get isDirty(): boolean {
+    return this.dirty;
+  }
+
   /**
-   * Nothing to write until the drawer has changed a facility.
-   *
-   * A facility left half set up does not close Save: the click is what reports the unanswered dropdown,
-   * so the user is told which field is missing rather than handed a greyed-out button. See
+   * A facility left half set up does not close Save: the click reports the unanswered dropdown. See
    * `validateForSave`.
    */
   get saveDisabled(): boolean {
-    return !this.dirty;
+    return false;
   }
 
   /**

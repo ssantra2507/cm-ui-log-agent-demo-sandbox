@@ -292,9 +292,7 @@ export class ConcurrentReviewStaffAssignmentComponent
     return (
       (this.pendingReviews?.isDirty ?? false) ||
       (this.rescheduleReviews?.isDirty ?? false) ||
-      // Work Assignment is the one tab whose Save gate is an edit signal: it opens only once the user
-      // has edited a rule, so it can stand in for a dirty flag.
-      this.workAssignment?.saveDisabled === false ||
+      (this.workAssignment?.isDirty ?? false) ||
       (this.definitionComponent?.isDirty ?? false)
     );
   }

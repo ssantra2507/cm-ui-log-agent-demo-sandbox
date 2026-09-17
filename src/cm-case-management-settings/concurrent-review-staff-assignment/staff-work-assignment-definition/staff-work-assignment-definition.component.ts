@@ -444,7 +444,7 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
       this.loadAssignMethByRules();
       return;
     }
-    if (this.assignmentSelectionChanged || this.activeAssignmentScreen?.saveDisabled === false) {
+    if (this.isDirty) {
       return;
     }
     this.readAssignmentToggle();
@@ -830,7 +830,7 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
   get isDirty(): boolean {
     if (!this.priorityRuleAssignment) {
       // The toggle only differs from what was stored once the user has moved it.
-      return this.assignmentSelectionChanged || !(this.activeAssignmentScreen?.saveDisabled ?? true);
+      return this.assignmentSelectionChanged || (this.activeAssignmentScreen?.isDirty ?? false);
     }
     return this.theForm.dirty;
   }
@@ -851,7 +851,7 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
       }
       return this.sharedConfiguration?.saveDisabled ?? true;
     }
-    return this.isInquiryMode || this.theForm.invalid || this.theForm.pristine;
+    return this.isInquiryMode || this.theForm.invalid;
   }
 
   /**
