@@ -1,4 +1,14 @@
-import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, NgZone, OnDestroy, OnInit, Output } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  EventEmitter,
+  HostListener,
+  NgZone,
+  OnDestroy,
+  OnInit,
+  Output,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -7,6 +17,7 @@ import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import {
+  CoreService as ApiCoreService,
   Dictionary,
   DictLookupResults,
   DictTerm,
@@ -25,6 +36,7 @@ import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { LockingService } from 'src/cm-services/core/locking.service';
+import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import {
   SidebarCommentsService,
   WorkAssignmentAssignableFacility,
@@ -72,8 +84,24 @@ export interface StaffWorkAssignmentStorageEntity {
   sortAscending?: boolean;
   currentPage?: number;
   selectedEmployeeOID?: number;
+  /**
+   * The open employee's facilities and their rules — the list the drawer renders as
+   * `workAssignmentDetails.facilities`, including facilities assigned but not saved yet. A pill switch or
+   * refresh takes the service's copy of it with it, so it travels here and stands in until GetRules
+   * answers with the current state.
+   */
+  facilities?: WorkAssignmentFacilityRow[];
+  /** Facility the drawer had drilled into, so returning lands on its rules rather than the facility list. */
+  openFacilityOID?: number;
   /** `editedNodes` entries - a `Map` is not session-storage serializable, so it travels as a tuple array. */
   editedNodes?: [string, WorkAssignmentNode[]][];
+  /**
+   * Lock GetRules took on the open employee's record, kept only so a restore can give it back. A browser
+   * refresh runs no destroy hook, so the lock outlives the screen that took it; the restore's own GetRules
+   * would then be told the record is locked — by itself — and open read-only. It is released before that
+   * read rather than left to expire.
+   */
+  lockID?: number;
 }
 
 /**
@@ -122,6 +150,20 @@ const MAX_ASSIGN_LEVELS = 4;
 
 /** Quiet period before the "selections will be saved" reminder fires, so a burst of edits toasts once. */
 const SELECTION_TOAST_DEBOUNCE_MS = 1500;
+
+/**
+ * Session-storage key this tab keeps its own copy of its state under, outside the pill's `OpenItems|n`
+ * entity. The pill's entity is purged the moment the pill is closed (`OpenComponent.purgeSelf`), and its
+ * restore is skipped entirely for a pill that no longer exists — so closing the screen and opening it
+ * again would otherwise always start from an empty drawer. This key survives that and is read on init
+ * regardless of whether a pill was found. It lives for the browser tab, like everything else in session
+ * storage, so the state is only ever the same user's own.
+ *
+ * It is cleared when the pill is closed (`discardStoredState`): closing the screen is the user saying they
+ * are done with it, so opening it again starts on an empty drawer. What the key covers is the screen being
+ * left rather than closed - a switch to another pill, or a browser refresh.
+ */
+export const WORK_ASSIGNMENT_STORAGE_KEY = 'CRSA|WorkAssignment';
 
 @Component({
   selector: 'cm-staff-work-assignment',
@@ -219,6 +261,19 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
    */
   private restoreState: StaffWorkAssignmentStorageEntity | null = null;
 
+  /** Whether a restore has already been applied, so the second source to offer one is ignored. */
+  private restoreApplied = false;
+
+  /** Set once the pill is closing, so nothing writes the stored copy back after it has been dropped. */
+  private stateDiscarded = false;
+
+  /**
+   * Facility a restore is heading back into, held only between `applyRestoreState` and the GetRules read
+   * it needs. `selectEmployee` puts the drawer back on the facility list before that read, and the
+   * facility list to check the stored one against is only current once it answers.
+   */
+  private restoreFacilityOID: number | null = null;
+
   private readonly selectionChanged = new Subject<void>();
 
   constructor(
@@ -230,12 +285,15 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
     private lockingService: LockingService,
     private ngZone: NgZone,
     private cdr: ChangeDetectorRef,
+    private sessionStorage: SessionStorageService,
+    private apiCoreService: ApiCoreService,
     modalService: BsModalService
   ) {
     super(modalService);
   }
 
   ngOnInit(): void {
+    this.readOwnState();
     this.loadEmployees();
     this.registerForWorkAssignmentSidebar();
 
@@ -252,18 +310,83 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
     // Closing the pill destroys this tab, so this is the last chance to give the employee's record back.
     this.releaseLock();
     this.sidebarCommentsService.setWorkAssignmentSidebarStatus(false);
+    this.writeOwnState();
     super.ngOnDestroy();
   }
 
-  /** Tab state for the pill to hand to session storage when it is left. */
+  /** A refresh tears the page down without a destroy hook, so the state is flushed here too. */
+  @HostListener('window:pagehide') pagehideHandler(): void {
+    this.writeOwnState();
+  }
+
+  /**
+   * Reads the tab's own copy of its state, kept under `WORK_ASSIGNMENT_STORAGE_KEY` so the drawer comes
+   * back even when the pill it was open on has since been closed. A pill that still exists hands its own
+   * entity over afterwards; whichever arrives first wins, since both hold the same state and
+   * `assignDataFromStorage` ignores a second restore.
+   */
+  private readOwnState(): void {
+    this.assignDataFromStorage(this.storedState());
+  }
+
+  /** The copy currently in session storage, or undefined when nothing has been stored yet. */
+  private storedState(): StaffWorkAssignmentStorageEntity | undefined {
+    return this.sessionStorage.getItemAsValue<StaffWorkAssignmentStorageEntity>(WORK_ASSIGNMENT_STORAGE_KEY);
+  }
+
+  /**
+   * Writes that copy. Called on every drawer push, so it is current whenever the screen is left.
+   *
+   * A state with no employee or no facilities is not written: the stored copy is the only thing a reopen
+   * has to go on, and a screen that is still loading its employees, or whose GetRules read failed, would
+   * otherwise blank it before it could be read back.
+   */
+  private writeOwnState(): void {
+    if (this.stateDiscarded) {
+      return;
+    }
+    const state = this.getDataToStore();
+    if (!state.selectedEmployeeOID || !state.facilities?.length) {
+      return;
+    }
+    this.sessionStorage.setItem(WORK_ASSIGNMENT_STORAGE_KEY, state);
+  }
+
+  /**
+   * Drops the stored copy, for the shell to call when the pill is closed - the user is finished with the
+   * screen, so opening it again should start fresh rather than back in the employee they last had open.
+   * The flag matters as much as the removal: closing the pill navigates away, and this tab's own
+   * `ngOnDestroy` runs afterwards and would otherwise write the state straight back.
+   */
+  public discardStoredState(): void {
+    this.stateDiscarded = true;
+    this.sessionStorage.removeItem(WORK_ASSIGNMENT_STORAGE_KEY);
+  }
+
+  /**
+   * Tab state for the pill to hand to session storage when it is left.
+   *
+   * The screen is not always holding an open employee when this is asked for — the pill saves on every
+   * tab switch, and a reopen spends its first moments with the employee list still loading. Anything the
+   * screen cannot answer for yet is taken from the restore still pending, and failing that from what is
+   * already stored, so no pass can drop the open employee and their facilities from the stored entity.
+   */
   getDataToStore(): StaffWorkAssignmentStorageEntity {
+    const retained = this.facilities.length ? null : this.restoreState ?? this.storedState();
     return {
       filterText: this.filterText,
       sortColumn: this.sortColumn,
       sortAscending: this.sortAscending,
       currentPage: this.currentPage,
-      selectedEmployeeOID: this.selectedEmployeeOID || undefined,
-      editedNodes: this.editedNodes.size ? [...this.editedNodes.entries()] : undefined,
+      selectedEmployeeOID: this.selectedEmployeeOID || retained?.selectedEmployeeOID || undefined,
+      facilities: this.facilities.length ? this.facilities : retained?.facilities,
+      openFacilityOID:
+        this.openFacilityOID ?? this.restoreFacilityOID ?? retained?.openFacilityOID ?? undefined,
+      editedNodes: this.editedNodes.size
+        ? [...this.editedNodes.entries()]
+        : retained?.editedNodes,
+      // Zero once the lock has been given back, so an ordinary teardown stores nothing to release.
+      lockID: this.lockID || retained?.lockID || undefined,
     };
   }
 
@@ -274,7 +397,10 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
    * `loadEmployees` has something to select against.
    */
   assignDataFromStorage(state: StaffWorkAssignmentStorageEntity | undefined): void {
-    if (!state) {
+    // The tab reads its own copy on init and the pill hands its entity over shortly after, so the second
+    // arrival is dropped: they hold the same state, and re-running the restore would reselect the
+    // employee, re-read their rules, and take the record's lock a second time.
+    if (!state || this.restoreApplied) {
       return;
     }
     this.filterText = state.filterText ?? this.filterText;
@@ -298,14 +424,60 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
     if (!state) {
       return;
     }
+    this.restoreApplied = true;
     const row = state.selectedEmployeeOID
       ? this.employees.find((employee) => employee.oid === state.selectedEmployeeOID)
       : null;
-    if (row) {
-      this.selectEmployee(row);
-    }
+    // Restored before the read below, not after: those edits are what marks a facility as assigned but
+    // not yet saved, and `keepUnsavedAssignments` reads them to decide what the read is allowed to drop.
     state.editedNodes?.forEach(([key, nodes]) => this.editedNodes.set(key, nodes));
+    if (row) {
+      // Set before anything else: `selectEmployee` resets the drill-down and starts the GetRules read
+      // that will replace these rows with the server's current ones.
+      this.facilities = state.facilities ?? this.facilities;
+      this.restoreFacilityOID = state.openFacilityOID || null;
+      // GetRules only opens the drawer once it answers, so the stored list is put up first, on the step it
+      // was left on. `restoreFacilityOID` stays pending, so the step is confirmed against what that read
+      // returns.
+      this.selectedEmployee = { OID: row.oid, Name: row.name, Code: row.code };
+      this.stepIntoFacility(this.restoreFacilityOID);
+      this.openOrUpdateSidebar();
+      this.reopenEmployee(row, state.lockID);
+    }
     this.cdr.markForCheck();
+  }
+
+  /**
+   * Reads the restored employee back off the server, first giving back the lock the screen held before it
+   * went away. Only a refresh leaves one behind - it runs no destroy hook, so `releaseLock` never got the
+   * chance - and GetRules would answer that read with `LockID: 0`, taking the drawer the restore just put
+   * up straight back down through the "Record is Locked" prompt. The read waits for the release so it is
+   * granted a lock of its own and the screen comes back editable.
+   */
+  private reopenEmployee(row: EmployeeGridRow, staleLockID: number | undefined): void {
+    if (!staleLockID) {
+      this.selectEmployee(row);
+      return;
+    }
+    // Either way the employee is read: a release that fails leaves the record locked, which GetRules
+    // reports the same way it reports anyone else's lock.
+    const reopen = (): void => this.selectEmployee(row);
+    this.subSink.sink = this.apiCoreService
+      .unlockFunction({ LockID: staleLockID })
+      .subscribe({ next: reopen, error: reopen });
+  }
+
+  /**
+   * The tab has been switched back to. Leaving it closed the drawer, and the sidebar only re-reads the
+   * details it was showing when the open/closed status turns back on — so the drawer is reopened here.
+   * The employee, the drill-down step, and the facility that step was on were never cleared, so this
+   * pushes the same facility list back rather than making the user find their employee again.
+   */
+  onTabActivated(): void {
+    if (this.selectedEmployeeOID) {
+      this.openOrUpdateSidebar();
+      this.cdr.markForCheck();
+    }
   }
 
   // ── Employee grid ───────────────────────────────────────────────────────────
@@ -512,16 +684,52 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
     this.subSink.sink = this.hcmApiService.hCMAssignWorkByRulesGetRules(row.oid).subscribe({
       next: (response: HCMAssignWorkByRules) => {
         this.applyRules(response, row);
+        this.reopenRestoredFacility();
         this.openOrUpdateSidebar();
         this.cdr.markForCheck();
       },
       error: () => {
         this.toastService.ErrorToast('Failed to load staff work rules', 'Please try again.');
         this.facilities = [];
+        this.restoreFacilityOID = null;
         this.openOrUpdateSidebar();
         this.cdr.markForCheck();
       },
     });
+  }
+
+  /**
+   * Puts the drill-down step inside `facilityOID`, if the facility list currently holds it. Answers
+   * whether it did. Only the step is set — the caller pushes the drawer, so the details carry
+   * `facilities` and the restored `facilityOID` in one update.
+   */
+  private stepIntoFacility(facilityOID: number | null): boolean {
+    if (!facilityOID || !this.facilities.some((facility) => facility.facilityOID === facilityOID)) {
+      return false;
+    }
+    this.view = 'rules';
+    this.openFacilityOID = facilityOID;
+    this.openRuleIndex = null;
+    return true;
+  }
+
+  /**
+   * Settles the drill-down against the facilities GetRules just returned. A stored facility the employee
+   * still holds is opened, with its rules re-read; one unassigned since drops the step back to the
+   * facility list rather than leaving a rules step with no facility behind it.
+   */
+  private reopenRestoredFacility(): void {
+    const facilityOID = this.restoreFacilityOID;
+    this.restoreFacilityOID = null;
+    if (this.stepIntoFacility(facilityOID)) {
+      this.loadFacilityRuleDefs();
+      return;
+    }
+    if (this.view !== 'facilities' && !this.openFacility) {
+      this.view = 'facilities';
+      this.openFacilityOID = null;
+      this.openRuleIndex = null;
+    }
   }
 
   private applyRules(response: HCMAssignWorkByRules, row: EmployeeGridRow): void {
@@ -549,7 +757,7 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
       this.selectedEmployee = { ...response.Employee };
     }
 
-    this.facilities = (response?.Facilities ?? [])
+    const returned = (response?.Facilities ?? [])
       .filter((facility: HCMAssignWorkByRulesFacility) => Number(facility?.Facility?.OID) > 0)
       .map((facility: HCMAssignWorkByRulesFacility) => ({
         facilityOID: Number(facility.Facility.OID),
@@ -569,6 +777,31 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
             savedAssignment: rule.AssignmentExists ?? false,
           })),
       }));
+
+    this.facilities = this.keepUnsavedAssignments(returned);
+  }
+
+  /**
+   * Adds back facilities the screen is already holding that GetRules did not return, where the user has
+   * unsaved edits against them.
+   *
+   * An assignment is not stored anywhere of its own - the employee works a facility because they hold an
+   * assignment record against one of its rules - so a facility assigned this session is absent from every
+   * read until Save writes one (`seedAssignedFacility`). Taking the read at face value would drop it, and
+   * a restore, which re-reads the employee, would come back to "No facilities assigned" while the edits
+   * that made the assignment are still sitting in `editedNodes` keeping Save enabled.
+   */
+  private keepUnsavedAssignments(returned: WorkAssignmentFacilityRow[]): WorkAssignmentFacilityRow[] {
+    const returnedOIDs = new Set(returned.map((facility) => facility.facilityOID));
+    const unsaved = this.facilities.filter(
+      (facility) =>
+        !returnedOIDs.has(facility.facilityOID) &&
+        facility.rules?.some((rule) => this.editedNodes.has(this.ruleKey(facility.facilityOID, rule.index)))
+    );
+    if (!unsaved.length) {
+      return returned;
+    }
+    return [...returned, ...unsaved].sort((left, right) => left.name.localeCompare(right.name));
   }
 
   // ── Drawer ──────────────────────────────────────────────────────────────────
@@ -1020,6 +1253,12 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
       loadingRule: this.loadingRule,
       isReadOnly: this.isInquiryMode,
     });
+
+    // Every change the drawer shows — the employee opened, a facility drilled into, one assigned or
+    // unassigned — comes through here, so this is where the tab's own copy is kept current. Writing it
+    // now rather than only on the way out also covers the screen being left in a way that runs no
+    // teardown at all.
+    this.writeOwnState();
   }
 
   /** Pushes the current state only when the drawer is already showing, never forcing it open. */

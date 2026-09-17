@@ -32,6 +32,7 @@ import {
 import {
   StaffWorkAssignmentComponent,
   StaffWorkAssignmentStorageEntity,
+  WORK_ASSIGNMENT_STORAGE_KEY,
 } from './staff-work-assignment/staff-work-assignment.component';
 import {
   PendingReviewsStorageEntity,
@@ -375,6 +376,14 @@ export class ConcurrentReviewStaffAssignmentComponent
     // pill closes rather than lagging behind the navigation.
     this.definitionComponent?.releaseLock();
     this.workAssignment?.releaseLock();
+    // The Work Assignment tab keeps its own restore copy outside this pill's entity, which `purgeSelf`
+    // knows nothing about — so it is dropped here too, leaving the next open of the screen empty. Done
+    // through the tab when it exists so it also stops its own teardown writing the state back.
+    if (this.workAssignment) {
+      this.workAssignment.discardStoredState();
+    } else {
+      this.sessionStorage?.removeItem(WORK_ASSIGNMENT_STORAGE_KEY);
+    }
     this.purgeSelf();
     this.router.navigate([this.getReturnRoute()]);
   }
@@ -491,6 +500,11 @@ export class ConcurrentReviewStaffAssignmentComponent
       }
       if (tabName !== 'Reschedule Reviews') {
         this.sidebarCommentsService.setRescheduleReviewSidebarStatus(false);
+      }
+      if (tabName === 'Work Assignment') {
+        // Its drawer was closed on the way out, and the sidebar only re-reads the details it holds when
+        // that status turns back on — so the tab is asked to push them again.
+        this.workAssignment?.onTabActivated();
       }
       if (tabName === 'Assignment Definition') {
         // Which of the tab's assignment-field pages applies is stored server-side, so it is re-read on
