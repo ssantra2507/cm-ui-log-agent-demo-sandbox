@@ -543,6 +543,22 @@ export class DictionaryService {
             if (item[code] === MidasFunctions.SD) {
               item[label] = 'Security Parameters';
             }
+            // Same reconciliation for the Files and Interfaces tabs (files-and-interfaces.
+            // component.ts:45-51, FILES_AND_INTERFACES_TABS) and CPMS Mapping (cpms-mapping.
+            // component.ts:60) — Cache's FunctionList captions predate the Angular tab labels
+            // chosen during migration (AB#1756362). FM and OUTB already match their tabs.
+            if (item[code] === MidasFunctions.FLOAD) {
+              item[label] = 'Dictionary Data Load';
+            }
+            if (item[code] === MidasFunctions.LOAD) {
+              item[label] = 'Patient Data Load';
+            }
+            if (item[code] === MidasFunctions.IFDM) {
+              item[label] = 'Interface Mapping';
+            }
+            if (item[code] === MidasFunctions.CDBM) {
+              item[label] = 'Comparative Database Dictionary';
+            }
           }
           // If ENTRY function, do not filter
           // If INQUIRY function - filter only if ENTRY function exists

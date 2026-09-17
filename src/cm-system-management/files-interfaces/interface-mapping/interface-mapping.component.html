@@ -45,7 +45,7 @@
 
     <!-- ============================= Right Panel: Details + Grid ============================= -->
     <div class="col-md-8">
-      <div class="border rounded bg-white p-3">
+      <div class="border rounded bg-white p-3 mapping-panel">
         <form [formGroup]="theForm" [(appSelectFirstInvalid)]="focusInvalidField">
           <!-- Selected facility details (read-only) -->
           <div class="row mb-3">
@@ -89,7 +89,7 @@
           </div>
 
           <!-- Checkbox and Add Mapping button row -->
-          @if (pairLoaded) {
+          @if (pairLoaded || isLoading) {
             <div class="row mb-2">
               <div class="col-md-12 d-flex justify-content-between align-items-center">
                 <sympl-check-box
@@ -109,11 +109,13 @@
               </div>
             </div>
 
-            <!-- Mapping grid -->
+            <!-- Mapping grid — same p-table/[loading] overlay for both moments: isLoading while a
+                 dictionary's mappings are being fetched, isSaving while a save is in flight. -->
             <div class="row">
               <div class="col-md-12">
                 <p-table
                   [value]="mappings.controls"
+                  [loading]="isLoading || isSaving"
                   styleClass="p-datatable-sm interface-mapping-grid"
                   [attr.data-testid]="'interface-mapping-grid'"
                 >
