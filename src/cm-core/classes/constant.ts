@@ -207,8 +207,10 @@ export const defTypeArray = {
   RDEDPI: 'Pat Rel Remote Data Entry Definition',
   ESD: 'User Fields Definition',
   ESDI: 'User Fields Definition',
+  // No `FDI` row: this map is keyed by the **route's** function code (see `setBreadCrumbValues`), and
+  // `FDI` is Focus Definition *Import* — it never routes to a screen. Read-only Focus Definition routes
+  // as `FD` and carries its mode on a flag.
   FD: 'Focus Definition',
-  FDI: 'Focus Definition',
 };
 export interface theDataInterface {
   OID?: number;
