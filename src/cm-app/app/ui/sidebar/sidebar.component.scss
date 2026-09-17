@@ -699,6 +699,19 @@
     top: 100% !important;
     left: 0 !important;
   }
+
+  // Alloy's `sympl-error` states the message behind a critical icon (`sympl-icon si-sm
+  // sympl-icon--critical si-error`). This drawer states "Required" as text alone — matching the shared
+  // assignment configuration card, which the two edit the same values through — so the icon is dropped
+  // and the message's leading padding, which only existed to clear it, goes with it. The screen-reader
+  // copy `sympl-error` renders alongside is left in place.
+  .facility-assignment-field ::ng-deep sympl-error .sympl-icon {
+    display: none;
+  }
+
+  .facility-assignment-field ::ng-deep sympl-error .sympl-error__message {
+    padding-left: 0;
+  }
 }
 
 // ── Drawers that run to the bottom of the page ───────────────────────────────

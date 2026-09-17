@@ -762,8 +762,11 @@
                 [value]="facilityFirstAssignment"
                 [searchable]="true"
                 [showClear]="true"
+                required
                 [maxHeight]="facilityAssignmentMenuHeight"
+                [errorMessage]="facilityFirstAssignmentError"
                 (symplvalue)="onFacilityAssignmentFieldChange(1, $event.detail)"
+                (symplBlur)="onFacilityFirstAssignmentBlur()"
               ></sympl-dropdown>
             </div>
 
@@ -781,8 +784,11 @@
                     [value]="facilitySecondAssignment"
                     [searchable]="true"
                     [showClear]="true"
+                    required
                     [maxHeight]="facilityAssignmentMenuHeight"
+                    [errorMessage]="facilitySecondAssignmentError"
                     (symplvalue)="onFacilityAssignmentFieldChange(2, $event.detail)"
+                    (symplBlur)="onFacilitySecondAssignmentBlur()"
                   ></sympl-dropdown>
                 </div>
               }
@@ -790,10 +796,9 @@
           }
         }
 
-        @if (facilityAssignmentSecondRequired) {
-          <div class="facility-assignment-error">Second Assignment is required when assigning on two encounter fields.</div>
-        }
-
+        <!-- Second Assignment reports being unanswered on the field itself — see
+             `facilitySecondAssignmentError`. Only the duplicate guard, which is about the pair rather
+             than one field, is still stated under both of them. -->
         @if (facilityAssignmentDuplicate) {
           <div class="facility-assignment-error">The two assignment fields have to be different.</div>
         }

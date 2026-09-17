@@ -110,3 +110,16 @@
   font-size: 12px;
   color: var(--alloy-alias-color-text-danger-default, #b00020);
 }
+
+// ── Dropdown error text ──
+// Alloy's `sympl-error` states the message behind a critical icon (`sympl-icon si-sm
+// sympl-icon--critical si-error`). This card states "Required" as text alone, so the icon is dropped and
+// the message's leading padding — which only existed to clear that icon — goes with it. The screen-reader
+// copy `sympl-error` renders alongside is left in place.
+:host ::ng-deep sympl-error .sympl-icon {
+  display: none;
+}
+
+:host ::ng-deep sympl-error .sympl-error__message {
+  padding-left: 0;
+}

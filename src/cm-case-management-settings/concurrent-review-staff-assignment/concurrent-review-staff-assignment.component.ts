@@ -267,13 +267,14 @@ export class ConcurrentReviewStaffAssignmentComponent
       return this.workAssignment?.saveDisabled ?? true;
     }
     if (this.activeTab === 'Assignment Definition') {
-      // The assignment-field screens know their own dirty state and can be gated on it.
-      if (this.assignmentFieldModeActive) {
-        return this.definitionComponent?.saveDisabled ?? true;
-      }
-      // Per-facility rules track their dirty state in the rules sidebar, which is flushed on save, so
-      // that mode otherwise keeps Save enabled — except while the record is locked by another user and
-      // forced read-only, when there is nothing this tab may write.
+      // Save stays open in both of this tab's modes — except while the record is locked by another user
+      // and forced read-only, when there is nothing this tab may write.
+      //
+      // The assignment-field screens are deliberately not gated on their dirty state: an assignment left
+      // with a dropdown unanswered is not an edit those screens can see, and the click is what reports
+      // those fields as "Required". The tab decides for itself whether there is anything to write, and a
+      // Save with nothing to write does nothing. Per-facility rules track their dirty state in the rules
+      // sidebar, which is only flushed on save, so that mode has never been gated here either.
       return this.definitionComponent?.isInquiryMode ?? false;
     }
     return false;
