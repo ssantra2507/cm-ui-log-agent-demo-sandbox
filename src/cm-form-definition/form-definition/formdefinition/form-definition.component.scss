@@ -740,6 +740,12 @@ body .p-dropdown {
  *
  * `sympl-tab` renders a `sympl-segment`, and it is that segment's host that carries
  * `.sympl-tab--selected` (`display: block; padding: 1rem`) — hence the selector.
+ *
+ * The global `.Fields-container .sympl-tab--selected` rule zeroes that padding outright, which
+ * leaves the panel content sitting flush against the tab strip. `padding-top` puts back the 8px
+ * gap the design asks for without reinstating the side and bottom padding the global rule removed
+ * on purpose. It is scoped here rather than in the global sheet because `:host ::ng-deep` outranks
+ * that selector, so the override lands without an `!important`.
  */
 :host ::ng-deep sympl-segment.sympl-tab--selected {
   flex: 1 1 auto;
@@ -749,6 +755,7 @@ body .p-dropdown {
      under the Favorites rail one level lower down. */
   min-width: 0;
   overflow: auto;
+  padding-top: 0.5rem;
   width: 100%;
 }
 

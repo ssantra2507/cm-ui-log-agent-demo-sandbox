@@ -7,6 +7,7 @@
       [dictLookupID]="lookUpID"
       [detachFromBody]="true"
       formControlName="CategoricalSourceField"
+      [attr.data-testid]="testIds.categoricalSourceField"
     ></cm-dictionary>
   </div>
   <div class="focus-container pb-1 pt-3">
@@ -67,6 +68,7 @@
               [cmclass]="CategoricalGridData?.get('LowValue')?.invalid ? 'form-icon-field-invalid' : ''"
               [setTooltip]="false"
               (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
+              [attr.data-testid]="testIds.lowValue + '-' + index"
             ></cm-text>
             <span
               class="d-block hasTexError text-invalid"
@@ -89,6 +91,7 @@
               [cmclass]="CategoricalGridData?.get('HiValue')?.invalid ? 'form-icon-field-invalid' : ''"
               [setTooltip]="false"
               (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
+              [attr.data-testid]="testIds.hiValue + '-' + index"
             ></cm-text>
             <span
               class="d-block hasTexError text-invalid"
@@ -112,6 +115,7 @@
               [cmclass]="CategoricalGridData?.get('CodedValue')?.invalid ? 'form-icon-field-invalid' : ''"
               [setTooltip]="false"
               (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
+              [attr.data-testid]="testIds.codedValue + '-' + index"
             ></cm-text>
             <span
               class="d-block hasTexError text-invalid"
@@ -132,6 +136,7 @@
               [cmclass]="CategoricalGridData?.get('DisplayValue')?.invalid ? 'form-icon-field-invalid' : ''"
               [setTooltip]="false"
               (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
+              [attr.data-testid]="testIds.displayValue + '-' + index"
             ></cm-text>
             <span
               class="d-block hasTexError text-invalid"
@@ -149,6 +154,7 @@
                 (selected)="onHeaderMenu($event, index)"
                 [disabled]="isInquiryMode ? true : false"
                 (menuOpen)="setHeaderItems(CategoricalGridData)"
+                [attr.data-testid]="testIds.symplQuickMenu + '-' + index"
               >
               </sympl-quick-menu>
             </div>
@@ -166,6 +172,7 @@
         type="button"
         text="Add Row"
         icon="si-plus-circle"
+        [attr.data-testid]="testIds.addRowBtn"
       >
       </sympl-secondary-button>
     </div>
