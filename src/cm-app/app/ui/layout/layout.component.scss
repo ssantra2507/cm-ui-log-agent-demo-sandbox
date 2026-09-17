@@ -293,7 +293,7 @@ body.no-fixed-header-padding {
 // space under the pinned Cancel / Save row.
 .sidebar-section-visible:has(.comment-template-defn-section) {
   .left-container:has(cm-comments-template-definition) + .side-bar {
-    height: calc(100dvh - 5.4rem) !important;
+    height: calc(100dvh - 4.4rem) !important;
     overflow: hidden !important;
   }
 }
