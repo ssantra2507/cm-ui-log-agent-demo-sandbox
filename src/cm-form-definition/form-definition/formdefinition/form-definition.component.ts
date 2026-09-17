@@ -975,10 +975,22 @@ export class FormDefinitionComponent
     // tab already triggers exactly one load, on this and on every other path that reveals it.
     return persisted
       .catch(() => undefined) // a cache-write failure still has to reveal the tab (empty) and drop the spinner
-      .then(() => {
-        this.isDataLoaded = true;
-        this.cdRef.detectChanges();
-      });
+      .then(() => this.revealLoadedForm());
+  }
+
+  /**
+   * Flips the render gate the Fields tab sits behind, once the cache write has committed.
+   *
+   * Guarded on the view still being alive: the write is asynchronous, so the pill can be closed
+   * while it is in flight, and this callback would then touch a change detector belonging to a
+   * destroyed view.
+   */
+  private revealLoadedForm(): void {
+    if ((this.cdRef as ViewRef).destroyed) {
+      return;
+    }
+    this.isDataLoaded = true;
+    this.cdRef.detectChanges();
   }
 
   /**
@@ -1495,10 +1507,7 @@ export class FormDefinitionComponent
       this.indexDbService
         .addDataIntoStore(this.storeName, { Criteria: [] })
         .catch(() => undefined)
-        .then(() => {
-          this.isDataLoaded = true;
-          this.cdRef.detectChanges();
-        });
+        .then(() => this.revealLoadedForm());
     }
     this.cdRef.detectChanges();
   }
