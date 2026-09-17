@@ -82,6 +82,20 @@ export const REPORTS_ROUTES: Routes = [
       ),
   },
   {
+    // Report & Document Definition (RPTRK). Landing list only in this slice; the pill key stays the bare
+    // function code, matching the RPD route above.
+    //
+    // No `canActivate` — deliberately matching every other route in this file, none of which declares a
+    // guard. `AuthenticationGuard` on the parent `reporting` route checks only `isAuthenticated()`, so a
+    // hand-typed URL DOES mount the component for a user without `RPTRK`; the component's three-state load
+    // surface is what stops the resulting 401 from rendering as "No results found."
+    path: 'report-document-definition/:FunctionCode',
+    loadComponent: () =>
+      import('./report-document-definition/report-document-definition.component').then(
+        (c) => c.ReportDocumentDefinitionComponent
+      ),
+  },
+  {
     path: 'datavision-navigator/:FunctionCode',
     loadComponent: () =>
       import('./datavision-navigator/datavision-navigator.component').then((c) => c.DatavisionNavigatorComponent),

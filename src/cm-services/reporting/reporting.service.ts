@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable, of } from 'rxjs';
+import { Observable, forkJoin, of, throwError } from 'rxjs';
 import { catchError, map, switchMap } from 'rxjs/operators';
 import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.service';
 import { ReporTrackService } from 'projects/cm-midas-api/api/reporTrack.service';
@@ -8,6 +8,8 @@ import { HCMService } from 'projects/cm-midas-api/api/hCM.service';
 import { UserReportDefn } from 'projects/cm-midas-api/model/userReportDefn';
 import { UserReportDefnListResponse } from 'projects/cm-midas-api/model/userReportDefnListResponse';
 import { UserReportDefnListRow } from 'projects/cm-midas-api/model/userReportDefnListRow';
+import { FileItem } from 'projects/cm-midas-api/model/fileItem';
+import { ReportDocumentDeleteResult } from 'projects/cm-midas-api/model/reportDocumentDeleteResult';
 import { UserReportDefnDeleteResult } from 'projects/cm-midas-api/model/userReportDefnDeleteResult';
 import { UserReportDefnDocumentInfo } from 'projects/cm-midas-api/model/userReportDefnDocumentInfo';
 import { DocumentGroupListResponse } from 'projects/cm-midas-api/model/documentGroupListResponse';
@@ -67,6 +69,30 @@ export interface UserReportDefnRow {
   reportType: string;
   /** Sub-level / condition-finetuned access. Preserved through the mapping (CF-025). */
   isSecured: boolean;
+}
+
+/**
+ * The two `ReportType` values the Report & Document Definition landing list (17.13) can carry.
+ *
+ * Stamped from WHICH dictionary set the row came back on, never read from a column: legacy shows one
+ * of the two sets at a time and knows the type from the radio the user picked
+ * (`SQLReporting/ReporTrack.vb`:9321-9336). The union-plus-chip target design has to reproduce that
+ * knowledge locally, because neither lookup returns a type column.
+ *
+ * The literals are a subset of `REPORT_TYPES` and must stay spelled identically to it — 17.1's editor
+ * reads the same two values off a saved definition.
+ */
+export const REPORT_DOCUMENT_TYPES = ['ReporTrack Report', 'ReporTrack Document'] as const;
+
+/** One of the two Report & Document Definition type values. */
+export type ReportDocumentType = (typeof REPORT_DOCUMENT_TYPES)[number];
+
+/** One row of the Report & Document Definition landing list (17.13). */
+export interface ReportDocumentRow {
+  oid: number;
+  name: string;
+  /** Stamped per source dictionary set — see `REPORT_DOCUMENT_TYPES`. */
+  reportType: ReportDocumentType;
 }
 
 /**
@@ -576,6 +602,152 @@ export class ReportingService {
       return of('');
     }
     return this.hcmService.codeCheckDuplicate(dictionary, candidate, oid, 0).pipe(map((owner) => owner ?? ''));
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Report & Document Definition (17.13) — legacy `SQLReporting/ReporTrack.vb`, function code `RPTRK`.
+  // ---------------------------------------------------------------------------------------------
+
+  /**
+   * Build the session-scoped ReporTrack report/document lookup set that this screen's two dictionaries
+   * read from, mirroring legacy `ReporTrack.FormDataLoad` (`ReporTrack.vb`:4961).
+   *
+   * Same CF-015 hazard as `primeUserReportLookups`: `ReporTrackReportsOnly` and
+   * `ReporTrackDocumentsOnly` resolve against `^TPO("SESSION",<id>,…)`, which is empty — with NO error —
+   * until this has run for the session. So an un-primed read is an empty grid that looks exactly like
+   * "no reports exist".
+   *
+   * Errors are mapped to `false` rather than rethrown so the caller can branch on one value: the server
+   * endpoint is gated `[RequiredPermissions(RPTRK)]` and answers 401 for a user without the code, and a
+   * 401 must NOT reach the grid as "no results" (`loadReportDocumentList` turns `false` into an error).
+   */
+  public primeReportDocumentLookups(): Observable<boolean> {
+    return this.reporTrackService.reporTrackRptDocLookupsPrime().pipe(catchError(() => of(false)));
+  }
+
+  /**
+   * The landing-list feed: the union of the two dictionary sets, each row stamped with the type of the
+   * set it arrived on.
+   *
+   * Ordering is deliberate — the prime MUST land before either lookup, so it is a `switchMap` and not a
+   * parallel arm of the `forkJoin`. A prime that failed (`false`) short-circuits to an error instead of
+   * running the lookups, because running them would yield an empty set that is indistinguishable from a
+   * genuinely empty system; the component renders "unable to load" for the error and "no results" only
+   * for a successful empty read.
+   */
+  public loadReportDocumentList(): Observable<ReportDocumentRow[]> {
+    return this.primeReportDocumentLookups().pipe(
+      switchMap((primed: boolean) => {
+        if (!primed) {
+          return throwError(
+            () => new Error('ReporTrack report/document lookup set could not be primed.')
+          );
+        }
+        return forkJoin([
+          this.fetchReportDocumentSet(Dictionary.ReporTrackReportsOnly, 'ReporTrack Report'),
+          this.fetchReportDocumentSet(Dictionary.ReporTrackDocumentsOnly, 'ReporTrack Document'),
+        ]);
+      }),
+      map(([reports, documents]: [ReportDocumentRow[], ReportDocumentRow[]]) => [
+        ...reports,
+        ...documents,
+      ])
+    );
+  }
+
+  /**
+   * One half of the union.
+   *
+   * `MaxToReturn: 9999` with `PageSize` deliberately UNSET: `DictLookupParameters` has a page SIZE but
+   * no page OFFSET, so there is no way to ask for page 2 — a smaller ceiling would silently truncate the
+   * list. Sorting and paging are the component's job, as in `getAllDocumentGroups()`.
+   *
+   * `Input: ''` returns the whole set; the search box filters in memory, so no invalid-Cache-character
+   * rewrite applies here (nothing is sent to the server after load).
+   */
+  private fetchReportDocumentSet(
+    dictNum: Dictionary,
+    reportType: ReportDocumentType
+  ): Observable<ReportDocumentRow[]> {
+    return this.coreService
+      .dictionaryLookup({
+        DictNum: dictNum,
+        Input: '',
+        DisplayFields: DictDisplayFields.Name,
+        SortColumn: 0,
+        SortColumnDirection: SortColumnDirection.Ascending,
+        MaxToReturn: 9999,
+      })
+      .pipe(
+        map((results: DictLookupResults) =>
+          ReportingService.toReportDocumentRows(results, reportType)
+        )
+      );
+  }
+
+  /**
+   * Maps one lookup result set onto rows.
+   *
+   * `Results.Dict ?? Results` is the ONLY correct unwrap for a `dictionarylookup` response, and it is
+   * copied from the canonical consumer `Dictionaries.parseDictionary()`
+   * (`src/cm-core/classes/dictionaries.ts:836-837`), which every dictionary control in the app goes
+   * through: terms arrive under `Results.Dict`, except when `Results` is itself the bare array.
+   * `DictLookupResults.Results` is typed `any`, so nothing catches a wrong path at compile time — an
+   * earlier `Results.Tables[0].Rows` here silently yielded `[]`, which the empty-state then rendered as
+   * "No results found" while the API was returning a full set.
+   *
+   * `Name ?? Description ?? DisplayValue` is the same triple fallback `parseDictionary` uses: a named
+   * `DisplayFields` set can come back as a single unlabelled column (`CoreController.cs`:72-88,
+   * AB#1721699) which lands on `Description` or `DisplayValue` rather than `Name`. Nameless rows are
+   * dropped rather than rendered as blank hyperlinks.
+   */
+  private static toReportDocumentRows(
+    results: DictLookupResults,
+    reportType: ReportDocumentType
+  ): ReportDocumentRow[] {
+    const payload: unknown = results?.Results;
+    const rows: unknown[] =
+      (payload as { Dict?: unknown[] })?.Dict ?? (Array.isArray(payload) ? payload : []);
+    return rows
+      .map((row) => {
+        const record = row as { OID?: unknown; Name?: unknown; Description?: unknown; DisplayValue?: unknown };
+        return {
+          oid: Number(record.OID ?? 0),
+          name: ((record.Name ?? record.Description ?? record.DisplayValue ?? '') as string).trim(),
+          reportType,
+        };
+      })
+      .filter((row) => !!row.name);
+  }
+
+  /**
+   * Whether deleting `row` would also delete an associated SQL view — read BEFORE the confirm dialog is
+   * shown, because legacy picks one of two confirm messages depending on it
+   * (`ReporTrackUtilities.vb:1329-1331` vs. `:1346-1350`).
+   */
+  public reportDocumentHasAssociatedView(row: ReportDocumentRow): Observable<boolean> {
+    return this.reporTrackService.reporTrackReportHasAssociatedView(row.oid, row.name);
+  }
+
+  /**
+   * Deletes one landing-list row (17.13) — full port of legacy `ReporTrackUtilities.btnDelete_Click`'s
+   * report/document branch (`:1321-1370`), server-side (`ReporTrackController.ReporTrackReportDelete`).
+   * `Message` carries the server's own wording for a partial/failed outcome; empty means a clean delete.
+   */
+  public deleteReportDocument(row: ReportDocumentRow): Observable<ReportDocumentDeleteResult> {
+    return this.reporTrackService.reporTrackReportDelete(row.oid, row.name);
+  }
+
+  /**
+   * Exports one landing-list row to XML (legacy `ReporTrackUtilities.ReportExport`, `:670-711`). The
+   * caller turns the base64 `FileItem.FileStream` into a browser download — same convention as
+   * `CrystalReportFileService.fileGet`.
+   */
+  public exportReportDocument(row: ReportDocumentRow): Observable<FileItem> {
+    return this.reporTrackService.reporTrackReportDocumentExport(
+      row.name,
+      row.reportType === 'ReporTrack Document'
+    );
   }
 
   /** Maps a dictionary lookup result set onto document rows carrying Name + OID. */
