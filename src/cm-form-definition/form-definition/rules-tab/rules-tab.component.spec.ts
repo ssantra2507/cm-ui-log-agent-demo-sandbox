@@ -65,6 +65,8 @@ describe('RulesTabComponent', () => {
       'seedEmptyCondition',
       'clearRuleConditions',
       'getActionsForEventType',
+      'addDuplicateNameValidator',
+      'getConditionsBlockMessage',
     ]);
 
     svc.buildSystemFieldIdSet.and.returnValue(new Set<number>());
@@ -1303,44 +1305,65 @@ describe('RulesTabComponent', () => {
   // =========================================================================
 
   describe('onNameBlur', () => {
-    it('should return early when name is empty', () => {
-      const row = makeRuleGroup({ Name: '' });
-      component.theForm = makeForm([row]);
+    it('should call updateValueAndValidity on all sibling controls', () => {
+      const r1 = makeRuleGroup({ Name: 'Rule A' });
+      const r2 = makeRuleGroup({ Name: 'Rule B' });
+      component.theForm = makeForm([r1, r2]);
+      const spy1 = spyOn(r1.get('Name')!, 'updateValueAndValidity').and.callThrough();
+      const spy2 = spyOn(r2.get('Name')!, 'updateValueAndValidity').and.callThrough();
       component.onNameBlur(0);
-      expect(component['openMessage']).not.toHaveBeenCalled();
+      expect(spy1).toHaveBeenCalled();
+      expect(spy2).toHaveBeenCalled();
     });
 
-    it('should return early when name is only whitespace', () => {
-      const row = makeRuleGroup({ Name: '   ' });
-      component.theForm = makeForm([row]);
-      component.onNameBlur(0);
-      expect(component['openMessage']).not.toHaveBeenCalled();
-    });
-
-    it('should do nothing when name is unique', () => {
+    it('should not open message when no duplicate error is present', () => {
       const r1 = makeRuleGroup({ Name: 'Rule A' });
       const r2 = makeRuleGroup({ Name: 'Rule B' });
       component.theForm = makeForm([r1, r2]);
       component.onNameBlur(0);
       expect(component['openMessage']).not.toHaveBeenCalled();
-      expect(r1.get('Name')!.errors).toBeNull();
     });
 
-    it('should set duplicate error and open message when name is a duplicate', () => {
-      const r1 = makeRuleGroup({ Name: 'Same Name' });
-      const r2 = makeRuleGroup({ Name: 'Same Name' });
-      component.theForm = makeForm([r1, r2]);
-      component.onNameBlur(1);
-      expect(r2.get('Name')!.errors).toEqual({ duplicate: true });
+    it('should open message when duplicate error is present on the blurred row', () => {
+      const r1 = makeRuleGroup({ Name: 'Same' });
+      component.theForm = makeForm([r1]);
+      // Add a persistent validator that always returns duplicate error
+      r1.get('Name')!.addValidators(() => ({ duplicate: true }));
+      r1.get('Name')!.updateValueAndValidity({ emitEvent: false });
+      component.onNameBlur(0);
       expect(component['openMessage']).toHaveBeenCalled();
+      expect(component['blockedRowErrors']).toBeTrue();
     });
 
-    it('should be case-insensitive for duplicate detection', () => {
-      const r1 = makeRuleGroup({ Name: 'rule name' });
-      const r2 = makeRuleGroup({ Name: 'RULE NAME' });
+    it('should call markRowsChanged when error state changes on any sibling', () => {
+      const r1 = makeRuleGroup({ Name: 'Same' });
+      const r2 = makeRuleGroup({ Name: 'Same' });
       component.theForm = makeForm([r1, r2]);
-      component.onNameBlur(1);
-      expect(r2.get('Name')!.errors).toEqual({ duplicate: true });
+      // Pre-set a duplicate error on r2 that will be cleared after updateValueAndValidity
+      r2.get('Name')!.setErrors({ duplicate: true });
+      const markSpy = spyOn<any>(component, 'markRowsChanged').and.stub();
+      component.onNameBlur(0);
+      // The error was removed by updateValueAndValidity (since makeRuleGroup has no duplicate validator),
+      // so anyChanged should be true
+      expect(markSpy).toHaveBeenCalled();
+    });
+
+    it('should not call markRowsChanged when no error state changes', () => {
+      const r1 = makeRuleGroup({ Name: 'Rule A' });
+      const r2 = makeRuleGroup({ Name: 'Rule B' });
+      component.theForm = makeForm([r1, r2]);
+      const markSpy = spyOn<any>(component, 'markRowsChanged').and.stub();
+      component.onNameBlur(0);
+      expect(markSpy).not.toHaveBeenCalled();
+    });
+
+    it('should call updateTabValidity and detectChanges', () => {
+      const r1 = makeRuleGroup({ Name: 'Rule A' });
+      component.theForm = makeForm([r1]);
+      const tabSpy = spyOn<any>(component, 'updateTabValidity').and.stub();
+      component.onNameBlur(0);
+      expect(tabSpy).toHaveBeenCalled();
+      expect(component.detectChanges).toHaveBeenCalled();
     });
   });
 
@@ -1406,6 +1429,153 @@ describe('RulesTabComponent', () => {
       component['updateTabValidity']();
       expect(component['blockedRowErrors']).toBeTrue();
     });
+  });
+
+  // =========================================================================
+  // blockOnInvalidRow (private — via onAddRuleMenu / duplicateRow)
+  // =========================================================================
+
+  describe('blockOnInvalidRow (private)', () => {
+    it('should set blockedRowErrors to true', () => {
+      const invalidRow = makeRuleGroup({ Name: '' });
+      invalidRow.get('Name')!.setErrors({ required: true });
+      component.theForm = makeForm([invalidRow]);
+      component.selectedIndex = 0;
+
+      component.onAddRuleMenu('AddTop');
+
+      expect(component['blockedRowErrors']).toBeTrue();
+    });
+
+    it('should mark the invalid row as all touched', () => {
+      const invalidRow = makeRuleGroup({ Name: '' });
+      invalidRow.get('Name')!.setErrors({ required: true });
+      component.theForm = makeForm([invalidRow]);
+      component.selectedIndex = 0;
+
+      const touchSpy = spyOn(invalidRow, 'markAllAsTouched').and.callThrough();
+      component.onAddRuleMenu('AddTop');
+      expect(touchSpy).toHaveBeenCalled();
+    });
+
+    it('should select the invalid row and switch to edit mode after popup dismiss', () => {
+      const validRow = makeRuleGroup({ Name: 'Valid' });
+      const invalidRow = makeRuleGroup({ Name: '' });
+      invalidRow.get('Name')!.setErrors({ required: true });
+      component.theForm = makeForm([validRow, invalidRow]);
+      component.selectedIndex = 0;
+
+      svc.isRuleReadOnly.and.returnValue(false);
+      component.onAddRuleMenu('AddTop');
+
+      // After the openMessage observable emits (it returns of(null)),
+      // blockOnInvalidRow's subscribe fires synchronously
+      expect(component.selectedIndex).toBe(1);
+      expect(component.builderMode).toBe('edit');
+    });
+
+    it('should not switch to edit mode when the invalid row is read-only', () => {
+      const invalidRow = makeRuleGroup({ Name: '' });
+      invalidRow.get('Name')!.setErrors({ required: true });
+      component.theForm = makeForm([invalidRow]);
+      component.selectedIndex = 0;
+      component.builderMode = 'view';
+
+      svc.isRuleReadOnly.and.returnValue(true);
+      component.onAddRuleMenu('AddTop');
+
+      // builderMode should NOT have changed to 'edit'
+      expect(component.builderMode).not.toBe('edit');
+    });
+  });
+
+  // =========================================================================
+  // focusFirstErrorInBuilder (private)
+  // =========================================================================
+
+  describe('focusFirstErrorInBuilder (private)', () => {
+    it('should not throw when builder element does not exist', fakeAsync(() => {
+      spyOn(document, 'querySelector').and.returnValue(null);
+      expect(() => {
+        component['focusFirstErrorInBuilder']();
+        tick(200);
+      }).not.toThrow();
+    }));
+
+    it('should focus the first invalid input when found', fakeAsync(() => {
+      const mockInput = { focus: jasmine.createSpy('focus') } as any;
+      const mockBuilder = {
+        querySelector: jasmine.createSpy('querySelector').and.returnValue(mockInput),
+      } as any;
+      spyOn(document, 'querySelector').and.returnValue(mockBuilder);
+
+      component['focusFirstErrorInBuilder']();
+      tick(200);
+
+      expect(mockInput.focus).toHaveBeenCalled();
+    }));
+
+    it('should not throw when no invalid input is found', fakeAsync(() => {
+      const mockBuilder = {
+        querySelector: jasmine.createSpy('querySelector').and.returnValue(null),
+      } as any;
+      spyOn(document, 'querySelector').and.returnValue(mockBuilder);
+
+      expect(() => {
+        component['focusFirstErrorInBuilder']();
+        tick(200);
+      }).not.toThrow();
+    }));
+  });
+
+  // =========================================================================
+  // addDuplicateNameValidator integration (via onAddRuleMenu / duplicateRow)
+  // =========================================================================
+
+  describe('addDuplicateNameValidator integration', () => {
+    beforeEach(() => {
+      component.systemFocus = false;
+      component.isInquiry = false;
+    });
+
+    it('should call addDuplicateNameValidator when adding a new rule', () => {
+      component.theForm = makeForm([]);
+      component.onAddRuleMenu('AddTop');
+      expect(svc.addDuplicateNameValidator).toHaveBeenCalled();
+    });
+
+    it('should call addDuplicateNameValidator when duplicating a row', () => {
+      const row = makeRuleGroup({ Name: 'Original' });
+      component.theForm = makeForm([row]);
+      svc.getRowChangeBlockMessage.and.returnValue(null);
+      component.onRowMenuSelected('CloneRow', row);
+      expect(svc.addDuplicateNameValidator).toHaveBeenCalled();
+    });
+  });
+
+  // =========================================================================
+  // scrollRuleRowIntoView (private)
+  // =========================================================================
+
+  describe('scrollRuleRowIntoView (private)', () => {
+    it('should return early when the row at index does not exist', fakeAsync(() => {
+      component.theForm = makeForm([]);
+      const mockInstance = { navigateToRow: jasmine.createSpy('navigateToRow') };
+      component['grid'] = { instance: mockInstance } as any;
+      component['scrollRuleRowIntoView'](99);
+      tick(10);
+      expect(mockInstance.navigateToRow).not.toHaveBeenCalled();
+    }));
+
+    it('should call navigateToRow with the row key', fakeAsync(() => {
+      const row = makeRuleGroup();
+      component.theForm = makeForm([row]);
+      const mockInstance = { navigateToRow: jasmine.createSpy('navigateToRow') };
+      component['grid'] = { instance: mockInstance } as any;
+      component['scrollRuleRowIntoView'](0);
+      tick(10);
+      expect(mockInstance.navigateToRow).toHaveBeenCalledWith(component.rowKey(row));
+    }));
   });
 
   // =========================================================================

@@ -1,0 +1,1185 @@
+import { TestBed } from '@angular/core/testing';
+import { FormArray, FormControl, FormGroup } from '@angular/forms';
+import { RulesTabService, LOGICAL_AND, LOGICAL_OR, RULE_EVENT_ON_LOAD_CHANGE, RULE_EVENT_ON_SAVE, RuleMessages } from './rules-tab.service';
+import {
+  DictTerm,
+  FocusCriteriaDefnCriteria,
+  RuleAction,
+  RuleOperator,
+  UserFormDefnRule,
+  UserFormDefnRuleCondition,
+} from 'projects/cm-midas-api';
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+function makeCriteria(
+  fieldId: number,
+  name: string,
+  responseType: string = 'TEXT',
+  extras: Partial<FocusCriteriaDefnCriteria> = {}
+): FocusCriteriaDefnCriteria {
+  return {
+    FieldID: fieldId,
+    Criteria: name,
+    ResponseValidation: { OID: 0, Code: '', Name: responseType },
+    SystemField: false,
+    ...extras,
+  } as FocusCriteriaDefnCriteria;
+}
+
+// ---------------------------------------------------------------------------
+// Spec
+// ---------------------------------------------------------------------------
+
+describe('RulesTabService', () => {
+  let service: RulesTabService;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [RulesTabService] });
+    service = TestBed.inject(RulesTabService);
+  });
+
+  // =========================================================================
+  // FORM MODEL BUILDERS
+  // =========================================================================
+
+  describe('buildRuleGroup', () => {
+    it('should build a FormGroup with default values when no rule is provided', () => {
+      const group = service.buildRuleGroup();
+      expect(group.get('Name')!.value).toBe('');
+      expect(group.get('EventType')!.value).toBe(RULE_EVENT_ON_LOAD_CHANGE);
+      expect(group.get('Active')!.value).toBeFalse();
+      expect(group.get('ApplyAlways')!.value).toBeFalse();
+      expect(group.get('SystemRule')!.value).toBeFalse();
+      expect(group.get('RootCondition')).toBeTruthy();
+      expect(group.get('Actions')).toBeTruthy();
+    });
+
+    it('should populate from a provided rule', () => {
+      const group = service.buildRuleGroup({ Name: 'R1', Active: true, SystemRule: true } as UserFormDefnRule);
+      expect(group.get('Name')!.value).toBe('R1');
+      expect(group.get('Active')!.value).toBeTrue();
+      expect(group.get('SystemRule')!.value).toBeTrue();
+    });
+
+    it('should normalize EventType', () => {
+      const group = service.buildRuleGroup({ EventType: 'On Save' } as UserFormDefnRule);
+      expect(group.get('EventType')!.value).toBe(RULE_EVENT_ON_SAVE);
+    });
+
+    it('should have required validator on Name', () => {
+      const group = service.buildRuleGroup();
+      group.get('Name')!.setValue('');
+      expect(group.get('Name')!.hasError('required')).toBeTrue();
+    });
+
+    it('should have maxLength validator on Name', () => {
+      const group = service.buildRuleGroup();
+      group.get('Name')!.setValue('A'.repeat(101));
+      expect(group.get('Name')!.hasError('maxlength')).toBeTrue();
+    });
+
+    it('should build Actions with at least one action group', () => {
+      const group = service.buildRuleGroup();
+      expect((group.get('Actions') as FormArray).length).toBe(1);
+    });
+
+    it('should build Actions from provided actions', () => {
+      const group = service.buildRuleGroup({ Actions: [{ Action: RuleAction.Warning }, { Action: RuleAction.Disable }] } as UserFormDefnRule);
+      expect((group.get('Actions') as FormArray).length).toBe(2);
+    });
+  });
+
+  describe('buildConditionGroup', () => {
+    it('should build a root condition with Group operator', () => {
+      const group = service.buildConditionGroup(undefined, true);
+      expect(group.get('Operator')!.value).toBe(RuleOperator.Group);
+      expect(group.get('IsValue')!.value).toBeTrue();
+      expect(group.get('LogicalOperator')!.value).toBe(LOGICAL_AND);
+    });
+
+    it('should build a leaf condition with null operator', () => {
+      const group = service.buildConditionGroup();
+      expect(group.get('Operator')!.value).toBeNull();
+    });
+
+    it('should populate from a provided condition', () => {
+      const group = service.buildConditionGroup({ FieldID: 5, Operator: RuleOperator.Equal } as UserFormDefnRuleCondition);
+      expect(group.get('FieldID')!.value).toBe(5);
+      expect(group.get('Operator')!.value).toBe(RuleOperator.Equal);
+    });
+
+    it('should build Values with at least one value group', () => {
+      const group = service.buildConditionGroup();
+      expect((group.get('Values') as FormArray).length).toBe(1);
+    });
+
+    it('should build nested Conditions', () => {
+      const group = service.buildConditionGroup({
+        Conditions: [{ FieldID: 1 }, { FieldID: 2 }],
+      } as UserFormDefnRuleCondition);
+      expect((group.get('Conditions') as FormArray).length).toBe(2);
+    });
+  });
+
+  describe('buildConditionValueGroup', () => {
+    it('should build with defaults', () => {
+      const group = service.buildConditionValueGroup();
+      expect(group.get('UserEntered')!.value).toBe('');
+      expect(group.get('DictionaryTerm')!.value).toBeNull();
+      expect(group.get('FieldID')!.value).toBe(0);
+    });
+
+    it('should populate from provided value', () => {
+      const group = service.buildConditionValueGroup({ UserEntered: 'test', FieldID: 3 });
+      expect(group.get('UserEntered')!.value).toBe('test');
+      expect(group.get('FieldID')!.value).toBe(3);
+    });
+  });
+
+  describe('buildActionGroup', () => {
+    it('should build with defaults', () => {
+      const group = service.buildActionGroup();
+      expect(group.get('Action')!.value).toBeNull();
+      expect(group.get('Message')!.value).toBe('');
+      expect(group.get('Value')!.value).toBe('');
+    });
+
+    it('should have required validator on Action', () => {
+      const group = service.buildActionGroup();
+      expect(group.get('Action')!.hasError('required')).toBeTrue();
+    });
+
+    it('should populate FieldIDs from provided array', () => {
+      const group = service.buildActionGroup({ FieldIDs: [{ OID: 1, Code: '', Name: 'F' }] } as any);
+      expect((group.get('FieldIDs') as FormArray).length).toBe(1);
+    });
+  });
+
+  describe('buildNewRuleGroup', () => {
+    it('should seed an active rule with one empty condition', () => {
+      const group = service.buildNewRuleGroup();
+      expect(group.get('Active')!.value).toBeTrue();
+      expect(group.get('ApplyAlways')!.value).toBeFalse();
+      expect(group.get('EventType')!.value).toBe(RULE_EVENT_ON_LOAD_CHANGE);
+      const conditions = group.get('RootCondition.Conditions') as FormArray;
+      expect(conditions.length).toBe(1);
+    });
+  });
+
+  // =========================================================================
+  // normalizeEventType (private — via buildRuleGroup)
+  // =========================================================================
+
+  describe('normalizeEventType (via buildRuleGroup)', () => {
+    it('should normalize "On Save" to RULE_EVENT_ON_SAVE', () => {
+      const g = service.buildRuleGroup({ EventType: 'On Save' } as any);
+      expect(g.get('EventType')!.value).toBe(RULE_EVENT_ON_SAVE);
+    });
+
+    it('should normalize slashless "On LoadChange" to RULE_EVENT_ON_LOAD_CHANGE', () => {
+      const g = service.buildRuleGroup({ EventType: 'On LoadChange' } as any);
+      expect(g.get('EventType')!.value).toBe(RULE_EVENT_ON_LOAD_CHANGE);
+    });
+
+    it('should normalize case-insensitively', () => {
+      const g = service.buildRuleGroup({ EventType: 'on save' } as any);
+      expect(g.get('EventType')!.value).toBe(RULE_EVENT_ON_SAVE);
+    });
+
+    it('should default unknown event type to On Load/Change', () => {
+      const g = service.buildRuleGroup({ EventType: 'garbage' } as any);
+      expect(g.get('EventType')!.value).toBe(RULE_EVENT_ON_LOAD_CHANGE);
+    });
+
+    it('should default empty/null to On Load/Change', () => {
+      const g = service.buildRuleGroup({ EventType: '' } as any);
+      expect(g.get('EventType')!.value).toBe(RULE_EVENT_ON_LOAD_CHANGE);
+    });
+  });
+
+  // =========================================================================
+  // populateRules + duplicate name validator
+  // =========================================================================
+
+  describe('populateRules', () => {
+    it('should clear and re-populate the FormArray', () => {
+      const arr = new FormArray([new FormGroup({})]);
+      service.populateRules(arr, [{ Name: 'R1' }, { Name: 'R2' }] as UserFormDefnRule[]);
+      expect(arr.length).toBe(2);
+    });
+
+    it('should handle empty rules array', () => {
+      const arr = new FormArray([]);
+      service.populateRules(arr, []);
+      expect(arr.length).toBe(0);
+    });
+
+    it('should handle null rules', () => {
+      const arr = new FormArray([]);
+      service.populateRules(arr, null as any);
+      expect(arr.length).toBe(0);
+    });
+  });
+
+  describe('addDuplicateNameValidator', () => {
+    it('should mark Name invalid when a duplicate exists in the array', () => {
+      const arr = new FormArray<FormGroup>([]);
+      const r1 = service.buildRuleGroup({ Name: 'Same' } as any);
+      const r2 = service.buildRuleGroup({ Name: 'Same' } as any);
+      arr.push(r1);
+      arr.push(r2);
+      service.addDuplicateNameValidator(r1, arr);
+      service.addDuplicateNameValidator(r2, arr);
+      r1.get('Name')!.updateValueAndValidity();
+      r2.get('Name')!.updateValueAndValidity();
+      expect(r1.get('Name')!.hasError('duplicate')).toBeTrue();
+      expect(r2.get('Name')!.hasError('duplicate')).toBeTrue();
+    });
+
+    it('should not mark as duplicate when names differ', () => {
+      const arr = new FormArray<FormGroup>([]);
+      const r1 = service.buildRuleGroup({ Name: 'Alpha' } as any);
+      const r2 = service.buildRuleGroup({ Name: 'Beta' } as any);
+      arr.push(r1);
+      arr.push(r2);
+      service.addDuplicateNameValidator(r1, arr);
+      service.addDuplicateNameValidator(r2, arr);
+      expect(r1.get('Name')!.hasError('duplicate')).toBeFalse();
+      expect(r2.get('Name')!.hasError('duplicate')).toBeFalse();
+    });
+
+    it('should be case-insensitive', () => {
+      const arr = new FormArray<FormGroup>([]);
+      const r1 = service.buildRuleGroup({ Name: 'rule' } as any);
+      const r2 = service.buildRuleGroup({ Name: 'RULE' } as any);
+      arr.push(r1);
+      arr.push(r2);
+      service.addDuplicateNameValidator(r1, arr);
+      service.addDuplicateNameValidator(r2, arr);
+      r1.get('Name')!.updateValueAndValidity();
+      expect(r1.get('Name')!.hasError('duplicate')).toBeTrue();
+    });
+
+    it('should not error on empty name', () => {
+      const arr = new FormArray<FormGroup>([]);
+      const r1 = service.buildRuleGroup({ Name: '' } as any);
+      const r2 = service.buildRuleGroup({ Name: '' } as any);
+      arr.push(r1);
+      arr.push(r2);
+      service.addDuplicateNameValidator(r1, arr);
+      service.addDuplicateNameValidator(r2, arr);
+      expect(r1.get('Name')!.hasError('duplicate')).toBeFalse();
+    });
+
+    it('should not throw when row has no Name control', () => {
+      const row = new FormGroup({});
+      expect(() => service.addDuplicateNameValidator(row, new FormArray([]))).not.toThrow();
+    });
+  });
+
+  // =========================================================================
+  // toRulesPayload
+  // =========================================================================
+
+  describe('toRulesPayload', () => {
+    it('should convert FormArray to DTO array', () => {
+      const arr = new FormArray<FormGroup>([]);
+      service.populateRules(arr, [{ Name: 'R1', Active: true } as UserFormDefnRule]);
+      const payload = service.toRulesPayload(arr);
+      expect(payload.length).toBe(1);
+      expect(payload[0].Name).toBe('R1');
+      expect(payload[0].Active).toBeTrue();
+    });
+
+    it('should filter out rows with empty name and no conditions', () => {
+      const arr = new FormArray<FormGroup>([]);
+      service.populateRules(arr, [{ Name: '' } as UserFormDefnRule]);
+      const payload = service.toRulesPayload(arr);
+      expect(payload.length).toBe(0);
+    });
+
+    it('should keep rows with conditions even if name is empty', () => {
+      const arr = new FormArray<FormGroup>([]);
+      service.populateRules(arr, [{
+        Name: '',
+        RootCondition: { Conditions: [{ FieldID: 1 }] },
+      } as any]);
+      const payload = service.toRulesPayload(arr);
+      expect(payload.length).toBe(1);
+    });
+
+    it('should handle null/empty rulesArray', () => {
+      expect(service.toRulesPayload(null as any)).toEqual([]);
+      expect(service.toRulesPayload(new FormArray([]))).toEqual([]);
+    });
+  });
+
+  // =========================================================================
+  // buildResponseTypeMap / buildSystemFieldIdSet
+  // =========================================================================
+
+  describe('buildResponseTypeMap', () => {
+    it('should map FieldID to uppercased response type', () => {
+      const map = service.buildResponseTypeMap([makeCriteria(1, 'F', 'Text')]);
+      expect(map.get(1)).toBe('TEXT');
+    });
+
+    it('should handle empty/null criteria', () => {
+      expect(service.buildResponseTypeMap([]).size).toBe(0);
+      expect(service.buildResponseTypeMap(null as any).size).toBe(0);
+    });
+  });
+
+  describe('buildSystemFieldIdSet', () => {
+    it('should collect FieldIDs where SystemField is true', () => {
+      const set = service.buildSystemFieldIdSet([
+        makeCriteria(1, 'F1', 'TEXT', { SystemField: true } as any),
+        makeCriteria(2, 'F2', 'TEXT', { SystemField: false } as any),
+      ]);
+      expect(set.has(1)).toBeTrue();
+      expect(set.has(2)).toBeFalse();
+    });
+
+    it('should handle empty/null', () => {
+      expect(service.buildSystemFieldIdSet([]).size).toBe(0);
+      expect(service.buildSystemFieldIdSet(null as any).size).toBe(0);
+    });
+  });
+
+  // =========================================================================
+  // resolveResponseType
+  // =========================================================================
+
+  describe('resolveResponseType', () => {
+    it('should override for CURRENT USER AND ROLE', () => {
+      expect(service.resolveResponseType('TEXT', 'Current User and Role')).toBe('SELECT SINGLE');
+    });
+
+    it('should return the provided type when no override', () => {
+      expect(service.resolveResponseType('DATE', 'Some Field')).toBe('DATE');
+    });
+
+    it('should handle null/empty inputs', () => {
+      expect(service.resolveResponseType(null as any, null as any)).toBe('');
+    });
+  });
+
+  // =========================================================================
+  // getOperatorsForResponseType — every switch case
+  // =========================================================================
+
+  describe('getOperatorsForResponseType', () => {
+    it('should return 10 operators for CATEGORICAL', () => {
+      expect(service.getOperatorsForResponseType('CATEGORICAL').length).toBe(10);
+    });
+
+    it('should return 10 operators for COMPUTED', () => {
+      expect(service.getOperatorsForResponseType('COMPUTED').length).toBe(10);
+    });
+
+    it('should return 10 operators for DATE', () => {
+      expect(service.getOperatorsForResponseType('DATE').length).toBe(10);
+    });
+
+    it('should return 10 operators for NUMERIC', () => {
+      expect(service.getOperatorsForResponseType('NUMERIC').length).toBe(10);
+    });
+
+    it('should return 2 (HasValue only) for COMMENTS', () => {
+      expect(service.getOperatorsForResponseType('COMMENTS').length).toBe(2);
+    });
+
+    it('should return 2 for WORD PROCESSING', () => {
+      expect(service.getOperatorsForResponseType('WORD PROCESSING').length).toBe(2);
+    });
+
+    it('should return 8 for ELAPSED DAYS', () => {
+      expect(service.getOperatorsForResponseType('ELAPSED DAYS').length).toBe(8);
+    });
+
+    it('should return 8 for TIME', () => {
+      expect(service.getOperatorsForResponseType('TIME').length).toBe(8);
+    });
+
+    it('should return 4 for RADIO GROUP (equality + in-list)', () => {
+      expect(service.getOperatorsForResponseType('RADIO GROUP').length).toBe(4);
+    });
+
+    it('should return 6 for SELECT SINGLE', () => {
+      expect(service.getOperatorsForResponseType('SELECT SINGLE').length).toBe(6);
+    });
+
+    it('should return 6 for TEXT', () => {
+      expect(service.getOperatorsForResponseType('TEXT').length).toBe(6);
+    });
+
+    it('should return 4 for SET', () => {
+      expect(service.getOperatorsForResponseType('SET').length).toBe(4);
+    });
+
+    it('should return 2 for YES/NO', () => {
+      expect(service.getOperatorsForResponseType('YES/NO').length).toBe(2);
+    });
+
+    it('should return 2 for CHECKBOX', () => {
+      expect(service.getOperatorsForResponseType('CHECKBOX').length).toBe(2);
+    });
+
+    it('should return full domain (10) for unknown/default', () => {
+      expect(service.getOperatorsForResponseType('UNKNOWN_TYPE').length).toBe(10);
+    });
+
+    it('should return full domain for empty string', () => {
+      expect(service.getOperatorsForResponseType('').length).toBe(10);
+    });
+
+    it('should be case-insensitive', () => {
+      expect(service.getOperatorsForResponseType('checkbox').length).toBe(2);
+    });
+  });
+
+  // =========================================================================
+  // getActionsForEventType
+  // =========================================================================
+
+  describe('getActionsForEventType', () => {
+    it('should return On Load/Change actions for that event type', () => {
+      const actions = service.getActionsForEventType(RULE_EVENT_ON_LOAD_CHANGE, false);
+      expect(actions.length).toBe(10);
+      expect(actions.some((a) => a.key === RuleAction.SetValue)).toBeTrue();
+    });
+
+    it('should return On Save actions including PreventSave when applyAlways is false', () => {
+      const actions = service.getActionsForEventType(RULE_EVENT_ON_SAVE, false);
+      expect(actions.length).toBe(2);
+      expect(actions.some((a) => a.key === RuleAction.PreventSave)).toBeTrue();
+    });
+
+    it('should withhold PreventSave when applyAlways is true', () => {
+      const actions = service.getActionsForEventType(RULE_EVENT_ON_SAVE, true);
+      expect(actions.some((a) => a.key === RuleAction.PreventSave)).toBeFalse();
+      expect(actions.length).toBe(1);
+    });
+
+    it('should return On Load/Change actions for unknown event types', () => {
+      const actions = service.getActionsForEventType('Unknown', false);
+      expect(actions.length).toBe(10);
+    });
+  });
+
+  // =========================================================================
+  // Action predicates
+  // =========================================================================
+
+  describe('isFieldListAction', () => {
+    it('should return true for Visible', () => expect(service.isFieldListAction(RuleAction.Visible)).toBeTrue());
+    it('should return true for Disable', () => expect(service.isFieldListAction(RuleAction.Disable)).toBeTrue());
+    it('should return true for Mandatory', () => expect(service.isFieldListAction(RuleAction.Mandatory)).toBeTrue());
+    it('should return false for Warning', () => expect(service.isFieldListAction(RuleAction.Warning)).toBeFalse());
+    it('should return false for SetValue', () => expect(service.isFieldListAction(RuleAction.SetValue)).toBeFalse());
+  });
+
+  describe('isMessageAction', () => {
+    it('should return true for Warning', () => expect(service.isMessageAction(RuleAction.Warning)).toBeTrue());
+    it('should return true for PreventSave', () => expect(service.isMessageAction(RuleAction.PreventSave)).toBeTrue());
+    it('should return false for Disable', () => expect(service.isMessageAction(RuleAction.Disable)).toBeFalse());
+  });
+
+  describe('isSetValueAction', () => {
+    it('should return true for SetValue', () => expect(service.isSetValueAction(RuleAction.SetValue)).toBeTrue());
+    it('should return false for Warning', () => expect(service.isSetValueAction(RuleAction.Warning)).toBeFalse());
+  });
+
+  describe('applyAlwaysConflictsWithAction', () => {
+    it('should return true when applyAlways=true and action=PreventSave', () => {
+      expect(service.applyAlwaysConflictsWithAction(true, RuleAction.PreventSave)).toBeTrue();
+    });
+    it('should return false when applyAlways=false', () => {
+      expect(service.applyAlwaysConflictsWithAction(false, RuleAction.PreventSave)).toBeFalse();
+    });
+    it('should return false for other actions', () => {
+      expect(service.applyAlwaysConflictsWithAction(true, RuleAction.Warning)).toBeFalse();
+    });
+  });
+
+  // =========================================================================
+  // Operator predicates
+  // =========================================================================
+
+  describe('operatorNeedsNoValue', () => {
+    it('should return true for HasAnyValue', () => expect(service.operatorNeedsNoValue(RuleOperator.HasAnyValue)).toBeTrue());
+    it('should return true for HasNoValue', () => expect(service.operatorNeedsNoValue(RuleOperator.HasNoValue)).toBeTrue());
+    it('should return false for Equal', () => expect(service.operatorNeedsNoValue(RuleOperator.Equal)).toBeFalse());
+  });
+
+  describe('operatorTakesList', () => {
+    it('should return true for InList', () => expect(service.operatorTakesList(RuleOperator.InList)).toBeTrue());
+    it('should return true for NotInList', () => expect(service.operatorTakesList(RuleOperator.NotInList)).toBeTrue());
+    it('should return false for Equal', () => expect(service.operatorTakesList(RuleOperator.Equal)).toBeFalse());
+  });
+
+  // =========================================================================
+  // Response type predicates
+  // =========================================================================
+
+  describe('responseTypeHasComparisonChoice', () => {
+    it('should return true for DATE', () => expect(service.responseTypeHasComparisonChoice('DATE')).toBeTrue());
+    it('should return true for NUMERIC', () => expect(service.responseTypeHasComparisonChoice('NUMERIC')).toBeTrue());
+    it('should return false for CHECKBOX', () => expect(service.responseTypeHasComparisonChoice('CHECKBOX')).toBeFalse());
+    it('should be case-insensitive', () => expect(service.responseTypeHasComparisonChoice('date')).toBeTrue());
+  });
+
+  describe('responseTypeIsCategorical', () => {
+    it('should return true for CATEGORICAL', () => expect(service.responseTypeIsCategorical('CATEGORICAL')).toBeTrue());
+    it('should return true for RADIO GROUP', () => expect(service.responseTypeIsCategorical('RADIO GROUP')).toBeTrue());
+    it('should return false for TEXT', () => expect(service.responseTypeIsCategorical('TEXT')).toBeFalse());
+  });
+
+  describe('responseTypeHasFixedValueList', () => {
+    it('should return true for CHECKBOX', () => expect(service.responseTypeHasFixedValueList('CHECKBOX')).toBeTrue());
+    it('should return true for YES/NO', () => expect(service.responseTypeHasFixedValueList('YES/NO')).toBeTrue());
+    it('should return false for TEXT', () => expect(service.responseTypeHasFixedValueList('TEXT')).toBeFalse());
+  });
+
+  describe('getFixedValueOptions', () => {
+    it('should return True/False for CHECKBOX', () => {
+      const opts = service.getFixedValueOptions('CHECKBOX');
+      expect(opts.map((o) => o.key)).toEqual(['True', 'False']);
+    });
+
+    it('should return Yes/No for YES/NO', () => {
+      const opts = service.getFixedValueOptions('YES/NO');
+      expect(opts.map((o) => o.key)).toEqual(['Yes', 'No']);
+    });
+
+    it('should return empty for unknown type', () => {
+      expect(service.getFixedValueOptions('TEXT')).toEqual([]);
+    });
+  });
+
+  describe('isUserRoleConditionField', () => {
+    it('should return true for case-insensitive match', () => {
+      expect(service.isUserRoleConditionField('current user and role')).toBeTrue();
+      expect(service.isUserRoleConditionField('CURRENT USER AND ROLE')).toBeTrue();
+    });
+    it('should return false for other names', () => {
+      expect(service.isUserRoleConditionField('Some Field')).toBeFalse();
+    });
+    it('should handle null', () => {
+      expect(service.isUserRoleConditionField(null as any)).toBeFalse();
+    });
+  });
+
+  // =========================================================================
+  // conditionValueKind — every response type branch
+  // =========================================================================
+
+  describe('conditionValueKind', () => {
+    it('should return none for HasAnyValue', () => {
+      expect(service.conditionValueKind('TEXT', RuleOperator.HasAnyValue, true)).toBe('none');
+    });
+
+    it('should return field when isValue is false', () => {
+      expect(service.conditionValueKind('TEXT', RuleOperator.Equal, false)).toBe('field');
+    });
+
+    it('should return select for CHECKBOX', () => {
+      expect(service.conditionValueKind('CHECKBOX', RuleOperator.Equal, true)).toBe('select');
+    });
+
+    it('should return select for YES/NO', () => {
+      expect(service.conditionValueKind('YES/NO', RuleOperator.Equal, true)).toBe('select');
+    });
+
+    it('should return dictlookup for SELECT SINGLE', () => {
+      expect(service.conditionValueKind('SELECT SINGLE', RuleOperator.Equal, true)).toBe('dictlookup');
+    });
+
+    it('should return dictlookup for DROP DOWN SINGLE SELECT', () => {
+      expect(service.conditionValueKind('DROP DOWN SINGLE SELECT', RuleOperator.Equal, true)).toBe('dictlookup');
+    });
+
+    it('should return dictionary for CATEGORICAL', () => {
+      expect(service.conditionValueKind('CATEGORICAL', RuleOperator.Equal, true)).toBe('dictionary');
+    });
+
+    it('should return datetime for COMBINED DATE/TIME', () => {
+      expect(service.conditionValueKind('COMBINED DATE/TIME', RuleOperator.Equal, true)).toBe('datetime');
+    });
+
+    it('should return time for TIME', () => {
+      expect(service.conditionValueKind('TIME', RuleOperator.Equal, true)).toBe('time');
+    });
+
+    it('should return date for DATE', () => {
+      expect(service.conditionValueKind('DATE', RuleOperator.Equal, true)).toBe('date');
+    });
+
+    it('should return numeric for COMPUTED', () => {
+      expect(service.conditionValueKind('COMPUTED', RuleOperator.Equal, true)).toBe('numeric');
+    });
+
+    it('should return numeric for NUMERIC', () => {
+      expect(service.conditionValueKind('NUMERIC', RuleOperator.Equal, true)).toBe('numeric');
+    });
+
+    it('should return integer for ELAPSED DAYS', () => {
+      expect(service.conditionValueKind('ELAPSED DAYS', RuleOperator.Equal, true)).toBe('integer');
+    });
+
+    it('should return elapsedtime for ELAPSED TIME', () => {
+      expect(service.conditionValueKind('ELAPSED TIME', RuleOperator.Equal, true)).toBe('elapsedtime');
+    });
+
+    it('should return elapsedcombined for ELAPSED COMBINED DAYS/TIME', () => {
+      expect(service.conditionValueKind('ELAPSED COMBINED DAYS/TIME', RuleOperator.Equal, true)).toBe('elapsedcombined');
+    });
+
+    it('should return text as default', () => {
+      expect(service.conditionValueKind('TEXT', RuleOperator.Equal, true)).toBe('text');
+    });
+  });
+
+  // =========================================================================
+  // comparisonFieldTypesFor
+  // =========================================================================
+
+  describe('comparisonFieldTypesFor', () => {
+    it('should return ["DATE"] for DATE', () => expect(service.comparisonFieldTypesFor('DATE')).toEqual(['DATE']));
+    it('should return ["NUMERIC"] for NUMERIC', () => expect(service.comparisonFieldTypesFor('NUMERIC')).toEqual(['NUMERIC']));
+    it('should return select family for SELECT SINGLE', () => {
+      expect(service.comparisonFieldTypesFor('SELECT SINGLE')).toEqual(['DROP DOWN SINGLE SELECT', 'SELECT SINGLE', 'SELECT MULTIPLE']);
+    });
+    it('should return empty for unknown', () => expect(service.comparisonFieldTypesFor('CHECKBOX')).toEqual([]));
+  });
+
+  // =========================================================================
+  // getTypedComparisonFieldOptions
+  // =========================================================================
+
+  describe('getTypedComparisonFieldOptions', () => {
+    it('should filter fields by compatible response type', () => {
+      const fields = [makeCriteria(1, 'D1', 'DATE'), makeCriteria(2, 'T1', 'TEXT')];
+      const opts = service.getTypedComparisonFieldOptions(fields, 'DATE', 0);
+      expect(opts.length).toBe(1);
+      expect(opts[0].text).toBe('D1');
+    });
+
+    it('should exclude the condition own field', () => {
+      const fields = [makeCriteria(1, 'D1', 'DATE'), makeCriteria(2, 'D2', 'DATE')];
+      const opts = service.getTypedComparisonFieldOptions(fields, 'DATE', 1);
+      expect(opts.length).toBe(1);
+      expect(opts[0].text).toBe('D2');
+    });
+
+    it('should return empty when response type has no comparison', () => {
+      expect(service.getTypedComparisonFieldOptions([makeCriteria(1, 'F', 'CHECKBOX')], 'CHECKBOX')).toEqual([]);
+    });
+  });
+
+  // =========================================================================
+  // allowsBlankSetValue
+  // =========================================================================
+
+  describe('allowsBlankSetValue', () => {
+    it('should return true for NUMERIC', () => expect(service.allowsBlankSetValue('NUMERIC')).toBeTrue());
+    it('should return true for SELECT SINGLE', () => expect(service.allowsBlankSetValue('SELECT SINGLE')).toBeTrue());
+    it('should return false for TEXT', () => expect(service.allowsBlankSetValue('TEXT')).toBeFalse());
+  });
+
+  // =========================================================================
+  // ruleHasRealConditions / clearRuleConditions / seedEmptyCondition
+  // =========================================================================
+
+  describe('ruleHasRealConditions', () => {
+    it('should return false for a rule with only empty placeholders', () => {
+      const row = service.buildNewRuleGroup();
+      expect(service.ruleHasRealConditions(row)).toBeFalse();
+    });
+
+    it('should return true when a leaf has a FieldID', () => {
+      const row = service.buildRuleGroup({
+        RootCondition: { Conditions: [{ FieldID: 5, Operator: RuleOperator.Equal }] },
+      } as any);
+      expect(service.ruleHasRealConditions(row)).toBeTrue();
+    });
+
+    it('should recurse into groups', () => {
+      const row = service.buildRuleGroup({
+        RootCondition: {
+          Conditions: [{
+            Operator: RuleOperator.Group,
+            Conditions: [{ FieldID: 3 }],
+          }],
+        },
+      } as any);
+      expect(service.ruleHasRealConditions(row)).toBeTrue();
+    });
+  });
+
+  describe('clearRuleConditions', () => {
+    it('should clear the root condition children', () => {
+      const row = service.buildNewRuleGroup();
+      expect((row.get('RootCondition.Conditions') as FormArray).length).toBe(1);
+      service.clearRuleConditions(row);
+      expect((row.get('RootCondition.Conditions') as FormArray).length).toBe(0);
+    });
+  });
+
+  describe('seedEmptyCondition', () => {
+    it('should push one condition when conditions are empty', () => {
+      const row = service.buildRuleGroup();
+      service.clearRuleConditions(row);
+      service.seedEmptyCondition(row);
+      expect((row.get('RootCondition.Conditions') as FormArray).length).toBe(1);
+    });
+
+    it('should not push when conditions already exist', () => {
+      const row = service.buildNewRuleGroup();
+      service.seedEmptyCondition(row);
+      expect((row.get('RootCondition.Conditions') as FormArray).length).toBe(1);
+    });
+  });
+
+  // =========================================================================
+  // isRuleReadOnly / touchesSystemField / getReadOnlyReason
+  // =========================================================================
+
+  describe('isRuleReadOnly', () => {
+    it('should return true when parentDisabled', () => {
+      expect(service.isRuleReadOnly({} as any, new Set(), true)).toBeTrue();
+    });
+
+    it('should return true when SystemRule', () => {
+      expect(service.isRuleReadOnly({ SystemRule: true } as any, new Set(), false)).toBeTrue();
+    });
+
+    it('should return true when rule touches a system field', () => {
+      const rule = { RootCondition: { FieldID: 5, Conditions: [] } } as any;
+      expect(service.isRuleReadOnly(rule, new Set([5]), false)).toBeTrue();
+    });
+
+    it('should return false when no flags set', () => {
+      expect(service.isRuleReadOnly({} as any, new Set(), false)).toBeFalse();
+    });
+  });
+
+  describe('touchesSystemField', () => {
+    it('should return false when systemFieldIds is empty', () => {
+      expect(service.touchesSystemField({} as any, new Set())).toBeFalse();
+    });
+
+    it('should detect system field in RootCondition', () => {
+      expect(service.touchesSystemField(
+        { RootCondition: { FieldID: 1, Conditions: [] } } as any,
+        new Set([1])
+      )).toBeTrue();
+    });
+
+    it('should detect system field in action FieldIDs', () => {
+      expect(service.touchesSystemField(
+        { Actions: [{ FieldIDs: [{ OID: 2 }] }] } as any,
+        new Set([2])
+      )).toBeTrue();
+    });
+
+    it('should recurse into nested conditions', () => {
+      expect(service.touchesSystemField(
+        { RootCondition: { FieldID: 0, Conditions: [{ FieldID: 3, Conditions: [] }] } } as any,
+        new Set([3])
+      )).toBeTrue();
+    });
+  });
+
+  describe('getReadOnlyReason', () => {
+    it('should return system definition message when parentDisabled', () => {
+      expect(service.getReadOnlyReason({} as any, new Set(), true)).toContain('system definition');
+    });
+
+    it('should return system rule message', () => {
+      expect(service.getReadOnlyReason({ SystemRule: true } as any, new Set(), false)).toContain('system rule');
+    });
+
+    it('should return system field message', () => {
+      const rule = { RootCondition: { FieldID: 1, Conditions: [] } } as any;
+      expect(service.getReadOnlyReason(rule, new Set([1]), false)).toContain('system field');
+    });
+
+    it('should return empty when editable', () => {
+      expect(service.getReadOnlyReason({} as any, new Set(), false)).toBe('');
+    });
+  });
+
+  // =========================================================================
+  // getRowChangeBlockMessage / getConditionsBlockMessage
+  // =========================================================================
+
+  describe('getRowChangeBlockMessage', () => {
+    it('should return at-least-one-condition when no conditions and not ApplyAlways', () => {
+      const row = service.buildRuleGroup({ Name: 'R', ApplyAlways: false } as any);
+      service.clearRuleConditions(row);
+      const msg = service.getRowChangeBlockMessage(row, new Map());
+      expect(msg).toContain('At least one Condition');
+    });
+
+    it('should skip condition check when ApplyAlways is true', () => {
+      const row = service.buildRuleGroup({ Name: 'R', ApplyAlways: true } as any);
+      service.clearRuleConditions(row);
+      const msg = service.getRowChangeBlockMessage(row, new Map());
+      expect(msg).toContain('Action is mandatory');
+    });
+
+    it('should return action mandatory when no action selected', () => {
+      const row = service.buildNewRuleGroup();
+      // Set a valid condition so the condition check passes
+      const cond = (row.get('RootCondition.Conditions') as FormArray).at(0) as FormGroup;
+      cond.get('FieldID')!.setValue(1);
+      cond.get('Operator')!.setValue(RuleOperator.HasAnyValue);
+      // Leave action null
+      (row.get('Actions') as FormArray).at(0).get('Action')!.setValue(null);
+      const msg = service.getRowChangeBlockMessage(row, new Map());
+      expect(msg).toContain('Action is mandatory');
+    });
+
+    it('should return empty when everything is valid', () => {
+      const row = service.buildNewRuleGroup();
+      // Set a valid condition
+      const cond = (row.get('RootCondition.Conditions') as FormArray).at(0) as FormGroup;
+      cond.get('FieldID')!.setValue(1);
+      cond.get('Operator')!.setValue(RuleOperator.HasAnyValue);
+      // Set a valid action
+      (row.get('Actions') as FormArray).at(0).get('Action')!.setValue(RuleAction.Warning);
+      (row.get('Actions') as FormArray).at(0).get('Message')!.setValue('msg');
+      const msg = service.getRowChangeBlockMessage(row, new Map());
+      expect(msg).toBe('');
+    });
+  });
+
+  describe('getConditionsBlockMessage', () => {
+    it('should return empty when conditions are valid', () => {
+      const row = service.buildNewRuleGroup();
+      const cond = (row.get('RootCondition.Conditions') as FormArray).at(0) as FormGroup;
+      cond.get('FieldID')!.setValue(1);
+      cond.get('Operator')!.setValue(RuleOperator.HasAnyValue);
+      expect(service.getConditionsBlockMessage(row)).toBe('');
+    });
+
+    it('should return message when condition field is missing', () => {
+      const row = service.buildNewRuleGroup();
+      expect(service.getConditionsBlockMessage(row)).toContain('Field entry is mandatory');
+    });
+  });
+
+  // =========================================================================
+  // getActionFieldOptions
+  // =========================================================================
+
+  describe('getActionFieldOptions', () => {
+    it('should filter criteria by action response-type exclusion', () => {
+      const criteria = [
+        makeCriteria(1, 'TextF', 'TEXT'),
+        makeCriteria(2, 'HtmlF', 'HTML CODE'),
+      ];
+      const opts = service.getActionFieldOptions(RuleAction.Visible, criteria);
+      expect(opts.length).toBe(1);
+      expect(opts[0].text).toBe('TextF');
+    });
+
+    it('should exclude system fields when systemFocus is true', () => {
+      const criteria = [makeCriteria(1, 'SysF', 'TEXT', { SystemField: true } as any)];
+      const opts = service.getActionFieldOptions(RuleAction.Visible, criteria, true);
+      expect(opts.length).toBe(0);
+    });
+
+    it('should include app var fields', () => {
+      service.actionAppVarFields = [{ fieldId: 99, name: ':COMPLETED', responseType: 'YES/NO' }];
+      const opts = service.getActionFieldOptions(RuleAction.Visible, []);
+      expect(opts.some((o) => o.text === ':COMPLETED')).toBeTrue();
+    });
+
+    it('should exclude :COMPLETED from Mandatory action', () => {
+      service.actionAppVarFields = [{ fieldId: 99, name: ':COMPLETED', responseType: 'YES/NO' }];
+      const opts = service.getActionFieldOptions(RuleAction.Mandatory, []);
+      expect(opts.some((o) => o.text === ':COMPLETED')).toBeFalse();
+    });
+
+    it('should offer :FOCUS ID NUMBER only for Mandatory/NotMandatory', () => {
+      service.actionAppVarFields = [{ fieldId: 100, name: ':FOCUS ID NUMBER', responseType: 'NUMERIC' }];
+      expect(service.getActionFieldOptions(RuleAction.Mandatory, []).some((o) => o.text === ':FOCUS ID NUMBER')).toBeTrue();
+      expect(service.getActionFieldOptions(RuleAction.Visible, []).some((o) => o.text === ':FOCUS ID NUMBER')).toBeFalse();
+    });
+  });
+
+  // =========================================================================
+  // getConditionFieldDomain / getConditionFieldOptions / isGridMember
+  // =========================================================================
+
+  describe('getConditionFieldDomain', () => {
+    it('should exclude ineligible response types', () => {
+      const criteria = [makeCriteria(1, 'F', 'TEXT'), makeCriteria(2, 'G', 'GRID')];
+      const domain = service.getConditionFieldDomain(criteria);
+      expect(domain.length).toBe(1);
+    });
+
+    it('should exclude grid members for On Save rules', () => {
+      const parent = makeCriteria(1, 'MyGrid', 'GRID');
+      const child = makeCriteria(2, 'Child', 'TEXT', { MemberOf: { Name: 'MyGrid' } } as any);
+      const domain = service.getConditionFieldDomain([parent, child], RULE_EVENT_ON_SAVE);
+      expect(domain.some((c) => c.Criteria === 'Child')).toBeFalse();
+    });
+
+    it('should include grid members for On Load/Change rules', () => {
+      const parent = makeCriteria(1, 'MyGrid', 'GRID');
+      const child = makeCriteria(2, 'Child', 'TEXT', { MemberOf: { Name: 'MyGrid' } } as any);
+      const domain = service.getConditionFieldDomain([parent, child], RULE_EVENT_ON_LOAD_CHANGE);
+      expect(domain.some((c) => c.Criteria === 'Child')).toBeTrue();
+    });
+  });
+
+  describe('isGridMember', () => {
+    it('should return true when MemberOf parent is a GRID', () => {
+      const parent = makeCriteria(1, 'Grid', 'GRID');
+      const child = makeCriteria(2, 'Col', 'TEXT', { MemberOf: { Name: 'Grid' } } as any);
+      expect(service.isGridMember(child, [parent, child])).toBeTrue();
+    });
+
+    it('should return false when MemberOf is empty', () => {
+      expect(service.isGridMember(makeCriteria(1, 'F', 'TEXT'), [])).toBeFalse();
+    });
+  });
+
+  // =========================================================================
+  // getCategoricalValueOptions
+  // =========================================================================
+
+  describe('getCategoricalValueOptions', () => {
+    it('should return categorical fields when available', () => {
+      const criteria = [{
+        FieldID: 1,
+        CategoricalFields: [{ CodedValue: 'A', DisplayValue: 'Alpha' }],
+      } as any];
+      expect(service.getCategoricalValueOptions(1, criteria).length).toBe(1);
+    });
+
+    it('should fall back to RadioGroups when no CategoricalFields', () => {
+      const criteria = [{
+        FieldID: 1,
+        CategoricalFields: [],
+        RadioGroups: [{ RadioButtonValue: 'Y', RadioButtonLabel: 'Yes', RadioButtonActive: true }],
+      } as any];
+      expect(service.getCategoricalValueOptions(1, criteria).length).toBe(1);
+    });
+
+    it('should return empty when field not found', () => {
+      expect(service.getCategoricalValueOptions(99, [])).toEqual([]);
+    });
+
+    it('should filter inactive radio buttons', () => {
+      const criteria = [{
+        FieldID: 1,
+        RadioGroups: [{ RadioButtonValue: 'N', RadioButtonLabel: 'No', RadioButtonActive: false }],
+      } as any];
+      expect(service.getCategoricalValueOptions(1, criteria).length).toBe(0);
+    });
+  });
+
+  // =========================================================================
+  // Supplemental field domains
+  // =========================================================================
+
+  describe('setCondComparisonFields / clearSupplementalFields', () => {
+    it('should populate condComparisonFields from dbFields', () => {
+      service.setCondComparisonFields({
+        Dates: [{ Date: { OID: 1, Code: '', Name: 'DOB' } }],
+        Numerics: [{ Numeric: { OID: 2, Code: '', Name: 'Age' } }],
+      } as any);
+      expect(service.condComparisonFields().length).toBe(2);
+    });
+
+    it('should return empty for null dbFields', () => {
+      service.setCondComparisonFields(undefined);
+      expect(service.condComparisonFields().length).toBe(0);
+    });
+
+    it('should clear all supplemental fields', () => {
+      service.setCondComparisonFields({ Dates: [{ Date: { OID: 1, Code: '', Name: 'D' } }] } as any);
+      service.actionAppVarFields = [{ fieldId: 1, name: 'AV', responseType: '' }];
+      service.setCondDictWorkId(5);
+      service.clearSupplementalFields();
+      expect(service.condComparisonFields().length).toBe(0);
+      expect(service.actionAppVarFields.length).toBe(0);
+      expect(service.condDictWorkId()).toBe(0);
+    });
+  });
+
+  describe('setCondDictWorkId', () => {
+    it('should set the work id', () => {
+      service.setCondDictWorkId(42);
+      expect(service.condDictWorkId()).toBe(42);
+    });
+
+    it('should default to 0 for null', () => {
+      service.setCondDictWorkId(null as any);
+      expect(service.condDictWorkId()).toBe(0);
+    });
+  });
+
+  describe('setActionAppVarFields', () => {
+    it('should map app vars', () => {
+      service.setActionAppVarFields({
+        AppVars: [{ AppVarFieldID: 1, AppVarName: ':COMPLETED', AppVarFieldType: { Name: 'YES/NO' } }],
+      } as any);
+      expect(service.actionAppVarFields.length).toBe(1);
+      expect(service.actionAppVarFields[0].name).toBe(':COMPLETED');
+    });
+
+    it('should filter entries without id or name', () => {
+      service.setActionAppVarFields({ AppVars: [{ AppVarFieldID: 0, AppVarName: '' }] } as any);
+      expect(service.actionAppVarFields.length).toBe(0);
+    });
+
+    it('should handle null', () => {
+      service.setActionAppVarFields(undefined);
+      expect(service.actionAppVarFields.length).toBe(0);
+    });
+  });
+
+  // =========================================================================
+  // Labels / menu helpers
+  // =========================================================================
+
+  describe('getActionLabel / getOperatorLabel', () => {
+    it('should return known action label', () => {
+      expect(service.getActionLabel(RuleAction.Disable)).toBe('Disable');
+    });
+
+    it('should fall back to action string for unknown', () => {
+      expect(service.getActionLabel('Custom' as any)).toBe('Custom');
+    });
+
+    it('should return known operator label', () => {
+      expect(service.getOperatorLabel(RuleOperator.Equal)).toBe('Equal');
+    });
+
+    it('should fall back to operator string for unknown', () => {
+      expect(service.getOperatorLabel('Custom' as any)).toBe('Custom');
+    });
+  });
+
+  describe('getRowMenuItems', () => {
+    it('should return two items', () => {
+      const items = service.getRowMenuItems(false, false);
+      expect(items.length).toBe(2);
+    });
+
+    it('should pass disabled flags through', () => {
+      const items = service.getRowMenuItems(true, true);
+      expect((items[0] as any).disabled).toBeTrue();
+      expect((items[1] as any).disabled).toBeTrue();
+    });
+  });
+
+  describe('getAddRuleMenuItems', () => {
+    it('should return three items', () => {
+      expect(service.getAddRuleMenuItems(false, true).length).toBe(3);
+    });
+
+    it('should disable AddBelow when no selection', () => {
+      const items = service.getAddRuleMenuItems(false, false);
+      expect((items[2] as any).disabled).toBeTrue();
+    });
+
+    it('should disable all when disabled=true', () => {
+      const items = service.getAddRuleMenuItems(true, true);
+      expect((items[0] as any).disabled).toBeTrue();
+      expect((items[1] as any).disabled).toBeTrue();
+      expect((items[2] as any).disabled).toBeTrue();
+    });
+  });
+
+  // =========================================================================
+  // toLocalFieldDict / fieldTermForId / nextGroupName / buildGroupCondition
+  // =========================================================================
+
+  describe('toLocalFieldDict', () => {
+    it('should wrap options into DictLookupAndLookupResults shape', () => {
+      const dict = service.toLocalFieldDict([{ key: '1', text: 'F1' }]);
+      expect(dict.Results!.NumResults).toBe(1);
+      expect(dict.Results!.Results![0].OID).toBe(1);
+      expect(dict.Results!.Results![0].Name).toBe('F1');
+    });
+
+    it('should return empty results for empty input', () => {
+      const dict = service.toLocalFieldDict([]);
+      expect(dict.Results!.NumResults).toBe(0);
+    });
+  });
+
+  describe('fieldTermForId', () => {
+    it('should return matching term with OID', () => {
+      const term = service.fieldTermForId(1, [{ key: '1', text: 'Field1' }]);
+      expect(term.OID).toBe(1);
+      expect(term.Name).toBe('Field1');
+    });
+
+    it('should return empty when no match', () => {
+      const term = service.fieldTermForId(99, [{ key: '1', text: 'F' }]);
+      expect(term.OID).toBe(0);
+    });
+
+    it('should return empty when fieldId is 0', () => {
+      const term = service.fieldTermForId(0, [{ key: '0', text: 'F' }]);
+      expect(term.OID).toBe(0);
+    });
+  });
+
+  describe('nextGroupName', () => {
+    it('should return "New Group Condition 1" for count 0', () => {
+      expect(service.nextGroupName(0)).toBe('New Group Condition 1');
+    });
+
+    it('should return "New Group Condition 3" for count 2', () => {
+      expect(service.nextGroupName(2)).toBe('New Group Condition 3');
+    });
+  });
+
+  describe('buildGroupCondition', () => {
+    it('should build a group with the correct name and operator', () => {
+      const group = service.buildGroupCondition(1, LOGICAL_OR);
+      expect(group.get('Operator')!.value).toBe(RuleOperator.Group);
+      expect(group.get('GroupName')!.value).toBe('New Group Condition 2');
+      expect(group.get('LogicalOperator')!.value).toBe(LOGICAL_OR);
+      expect(group.get('ExpandNode')!.value).toBeTrue();
+    });
+
+    it('should default logicalOperator to And', () => {
+      const group = service.buildGroupCondition(0);
+      expect(group.get('LogicalOperator')!.value).toBe(LOGICAL_AND);
+    });
+  });
+
+  // =========================================================================
+  // RuleMessages (exported constants)
+  // =========================================================================
+
+  describe('RuleMessages', () => {
+    it('should generate correct actionMandatory message', () => {
+      expect(RuleMessages.actionMandatory('R')).toBe('An Action is mandatory for Rule R.');
+    });
+
+    it('should have setValueFieldMandatory', () => {
+      expect(RuleMessages.setValueFieldMandatory).toContain('Focus Field is mandatory');
+    });
+
+    it('should generate condValueMandatoryForField for value', () => {
+      expect(RuleMessages.condValueMandatoryForField('value', 'F')).toContain('Condition value');
+    });
+
+    it('should generate condValueMandatoryForField for field', () => {
+      expect(RuleMessages.condValueMandatoryForField('field', 'F')).toContain('Condition field');
+    });
+  });
+});
