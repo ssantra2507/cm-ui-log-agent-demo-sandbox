@@ -1,5 +1,5 @@
 import { Injectable, Signal, signal } from '@angular/core';
-import { FormArray, FormControl, FormGroup, Validators } from '@angular/forms';
+import { AbstractControl, FormArray, FormControl, FormGroup, ValidationErrors, Validators } from '@angular/forms';
 import {
   DictTerm,
   FocusCriteriaDefnCriteria,
@@ -484,6 +484,36 @@ export class RulesTabService {
   public populateRules(rulesArray: FormArray, rules: UserFormDefnRule[] = []): void {
     rulesArray.clear();
     (rules ?? []).forEach((rule) => rulesArray.push(this.buildRuleGroup(rule)));
+    this.attachDuplicateNameValidators(rulesArray);
+  }
+
+  /** Attaches the duplicate-name validator to every rule's `Name` control in the array, and to any
+   * rule added later. Call once after populating — the validator closure captures the `FormArray`
+   * reference, so it checks against the live sibling set on every revalidation. */
+  public attachDuplicateNameValidators(rulesArray: FormArray): void {
+    (rulesArray?.controls ?? []).forEach((row) => {
+      this.addDuplicateNameValidator(row as FormGroup, rulesArray);
+    });
+  }
+
+  /** Attaches the duplicate-name validator to a single rule's `Name` control. Call after inserting
+   * a new rule into the array (Add / Copy). */
+  public addDuplicateNameValidator(row: FormGroup, rulesArray: FormArray): void {
+    const nameControl = row?.get('Name');
+    if (!nameControl) {
+      return;
+    }
+    nameControl.addValidators((control: AbstractControl): ValidationErrors | null => {
+      const name = ((control.value as string) ?? '').trim().toUpperCase();
+      if (!name) {
+        return null;
+      }
+      const isDuplicate = (rulesArray?.controls ?? []).some(
+        (other) => other !== row && ((other as FormGroup).get('Name')?.value ?? '').trim().toUpperCase() === name
+      );
+      return isDuplicate ? { duplicate: true } : null;
+    });
+    nameControl.updateValueAndValidity({ emitEvent: false });
   }
 
   /** Rebuilds the wire payload from the grid `FormArray`.

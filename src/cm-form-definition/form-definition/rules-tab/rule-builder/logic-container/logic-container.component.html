@@ -139,16 +139,28 @@
               }
 
               <label class="cm-fd-label mt-2" for="cm-fd-action-setvalue">Value</label>
-              <cm-text
-                type="text"
-                formControlName="Value"
-                [placeholder]="'Value'"
-                maxlength="240"
-                [showMaxLengthError]="false"
-                [setTooltip]="false"
-                class="inputstyle"
-                [Isdisabled]="readOnly ? true : null"
-              ></cm-text>
+              @if (setValueHasFixedOptions) {
+                <cm-staticdropdown
+                  Id="cm-fd-action-setvalue"
+                  [optionList]="setValueFixedOptions"
+                  [value]="actionGroup?.get('Value')?.value"
+                  [Isdisabled]="readOnly ? true : null"
+                  [showClear]="true"
+                  className="cm-fd-dropdown"
+                  (dropdownValueChanged)="actionGroup?.get('Value')?.setValue($event.detail ?? ''); rule?.markAsDirty(); treeChanged.emit()"
+                ></cm-staticdropdown>
+              } @else {
+                <cm-text
+                  type="text"
+                  formControlName="Value"
+                  [placeholder]="'Value'"
+                  maxlength="240"
+                  [showMaxLengthError]="false"
+                  [setTooltip]="false"
+                  class="inputstyle"
+                  [Isdisabled]="readOnly ? true : null"
+                ></cm-text>
+              }
             </div>
           }
         </div>

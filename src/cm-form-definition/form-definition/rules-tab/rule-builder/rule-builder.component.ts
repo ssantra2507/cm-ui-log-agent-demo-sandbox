@@ -13,6 +13,7 @@ import {
 import { FormArray, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { BsModalService } from 'ngx-bootstrap/modal';
+import { take } from 'rxjs/operators';
 import { SymplBindingModule, SymplFormBindingModule } from '@symplr-ux/alloy-ng';
 import { FocusCriteriaDefnCriteria, RuleOperator, UserFormDefnRule } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -118,7 +119,8 @@ export class RuleBuilderComponent implements OnChanges {
   }
 
   /** Confirmed UX: the "Unresolved errors" popup fires when adding a new condition or group while an
-   * existing condition is still invalid, and only then. Returns true (and pops) when blocked. */
+   * existing condition is still invalid, and only then. Returns true (and pops) when blocked. After the
+   * popup is dismissed, scrolls the first problem into view and focuses the first invalid field. */
   private conditionsBlocked(): boolean {
     if (!this.rule) {
       return false;
@@ -128,9 +130,30 @@ export class RuleBuilderComponent implements OnChanges {
       this.rule.markAllAsTouched();
       showUnresolvedErrorsModal(this.modalService);
       this.cdRef.markForCheck();
+      this.modalService.onHidden?.pipe(take(1)).subscribe(() => {
+        this.scrollFirstProblemIntoView();
+        this.focusFirstErrorInBuilder();
+      });
       return true;
     }
     return false;
+  }
+
+  /** Focuses the first invalid input/select inside the builder body. Deferred so Angular has applied
+   * the error classes after the modal closes and change detection runs. */
+  private focusFirstErrorInBuilder(): void {
+    setTimeout(() => {
+      const builderEl = document.querySelector('.cm-fd-builder-body');
+      if (!builderEl) {
+        return;
+      }
+      const invalidEl = builderEl.querySelector<HTMLElement>(
+        '.form-icon-field-invalid input, .form-icon-field-invalid select, ' +
+        '.ng-invalid input, .ng-invalid select, ' +
+        'input.ng-invalid, select.ng-invalid'
+      );
+      invalidEl?.focus();
+    }, 150);
   }
 
   /** Builder-level `Add condition` — appends an empty leaf to the root group. */

@@ -482,6 +482,7 @@ export class RulesTabComponent
     // NOT show its `Rule Name` required error on sight (it renders only after a block or a save attempt).
     this.blockedRowErrors = false;
     const group = this.rulesTabService.buildNewRuleGroup();
+    this.rulesTabService.addDuplicateNameValidator(group, this.rulesArray);
     if (key === 'AddTop') {
       this.rulesArray.insert(0, group);
       this.selectedIndex = 0;
@@ -544,7 +545,9 @@ export class RulesTabComponent
       // deliberately dropped — otherwise the copy would be born locked and undeletable.
       SystemRule: false,
     };
-    this.rulesArray.insert(index + 1, this.rulesTabService.buildRuleGroup(copy));
+    const copyGroup = this.rulesTabService.buildRuleGroup(copy);
+    this.rulesTabService.addDuplicateNameValidator(copyGroup, this.rulesArray);
+    this.rulesArray.insert(index + 1, copyGroup);
     this.rulesArray.markAsDirty();
     this.selectedIndex = index + 1;
     this.builderMode = 'edit';
@@ -827,23 +830,29 @@ export class RulesTabComponent
     this.grid?.instance?.repaintRows?.([index]);
   }
 
-  /** Duplicate rule names would make legacy's per-name messages ambiguous, and legacy checks for them,
-   * so the same check runs on blur here. */
+  /** Revalidates all rule names on blur so that fixing a duplicate clears the error on both
+   * sides, and surfaces the popup when one is detected. */
   public onNameBlur(index: number): void {
+    let anyChanged = false;
+    (this.rulesArray?.controls ?? []).forEach((sibling) => {
+      const nameCtrl = (sibling as FormGroup).get('Name');
+      const hadError = nameCtrl?.hasError('duplicate');
+      nameCtrl?.updateValueAndValidity({ emitEvent: false });
+      if (hadError !== nameCtrl?.hasError('duplicate')) {
+        anyChanged = true;
+      }
+    });
+    if (anyChanged) {
+      this.markRowsChanged();
+    }
     const row = this.rulesArray?.at(index) as FormGroup;
-    const name = (row?.get('Name')?.value ?? '').trim().toUpperCase();
-    if (!name) {
-      return;
-    }
-    const duplicate = (this.rulesArray?.controls ?? []).some(
-      (other, i) => i !== index && ((other as FormGroup).get('Name')?.value ?? '').trim().toUpperCase() === name
-    );
-    if (duplicate) {
-      row?.get('Name')?.setErrors({ duplicate: true });
+    const nameControl = row?.get('Name');
+    if (nameControl?.hasError('duplicate')) {
       this.blockedRowErrors = true;
-      this.openMessage('Rule Name', `A rule named ${row?.get('Name')?.value} already exists.`, MessageIcon.warning);
-      this.detectChanges();
+      this.openMessage('Rule Name', `A rule named ${nameControl.value} already exists.`, MessageIcon.warning);
     }
+    this.updateTabValidity();
+    this.detectChanges();
   }
 
   // -------------------------------------------------------------------------------------------
@@ -883,9 +892,8 @@ export class RulesTabComponent
   }
 
   /** Shared "Unresolved errors" block for the add / copy paths: surface the offending row's inline errors,
-   * raise the popup, and — **only once the user dismisses it** — scroll that row into view. Doing the
-   * navigation on modal close (rather than alongside the popup) means the scroll isn't hidden behind the
-   * open dialog, so the user is taken straight to the row they have to fix. */
+   * raise the popup, and — **only once the user dismisses it** — select the invalid row, open it in Edit
+   * mode so the builder expands, scroll it into view, and focus the first error field in the builder. */
   private blockOnInvalidRow(index: number): void {
     this.blockedRowErrors = true;
     this.rulesArray?.at(index)?.markAllAsTouched();
@@ -894,7 +902,16 @@ export class RulesTabComponent
       { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close },
     ])
       .pipe(take(1))
-      .subscribe(() => this.scrollRuleRowIntoView(index));
+      .subscribe(() => {
+        this.selectedIndex = index;
+        if (!this.isRowReadOnly(index)) {
+          this.builderMode = 'edit';
+        }
+        this.scrollRuleRowIntoView(index);
+        this.syncGridSelection();
+        this.detectChanges();
+        this.focusFirstErrorInBuilder();
+      });
   }
 
   /** Brings a specific rule row into view via the grid's own navigation. Deferred a frame so a
@@ -908,5 +925,22 @@ export class RulesTabComponent
       this.grid?.instance?.navigateToRow(this.rowKey(row));
       this.detectChanges();
     }, 0);
+  }
+
+  /** Focuses the first invalid input/select inside the rule builder pane. Deferred so that the builder
+   * has rendered in edit mode and Angular has applied the error classes before the DOM query runs. */
+  private focusFirstErrorInBuilder(): void {
+    setTimeout(() => {
+      const builderEl = document.querySelector('.rules-tab-builder');
+      if (!builderEl) {
+        return;
+      }
+      const invalidEl = builderEl.querySelector<HTMLElement>(
+        '.form-icon-field-invalid input, .form-icon-field-invalid select, ' +
+        '.ng-invalid input, .ng-invalid select, ' +
+        'input.ng-invalid, select.ng-invalid'
+      );
+      invalidEl?.focus();
+    }, 150);
   }
 }
