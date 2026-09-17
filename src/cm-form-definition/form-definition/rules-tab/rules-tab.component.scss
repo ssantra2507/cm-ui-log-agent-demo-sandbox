@@ -339,6 +339,14 @@ $dx-hovered-row: '.dx-data-row.dx-state-hover:not(.dx-selection):not(.dx-row-ins
   .dx-scrollable-scrollbar.dx-scrollbar-vertical {
     z-index: 6;
   }
+
+  // The row kebab's popup panel (`sympl-quick-menu` → `sympl-contextual-menu`) must paint above the
+  // scrollbar (`z-index: 6`), but it renders inside the row's stacking context (`z-index: 5`), so a child
+  // z-index alone can't escape. Give the open menu's host a higher z-index than the scrollbar so the
+  // popup floats above it instead of being clipped behind it.
+  .dx-data-row:has(.sympl-quick-menu--open) {
+    z-index: 7;
+  }
 }
 
 // -- Cell content --------------------------------------------------------------------------------
