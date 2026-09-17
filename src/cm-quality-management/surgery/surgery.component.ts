@@ -16,7 +16,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { TabsetComponent } from 'ngx-bootstrap/tabs';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { firstValueFrom, forkJoin } from 'rxjs';
+import { firstValueFrom, forkJoin, Subscription } from 'rxjs';
 import { filter, switchMap } from 'rxjs/operators';
 
 import { AccessLogAction, MidasFunctions, Surgery, UserFormForm } from 'projects/cm-midas-api';
@@ -154,6 +154,9 @@ export class SurgeryComponent
    * added/generated/deleted) and refreshes the "Documents" badge count via commonEffect()/countOfList(). */
   private countEffect: EffectRef;
 
+  /** In-flight countOfList() request; cancelled/replaced on each call — see countOfList(). */
+  private countOfListSub?: Subscription;
+
   constructor(
     protected override authenticationService: AuthenticationService,
     public override patientService: PatientService,
@@ -221,6 +224,9 @@ export class SurgeryComponent
    * unrelated interaction happened to dirty the view. Mirrors obstetrics.component.ts:244-250 (CF-010).
    */
   public override countOfList(): void {
+    // Cancel any in-flight count request before dispatching a new one — the effect and the
+    // 'doc-updated' storage listener can both call this in quick succession, and without this an
+    // older, slower response could land after a newer one and repaint a stale count.
     this.countOfListSub?.unsubscribe();
     this.countOfListSub = this.documentService?.documentCount(this.valueData).subscribe((res) => {
       this.documentLength = res;
@@ -379,6 +385,7 @@ export class SurgeryComponent
     }
     this.sidebarCommentService.setDocumentSidebarStatus(false);
     this.countEffect?.destroy();
+    this.countOfListSub?.unsubscribe();
     super.ngOnDestroy();
   }
 
