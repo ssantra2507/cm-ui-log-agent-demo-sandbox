@@ -975,7 +975,10 @@ export class FormDefinitionComponent
     // tab already triggers exactly one load, on this and on every other path that reveals it.
     return persisted
       .catch(() => undefined) // a cache-write failure still has to reveal the tab (empty) and drop the spinner
-      .then(() => this.revealLoadedForm());
+      .then(() => {
+        this.isDataLoaded = true;
+        this.cdRef.detectChanges();
+      });
   }
 
   /**
@@ -1492,7 +1495,10 @@ export class FormDefinitionComponent
       this.indexDbService
         .addDataIntoStore(this.storeName, { Criteria: [] })
         .catch(() => undefined)
-        .then(() => this.revealLoadedForm());
+        .then(() => {
+          this.isDataLoaded = true;
+          this.cdRef.detectChanges();
+        });
     }
     this.cdRef.detectChanges();
   }
