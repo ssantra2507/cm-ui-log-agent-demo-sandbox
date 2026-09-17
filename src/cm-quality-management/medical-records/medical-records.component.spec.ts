@@ -1,4 +1,5 @@
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { Location } from '@angular/common';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { UntypedFormBuilder } from '@angular/forms';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
@@ -1274,13 +1275,21 @@ describe('MedicalRecordsComponent', () => {
       expect(errorSpy).toHaveBeenCalled();
     });
 
-    it('should rewrite the pill route once a new record takes its OID (AC 5.7)', () => {
+    it('should rewrite the pill URL via location.replaceState — NOT router.navigate — so the component stays alive (AC 5.7 / duplicate-pill fix)', () => {
+      // The bug: router.navigate() was called, which triggered component destruction via
+      // shouldReuseRoute = () => false, creating a second pill entry. A subsequent open from
+      // the worklist then found two entries and opened a new pill instead of the existing one.
+      const location = TestBed.inject(Location);
+      const replaceStateSpy = spyOn(location, 'replaceState');
       const navSpy = spyOn(router, 'navigate');
 
       component.saveForm(false);
 
-      expect(navSpy).toHaveBeenCalled();
-      expect(String(navSpy.calls.mostRecent().args[0])).toContain('77');
+      // Must call location.replaceState with a path carrying the server-assigned OIDs.
+      expect(replaceStateSpy).toHaveBeenCalledWith(jasmine.stringContaining('77'));
+      expect(replaceStateSpy).toHaveBeenCalledWith(jasmine.stringContaining('55'));
+      // router.navigate must NOT be called by rewriteURL — only Save & Close may call it.
+      expect(navSpy).not.toHaveBeenCalled();
     });
 
     it('should leave the page on Save & close', () => {
@@ -1585,6 +1594,104 @@ describe('MedicalRecordsComponent', () => {
 
     it('should return early for missing stored data', () => {
       expect(() => component['assignDataFromStorage'](null)).not.toThrow();
+    });
+  });
+
+  describe('rewriteURL() — duplicate-pill prevention', () => {
+    /**
+     * These tests verify the fix for the bug where saving a new Medical Record and then opening
+     * the same record from the worklist/patient-explorer opened a duplicate pill instead of
+     * activating the existing one.
+     *
+     * Root cause: the old rewriteURL() called router.navigate(), which destroyed and recreated
+     * the component (because shouldReuseRoute = () => false is set globally in ngOnInit). The
+     * new component instantiation triggered a second pill registration cycle. On the next open
+     * from the worklist, navigation.ts could find TWO OpenItems entries for the same record and
+     * navigate to the wrong one, causing a fresh pill to appear instead of the existing one.
+     *
+     * Fix: use location.replaceState() which updates only the browser URL/history, leaving the
+     * component alive and the OpenItems array with exactly ONE entry for the record.
+     */
+
+    beforeEach(() => {
+      // Start from a new record (both OIDs = 0) with a YesNo criterion, matching the most
+      // common path that triggers the bug: user opens a blank new assessment, fills it in,
+      // saves, then re-opens from worklist without closing the pill.
+      loadEditable(buildFocus({ EpisodeOID: 0 }));
+    });
+
+    it('should NOT call router.navigate during rewriteURL — calling it destroys the component and creates a duplicate pill', () => {
+      const navSpy = spyOn(router, 'navigate');
+      const location = TestBed.inject(Location);
+      spyOn(location, 'replaceState');
+
+      component.saveForm(false);
+
+      // router.navigate must not be called by rewriteURL. If it were, shouldReuseRoute = () => false
+      // would destroy this component and create a new one, registering a second pill entry.
+      expect(navSpy).not.toHaveBeenCalled();
+    });
+
+    it('should call location.replaceState with the route containing the new episodeOID and formOID', () => {
+      const location = TestBed.inject(Location);
+      const replaceStateSpy = spyOn(location, 'replaceState');
+
+      component.saveForm(false);
+
+      // The server returns EpisodeOID=77, FocusOID=55. The route must carry both.
+      expect(replaceStateSpy).toHaveBeenCalledTimes(1);
+      const calledRoute = replaceStateSpy.calls.mostRecent().args[0] as string;
+      expect(calledRoute).toContain('77');
+      expect(calledRoute).toContain('55');
+      expect(calledRoute).toContain('/qualitymanagement/medical-records/');
+    });
+
+    it('should update the OpenItems componentKey so navigation.ts can find the pill on the next open (no duplicate pill)', () => {
+      // This is the core of the fix: after save, the pill must be findable by the key that
+      // navigation.ts will build when the user opens the same record from the worklist.
+      // navigation.ts calls openitemsService.getItemByProp('componentKey', pillkey), where
+      // pillkey = GetPillKey(MRE, patientOID, encounterOID, episodeOID, formOID)
+      //         = 'MRE|1|1|55|77' (functionCode|patient|encounter|formOID|episodeOID).
+      const openItemsService = TestBed.inject(OpenitemsService);
+      spyOn(TestBed.inject(Location), 'replaceState');
+
+      component.saveForm(false);
+
+      const found = openItemsService.getItemByProp('componentKey', 'MRE|1|1|55|77');
+      expect(found).withContext('pill must be findable by the updated key after save').toBeTruthy();
+    });
+
+    it('should update the OpenItems route to the new URL so the worklist can activate the correct pill', () => {
+      const openItemsService = TestBed.inject(OpenitemsService);
+      spyOn(TestBed.inject(Location), 'replaceState');
+
+      component.saveForm(false);
+
+      const found = openItemsService.getItemByProp('componentKey', 'MRE|1|1|55|77');
+      expect(found?.route).toContain('77');
+      expect(found?.route).toContain('55');
+    });
+
+    it('should NOT register a second pill entry — exactly one non-hidden pill exists after save', () => {
+      const openItemsService = TestBed.inject(OpenitemsService);
+      spyOn(TestBed.inject(Location), 'replaceState');
+
+      component.saveForm(false);
+
+      const nonHidden = openItemsService.getItemList().filter((item) => !item.isHidden);
+      // Only the one Medical Records pill; a duplicate would add a second entry.
+      expect(nonHidden.length).toBe(1);
+    });
+
+    it('should still call router.navigate on Save & close — only rewriteURL must not use it', () => {
+      const navSpy = spyOn(router, 'navigate');
+      spyOn(TestBed.inject(Location), 'replaceState');
+
+      component.saveForm(true);
+
+      // The leave-page navigation (cleanupPage → router.navigate) is still called; only the
+      // URL-rewrite that happens before it must use location.replaceState.
+      expect(navSpy).toHaveBeenCalled();
     });
   });
 
