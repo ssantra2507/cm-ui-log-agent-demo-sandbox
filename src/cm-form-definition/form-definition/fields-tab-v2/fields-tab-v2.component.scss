@@ -851,3 +851,62 @@ $grid-height-esd-small: calc(100vh - 26.4rem);
     box-shadow: inset 0 0 0 0.063rem var(--alloy-alias-color-border-secondary-subtle) !important;
   }
 }
+
+/* ================================================================================================
+ * Alloy cell editors (cm-text / cm-staticdropdown / sympl-check-box) — replacing the DevExtreme
+ * dx-text-box / dx-select-box / dx-check-box, matching the Rules tab. The dx-specific rules above
+ * (`&__select.dx-selectbox…`, `&__select-popup`) no longer match anything and are kept only until a
+ * follow-up prunes them.
+ * ============================================================================================== */
+
+// The editor fills the fixed-height cell box, same as the dx editors it replaces.
+.fields-tab-v2__cell {
+  cm-text,
+  cm-staticdropdown,
+  .fields-tab-v2__input,
+  .fields-tab-v2__select {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+
+  // The td is vertically centred by `vertical-align: middle`; keep the box inline so it sits cleanly.
+  .fields-tab-v2__checkbox {
+    display: inline-block;
+  }
+}
+
+/**
+ * Row popups escaping the grid's clipping — carried over from the Rules tab (see the identical note in
+ * `rules-tab.component.scss`). `cm-staticdropdown` → `sympl-dropdown` → `sympl-callout` renders *inline*
+ * in the grid's light DOM (unlike the old `dx-select-box`, which rendered its popup in a body overlay via
+ * `[dropDownOptions].wrapperAttr` — the `.fields-tab-v2__select-popup` block above), so any DevExtreme
+ * ancestor with `overflow: hidden|auto` clips it. Trigger only on `sympl-dropdown`'s own open-state marker
+ * (`aria-expanded="true"`), never `:focus-within` (the combobox keeps focus after the callout closes), and
+ * lift `overflow` on every container between the popup and the page.
+ */
+:host ::ng-deep .fields-tab-v2__grid:has(cm-staticdropdown [aria-expanded='true']) {
+  &,
+  .dx-widget,
+  .dx-datagrid,
+  .dx-datagrid-rowsview,
+  .dx-datagrid-content,
+  .dx-scrollable,
+  .dx-scrollable-wrapper,
+  .dx-scrollable-container,
+  .dx-scrollable-content {
+    overflow: visible !important;
+  }
+
+  // The open row must paint above the rows below it (and the grid's borders), or the callout slips behind
+  // the following row instead of over it.
+  .dx-data-row:has([aria-expanded='true']) {
+    position: relative;
+    z-index: 5;
+  }
+
+  // …but keep the vertical scrollbar above that lifted row (it carries no explicit z-index of its own).
+  .dx-scrollable-scrollbar.dx-scrollbar-vertical {
+    z-index: 6;
+  }
+}
