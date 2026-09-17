@@ -406,10 +406,8 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
   private readAssignmentToggle(): void {
     this.subSink.sink = this.hcmApiService.hCMStaffAssignMethodGet().subscribe({
       next: (assignMethod) => {
-        const value = !!assignMethod?.MultipleAssignment;
-        // Set both values atomically to prevent race condition with web component event emission
-        this.savedMultipleFacilityAssignments = value;
-        this.multipleFacilityAssignments = value;
+        this.multipleFacilityAssignments = !!assignMethod?.MultipleAssignment;
+        this.savedMultipleFacilityAssignments = this.multipleFacilityAssignments;
         this.assignmentToggleResolved = true;
         this.cdr.markForCheck();
       },
@@ -921,7 +919,8 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
     if (this.saveDisabled) {
       return;
     }
-    if (this.assignmentSelectionChanged) {
+    // Show confirmation when there are ANY unsaved changes (toggle OR form fields) — AB#1752043
+    if (this.isDirty && !this.priorityRuleAssignment) {
       this.confirmAssignmentSelectionChange(() => this.writeAssignMethod(saveAndClose));
       return;
     }
@@ -944,28 +943,20 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
   }
 
   /**
-   * The two prompts MIDAS shows before a changed selection is written: the first asks whether to go
-   * ahead, the second states what the write does. Both have to be answered, and dismissing either one
-   * without answering leaves the stored assignments alone.
+   * Confirmation prompt shown before a changed selection is written. Dismissing without answering
+   * leaves the stored assignments alone. AB#1752043: Second confirmation popup removed per user request.
    */
   private confirmAssignmentSelectionChange(onConfirmed: () => void): void {
     this.showAssignmentMessage(
       'You\'ve changed the selection in the Multiple Assignments checkbox. All CURRENT staff ' +
         'assignments will be deleted.<br /><br />Do you want to continue?',
-      MessageIcon.info,
+      MessageIcon.warning, // AB#1752043: Use warning icon for destructive action
       [
         { text: 'No', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.close },
         { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
       ],
       'Yes',
-      () =>
-        this.showAssignmentMessage(
-          'Current staff assignments will be deleted.',
-          MessageIcon.warning,
-          [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.save }],
-          'OK',
-          onConfirmed
-        )
+      onConfirmed // AB#1752043: Proceed directly after first confirmation, second popup removed
     );
   }
 
@@ -982,7 +973,7 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
     onAccept: () => void
   ): void {
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
-      { title: 'Midas', message, icon, responseButtons },
+      { title: '', message, icon, responseButtons }, // AB#1752043: Remove "Midas" title per Alloy standards
       'message-dialog'
     );
     const messageRef: BsModalRef<MessageComponent> = this.modalService.show(MessageComponent, modalOptions);
