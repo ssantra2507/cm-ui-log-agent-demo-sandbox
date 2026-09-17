@@ -564,7 +564,7 @@
     display: flex;
     flex-direction: column;
     // Fill the sidebar exactly; the fields scroll internally rather than the whole panel
-    height: calc(100% - 4rem);
+    height: 100%;
     overflow: hidden;
   }
 
@@ -616,7 +616,7 @@
   overflow: hidden;
 
   .side-bar-wrapper {
-    height: calc(100% - 4rem);
+    height: 100%;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -643,7 +643,7 @@
     // The dropdowns are the last thing in the body and the body is now a clipping box, so this reserves
     // an open option list's height below them, as `.sac-form` does on the shared card. Keep it at or
     // above `facilityAssignmentMenuHeight`.
-    padding: 1rem 1.25rem 12rem 0.5rem;
+    padding: 1rem 1.25rem  0.5rem;
   }
 
   .facility-assignment-group-label {
@@ -1200,7 +1200,7 @@
   overflow: hidden;
 
   .side-bar-wrapper {
-    height: calc(100% - 4rem);
+    height: 100%;
     display: flex;
     flex-direction: column;
     overflow: hidden;

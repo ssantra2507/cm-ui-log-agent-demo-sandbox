@@ -4,7 +4,7 @@ import { NO_ERRORS_SCHEMA, ElementRef } from '@angular/core';
 import { Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { CoreService } from 'src/cm-services/core/core.service';
-import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { BehaviorSubject, of, Subject, EMPTY } from 'rxjs';
 import { AuthenticationService, DictionaryService, FavoritesService, OpenitemsService, HomeService } from 'src/cm-services/public-api';
@@ -20,6 +20,7 @@ import { CareManagementFunctions, CMFunction } from 'src/cm-model/classes/care-m
 import { FunctionListItem, HCMService, MidasFunctions, ReporTrackService } from 'projects/cm-midas-api';
 import { MidasUser, ReminderNote } from 'src/cm-model/user';
 import { Utilities, MAX_WINDOW_WIDTH_IPAD } from 'src/cm-core/classes/utilities';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 type UICMFunction = FunctionListItem & CMFunction;
 
@@ -111,6 +112,7 @@ describe('SidebarComponent', () => {
   const commentTemplateSaveSubject = new Subject<any>();
   const commentTemplateCodeAssignedSubject = new Subject<string>();
   const facilityAssignmentSidebarStatusSubject = new BehaviorSubject<boolean>(false);
+  const facilityAssignmentValidateSubject = new Subject<void>();
 
   const sidebarCommentsServiceMock = {
     getCommentSidebarStatus: jasmine.createSpy('getCommentSidebarStatus').and.returnValue(commentSidebarStatusSubject.asObservable()),
@@ -163,6 +165,8 @@ describe('SidebarComponent', () => {
     setFacilityAssignmentSidebarStatus: jasmine.createSpy('setFacilityAssignmentSidebarStatus'),
     getFacilityAssignmentDetails: jasmine.createSpy('getFacilityAssignmentDetails').and.returnValue(EMPTY),
     requestFacilityAssignmentUpdate: jasmine.createSpy('requestFacilityAssignmentUpdate'),
+    setFacilityAssignmentDraft: jasmine.createSpy('setFacilityAssignmentDraft'),
+    facilityAssignmentValidate$: facilityAssignmentValidateSubject.asObservable(),
     doclistComments: doclistCommentsSubject,
     adjustCommentSectionHeight: jasmine.createSpy('adjustCommentSectionHeight').and.returnValue({
       hostElem: null, elemHeight: 100, elemWidth: 200,
@@ -218,6 +222,13 @@ describe('SidebarComponent', () => {
     error: jasmine.createSpy('error'),
     warning: jasmine.createSpy('warning'),
     info: jasmine.createSpy('info'),
+  };
+
+  const toastNotificationServiceMock = {
+    successToast: jasmine.createSpy('successToast'),
+    ErrorToast: jasmine.createSpy('ErrorToast'),
+    warningToast: jasmine.createSpy('warningToast'),
+    infoToast: jasmine.createSpy('infoToast'),
   };
 
   const dashboardSidebarStatusSubject = new BehaviorSubject<boolean>(false);
@@ -281,7 +292,9 @@ describe('SidebarComponent', () => {
         { provide: HCMService, useValue: hcmServiceMock },
         { provide: ReporTrackService, useValue: { getUserProccessingReports: jasmine.createSpy('getUserProccessingReports').and.returnValue(of({ Reports: [] })) } },
         { provide: ToastrService, useValue: toastrServiceMock },
+        { provide: ToastNotificationService, useValue: toastNotificationServiceMock },
         { provide: CoreService, useValue: coreServiceMock },
+        FormBuilder,
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
