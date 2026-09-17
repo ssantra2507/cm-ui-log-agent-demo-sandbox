@@ -29,6 +29,8 @@ import {
   AuthService as ApiAuthService,
   EncounterService as ApiEncounterService,
   HelpService as ApiHelpService,
+  QMService as ApiQMService,
+  NeonatalService as ApiNeonatalService,
   PatExplorerDetailsRecord,
 } from 'projects/cm-midas-api';
 import { PtExploreRecord } from 'src/cm-model/pt-explorer';
@@ -82,6 +84,8 @@ describe('PtExplorerComponent', () => {
         ApiAuthService,
         ApiEncounterService,
         ApiHelpService,
+        ApiQMService,
+        ApiNeonatalService,
       ],
       schemas: [NO_ERRORS_SCHEMA],
       teardown: { destroyAfterEach: false },
@@ -706,10 +710,11 @@ describe('PtExplorerComponent', () => {
   // isSelectedGrandChild
   // ─────────────────────────────────────────────────────────────────────────
   describe('isSelectedGrandChild', () => {
-    it('should return false when encounterOIDs do not match', () => {
+    // The OID guard has no else branch, so a mismatch falls out of the function with no return value.
+    it('should return undefined when encounterOIDs do not match', () => {
       expect(
         component['isSelectedGrandChild']('Risk Management', CMFunctionsTree.PatientRisk.IDEdit, 1, 2)
-      ).toBeFalse();
+      ).toBeUndefined();
     });
 
     it('should return true for Risk Management with PatientRisk IDEdit', () => {
@@ -789,11 +794,15 @@ describe('PtExplorerComponent', () => {
     });
 
     it('should return true for Emergency Room with IDEdit', () => {
-      expect(component['isSelectedGrandChild']('Emergency Room', CMFunctionsTree.EmergencyRoom.IDEdit, 1, 1)).toBeTrue();
+      expect(
+        component['isSelectedGrandChild']('Emergency Room', CMFunctionsTree.EmergencyRoom.IDEdit, 1, 1)
+      ).toBeTrue();
     });
 
     it('should return true for Emergency Room with IDView', () => {
-      expect(component['isSelectedGrandChild']('Emergency Room', CMFunctionsTree.EmergencyRoom.IDView, 1, 1)).toBeTrue();
+      expect(
+        component['isSelectedGrandChild']('Emergency Room', CMFunctionsTree.EmergencyRoom.IDView, 1, 1)
+      ).toBeTrue();
     });
 
     it('should return true for Observation with IDEdit', () => {
@@ -802,6 +811,18 @@ describe('PtExplorerComponent', () => {
 
     it('should return true for Observation with IDView', () => {
       expect(component['isSelectedGrandChild']('Observation', CMFunctionsTree.Observation.IDView, 1, 1)).toBeTrue();
+    });
+
+    it('should return true for Obstetrics with IDEdit', () => {
+      expect(component['isSelectedGrandChild']('Obstetrics', CMFunctionsTree.Obstetrics.IDEdit, 1, 1)).toBeTrue();
+    });
+
+    it('should return true for Obstetrics with IDView', () => {
+      expect(component['isSelectedGrandChild']('Obstetrics', CMFunctionsTree.Obstetrics.IDView, 1, 1)).toBeTrue();
+    });
+
+    it('should return true for Neonatal with IDEdit', () => {
+      expect(component['isSelectedGrandChild']('Neonatal', CMFunctionsTree.Neonatal.IDEdit, 1, 1)).toBeTrue();
     });
 
     it('should return true for Focus label match with FocusStudyEncounter IDEdit', () => {
@@ -818,8 +839,9 @@ describe('PtExplorerComponent', () => {
       ).toBeTrue();
     });
 
-    it('should return undefined for unrecognized label when encounterOIDs match', () => {
-      expect(component['isSelectedGrandChild']('Unknown Label', 'XX' as any, 1, 1)).toBeUndefined();
+    // The OIDs match, so the label chain runs and its final else returns false.
+    it('should return false for unrecognized label when encounterOIDs match', () => {
+      expect(component['isSelectedGrandChild']('Unknown Label', 'XX' as any, 1, 1)).toBeFalse();
     });
   });
 
@@ -935,6 +957,67 @@ describe('PtExplorerComponent', () => {
         data: { encounterOID: 1, episodeOID: 1, functionCodeEntry: 'EE', functionCodeInquiry: 'EI', isSecured: false },
       });
       expect(component.functioncode).toBeTruthy();
+    });
+
+    // The "force MICI when the row is on a different encounter" rule was added and then removed again
+    // (see the revert in "Fix for User lock issue"): entry access alone now decides the mode, so a row
+    // on another encounter must still open in entry mode. This guards the revert.
+    it('should keep microbiology in entry mode when navigating to a different encounter', () => {
+      component.encounterOID = 100; // Current tree encounter
+      component.selectedEncounter = { Global: 'MICRO(1)', label: 'Microbiology' };
+      component.midasUser.AuthFunctionsObj = { MICE: 1 };
+      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({ AuthFunctions: [{ FuncCode: 'MICE' }] }));
+
+      component.goToEpisode({
+        data: {
+          encounterOID: 200, // Different encounter
+          episodeOID: 1,
+          functionCodeEntry: 'MICE',
+          functionCodeInquiry: 'MICI',
+          isSecured: false,
+        },
+      });
+
+      expect(component.functioncode).toBe('MICE');
+    });
+
+    it('should fall back to inquiry mode when the row is secured', () => {
+      component.encounterOID = 100;
+      component.selectedEncounter = { Global: 'MICRO(1)', label: 'Microbiology' };
+      component.midasUser.AuthFunctionsObj = { MICI: 1, MICE: 1 };
+      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({ AuthFunctions: [{ FuncCode: 'MICE' }] }));
+
+      component.goToEpisode({
+        data: {
+          encounterOID: 200,
+          episodeOID: 1,
+          functionCodeEntry: 'MICE',
+          functionCodeInquiry: 'MICI',
+          isSecured: true,
+        },
+      });
+
+      expect(component.functioncode).toBe('MICI');
+    });
+
+    it('should allow microbiology entry mode when navigating within the same encounter', () => {
+      component.encounterOID = 100; // Current tree encounter
+      component.selectedEncounter = { Global: 'MICRO(1)', label: 'Microbiology' };
+      component.midasUser.AuthFunctionsObj = { MICE: 1 };
+      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({ AuthFunctions: [{ FuncCode: 'MICE' }] }));
+
+      component.goToEpisode({
+        data: {
+          encounterOID: 100, // Same encounter
+          episodeOID: 1,
+          functionCodeEntry: 'MICE',
+          functionCodeInquiry: 'MICI',
+          isSecured: false,
+        },
+      });
+
+      // Should allow entry mode because it's the same encounter
+      expect(component.functioncode).toBe('MICE');
     });
   });
 
@@ -1587,6 +1670,46 @@ describe('PtExplorerComponent', () => {
       expect(component.selectedRecord).toBeTruthy();
     });
 
+    it('should select InfectionControl record for IDEdit matching episodeOID', () => {
+      component.episodeOID = 10;
+      component.functioncode = CMFunctionsTree.InfectionControl.IDEdit;
+      component.selectedEncounter = { Global: 'MIDINF(', label: 'Infection' };
+      spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of(buildResponse(5, 10)));
+      component.getPtExplorerDetails(1, 5, 'Level', 'MIDINF(');
+      expect(component.selectedRecord).toBeTruthy();
+    });
+
+    it('should select InfectionControl record for IDView matching episodeOID', () => {
+      component.episodeOID = 10;
+      component.functioncode = CMFunctionsTree.InfectionControl.IDView;
+      component.selectedEncounter = { Global: 'MIDINF(', label: 'Infection' };
+      spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of(buildResponse(5, 10)));
+      component.getPtExplorerDetails(1, 5, 'Level', 'MIDINF(');
+      expect(component.selectedRecord).toBeTruthy();
+    });
+
+    it('should select Obstetrics record for IDEdit matching encounterOID with no episodeOID', () => {
+      component.encounterOID = 5;
+      component.episodeOID = 0;
+      component.functioncode = CMFunctionsTree.Obstetrics.IDEdit;
+      component.selectedEncounter = { Global: 'MIDOB(', label: 'Obstetrics' };
+      spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of(buildResponse(5, 0)));
+      component.getPtExplorerDetails(1, 5, 'Level', 'MIDOB(');
+      expect(component.selectedRecord).toBeTruthy();
+      expect((component.selectedRecord as any).encounterOID).toBe(5);
+    });
+
+    it('should select Obstetrics record for IDView matching encounterOID with no episodeOID', () => {
+      component.encounterOID = 5;
+      component.episodeOID = 0;
+      component.functioncode = CMFunctionsTree.Obstetrics.IDView;
+      component.selectedEncounter = { Global: 'MIDOB(', label: 'Obstetrics' };
+      spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of(buildResponse(5, 0)));
+      component.getPtExplorerDetails(1, 5, 'Level', 'MIDOB(');
+      expect(component.selectedRecord).toBeTruthy();
+      expect((component.selectedRecord as any).encounterOID).toBe(5);
+    });
+
     it('should not build columns when response is null', () => {
       component.selectedEncounter = { Global: 'MENC(5)', label: 'Enc' };
       spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of(null));
@@ -1630,6 +1753,22 @@ describe('PtExplorerComponent', () => {
       component.selectedEncounter = { Global: 'MIDQR(5)', label: 'QR' };
       component.isLegacyOnly = true;
       component.getPtExplorerDetails(1, 1, 'Level', 'MIDQR(5)');
+      expect(component.isLegacyOnly).toBeFalse();
+    });
+
+    it('should set isLegacyOnly false when global starts with MIDINF(', () => {
+      spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of(buildResponse(1, 1)));
+      component.selectedEncounter = { Global: 'MIDINF(1)', label: 'Infection' };
+      component.isLegacyOnly = true;
+      component.getPtExplorerDetails(1, 1, 'Level', 'MIDINF(1)');
+      expect(component.isLegacyOnly).toBeFalse();
+    });
+
+    it('should set isLegacyOnly false when global starts with MIDINFE(', () => {
+      spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of(buildResponse(1, 1)));
+      component.selectedEncounter = { Global: 'MIDINFE(1)', label: 'Infection Event' };
+      component.isLegacyOnly = true;
+      component.getPtExplorerDetails(1, 1, 'Level', 'MIDINFE(1)');
       expect(component.isLegacyOnly).toBeFalse();
     });
   });
@@ -2137,18 +2276,68 @@ describe('PtExplorerComponent', () => {
       }).not.toThrow();
     }));
 
-    it('should update style when p-highlight element exists in DOM', fakeAsync(() => {
+    // The lookup is scoped to .pt-explorer-tree so a selected <p-table> row (also .p-highlight)
+    // cannot steal the tint meant for the tree node.
+    it('should update style when p-highlight element exists inside the tree', fakeAsync(() => {
+      const tree = document.createElement('div');
+      tree.classList.add('pt-explorer-tree');
+      const parent = document.createElement('div');
       const el = document.createElement('div');
       el.classList.add('p-highlight');
-      const parent = document.createElement('div');
       parent.appendChild(el);
-      document.body.appendChild(parent);
+      tree.appendChild(parent);
+      document.body.appendChild(tree);
 
       component.heighLightNodeSelection();
       tick(100);
 
-      document.body.removeChild(parent);
+      document.body.removeChild(tree);
       expect(el.getAttribute('style')).toContain('background-color');
+      expect(parent.style.backgroundColor).toBe('transparent');
+    }));
+
+    it('should ignore a .p-highlight grid row outside the tree', fakeAsync(() => {
+      const row = document.createElement('div');
+      row.classList.add('p-highlight');
+      document.body.appendChild(row);
+
+      component.heighLightNodeSelection();
+      tick(500);
+
+      document.body.removeChild(row);
+      expect(row.getAttribute('style')).toBeNull();
+    }));
+
+    // On a pill restore <p-tree> can render the stored selectedNode after the first timeout fires,
+    // so the lookup retries instead of leaving the node bare.
+    it('should retry until the tree renders the selected node', fakeAsync(() => {
+      component.selectedNode = { key: 'abc', label: 'Enc 1' };
+
+      component.heighLightNodeSelection();
+      tick(60);
+
+      const tree = document.createElement('div');
+      tree.classList.add('pt-explorer-tree');
+      const parent = document.createElement('div');
+      const el = document.createElement('div');
+      el.classList.add('p-highlight');
+      parent.appendChild(el);
+      tree.appendChild(parent);
+      document.body.appendChild(tree);
+
+      tick(200);
+      document.body.removeChild(tree);
+
+      expect(el.getAttribute('style')).toContain('background-color');
+    }));
+
+    it('should stop retrying once the retry budget is exhausted', fakeAsync(() => {
+      component.selectedNode = { key: 'abc', label: 'Enc 1' };
+
+      expect(() => {
+        component.heighLightNodeSelection();
+        tick(1000);
+      }).not.toThrow();
     }));
   });
 
@@ -2202,6 +2391,540 @@ describe('PtExplorerComponent', () => {
       document.body.removeChild(labelEl);
 
       expect(labelEl.style.backgroundColor).toBe('transparent');
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // initializePageTracking – pill restore (switch away from the pill and back)
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('initializePageTracking – pill restore', () => {
+    /** Everything a stored pill entry carries, i.e. what a switch-back has to work from. */
+    const buildStoredData = (overrides: {} = {}) =>
+      ({
+        functionCode: 'NAV',
+        PatientName: 'Smith, John',
+        PatientOID: 123,
+        EncounterOID: 456,
+        Patient: [getSamplePatient()],
+        ColumnDefs: [{ index: 0, header: 'Date', field: 'Date' }],
+        Records: [{ episodeOID: 10, encounterOID: 456 }],
+        SelectedRecord: { episodeOID: 10, encounterOID: 456 },
+        SelectedEncounter: { Global: 'MENC(456)', Level: 'EncLevel', label: 'Enc 1' },
+        DataTree: [{ label: 'Patient: Smith, John' }],
+        IsLegacyOnly: false,
+        SelectedNode: { key: 'abcd', label: 'Risk Management' },
+        accessLogID: 77,
+        Functioncode: CMFunctionsTree.PatientRisk.IDEdit,
+        EpisodeOID: 10,
+        DetailsQuery: {
+          PatientOID: 123,
+          EncounterOID: 456,
+          Level: 'RiskLevel',
+          Global: 'MIDRSK(',
+          ListOfEncounterOIDs: '456,457',
+        },
+        ...overrides,
+      } as any);
+
+    /** Puts the component on the restore branch and stubs everything that touches the network/DOM. */
+    const arrangeRestore = (storedData) => {
+      component['fromPatHeader'] = false;
+      spyOn(component, 'getOrInitializePill').and.returnValue(true);
+      spyOn(component, 'getStoredData').and.returnValue(storedData);
+      spyOn(component, 'openPatientHeader').and.callFake(() => null);
+      spyOn(component, 'getPtExplorerData').and.callFake(() => null);
+      spyOn(component, 'scrollSelection').and.callFake(() => null);
+      return {
+        getDetails: spyOn(component, 'getPtExplorerDetails').and.callFake(() => null),
+        highlight: spyOn(component, 'heighLightNodeSelection').and.callFake(() => null),
+      };
+    };
+
+    it('should rehydrate the tree, grid and selection from the stored pill entry', () => {
+      const stored = buildStoredData();
+      arrangeRestore(stored);
+
+      component['initializePageTracking']();
+
+      expect(component.patientName).toBe('Smith, John');
+      expect(component.dataTree).toBe(stored.DataTree);
+      expect(component.records).toBe(stored.Records);
+      expect(component.selectedRecord).toBe(stored.SelectedRecord);
+      expect(component.selectedNode).toBe(stored.SelectedNode);
+      expect(component.accessLogID).toBe(77);
+      expect(component.loading).toBeFalse();
+    });
+
+    // A switch-back navigates to the bare stored route, so these two only survive in storage. With no
+    // ?eoid the constructor's Number(params.eoid) leaves NaN, which is what marks "the URL said nothing".
+    it('should restore functioncode and episodeOID when the URL supplied neither', () => {
+      arrangeRestore(buildStoredData());
+      component.functioncode = undefined;
+      component.episodeOID = Number(undefined);
+
+      component['initializePageTracking']();
+
+      expect(component.functioncode).toBe(CMFunctionsTree.PatientRisk.IDEdit);
+      expect(component.episodeOID).toBe(10);
+    });
+
+    // An explicit re-open from the patient header carries its own context and must win.
+    it('should keep the URL functioncode and episodeOID over the stored ones', () => {
+      arrangeRestore(buildStoredData());
+      component.functioncode = CMFunctionsTree.Discharge.IDView;
+      component.episodeOID = 99;
+
+      component['initializePageTracking']();
+
+      expect(component.functioncode).toBe(CMFunctionsTree.Discharge.IDView);
+      expect(component.episodeOID).toBe(99);
+    });
+
+    // goToEpisode() assigns episodeOID as a string, so the guard coerces before testing it — a numeric
+    // string is a real value and must not be overwritten by the stored one.
+    it('should keep a string episodeOID from the URL', () => {
+      arrangeRestore(buildStoredData());
+      component.episodeOID = '99' as any;
+
+      component['initializePageTracking']();
+
+      expect(component.episodeOID).toBe('99' as any);
+    });
+
+    // Rebuilding the query from selectedEncounter returns a different record set when a module
+    // grandchild was auto-selected, so the stored row would not be in it.
+    it('should replay the stored details query rather than one rebuilt from selectedEncounter', () => {
+      const spies = arrangeRestore(buildStoredData());
+
+      component['initializePageTracking']();
+
+      expect(component.lastDetailsQuery.Global).toBe('MIDRSK(');
+      expect(spies.getDetails).toHaveBeenCalledWith(123, 456, 'RiskLevel', 'MIDRSK(', '456,457');
+    });
+
+    it('should re-tint the restored tree node', () => {
+      const spies = arrangeRestore(buildStoredData());
+
+      component['initializePageTracking']();
+
+      expect(spies.highlight).toHaveBeenCalled();
+    });
+
+    it('should not replay a details query when the pill stored none', () => {
+      const spies = arrangeRestore(buildStoredData({ DetailsQuery: undefined }));
+
+      component['initializePageTracking']();
+
+      expect(spies.getDetails).not.toHaveBeenCalled();
+    });
+
+    it('should not replay a details query when the pill stored no records', () => {
+      const spies = arrangeRestore(buildStoredData({ Records: null }));
+
+      component['initializePageTracking']();
+
+      expect(spies.getDetails).not.toHaveBeenCalled();
+    });
+
+    it('should load fresh data when the pill is new', () => {
+      component['fromPatHeader'] = false;
+      spyOn(component, 'getOrInitializePill').and.returnValue(false);
+      spyOn(component, 'scrollSelection').and.callFake(() => null);
+      const getDataSpy = spyOn(component, 'getPtExplorerData').and.callFake(() => null);
+      const openHeaderSpy = spyOn(component, 'openPatientHeader').and.callFake(() => null);
+
+      component['initializePageTracking']();
+
+      expect(getDataSpy).toHaveBeenCalled();
+      expect(openHeaderSpy).toHaveBeenCalledWith(false);
+    });
+
+    // Arriving from the patient header is a new context even when a pill already exists.
+    it('should load fresh data when arriving from the patient header', () => {
+      component['fromPatHeader'] = true;
+      spyOn(component, 'getOrInitializePill').and.returnValue(true);
+      spyOn(component, 'scrollSelection').and.callFake(() => null);
+      const storedSpy = spyOn(component, 'getStoredData').and.returnValue(buildStoredData());
+      const getDataSpy = spyOn(component, 'getPtExplorerData').and.callFake(() => null);
+      spyOn(component, 'openPatientHeader').and.callFake(() => null);
+
+      component['initializePageTracking']();
+
+      expect(getDataSpy).toHaveBeenCalled();
+      expect(storedSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // getDataToStore – the fields a pill restore depends on
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('getDataToStore – pill restore fields', () => {
+    it('should persist the details query, functioncode and episodeOID', () => {
+      component.functioncode = CMFunctionsTree.PatientRisk.IDEdit;
+      component.episodeOID = 10;
+      component.lastDetailsQuery = {
+        PatientOID: 1,
+        EncounterOID: 5,
+        Level: 'RiskLevel',
+        Global: 'MIDRSK(',
+        ListOfEncounterOIDs: '5,6',
+      };
+
+      const parsed = JSON.parse(component['getDataToStore']());
+
+      expect(parsed.Functioncode).toBe(CMFunctionsTree.PatientRisk.IDEdit);
+      expect(parsed.EpisodeOID).toBe(10);
+      expect(parsed.DetailsQuery).toEqual(component.lastDetailsQuery);
+    });
+
+    // goToEpisode() assigns episodeOID as a string, so it is coerced on the way into storage.
+    it('should store a string episodeOID as a number', () => {
+      component.episodeOID = '42' as any;
+
+      const parsed = JSON.parse(component['getDataToStore']());
+
+      expect(parsed.EpisodeOID).toBe(42);
+    });
+
+    it('should store a null episodeOID when there is no numeric value', () => {
+      component.episodeOID = undefined;
+
+      const parsed = JSON.parse(component['getDataToStore']());
+
+      expect(parsed.EpisodeOID).toBeNull();
+    });
+
+    it('should drop TreeNode parent back-references so the tree can be serialised', () => {
+      const parentNode = { label: 'Enc 1' };
+      component.dataTree = [{ label: 'Child', parent: parentNode }] as any;
+
+      const parsed = JSON.parse(component['getDataToStore']());
+
+      expect(parsed.DataTree[0].parent).toBeNull();
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // getPtExplorerDetails – records the query it ran, for the pill restore to replay
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('getPtExplorerDetails – lastDetailsQuery', () => {
+    it('should record the arguments of the fetch it performed', () => {
+      spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of({}));
+
+      component.getPtExplorerDetails(1, 5, 'RiskLevel', 'MIDRSK(', '5,6');
+
+      expect(component.lastDetailsQuery).toEqual({
+        PatientOID: 1,
+        EncounterOID: 5,
+        Level: 'RiskLevel',
+        Global: 'MIDRSK(',
+        ListOfEncounterOIDs: '5,6',
+      });
+    });
+
+    it('should default ListOfEncounterOIDs to an empty string', () => {
+      spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of({}));
+
+      component.getPtExplorerDetails(1, 5, 'EncLevel', 'MENC(5)');
+
+      expect(component.lastDetailsQuery.ListOfEncounterOIDs).toBe('');
+    });
+
+    it('should not record a query the guard rejected', () => {
+      spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of({}));
+
+      component.getPtExplorerDetails(1, 5, null, 'MENC(5)');
+
+      expect(component.lastDetailsQuery).toBeUndefined();
+    });
+
+    // Encounter 0 is the patient-level list, so it must not be rejected as falsy.
+    it('should record a query for encounter 0', () => {
+      spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of({}));
+
+      component.getPtExplorerDetails(1, 0, 'PatLevel', 'PATGLOBAL', '5,6');
+
+      expect(component.lastDetailsQuery.EncounterOID).toBe(0);
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // getPtExplorerDetails – selection fallbacks for nodes no module branch enumerates
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('getPtExplorerDetails – selection fallbacks', () => {
+    const buildRecord = (encounterOID: number, episodeOID: number, field = 'val') => ({
+      Fields: [field],
+      EpisodeOID: episodeOID,
+      EncounterOID: encounterOID,
+      FocusOID: 1,
+      FunctionCodeEntry: 'EE',
+      FunctionCodeInquiry: 'EI',
+      IsInquiryOnly: false,
+      IsSecured: false,
+    });
+
+    const buildResponse = (records: {}[]) => ({
+      ColumnHeaders: ['Date'],
+      ColumnWidths: [100],
+      Records: records,
+    });
+
+    beforeEach(() => {
+      component.midasUser.AuthFunctionsObj = {};
+      component.functioncode = undefined;
+      component.episodeOID = null;
+      component.encounterOID = 0;
+      component.selectedEncounter = { Global: 'MENC(5)', label: 'Enc 1' };
+    });
+
+    it('should re-match the outgoing row by episode and encounter OID', () => {
+      spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(
+        of(buildResponse([buildRecord(5, 10, 'first'), buildRecord(6, 20, 'second')]))
+      );
+      // buildRows() returns fresh objects, so the row must be found by OID, not by identity.
+      component.selectedRecord = { episodeOID: 20, encounterOID: 6 } as any;
+
+      component.getPtExplorerDetails(1, 5, 'EncLevel', 'MENC(5)');
+
+      expect((component.selectedRecord as any).episodeOID).toBe(20);
+      expect((component.selectedRecord as any).encounterOID).toBe(6);
+      expect(component.selectedRecord).not.toBe(component.records[0]);
+    });
+
+    // Legacy parity: PatExplorer.vb selects the first row unconditionally once the list loads.
+    it('should fall back to the first row when nothing else matches', () => {
+      spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(
+        of(buildResponse([buildRecord(5, 10), buildRecord(6, 20)]))
+      );
+      component.selectedRecord = null;
+
+      component.getPtExplorerDetails(1, 5, 'EncLevel', 'MENC(5)');
+
+      expect(component.selectedRecord).toBe(component.records[0]);
+    });
+
+    it('should fall back to the first row when the outgoing row is gone from the new list', () => {
+      spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(
+        of(buildResponse([buildRecord(5, 10), buildRecord(6, 20)]))
+      );
+      component.selectedRecord = { episodeOID: 999, encounterOID: 999 } as any;
+
+      component.getPtExplorerDetails(1, 5, 'EncLevel', 'MENC(5)');
+
+      expect(component.selectedRecord).toBe(component.records[0]);
+    });
+
+    it('should leave no selection when the response has an empty record list', () => {
+      spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of(buildResponse([])));
+      component.selectedRecord = { episodeOID: 1, encounterOID: 1 } as any;
+
+      component.getPtExplorerDetails(1, 5, 'EncLevel', 'MENC(5)');
+
+      expect(component.records).toEqual([]);
+      expect(component.selectedRecord).toBeNull();
+    });
+
+    // The function-code branch is authoritative over the re-match.
+    it('should prefer the function-code match over the outgoing row', () => {
+      component.functioncode = CMFunctionsTree.PatientRisk.IDEdit;
+      component.episodeOID = 20;
+      component.selectedEncounter = { Global: 'MIDRSK(', label: 'Risk Management' };
+      spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(
+        of(buildResponse([buildRecord(5, 10), buildRecord(6, 20)]))
+      );
+      component.selectedRecord = { episodeOID: 10, encounterOID: 5 } as any;
+
+      component.getPtExplorerDetails(1, 5, 'RiskLevel', 'MIDRSK(');
+
+      expect((component.selectedRecord as any).episodeOID).toBe(20);
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // scrollSelection – tints the node itself instead of routing through handleSelection
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('scrollSelection – restored node highlight', () => {
+    it('should tint the node via heighLightNodeSelection and scroll it into view', fakeAsync(() => {
+      const tree = document.createElement('div');
+      tree.classList.add('pt-explorer-tree');
+      const node = document.createElement('div');
+      node.classList.add('p-highlight');
+      tree.appendChild(node);
+      document.body.appendChild(tree);
+
+      const scrollIntoViewSpy = spyOn(Element.prototype, 'scrollIntoView');
+      const highlightSpy = spyOn(component, 'heighLightNodeSelection').and.callFake(() => null);
+      const handleSelectionSpy = spyOn(component, 'handleSelection').and.callFake(() => null);
+
+      component.scrollSelection();
+      tick(50);
+
+      document.body.removeChild(tree);
+
+      expect(highlightSpy).toHaveBeenCalled();
+      // handleSelection() expects a click target: given a node div it wipes the tree and tints nothing.
+      expect(handleSelectionSpy).not.toHaveBeenCalled();
+      expect(scrollIntoViewSpy).toHaveBeenCalledWith({ block: 'center' });
+    }));
+
+    it('should reset the tree container scroll position', fakeAsync(() => {
+      const container = document.createElement('div');
+      container.classList.add('p-tree-container');
+      document.body.appendChild(container);
+      const scrollLeftSpy = spyOnProperty(Element.prototype, 'scrollLeft', 'set');
+      spyOn(component, 'heighLightNodeSelection').and.callFake(() => null);
+
+      component.scrollSelection();
+      tick(50);
+
+      document.body.removeChild(container);
+
+      expect(scrollLeftSpy).toHaveBeenCalledWith(-26);
+    }));
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // formatData – tree build details the restore and auto-select depend on
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('formatData – node filtering and fetch gating', () => {
+    const buildPatData = (grandChildren: {}[]) => ({
+      Nodes: [
+        {
+          Description: 'Patient: Test',
+          Nodes: [
+            { Description: 'Microbiology History', Level: 'MicroLevel', Global: 'MIDMIC(' },
+            {
+              Description: 'Encounters',
+              Level: 'PatLevel',
+              Global: 'PATGLOBAL',
+              Nodes: [
+                {
+                  Description: 'Enc 1',
+                  EncounterOID: 5,
+                  PatientOID: 1,
+                  Level: 'EncLevel',
+                  Global: 'MENC(5)',
+                  ListOfEncounterOIDs: '5,6',
+                  Nodes: grandChildren,
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+
+    beforeEach(() => {
+      component.patientOID = 1;
+      component.encounterOID = 5;
+      component['fromPatHeader'] = true;
+      // Stubbed everywhere in this block: the real one schedules retry timers that outlive the tick().
+      spyOn(component, 'heighLightNodeSelection').and.callFake(() => null);
+    });
+
+    // Confirmed with product as a drop, not a hide — it is stripped before the tree is built.
+    it('should strip Microbiology History from the tree', fakeAsync(() => {
+      spyOn(component['route'].snapshot.queryParamMap, 'get').and.returnValue(CMFunctionsTree.Encounter.IDView);
+      spyOn(component, 'getPtExplorerDetails').and.callFake(() => null);
+
+      component.formatData(buildPatData([]) as any);
+      tick(100);
+
+      expect(component.dataTree.some((node) => node.label === 'Microbiology History')).toBeFalse();
+      expect(component.dataTree.length).toBe(1);
+    }));
+
+    // Both fetches write the same records/selectedRecord, so firing both races on the HTTP response.
+    it('should skip the encounter fetch when a module node below it claims the selection', fakeAsync(() => {
+      spyOn(component['route'].snapshot.queryParamMap, 'get').and.returnValue(CMFunctionsTree.PatientRisk.IDView);
+      const getDetailsSpy = spyOn(component, 'getPtExplorerDetails').and.callFake(() => null);
+
+      component.formatData(
+        buildPatData([
+          { Description: 'Risk Management', EncounterOID: 5, PatientOID: 1, Level: 'RiskLevel', Global: 'MIDRSK(' },
+        ]) as any
+      );
+      tick(100);
+
+      expect(getDetailsSpy).toHaveBeenCalledTimes(1);
+      expect(getDetailsSpy).toHaveBeenCalledWith(1, 5, 'RiskLevel', 'MIDRSK(', '5,6');
+    }));
+
+    it('should fetch the encounter node itself when no module node matches', fakeAsync(() => {
+      spyOn(component['route'].snapshot.queryParamMap, 'get').and.returnValue(CMFunctionsTree.Encounter.IDView);
+      const getDetailsSpy = spyOn(component, 'getPtExplorerDetails').and.callFake(() => null);
+
+      component.formatData(
+        buildPatData([
+          { Description: 'Risk Management', EncounterOID: 5, PatientOID: 1, Level: 'RiskLevel', Global: 'MIDRSK(' },
+        ]) as any
+      );
+      tick(100);
+
+      expect(getDetailsSpy).toHaveBeenCalledTimes(1);
+      expect(getDetailsSpy).toHaveBeenCalledWith(1, 5, 'EncLevel', 'MENC(5)');
+    }));
+
+    // Legacy selects the arrived-on encounter node with no function-code test.
+    it('should select and expand the arrived-on encounter node for any function', fakeAsync(() => {
+      spyOn(component['route'].snapshot.queryParamMap, 'get').and.returnValue(CMFunctionsTree.Discharge.IDView);
+      spyOn(component, 'getPtExplorerDetails').and.callFake(() => null);
+
+      component.formatData(buildPatData([]) as any);
+      tick(100);
+
+      expect(component.selectedNode.label).toBe('Enc 1');
+      expect(component.selectedNode.expanded).toBeTrue();
+      expect(component.isLegacyOnly).toBeFalse();
+    }));
+
+    // The auto-select branches run before dataTree is assigned, so <p-tree> has not rendered yet.
+    it('should re-tint the auto-selected node after the tree is assigned', fakeAsync(() => {
+      spyOn(component['route'].snapshot.queryParamMap, 'get').and.returnValue(CMFunctionsTree.Encounter.IDView);
+      spyOn(component, 'getPtExplorerDetails').and.callFake(() => null);
+
+      component.formatData(buildPatData([]) as any);
+      tick(100);
+
+      // Once from the auto-select branch, once after dataTree exists.
+      expect(component.heighLightNodeSelection).toHaveBeenCalledTimes(2);
+      expect(component.dataTree).toBeTruthy();
+    }));
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // Selection is cleared alongside the records it belongs to
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('selection clearing', () => {
+    it('should clear selectedRecord when a new node is selected', fakeAsync(() => {
+      const mockTarget = document.createElement('div');
+      mockTarget.appendChild(document.createElement('span'));
+      component.selectedRecord = { episodeOID: 1 };
+      spyOn(component, 'openPatientHeader').and.callFake(() => null);
+      spyOn(component, 'handleSelection').and.callFake(() => null);
+      spyOn(component, 'getPtExplorerDetails').and.callFake(() => null);
+
+      component.nodeSelect({
+        originalEvent: { target: mockTarget },
+        node: { EncounterOID: 7, Level: 'EncLevel', Global: 'MENC(7)', label: 'Enc 2', ListOfEncounterOIDs: '' },
+      });
+      tick(300);
+
+      expect(component.selectedRecord).toBeNull();
+    }));
+
+    it('should clear selectedRecord and reset the encounter when the patient node is selected', () => {
+      component.selectedRecord = { episodeOID: 1 };
+      component.encounterOID = 5;
+      component.isLegacyOnly = true;
+      spyOn(component, 'openPatientHeader').and.callFake(() => null);
+
+      component.topLevelPatientShow();
+
+      expect(component.selectedRecord).toBeNull();
+      expect(component.records).toBeNull();
+      expect(component.encounterOID).toBe(0);
+      expect(component.isLegacyOnly).toBeFalse();
     });
   });
 });
