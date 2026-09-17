@@ -1,0 +1,137 @@
+<form
+  [formGroup]="theForm"
+  autocomplete="off"
+  autocorrect="off"
+  autocapitalize="off"
+  spellcheck="false"
+  class="container-fluid form-section text-wrap pt-1 over-flow-x-hidden px-0"
+>
+  <!-- Patient -->
+  <div class="surgery-section pe-3 ps-3 pt-3 pb-3">
+    <div class="surgery-section-title pb-2">Patient</div>
+    <div class="row">
+      <div class="form-group col-md-4 form-icon-wrapper pr-3">
+        <label class="pb-1" for="cm_PatientTimeIn">In</label>
+        <cm-time
+          formControlName="PatientTimeIn"
+          id="cm_PatientTimeIn"
+          [readonly]="isInquiry"
+          (changed)="onTimeChanged()"
+          [attr.data-testid]="testIds.patientTimeIn"
+          [cmclass]="hasError(theForm.get('PatientTimeIn')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+        ></cm-time>
+        @if( theForm?.get('PatientTimeIn' ).invalid){
+        <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+          validationError(theForm?.get('PatientTimeIn'))
+        }}</span>
+        }
+      </div>
+      <div class="form-group col-md-4 form-icon-wrapper pr-3">
+        <label class="pb-1" for="cm_PatientTimeOut">Out</label>
+        <cm-time
+          formControlName="PatientTimeOut"
+          id="cm_PatientTimeOut"
+          [readonly]="isInquiry"
+          (changed)="onTimeChanged()"
+          [attr.data-testid]="testIds.patientTimeOut"
+          [cmclass]="hasError(theForm.get('PatientTimeOut')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+        ></cm-time>
+          @if( theForm?.get('PatientTimeOut' ).invalid){
+        <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+          validationError(theForm?.get('PatientTimeOut'))
+        }}</span>
+        }
+      </div>
+      <div class="form-group col-md-4 form-icon-wrapper">
+        <label class="pb-1" for="cm_PatientTimeTotal">Elapsed</label>
+        <cm-text formControlName="PatientTimeTotal" id="cm_PatientTimeTotal" [readonly]="true" [attr.data-testid]="testIds.patientTimeTotal"></cm-text>
+      </div>
+    </div>
+  </div>
+
+  <!-- Anesthesia -->
+  <div class="surgery-section pe-3 ps-3 pb-3">
+    <div class="surgery-section-title pb-2">Anesthesia</div>
+    <div class="row">
+      <div class="form-group col-md-4 form-icon-wrapper pr-3">
+        <label class="pb-1" for="cm_AnesStartTime">Start</label>
+        <cm-time
+          formControlName="AnesStartTime"
+          id="cm_AnesStartTime"
+          [readonly]="isInquiry"
+          (changed)="onTimeChanged()"
+          [attr.data-testid]="testIds.anesStartTime"
+          [cmclass]="hasError(theForm.get('AnesStartTime')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+        ></cm-time>
+               @if( theForm?.get('AnesStartTime' ).invalid){
+        <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+          validationError(theForm?.get('AnesStartTime'))
+        }}</span>
+        }
+      </div>
+      <div class="form-group col-md-4 form-icon-wrapper pr-3">
+        <label class="pb-1" for="cm_AnesEndTime">Stop</label>
+        <cm-time
+          formControlName="AnesEndTime"
+          id="cm_AnesEndTime"
+          [readonly]="isInquiry"
+          (changed)="onTimeChanged()"
+          [attr.data-testid]="testIds.anesEndTime"
+          [cmclass]="hasError(theForm.get('AnesEndTime')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+        ></cm-time>
+               @if( theForm?.get('AnesEndTime' ).invalid){
+        <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+          validationError(theForm?.get('AnesEndTime'))
+        }}</span>
+        }
+      </div>
+      <div class="form-group col-md-4 form-icon-wrapper">
+        <label class="pb-1" for="cm_AnesTime">Elapsed</label>
+        <cm-text formControlName="AnesTime" id="cm_AnesTime" [readonly]="true" [attr.data-testid]="testIds.anesTime"></cm-text>
+      </div>
+    </div>
+  </div>
+
+  <!-- Surgery -->
+  <div class="surgery-section pe-3 ps-3 pb-3">
+    <div class="surgery-section-title pb-2">Surgery</div>
+    <div class="row">
+      <div class="form-group col-md-4 form-icon-wrapper pr-3">
+        <label class="pb-1" for="cm_SurgStartTime">Start</label>
+        <cm-time
+          formControlName="SurgStartTime"
+          id="cm_SurgStartTime"
+          [readonly]="isInquiry"
+          (changed)="onTimeChanged()"
+          [attr.data-testid]="testIds.surgStartTime"
+          [cmclass]="hasError(theForm.get('SurgStartTime')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+        ></cm-time>
+               @if( theForm?.get('SurgStartTime' ).invalid){
+        <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+          validationError(theForm?.get('SurgStartTime'))
+        }}</span>
+        }
+      </div>
+      <div class="form-group col-md-4 form-icon-wrapper pr-3">
+        <label class="pb-1" for="cm_SurgEndTime">Stop</label>
+        <cm-time
+          formControlName="SurgEndTime"
+          id="cm_SurgEndTime"
+          [readonly]="isInquiry"
+          (changed)="onTimeChanged()"
+          [attr.data-testid]="testIds.surgEndTime"
+          [cmclass]="hasError(theForm.get('SurgEndTime')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+        ></cm-time>
+               @if( theForm?.get('SurgEndTime' ).invalid){
+        <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+          validationError(theForm?.get('SurgEndTime'))
+        }}</span>
+        }
+      </div>
+      <div class="form-group col-md-4 form-icon-wrapper">
+        <label class="pb-1" for="cm_SurgTime">Elapsed</label>
+        <cm-text formControlName="SurgTime" id="cm_SurgTime" [readonly]="true" [attr.data-testid]="testIds.surgTime"></cm-text>
+      </div>
+    </div>
+  </div>
+</form>
