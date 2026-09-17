@@ -519,8 +519,7 @@ cm-core-grid-comment {
 .file-load-upload-modal,
 .patient-data-upload-modal,
 .indicator-support-service-modal,
-.infection-details-modal,
-.payer-info-inner-modal {
+.infection-details-modal {
   @extend .modal-dialog-align-center;
 }
 
