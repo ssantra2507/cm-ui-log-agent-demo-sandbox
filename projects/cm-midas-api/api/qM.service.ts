@@ -17,13 +17,19 @@ import { CustomHttpUrlEncodingCodec }                        from '../encoder';
 
 import { Observable }                                        from 'rxjs';
 
+import { BloodBankExtendedScreenTuple } from '../model/bloodBankExtendedScreenTuple';
 import { CommentTemplate } from '../model/commentTemplate';
+import { CriticalCareExtendedScreenTuple } from '../model/criticalCareExtendedScreenTuple';
 import { DictItem } from '../model/dictItem';
+import { DictTerm } from '../model/dictTerm';
 import { Dictionary } from '../model/dictionary';
 import { DrugTherapyExtendedScreenTuple } from '../model/drugTherapyExtendedScreenTuple';
+import { ObstetricsExtendedScreenTuple } from '../model/obstetricsExtendedScreenTuple';
 import { QualityManagementExtendedScreenTuple } from '../model/qualityManagementExtendedScreenTuple';
 import { QualityManagementSiteParameter } from '../model/qualityManagementSiteParameter';
 import { QualityMgmtReview } from '../model/qualityMgmtReview';
+import { SurgeryExtendedScreenTuple } from '../model/surgeryExtendedScreenTuple';
+import { UIUXLockStatus } from '../model/uIUXLockStatus';
 
 import { BASE_PATH, COLLECTION_FORMATS }                     from '../variables';
 import { Configuration }                                     from '../configuration';
@@ -748,6 +754,945 @@ export class QMService {
         return this.httpClient.request<string>('get',`${this.basePath}/api/QM/ValidateQualityManagementNumber/${encodeURIComponent(String(episodeId))}`,
             {
                 params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * Load the encounter's blood-bank record + extended screen.
+     * NOTE: GetBlood takes ONLY encounterID (no episodeID) — unlike getDrugTherapy/getQualityManagement.
+     *
+     * @param encounterID
+     * @param inquiryMode
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getBlood(encounterID: number, inquiryMode?: boolean, observe?: 'body', reportProgress?: boolean): Observable<BloodBankExtendedScreenTuple>;
+    public getBlood(encounterID: number, inquiryMode?: boolean, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<BloodBankExtendedScreenTuple>>;
+    public getBlood(encounterID: number, inquiryMode?: boolean, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<BloodBankExtendedScreenTuple>>;
+    public getBlood(encounterID: number, inquiryMode?: boolean, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (encounterID === null || encounterID === undefined) {
+            throw new Error('Required parameter encounterID was null or undefined when calling getBlood.');
+        }
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (inquiryMode !== undefined && inquiryMode !== null) {
+            queryParameters = queryParameters.set('inquiryMode', <any>inquiryMode);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<BloodBankExtendedScreenTuple>('get',`${this.basePath}/api/QM/GetBlood/${encodeURIComponent(String(encounterID))}`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param encounterID
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getBloodLockStatus(encounterID: number, observe?: 'body', reportProgress?: boolean): Observable<UIUXLockStatus>;
+    public getBloodLockStatus(encounterID: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<UIUXLockStatus>>;
+    public getBloodLockStatus(encounterID: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<UIUXLockStatus>>;
+    public getBloodLockStatus(encounterID: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (encounterID === null || encounterID === undefined) {
+            throw new Error('Required parameter encounterID was null or undefined when calling getBloodLockStatus.');
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<UIUXLockStatus>('get',`${this.basePath}/api/QM/GetBloodLockStatus/${encodeURIComponent(String(encounterID))}`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+
+    /**
+     * 
+     * 
+     * @param encounterID 
+     * @param episodeID 
+     * @param inquiryMode 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getCriticalCare(encounterID: number, episodeID: number, inquiryMode?: boolean, observe?: 'body', reportProgress?: boolean): Observable<CriticalCareExtendedScreenTuple>;
+    public getCriticalCare(encounterID: number, episodeID: number, inquiryMode?: boolean, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<CriticalCareExtendedScreenTuple>>;
+    public getCriticalCare(encounterID: number, episodeID: number, inquiryMode?: boolean, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<CriticalCareExtendedScreenTuple>>;
+    public getCriticalCare(encounterID: number, episodeID: number, inquiryMode?: boolean, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (encounterID === null || encounterID === undefined) {
+            throw new Error('Required parameter encounterID was null or undefined when calling getCriticalCare.');
+        }
+
+        if (episodeID === null || episodeID === undefined) {
+            throw new Error('Required parameter episodeID was null or undefined when calling getCriticalCare.');
+        }
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (inquiryMode !== undefined && inquiryMode !== null) {
+            queryParameters = queryParameters.set('inquiryMode', <any>inquiryMode);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<CriticalCareExtendedScreenTuple>('get',`${this.basePath}/api/QM/GetCriticalCare/${encodeURIComponent(String(encounterID))}/${encodeURIComponent(String(episodeID))}`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+    /**
+     * 
+     * 
+     * @param encounterID 
+     * @param episodeID 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getCriticalCareLockStatus(encounterID: number, episodeID: number, observe?: 'body', reportProgress?: boolean): Observable<UIUXLockStatus>;
+    public getCriticalCareLockStatus(encounterID: number, episodeID: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<UIUXLockStatus>>;
+    public getCriticalCareLockStatus(encounterID: number, episodeID: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<UIUXLockStatus>>;
+    public getCriticalCareLockStatus(encounterID: number, episodeID: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (encounterID === null || encounterID === undefined) {
+            throw new Error('Required parameter encounterID was null or undefined when calling getCriticalCareLockStatus.');
+        }
+
+        if (episodeID === null || episodeID === undefined) {
+            throw new Error('Required parameter episodeID was null or undefined when calling getCriticalCareLockStatus.');
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<UIUXLockStatus>('get',`${this.basePath}/api/QM/GetCriticalCareLockStatus/${encodeURIComponent(String(encounterID))}/${encodeURIComponent(String(episodeID))}`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param body 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public setCriticalCare(body?: CriticalCareExtendedScreenTuple, observe?: 'body', reportProgress?: boolean): Observable<number>;
+    public setCriticalCare(body?: CriticalCareExtendedScreenTuple, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<number>>;
+    public setCriticalCare(body?: CriticalCareExtendedScreenTuple, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<number>>;
+    public setCriticalCare(body?: CriticalCareExtendedScreenTuple, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<number>('post',`${this.basePath}/api/QM/SetCriticalCare`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param encounterID
+     * @param inquiryMode
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getObstetrics(encounterID: number, inquiryMode?: boolean, observe?: 'body', reportProgress?: boolean): Observable<ObstetricsExtendedScreenTuple>;
+    public getObstetrics(encounterID: number, inquiryMode?: boolean, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<ObstetricsExtendedScreenTuple>>;
+    public getObstetrics(encounterID: number, inquiryMode?: boolean, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<ObstetricsExtendedScreenTuple>>;
+    public getObstetrics(encounterID: number, inquiryMode?: boolean, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (encounterID === null || encounterID === undefined) {
+            throw new Error('Required parameter encounterID was null or undefined when calling getObstetrics.');
+        }
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (inquiryMode !== undefined && inquiryMode !== null) {
+            queryParameters = queryParameters.set('inquiryMode', <any>inquiryMode);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<ObstetricsExtendedScreenTuple>('get',`${this.basePath}/api/QM/GetObstetrics/${encodeURIComponent(String(encounterID))}`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param encounterID
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getObstetricsLockStatus(encounterID: number, observe?: 'body', reportProgress?: boolean): Observable<UIUXLockStatus>;
+    public getObstetricsLockStatus(encounterID: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<UIUXLockStatus>>;
+    public getObstetricsLockStatus(encounterID: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<UIUXLockStatus>>;
+    public getObstetricsLockStatus(encounterID: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (encounterID === null || encounterID === undefined) {
+            throw new Error('Required parameter encounterID was null or undefined when calling getObstetricsLockStatus.');
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<UIUXLockStatus>('get',`${this.basePath}/api/QM/GetObstetricsLockStatus/${encodeURIComponent(String(encounterID))}`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+
+
+/**
+     * Save (stay open); returns the OID (< 0 = failure).
+     *
+     * @param body
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public setBlood(body?: BloodBankExtendedScreenTuple, observe?: 'body', reportProgress?: boolean): Observable<number>;
+    public setBlood(body?: BloodBankExtendedScreenTuple, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<number>>;
+    public setBlood(body?: BloodBankExtendedScreenTuple, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<number>>;
+    public setBlood(body?: BloodBankExtendedScreenTuple, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<number>('post',`${this.basePath}/api/QM/SetBlood`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+
+    /**
+     *
+     *
+     * @param body
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public setObstetrics(body?: ObstetricsExtendedScreenTuple, observe?: 'body', reportProgress?: boolean): Observable<number>;
+    public setObstetrics(body?: ObstetricsExtendedScreenTuple, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<number>>;
+    public setObstetrics(body?: ObstetricsExtendedScreenTuple, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<number>>;
+    public setObstetrics(body?: ObstetricsExtendedScreenTuple, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<number>('post',`${this.basePath}/api/QM/SetObstetrics`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+
+ /**
+     * Save & close; identical body to setBlood — the split is routing-only, not behavioural (D-18).
+     *
+     * @param body
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public setBloodAndClose(body?: BloodBankExtendedScreenTuple, observe?: 'body', reportProgress?: boolean): Observable<number>;
+    public setBloodAndClose(body?: BloodBankExtendedScreenTuple, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<number>>;
+    public setBloodAndClose(body?: BloodBankExtendedScreenTuple, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<number>>;
+    public setBloodAndClose(body?: BloodBankExtendedScreenTuple, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<number>('post',`${this.basePath}/api/QM/SetBloodAndClose`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+ /**
+     * Criteria text for the Component Criteria modal — returns a plain string.
+     *
+     * @param componentOID
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getBloodComponentCriteria(componentOID: number, observe?: 'body', reportProgress?: boolean): Observable<string>;
+    public getBloodComponentCriteria(componentOID: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<string>>;
+    public getBloodComponentCriteria(componentOID: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<string>>;
+    public getBloodComponentCriteria(componentOID: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (componentOID === null || componentOID === undefined) {
+            throw new Error('Required parameter componentOID was null or undefined when calling getBloodComponentCriteria.');
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<string>('get',`${this.basePath}/api/QM/GetBloodComponentCriteria/${encodeURIComponent(String(componentOID))}`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+
+    /**
+     *
+     *
+     * @param patientID
+     * @param encounterID
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public isPatMaleOrBaby(patientID: number, encounterID: number, observe?: 'body', reportProgress?: boolean): Observable<string>;
+    public isPatMaleOrBaby(patientID: number, encounterID: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<string>>;
+    public isPatMaleOrBaby(patientID: number, encounterID: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<string>>;
+    public isPatMaleOrBaby(patientID: number, encounterID: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (patientID === null || patientID === undefined) {
+            throw new Error('Required parameter patientID was null or undefined when calling isPatMaleOrBaby.');
+        }
+
+        if (encounterID === null || encounterID === undefined) {
+            throw new Error('Required parameter encounterID was null or undefined when calling isPatMaleOrBaby.');
+        }
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<string>('get',`${this.basePath}/api/QM/IsPatMaleOrBaby/${encodeURIComponent(String(patientID))}/${encodeURIComponent(String(encounterID))}`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param encounterID
+     * @param episodeID
+     * @param inquiryMode
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getSurgery(encounterID: number, episodeID: number, inquiryMode?: boolean, observe?: 'body', reportProgress?: boolean): Observable<SurgeryExtendedScreenTuple>;
+    public getSurgery(encounterID: number, episodeID: number, inquiryMode?: boolean, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<SurgeryExtendedScreenTuple>>;
+    public getSurgery(encounterID: number, episodeID: number, inquiryMode?: boolean, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<SurgeryExtendedScreenTuple>>;
+    public getSurgery(encounterID: number, episodeID: number, inquiryMode?: boolean, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (encounterID === null || encounterID === undefined) {
+            throw new Error('Required parameter encounterID was null or undefined when calling getSurgery.');
+        }
+
+        if (episodeID === null || episodeID === undefined) {
+            throw new Error('Required parameter episodeID was null or undefined when calling getSurgery.');
+        }
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (inquiryMode !== undefined && inquiryMode !== null) {
+            queryParameters = queryParameters.set('inquiryMode', <any>inquiryMode);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<SurgeryExtendedScreenTuple>('get',`${this.basePath}/api/QM/GetSurgery/${encodeURIComponent(String(encounterID))}/${encodeURIComponent(String(episodeID))}`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param body
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public setSurgery(body?: SurgeryExtendedScreenTuple, observe?: 'body', reportProgress?: boolean): Observable<number>;
+    public setSurgery(body?: SurgeryExtendedScreenTuple, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<number>>;
+    public setSurgery(body?: SurgeryExtendedScreenTuple, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<number>>;
+    public setSurgery(body?: SurgeryExtendedScreenTuple, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<number>('post',`${this.basePath}/api/QM/SetSurgery`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param encounterID
+     * @param episodeID
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public buildSurgeryProcedureLookup(encounterID: number, episodeID: number, observe?: 'body', reportProgress?: boolean): Observable<boolean>;
+    public buildSurgeryProcedureLookup(encounterID: number, episodeID: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<boolean>>;
+    public buildSurgeryProcedureLookup(encounterID: number, episodeID: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<boolean>>;
+    public buildSurgeryProcedureLookup(encounterID: number, episodeID: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (encounterID === null || encounterID === undefined) {
+            throw new Error('Required parameter encounterID was null or undefined when calling buildSurgeryProcedureLookup.');
+        }
+
+        if (episodeID === null || episodeID === undefined) {
+            throw new Error('Required parameter episodeID was null or undefined when calling buildSurgeryProcedureLookup.');
+        }
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<boolean>('get',`${this.basePath}/api/QM/BuildSurgeryProcedureLookup/${encodeURIComponent(String(encounterID))}/${encodeURIComponent(String(episodeID))}`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param elapsedTime
+     * @param procedureOID
+     * @param anesthesiaRiskOID
+     * @param surgeryClassOID
+     * @param patientStatusOID
+     * @param isICD9
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getSurgeryNnis(elapsedTime?: string, procedureOID?: number, anesthesiaRiskOID?: number, surgeryClassOID?: number, patientStatusOID?: number, isICD9?: boolean, observe?: 'body', reportProgress?: boolean): Observable<string>;
+    public getSurgeryNnis(elapsedTime?: string, procedureOID?: number, anesthesiaRiskOID?: number, surgeryClassOID?: number, patientStatusOID?: number, isICD9?: boolean, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<string>>;
+    public getSurgeryNnis(elapsedTime?: string, procedureOID?: number, anesthesiaRiskOID?: number, surgeryClassOID?: number, patientStatusOID?: number, isICD9?: boolean, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<string>>;
+    public getSurgeryNnis(elapsedTime?: string, procedureOID?: number, anesthesiaRiskOID?: number, surgeryClassOID?: number, patientStatusOID?: number, isICD9?: boolean, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+
+
+
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (elapsedTime !== undefined && elapsedTime !== null) {
+            queryParameters = queryParameters.set('elapsedTime', <any>elapsedTime);
+        }
+        if (procedureOID !== undefined && procedureOID !== null) {
+            queryParameters = queryParameters.set('procedureOID', <any>procedureOID);
+        }
+        if (anesthesiaRiskOID !== undefined && anesthesiaRiskOID !== null) {
+            queryParameters = queryParameters.set('anesthesiaRiskOID', <any>anesthesiaRiskOID);
+        }
+        if (surgeryClassOID !== undefined && surgeryClassOID !== null) {
+            queryParameters = queryParameters.set('surgeryClassOID', <any>surgeryClassOID);
+        }
+        if (patientStatusOID !== undefined && patientStatusOID !== null) {
+            queryParameters = queryParameters.set('patientStatusOID', <any>patientStatusOID);
+        }
+        if (isICD9 !== undefined && isICD9 !== null) {
+            queryParameters = queryParameters.set('isICD9', <any>isICD9);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<string>('get',`${this.basePath}/api/QM/GetSurgeryNnis`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param surgeonOID
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getSurgerySpecialty(surgeonOID: number, observe?: 'body', reportProgress?: boolean): Observable<DictTerm>;
+    public getSurgerySpecialty(surgeonOID: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<DictTerm>>;
+    public getSurgerySpecialty(surgeonOID: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<DictTerm>>;
+    public getSurgerySpecialty(surgeonOID: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (surgeonOID === null || surgeonOID === undefined) {
+            throw new Error('Required parameter surgeonOID was null or undefined when calling getSurgerySpecialty.');
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<DictTerm>('get',`${this.basePath}/api/QM/GetSurgerySpecialty/${encodeURIComponent(String(surgeonOID))}`,
+            {
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,

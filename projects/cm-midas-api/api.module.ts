@@ -19,10 +19,13 @@ import { FocusService } from './api/focus.service';
 import { HCMService } from './api/hCM.service';
 import { HelpService } from './api/help.service';
 import { HomeService } from './api/home.service';
+import { InfectionControlService } from './api/infectionControl.service';
 import { IndicatorProfileService } from './api/indicatorProfile.service';
+import { InfectionService } from './api/infection.service';
 import { IntegrationService } from './api/integration.service';
 import { InterQualIntegrationService } from './api/interQualIntegration.service';
 import { MCGIntegrationService } from './api/mCGIntegration.service';
+import { NeonatalService } from './api/neonatal.service';
 import { PatientService } from './api/patient.service';
 import { QMService } from './api/qM.service';
 import { RDEService } from './api/rDE.service';
@@ -56,10 +59,13 @@ import { WorklistService } from './api/worklist.service';
     HCMService,
     HelpService,
     HomeService,
+    InfectionControlService,
     IndicatorProfileService,
+    InfectionService,
     IntegrationService,
     InterQualIntegrationService,
     MCGIntegrationService,
+    NeonatalService,
     PatientService,
     QMService,
     RDEService,

@@ -1,0 +1,218 @@
+@if (theForm) {
+<div class="form-section text-wrap pt-3 over-flow-x-hidden criticalcare-basic-info" [formGroup]="theForm">
+  <!-- Required-fields helper line (common-layout-pattern.md §7) -->
+  <div class="row">
+    <div class="col-md-12 basic-info-helper">
+      <div class="required asterisk-text pb-1">Asterisks indicate required fields.</div>
+      <div class="helper-note">Edits are not saved until you either 'Save' or 'Save &amp; close'.</div>
+    </div>
+  </div>
+
+  <!-- ============ Critical Care Details (fields 1-5) ============ -->
+  <div class="criticalcare-section">
+    <div class="criticalcare-section-title">Critical Care Details</div>
+    <div class="row">
+      <!-- CF-011: three fields share this .row, and THREE controls on this form use Locations_5, so
+           every cm-dictionary carries its own fieldLabelText or the lookup popup shows a neighbour's
+           label. CF-012: form-icon-wrapper or the search/calendar icon renders invisible. -->
+      <div class="col-md-8 form-icon-wrapper">
+        <label for="cm_Location" class="pb-1 required">Critical Care Location</label>
+        <cm-dictionary
+          dictionary="Locations"
+          formControlName="Location"
+          fieldLabelText="Critical Care Location"
+          container="body"
+          [id]="'cm_Location'"
+          [readonly]="isInquiry"
+          [cmclass]="hasError(theForm.get('Location')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.location"
+        ></cm-dictionary>
+        @if (hasError(theForm.get('Location'))) {
+        <span class="d-block text-invalid">{{ validationError(theForm.get('Location')) }}</span>
+        }
+      </div>
+
+      <!-- MaxLength 10 + invalid-cache-chars (~ ^ \). -->
+      <div class="col-md-4">
+        <label for="cm_Room" class="pb-1">Room</label>
+        <cm-text
+          id="cm_Room"
+          formControlName="Room"
+          [readonly]="isInquiry"
+          [maxlength]="10"
+          [cmclass]="hasError(theForm.get('Room')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.room"
+        ></cm-text>
+        @if (hasError(theForm.get('Room'))) {
+        <span class="d-block text-invalid">{{ validationError(theForm.get('Room')) }}</span>
+        }
+      </div>
+    </div>
+
+    <div class="row pt-2">
+      <div class="col-md-4 form-icon-wrapper">
+        <label for="cm_FromLocation" class="pb-1">From Location</label>
+        <cm-dictionary
+          dictionary="Locations"
+          formControlName="FromLocation"
+          fieldLabelText="From Location"
+          container="body"
+          [id]="'cm_FromLocation'"
+          [readonly]="isInquiry"
+          [cmclass]="hasError(theForm.get('FromLocation')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.fromLocation"
+        ></cm-dictionary>
+        @if (hasError(theForm.get('FromLocation'))) {
+        <span class="d-block text-invalid">{{ validationError(theForm.get('FromLocation')) }}</span>
+        }
+      </div>
+
+      <div class="col-md-4 form-icon-wrapper">
+        <label for="cm_Specialty" class="pb-1">Specialty</label>
+        <cm-dictionary
+          dictionary="Specialties"
+          formControlName="Specialty"
+          fieldLabelText="Specialty"
+          container="body"
+          [id]="'cm_Specialty'"
+          [readonly]="isInquiry"
+          [cmclass]="hasError(theForm.get('Specialty')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.specialty"
+        ></cm-dictionary>
+        @if (hasError(theForm.get('Specialty'))) {
+        <span class="d-block text-invalid">{{ validationError(theForm.get('Specialty')) }}</span>
+        }
+      </div>
+
+      <!-- CF-015: legacy sets DictSearchIndices = CodeOtherNosName on this provider lookup
+           (CriticalCare.vb:354-357); carrying it is part of the term-set contract, not styling.
+           Its paired DictIndexExactMatch = FirstSecond has NO equivalent input on any cm-dictionary*
+           control — recorded as unimplementable rather than inventing an attribute. -->
+      <div class="col-md-4 form-icon-wrapper">
+        <label for="cm_Physician" class="pb-1">Physician</label>
+        <cm-dictionary
+          dictionary="Providers"
+          searchIndices="CodeOtherNosName"
+          formControlName="Physician"
+          fieldLabelText="Physician"
+          container="body"
+          [id]="'cm_Physician'"
+          [readonly]="isInquiry"
+          [cmclass]="hasError(theForm.get('Physician')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.physician"
+        ></cm-dictionary>
+        @if (hasError(theForm.get('Physician'))) {
+        <span class="d-block text-invalid">{{ validationError(theForm.get('Physician')) }}</span>
+        }
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ Length of Stay (fields 6-8) ============ -->
+  <div class="criticalcare-section">
+    <div class="criticalcare-section-title">Length of Stay</div>
+    <div class="row">
+      <!-- Legacy-mandatory (SetMandatory, CriticalCare.vb:571 + bold label). Cannot be cleared while a
+           Discharge Date exists — carried by notAfterOtherDateValidator + the parent's cross-revalidate. -->
+      <div class="col-md-4 form-icon-wrapper">
+        <label for="cm_DateOfAdmission" class="pb-1 required">Admit Date</label>
+        <cm-date
+          formControlName="DateOfAdmission"
+          [id]="'cm_DateOfAdmission'"
+          [readonly]="isInquiry"
+          (changed)="onDateChanged()"
+          [cmclass]="hasError(theForm.get('DateOfAdmission')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.dateOfAdmission"
+        ></cm-date>
+        @if (hasError(theForm.get('DateOfAdmission'))) {
+        <span class="d-block text-invalid">{{ validationError(theForm.get('DateOfAdmission')) }}</span>
+        }
+      </div>
+
+      <!-- Legacy's two conditional rules are kept: it cannot be entered before Admit Date, and Admit
+           Date cannot be cleared while it is populated (CriticalCare.vb:1547-1577). -->
+      <div class="col-md-4 form-icon-wrapper">
+        <label for="cm_DateOfDischarge" class="pb-1">Discharge Date</label>
+        <cm-date
+          formControlName="DateOfDischarge"
+          [id]="'cm_DateOfDischarge'"
+          [readonly]="isInquiry"
+          (changed)="onDateChanged()"
+          [cmclass]="hasError(theForm.get('DateOfDischarge')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.dateOfDischarge"
+        ></cm-date>
+        @if (hasError(theForm.get('DateOfDischarge'))) {
+        <span class="d-block text-invalid">{{
+          validationError(theForm.get('DateOfDischarge'))
+        }}</span>
+        }
+      </div>
+
+      <!-- LOS: computed + read-only, but PERSISTED (ServerClasses.vb CriticalCare.CriticalCareLOS) —
+           the parent setValue()s this control so getRawValue() carries it (CF-018). -->
+      <div class="col-md-4">
+        <label for="cm_CriticalCareLOS" class="pb-1">LOS</label>
+        <cm-text id="cm_CriticalCareLOS" formControlName="CriticalCareLOS" [readonly]="true" [maxlength]="5" [attr.data-testid]="testIds.criticalCareLos"></cm-text>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ Disposition & Acuity (fields 9-11) ============ -->
+  <div class="criticalcare-section">
+    <div class="criticalcare-section-title">Disposition &amp; Acuity</div>
+    <div class="row">
+      <div class="col-md-4 form-icon-wrapper">
+        <label for="cm_CodeStatus" class="pb-1">Code Status</label>
+        <cm-dictionary
+          dictionary="CritCodeStatus"
+          formControlName="CodeStatus"
+          fieldLabelText="Code Status"
+          container="body"
+          [id]="'cm_CodeStatus'"
+          [readonly]="isInquiry"
+          [cmclass]="hasError(theForm.get('CodeStatus')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.codeStatus"
+        ></cm-dictionary>
+        @if (hasError(theForm.get('CodeStatus'))) {
+        <span class="d-block text-invalid">{{ validationError(theForm.get('CodeStatus')) }}</span>
+        }
+      </div>
+
+      <div class="col-md-4 form-icon-wrapper">
+        <label for="cm_Disposition" class="pb-1">Disposition Location</label>
+        <cm-dictionary
+          dictionary="Locations"
+          formControlName="Disposition"
+          fieldLabelText="Disposition Location"
+          container="body"
+          [id]="'cm_Disposition'"
+          [readonly]="isInquiry"
+          [cmclass]="hasError(theForm.get('Disposition')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.disposition"
+        ></cm-dictionary>
+        @if (hasError(theForm.get('Disposition'))) {
+        <span class="d-block text-invalid">{{
+          validationError(theForm.get('Disposition'))
+        }}</span>
+        }
+      </div>
+
+      <!-- NonNegativeNumeric + MaxLength 8 + invalid-cache-chars. -->
+      <div class="col-md-4">
+        <label for="cm_Acuity" class="pb-1">Acuity</label>
+        <cm-text
+          id="cm_Acuity"
+          formControlName="Acuity"
+          [readonly]="isInquiry"
+          [maxlength]="8"
+          [cmclass]="hasError(theForm.get('Acuity')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.acuity"
+        ></cm-text>
+        @if (hasError(theForm.get('Acuity'))) {
+        <span class="d-block text-invalid">{{ validationError(theForm.get('Acuity')) }}</span>
+        }
+      </div>
+    </div>
+  </div>
+</div>
+}
