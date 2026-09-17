@@ -49,6 +49,7 @@ describe('ReportingService (17.15 Report Group definition + 17.1 User Report Def
       'userReportDefnSQLViewOIDGet',
       'userReportDefnColumnLoad',
       'getRptType',
+      'reporTrackRptDocLookupsPrime',
     ]);
     hcm = jasmine.createSpyObj('HCMService', ['codeCheckDuplicate']);
 
@@ -1165,6 +1166,129 @@ describe('ReportingService (17.15 Report Group definition + 17.1 User Report Def
       service.codeDuplicateOwner(Dictionary.UserReportDefinition529, 'TAKEN', 0).subscribe({
         next: () => done.fail('the failure was swallowed'),
         error: () => done(),
+      });
+    });
+  });
+
+  /**
+   * 17.13 Report & Document Definition.
+   *
+   * These specs exist because the screen shipped empty while the suite was green: the unwrap read
+   * `Results.Tables[0].Rows`, a shape no `dictionarylookup` response has, and `DictLookupResults.Results`
+   * is typed `any` so nothing failed to compile. Every mock below therefore uses the REAL response shape
+   * from `Dictionaries.parseDictionary()` (`src/cm-core/classes/dictionaries.ts`:836-837) — `Results.Dict`,
+   * or a bare array on `Results`. A mock that invents a shape proves nothing about the live call.
+   */
+  describe('loadReportDocumentList (17.13)', () => {
+    /** Answers each of the two lookups by its dictionary, so per-set type stamping is observable. */
+    function stubLookups(reports: unknown[], documents: unknown[], bare = false): void {
+      core.dictionaryLookup.and.callFake(((params: { DictNum?: Dictionary }) => {
+        const set = params?.DictNum === Dictionary.ReporTrackReportsOnly ? reports : documents;
+        return of(bare ? { Results: set } : { Results: { Dict: set } });
+      }) as never);
+    }
+
+    beforeEach(() => {
+      reporTrack.reporTrackRptDocLookupsPrime.and.returnValue(of(true) as never);
+    });
+
+    it('should read rows from Results.Dict and stamp the type of the set each arrived on', (done) => {
+      stubLookups([{ OID: 1, Name: 'Census Report' }], [{ OID: 2, Name: 'Discharge Letter' }]);
+
+      service.loadReportDocumentList().subscribe((rows) => {
+        expect(rows).toEqual([
+          { name: 'Census Report', reportType: 'ReporTrack Report' },
+          { name: 'Discharge Letter', reportType: 'ReporTrack Document' },
+        ]);
+        done();
+      });
+    });
+
+    it('should read rows when Results is itself the bare array', (done) => {
+      stubLookups([{ Name: 'Census Report' }], [], true);
+
+      service.loadReportDocumentList().subscribe((rows) => {
+        expect(rows).toEqual([{ name: 'Census Report', reportType: 'ReporTrack Report' }]);
+        done();
+      });
+    });
+
+    /** A named DisplayFields set can come back as one unlabelled column (AB#1721699). */
+    it('should fall back to Description then DisplayValue for the name', (done) => {
+      stubLookups([{ Description: 'By Description' }], [{ DisplayValue: 'By DisplayValue' }]);
+
+      service.loadReportDocumentList().subscribe((rows) => {
+        expect(rows.map((row) => row.name)).toEqual(['By Description', 'By DisplayValue']);
+        done();
+      });
+    });
+
+    it('should drop nameless rows rather than render blank hyperlinks', (done) => {
+      stubLookups([{ OID: 1 }, { Name: '   ' }, { Name: 'Real' }], []);
+
+      service.loadReportDocumentList().subscribe((rows) => {
+        expect(rows).toEqual([{ name: 'Real', reportType: 'ReporTrack Report' }]);
+        done();
+      });
+    });
+
+    it('should prime the session lookup set before either dictionary is read', (done) => {
+      stubLookups([], []);
+      reporTrack.reporTrackRptDocLookupsPrime.and.callFake((() => {
+        expect(core.dictionaryLookup).not.toHaveBeenCalled();
+        return of(true);
+      }) as never);
+
+      service.loadReportDocumentList().subscribe(() => {
+        expect(reporTrack.reporTrackRptDocLookupsPrime).toHaveBeenCalledTimes(1);
+        expect(core.dictionaryLookup).toHaveBeenCalledTimes(2);
+        done();
+      });
+    });
+
+    it('should request the whole set — MaxToReturn 9999, no PageSize (no page offset exists)', (done) => {
+      stubLookups([], []);
+
+      service.loadReportDocumentList().subscribe(() => {
+        const params = core.dictionaryLookup.calls.first().args[0] as {
+          MaxToReturn?: number;
+          PageSize?: number;
+          Input?: string;
+        };
+        expect(params.MaxToReturn).toBe(9999);
+        expect(params.PageSize).toBeUndefined();
+        expect(params.Input).toBe('');
+        done();
+      });
+    });
+
+    /**
+     * The prime endpoint is `[RequiredPermissions(RPTRK)]` and answers 401. That must surface as a
+     * failure — never as an empty grid, which reads as "no reports exist".
+     */
+    it('should error, not answer empty, when the prime fails', (done) => {
+      reporTrack.reporTrackRptDocLookupsPrime.and.returnValue(
+        throwError(() => new Error('401')) as never
+      );
+      stubLookups([{ Name: 'Census Report' }], []);
+
+      service.loadReportDocumentList().subscribe({
+        next: () => done.fail('a failed prime was rendered as data'),
+        error: () => {
+          expect(core.dictionaryLookup).not.toHaveBeenCalled();
+          done();
+        },
+      });
+    });
+
+    it('should map a prime failure to false rather than throwing', (done) => {
+      reporTrack.reporTrackRptDocLookupsPrime.and.returnValue(
+        throwError(() => new Error('401')) as never
+      );
+
+      service.primeReportDocumentLookups().subscribe((primed) => {
+        expect(primed).toBeFalse();
+        done();
       });
     });
   });

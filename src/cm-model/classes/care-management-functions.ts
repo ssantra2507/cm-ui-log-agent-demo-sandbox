@@ -979,6 +979,27 @@ export class CMFunctionsTree {
     },
   };
 
+  /**
+   * Report & Document Definition (17.13) — legacy `SQLReporting/ReporTrack.vb`.
+   *
+   * Shape copied from `FileStructureExplorer` above, the same `FeatureLevel.System` reporting screen. No
+   * `IDView`: there is no `RPTRKI` inquiry code in `Permissions.cs`, so the screen has ONE mode, and
+   * declaring an inquiry variant would route users into the "Available in desktop application only" path.
+   */
+  public static ReporTrack: CMModuleFunction = {
+    IDEdit: MidasFunctions.RPTRK,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/reporting/report-document-definition/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.RPTRK],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
   public static DataVisionSmartReport: CMModuleFunction = {
     IDEdit: MidasFunctions.DVR,
     FeatureLevel: FeatureLevel.System,
@@ -1597,6 +1618,20 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.FSE,
       ClickAction: 'openDefaultRouteFunction',
     },
+    {
+      // CF-023 — 17.13. Required even though `sidebar.component.ts`'s `clickEventHandler` now has a
+      // `default:` arm that delegates to `MenuService`: `getFavoriteListDataForItem` resolves the favorite
+      // from THIS list first and returns null when the code is absent, so the favorite is dropped before
+      // any dispatcher runs.
+      //
+      // ENTRY ONLY — no Inquiry entry, because there is no `RPTRKI` code in `Permissions.cs`. Adding one
+      // would route users into the "Available in desktop application only" path.
+      //
+      // Menu label spells it "and"; the page title uses "&" (D-8).
+      DisplayName: 'Report and Document Definition',
+      FunctionCode: MidasFunctions.RPTRK,
+      ClickAction: 'openDefaultRouteFunction',
+    },
   ];
 
   /** Care Management Functions class constructor */
@@ -1983,6 +2018,12 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.RPD,
+          },
+          {
+            // 17.13 — System Management → Reporting → Report and Document Definition. This is the SM mega
+            // menu (`getMegaMenuSMNavigationMenu`), not `getMegaMenuNavigationMenu`, matching where the
+            // already-migrated RPD / RTGD Reporting screens sit.
+            FunctionCode: MidasFunctions.RPTRK,
           },
         ],
       },
@@ -2467,7 +2508,6 @@ ROLEDF: 0
 ROLEMT: 0
 RPD: 0
 RPP: 0
-RPTRK: 0
 RRDEE: 0
 RRU: 0
 RSKWT: 0

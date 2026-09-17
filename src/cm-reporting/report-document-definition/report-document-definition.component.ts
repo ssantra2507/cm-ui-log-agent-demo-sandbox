@@ -1,0 +1,443 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  CUSTOM_ELEMENTS_SCHEMA,
+  DestroyRef,
+  inject,
+  OnInit,
+  signal,
+} from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { ActivatedRoute, Router } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
+import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
+import { MidasFunctions } from 'projects/cm-midas-api/model/midasFunctions';
+import { OpenComponent, PillParameter } from 'src/cm-core/classes/opencomponent';
+import { PillEntity } from 'src/cm-model/public-api';
+import { closePillEventData, OpenitemsService } from 'src/cm-services/app/openitems.service';
+import { AuthenticationService } from 'src/cm-services/core/authentication.service';
+import { MenuService } from 'src/cm-services/core/menu.service';
+import { PatientService } from 'src/cm-services/core/patient.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { HelpService } from 'src/cm-help/service/help.service';
+import { ReportDocumentRow, ReportingService } from 'src/cm-services/reporting/reporting.service';
+import { ReportDocumentDefinitionTestIds } from './report-document-definition.testids';
+import {
+  ReportDocumentListComponent,
+  ReportDocumentRowActionEvent,
+} from './report-document-list/report-document-list.component';
+
+/** The three type chips. `ALL` is the landing state. */
+export type ReportDocumentFilter = 'ALL' | 'REPORT' | 'DOCUMENT';
+
+/**
+ * What the pill restores on re-open (3.2 / launch path 6).
+ *
+ * `extends PillEntity` is required, not cosmetic: `OpenComponent<S extends PillEntity>`
+ * (`cm-core/classes/opencomponent.ts:20`) constrains its type parameter, and the base's `getStoredData()`
+ * reads framework members (`ShowRules`, `DataLockID`) off the parsed session blob. A bare interface
+ * fails to compile with TS2559.
+ */
+export interface ReportDocumentDefinitionPillState extends PillEntity {
+  searchTerm: string;
+  typeFilter: ReportDocumentFilter;
+  pageNumber: number;
+  sortField: string;
+  sortOrder: number;
+}
+
+/**
+ * Report & Document Definition (17.13) — legacy `SQLReporting/ReporTrack.vb`, function code `RPTRK`.
+ *
+ * This slice is the landing LIST only: read-only, searchable, sortable, filterable. The report
+ * editor/canvas belongs to 17.1 / 17.10-17.12 and group definitions to 17.15, so every mutating row action
+ * here is a permission-gated stub.
+ *
+ * `FeatureLevel.System` ⇒ extends `OpenComponent`, not `ModuleComponent`: there is no patient/encounter
+ * record, `lockCheckID` resolves to the constant `1`, and there is consequently no `cleanupPage(lockId)`
+ * obligation. Modelled on 17.1's `user-report-definition.component.ts`, the closest sibling (same module,
+ * same feature level, same landing-list shape).
+ *
+ * `ChangeDetectionStrategy.Default`, deliberately: `OnPush` here would strand the grid child's delayed row
+ * publish (CF-032), exactly as documented on 17.1's host.
+ */
+// `standalone` is omitted — it is the default in this Angular version, and the flag is deprecated.
+@Component({
+  selector: 'cm-app-report-document-definition',
+  changeDetection: ChangeDetectionStrategy.Default,
+  imports: [CommonModule, NgxSpinnerModule, ReportDocumentListComponent],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  templateUrl: './report-document-definition.component.html',
+  styleUrl: './report-document-definition.component.scss',
+})
+export class ReportDocumentDefinitionComponent
+  extends OpenComponent<ReportDocumentDefinitionPillState>
+  implements OnInit
+{
+  private route = inject(ActivatedRoute);
+  private reportingService = inject(ReportingService);
+  private authenticationService = inject(AuthenticationService);
+  /**
+   * `MenuService.openDefaultRouteFunction` is the same dispatcher the mega menu and the Favorites rail
+   * use, so a traverse goes through one code path (pill reuse, feature-level lock check, development-status
+   * gating) instead of a bare `router.navigate` that would bypass all three.
+   */
+  private menuService = inject(MenuService);
+  private patientService = inject(PatientService);
+  private toastService = inject(ToastNotificationService);
+  private helpService = inject(HelpService);
+  private spinner = inject(NgxSpinnerService);
+  private destroyRef = inject(DestroyRef);
+
+  readonly testIds = ReportDocumentDefinitionTestIds;
+
+  readonly functionCode = signal<string>(MidasFunctions.RPTRK);
+
+  /** The fetched union of the two dictionary sets. */
+  readonly rows = signal<ReportDocumentRow[]>([]);
+
+  /**
+   * Three load states, never two. `AuthenticationGuard` checks only `isAuthenticated()`
+   * (`cm-core/guards/authentication.guard.ts`) and no route in `cm-reporting.routes.ts` declares a feature
+   * gate, so a hand-typed URL DOES mount this component for a user without `RPTRK` — the prime then
+   * answers 401. Rendering that as "No results found." is the defect these two flags exist to prevent.
+   */
+  readonly loading = signal(false);
+  readonly loadFailed = signal(false);
+
+  // ---- The single filter predicate. It lives HERE, not in the grid, so the "N results" line and the
+  // grid's row set are computed from one source of truth and cannot disagree.
+  readonly searchTerm = signal('');
+  readonly typeFilter = signal<ReportDocumentFilter>('ALL');
+
+  /** Restored view state handed down to the grid on first render. */
+  readonly restoredPage = signal(1);
+  readonly restoredSortField = signal('name');
+  readonly restoredSortOrder = signal(1);
+
+  private listPage = 1;
+  private listSortField = 'name';
+  private listSortOrder = 1;
+
+  readonly filteredRows = computed<ReportDocumentRow[]>(() => {
+    const term = this.searchTerm().toLowerCase().trim();
+    const chip = this.typeFilter();
+    return this.rows().filter((row) => {
+      // Search is NAME-ONLY, deliberately: matching the Type column too would make the chip redundant and
+      // let a search for "document" return every document row.
+      if (term && !(row.name ?? '').toLowerCase().includes(term)) {
+        return false;
+      }
+      if (chip === 'REPORT') {
+        return row.reportType === 'ReporTrack Report';
+      }
+      if (chip === 'DOCUMENT') {
+        return row.reportType === 'ReporTrack Document';
+      }
+      return true;
+    });
+  });
+
+  /** The "N results" line between the toolbar and the grid — the FILTERED count, not the fetched total. */
+  readonly resultCount = computed(() => this.filteredRows().length);
+  readonly resultCountLabel = computed(() =>
+    this.resultCount() === 1 ? '1 result' : `${this.resultCount()} results`
+  );
+
+  // ---- Permission gates.
+  //
+  // Every one resolves the TARGET's own function code, never `RPTRK` (CF-026). The asymmetry is real: a
+  // user can hold `RPTRK` without `FSE`, `RPD`, `RTKI`, `RTKE` or `RTKD`. Absent permission HIDES the
+  // affordance — it is never rendered disabled.
+  //
+  // `(code, true, false, false, false)` matches the cm-reporting convention
+  // (`user-report-processing.component.ts:452`): no worklist OR (this screen has no worklist launch path),
+  // no edit-from-view expansion (none of these codes has a view variant), and no `isFunctionSupported`
+  // narrowing — `RTKI`/`RTKE`/`RTKD` are action-level codes with no `functionList` entry of their own.
+  readonly canOpenFileStructureExplorer = signal(false);
+  readonly canOpenDefinition = signal(false);
+  readonly canImport = signal(false);
+  readonly canExport = signal(false);
+  readonly canDelete = signal(false);
+  /**
+   * Duplicate has no legacy counterpart (`ReporTrack.vb:8893-8896` gates Import/Export/Delete/Rename only)
+   * — it comes from the React reference. It CREATES a definition, so it is gated on the definition
+   * editor's code `RPD`, the same code that owns creation. Recorded rather than invented silently.
+   */
+  readonly canDuplicate = computed(() => this.canOpenDefinition());
+
+  constructor(
+    protected openItemsService: OpenitemsService,
+    protected modalService: BsModalService,
+    protected router: Router
+  ) {
+    super(openItemsService, modalService, router);
+  }
+
+  ngOnInit(): void {
+    this.functionCode.set(this.route.snapshot.params.FunctionCode || MidasFunctions.RPTRK);
+
+    // CF-030 — BOTH clears. A `FeatureLevel.System` screen has no patient and no non-patient context, and
+    // leaving either behind makes the next patient-scoped screen open against a stale header.
+    this.patientService.clearPatient();
+    this.patientService.clearNonPatient();
+
+    this.resolvePermissions();
+    this.initializePill();
+    this.loadList();
+  }
+
+  private resolvePermissions(): void {
+    this.canOpenFileStructureExplorer.set(this.hasCode(MidasFunctions.FSE));
+    this.canOpenDefinition.set(this.hasCode(MidasFunctions.RPD));
+    this.canImport.set(this.hasCode(MidasFunctions.RTKI));
+    this.canExport.set(this.hasCode(MidasFunctions.RTKE));
+    this.canDelete.set(this.hasCode(MidasFunctions.RTKD));
+  }
+
+  private hasCode(code: MidasFunctions): boolean {
+    return this.authenticationService.hasFunctionOrWorklistFunctionSecurity(code, true, false, false, false);
+  }
+
+  private initializePill(): void {
+    const pillParams: PillParameter = {
+      Name: 'Report & Document Definition',
+      Description: '',
+      Route: `/reporting/report-document-definition/${this.functionCode()}`,
+      componentKey: this.functionCode(),
+    };
+    const foundPill = this.getOrInitializePill(pillParams);
+    if (foundPill) {
+      const storedData = this.getStoredData();
+      if (storedData) {
+        this.searchTerm.set(storedData.searchTerm ?? '');
+        this.typeFilter.set(storedData.typeFilter ?? 'ALL');
+        this.listPage = storedData.pageNumber || 1;
+        this.listSortField = storedData.sortField || 'name';
+        this.listSortOrder = storedData.sortOrder || 1;
+        this.restoredPage.set(this.listPage);
+        this.restoredSortField.set(this.listSortField);
+        this.restoredSortOrder.set(this.listSortOrder);
+      }
+    }
+
+    // CF-005 — the footer only EMITS pill-close; nothing happens unless this component subscribes and
+    // runs the close path itself.
+    this.openItemsService.pillCloseEvent
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((event: closePillEventData) => {
+        if (event?.id === this.footerItemIndex) {
+          this.closePill();
+        }
+      });
+  }
+
+  /**
+   * No lock release here, unlike 17.1's close path: `FeatureLevel.System` takes no record lock, so there is
+   * no `LockID` to hand back — the pill teardown is the whole contract.
+   */
+  private closePill(): void {
+    this.purgeSelf();
+    this.router.navigate([this.getReturnRoute()]);
+  }
+
+  /**
+   * Load the list. The prime lands before either lookup and a failed prime surfaces as an error, so a
+   * user without `RPTRK` sees the "unable to load" copy rather than an empty grid.
+   */
+  loadList(): void {
+    this.loading.set(true);
+    this.loadFailed.set(false);
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    this.reportingService
+      .loadReportDocumentList()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (rows) => {
+          this.rows.set(rows ?? []);
+          this.loading.set(false);
+          this.spinner.hide();
+          this.saveDataToSessionStorage();
+        },
+        error: () => {
+          this.rows.set([]);
+          this.loadFailed.set(true);
+          this.loading.set(false);
+          this.spinner.hide();
+          this.toastService.ErrorToast('Unable to load report and document definitions.');
+        },
+      });
+  }
+
+  // ---- Toolbar
+
+  /**
+   * `sympl-search-box` emits `symplvalue` as a `CustomEvent`, but the same handler is reachable with a
+   * plain string or a native input event, so all three shapes are normalised before filtering.
+   *
+   * No `noInvalidCacheCharacters()` here and no character-set filtering of rows: the term is never sent to
+   * the server (the whole set is already in memory) so there is nothing for a Cache-character rule to
+   * protect, and rejecting characters would silently hide rows whose names contain them.
+   */
+  onSearchChange(event: string | CustomEvent | Event): void {
+    let value = '';
+    if (typeof event === 'string') {
+      value = event;
+    } else if ((event as CustomEvent).detail !== undefined) {
+      value = (event as CustomEvent).detail as string;
+    } else if ((event as Event).target) {
+      value = ((event as Event).target as HTMLInputElement).value;
+    }
+    this.searchTerm.set(value ?? '');
+    this.saveDataToSessionStorage();
+  }
+
+  /** `search` already fires on Enter, and the predicate is live, so this only persists the state. */
+  onSearch(): void {
+    this.saveDataToSessionStorage();
+  }
+
+  /** `sympl-search-box` emits `clear` but NOT `search`, so the term must be reset explicitly. */
+  onSearchCleared(): void {
+    this.searchTerm.set('');
+    this.saveDataToSessionStorage();
+  }
+
+  onFilterChange(filter: ReportDocumentFilter): void {
+    this.typeFilter.set(filter);
+    this.saveDataToSessionStorage();
+  }
+
+  /**
+   * Cross-connection to File Structure Explorer (legacy `btnFSE`, `ReporTrack.vb:801`) — CF-026: the
+   * traverse carries the TARGET's code `FSE`, never `RPTRK`, and goes through the shared dispatcher.
+   *
+   * No save-before-traverse gate: this surface persists nothing, so there is no dirty state to lose.
+   */
+  openFileStructureExplorer(): void {
+    this.markTraversal();
+    this.menuService.openDefaultRouteFunction({
+      DisplayName: 'File Structure Explorer',
+      FunctionCode: MidasFunctions.FSE,
+      ClickAction: 'openDefaultRouteFunction',
+    });
+  }
+
+  /** Import (`RTKI`) — stub in this slice; the endpoint it needs does not exist yet. */
+  onImport(): void {
+    this.notAvailable('Import');
+  }
+
+  // ---- Create menu
+  //
+  // Two options, matching the two dictionary sets this list unions. Legacy's third ReporTrack type
+  // (Linked Document) is deliberately absent — it never appears in this list either.
+  readonly createMenuItems: ISymplContextualMenuItem[] = [
+    { key: 'report', text: 'Report definition', icon: 'si-file-text' },
+    { key: 'document', text: 'Document definition', icon: 'si-file-text' },
+  ];
+
+  readonly createMenuVisible = signal(false);
+  /** The flyout's anchor, captured from the click — see the template comment on `target`. */
+  readonly createMenuTarget = signal<HTMLElement | null>(null);
+
+  onCreateMenuToggle(event: Event): void {
+    this.createMenuTarget.set(event.currentTarget as HTMLElement);
+    this.createMenuVisible.update((visible) => !visible);
+  }
+
+  /** Alloy emits `menuClose` for both an outside click and Escape, so this is the only close path needed. */
+  onCreateMenuClosed(): void {
+    this.createMenuVisible.set(false);
+  }
+
+  onCreateOptionSelected(event: Event): void {
+    const key = (event as CustomEvent<string | number>).detail;
+    this.createMenuVisible.set(false);
+    this.openDefinitionEditor(key === 'document' ? 'Document' : 'Report');
+  }
+
+  // ---- Grid
+
+  onRowAction(event: ReportDocumentRowActionEvent): void {
+    switch (event.action) {
+      case 'open':
+        this.openDefinitionEditor(
+          event.row?.reportType === 'ReporTrack Document' ? 'Document' : 'Report',
+          event.row
+        );
+        break;
+      case 'duplicate':
+        this.notAvailable('Duplicate');
+        break;
+      case 'export':
+        this.notAvailable('Export');
+        break;
+      case 'delete':
+        this.notAvailable('Delete');
+        break;
+    }
+  }
+
+  /**
+   * The Create Definition editor — the single target of BOTH the Create menu and a row's name/Open action,
+   * as in the design: creating and opening land on the same surface, blank or populated.
+   *
+   * **This deliberately no longer traverses to User Report Definition (`RPD`).** That was wrong, not just
+   * imprecise: 17.1 is a *different* legacy screen (the Crystal/SQL report-definition list), it has no
+   * record slot on its route (`user-report-definition/:FunctionCode`), and it opens on its own landing
+   * list — so a row click left the user on an unrelated list with their selection silently discarded.
+   *
+   * The Create Definition surface itself does not exist yet — `cm-reporting.routes.ts` has no route for it
+   * and the editor/canvas belongs to a later slice — so this is a stub, consistent with every other
+   * mutating action here. It is a stub rather than a wrong destination on purpose: navigating somewhere
+   * plausible-but-incorrect is the harder defect to notice.
+   */
+  private openDefinitionEditor(type: 'Report' | 'Document', row?: ReportDocumentRow): void {
+    this.notAvailable(row ? `Opening "${row.name}"` : `Create ${type.toLowerCase()} definition`);
+  }
+
+  onListViewStateChanged(state: { pageNumber: number; sortField: string; sortOrder: number }): void {
+    this.listPage = state.pageNumber;
+    this.listSortField = state.sortField;
+    this.listSortOrder = state.sortOrder;
+    this.saveDataToSessionStorage();
+  }
+
+  /**
+   * The stub notice for every mutating action in this slice.
+   *
+   * `genericToast(..., 'warning')`, not an "info" toast: `ToastNotificationService` exposes only
+   * `success` / `error` / `warning` (`toast-notification.service.ts:4`), and `ErrorToast` would read as a
+   * failure when nothing failed.
+   */
+  private notAvailable(action: string): void {
+    this.toastService.genericToast(
+      `${action} is not available in this release.`,
+      'This action will be enabled in a later release.',
+      'warning'
+    );
+  }
+
+  loadHelpDocument(): void {
+    this.helpService.loadHelpDocument('ReporTrack_RPTRK');
+  }
+
+  /** No lock is taken — `FeatureLevel.System` resolves `lockCheckID` to a constant, not a record OID. */
+  protected override get dataLockId(): number {
+    return null;
+  }
+
+  protected getDataToStore(): ReportDocumentDefinitionPillState {
+    return {
+      searchTerm: this.searchTerm(),
+      typeFilter: this.typeFilter(),
+      pageNumber: this.listPage,
+      sortField: this.listSortField,
+      sortOrder: this.listSortOrder,
+    };
+  }
+}

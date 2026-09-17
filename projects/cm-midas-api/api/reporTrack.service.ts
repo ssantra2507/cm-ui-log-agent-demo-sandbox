@@ -1460,6 +1460,49 @@ export class ReporTrackService {
     }
 
     /**
+     *
+     *
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public reporTrackRptDocLookupsPrime(observe?: 'body', reportProgress?: boolean): Observable<boolean>;
+    public reporTrackRptDocLookupsPrime(observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<boolean>>;
+    public reporTrackRptDocLookupsPrime(observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<boolean>>;
+    public reporTrackRptDocLookupsPrime(observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<boolean>('post',`${this.basePath}/api/ReporTrack/ReporTrackRptDocLookupsPrime`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
      * 
      * 
      * @param sqlViewName 
