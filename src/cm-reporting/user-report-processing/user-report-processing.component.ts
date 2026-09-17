@@ -1642,7 +1642,7 @@ export class UserReportProcessComponent
    */
   private compileCrystalStandardReport(payload: StandardReportCompilePayload): void {
     const std = payload.stdReport;
-    const reportName = std.CrystalReportNames?.[0]?.CrystalReportName;
+    const reportName = payload.focusStdRpt?.CrystalReportName || std.CrystalReportNames?.[0]?.CrystalReportName;
     if (!reportName) {
       this.toastService.ErrorToast('No Crystal report name available for this report');
       return;
@@ -1659,6 +1659,7 @@ export class UserReportProcessComponent
       reportDisplayName: std.Name ?? '',
       userId: this.midasUser?.OID,
       fields: std.Fields ?? [],
+      focusStdRpt: payload.focusStdRpt,
       functionCode: 'SR' as MidasFunctions,
     });
   }

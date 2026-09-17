@@ -10165,6 +10165,24 @@ describe('UserReportProcessComponent', () => {
       expect(JSON.parse(sessionStorage.getItem(`user-report-parameters|${instance}`)!).name).toBe('CMTRA2');
     });
 
+    // AB#1754036 — FOCUS SUMMARY (FRR) has no CrystalReportNames; the .rpt name and the
+    // criteria both come from the FocusStdRpt payload.
+    it('should open a FOCUS SUMMARY report using the FocusStdRpt report name', () => {
+      component['midasUser'] = { OID: 1, SessionID: '99', Name: 'TestUser', Code: 'TST' } as any;
+      const focusStdRpt = { CrystalReportName: 'FocusEncSummary.rpt', FocusType: 'Encounter' } as any;
+      component.onStandardCompile({
+        ...mockPayload,
+        stdReport: { ...mockPayload.stdReport, ReportType: 'Crystal', CrystalReportNames: [] },
+        focusStdRpt,
+      });
+      expect(mockToastService.ErrorToast).not.toHaveBeenCalled();
+      const [url] = (window.open as jasmine.Spy).calls.mostRecent().args;
+      const instance = /instance=(\d+)/.exec(url as string)![1];
+      const stored = JSON.parse(sessionStorage.getItem(`user-report-parameters|${instance}`)!);
+      expect(stored.name).toBe('FocusEncSummary.rpt');
+      expect(stored.focusStdRpt).toEqual(focusStdRpt);
+    });
+
     afterEach(() => {
       Object.keys(localStorage)
         .filter((k) => k.startsWith('report-compile-data-'))
