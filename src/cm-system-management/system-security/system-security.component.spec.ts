@@ -420,14 +420,15 @@ describe('SystemSecurityComponent', () => {
       expect(openItemsService.setItemKey).toHaveBeenCalledWith(component.footerItemIndex, 'SCM');
     });
 
-    it('registers the pill with the actual router URL so a later sibling re-navigation can find it without a double-slash mismatch', () => {
+    it('registers the pill with the path-only router URL, stripping query params, so pill matching is not broken by transient URL extras', () => {
       create('SD');
       component.ngOnInit();
 
-      // GetRouteParams returns ['/system-security/', 'SD']; routeArr.join('/') would produce
-      // '/system-security//SD' (double slash). After the fix, Route: this.router.url is used instead,
-      // which Angular normalises to '/system-security/SD' — matching whatever syncPillToTab later
-      // stores there, so getOrInitializePill's route lookup succeeds on re-entry.
+      // routeArr.join('/') would produce '/system-security//SD' (double slash from trailing slash
+      // in DefaultRoute). After the fix, Route uses this.router.url.split('?')[0].split('#')[0],
+      // which the router stub exposes as '/system-security/SD' — the clean, canonical path that
+      // syncPillToTab will also store, so getOrInitializePill's route lookup succeeds on re-entry.
+      // Query params and fragment are stripped so transient URL extras are never baked into the route.
       expect(openItemsService.registerItem).toHaveBeenCalledWith(
         jasmine.any(String),
         jasmine.any(String),
@@ -447,8 +448,8 @@ describe('SystemSecurityComponent', () => {
       component.ngOnInit();
 
       // listenForSiblingTabSwitch synchronously fires → syncPillToTab('CS') → setItemKey(idx, 'CS').
-      // updateMyFooter({ componentKey: 'SD' }) runs BEFORE listenForSiblingTabSwitch (the fix), so
-      // it is not called again afterward and does not overwrite 'CS' back to 'SD'.
+      // updateMyFooter({ componentKey: 'SD' }) runs BEFORE listenForSiblingTabSwitch (after
+      // assignDataFromStorage), so it is not re-run afterward and does not overwrite 'CS' to 'SD'.
       const allKeyCalls = openItemsService.setItemKey.calls.all();
       expect(allKeyCalls[allKeyCalls.length - 1].args[1]).toBe('CS');
     });

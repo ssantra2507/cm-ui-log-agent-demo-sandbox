@@ -507,19 +507,16 @@ export class SystemSecurityComponent
     const fromStorage = this.getOrInitializePill({
       Name: this.title,
       Description: this.activeTabDescriptor?.label ?? '',
-      // Use the actual router URL rather than routeArr.join('/') — the latter produces a double
-      // slash ('/system-security//SD') because DefaultRoute ends with '/' and GetRouteParams
-      // returns ['/system-security/', functionCode]. The double slash means subsequent route
-      // lookups in getOrInitializePill fail when the stored pill's route was later rewritten to a
-      // clean URL by syncPillToTab (which reads this.router.url, no double slash).
-      Route: this.router.url,
+      // Use the actual router URL (path only, no query params or fragment) rather than
+      // routeArr.join('/') — the latter produces a double slash ('/system-security//SD') because
+      // DefaultRoute ends with '/' and GetRouteParams returns ['/system-security/', functionCode].
+      // The double slash means subsequent route lookups in getOrInitializePill fail when the stored
+      // pill's route was later rewritten to a clean URL by syncPillToTab. Query params and fragments
+      // are stripped so they are not baked into the canonical route, which would break pill matching
+      // when the component is initialised with a URL that carries transient extras.
+      Route: this.router.url.split('?')[0].split('#')[0],
       componentKey,
     });
-
-    // Set footer BEFORE listenForSiblingTabSwitch so the synchronous not-mounted-case replay
-    // (requestedSiblingFunctionCode) can override componentKey via syncPillToTab without being
-    // immediately overwritten by a subsequent updateMyFooter call.
-    this.updateMyFooter({ componentKey, description: this.activeTabDescriptor?.label ?? '' });
 
     // When APIs are slow, a destroyed HomeComponent's async continuation (encryptString resolves
     // after ~7 s) calls initializePageTracking() → selectItem(homeIndex), deselecting this pill,
@@ -544,6 +541,12 @@ export class SystemSecurityComponent
         this.assignDataFromStorage(stored);
       }
     }
+
+    // Set footer AFTER assignDataFromStorage so activeTabDescriptor reflects the restored tab
+    // rather than the stale initial-route tab. Still before listenForSiblingTabSwitch so the sync
+    // not-mounted-case replay (requestedSiblingFunctionCode → syncPillToTab) can override
+    // componentKey without being overwritten by a subsequent updateMyFooter call.
+    this.updateMyFooter({ componentKey, description: this.activeTabDescriptor?.label ?? '' });
 
     // Covers both the live-switch case (this shell already mounted, a different code just clicked —
     // arrives as a `pillTabSwitch` emission) and the not-mounted case (this instance was just
