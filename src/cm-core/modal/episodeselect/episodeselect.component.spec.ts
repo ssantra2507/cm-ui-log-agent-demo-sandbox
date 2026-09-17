@@ -5,6 +5,7 @@ import { Table } from 'primeng/table';
 import { EpisodeselectComponent } from './episodeselect.component';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { MidasFunctions } from 'projects/cm-midas-api';
+import { SubLevelSecurity } from 'src/cm-model/core';
 import moment from 'moment';
 
 describe('EpisodeselectComponent', () => {
@@ -18,8 +19,10 @@ describe('EpisodeselectComponent', () => {
     mockAuthService = jasmine.createSpyObj('AuthenticationService', [
       'allowLookupForSecuredEntry',
       'hasFunctionOrWorklistFunctionSecurity',
+      'getSubLevelSecurityLevelForFunction',
     ]);
     mockAuthService.allowLookupForSecuredEntry.and.returnValue(false);
+    mockAuthService.getSubLevelSecurityLevelForFunction.and.returnValue(SubLevelSecurity.Full);
 
     // Mock cmFunctions
     (mockAuthService as any).cmFunctions = {
@@ -81,6 +84,24 @@ describe('EpisodeselectComponent', () => {
       expect(component.isQualityReviewMode).toBeTrue();
     });
 
+    it('should set hideAddButton for QAR', () => {
+      component.episoderesult = { Caption: '', FunctionCode: MidasFunctions.QAR, Episodes: [] };
+      component.ngOnInit();
+      expect(component.hideAddButton).toBeTrue();
+    });
+
+    it('should set hideAddButton for the Infection Control IE-SURG picker', () => {
+      component.episoderesult = { Caption: '', FunctionCode: 'IE-SURG' as any, Episodes: [] };
+      component.ngOnInit();
+      expect(component.hideAddButton).toBeTrue();
+    });
+
+    it('should not set hideAddButton for a normal episode picker', () => {
+      component.episoderesult = { Caption: '', FunctionCode: MidasFunctions.SE, Episodes: [] };
+      component.ngOnInit();
+      expect(component.hideAddButton).toBeFalse();
+    });
+
     it('should set isConcurrentReviewModule for URE', () => {
       component.episoderesult = { Caption: '', FunctionCode: MidasFunctions.URE, Episodes: [] };
       component.ngOnInit();
@@ -132,6 +153,41 @@ describe('EpisodeselectComponent', () => {
     });
   });
 
+  describe('displayableEpisodes', () => {
+    const episodes = [
+      { IsSecured: false, Fields: [] },
+      { IsSecured: true, Fields: [] },
+    ];
+
+    it('should return all episodes for Full access', () => {
+      mockAuthService.getSubLevelSecurityLevelForFunction.and.returnValue(SubLevelSecurity.Full);
+      component.episoderesult = { Caption: '', FunctionCode: 'CME' as any, Episodes: episodes };
+      component.ngOnInit();
+      expect(component.displayableEpisodes).toEqual(episodes);
+    });
+
+    it('should return all episodes for EntryView ("episode display, no data access")', () => {
+      mockAuthService.getSubLevelSecurityLevelForFunction.and.returnValue(SubLevelSecurity.EntryView);
+      component.episoderesult = { Caption: '', FunctionCode: 'CME' as any, Episodes: episodes };
+      component.ngOnInit();
+      expect(component.displayableEpisodes).toEqual(episodes);
+    });
+
+    it('should hide secured episodes for EntryOnly ("episode display blocked")', () => {
+      mockAuthService.getSubLevelSecurityLevelForFunction.and.returnValue(SubLevelSecurity.EntryOnly);
+      component.episoderesult = { Caption: '', FunctionCode: 'CE' as any, Episodes: episodes };
+      component.ngOnInit();
+      expect(component.displayableEpisodes).toEqual([episodes[0]]);
+    });
+
+    it('should not set padEpisodeNo for EntryOnly even when secured episodes exist', () => {
+      mockAuthService.getSubLevelSecurityLevelForFunction.and.returnValue(SubLevelSecurity.EntryOnly);
+      component.episoderesult = { Caption: '', FunctionCode: 'CE' as any, Episodes: episodes };
+      component.ngOnInit();
+      expect(component.padEpisodeNo).toBeFalse();
+    });
+  });
+
   describe('close', () => {
     it('should hide the modal', () => {
       component.close();
@@ -156,6 +212,13 @@ describe('EpisodeselectComponent', () => {
       component.isQualityReviewMode = false;
       component.isInquiryMode = false;
       expect(component.getHeaderLabel()).toBe('Open an existing Event or add a new Event');
+    });
+
+    it('should return inquiry label when the Add button itself is hidden (e.g. IE-SURG)', () => {
+      component.isQualityReviewMode = false;
+      component.isInquiryMode = false;
+      component.hideAddButton = true;
+      expect(component.getHeaderLabel()).toBe('Open an existing Event');
     });
   });
 

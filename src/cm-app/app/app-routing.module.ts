@@ -98,7 +98,11 @@ export const routes: Routes = [
     loadChildren: () => import('src/cm-risk-mgmt/cm-risk-mgmt.module').then((m) => m.CmRiskMgmtModule),
     canActivate: [AuthenticationGuard],
   },
-
+  {
+    path: 'microbiology',
+    loadChildren: () => import('src/cm-microbiology/cm-microbiology.module').then((m) => m.CmMicrobiologyModule),
+    canActivate: [AuthenticationGuard],
+  },
   {
     path: 'registration',
     loadChildren: () => import('src/cm-registration/cm-registration.module').then((m) => m.CmRegistrationModule),
@@ -119,6 +123,14 @@ export const routes: Routes = [
     path: 'qualitymanagement',
     loadChildren: () =>
       import('src/cm-quality-management/cm-quality-management.module').then((m) => m.CmQualityManagementModule),
+    canActivate: [AuthenticationGuard],
+  },
+  {
+    path: 'clinicaldatamanagement',
+    loadChildren: () =>
+      import('src/cm-clinical-data-management/cm-clinical-data-management.module').then(
+        (m) => m.CmClinicalDataManagementModule
+      ),
     canActivate: [AuthenticationGuard],
   },
   {
@@ -146,6 +158,12 @@ export const routes: Routes = [
   {
     path: 'casemanagement',
     loadChildren: () => import('src/cm-case-management/cm-case-management.module').then((m) => m.CmHCMModule),
+    canActivate: [AuthenticationGuard],
+  },
+  {
+    path: 'infection-control',
+    loadChildren: () =>
+      import('src/cm-infection-control/cm-infection-control.routes').then((m) => m.CM_INFECTION_CONTROL_ROUTES),
     canActivate: [AuthenticationGuard],
   },
   {
