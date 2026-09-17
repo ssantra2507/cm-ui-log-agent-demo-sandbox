@@ -1548,11 +1548,18 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    * `cm-text` commits the raw keystroke to `Criteria` via its own CVA before this native `(input)`
    * listener on the host even runs, so the fix has to go back through `setValue` rather than the
    * DOM node cm-text wraps — writing to the input directly would desync it from the control.
+   *
+   * `emitEvent: false` because the write is a correction to the emission the CVA just made, not an
+   * edit of its own: the commit path (`onFieldNameChange` on focusout) is what publishes the final
+   * name, and nothing here derives state from `Criteria`'s `valueChanges` — `isPanelInvalid` skips
+   * `Criteria` outright. Suppressing only the notification: `setValue` still revalidates, and the
+   * model→view write is governed by `emitModelToViewChange`, so the input still shows the stripped
+   * text.
    */
   public stripInvalidFieldNameChars(row: FormGroup): void {
     const value = row?.get('Criteria')?.value ?? '';
     if (value.includes('`') || value.includes('~')) {
-      row.get('Criteria')?.setValue(value.replace(/[`~]/g, ''));
+      row.get('Criteria')?.setValue(value.replace(/[`~]/g, ''), { emitEvent: false });
     }
   }
 
