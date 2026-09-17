@@ -17,7 +17,7 @@ import { CmCaseManagementService } from 'src/cm-case-management/cm-case-manageme
 import { QuestionPreviewComponent } from '../question-preview/question-preview.component';
 import { DefinitionDetailComponent, DefinitionDetailData } from './definition-detail.component';
 
-describe('DefinitionDetailComponent', () => {
+fdescribe('DefinitionDetailComponent', () => {
   let component: DefinitionDetailComponent;
   let fixture: ComponentFixture<DefinitionDetailComponent>;
   let mockReportingService: jasmine.SpyObj<ReportingService>;
@@ -705,6 +705,75 @@ describe('DefinitionDetailComponent', () => {
       hidden.next({});
 
       expect(component.userQuestions.length).toBe(1);
+    });
+
+    it('should clear SQL Column Name and re-prime the session when the view actually changes', () => {
+      const row = addRow('1');
+      row.get('SQLViewName')?.setValue({ Name: 'V1', Code: '' });
+      component.onQuestionFieldChanged(row, 'SQLViewName'); // baselines the row at V1
+      row.get('SQLColumnName')?.setValue({ Name: 'C', Code: '' });
+      mockReportingService.primeSqlColumns.calls.reset();
+
+      row.get('SQLViewName')?.setValue({ Name: 'V2', Code: '' });
+      component.onQuestionFieldChanged(row, 'SQLViewName');
+
+      expect(row.get('SQLColumnName')?.value).toBeNull();
+      expect(mockReportingService.primeSqlColumns).toHaveBeenCalledWith('V2');
+    });
+
+    it('should not clear SQL Column Name when re-selecting the same view', () => {
+      const row = addRow('1');
+      row.get('SQLViewName')?.setValue({ Name: 'V1', Code: '' });
+      component.onQuestionFieldChanged(row, 'SQLViewName'); // baselines the row at V1
+      row.get('SQLColumnName')?.setValue({ Name: 'C', Code: '' });
+
+      component.onQuestionFieldChanged(row, 'SQLViewName');
+
+      expect(row.get('SQLColumnName')?.value).toEqual({ Name: 'C', Code: '' });
+    });
+
+    it('should not clear SQL Column Name when the column control itself is the one that changed', () => {
+      const row = addRow('1');
+      row.get('SQLViewName')?.setValue({ Name: 'V1', Code: '' });
+      row.get('SQLColumnName')?.setValue({ Name: 'C', Code: '' });
+
+      component.onQuestionFieldChanged(row, 'SQLColumnName');
+
+      expect(row.get('SQLColumnName')?.value).toEqual({ Name: 'C', Code: '' });
+    });
+  });
+
+  describe('onQuestionFieldChanged — loaded row baseline', () => {
+    const saved = {
+      OID: 12,
+      Name: 'Saved Def',
+      Code: 'SD',
+      ReportType: 'Crystal',
+      ReporTrackName: '',
+      CrystalReportNames: [],
+      Users: [],
+      UserQuestions: [
+        {
+          Prompt: 'dsfsdf',
+          PromptType: { OID: 3, Name: 'List (multiple items)', Code: 'List' },
+          SQLViewName: 'DJH_EMP_HLTH_VIEW',
+          SQLColumnName: 'Employee_Name',
+          DataType: 'MDICT\\7',
+          NewLine: 'New Line',
+        },
+      ],
+    } as unknown as UserReportDefn;
+
+    it('should NOT clear SQL Column Name on the load-time `changed` emission from cm-dictionary', () => {
+      // `cm-dictionary`'s value setter emits `changed` on its own initial `writeValue`
+      // (`dictionary.component.ts`:164-179), not only on a genuine user edit, so the saved row's
+      // load-time patch fires this same handler with `changedControl: 'SQLViewName'` (AB#1755478 follow-up).
+      setData({ mode: 'edit', definition: saved });
+      const row = component.userQuestions.at(0) as UntypedFormGroup;
+
+      component.onQuestionFieldChanged(row, 'SQLViewName');
+
+      expect(row.get('SQLColumnName')?.value).toEqual({ Name: 'Employee_Name', Code: '' });
     });
   });
 

@@ -343,7 +343,7 @@
               [maxToReturn]="dictionaryMaxToReturn"
               [id]="'cm_SQLViewName' + index"
               [cmclass]="grid?.get('SQLViewName')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-              (changed)="onQuestionFieldChanged(grid)"
+              (changed)="onQuestionFieldChanged(grid, 'SQLViewName')"
             ></cm-dictionary>
             @if (grid?.get('SQLViewName')?.invalid) {
               <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('SQLViewName')) }}</span>
@@ -362,7 +362,7 @@
               [id]="'cm_SQLColumnName' + index"
               [cmclass]="grid?.get('SQLColumnName')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
               (focusin)="onSqlColumnFocus(grid)"
-              (changed)="onQuestionFieldChanged(grid)"
+              (changed)="onQuestionFieldChanged(grid, 'SQLColumnName')"
             ></cm-dictionary>
             @if (grid?.get('SQLColumnName')?.invalid) {
               <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('SQLColumnName')) }}</span>
