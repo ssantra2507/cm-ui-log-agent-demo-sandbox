@@ -539,7 +539,7 @@ export class DefinitionDetailComponent {
    * not just the save.
    */
   private buildQuestionRow(question: UserReportDefnUserQuestions | null, fieldId: number): UntypedFormGroup {
-    return this.fb.group({
+    const row = this.fb.group({
       FieldID: [fieldId],
       isNew: [!question],
       // D-10 — the blanket `noInvalidCacheCharacters()` on Prompt. Legacy constrains it not at all, so
@@ -559,7 +559,14 @@ export class DefinitionDetailComponent {
       DataType: [question?.DataType ?? ''],
       NewLine: [question?.NewLine ?? ''],
     });
+    this.lastSqlView.set(row, question?.SQLViewName ?? '');
+    return row;
   }
+
+  // `cm-dictionary` emits `changed` on its OWN initial `writeValue`, not just on a real user edit — so
+  // the load-time patch of a saved row fires `onQuestionFieldChanged(row, 'SQLViewName')` too. Baselined
+  // per row here so that call is told apart from a genuine view change (see `onQuestionFieldChanged`).
+  private readonly lastSqlView = new WeakMap<UntypedFormGroup, string>();
 
   /**
    * A persisted SQL view/column name as a DictTermItem the dictionary control can display.
@@ -605,7 +612,7 @@ export class DefinitionDetailComponent {
   /**
    * The `grdQuestions_AfterColUpdate` port (3.8). Runs on view/column/prompt-type change for one row.
    */
-  onQuestionFieldChanged(row: UntypedFormGroup): void {
+  onQuestionFieldChanged(row: UntypedFormGroup, changedControl?: 'SQLViewName' | 'SQLColumnName'): void {
     const promptTypeOid = this.promptTypeOid(row);
 
     // Legacy blanks the Data Type FIRST, unconditionally (`:1196`), and only re-derives it when both the
@@ -628,6 +635,17 @@ export class DefinitionDetailComponent {
     this.applySqlColumnLock(row);
 
     const view = DefinitionDetailComponent.termName(row.get('SQLViewName')?.value);
+    // Legacy wipes SQL Column Name when the view TEXT actually changes (`UserReportDefn.vb`:1174-1180) — guarded
+    // against `lastSqlView` because `cm-dictionary` also fires `changed` on a saved row's initial load.
+    if (changedControl === 'SQLViewName' && view !== this.lastSqlView.get(row)) {
+      row.get('SQLColumnName')?.setValue(null, { emitEvent: false });
+    }
+    this.lastSqlView.set(row, view);
+    // Legacy primes the column session on view change (`UserReportDefn.vb`:1263-1269), not just on focus (AB#1755478).
+    if (view) {
+      this.reportingService.primeSqlColumns(view).pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+    }
+
     const column = DefinitionDetailComponent.termName(row.get('SQLColumnName')?.value);
     if (!view || !column) {
       return;
