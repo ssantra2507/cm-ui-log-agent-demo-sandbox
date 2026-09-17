@@ -405,9 +405,10 @@ export class ReportDocumentDefinitionComponent
   }
 
   private showDeleteConfirm(row: ReportDocumentRow, hasAssociatedView: boolean): void {
+    const entityLabel = row.reportType === 'ReporTrack Document' ? 'document' : 'report';
     const message = hasAssociatedView
-      ? `You are about to delete ${row.name}.\n\nThere is a view associated with this report that will be deleted and \nany User Report Processing entries using this report will also be deleted.\n\nThis action cannot be undone.\n\nAre you sure you wish to proceed?`
-      : `You are about to delete ${row.name}.\nAny User Report Processing entries using this report will also be deleted.\nThis action cannot be undone.\n\nAre you sure you wish to proceed?`;
+      ? `You are about to delete ${row.name}.\n\nThere is a view associated with this ${entityLabel} that will be deleted and \nany User Report Processing entries using this ${entityLabel} will also be deleted.\n\nThis action cannot be undone.\n\nAre you sure you wish to proceed?`
+      : `You are about to delete ${row.name}.\nAny User Report Processing entries using this ${entityLabel} will also be deleted.\nThis action cannot be undone.\n\nAre you sure you wish to proceed?`;
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
         title: 'Midas',
