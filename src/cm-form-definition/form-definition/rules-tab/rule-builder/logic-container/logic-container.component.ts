@@ -160,6 +160,26 @@ export class LogicContainerComponent implements OnChanges {
     return this.rulesTabService.isSetValueAction(this.selectedAction);
   }
 
+  /** The selected Set Value focus field's response type, resolved from the criteria. */
+  public get setValueResponseType(): string {
+    const fieldId = Number((this.actionGroup?.get('FieldTerm')?.value as DictTerm)?.OID) || 0;
+    if (!fieldId) {
+      return '';
+    }
+    const row = (this.criteria ?? []).find((c) => c?.FieldID === fieldId);
+    return (row?.ResponseValidation?.Name ?? '').toUpperCase();
+  }
+
+  /** True when the Set Value focus field has a fixed value list (Checkbox, Yes/No family). */
+  public get setValueHasFixedOptions(): boolean {
+    return this.rulesTabService.responseTypeHasFixedValueList(this.setValueResponseType);
+  }
+
+  /** The fixed dropdown options for the Set Value's value slot (e.g. True/False for Checkbox). */
+  public get setValueFixedOptions(): RuleOption[] {
+    return this.rulesTabService.getFixedValueOptions(this.setValueResponseType);
+  }
+
   public get fieldIds(): FormArray {
     return this.actionGroup?.get('FieldIDs') as FormArray;
   }
@@ -192,14 +212,11 @@ export class LogicContainerComponent implements OnChanges {
     if (!this.rulesTabService.isMessageAction(action)) {
       this.actionGroup?.get('Message')?.setValue('');
     }
-    if (!this.rulesTabService.isSetValueAction(action)) {
-      this.actionGroup?.get('Value')?.setValue('');
-      this.actionGroup?.get('FieldTerm')?.setValue(null);
-      this.actionGroup?.get('DictionaryTerm')?.setValue(null);
-    }
-    if (!this.rulesTabService.isFieldListAction(action)) {
-      this.fieldIds?.clear();
-    }
+    this.actionGroup?.get('Value')?.setValue('');
+    this.actionGroup?.get('FieldTerm')?.setValue(null);
+    this.actionGroup?.get('DictionaryTerm')?.setValue(null);
+    this.actionGroup?.get('Dictionary')?.setValue(null);
+    this.fieldIds?.clear();
     this.refreshActionFieldOptions();
     this.rule?.markAsDirty();
     this.treeChanged.emit();
@@ -230,6 +247,7 @@ export class LogicContainerComponent implements OnChanges {
       return;
     }
     this.actionGroup?.get('FieldTerm')?.setValue({ OID: oid, Code: '', Name: term?.Name ?? '' });
+    this.actionGroup?.get('Value')?.setValue('');
     this.rule?.markAsDirty();
     this.treeChanged.emit();
   }
