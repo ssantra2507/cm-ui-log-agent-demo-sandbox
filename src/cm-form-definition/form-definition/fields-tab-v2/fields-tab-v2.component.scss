@@ -15,7 +15,7 @@ $config-field-height: 2.375rem;
  * the row's first or last cell.
  */
 @mixin active-row-edges($edge: null) {
-  $shadows: (inset 0 0.063rem 0 unset, inset 0 -0.063rem 0 unset);
+  $shadows: (inset 0 0.063rem 0 $active-row-outline, inset 0 -0.063rem 0 $active-row-outline);
   @if $edge {
     $shadows: list.append($shadows, $edge, comma);
   }
