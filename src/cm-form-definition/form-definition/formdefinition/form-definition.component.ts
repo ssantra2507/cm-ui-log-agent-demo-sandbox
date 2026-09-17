@@ -759,7 +759,14 @@ export class FormDefinitionComponent
     this.AccessLogSaved = true;
   }
 
-  private loadData(response) {
+  /**
+   * Applies a `GetUserFormDefinition` response to the screen.
+   *
+   * Returns a promise that settles once the Criteria have been written to this pill's IndexedDB
+   * store **and** the Fields tab has been revealed — callers that need to read the store back (or
+   * drive the tab) must wait on it rather than assume the write landed first.
+   */
+  private loadData(response): Promise<void> {
     this.deftype =
       (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) && !response.Type
         ? response?.Type
@@ -800,15 +807,9 @@ export class FormDefinitionComponent
     this.theForm.get('authentication').setValue(response.AuthenticationRequired);
     this.preview = response.Preview;
     this.theForm.get('preview').setValue(response.Preview);
-    if (this.saveAnCancelStatus) {
-      const updateObj = {
-        Criteria: response.Criteria,
-      };
-      this.indexDbService?.updateStore(this.storeName, updateObj);
-    } else {
-      this.indexDbService?.addDataIntoStore(this.storeName, response);
-    }
-    this.isDataLoaded = true;
+    const persisted = this.saveAnCancelStatus
+      ? this.indexDbService.updateStore(this.storeName, { Criteria: response.Criteria })
+      : this.indexDbService.addDataIntoStore(this.storeName, response);
     if (this.isEdit) {
       this.assignFields(false);
     }
@@ -816,8 +817,16 @@ export class FormDefinitionComponent
       this.theForm?.get('draft')?.disable();
     }
     this.setBreadCrumbValues();
-    this.cdRef.detectChanges();
-    this.fieldsTabComponent?.getFieldsData(false);
+    // The Fields tab sits behind `@if (isDataLoaded)` and loads itself in `ngOnInit`, so flipping
+    // this flag *is* the read — which is why it waits for the write above to commit. The tab used
+    // to be told to load a second time from here as well; that push is gone, because rendering the
+    // tab already triggers exactly one load, on this and on every other path that reveals it.
+    return persisted
+      .catch(() => undefined) // a cache-write failure still has to reveal the tab (empty) and drop the spinner
+      .then(() => {
+        this.isDataLoaded = true;
+        this.cdRef.detectChanges();
+      });
   }
   /*
    * * Save and continue/Close Logic
@@ -829,8 +838,9 @@ export class FormDefinitionComponent
       this.theForm.markAsUntouched();
       this.theForm.markAsPristine();
       this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
-      this.loadData(response);
-      this.fieldsTabComponent.getFieldsData(true);
+      // The tab is already rendered on this path, so revealing it re-loads nothing — this is the
+      // save's only read of the store, and it has to follow `loadData`'s write.
+      this.loadData(response).then(() => this.fieldsTabComponent?.getFieldsData(true));
       if (this.isNewFormSlot) {
         // Frees the negative slot too: rewriteURL overwrites whatever sat in the FormOID position.
         this.rewriteURL(response.OID);
@@ -1275,7 +1285,6 @@ export class FormDefinitionComponent
       }
     } else {
       this.isEdit = this.isRDE ? true : false;
-      this.indexDbService.addDataIntoStore(this.storeName, { Criteria: [] });
       /** theData may required to be changed for the new form once the save functionality is implemented. */
       this.theData = {
         // Never the negative slot — a slot is a pill discriminator, not an OID (CF-024).
@@ -1290,7 +1299,15 @@ export class FormDefinitionComponent
             ? this.openItemsService?.standardFileNumber
             : '',
       };
-      this.isDataLoaded = true;
+      // Same handshake as `loadData`: the empty-Criteria seed has to be committed before the Fields
+      // tab is revealed, because revealing it is what makes the tab read this store.
+      this.indexDbService
+        .addDataIntoStore(this.storeName, { Criteria: [] })
+        .catch(() => undefined)
+        .then(() => {
+          this.isDataLoaded = true;
+          this.cdRef.detectChanges();
+        });
     }
     this.cdRef.detectChanges();
   }

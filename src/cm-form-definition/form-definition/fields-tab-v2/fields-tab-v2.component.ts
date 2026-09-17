@@ -161,8 +161,8 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   /**
    * The IndexedDB store holding this pill's field rows, supplied by the shell
    * (`FormDefinitionComponent.storeName`). It carries the pill discriminator, so two definitions
-   * open at once no longer read each other's rows. Empty when unbound — the route-derived function
-   * code is then used, matching the pre-pill behaviour.
+   * open at once no longer read each other's rows. Empty when unbound, and there is no fallback:
+   * `getFieldsData` then reads nothing rather than opening the shared pre-pill database.
    */
   readonly storeName = input<string>('');
 
@@ -333,6 +333,8 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     this.resolveFunctionCode();
     this.formOID = parseInt(this.route?.snapshot?.paramMap?.get('FormOID'), 10);
     this.loadResponseTypes();
+    // The single load owner for this tab. Every path that reveals the tab (definition loaded, new
+    // definition, pill restore) comes through here exactly once; the shell no longer pushes a load.
     this.getFieldsData(false);
     this.initShellActions();
   }
@@ -501,7 +503,10 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   }
 
   public getFieldsData(newForm: boolean): void {
-    const store = this.storeName() || this.functionCode;
+    // No fallback to `functionCode`: that is the shared database name the per-pill store replaced,
+    // nothing writes it any more, and `indexedDB.open` would silently *create* it — so falling back
+    // would read an empty (or pre-fix, stale) store instead of failing visibly.
+    const store = this.storeName();
     if (!store) {
       return;
     }
