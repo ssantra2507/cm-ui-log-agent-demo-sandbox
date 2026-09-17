@@ -263,14 +263,27 @@ export class RuleBuilderComponent implements OnChanges {
     this.snapshot = null;
   }
 
-  /** D-22 — bring the first offending node into view. Prefers the specific `If`/`Then` section the
-   * blocking message came from, so the scroll actually lands somewhere useful. */
+  /** D-22 — bring the first offending node into view and focus it. Targets the actual invalid field
+   * inside the builder (which may be nested inside a grouping condition), falling back to the section
+   * header when no invalid element is found. */
   private scrollFirstProblemIntoView(): void {
-    const targetId = this.blockMessage?.toLowerCase().includes('action') ? 'cm-fd-then-section' : 'cm-fd-if-section';
-    // The invalid control may have only just been rendered (an error span appearing can shift layout),
-    // so defer one frame before measuring.
+    const sectionId = this.blockMessage?.toLowerCase().includes('action') ? 'cm-fd-then-section' : 'cm-fd-if-section';
     setTimeout(() => {
-      document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }, 0);
+      const section = document.getElementById(sectionId);
+      if (!section) {
+        return;
+      }
+      const invalidEl = section.querySelector<HTMLElement>(
+        '.form-icon-field-invalid input, .form-icon-field-invalid select, ' +
+        '.ng-invalid input, .ng-invalid select, ' +
+        'input.ng-invalid, select.ng-invalid'
+      );
+      if (invalidEl) {
+        invalidEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        invalidEl.focus();
+      } else {
+        section.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }, 150);
   }
 }
