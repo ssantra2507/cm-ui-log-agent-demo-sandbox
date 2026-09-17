@@ -210,7 +210,7 @@
 
           <div class="toolbar-actions">
             <sympl-primary-button
-              icon="si-plus-circle"
+              icon="si-plus"
               text="Add Term"
               [disabled]="addTermDisabled"
               (click)="addTerm()"
@@ -427,13 +427,13 @@
 
       <div class="form-group">
         <label class="ControlLabel" for="sidebarTermDescription">
-          Description
-          <span class="required-marker" aria-hidden="true">*</span>
+          <span class="required-marker" aria-hidden="true">* </span>Description
         </label>
         <input
           type="text"
           id="sidebarTermDescription"
           class="form-control"
+          [class.select-field-invalid]="sidebarDescriptionError"
           [(ngModel)]="sidebarTerm.description"
           [ngModelOptions]="{ standalone: true }"
           [maxlength]="descriptionMaxLength"
@@ -441,17 +441,20 @@
           (blur)="onSidebarDescriptionBlur()"
           [attr.data-testid]="'dict-maint-sidebar-description'"
         />
+        @if (sidebarDescriptionError) {
+        <span class="d-block hasTexError text-invalid">{{ sidebarDescriptionError }}</span>
+        }
       </div>
 
       <div class="form-group">
         <label class="ControlLabel" for="sidebarTermCode">
-          Code
-          <span class="required-marker" aria-hidden="true">*</span>
+          <span class="required-marker" aria-hidden="true">* </span>Code
         </label>
         <input
           type="text"
           id="sidebarTermCode"
           class="form-control"
+          [class.select-field-invalid]="sidebarCodeError"
           [(ngModel)]="sidebarTerm.code"
           [ngModelOptions]="{ standalone: true }"
           [maxlength]="codeMaxLength"
@@ -459,6 +462,9 @@
           (blur)="onSidebarCodeBlur()"
           [attr.data-testid]="'dict-maint-sidebar-code'"
         />
+        @if (sidebarCodeError) {
+        <span class="d-block hasTexError text-invalid">{{ sidebarCodeError }}</span>
+        }
       </div>
 
       <div class="form-group">

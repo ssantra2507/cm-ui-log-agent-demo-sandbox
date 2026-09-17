@@ -502,6 +502,30 @@ describe('SystemSecurityComponent', () => {
       );
     });
 
+    it('strips \\r\\n line endings and trailing newlines from the loaded statement', () => {
+      systemSecurity.getConfidentialityStatement.and.returnValue(
+        of({ ...confidentialityStatement, Facilities: [{ Facility: { OID: 0, Code: '', Name: 'SERVER' }, ConfidentialityStatement: 'Line one\r\nLine two\r\n' }] })
+      );
+
+      selectTab(SystemSecurityTabId.ConfidentialityStatement);
+
+      expect(group(SystemSecurityTabId.ConfidentialityStatement).get(CONFIDENTIALITY_STATEMENT_CONTROL).value).toBe(
+        'Line one\nLine two'
+      );
+    });
+
+    it('strips the charCode(4) staging prefix and its header line from the loaded statement', () => {
+      systemSecurity.getConfidentialityStatement.and.returnValue(
+        of({ ...confidentialityStatement, Facilities: [{ Facility: { OID: 0, Code: '', Name: 'SERVER' }, ConfidentialityStatement: '\x04 User 2025-01-01\nActual statement text' }] })
+      );
+
+      selectTab(SystemSecurityTabId.ConfidentialityStatement);
+
+      expect(group(SystemSecurityTabId.ConfidentialityStatement).get(CONFIDENTIALITY_STATEMENT_CONTROL).value).toBe(
+        'Actual statement text'
+      );
+    });
+
     it('switching tabs never saves', () => {
       group(SystemSecurityTabId.SecurityDefinition).markAsDirty();
 
@@ -694,6 +718,27 @@ describe('SystemSecurityComponent', () => {
       // A failed Save & close stays on the form (persist() never navigates on any failure) and must
       // not log a Modify it never earned, exactly like the plain-Save case above.
       expect(accessLogService.addAuditLog).not.toHaveBeenCalled();
+    });
+
+    it('strips \\r\\n and trailing newlines from the statement when restoring from pill storage', () => {
+      create('SD');
+      component.ngOnInit();
+      selectTab(SystemSecurityTabId.ConfidentialityStatement);
+      const stored = (component as any).getDataToStore();
+
+      // Inject bad line endings directly into the stored entity (simulating data written before the
+      // fix, when \r\n was persisted verbatim); getDataToStore already ran so buildPayload cannot
+      // silently overwrite this with the clean form-control value.
+      stored.theData.ConfidentialityStatement.Facilities[0].ConfidentialityStatement = 'Line one\r\nLine two\r\n';
+
+      const restored = create('SD');
+      restored.ngOnInit();
+      (restored as any).assignDataFromStorage(stored);
+      component = restored;
+
+      expect(group(SystemSecurityTabId.ConfidentialityStatement).get(CONFIDENTIALITY_STATEMENT_CONTROL).value).toBe(
+        'Line one\nLine two'
+      );
     });
 
     it('does not log Access again for a tab restored from pill storage — a restore is not a new access', () => {
@@ -965,6 +1010,28 @@ describe('SystemSecurityComponent', () => {
       expect(payload.Facilities[0].ConfidentialityStatement).toBe('New text');
       expect(payload.Facilities[0].Facility.Name).toBe('SERVER');
       expect(payload.LockID).toBe(77);
+    });
+
+    it('strips \\r\\n and trailing newlines from the statement before saving', () => {
+      const statement = group(SystemSecurityTabId.ConfidentialityStatement);
+      statement.get(CONFIDENTIALITY_STATEMENT_CONTROL).setValue('Line one\r\nLine two\r\n');
+      statement.markAsDirty();
+
+      component.saveForm(false);
+
+      const payload = systemSecurity.saveConfidentialityStatement.calls.mostRecent().args[0];
+      expect(payload.Facilities[0].ConfidentialityStatement).toBe('Line one\nLine two');
+    });
+
+    it('strips the charCode(4) staging prefix from the statement before saving', () => {
+      const statement = group(SystemSecurityTabId.ConfidentialityStatement);
+      statement.get(CONFIDENTIALITY_STATEMENT_CONTROL).setValue('\x04 User 2025-01-01\nActual statement text');
+      statement.markAsDirty();
+
+      component.saveForm(false);
+
+      const payload = systemSecurity.saveConfidentialityStatement.calls.mostRecent().args[0];
+      expect(payload.Facilities[0].ConfidentialityStatement).toBe('Actual statement text');
     });
 
     it('forces Facility.Name to SERVER even when the GET echoed a blank name, as legacy does', () => {
