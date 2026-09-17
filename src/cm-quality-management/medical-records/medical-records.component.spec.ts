@@ -1275,19 +1275,19 @@ describe('MedicalRecordsComponent', () => {
       expect(errorSpy).toHaveBeenCalled();
     });
 
-    it('should rewrite the pill URL via location.replaceState — NOT router.navigate — so the component stays alive (AC 5.7 / duplicate-pill fix)', () => {
+    it('should rewrite the pill URL via location.go() — NOT router.navigate — so the component stays alive (AC 5.7 / duplicate-pill fix)', () => {
       // The bug: router.navigate() was called, which triggered component destruction via
       // shouldReuseRoute = () => false, creating a second pill entry. A subsequent open from
       // the worklist then found two entries and opened a new pill instead of the existing one.
       const location = TestBed.inject(Location);
-      const replaceStateSpy = spyOn(location, 'replaceState');
+      const goSpy = spyOn(location, 'go');
       const navSpy = spyOn(router, 'navigate');
 
       component.saveForm(false);
 
-      // Must call location.replaceState with a path carrying the server-assigned OIDs.
-      expect(replaceStateSpy).toHaveBeenCalledWith(jasmine.stringContaining('77'));
-      expect(replaceStateSpy).toHaveBeenCalledWith(jasmine.stringContaining('55'));
+      // Must call location.go with a path carrying the server-assigned OIDs.
+      expect(goSpy).toHaveBeenCalledWith(jasmine.stringContaining('77'));
+      expect(goSpy).toHaveBeenCalledWith(jasmine.stringContaining('55'));
       // router.navigate must NOT be called by rewriteURL — only Save & Close may call it.
       expect(navSpy).not.toHaveBeenCalled();
     });
@@ -1609,8 +1609,9 @@ describe('MedicalRecordsComponent', () => {
      * from the worklist, navigation.ts could find TWO OpenItems entries for the same record and
      * navigate to the wrong one, causing a fresh pill to appear instead of the existing one.
      *
-     * Fix: use location.replaceState() which updates only the browser URL/history, leaving the
-     * component alive and the OpenItems array with exactly ONE entry for the record.
+     * Fix: use location.go() which updates only the browser URL/history, leaving the component
+     * alive and the OpenItems array with exactly ONE entry for the record. This matches the
+     * pattern used by support-services-entry, avoidable-denied, focus-entry, and other modules.
      */
 
     beforeEach(() => {
@@ -1623,7 +1624,7 @@ describe('MedicalRecordsComponent', () => {
     it('should NOT call router.navigate during rewriteURL — calling it destroys the component and creates a duplicate pill', () => {
       const navSpy = spyOn(router, 'navigate');
       const location = TestBed.inject(Location);
-      spyOn(location, 'replaceState');
+      spyOn(location, 'go');
 
       component.saveForm(false);
 
@@ -1632,15 +1633,15 @@ describe('MedicalRecordsComponent', () => {
       expect(navSpy).not.toHaveBeenCalled();
     });
 
-    it('should call location.replaceState with the route containing the new episodeOID and formOID', () => {
+    it('should call location.go with the route containing the new episodeOID and formOID', () => {
       const location = TestBed.inject(Location);
-      const replaceStateSpy = spyOn(location, 'replaceState');
+      const goSpy = spyOn(location, 'go');
 
       component.saveForm(false);
 
       // The server returns EpisodeOID=77, FocusOID=55. The route must carry both.
-      expect(replaceStateSpy).toHaveBeenCalledTimes(1);
-      const calledRoute = replaceStateSpy.calls.mostRecent().args[0] as string;
+      expect(goSpy).toHaveBeenCalledTimes(1);
+      const calledRoute = goSpy.calls.mostRecent().args[0] as string;
       expect(calledRoute).toContain('77');
       expect(calledRoute).toContain('55');
       expect(calledRoute).toContain('/qualitymanagement/medical-records/');
@@ -1653,7 +1654,7 @@ describe('MedicalRecordsComponent', () => {
       // pillkey = GetPillKey(MRE, patientOID, encounterOID, episodeOID, formOID)
       //         = 'MRE|1|1|55|77' (functionCode|patient|encounter|formOID|episodeOID).
       const openItemsService = TestBed.inject(OpenitemsService);
-      spyOn(TestBed.inject(Location), 'replaceState');
+      spyOn(TestBed.inject(Location), 'go');
 
       component.saveForm(false);
 
@@ -1663,7 +1664,7 @@ describe('MedicalRecordsComponent', () => {
 
     it('should update the OpenItems route to the new URL so the worklist can activate the correct pill', () => {
       const openItemsService = TestBed.inject(OpenitemsService);
-      spyOn(TestBed.inject(Location), 'replaceState');
+      spyOn(TestBed.inject(Location), 'go');
 
       component.saveForm(false);
 
@@ -1674,7 +1675,7 @@ describe('MedicalRecordsComponent', () => {
 
     it('should NOT register a second pill entry — exactly one non-hidden pill exists after save', () => {
       const openItemsService = TestBed.inject(OpenitemsService);
-      spyOn(TestBed.inject(Location), 'replaceState');
+      spyOn(TestBed.inject(Location), 'go');
 
       component.saveForm(false);
 
@@ -1685,12 +1686,12 @@ describe('MedicalRecordsComponent', () => {
 
     it('should still call router.navigate on Save & close — only rewriteURL must not use it', () => {
       const navSpy = spyOn(router, 'navigate');
-      spyOn(TestBed.inject(Location), 'replaceState');
+      spyOn(TestBed.inject(Location), 'go');
 
       component.saveForm(true);
 
       // The leave-page navigation (cleanupPage → router.navigate) is still called; only the
-      // URL-rewrite that happens before it must use location.replaceState.
+      // URL-rewrite that happens before it must use location.go.
       expect(navSpy).toHaveBeenCalled();
     });
   });

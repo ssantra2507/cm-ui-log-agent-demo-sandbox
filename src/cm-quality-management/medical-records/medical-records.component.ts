@@ -887,12 +887,12 @@ export class MedicalRecordsComponent
    *  later pill restore or refresh reaches the SAME record. The Focus-family key is formOID-bearing,
    *  so both the definition and the record OID have to be carried.
    *
-   *  Uses location.replaceState (not router.navigate) so the browser URL and the OpenItems entry
-   *  are updated in-place WITHOUT triggering Angular routing. router.navigate would destroy and
-   *  recreate the component (because shouldReuseRoute = () => false is set globally in ngOnInit),
-   *  causing a second pill registration cycle and allowing a duplicate pill to open when the same
-   *  record is later opened from the worklist or patient explorer. This matches the pattern used
-   *  by support-services-entry and other legacy modules. */
+   *  Uses location.go() (not router.navigate) so the browser URL and the OpenItems entry are
+   *  updated in-place WITHOUT triggering Angular routing. router.navigate would destroy and recreate
+   *  the component (because shouldReuseRoute = () => false is set globally in ngOnInit), causing a
+   *  second pill registration cycle and allowing a duplicate pill to open when the same record is
+   *  later opened from the worklist or patient explorer. This is the same pattern used by
+   *  support-services-entry, avoidable-denied, focus-entry, encounter, and other modules. */
   private rewriteURL(): void {
     const moduleFunction = CMFunctionsTree.MedicalRecords;
     const componentKey = moduleFunction.GetPillKey(
@@ -904,7 +904,7 @@ export class MedicalRecordsComponent
     );
     const route = moduleFunction.DefaultRoute + componentKey.split('|').join('/');
     this.updateMyFooter({ componentKey, route });
-    this.location.replaceState(route);
+    this.location.go(route);
   }
 
   /** logCreateOnOpen posts the Create audit row when a NEW assessment is opened (AC 9.1). Legacy logs
