@@ -221,7 +221,8 @@ export class SurgeryComponent
    * unrelated interaction happened to dirty the view. Mirrors obstetrics.component.ts:244-250 (CF-010).
    */
   public override countOfList(): void {
-    this.subSink.sink = this.documentService?.documentCount(this.valueData).subscribe((res) => {
+    this.countOfListSub?.unsubscribe();
+    this.countOfListSub = this.documentService?.documentCount(this.valueData).subscribe((res) => {
       this.documentLength = res;
       this.coreService.countOfDocument?.set(false);
       this.cd.markForCheck();
