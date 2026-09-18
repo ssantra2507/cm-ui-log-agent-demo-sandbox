@@ -146,6 +146,6 @@
   }
 }
 
-::ng-deep p-sorticon.p-element {
+:host ::ng-deep p-sorticon.p-element {
   float: right;
 }

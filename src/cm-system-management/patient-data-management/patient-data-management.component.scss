@@ -185,6 +185,19 @@ cm-patient-data-management {
     right: 0;
   }
 
+  /*
+   * `max-width` on the custom element itself — NOT `padding-right` on the header container one level
+   * down — reserves the Help button's own footprint (measured live: 89px wide, pinned `position:
+   * absolute; right: 0` in `.help-action` above). `sympl-tabs`'s internal header clips/scrolls its own
+   * tabs to whatever width IT was given; padding inside that header only added empty trailing space
+   * without narrowing the header's own visible/scroll boundary, so the last tab still rendered under
+   * the Help button once the docked sidebar took this row's slack width. Narrowing the whole element
+   * is what actually pushes that boundary in.
+   */
+  .tabs-with-help sympl-tabs {
+    max-width: 100%;
+  }
+
   /* Tab chrome — Alloy's own tokens, matching System Security exactly so the two System Management
      shells do not drift. */
   sympl-tabs {
