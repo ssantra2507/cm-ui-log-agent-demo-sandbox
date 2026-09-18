@@ -1,16 +1,15 @@
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { MoveEncounterSidebarComponent, MoveEncounterSourceSummary } from './move-encounter-sidebar.component';
 import { MoveEncounterTestIds } from '../move-encounter.testids';
+import { MoveEncounterSidebarComponent, MoveEncounterSourceSummary } from './move-encounter-sidebar.component';
 
 describe('MoveEncounterSidebarComponent', () => {
   let component: MoveEncounterSidebarComponent;
   let fixture: ComponentFixture<MoveEncounterSidebarComponent>;
 
-  function byTestId(testId: string): HTMLElement | null {
-    return fixture.nativeElement.querySelector(`[data-testid="${testId}"]`);
-  }
+  const byTestId = (testId: string): HTMLElement | null =>
+    (fixture.nativeElement as HTMLElement).querySelector(`[data-testid="${testId}"]`);
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -133,6 +132,19 @@ describe('MoveEncounterSidebarComponent', () => {
       fixture.detectChanges();
       expect(byTestId(MoveEncounterTestIds.lockBanner)).not.toBeNull();
     });
+
+    // Hand-built replacement for `sympl-message-bar` (D-4) — a plain paragraph carrying the icon and
+    // the raw `lockBanner` string, with no bold lead-in (only the static warning banner below has one).
+    it('should render the warning-triangle icon and the plain lockBanner text', () => {
+      component.lockBanner = 'This encounter is in use and cannot be moved right now.';
+      fixture.detectChanges();
+
+      const banner = byTestId(MoveEncounterTestIds.lockBanner);
+      expect(banner?.querySelector('sympl-icon[name="si-alert-triangle"]')).not.toBeNull();
+      const text = banner?.querySelector('.warning-banner-text');
+      expect(text?.textContent?.trim()).toBe('This encounter is in use and cannot be moved right now.');
+      expect(text?.querySelector('strong')).toBeNull();
+    });
   });
 
   describe('TEMPLATE — warning banner', () => {
@@ -141,6 +153,22 @@ describe('MoveEncounterSidebarComponent', () => {
     it('should always render the warning banner', () => {
       fixture.detectChanges();
       expect(byTestId(MoveEncounterTestIds.warningBanner)).not.toBeNull();
+    });
+
+    // Hand-built replacement for `sympl-message-bar` (D-6 revised) — `warningMessageHeader` renders as
+    // a bold `<strong>` lead-in, `warningMessage` as the plain-weight remainder of the same paragraph.
+    it('should render warningMessageHeader bold and warningMessage as the remainder of one paragraph', () => {
+      component.warningMessageHeader = 'This action cannot be undone.';
+      component.warningMessage = 'The encounter will be permanently moved to the destination patient.';
+      fixture.detectChanges();
+
+      const banner = byTestId(MoveEncounterTestIds.warningBanner);
+      expect(banner?.querySelector('sympl-icon[name="si-alert-triangle"]')).not.toBeNull();
+      const strong = banner?.querySelector('.warning-banner-text strong');
+      expect(strong?.textContent).toContain('This action cannot be undone.');
+      expect(banner?.querySelector('.warning-banner-text')?.textContent).toContain(
+        'The encounter will be permanently moved to the destination patient.'
+      );
     });
   });
 
@@ -217,6 +245,18 @@ describe('MoveEncounterSidebarComponent', () => {
       expect(byTestId(MoveEncounterTestIds.selectDestinationBtn)).toBeNull();
     });
 
+    // Three cells (Moving to / DOB / MRN) are separated by two vertical `sympl-separator`s, and the
+    // "Moving to" value is the one bolded value in the card (`fw-bold`).
+    it('should render two vertical separators between the three destination-card cells', () => {
+      component.destinationPatientOID = 42;
+      component.destinationPatientLabel = 'Dee, Laura';
+      fixture.detectChanges();
+
+      const card = byTestId(MoveEncounterTestIds.destinationCard);
+      expect(card?.querySelectorAll('sympl-separator[type="vertical"]').length).toBe(2);
+      expect(card?.querySelector('.destination-card-value.fw-bold')?.textContent).toContain('Dee, Laura');
+    });
+
     // Fallback text when the label/DOB/MRN inputs are empty strings (`|| 'Selected patient'` / `'—'`).
     it('should fall back to placeholder text when destination label/DOB/MRN are empty', () => {
       component.destinationPatientOID = 42;
@@ -263,7 +303,15 @@ describe('MoveEncounterSidebarComponent', () => {
       component.isPanelInquiry = true;
       fixture.detectChanges();
 
-      expect((byTestId(MoveEncounterTestIds.selectDestinationBtn) as any)?.disabled).toBeTrue();
+      expect((byTestId(MoveEncounterTestIds.selectDestinationBtn) as HTMLButtonElement)?.disabled).toBeTrue();
+    });
+
+    it('should NOT disable the select-destination trigger when isPanelInquiry is false', () => {
+      component.destinationPatientOID = 0;
+      component.isPanelInquiry = false;
+      fixture.detectChanges();
+
+      expect((byTestId(MoveEncounterTestIds.selectDestinationBtn) as HTMLButtonElement)?.disabled).toBeFalse();
     });
 
     it('should disable the destination card clear button when isPanelInquiry is true', () => {
