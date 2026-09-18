@@ -162,8 +162,8 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   /**
    * The IndexedDB store holding this pill's field rows, supplied by the shell
    * (`FormDefinitionComponent.storeName`). It carries the pill discriminator, so two definitions
-   * open at once no longer read each other's rows. Empty when unbound — the route-derived function
-   * code is then used, matching the pre-pill behaviour.
+   * open at once no longer read each other's rows. Empty when unbound, and there is no fallback:
+   * `getFieldsData` then reads nothing rather than opening the shared pre-pill database.
    */
   readonly storeName = input<string>('');
 
@@ -354,6 +354,8 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     this.resolveFunctionCode();
     this.formOID = parseInt(this.route?.snapshot?.paramMap?.get('FormOID'), 10);
     this.loadResponseTypes();
+    // The single load owner for this tab. Every path that reveals the tab (definition loaded, new
+    // definition, pill restore) comes through here exactly once; the shell no longer pushes a load.
     this.getFieldsData(false);
     this.initShellActions();
   }
@@ -522,7 +524,10 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   }
 
   public getFieldsData(newForm: boolean): void {
-    const store = this.storeName() || this.functionCode;
+    // No fallback to `functionCode`: that is the shared database name the per-pill store replaced,
+    // nothing writes it any more, and `indexedDB.open` would silently *create* it — so falling back
+    // would read an empty (or pre-fix, stale) store instead of failing visibly.
+    const store = this.storeName();
     if (!store) {
       return;
     }
@@ -542,12 +547,22 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     }
     request.onsuccess = (event) => {
       const database = (event.target as IDBOpenDBRequest)?.result;
+      // Every exit below has to close this connection. `open()` *creates* the database when it does
+      // not exist yet - an empty one, with no object store - so a read that leaves the connection
+      // open holds a version-1 handle on a store-less database. The next write then needs a version
+      // change to create the store, and a version change is blocked by any open connection: the
+      // write is rejected and the caller's catch swallows it, so the tab renders empty and the
+      // field list is silently never cached.
+      const closeAndFinish = (): void => {
+        database?.close();
+        finishLoading();
+      };
       if (database?.objectStoreNames?.contains(store)) {
         const objectStore = database.transaction(store, 'readonly')?.objectStore(store);
         const dataRequest = objectStore?.getAll();
         if (!dataRequest) {
           this.markRowsChanged();
-          finishLoading();
+          closeAndFinish();
           return;
         }
         dataRequest.onsuccess = () => {
@@ -563,13 +578,13 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
             // Store exists but holds no field: the empty state, same as a new definition.
             this.markRowsChanged();
           }
-          finishLoading();
+          closeAndFinish();
         };
-        dataRequest.onerror = () => finishLoading();
+        dataRequest.onerror = () => closeAndFinish();
       } else {
         // No store was ever written — a brand-new definition. The empty state carries it from here.
         this.markRowsChanged();
-        finishLoading();
+        closeAndFinish();
       }
     };
     request.onerror = () => finishLoading();

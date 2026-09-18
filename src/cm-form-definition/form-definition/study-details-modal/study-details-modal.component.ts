@@ -54,7 +54,7 @@ export class StudyDetailsModalComponent implements OnInit {
   public studyType = '';
   /** True while the pill holds an unsaved definition: Type is a dropdown and Cancel closes the pill. */
   public isNewDefinition = false;
-  /** Focus Definition (`FD`/`FDI`) — drives the Focus wording and whether Type is offered at all. */
+  /** Focus Definition (`FD`) — drives the Focus wording and whether Type is offered at all. */
   public isFocusDefinition = false;
   /** Selectable types, empty when Type is not editable. */
   public typeOptions: Array<{ type: string }> = [];
