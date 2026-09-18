@@ -29,6 +29,7 @@ import {
   MicrobiologyResultsExtendedScreenTuple,
   MicroResultsList,
 } from 'projects/cm-midas-api';
+import { DictionaryService as ApiDictionaryService } from 'projects/cm-midas-api/api/dictionary.service';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -184,6 +185,9 @@ describe('InfectionResultEntryComponent', () => {
           provide: ApiNeonatalService,
           useValue: jasmine.createSpyObj('NeonatalService', ['getNeonatalLockStatus']),
         },
+        // DictionaryService (via CmCoreModule's dictionary-lookup controls) injects
+        // ApiDictionaryService — same NG0201/NG0200 chain as above.
+        { provide: ApiDictionaryService, useValue: {} },
         // RDEService and RdeService are needed by cm-tab-user-fields
         { provide: RDEService, useValue: jasmine.createSpyObj('RDEService', ['getUserFormLibrary', 'getUserForm']) },
         { provide: RdeService, useValue: jasmine.createSpyObj('RdeService', ['getRdeFormStateParams']) },

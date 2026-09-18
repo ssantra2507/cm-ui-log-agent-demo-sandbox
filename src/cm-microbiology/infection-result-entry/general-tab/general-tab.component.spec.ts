@@ -33,6 +33,7 @@ import {
   NeonatalService as ApiNeonatalService,
   MicrobiologyResults,
 } from 'projects/cm-midas-api';
+import { DictionaryService as ApiDictionaryService } from 'projects/cm-midas-api/api/dictionary.service';
 import { DUPLICATE_RESULT_ID_MESSAGE } from 'src/cm-model/microbiology';
 import { GeneralTabComponent } from './general-tab.component';
 
@@ -71,6 +72,9 @@ describe('GeneralTabComponent', () => {
         // LockingService also injects the generated NeonatalService for neonatalLockCheck — same
         // NG0201 chain as ApiQMService above.
         ApiNeonatalService,
+        // DictionaryService (via CmCoreModule's dictionary-lookup controls) injects
+        // ApiDictionaryService — same NG0201/NG0200 chain as above.
+        ApiDictionaryService,
         Router,
         {
           provide: ActivatedRoute,
