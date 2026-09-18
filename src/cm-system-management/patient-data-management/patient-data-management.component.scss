@@ -93,7 +93,7 @@ cm-patient-data-management {
 
     &.with-sidebar {
       flex: 1 1 auto;
-      width: auto;
+      width: 75%;
     }
   }
 
@@ -114,7 +114,7 @@ cm-patient-data-management {
 
     &.visible {
       display: block;
-      width: 384px;
+      width: 25%;
       max-width: 90vw;
       overflow: hidden;
       background-color: var(--alloy-alias-color-background-light, #fff);
@@ -183,19 +183,6 @@ cm-patient-data-management {
     position: absolute;
     top: 0;
     right: 0;
-  }
-
-  /*
-   * `max-width` on the custom element itself — NOT `padding-right` on the header container one level
-   * down — reserves the Help button's own footprint (measured live: 89px wide, pinned `position:
-   * absolute; right: 0` in `.help-action` above). `sympl-tabs`'s internal header clips/scrolls its own
-   * tabs to whatever width IT was given; padding inside that header only added empty trailing space
-   * without narrowing the header's own visible/scroll boundary, so the last tab still rendered under
-   * the Help button once the docked sidebar took this row's slack width. Narrowing the whole element
-   * is what actually pushes that boundary in.
-   */
-  .tabs-with-help sympl-tabs {
-    max-width: calc(100% - 6rem);
   }
 
   /* Tab chrome — Alloy's own tokens, matching System Security exactly so the two System Management
