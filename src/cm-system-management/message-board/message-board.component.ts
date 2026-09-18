@@ -109,6 +109,13 @@ export class MessageBoardComponent
   }
 
   ngOnInit(): void {
+    // Without this, Angular reuses this instance when a Favorite/mega-menu link re-navigates here
+    // with a different FunctionCode while the route path itself hasn't changed — the URL updates but
+    // ngOnInit never re-runs. MBALL/MBME now each key their own pill entry (see
+    // `CMFunctionsTree.MessageBoard.GetPillKey`), so that re-navigation is the normal same-shell
+    // path. Mirrors system-security.component.ts:472 and files-and-interfaces.component.ts:171.
+    this.router.routeReuseStrategy.shouldReuseRoute = () => false;
+
     this.functionCode =
       (this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions) ?? this.functionCode;
 
@@ -139,9 +146,7 @@ export class MessageBoardComponent
     this.openItemsService.pillCloseEvent
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((event) => {
-        console.log('[MessageBoard] Pill close event received:', event, 'footerItemIndex:', this.footerItemIndex);
         if (event?.id === this.footerItemIndex) {
-          console.log('[MessageBoard] Closing this pill');
           this.closePill();
         }
       });
@@ -297,16 +302,12 @@ export class MessageBoardComponent
 
   /** Initialize pill tracking and restore state if returning to existing pill */
   protected initializePageTracking(): void {
-    console.log('[MessageBoard] Initializing page tracking, functionCode:', this.functionCode);
-
     const foundPill = this.getOrInitializePill({
       Name: 'Message Board',
       Description: 'Message Board',
       Route: `/system-management/message-board/${this.functionCode}`,
       componentKey: `${this.functionCode}`,
     });
-
-    console.log('[MessageBoard] Pill initialized, foundPill:', foundPill, 'footerItemIndex:', this.footerItemIndex);
 
     // Update footer with current info
     this.updateMyFooter({
@@ -350,31 +351,31 @@ export class MessageBoardComponent
 
   /** Handle pill close event - called when user clicks X on footer pill */
   private closePill(): void {
-    this.cleanupAndNavigate();
+    // Close sidebar BEFORE navigating away
+    this.sidebarCommentService.setMessageBoardSidebarStatus(false);
+
+    // Small delay to allow sidebar to close
+    setTimeout(() => {
+      this.cleanupAndNavigate();
+    }, 100);
   }
 
   /** Cleanup page and navigate to previously opened pill */
   private cleanupAndNavigate(): void {
-    console.log('[MessageBoard] cleanupAndNavigate called');
-
     // Save current state before closing
     if (this.authenticationService.getUser()) {
       this.saveDataToSessionStorage();
-      console.log('[MessageBoard] Saved data to session storage');
     }
 
     // Get return route before purging pill (must be called before purgeSelf)
     const returnRoute = this.getReturnRoute();
-    console.log('[MessageBoard] Return route:', returnRoute);
 
     // Close pill and remove pill tracking data from session
     this.purgeSelf();
-    console.log('[MessageBoard] Pill purged');
 
     // Navigate to previously accessed pill or home
     // Ensure we have a valid route, default to /home if none found
     const targetRoute = returnRoute && returnRoute !== '' ? returnRoute : '/home';
-    console.log('[MessageBoard] Navigating to:', targetRoute);
     this.router.navigate([targetRoute]);
   }
 
