@@ -1,0 +1,72 @@
+<!-- Newborn Information — READ-ONLY roll-up (legacy grdNewborns, OB.vb:1372). Rows come only from Neonatal.
+     "+ Add Newborn" opens the Add-Baby → Neonatal flow; the per-row "..." opens View Baby. Neither edits Children. -->
+<div class="obstetrics-section">
+  <div class="d-flex justify-content-between align-items-center pt-2 pb-2">
+    <header class="newborn-section-title">Newborn Information</header>
+    <sympl-secondary-button
+      size="sm"
+      icon="si-plus"
+      text="Add Newborn"
+      [disabled]="isInquiry"
+      (click)="onAddNewborn()"
+      [attr.data-testid]="testIds.addNewbornBtn"
+    ></sympl-secondary-button>
+  </div>
+
+  <!-- No [scrollable]: it wraps the body in an overflow:auto container that clips the per-row
+       contextual menu to zero (the "..." appeared to do nothing). Matches cm-report-table, which
+       is not scrollable and whose menu opens correctly. -->
+  <p-table [value]="rows" styleClass="p-datatable-sm">
+    <ng-template pTemplate="header">
+      <tr>
+        <th>Name</th>
+        <th>Sex</th>
+        <th>Birth Date</th>
+        <th>Birth Time</th>
+        <th>Weight</th>
+        <th>Pediatrician</th>
+        <th class="newborn-actions-col">Actions</th>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
+      <tr>
+        <td
+          class="text-ellipsis"
+          [tooltip]="row?.Name"
+          container="body"
+          [adaptivePosition]="false"
+          triggers="mouseenter:mouseleave"
+        >
+          {{ row?.Name }}
+        </td>
+        <td>{{ row?.Sex }}</td>
+        <td>{{ row?.Birthdate }}</td>
+        <td>{{ row?.TimeOfBirth }}</td>
+        <td>{{ row?.Weight }}</td>
+        <td
+          class="text-ellipsis pediatrician-cell"
+          [tooltip]="row?.Physician?.Name"
+          container="body"
+          [adaptivePosition]="false"
+          triggers="mouseenter:mouseleave"
+        >
+          {{ row?.Physician?.Name }}
+        </td>
+        <td class="newborn-actions-col">
+          <sympl-tertiary-button
+            size="sm"
+            icon="si-eye"
+            text="View Newborn"
+            (click)="onViewBaby(row)"
+            [attr.data-testid]="testIds.viewNewbornBtn + '-' + rowIndex"
+          ></sympl-tertiary-button>
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="emptymessage">
+      <tr>
+        <td colspan="7" class="text-center">No newborns linked to this delivery.</td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>

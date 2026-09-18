@@ -1,0 +1,354 @@
+<div #fcontainer class="row over-flow-x-hidden" [attr.data-testid]="testIds.physicianTab">
+  <form
+    [formGroup]="theForm"
+    autocomplete="off"
+    autocorrect="off"
+    autocapitalize="off"
+    spellcheck="false"
+    class="min-w-100-percent ps-3 pe-3"
+  >
+    <div class="row ps-1 pe-1">
+      <div class="col-md-8 ps-0 pe-0">
+        <!-- Physician Card -->
+        <div class="border-alloy-subtle border-rounded bg-alloy-white p-3">
+          <!-- Physician -->
+          <div class="row ms-0 me-0">
+            <div class="form-group col-md-12 form-icon-wrapper pe-0 ps-0">
+              <label class="pb-1" for="cm_Physician">Physician</label>
+
+              <cm-dictionary
+                formControlName="Physician"
+                dictionary="Physicians"
+                fieldLabelText="Physician"
+                id="cm_Physician"
+                [readonly]="isInquiry"
+                [attr.data-testid]="testIds.physician"
+              ></cm-dictionary>
+            </div>
+          </div>
+
+          <!-- Link / Unlink buttons -->
+          <div class="row pt-3">
+            <div class="form-group col-md-12 d-flex justify-content-end align-items-end pb-1">
+              <sympl-secondary-button
+                text="Link surgery data"
+                [disabled]="!canLink()"
+                (click)="linkSurgery.emit()"
+                class="pe-3"
+                [attr.data-testid]="testIds.linkSurgeryBtn"
+              ></sympl-secondary-button>
+
+              <sympl-secondary-button
+                text="Unlink surgery data"
+                [disabled]="!canUnlink()"
+                (click)="unlinkSurgery.emit()"
+                [attr.data-testid]="testIds.unlinkSurgeryBtn"
+              ></sympl-secondary-button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Surgery fields -->
+        <div class="row mt-3 ms-1 me-1">
+          <!-- OR Room -->
+          <div class="form-group col-md-4 form-icon-wrapper pe-3 ps-0">
+            <label class="pb-1" for="cm_ORRoom">OR room</label>
+
+            <cm-dictionary
+              formControlName="ORRoom"
+              dictionary="SurgOperatingRooms"
+              fieldLabelText="OR Room"
+              id="cm_ORRoom"
+              [readonly]="surgeryReadOnly()"
+              [attr.data-testid]="testIds.orRoom"
+            ></cm-dictionary>
+          </div>
+
+          <!-- Anesthesia Type -->
+          <div class="form-group col-md-4 form-icon-wrapper pe-3 ps-0">
+            <label class="pb-1" for="cm_AnesType">Anesthesia type</label>
+
+            <cm-dictionary
+              formControlName="AnesType"
+              dictionary="AnesthesiaTypes"
+              fieldLabelText="Anesthesia Type"
+              id="cm_AnesType"
+              [readonly]="surgeryReadOnly()"
+              [attr.data-testid]="testIds.anesType"
+            ></cm-dictionary>
+          </div>
+
+          <!-- Anesthesia Risk -->
+          <div class="form-group col-md-4 form-icon-wrapper pe-0 ps-0">
+            <label class="pb-1" for="cm_AnesRisk">Anesthesia risk</label>
+
+            <cm-dictionary
+              formControlName="AnesRisk"
+              dictionary="AnesthesiaRisk"
+              fieldLabelText="Anesthesia Risk"
+              id="cm_AnesRisk"
+              [readonly]="surgeryReadOnly()"
+              (changed)="nnisInputChanged.emit()"
+              [attr.data-testid]="testIds.anesRisk"
+            ></cm-dictionary>
+          </div>
+        </div>
+
+        <!-- Divider -->
+        <sympl-separator type="horizontal" class="separator"></sympl-separator>
+
+        <!-- ==================== Surgery Procedure Table ==================== -->
+        <div class="w-100" [attr.data-testid]="testIds.proceduresSection">
+          <div class="d-flex align-items-center justify-content-between pb-3">
+            <div class="fw-semibold">Surgery procedure</div>
+            @if (canAddProcedures()) {
+              <sympl-secondary-button
+                text="Add"
+                icon="si-plus"
+                size="sm"
+                [disabled]="proceduresReadOnly()"
+                (click)="addProcedureRow('Procedures')"
+              ></sympl-secondary-button>
+            }
+          </div>
+
+          <p-table [value]="proceduresForm.controls" [tableStyle]="{ 'min-width': '100%' }" styleClass="color-table" [attr.data-testid]="testIds.proceduresTable">
+            <ng-template pTemplate="header">
+              <tr>
+                <th class="typeWidth">Surgery procedure</th>
+                <th style="width: 10rem" class="text-center">Attribution</th>
+                <th style="width: 12rem">NHSN</th>
+                <th style="width: 5rem" class="text-center">Actions</th>
+              </tr>
+            </ng-template>
+
+            <ng-template pTemplate="body" let-rowGroup let-rowIndex="rowIndex">
+              <tr [formGroup]="rowGroup" [attr.data-testid]="testIds.procedureRow">
+                <td [class.form-icon-wrapper]="!procedureNameReadOnly()">
+                  @if (procedureNameReadOnly()) {
+                    {{ rowGroup.get('Procedure')?.value?.Name || '—' }}
+                  } @else {
+                    <cm-dictionary
+                      formControlName="Procedure"
+                      dictionary="SurgSurgicalProcedures"
+                      fieldLabelText="Surgery procedure"
+                      id="cm_SurgProcedure{{ rowIndex }}"
+                      container="body"
+                      (changed)="onProcedure('Procedures', rowIndex)"
+                    ></cm-dictionary>
+                  }
+                </td>
+
+                <td class="text-center">
+                  <sympl-check-box
+                    formControlName="InfectionAttribution"
+                    [readOnly]="proceduresReadOnly()"
+                    (symplvalue)="onAttribution('Procedures', 'InfectionAttribution', rowIndex)"
+                    [attr.data-testid]="testIds.procedureAttribution"
+                  ></sympl-check-box>
+                </td>
+
+                <td>
+                  {{ rowGroup.get('NnisRiskFactor')?.value || '—' }}
+                </td>
+
+                <td class="text-center">
+                  <sympl-icon-button
+                    icon="si-trash-2"
+                    size="sm"
+                    [disabled]="proceduresReadOnly()"
+                    (click)="deleteRowAction('Procedures', rowIndex)"
+                    [attr.data-testid]="testIds.procedureDelete"
+                  ></sympl-icon-button>
+                </td>
+              </tr>
+            </ng-template>
+
+            <ng-template pTemplate="emptymessage">
+              <tr>
+                <td colspan="4" class="text-center">No surgery procedures have been added.</td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </div>
+
+        <!-- Divider -->
+        <sympl-separator type="horizontal" class="separator"></sympl-separator>
+
+        <!-- ==================== Encounter Procedure Table ==================== -->
+        <div class="w-100" [attr.data-testid]="testIds.encounterProceduresSection">
+          <div class="d-flex align-items-center justify-content-between pb-3">
+            <div class="fw-semibold">Encounter procedure</div>
+            @if (canAddEncounterProcedures()) {
+              <sympl-secondary-button
+                text="Add"
+                icon="si-plus"
+                size="sm"
+                [disabled]="encounterProceduresReadOnly()"
+                (click)="addProcedureRow('EncounterProcedures')"
+              ></sympl-secondary-button>
+            }
+          </div>
+
+          <p-table
+            [value]="encounterProceduresForm.controls"
+            [tableStyle]="{ 'min-width': '100%' }"
+            styleClass="color-table"
+            [attr.data-testid]="testIds.encounterProceduresTable"
+          >
+            <ng-template pTemplate="header">
+              <tr>
+                <th class="typeWidth">Encounter procedure</th>
+                <th style="width: 10rem" class="text-center">Attribution</th>
+                <th style="width: 12rem">NHSN</th>
+                <th style="width: 5rem" class="text-center">Actions</th>
+              </tr>
+            </ng-template>
+
+            <ng-template pTemplate="body" let-rowGroup let-rowIndex="rowIndex">
+              <tr [formGroup]="rowGroup" [attr.data-testid]="testIds.encounterProcedureRow">
+                <td [class.form-icon-wrapper]="!encounterProcedureNameReadOnly()">
+                  @if (encounterProcedureNameReadOnly()) {
+                    {{ rowGroup.get('Procedure')?.value?.Name || '—' }}
+                  } @else {
+                    <cm-dictionary
+                      formControlName="Procedure"
+                      dictionary="EncounterProcedures"
+                      fieldLabelText="Encounter procedure"
+                      id="cm_EncProcedure{{ rowIndex }}"
+                      container="body"
+                      (changed)="onProcedure('EncounterProcedures', rowIndex)"
+                    ></cm-dictionary>
+                  }
+                </td>
+
+                <td class="text-center">
+                  <sympl-check-box
+                    formControlName="ProcedureAttribution"
+                    [readOnly]="encounterProceduresReadOnly()"
+                    (symplvalue)="onAttribution('EncounterProcedures', 'ProcedureAttribution', rowIndex)"
+                    [attr.data-testid]="testIds.encounterProcedureAttribution"
+                  ></sympl-check-box>
+                </td>
+
+                <td>
+                  {{ rowGroup.get('NhsnScore')?.value || '—' }}
+                </td>
+
+                <td class="text-center">
+                  <sympl-icon-button
+                    icon="si-trash-2"
+                    size="sm"
+                    [disabled]="encounterProceduresReadOnly()"
+                    (click)="deleteRowAction('EncounterProcedures', rowIndex)"
+                    [attr.data-testid]="testIds.encounterProcedureDelete"
+                  ></sympl-icon-button>
+                </td>
+              </tr>
+            </ng-template>
+
+            <ng-template pTemplate="emptymessage">
+              <tr>
+                <td colspan="4" class="text-center">No encounter procedures have been added.</td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </div>
+      </div>
+
+      <!-- ==================== RIGHT COLUMN ==================== -->
+      <div class="col-md-4 pe-0 ps-3">
+        <div class="border-alloy-subtle border-rounded bg-alloy-white pe-3 ps-3 pt-3 pb-3">
+          <!-- Start Time -->
+          <div class="row">
+            <div class="form-group col-md-12 form-icon-wrapper">
+              <label class="pb-1" for="cm_SurgStartTime"> Start time </label>
+
+              <cm-time
+                formControlName="SurgStartTime"
+                id="cm_SurgStartTime"
+                [readonly]="surgeryReadOnly()"
+                (changed)="surgeryTimeChanged.emit()"
+                [attr.data-testid]="testIds.surgStartTime"
+              ></cm-time>
+
+              @if (theForm?.get('SurgStartTime')?.invalid) {
+              <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">
+                {{ validationError(theForm?.get('SurgStartTime')) }}
+              </span>
+              }
+            </div>
+          </div>
+
+          <!-- Class -->
+          <div class="row">
+            <div class="form-group col-md-12 form-icon-wrapper">
+              <label class="pb-1" for="cm_SurgClass"> Class </label>
+
+              <cm-dictionary
+                formControlName="SurgClass"
+                dictionary="SurgicalClass"
+                fieldLabelText="Class"
+                id="cm_SurgClass"
+                [readonly]="surgeryReadOnly()"
+                (changed)="nnisInputChanged.emit()"
+                [attr.data-testid]="testIds.surgClass"
+              ></cm-dictionary>
+            </div>
+          </div>
+
+          <!-- End Time -->
+          <div class="row">
+            <div class="form-group col-md-12 form-icon-wrapper">
+              <label class="pb-1" for="cm_SurgEndTime"> End time </label>
+
+              <cm-time
+                formControlName="SurgEndTime"
+                id="cm_SurgEndTime"
+                [readonly]="surgeryReadOnly()"
+                (changed)="surgeryTimeChanged.emit()"
+                [attr.data-testid]="testIds.surgEndTime"
+              ></cm-time>
+
+              @if (theForm?.get('SurgEndTime')?.invalid) {
+              <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">
+                {{ validationError(theForm?.get('SurgEndTime')) }}
+              </span>
+              }
+            </div>
+          </div>
+
+          <!-- Date -->
+          <div class="row">
+            <div class="form-group col-md-12 form-icon-wrapper">
+              <label class="pb-1" for="cm_DateOfSurgery"> Date </label>
+
+              <cm-date
+                formControlName="DateOfSurgery"
+                id="cm_DateOfSurgery"
+                [readonly]="surgeryReadOnly()"
+                (changed)="surgeryDateChanged.emit()"
+                [attr.data-testid]="testIds.dateOfSurgery"
+              ></cm-date>
+
+              @if (theForm?.get('DateOfSurgery')?.invalid) {
+              <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">
+                {{ validationError(theForm?.get('DateOfSurgery')) }}
+              </span>
+              }
+            </div>
+          </div>
+
+          <!-- Elapsed -->
+          <div class="row">
+            <div class="form-group col-md-12 form-icon-wrapper">
+              <label class="pb-1" for="cm_SurgTime"> Elapsed </label>
+
+              <cm-text formControlName="SurgTime" id="cm_SurgTime" [readonly]="true" [attr.data-testid]="testIds.surgTime"></cm-text>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </form>
+</div>

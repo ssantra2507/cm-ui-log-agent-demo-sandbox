@@ -1,0 +1,126 @@
+// Header wrapper padding — matches Avoidable/Denied Days (avoidable-denied.component.scss).
+.padding-content {
+  padding-right: 3.5rem !important;
+  padding-left: 3.5rem !important;
+}
+
+// Top button bar — matches Avoidable/Denied Days header (header.component.scss).
+.main-title-container {
+  justify-content: space-between;
+  display: flex;
+  align-items: center;
+}
+
+.title-container {
+  display: flex;
+  align-items: center;
+}
+
+.button-group {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.title {
+  position: relative;
+}
+/* iPad Air Landscape */
+@media only screen and (min-width: 1106px) and (max-width: 1365px) and (orientation: landscape) {
+  .headerToolbar-adjust {
+    display: block;
+    margin-left: -1.125rem;
+  }
+  .headerToolbar-adjust .title-container {
+    margin-left: 1.1rem;
+  }
+}
+
+// Page-level scroll — matches Avoidable/Denied Days. The outer container (patientdetails-* fixed
+// height) is the ONLY scroll region; the form content flows naturally inside it, so the scrollbar
+// sits on the page rather than inside the card.
+.scrollbar {
+  scrollbar-gutter: stable;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+// Let the tab content flow with the page instead of scrolling internally (drop the fixed-height
+// flex shell that clipped the card and put the scrollbar inside it).
+.form-section-nonmodal,
+.form-section-nonmodal-expanded {
+  height: auto !important;
+  min-height: 0;
+  overflow: visible;
+  padding-bottom: 2rem; // clear the fixed footer band
+}
+
+// Pill tabs sized to content (left-aligned), matching QM (quality-management.component.scss).
+// Without these, justified="true" stretches each pill to fill the row (finding #1).
+.qmmidas-main {
+  max-width: 100%;
+ > ul.nav.nav-pills {
+    border-bottom: 0.063rem solid var(--alloy-alias-color-border-subtle);
+    display: inline-flex;
+    width: fit-content;
+    align-self: flex-start;
+  }
+}
+
+.qmmidas-main li {
+  background: none !important;
+  flex-grow: 0 !important;
+  padding: 0 !important;
+}
+.qmmidas-main ul li a {
+  padding: 5px 25px !important;
+}
+
+:host .patientdetails-collapsed {
+  height: calc(100dvh - 14.2rem);
+}
+
+:host .patientdetails-expanded {
+  height: calc(100dvh - 20rem);
+}
+
+// Footer — alignment, padding and margin mirror Avoidable/Denied Days footer
+// (footer.component.scss). The lower-button-bar class (on the footer in the template) drives
+// the favorites-sidebar shift via the global rule
+// `body.sidebar-is-open .lower-button-bar { width: 75%; right: 25% }` in styles.scss, the same
+// way the sibling QM forms (quality-review / quality-management) track the shrinking card.
+.padding-right {
+  padding-right: 2.3rem !important;
+}
+
+.bottom-buttons {
+  border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+  .padding-right {
+    padding-right: 0rem !important;
+    margin-left: 0.7rem;
+  }
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
+  .padding-right {
+    padding-right: 0rem !important;
+    margin-left: 0.7rem;
+    padding-bottom: 1.25rem !important;
+  }
+}
+
+// projected newborn cells need the ellipsis class to resolve inside this host (CF-022)
+:host ::ng-deep .text-ellipsis {
+  max-width: 160px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bord{
+    border-radius: .25rem;
+    border: 0.063rem solid var(--alloy-alias-color-border-subtle);
+}

@@ -1,0 +1,19 @@
+@use 'src/cm-app/variables' as *;
+// Surgery General tab — two-column field grid (D-1) + the two procedure grids. Field spacing mirrors
+// the QM sibling; grid chrome comes from the shared cm-app-grid styles.
+
+.required {
+  padding-left: 10px;
+}
+
+.required.asterisk-text:before {
+  margin-left: 0 !important;
+}
+
+.surgery-section {
+  margin-top: 8px;
+
+  .form-icon-wrapper {
+    padding-bottom: 8px;
+  }
+}
