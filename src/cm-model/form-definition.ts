@@ -33,6 +33,13 @@ export interface FormDefinitionStorageEntity extends PillEntity {
   existingName?: string;
   newFormStatus?: boolean;
   fieldActiveStatusChanged?: boolean;
+  /**
+   * Read-only mode for a definition pill, which has no inquiry function code to carry it (see
+   * `CMFunctionsTree.FocusDefinitionDef`). The route is identical to the editable pill's, so this flag
+   * is the *only* thing that survives a pill switch — `Navigation` hands it over once as
+   * `navParams.readOnly` and every later restore reads it from here.
+   */
+  readOnly?: boolean;
 }
 
 export enum UFDTabs {

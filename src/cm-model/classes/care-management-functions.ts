@@ -748,7 +748,14 @@ export class CMFunctionsTree {
   // Form Definition
   public static FocusDefinitionDef: CMModuleFunction = {
     IDEdit: MidasFunctions.FD,
-    IDView: 'FDI' as MidasFunctions,
+    // No `IDView`: Focus Definition has **no inquiry function code**. The family is `FD` (definition),
+    // `FDE` (export) and `FDI` (**import**) — `Security/Permissions.cs:179-183`, and `FocusController`
+    // gates its import endpoints with `[RequiredPermissions(MidasFunctions.FDI)]`. `FDI` was being used
+    // here as the read-only code, which put the Import node in the route: `FeatureAccessGuard` reads
+    // `:FunctionCode`, so opening a definition read-only demanded *Import* permission, and the pill's
+    // IndexedDB/session keys were built from a code no lifecycle list knows (`FormDefinitionCodes`),
+    // so the pill's cached record was never refreshed on a pill switch.
+    // Read-only now rides an explicit flag instead — see `Navigation.openReadOnly`.
     FeatureLevel: FeatureLevel.Episode,
     // The base is the module root, not the editor: `formOID === 0` means "the listing", anything
     // else means "the editor for that definition (or negative slot)". See GetRouteParams below.
@@ -1869,6 +1876,9 @@ export class CareManagementFunctions {
       ClickAction: 'openDefaultRouteFunction',
     },
     {
+      // Focus Definition **Import** — a permission node only, deliberately with no `DisplayName`/
+      // `ClickAction`: it gates the listing's Import action, it is not a screen of its own and it is not
+      // (any longer) Focus Definition's read-only twin. Also excluded in `MenuService`'s mega-menu list.
       FunctionCode: MidasFunctions.FDI,
     },
     {

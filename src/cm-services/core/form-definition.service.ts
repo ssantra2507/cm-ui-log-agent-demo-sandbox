@@ -425,7 +425,7 @@ export class FormDefinitionService {
       }
     }
 
-    if (functionCode === MidasFunctions.FD || functionCode === MidasFunctions.FDI) {
+    if (functionCode === MidasFunctions.FD) {
       this.formDefinitionType = formResData?.Type ? formResData?.Type : userDefinedFormType;
     }
 
