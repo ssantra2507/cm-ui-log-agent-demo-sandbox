@@ -1,10 +1,10 @@
-import { SimpleChange, SimpleChanges, NO_ERRORS_SCHEMA } from '@angular/core';
+import { SimpleChange, SimpleChanges, NO_ERRORS_SCHEMA, signal, computed } from '@angular/core';
 import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { of, Subject } from 'rxjs';
 import { RulesTabComponent } from './rules-tab.component';
-import { RulesTabService } from 'src/cm-services/core/rules-tab.service';
+import { RulesTabService, RuleBuilderMode } from 'src/cm-services/core/rules-tab.service';
 import { RuleAction, UserFormDefnRule } from 'projects/cm-midas-api';
 
 // ---------------------------------------------------------------------------
@@ -49,6 +49,12 @@ describe('RulesTabComponent', () => {
     modalOnHide = new Subject<string>();
     modalShowSpy = jasmine.createSpy('show');
 
+    // Writable signals backing the service's coordination state.
+    const _selectedIndex = signal(-1);
+    const _builderMode = signal<RuleBuilderMode>('empty');
+    const _tabValid = signal(true);
+    const _criteria = signal<any[]>([]);
+
     svc = jasmine.createSpyObj<RulesTabService>('RulesTabService', [
       'populateRules',
       'buildSystemFieldIdSet',
@@ -67,7 +73,24 @@ describe('RulesTabComponent', () => {
       'getActionsForEventType',
       'addDuplicateNameValidator',
       'getConditionsBlockMessage',
+      'setSelectedIndex',
+      'setBuilderMode',
+      'setTabValid',
+      'setCriteria',
+      'resetState',
     ]);
+
+    // Wire signal-backed state so the component's getters/setters work.
+    (svc as any).selectedIndex = _selectedIndex.asReadonly();
+    (svc as any).builderMode = _builderMode.asReadonly();
+    (svc as any).isEditing = computed(() => _builderMode() === 'edit');
+    (svc as any).tabValid = _tabValid.asReadonly();
+    (svc as any).criteria = _criteria.asReadonly();
+    (svc as any).systemFieldIds = computed(() => new Set<number>());
+    svc.setSelectedIndex.and.callFake((i: number) => _selectedIndex.set(i));
+    svc.setBuilderMode.and.callFake((m: RuleBuilderMode) => _builderMode.set(m));
+    svc.setTabValid.and.callFake((v: boolean) => _tabValid.set(v));
+    svc.setCriteria.and.callFake((c: any[]) => _criteria.set(c));
 
     svc.buildSystemFieldIdSet.and.returnValue(new Set<number>());
     svc.buildResponseTypeMap.and.returnValue(new Map());
@@ -2168,6 +2191,105 @@ describe('RulesTabComponent', () => {
       component.theForm = makeForm([rowWithNullName]);
       // The null Name.value ?? '' produces '', which won't collide with 'Foo - Copy'
       expect(component['nextCopyName']('Foo')).toBe('Foo - Copy');
+    });
+  });
+
+  // =========================================================================
+  // STATE MANAGEMENT — service-backed signals
+  // =========================================================================
+
+  describe('service-backed state', () => {
+    it('selectedIndex getter should read from service signal', () => {
+      svc.setSelectedIndex(3);
+      expect(component.selectedIndex).toBe(3);
+    });
+
+    it('selectedIndex setter should write to service', () => {
+      component.selectedIndex = 5;
+      expect(svc.setSelectedIndex).toHaveBeenCalledWith(5);
+      expect(component.selectedIndex).toBe(5);
+    });
+
+    it('builderMode getter should read from service signal', () => {
+      svc.setBuilderMode('edit');
+      expect(component.builderMode).toBe('edit');
+    });
+
+    it('builderMode setter should write to service', () => {
+      component.builderMode = 'view';
+      expect(svc.setBuilderMode).toHaveBeenCalledWith('view');
+      expect(component.builderMode).toBe('view');
+    });
+
+    it('isEditing should reflect builderMode from service', () => {
+      component.builderMode = 'edit';
+      expect(component.isEditing).toBeTrue();
+      component.builderMode = 'view';
+      expect(component.isEditing).toBeFalse();
+    });
+
+    it('criteria getter should read from service signal', () => {
+      const crit = [{ FieldID: 1, Criteria: 'F1' }] as any[];
+      svc.setCriteria(crit);
+      expect(component.criteria).toEqual(crit);
+    });
+
+    it('refreshCriteria should push criteria to service via setCriteria', () => {
+      component.theForm = new FormGroup({
+        rulesTab: new FormArray([]),
+        fieldsTab: new FormArray([]),
+      });
+      component.fieldsCriteria = [{ FieldID: 42 } as any];
+      component['refreshCriteria']();
+      expect(svc.setCriteria).toHaveBeenCalled();
+      const arg = svc.setCriteria.calls.mostRecent().args[0];
+      expect(arg.length).toBe(1);
+      expect(arg[0].FieldID).toBe(42);
+    });
+
+    it('updateTabValidity should push validity to service via setTabValid', () => {
+      component.theForm = makeForm([]);
+      component['updateTabValidity']();
+      expect(svc.setTabValid).toHaveBeenCalled();
+    });
+  });
+
+  // =========================================================================
+  // restoreSelection — mode parameter (pill switch state retention)
+  // =========================================================================
+
+  describe('restoreSelection with mode', () => {
+    it('should restore edit mode when mode is edit', () => {
+      component.theForm = makeForm([makeRuleGroup()]);
+      component.restoreSelection(0, 'edit');
+      expect(component.selectedIndex).toBe(0);
+      expect(component.builderMode).toBe('edit');
+    });
+
+    it('should restore view mode when mode is view', () => {
+      component.theForm = makeForm([makeRuleGroup()]);
+      component.restoreSelection(0, 'view');
+      expect(component.selectedIndex).toBe(0);
+      expect(component.builderMode).toBe('view');
+    });
+
+    it('should default to view when mode is undefined', () => {
+      component.theForm = makeForm([makeRuleGroup()]);
+      component.restoreSelection(0);
+      expect(component.builderMode).toBe('view');
+    });
+
+    it('should default to view when mode is empty', () => {
+      component.theForm = makeForm([makeRuleGroup()]);
+      component.restoreSelection(0, 'empty');
+      expect(component.builderMode).toBe('view');
+    });
+
+    it('should fall back to first row when index is out of bounds even with edit mode', () => {
+      component.theForm = makeForm([makeRuleGroup()]);
+      component.restoreSelection(99, 'edit');
+      expect(component.selectedIndex).toBe(0);
+      expect(component.builderMode).toBe('view');
     });
   });
 });

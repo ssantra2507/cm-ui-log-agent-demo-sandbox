@@ -699,6 +699,17 @@ body .p-dropdown {
  * scroll, rather than pushing the border past the bottom of the column.
  */
 /*
+ * `min-width: 0` down this whole flex chain, not just `min-height: 0`.
+ *
+ * `#form-def-tabpanel` is a flex *item* of `.Fields-container` (a `d-flex` row) and every element
+ * below it here is itself a flex parent. A flex item defaults to `min-width: auto`, so it refuses to
+ * shrink below its content's intrinsic min-content width. The Rules tab's two-pane split prefers
+ * ~1393px (789px grid + 588px builder), so without `min-width: 0` at each level that intrinsic width
+ * wins and the panel stays 1393px wide even when the Favorites/sidebar rail narrows `.left-container`
+ * to 75% — the builder pane then overflows *under* the rail (the rules-tab panes carry their own
+ * `min-width: 0` and are ready to shrink, but the constraint never reaches them). Adding it lets the
+ * 75% width propagate down so the split shrinks to fit instead of overflowing.
+ *
  * The two links the chain was missing: the region that wraps the tab area, and the card inside it.
  * Without these the grid's `height: 100%` had no definite ancestor, so it fell back to its intrinsic
  * height — and with `rowRenderingMode="virtual"` that intrinsic height is only the handful of rows

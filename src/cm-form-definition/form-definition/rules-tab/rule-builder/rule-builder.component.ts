@@ -18,11 +18,10 @@ import { SymplBindingModule, SymplFormBindingModule } from '@symplr-ux/alloy-ng'
 import { FocusCriteriaDefnCriteria, RuleOperator, UserFormDefnRule } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { showUnresolvedErrorsModal } from 'src/cm-core/classes/grid-messages';
-import { RulesTabService } from 'src/cm-services/core/rules-tab.service';
+import { RuleBuilderMode, RulesTabService } from 'src/cm-services/core/rules-tab.service';
 import { LogicContainerComponent } from './logic-container/logic-container.component';
 
-/** The right pane's three states. */
-export type RuleBuilderMode = 'empty' | 'view' | 'edit';
+export { RuleBuilderMode };
 
 /**
  * The Rules tab's **right pane** — the rule builder.

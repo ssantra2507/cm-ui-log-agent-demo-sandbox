@@ -812,8 +812,9 @@ export class FormDefinitionComponent
   private restoreRulesFromStorage(storedData): void {
     this.rulesTabData = storedData?.Rules ?? [];
     const index = storedData?.selectedRuleIndex ?? -1;
+    const mode = storedData?.ruleBuilderMode;
     setTimeout(() => {
-      this.rulesTab?.restoreSelection(index);
+      this.rulesTab?.restoreSelection(index, mode);
       this.cdRef.detectChanges();
     }, 0);
   }
@@ -1480,6 +1481,8 @@ export class FormDefinitionComponent
         // loses its `.WorkID` and the server returns an empty list (500).
         this.fieldTabService.workId = storedData?.workId;
         this.fieldTabService.functionCode = this.functionCode;
+        this.rulesTabService.setCondDictWorkId(storedData?.workId);
+        this.fieldsTabData = storedData?.Criteria ?? [];
         // Re-seat the Rules tab: this restore path skips `loadData`, so without this the tab's `theModel`
         // (`rulesTabData`) stays undefined and it reopens empty even though the Fields tab repopulates.
         this.restoreRulesFromStorage(storedData);
@@ -1682,6 +1685,8 @@ export class FormDefinitionComponent
               this.formDefinitionService.formNameRef = storedData?.existingName;
               this.openItemsService.newPageStatus = storedData?.newFormStatus;
               this.formDefinitionService.fieldActiveStatusChanged = storedData?.fieldActiveStatusChanged;
+              this.rulesTabService.setCondDictWorkId(storedData?.workId);
+              this.fieldsTabData = storedData?.Criteria ?? [];
               this.restoreRulesFromStorage(storedData);
               if (this.theData) {
                 this.finishLoading();
@@ -1724,6 +1729,7 @@ export class FormDefinitionComponent
       // Re-seat the Rules-tab lookup's shared state — this path also skips `loadData` (see `assignFormValue`).
       this.fieldTabService.workId = storedData?.workId;
       this.fieldTabService.functionCode = storedData?.functionCode;
+      this.rulesTabService.setCondDictWorkId(storedData?.workId);
       this.encounterOID = storedData?.encounterOID;
       this.patientOID = storedData?.patientOID;
       this.episodeOID = storedData?.episodeOID;
@@ -1758,6 +1764,7 @@ export class FormDefinitionComponent
       this.formDefinitionService.formNameRef = storedData?.existingName;
       this.openItemsService.newPageStatus = storedData?.newFormStatus;
       this.formDefinitionService.fieldActiveStatusChanged = storedData?.fieldActiveStatusChanged;
+      this.fieldsTabData = storedData?.Criteria ?? [];
       this.restoreRulesFromStorage(storedData);
       if (this.theData) {
         this.finishLoading();
@@ -1876,6 +1883,7 @@ export class FormDefinitionComponent
       // `value`) so a disabled/read-only system rule isn't dropped, matching `getSessionData()`.
       Rules: (this.theForm?.get('rulesTab') as FormArray)?.getRawValue(),
       selectedRuleIndex: this.rulesTab?.selectedIndex ?? -1,
+      ruleBuilderMode: this.rulesTab?.builderMode,
       defType: this.deftype,
       existingName: this.formDefinitionService?.formNameRef,
       fieldActiveStatusChanged: this.formDefinitionService?.fieldActiveStatusChanged,
@@ -2239,6 +2247,7 @@ export class FormDefinitionComponent
       // `value`, so restoring from it would drop those rows entirely.
       Rules: (this.theForm?.get('rulesTab') as FormArray)?.getRawValue(),
       selectedRuleIndex: this.rulesTab?.selectedIndex ?? -1,
+      ruleBuilderMode: this.rulesTab?.builderMode,
       defType: this.theForm?.getRawValue()?.focusDefnType ? this.theForm?.getRawValue()?.focusDefnType : this.deftype,
       existingName: this.formDefinitionService?.formNameRef,
       fieldActiveStatusChanged: this.formDefinitionService?.fieldActiveStatusChanged,
