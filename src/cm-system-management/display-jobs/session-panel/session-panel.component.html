@@ -49,7 +49,7 @@
         <!-- D-7: the two message scopes side by side, so "this user" vs "everyone" is a visible choice. -->
         <sympl-secondary-button
           type="button"
-          icon="si-mail"
+          icon="si-message-square"
           text="Message user"
           [disabled]="isBusy"
           (click)="messageUser.emit(session)"
@@ -57,14 +57,14 @@
         ></sympl-secondary-button>
       </div>
 
-      <sympl-tertiary-button
+      <sympl-secondary-button
         type="button"
         icon="si-users"
         text="Message All Users"
         [disabled]="isBusy"
         (click)="messageAllUsers.emit()"
         [attr.data-testid]="'display-jobs-session-panel-message-all'"
-      ></sympl-tertiary-button>
+      ></sympl-secondary-button>
 
       <dl class="session-panel__details">
         <dt>Status</dt>

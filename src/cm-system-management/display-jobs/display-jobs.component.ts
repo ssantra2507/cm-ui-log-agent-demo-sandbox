@@ -6,7 +6,6 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { ToastrService } from 'ngx-toastr';
 import { MidasFunctions } from 'projects/cm-midas-api';
-import { Navigation } from 'src/cm-core/classes/navigation';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
@@ -301,7 +300,7 @@ export class DisplayJobsComponent extends OpenComponent<DisplayJobsStorageEntity
         title: locking ? DISPLAY_JOBS_MESSAGES.lockOutTitle : DISPLAY_JOBS_MESSAGES.removeLockTitle,
         message: formatMessage(
           locking ? DISPLAY_JOBS_MESSAGES.lockOutConfirm : DISPLAY_JOBS_MESSAGES.removeLockConfirm,
-          { area }
+          { area, count: String(this.usersTab?.sessionCount() ?? 0) }
         ),
         icon: MessageIcon.warning,
         responseButtons: [
@@ -364,50 +363,13 @@ export class DisplayJobsComponent extends OpenComponent<DisplayJobsStorageEntity
       next: (blob) => {
         this.modalService.show(
           LicenseInfoModalComponent,
-          Utilities.getModalOptions<LicenseInfoModalComponent>({ licenseBlob: blob }, 'modal-lg')
+          Utilities.getModalOptions<LicenseInfoModalComponent>({ licenseBlob: blob }, 'license-info-modal')
         );
       },
       error: () => {
         this.toastService.genericToast(DISPLAY_JOBS_MESSAGES.licenseReadFailed, '', 'error');
       },
     });
-  }
-
-  /**
-   * CF-026, outbound direction. `Navigation.navigate()` owns the whole contract this screen must not
-   * re-implement: it looks an already-open pill up by `componentKey` and reuses it rather than opening
-   * a second one (legacy does the same, `:641-651`), and when the target form has no `CMFunctionsTree`
-   * entry — which is the case for Message Queue today — it raises the standard *"Available in desktop
-   * application only"* toast instead of routing nowhere.
-   *
-   * The namespace rides along in `navParams` because legacy's traverse passes it; the resolved
-   * namespace is the server's, never a client-picked one.
-   */
-  protected onMessageQueue(): void {
-    if (!this.canOpenMessageQueue) {
-      return;
-    }
-
-    const navigation = new Navigation(
-      this.toastr,
-      this.toastService,
-      this.router,
-      this.authenticationService,
-      this.modalService,
-      this.openItemsService,
-      this.lockingService,
-      this.encounterService
-    );
-
-    try {
-      navigation.navigate(MidasFunctions.ERR, 0, 0, 0, '', null, null, {
-        Namespace: this.namespaceDisplay(),
-      });
-    } catch {
-      // Legacy surfaces its own failure message rather than letting the traverse fail silently
-      // (`JobStatus.vb:659`, two spaces after the period preserved).
-      this.toastService.genericToast(DISPLAY_JOBS_MESSAGES.msgQueueFailed, '', 'error');
-    }
   }
 
   protected onHelp(): void {

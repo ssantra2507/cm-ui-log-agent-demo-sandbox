@@ -211,13 +211,9 @@ export const DISPLAY_JOBS_MESSAGES = {
    * Legacy `JobStatus.vb:755-758` (the `Not ... Like` branch of `btnToggle_Click`) — first and third
    * paragraphs verbatim. The middle sentence is the prototype's addition, not legacy's (D-15).
    */
-  lockOutConfirm:
-    'Disable Midas logins in area {area}?\n\n' +
-    'No new logins will be allowed. Active sessions are not affected.\n\n' +
-    'If you subsequently log yourself out of {area}, you too will be locked out of {area}. ' +
-    'A Midas system restart will then be required to re-enable logins.',
+  lockOutConfirm: 'No new logins will be allowed. All {count} active sessions will be terminated.',
   /** Legacy `JobStatus.vb:762` for the question, plus the prototype's reassurance sentence. */
-  removeLockConfirm: 'Enable logins to Midas area {area}?\n\nUsers will be able to log in again. Active sessions are not affected.',
+  removeLockConfirm: 'Users will be able to log in again. Active sessions are not affected.',
   lockOutTitle: 'Lock out system',
   removeLockTitle: 'Remove lockout',
   lockedToast: 'System locked. No new logins allowed.',
@@ -238,7 +234,6 @@ export const DISPLAY_JOBS_MESSAGES = {
    * control here rather than in a MessageBox. (There is no `JobStatusMessage.vb`; the popup's file is
    * `SendMessage.vb`.)
    */
-  messageRequired: 'There is no message to send.',
   /** Client-side backstop for the server's own `SessionId <= 0` rejection on a single-user message. */
   messageNoSession: 'A valid session id is required to message a single user.',
   /** Legacy verbatim, `JobStatus.vb:659` — note the two spaces after the period. */
@@ -249,7 +244,7 @@ export const DISPLAY_JOBS_MESSAGES = {
   lockToggleFailed: 'The system lock-out could not be changed.',
 } as const;
 
-/** Substitutes `{name}` / `{area}` / `{areas}` placeholders in a {@link DISPLAY_JOBS_MESSAGES} entry. */
+/** Substitutes `{name}` / `{area}` / `{areas}` / `{count}` placeholders in a {@link DISPLAY_JOBS_MESSAGES} entry. */
 export const formatMessage = (template: string, values: Record<string, string>): string => {
   return Object.keys(values ?? {}).reduce(
     (text, key) => text.split(`{${key}}`).join(values[key] ?? ''),

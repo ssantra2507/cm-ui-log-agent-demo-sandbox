@@ -15,10 +15,9 @@ import { DisplayJobsLicenseRow, parseLicenseBlob } from '../display-jobs.model';
  * occasionally, not a monitoring surface that belongs beside the two live grids.
  *
  * The blob arrives **unparsed** and is split into Description/Value rows here, in the layer that shows
- * it (`parseLicenseBlob`, see `display-jobs.model.ts` for why the split is value-first). The raw text is
- * kept and shown verbatim below the table for exactly the case the parse cannot cover: a licence line
- * whose columns are not separated by a run of two or more spaces would otherwise land in one cell and
- * be indistinguishable from a genuinely value-less line. Nothing is ever dropped.
+ * it (`parseLicenseBlob`, see `display-jobs.model.ts` for why the split is value-first). The first
+ * line (`Local view of license use.`) has no value column, so it reads as the grid's caption rather
+ * than as a data row — matching the design.
  */
 @Component({
   selector: 'cm-display-jobs-license-info-modal',
@@ -34,19 +33,22 @@ export class LicenseInfoModalComponent extends CleanUpComponent implements OnIni
 
   public rows: DisplayJobsLicenseRow[] = [];
 
-  /** Toggles the raw-blob panel. Collapsed by default — the table is the readable form. */
-  public showRaw = false;
+  /** The value-less first line of the blob, shown as the grid's caption rather than as a data row. */
+  public captionText = '';
 
   constructor(public modalRef: BsModalRef) {
     super();
   }
 
   ngOnInit(): void {
-    this.rows = parseLicenseBlob(this.licenseBlob);
-  }
+    const [first, ...rest] = parseLicenseBlob(this.licenseBlob);
 
-  public toggleRaw(): void {
-    this.showRaw = !this.showRaw;
+    if (first && !first.value) {
+      this.captionText = first.description;
+      this.rows = rest;
+    } else {
+      this.rows = first ? [first, ...rest] : [];
+    }
   }
 
   public close(): void {

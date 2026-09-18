@@ -28,6 +28,10 @@
               Message Queue is gated on the ERR function, exactly as legacy gates btnMsgQ
               (JobStatus.vb:612-616) — CF-026: on the TARGET's code, never on this screen's own.
               Legacy *disables*; we HIDE, which is this codebase's convention for an ungranted traverse.
+
+              Once granted, the traverse has no CMFunctionsTree entry yet, so it always lands on the
+              "Available in desktop application only" toast. Disabled with a tooltip instead of a
+              click that leads nowhere useful.
             -->
             @if (canOpenMessageQueue) {
               <sympl-tertiary-button
@@ -35,7 +39,8 @@
                 text="Message Queue"
                 class="mirror-sympl-tools-menu -mx-1"
                 aria-label="Open Message Queue"
-                (click)="onMessageQueue()"
+                [disabled]="true"
+                title="Coming soon"
                 [attr.data-testid]="'display-jobs-message-queue-button'"
               ></sympl-tertiary-button>
             }

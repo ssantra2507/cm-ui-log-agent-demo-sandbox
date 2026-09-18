@@ -85,37 +85,17 @@
 }
 
 /*
- * D-22. `.p-datatable-tbody > tr:hover` and `&.p-highlight` are given the SAME background globally in
- * cm-app/styles.scss, which makes "the row under my pointer" and "the row I selected" indistinguishable
- * on a screen whose whole interaction is picking one row and acting on it. Overridden here so the two
- * are deliberately different: hover is a light wash, selection is tinted and carries a left edge.
+ * D-22. Hover and the selected (`p-highlight`) row now share the same tint (display-jobs.component.scss)
+ * — distinguished instead by the left `box-shadow` edge below, which only the selected row carries.
+ * `cursor: pointer` stays local to this tab: users-tab has row selection, jobs-tab does not (see its
+ * own D-22 comment).
  */
 .users-tab__grid ::ng-deep .display-jobs-users-grid {
-  /*
-   * Backgrounds are set on every `td` of the row, not on the `tr` itself: each cell paints its own
-   * (opaque) background on top of the row, so a `tr:hover`/`tr.p-highlight` background alone never
-   * shows through — only the cell under the pointer did, which read as "one cell highlighted" instead
-   * of "row highlighted". Targeting `> td` paints every cell of the row the same colour.
-   */
   .p-datatable-tbody > tr {
     cursor: pointer;
 
-    &:hover > td {
-      background-color: var(--alloy-alias-color-background-subtle) !important;
-    }
-
-    &.p-highlight > td {
-      background-color: var(--alloy-alias-color-background-primary-subtle) !important;
-    }
-
     &.p-highlight {
       box-shadow: inset 3px 0 0 0 var(--alloy-alias-color-border-focus);
-    }
-
-    /* Hover over the already-selected row keeps the selected colour — moving the pointer must not
-       look like the selection moved. */
-    &.p-highlight:hover > td {
-      background-color: var(--alloy-alias-color-background-primary-subtle) !important;
     }
   }
 }

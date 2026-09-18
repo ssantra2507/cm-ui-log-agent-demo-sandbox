@@ -519,7 +519,9 @@ cm-core-grid-comment {
 .file-load-upload-modal,
 .patient-data-upload-modal,
 .indicator-support-service-modal,
-.infection-details-modal {
+.infection-details-modal,
+.license-info-modal,
+.send-message-modal {
   @extend .modal-dialog-align-center;
 }
 
@@ -637,6 +639,35 @@ cm-core-grid-comment {
   }
   .border-bottom {
     border-bottom: var(--bs-border-width) var(--bs-border-style) var(--alloy-alias-color-border-midtone) !important;
+  }
+}
+
+/* System Management -> Display Jobs -> License Info dialog. Narrower than the default so the value
+   column no longer forces a wide modal, and capped so an oversized blob scrolls inside the dialog
+   instead of leaking into the page's own scrollbar. */
+.license-info-modal {
+  max-width: 95vw;
+
+  .modal-content {
+    width: 500px;
+    min-width: 500px;
+    max-height: 90vh;
+    resize: none;
+  }
+}
+
+/* System Management -> Display Jobs -> Message user / Message all users. The base .modal-content's
+   min-height: 490px left a large empty gap between the textarea and the footer buttons for this
+   dialog's short content, so it gets its own compact size matching the design instead. */
+.send-message-modal {
+  max-width: 95vw;
+
+  .modal-content {
+    width: 500px;
+    min-width: 500px;
+    min-height: unset;
+    max-height: 90vh;
+    resize: none;
   }
 }
 

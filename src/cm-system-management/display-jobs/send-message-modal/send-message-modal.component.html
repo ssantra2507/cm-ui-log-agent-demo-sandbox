@@ -1,14 +1,14 @@
 <!--
   Send Message (legacy SystemManager/JobStatusMessage.vb).
 
-  The recipient is read-only text, never a control: which of the two intents is being sent was decided
-  by the button the user pressed on the session panel, and offering to change it here is how a private
-  note becomes a site-wide broadcast by mis-click.
+  The recipient is named in the title only, never a control in the body: which of the two intents is
+  being sent was decided by the button the user pressed on the session panel, and offering to change it
+  here is how a private note becomes a site-wide broadcast by mis-click.
 -->
 <div class="container-fluid form-section h-100" id="DisplayJobsSendMessageContainer">
   <div class="row">
     <div class="col modal-header flex-grow-1" appDraggable>
-      <span class="send-message-title">{{ allUsers ? 'Message all users' : 'Message user' }}</span>
+      <span class="send-message-title">{{ dialogTitle }}</span>
     </div>
     <div class="col-2 modal-header text-end">
       <sympl-icon
@@ -22,48 +22,19 @@
   </div>
 
   <form [formGroup]="theForm" class="px-2 pt-2">
-    <div class="row">
-      <div class="col-md-12">
-        <sympl-text-field
-          label="To"
-          [value]="recipient"
-          [readOnly]="true"
-          [attr.data-testid]="'display-jobs-send-message-recipient'"
-        ></sympl-text-field>
-      </div>
-    </div>
-
-    @if (allUsers) {
-      <!-- Says out loud what the broadcast reaches, because it cannot be recalled once sent. -->
-      <div class="row mt-2">
-        <div class="col-md-12">
-          <span class="send-message-hint" [attr.data-testid]="'display-jobs-send-message-broadcast-hint'">
-            This message is sent to every user currently logged in to this area.
-          </span>
-        </div>
-      </div>
-    }
-
     <div class="row mt-3">
       <div class="col-md-12">
         <sympl-text-area
           label="Message"
-          placeholder="Type the message to send"
+          placeholder="Type your message here..."
           formControlName="Message"
           rows="5"
+          maxLength="255"
           [maxchar]="maxLength"
           required
           [errorMessage]="messageError()"
           [attr.data-testid]="'display-jobs-send-message-text'"
         ></sympl-text-area>
-      </div>
-    </div>
-
-    <div class="row">
-      <div class="col-md-12 text-end">
-        <span class="send-message-counter" [attr.data-testid]="'display-jobs-send-message-counter'">
-          {{ remainingCharacters }} characters remaining
-        </span>
       </div>
     </div>
 
@@ -81,7 +52,7 @@
     <div class="col text-center">
       <sympl-primary-button
         type="button"
-        text="Send"
+        text="Send message"
         class="m-2 text-nowrap button-pad float-end"
         [disabled]="sendDisabled"
         (click)="send()"

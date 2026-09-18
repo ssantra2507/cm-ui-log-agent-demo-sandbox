@@ -25,10 +25,6 @@ export const DISPLAY_JOBS_MESSAGE_MAX_LENGTH = 255;
  * The dialog owns the POST and the resulting toast rather than handing a string back to the caller: the
  * failure has to be reported *here*, with the message still in the box, so the user can retry without
  * retyping it.
- *
- * Legacy's own guard — *"There is no message to send."* — is kept verbatim on the server; the client
- * additionally blocks Send while the field is empty or invalid, so the guard is a backstop rather than
- * the primary feedback.
  */
 @Component({
   selector: 'cm-display-jobs-send-message-modal',
@@ -93,8 +89,9 @@ export class SendMessageModalComponent extends CleanUpComponent implements OnIni
     });
   }
 
-  public get recipient(): string {
-    return this.allUsers ? 'All users' : this.userName;
+  /** Prototype title: "Message all users" for a broadcast, "Message {name}" for one session. */
+  public get dialogTitle(): string {
+    return this.allUsers ? 'Message all users' : `Message ${this.userName}`;
   }
 
   public get messageText(): string {
@@ -114,15 +111,6 @@ export class SendMessageModalComponent extends CleanUpComponent implements OnIni
     const control = this.theForm?.get('Message');
     if (!control || !control.invalid || !control.touched) {
       return '';
-    }
-
-    if (control.hasError('required')) {
-      // Legacy's own wording (SendMessage.vb:330-334), so both clients say the same thing.
-      return DISPLAY_JOBS_MESSAGES.messageRequired;
-    }
-
-    if (control.hasError('maxlength')) {
-      return `Cannot be longer than ${DISPLAY_JOBS_MESSAGE_MAX_LENGTH} characters.`;
     }
 
     if (control.hasError('invalidCacheCharacters')) {

@@ -84,17 +84,11 @@
 }
 
 /*
- * D-22, read-only half. There is no selectable row here, so only hover is styled — and the default
- * pointer cursor is kept deliberately, because a pointer cursor on a row that cannot be clicked promises
- * an interaction this tab does not have.
+ * D-22, read-only half. There is no selectable row here, so the default pointer cursor is kept
+ * deliberately — a pointer cursor on a row that cannot be clicked promises an interaction this tab does
+ * not have. Row hover tint and the divider border-bottom are shared with users-tab — see
+ * display-jobs.component.scss.
  */
-/* Same fix as users-tab.component.scss: background goes on every `td` of the row, not the `tr`, or
-   only the cell under the pointer visibly highlights. */
-.jobs-tab__grid ::ng-deep .display-jobs-jobs-grid {
-  .p-datatable-tbody > tr:hover > td {
-    background-color: var(--alloy-alias-color-background-subtle) !important;
-  }
-}
 
 /* State bucket pill (D-4). Styled span, not `sympl-tag` — see display-jobs.component.scss. */
 .state-pill {

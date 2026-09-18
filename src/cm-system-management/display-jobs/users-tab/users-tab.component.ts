@@ -94,6 +94,9 @@ export class UsersTabComponent extends CleanUpComponent implements OnInit {
    */
   protected readonly canOpenUserDefinition = false;
 
+  /** Total logged-in sessions (all statuses), read by the shell's lock-out confirm (D-15). */
+  public readonly sessionCount = computed(() => this.rows().length);
+
   protected readonly activeCount = computed(() => this.countByStatus(DisplayJobsUserStatus.active));
 
   protected readonly idleCount = computed(() => this.countByStatus(DisplayJobsUserStatus.idle));
@@ -202,7 +205,7 @@ export class UsersTabComponent extends CleanUpComponent implements OnInit {
           userName: row.UserName,
           server: '',
         },
-        'modal-md'
+        'send-message-modal'
       )
     );
   }
@@ -225,7 +228,7 @@ export class UsersTabComponent extends CleanUpComponent implements OnInit {
           userName: '',
           server: this.servers.length === 1 ? this.servers[0] : '',
         },
-        'modal-md'
+        'send-message-modal'
       )
     );
   }
