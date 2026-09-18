@@ -102,6 +102,26 @@ to surface):
 wins), `Alloy` (resolved via the local Alloy manifest), `Fallback` (semantic HTML + tokens, no
 codebase/Alloy match). **Confidence** is HIGH / MEDIUM / LOW.
 
+**Contract verification (required before any Alloy mapping is HIGH).** A tag-name
+match is not enough. For each Alloy component confirm — from the manifest AND the
+model `.d.ts` (`node_modules/@symplr-ux/alloy-components/dist/types/model/*.d.ts`):
+- **Render model** matches the design's visual intent (e.g. `sympl-split-button`
+  is a 2-segment *secondary* control with no primary variant — a solid CTA that
+  opens a menu is `sympl-primary-button` + `sympl-contextual-menu`).
+- **Option/item interface** — `{ key, text, icon?, disabled? }`
+  (`ISymplContextualMenuItem` / `ISymplDropdownOption`), **never** `{label,value}`.
+- **Event payload** — `(selected)` → `$event.detail.key`; `(symplvalue)` →
+  `$event.detail`.
+- **Icons** carried onto the control AND each menu option / row action, as `si-*`
+  (verify in `node_modules/@symplr-ux/alloy-icons/dist/icons.css`).
+
+**CSS-class globality (required before reusing a layout class).** Grep
+`grep -rl "\.<class>" src --include=*.scss` — if it appears in only one
+component's scss it is LOCAL; redefine the rule in the new component's scss or
+build the layout explicitly. Known-local: `.padding-content` (`0 3.5rem`),
+`.main-title-container`. Known-global: `.page-title`, `.common-grid`,
+`.color-table`, `.form-check`.
+
 ---
 
 ## PHASE — ANSI layout diagram

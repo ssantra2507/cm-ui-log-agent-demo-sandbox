@@ -31,7 +31,9 @@ back half (mapping → diagram → plan → gate → codegen) is shared with
    from that file.
 2. **Read `.claude/references/prototype-calibration.md`** — learned
    React-shape → Angular-pattern mappings for this repo. Apply these first in
-   the cascade (Phase 2).
+   the cascade (Phase 2). **Read its "Root-cause lessons" and "Confirmed global
+   vs local CSS classes" sections in full — they are mandatory checks, not
+   background.**
 3. Confirm the **Alloy source of truth** (see the shared reference's "ALLOY
    SOURCE OF TRUTH" section): the local manifest at
    `node_modules/@symplr-ux/alloy-components/docs/docs.json` (106 components with
@@ -55,10 +57,20 @@ Read the React source at `$ARGUMENTS` (Glob the folder if a directory). For
 | tag | `<input>`, `<table>`, `<button>`, `<select>` | coarse type |
 | props / attrs | `type="date"`, `variant="primary"`, `disabled`, `multiple` | refine type |
 | CSS classes | `btn-primary`, `data-grid`, `card` | visual intent |
+| **style tokens** | `--alloy-*` / `--sympl-*` custom props in `className`/`style` — esp. `*primarycta*`, `*status-success*`, `*warning*` | **visual intent the tag alone hides**: `*primarycta*` → SOLID PRIMARY button (not secondary/split); status tokens → badge colour |
+| **icons** | lucide imports & `<Icon>` usages (`Hash`, `Calculator`, `TrendingUp`, `Target`, `ClipboardList`, `Search`, `X`, `ChevronDown`…), incl. **per menu-option / per-row icons** | must map lucide → `si-*` and carry onto the control AND each menu item / row action |
 | **field label / name** | `<label>` text, `name=`, `placeholder`, `aria-label` | **strongest signal — drives codebase lookup** |
 | structure role | `.map()` over rows → table/list; `<form>` wrapper; conditional render → modal/drawer | layout & data pattern |
 | state binding | `useState`, `value={}`, `checked={}`, `onChange` | → `signal()` + handler scaffold |
 | events | `onClick`, `onSubmit`, `onChange` | → stubbed handler methods |
+
+**Do NOT drop the `style tokens` and `icons` columns** — the first run failed
+because they were treated as noise. A prototype that names `*primarycta*` is
+telling you it's a solid primary CTA; a menu whose options each carry a lucide
+icon needs `si-*` icons on every Angular menu item. Map lucide → `si-*` by
+kebab-casing the name (Hash→`si-hash`, TrendingUp→`si-trending-up`,
+ClipboardList→`si-clipboard-list`) and **verify each in
+`node_modules/@symplr-ux/alloy-icons/dist/icons.css`**.
 
 Produce two artifacts:
 - **Flat inventory list** — one record per element.
@@ -96,6 +108,39 @@ confidence score**, in strict precedence order. Stop at the first hit:
 4. **Semantic HTML fallback** — no calibration/codebase/Alloy match → semantic
    HTML + `--sympl-*` tokens. **LOW** confidence — must be surfaced at the gate.
 
+### MANDATORY contract verification (before any Alloy mapping is HIGH)
+
+A tag-name match is **NOT** sufficient confidence — the first run marked
+`sympl-split-button` HIGH and it was the wrong component. Before finalizing each
+Alloy mapping, confirm all three from the manifest **and** the model `.d.ts`
+(`node_modules/@symplr-ux/alloy-components/dist/types/model/*.d.ts`):
+
+- **Render model** — does the component actually look like the prototype? (e.g.
+  `sympl-split-button` renders a 2-segment *secondary* control with no primary
+  variant → wrong for a solid CTA; a solid CTA that opens a menu =
+  `sympl-primary-button` + `sympl-contextual-menu`). Cross-check the prototype's
+  `style tokens` from Phase 1.
+- **Option/item interface** — e.g. `ISymplContextualMenuItem` /
+  `ISymplDropdownOption` = `{ key, text, icon?, disabled? }`. **NEVER**
+  `{ label, value }`. Carry the Phase-1 `si-*` icon onto each item.
+- **Event payload** — `(selected)` → `$event.detail.key`; `(symplvalue)` →
+  `$event.detail`. Wire handlers to the real payload shape.
+
+A mapping may only be **HIGH** once render model + item shape + event payload are
+all confirmed; otherwise cap at MEDIUM and surface at the gate.
+
+### MANDATORY CSS-class globality check
+
+Before reusing ANY layout/styling CSS class seen in another component, grep to
+confirm it is global — the first run copied `padding-content` and
+`main-title-container` assuming they were shared when they are defined *locally*:
+```bash
+grep -rl "\.<class-name>" src --include=*.scss   # 1 file = LOCAL, must redefine
+```
+If the class lives only in one component's `.scss`, either copy its rule into the
+new component's `.scss` or build the layout explicitly. See the calibration
+file's "Confirmed global vs local CSS classes" list.
+
 Feed the resolved element list into the shared mapping phase next. Every mapping
 row carries its **Source Signal** (Calibration / Codebase / Alloy / Fallback)
 and **Confidence** (HIGH / MEDIUM / LOW).
@@ -123,6 +168,32 @@ Apply the shared **GUARDRAILS** section throughout.
 
 ---
 
+## PHASE 8 — Self-verify against the prototype BEFORE hand-off
+
+The first run's visual defects (wrong button styling, radios-not-dropdown,
+missing icons, missing page padding, misplaced header) all surfaced only when the
+**user** ran the app — because the mapping was never checked against the
+prototype after generation. Before declaring done, walk the generated template
+element-by-element against the prototype and confirm each:
+
+- [ ] Every Phase-1 **style token** honoured — `*primarycta*` → a solid primary
+      button, status tokens → correctly coloured badge, etc.
+- [ ] Every Phase-1 **icon** present — on the control AND on each menu option /
+      row action (`si-*` verified in `alloy-icons`).
+- [ ] Each Alloy control's **option shape + event payload** match the verified
+      contract (no `{label,value}`, no `.detail.value` where it's `.detail.key`).
+- [ ] A prototype `<select>` rendered as a **dropdown**, not radios.
+- [ ] Every reused CSS class confirmed **global**, else redefined locally
+      (esp. page gutters — `.padding-content` is local, `0 3.5rem`).
+- [ ] Header/toolbar layout built with explicit flex, not assumed layout classes.
+
+Then type-check (`npx tsc -p tsconfig.app.json --noEmit`). If any check fails,
+fix before hand-off. **Do not rely on the confidence score alone as proof of a
+faithful render.** Any newly-discovered miss → append to
+`prototype-calibration.md` (learned mapping + log row).
+
+---
+
 ## CALIBRATION phase (run on demand, not every conversion)
 
 Invoke when the user says "calibrate" or before first real use, to lift accuracy
@@ -130,7 +201,11 @@ from ~75% toward ~85%+:
 
 1. Pick a React prototype whose **Angular equivalent already exists** in `src/`.
 2. Run Phases 1–2 to produce the mapping (stop before codegen).
-3. Diff the inferred mapping against the real existing component's `.html`/`.ts`.
+3. Diff the inferred mapping against the real existing component's `.html`/`.ts`
+   — **at the control-contract level, not just widget selection.** For each
+   control compare: chosen component, option/item shape, event payload, icons,
+   and styling tokens. (The first calibration diffed only widget choice against a
+   *different* screen and so missed the contract errors.)
 4. For every miss or LOW-confidence-but-actually-obvious case, **append a row to
    `.claude/references/prototype-calibration.md`** (learned mapping) and log the
    run in its Calibration log table.
