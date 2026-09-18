@@ -303,7 +303,18 @@ $dx-hovered-row: '.dx-data-row.dx-state-hover:not(.dx-selection):not(.dx-row-ins
  * host, the widget root, the rowsview, and both the native and simulated scroll wrappers — since the
  * exact clipping element differs by DevExtreme scroll mode.
  */
-:host ::ng-deep .rules-tab__grid:has(.sympl-quick-menu--open),
+/**
+ * Dropdown callout escaping the grid's clipping.
+ *
+ * The Apply Rule dropdown (`cm-staticdropdown` → `sympl-dropdown` → `sympl-callout`) renders its panel
+ * inline in the grid's light DOM, so DevExtreme ancestors with `overflow: hidden|auto` clip it. Lifting
+ * the clip while the callout is open lets it escape.
+ *
+ * The row kebab (`sympl-quick-menu`) is NOT included: its contextual-menu popup renders via Floating UI
+ * into a portal outside the grid DOM and is never clipped. Including it caused DevExtreme's virtual-scroll
+ * layout to collapse (overflow: visible breaks its row measurement), making the grid content flash away
+ * and reappear on every menu open.
+ */
 :host ::ng-deep .rules-tab__grid:has(cm-staticdropdown [aria-expanded='true']) {
   &,
   .dx-widget,
@@ -317,28 +328,13 @@ $dx-hovered-row: '.dx-data-row.dx-state-hover:not(.dx-selection):not(.dx-row-ins
     overflow: visible !important;
   }
 
-  // The open row must paint above the rows below it (and the grid's own borders), or the popup slips
-  // *behind* the following row instead of over it.
-  .dx-data-row:has(.sympl-quick-menu--open),
   .dx-data-row:has([aria-expanded='true']) {
     position: relative;
     z-index: 5;
   }
 
-  // …but the vertical scrollbar must stay above that lifted row. Giving the open row `z-index: 5` (a new
-  // stacking context) otherwise lets it paint over DevExtreme's scrollbar overlay, which carries no
-  // explicit z-index — the scrollbar then disappears behind the selected row. It sits at the far-right
-  // edge, clear of the mid-grid dropdown callout, so lifting it above the row is safe.
   .dx-scrollable-scrollbar.dx-scrollbar-vertical {
     z-index: 6;
-  }
-
-  // The row kebab's popup panel (`sympl-quick-menu` → `sympl-contextual-menu`) must paint above the
-  // scrollbar (`z-index: 6`), but it renders inside the row's stacking context (`z-index: 5`), so a child
-  // z-index alone can't escape. Give the open menu's host a higher z-index than the scrollbar so the
-  // popup floats above it instead of being clipped behind it.
-  .dx-data-row:has(.sympl-quick-menu--open) {
-    z-index: 7;
   }
 }
 

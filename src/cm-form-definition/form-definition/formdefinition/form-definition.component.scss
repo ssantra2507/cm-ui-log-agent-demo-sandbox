@@ -820,6 +820,10 @@ body .p-dropdown {
   width: 100%;
 }
 
+:host ::ng-deep sympl-tab[name='Rules'] sympl-segment.sympl-tab--selected {
+  overflow: visible;
+}
+
 :host ::ng-deep .sympl-tabs__header {
   .sympl-tab__header {
     height: 2.125rem;
