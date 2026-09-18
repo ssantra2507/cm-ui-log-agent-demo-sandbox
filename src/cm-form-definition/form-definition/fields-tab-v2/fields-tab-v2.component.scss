@@ -24,44 +24,18 @@ $config-field-height: 2.375rem;
 
 $dx-hovered-row: '.dx-data-row.dx-state-hover:not(.dx-selection):not(.dx-row-inserted):not(.dx-row-removed):not(.dx-edit-row):not(.dx-row-focused)';
 
-$grid-height-default: calc(100vh - 24.6rem);
-$grid-height-edit-info: calc(100vh - 30.2rem);
-$grid-height-header-small: calc(100vh - 27rem);
-$grid-height-esd-small: calc(100vh - 26.4rem);
 
-/**
- * Small-screen tiers, mirroring the legacy tab's own `max-device-width: 1024px` block (again less
- * DevExtreme's header row). Nested inside each rule rather than collected into one trailing
- * `@media` block: a bare `.fields-tab-v2` inside a media query ties with the base `.fields-tab-v2`
- * rule on specificity, so whichever came later in the file would win — nesting removes the ordering
- * hazard entirely.
- */
-@mixin grid-height($wide, $narrow) {
-  height: $wide;
 
-  @media only screen and (max-device-width: 1024px) {
-    height: $narrow;
-  }
-}
-
-// The modifier lands on the component host, so these are descendant selectors, not `&` modifiers.
-// Each is two classes to the base rule's one, so they win regardless of source order.
-.edit-info .fields-tab-v2 {
-  @include grid-height($grid-height-edit-info, calc(100vh - 32.1rem));
-}
-
-// .fieldstab-header-small .fields-tab-v2 {
-//   @include grid-height($grid-height-header-small, calc(100vh - 29rem));
-// }
-
-.fieldstab-Esd-small .fields-tab-v2 {
-  @include grid-height($grid-height-esd-small, calc(100vh - 28.2rem));
+cm-app-fields-tab-v2 {
+  display: block;
+  height: 100%;
+  min-height: 0;
 }
 
 .fields-tab-v2 {
   display: flex;
   flex-direction: column;
-  @include grid-height($grid-height-default, calc(100vh - 26.5rem));
+  height: 100%;
   min-height: 0;
 
   &__toolbar {

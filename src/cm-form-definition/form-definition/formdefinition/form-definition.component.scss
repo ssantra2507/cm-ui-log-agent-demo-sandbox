@@ -19,6 +19,8 @@
  * `height: calc(...)` budget intact — the scroll area gives up the 24px instead of overflowing.
  */
 .desktop-page-wrapper {
+  display: flex;
+  flex-direction: column;
   height: calc(100vh - 10.6rem);
   overflow-y: clip;
   padding-top: 1.5rem;
@@ -46,9 +48,24 @@
 }
 /* Same 24px on the iPad wrapper, which stands in for `.desktop-page-wrapper` there. */
 .page-container {
+  display: flex;
+  flex-direction: column;
   height: calc(100vh - 13.12rem);
   overflow-y: clip;
   padding-top: 1.5rem;
+}
+
+/*
+ * The page wrapper is the one element on this screen with a real, viewport-derived height, so it is
+ * the only sound place to start a height chain from. `> .row` is the single grid row inside it; it
+ * takes the wrapper's leftover height so `.main-content-body-height` below has something definite
+ * to be a percentage of. Bootstrap's `col-lg-11` still supplies the width — `flex` only restates
+ * the main-axis (here, vertical) sizing.
+ */
+.desktop-page-wrapper > .row,
+.page-container > .row {
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .ipad-tab-height {
@@ -156,9 +173,17 @@
   }
   /* Ends */
 }
-/* Main COntainer Height */
+/*
+ * Main container height.
+ *
+ * Was `calc(100vh - 5rem)`, which is 5.6rem *taller* than the `calc(100vh - 10.6rem)` wrapper that
+ * clips it — so the bottom of this body was always cut off, and any child sized against it inherited
+ * that error. `100%` makes it exactly the space the wrapper actually shows, which is what the flex
+ * chain down to the Fields grid has to measure against. This class is only used by this template.
+ */
 .main-content-body-height {
-  height: calc(100vh - 5rem);
+  height: 100%;
+  min-height: 0;
 }
 /* End */
 
@@ -685,6 +710,32 @@ body .p-dropdown {
  * `min-width: 0` and are ready to shrink, but the constraint never reaches them). Adding it lets the
  * 75% width propagate down so the split shrinks to fit instead of overflowing.
  */
+ * The two links the chain was missing: the region that wraps the tab area, and the card inside it.
+ * Without these the grid's `height: 100%` had no definite ancestor, so it fell back to its intrinsic
+ * height — and with `rowRenderingMode="virtual"` that intrinsic height is only the handful of rows
+ * DevExtreme had rendered, which is why the card collapsed to ~3 rows with a scrollbar in it.
+ */
+.tab-region {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.Fields-container {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/*
+ * Empty spacer that only exists to hold the 24px gap above the action strip. Bootstrap's `.col` is
+ * `flex: 1 0 0%`, which in this column-direction parent means "grow vertically" — it was taking the
+ * height the tab region needs. `flex: 0 0 auto` keeps the gap without the growth.
+ */
+.tab-action-spacer {
+  flex: 0 0 auto;
+}
+
 #form-def-tabpanel {
   display: flex;
   flex-direction: column;
@@ -709,9 +760,15 @@ body .p-dropdown {
   width: 100%;
 }
 
+/*
+ * Column direction, not the default row. The panel stacks vertically, so the main axis has to be the
+ * vertical one: that is the axis the segment's `flex: 1 1 auto` below is meant to grow along, and it
+ * is what makes each child stretch to the full width instead of sharing the row between them.
+ */
 :host ::ng-deep .sympl-tabs__content {
   display: flex;
   flex: 1 1 auto;
+  flex-direction: column;
   min-height: 0;
   min-width: 0;
 }
@@ -731,6 +788,10 @@ body .p-dropdown {
   flex-direction: column;
   min-height: 0;
   min-width: 0;
+}
+
+:host ::ng-deep sympl-tab {
+  display: contents;
 }
 
 /*
