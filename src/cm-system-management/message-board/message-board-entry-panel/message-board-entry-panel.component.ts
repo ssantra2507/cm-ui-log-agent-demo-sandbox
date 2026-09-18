@@ -78,12 +78,8 @@ export class MessageBoardEntryPanelComponent implements OnInit {
     (this.entryForm()?.get('sendToAll')?.value as boolean) ?? false
   );
 
-  ngOnInit(): void {
-    this.initForm();
-    this.checkAuthorization();
-    this.initializeCommentComponent();
-
-    // Angular 21 effect - react to input changes
+  constructor() {
+    // Angular 21 effect - react to input changes (must be in injection context)
     effect(() => {
       // Track input changes
       const data = this.messageData();
@@ -95,6 +91,10 @@ export class MessageBoardEntryPanelComponent implements OnInit {
       this.checkAuthorization();
       this.initializeCommentComponent();
     });
+  }
+
+  ngOnInit(): void {
+    // Component initialized
   }
 
   private initForm(): void {
@@ -249,8 +249,10 @@ export class MessageBoardEntryPanelComponent implements OnInit {
 
   onCancel(): void {
     const form = this.entryForm();
+    const isDirty = form.dirty;
+
     // D-5: Cancel confirmation — "Save changes before closing?"
-    if (form.dirty) {
+    if (isDirty) {
       const modalOptions = Utilities.getModalOptions<MessageComponent>(
         {
           title: 'Unsaved Changes',

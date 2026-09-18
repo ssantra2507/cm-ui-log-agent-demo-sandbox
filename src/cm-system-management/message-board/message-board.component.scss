@@ -144,14 +144,18 @@
 
   .checkbox-wrapper {
     display: flex;
-    align-items: flex-end;
-    padding-bottom: 0.125rem;
+    align-items: center;
+    margin-bottom: 0;
 
     ::ng-deep {
       sympl-check-box {
         label {
           font-size: 0.875rem;
           color: var(--alloy-alias-color-text-default, #2d4460);
+          font-weight: 400;
+          cursor: pointer;
+          padding-top: 0 !important;
+          padding-bottom: 0 !important;
         }
       }
     }
