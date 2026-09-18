@@ -1,6 +1,6 @@
 /// <reference types="jasmine" />
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { EventEmitter, NO_ERRORS_SCHEMA } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { of, Subject, throwError } from 'rxjs';
@@ -14,6 +14,10 @@ import { AuthenticationService } from 'src/cm-services/core/authentication.servi
 import { MenuService } from 'src/cm-services/core/menu.service';
 import { ReportDocumentDefinitionComponent } from './report-document-definition.component';
 import { ReportDocumentListComponent } from './report-document-list/report-document-list.component';
+import {
+  ImportReportDocumentComponent,
+  ImportReportDocumentOutcome,
+} from './import-report-document/import-report-document.component';
 
 describe('ReportDocumentDefinitionComponent', () => {
   let component: ReportDocumentDefinitionComponent;
@@ -116,6 +120,14 @@ describe('ReportDocumentDefinitionComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  describe('function code', () => {
+    it('should default to RPTRK when the route carries no FunctionCode', () => {
+      (component as any).route.snapshot.params.FunctionCode = undefined;
+      fixture.detectChanges();
+      expect(component.functionCode()).toBe('RPTRK');
+    });
+  });
+
   // CF-030 — BOTH clears, not one. A System-level screen has no patient and no non-patient context, and a
   // stale value in either leaves the next patient-scoped screen showing the wrong header.
   describe('CF-030 patient context', () => {
@@ -162,6 +174,18 @@ describe('ReportDocumentDefinitionComponent', () => {
       expect(component.restoredSortField()).toBe('reportType');
       expect(component.restoredSortOrder()).toBe(-1);
     });
+
+    /** A found pill with nothing stored yet (its first open) must not crash and must keep the defaults. */
+    it('should leave the defaults alone when a found pill has no stored data', () => {
+      mockOpenitemsService.getItemIndexByProp.and.returnValue(5);
+      (component as any).sessionStorage.getItemAsValue = () => null;
+
+      fixture.detectChanges();
+
+      expect(component.searchTerm()).toBe('');
+      expect(component.typeFilter()).toBe('ALL');
+      expect(component.restoredPage()).toBe(1);
+    });
   });
 
   describe('load states (D-17)', () => {
@@ -186,6 +210,14 @@ describe('ReportDocumentDefinitionComponent', () => {
       fixture.detectChanges();
       expect(component.loadFailed()).toBeFalse();
       expect(component.rows().length).toBe(0);
+    });
+
+    /** A nullish (not just empty-array) response must not leave `rows()` as anything but an array. */
+    it('should fall back to an empty array on a nullish successful response', () => {
+      mockReportingService.loadReportDocumentList.and.returnValue(of(null as any));
+      fixture.detectChanges();
+      expect(component.loadFailed()).toBeFalse();
+      expect(component.rows()).toEqual([]);
     });
   });
 
@@ -240,6 +272,13 @@ describe('ReportDocumentDefinitionComponent', () => {
       input.value = 'alpha';
       component.onSearchChange({ target: input } as unknown as Event);
       expect(component.searchTerm()).toBe('alpha');
+    });
+
+    /** None of the three shapes (string / CustomEvent.detail / Event.target) — falls through to ''. */
+    it('should fall through to an empty term for an event matching none of the known shapes', () => {
+      component.onSearchChange('zebra');
+      component.onSearchChange({} as unknown as Event);
+      expect(component.searchTerm()).toBe('');
     });
 
     it('should report a plural result count', () => {
@@ -330,11 +369,108 @@ describe('ReportDocumentDefinitionComponent', () => {
       });
     });
 
-    it('should warn for Import and for each Create option', () => {
-      component.onImport();
+    // Import is implemented now (it opens the import dialog) — only the two Create options are stubs.
+    it('should warn for each Create option', () => {
       component.onCreateOptionSelected(new CustomEvent('selected', { detail: 'report' }));
       component.onCreateOptionSelected(new CustomEvent('selected', { detail: 'document' }));
-      expect(mockToastService.genericToast).toHaveBeenCalledTimes(3);
+      expect(mockToastService.genericToast).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe('import', () => {
+    let imported: EventEmitter<ImportReportDocumentOutcome>;
+
+    beforeEach(() => {
+      imported = new EventEmitter<ImportReportDocumentOutcome>();
+      mockModalService.show.and.returnValue({ content: { imported } } as any);
+      fixture.detectChanges();
+      mockReportingService.loadReportDocumentList.calls.reset();
+      mockToastService.genericToast.calls.reset();
+    });
+
+    it('should open the import dialog instead of toasting a stub', () => {
+      component.onImport();
+
+      expect(mockModalService.show).toHaveBeenCalledWith(
+        ImportReportDocumentComponent,
+        jasmine.objectContaining({ class: 'import-report-document-dialog' })
+      );
+      expect(mockToastService.genericToast).not.toHaveBeenCalled();
+    });
+
+    /** CF-008 — the dialog emits only on a real import, so the refresh happens only then. */
+    it('should not refresh or toast while the dialog is still open', () => {
+      component.onImport();
+
+      expect(mockReportingService.loadReportDocumentList).not.toHaveBeenCalled();
+      expect(mockToastService.genericToast).not.toHaveBeenCalled();
+    });
+
+    it('should toast success and refresh the list on a clean import', () => {
+      component.onImport();
+
+      imported.emit({ importedAs: 'Imported report', isDocument: false, unresolvedElements: [], message: '' });
+
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(
+        'Imported report has been imported.',
+        jasmine.any(String),
+        'success'
+      );
+      expect(mockReportingService.loadReportDocumentList).toHaveBeenCalled();
+    });
+
+    /** A partial import is still stored — the unresolved elements are reported and the list still refreshes. */
+    it('should warn with the unresolved elements and still refresh', () => {
+      component.onImport();
+
+      imported.emit({
+        importedAs: 'Imported report',
+        isDocument: false,
+        unresolvedElements: ['Field A', 'Field B'],
+        message: 'This report has unresolved elements.',
+      });
+
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(
+        'This report has unresolved elements.',
+        'Field A, Field B',
+        'warning'
+      );
+      expect(mockReportingService.loadReportDocumentList).toHaveBeenCalled();
+    });
+
+    /** `take(1)` — a second emission must not queue a second refresh. */
+    it('should react to the first emission only', () => {
+      component.onImport();
+
+      imported.emit({ importedAs: 'One', isDocument: false, unresolvedElements: [], message: '' });
+      imported.emit({ importedAs: 'Two', isDocument: false, unresolvedElements: [], message: '' });
+
+      expect(mockToastService.genericToast).toHaveBeenCalledTimes(1);
+      expect(mockReportingService.loadReportDocumentList).toHaveBeenCalledTimes(1);
+    });
+
+    /** Every other import spec uses `isDocument: false` — the 'Document' half of the entity ternary needs its own case. */
+    it('should word the unresolved-elements warning for a Document import', () => {
+      component.onImport();
+
+      imported.emit({
+        importedAs: 'Imported doc',
+        isDocument: true,
+        unresolvedElements: ['Field A'],
+        message: '',
+      });
+
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(
+        'Document imported with unresolved elements.',
+        'Field A',
+        'warning'
+      );
+    });
+
+    /** `content?.imported` — a modal ref with no content must not throw. */
+    it('should not throw when the modal ref has no content', () => {
+      mockModalService.show.and.returnValue({ content: undefined } as any);
+      expect(() => component.onImport()).not.toThrow();
     });
   });
 
@@ -353,6 +489,19 @@ describe('ReportDocumentDefinitionComponent', () => {
 
       expect(mockReportingService.exportReportDocument).toHaveBeenCalledWith(rows[0]);
       expect(saveAsSpy).toHaveBeenCalledWith(jasmine.any(Blob), 'Zebra report.xml');
+    });
+
+    /** `item?.FileStream` — a nullish item itself (not just a nullish stream) must not throw. */
+    it('should toast and not save when the server returns no item at all', () => {
+      mockReportingService.exportReportDocument.and.returnValue(of(null as any));
+
+      component.onRowAction({ action: 'export', row: rows[0] });
+
+      expect(saveAsSpy).not.toHaveBeenCalled();
+      expect(mockToastService.ErrorToast).toHaveBeenCalledWith(
+        'Unable to export Zebra report',
+        'The server returned no file content.'
+      );
     });
 
     it('should toast and not save when the server returns no content', () => {
@@ -424,6 +573,18 @@ describe('ReportDocumentDefinitionComponent', () => {
 
       const options = mockModalService.show.calls.mostRecent().args[1] as { initialState: { message: string } };
       expect(options.initialState.message).toContain('There is a view associated');
+    });
+
+    /** Every other delete spec uses a Report row — the 'document' half of the entity-label ternary needs its own row. */
+    it('should word the confirm message for a Document row', () => {
+      mockReportingService.reportDocumentHasAssociatedView.and.returnValue(of(false));
+      modalRefWith(undefined);
+
+      component.onRowAction({ action: 'delete', row: rows[1] });
+
+      const options = mockModalService.show.calls.mostRecent().args[1] as { initialState: { message: string } };
+      expect(options.initialState.message).toContain('this document');
+      expect(options.initialState.message).not.toContain('this report');
     });
 
     it('should fall back to the NO-VIEW message when the associated-view check itself fails', () => {

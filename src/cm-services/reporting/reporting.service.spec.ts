@@ -1,10 +1,12 @@
 /// <reference types="jasmine" />
 import { TestBed } from '@angular/core/testing';
+import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { of, throwError } from 'rxjs';
 import { CoreService } from 'projects/cm-midas-api/api/core.service';
 import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.service';
 import { ReporTrackService } from 'projects/cm-midas-api/api/reporTrack.service';
 import { HCMService } from 'projects/cm-midas-api/api/hCM.service';
+import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
 import { Dictionary } from 'projects/cm-midas-api/model/dictionary';
 import { ReporTrackGroupItemList } from 'projects/cm-midas-api/model/reporTrackGroupItemList';
 import { UserReportDefn } from 'projects/cm-midas-api/model/userReportDefn';
@@ -18,6 +20,9 @@ describe('ReportingService (17.15 Report Group definition + 17.1 User Report Def
   let reporTrack: jasmine.SpyObj<ReporTrackService>;
   /** Only `CodeCheckDuplicate`, which is dictionary-generic and merely hosted on the HCM controller. */
   let hcm: jasmine.SpyObj<HCMService>;
+  /** Only `reporTrackReportIsNameUnique` — the Import dialog's live/pre-flight uniqueness check. */
+  let scheduleReporting: jasmine.SpyObj<ScheduleReportingService>;
+  let httpMock: HttpTestingController;
 
   beforeEach(() => {
     documentViewer = jasmine.createSpyObj('DocumentViewerService', [
@@ -53,17 +58,25 @@ describe('ReportingService (17.15 Report Group definition + 17.1 User Report Def
       'reporTrackReportDocumentExport',
     ]);
     hcm = jasmine.createSpyObj('HCMService', ['codeCheckDuplicate']);
+    scheduleReporting = jasmine.createSpyObj('ScheduleReportingService', ['reporTrackReportIsNameUnique']);
 
     TestBed.configureTestingModule({
+      imports: [HttpClientTestingModule],
       providers: [
         ReportingService,
         { provide: DocumentViewerService, useValue: documentViewer },
         { provide: CoreService, useValue: core },
         { provide: ReporTrackService, useValue: reporTrack },
         { provide: HCMService, useValue: hcm },
+        { provide: ScheduleReportingService, useValue: scheduleReporting },
       ],
     });
     service = TestBed.inject(ReportingService);
+    httpMock = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    httpMock.verify();
   });
 
   it('should be created', () => {
@@ -1309,6 +1322,80 @@ describe('ReportingService (17.15 Report Group definition + 17.1 User Report Def
       service.exportReportDocument({ oid: 2, name: 'Discharge Letter', reportType: 'ReporTrack Document' });
 
       expect(reporTrack.reporTrackReportDocumentExport).toHaveBeenCalledWith('Discharge Letter', true);
+    });
+  });
+
+  describe('inspectReportDocumentImport (17.13 Import — pre-flight)', () => {
+    it('should POST the file as multipart/form-data to the Inspect endpoint', () => {
+      const file = new File(['<x/>'], 'report.xml');
+
+      service.inspectReportDocumentImport(file).subscribe();
+
+      const req = httpMock.expectOne('/api/ReporTrack/ReporTrackReportDocumentImportInspect');
+      expect(req.request.method).toBe('POST');
+      expect(req.request.body instanceof FormData).toBeTrue();
+      expect((req.request.body as FormData).get('file')).toBe(file);
+      req.flush({ Status: 'Success' });
+    });
+
+    it('should propagate the underlying HTTP error', () => {
+      const file = new File(['<x/>'], 'report.xml');
+      let caught: unknown;
+
+      service.inspectReportDocumentImport(file).subscribe({ error: (err) => (caught = err) });
+
+      httpMock.expectOne('/api/ReporTrack/ReporTrackReportDocumentImportInspect').flush('bad request', {
+        status: 400,
+        statusText: 'Bad Request',
+      });
+
+      expect(caught).toBeTruthy();
+    });
+  });
+
+  describe('importReportDocument (17.13 Import)', () => {
+    it('should POST the file, name, and confirmOverride as multipart/form-data', () => {
+      const file = new File(['<x/>'], 'report.xml');
+
+      service.importReportDocument(file, 'MY_REPORT', true).subscribe();
+
+      const req = httpMock.expectOne('/api/ReporTrack/ReporTrackReportDocumentImport');
+      expect(req.request.method).toBe('POST');
+      const body = req.request.body as FormData;
+      expect(body.get('file')).toBe(file);
+      expect(body.get('newName')).toBe('MY_REPORT');
+      expect(body.get('confirmOverride')).toBe('true');
+      req.flush({ Status: 'Success', Imported: true });
+    });
+
+    it('should send confirmOverride=false when not overriding', () => {
+      const file = new File(['<x/>'], 'report.xml');
+
+      service.importReportDocument(file, 'MY_REPORT', false).subscribe();
+
+      const req = httpMock.expectOne('/api/ReporTrack/ReporTrackReportDocumentImport');
+      expect((req.request.body as FormData).get('confirmOverride')).toBe('false');
+      req.flush({ Status: 'Success', Imported: true });
+    });
+  });
+
+  describe('reportDocumentNameIsUnique (17.13 Import — live/pre-flight name check)', () => {
+    it('should short-circuit a blank name to false without calling the server', (done) => {
+      service.reportDocumentNameIsUnique('   ').subscribe((isUnique) => {
+        expect(isUnique).toBeFalse();
+        expect(scheduleReporting.reporTrackReportIsNameUnique).not.toHaveBeenCalled();
+        done();
+      });
+    });
+
+    it('should check a trimmed, non-blank name as a brand-new name (OID 0)', (done) => {
+      scheduleReporting.reporTrackReportIsNameUnique.and.returnValue(of(true) as never);
+
+      service.reportDocumentNameIsUnique('  MY_REPORT  ').subscribe((isUnique) => {
+        expect(isUnique).toBeTrue();
+        expect(scheduleReporting.reporTrackReportIsNameUnique).toHaveBeenCalledWith('MY_REPORT', 0, '', '');
+        done();
+      });
     });
   });
 });
