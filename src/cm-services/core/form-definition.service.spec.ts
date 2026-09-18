@@ -421,8 +421,10 @@ describe('FormDefinitionService', () => {
     it('FD without formResData.Type → uses userDefinedFormType', () => {
       expect(service.getFormDefinitionType(MidasFunctions.FD, null, 'Organization')).toBe('Organization');
     });
-    it('FDI with formResData.Type → uses formResData.Type', () => {
-      expect(service.getFormDefinitionType('FDI', { Type: 'encounter' })).toBe('encounter');
+    // FDI is Focus Definition *Import*, not a screen function code, so it takes the default branch and
+    // must ignore formResData.Type rather than resolving as a Focus Definition type.
+    it('FDI falls to the default branch and ignores formResData.Type', () => {
+      expect(service.getFormDefinitionType('FDI', { Type: 'encounter' })).toBe('User Fields Definition');
     });
     it('should set formDefinitionType property', () => {
       service.getFormDefinitionType(MidasFunctions.RDEDR);
