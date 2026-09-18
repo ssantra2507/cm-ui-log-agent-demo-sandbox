@@ -8,6 +8,7 @@ import {
   OnChanges,
   OnDestroy,
   OnInit,
+  Signal,
   SimpleChanges,
   afterNextRender,
   computed,
@@ -16,6 +17,7 @@ import {
   output,
   signal,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormControl, FormGroup, NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
@@ -41,10 +43,16 @@ export interface MicroResultAttachForm {
 /** One rendered grid row: the read-only association record plus a LOCAL (not `theForm`-backed) typed
  *  control for `Attach`. The local control keeps the checkbox reactive-forms-clean (CF-003 —
  *  `AlloyFormsModule` requires `formControlName`) without dragging the read-only-in `Results`
- *  collection into the host's save payload (D-11 / legacy round-trip contract). */
+ *  collection into the host's save payload (D-11 / legacy round-trip contract).
+ *
+ *  `attachedSignal` bridges `group.controls.Attached.valueChanges` into a signal so that
+ *  `canImportSelected` (a `computed()`) re-runs whenever the checkbox is toggled. Without it
+ *  `computed()` never sees a signal dependency on `Attached.value` and the Import button stays
+ *  disabled even after the user checks the box. */
 export interface MicroResultRowVM {
   result: InfectionControlResult;
   group: FormGroup<MicroResultAttachForm>;
+  attachedSignal: Signal<boolean>;
 }
 
 /** Host `Microbiology Results` tab (task 8.2 track A) — sibling of `organisms/`, `physician/`, etc.
@@ -125,7 +133,7 @@ export class InfectionMicrobiologyResultsComponent
   public readonly selectedRow = signal<MicroResultRowVM | null>(null);
   public readonly canImportSelected = computed(() => {
     const row = this.selectedRow();
-    return !this.isInquiry && !!row?.group.controls.Attached.value;
+    return !this.isInquiry && !!(row?.attachedSignal());
   });
   public readonly emptyMessage = 'No reports have been added.';
 
@@ -161,9 +169,16 @@ export class InfectionMicrobiologyResultsComponent
     const group = this.fb.group<MicroResultAttachForm>({
       Attached: this.fb.control({ value: !!result.Attached, disabled: this.isInquiry }),
     });
+    // Bridge `Attached.valueChanges` into a signal so `canImportSelected` (a computed) re-runs on
+    // checkbox toggle. `toSignal` needs an injection context; we pass the component's injector because
+    // `buildRow` is called from `ngOnChanges`, which is outside the class field initializer context.
+    const attachedSignal = toSignal(group.controls.Attached.valueChanges, {
+      initialValue: !!result.Attached,
+      injector: this.injector,
+    });
     // The handler takes the row VM, not the bare result: attaching re-sorts the grid, and following the
     // row to its new position needs the VM's identity to locate it in `rows()`.
-    const row: MicroResultRowVM = { result, group };
+    const row: MicroResultRowVM = { result, group, attachedSignal };
     this.subSink.sink = group.controls.Attached.valueChanges.subscribe((value) => this.onAttachChange(row, value));
     return row;
   }
