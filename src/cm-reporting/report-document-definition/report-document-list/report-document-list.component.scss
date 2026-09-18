@@ -30,6 +30,11 @@ th.actions-col {
   text-overflow: ellipsis;
 }
 
+// Name is the primary, readable cell of the row — distinguished from the secondary Type column.
+[data-testid='report-document-list-row-name'] {
+  color: var(--alloy-alias-color-text-primary-default);
+}
+
 // Delete is the destructive action of the four; tinted from the existing danger alias, no new token.
 sympl-tertiary-button.action-delete {
   --alloy-alias-color-graphic-brand: var(--alloy-alias-color-graphic-danger, #da1e28);
