@@ -3221,7 +3221,7 @@ describe('InfectionCtrlComponent', () => {
       spyOn(component as any, 'cleanUpForm');
     });
 
-    it('should enable SurgTime control before reading value', () => {
+    it('should read the disabled SurgTime control onto theData without re-enabling it', () => {
       const physician = component.theForm.get('Physician') as UntypedFormGroup;
       const surgTime = physician.get('SurgTime');
       surgTime?.setValue('2:30');
@@ -3230,7 +3230,33 @@ describe('InfectionCtrlComponent', () => {
       component.buildData();
 
       expect(component.calcNNIS).toHaveBeenCalled();
-      expect(surgTime?.disabled).toBeTrue(); // Should be re-disabled after
+      expect(component.theData.SurgTime).toBe('2:30');
+      expect(surgTime?.disabled).toBeTrue();
+    });
+
+    it('should carry linked surgery data onto theData while the surgery block is read-only', () => {
+      const physician = component.theForm.get('Physician') as UntypedFormGroup;
+      physician.patchValue({
+        ORRoom: { OID: 11, Code: '', Name: 'OR 1' },
+        AnesType: { OID: 12, Code: '', Name: 'General' },
+        AnesRisk: { OID: 13, Code: '', Name: '3' },
+        SurgClass: { OID: 14, Code: '', Name: 'Clean' },
+        SurgStartTime: '8:00 AM',
+        SurgEndTime: '9:30 AM',
+        DateOfSurgery: '5/1/2026',
+      });
+      component.siteParameter = { IsEntryAllowedByInfection: false, SurgeryDaysBack: 0 };
+      component.applySurgeryEntryModel();
+
+      component.buildData();
+
+      expect(component.theData.ORRoom?.OID).toBe(11);
+      expect(component.theData.AnesType?.OID).toBe(12);
+      expect(component.theData.AnesRisk?.OID).toBe(13);
+      expect(component.theData.SurgClass?.OID).toBe(14);
+      expect(component.theData.SurgStartTime).toBe('8:00 AM');
+      expect(component.theData.SurgEndTime).toBe('9:30 AM');
+      expect(component.theData.DateOfSurgery).toBe('5/1/2026');
     });
 
     it('should set Reportable to true when Agency array has entries', () => {
