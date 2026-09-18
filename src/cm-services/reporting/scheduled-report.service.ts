@@ -701,15 +701,13 @@ export class ScheduledReportService {
     });
   }
 
-  /**
-   * Non-recurring selection: confirm via the standard delete dialog, then delete the
-   * selected occurrences (one SchobjList entry per selected recipient) with plain Delete.
-   */
+  /** Shows confirm dialog then deletes occurrences with the given MOption (default: Delete). */
   private confirmMaintenanceDelete(
     report: MaintenanceDeleteReport,
     occurrences: SchedReport[],
     recipients: DeleteRecipient[],
-    observer: Subscriber<string[]>
+    observer: Subscriber<string[]>,
+    mOption: SchedReportMaintOption = SchedReportMaintOption.Delete
   ): void {
     const reportName = report?.userReportName || report?.reportName;
     const confirmationMessage = 'Are you sure you want to delete this scheduled report?';
@@ -742,24 +740,15 @@ export class ScheduledReportService {
     const sub = messageRef.onHidden?.subscribe(() => {
       sub?.unsubscribe();
       if (messageRef?.content?.value === 'Delete') {
-        // Non-recurring occurrences → plain Delete (MOption 2), same as legacy.
-        this.deleteSchedReports(report, occurrences, recipients, SchedReportMaintOption.Delete, observer);
+        this.deleteSchedReports(report, occurrences, recipients, mOption, observer);
       } else {
         observer.complete();
       }
     });
   }
 
-  /**
-   * Recurring series: open the recurrence-scope modal. The modal's radio selection sets
-   * MOption and the delete payload:
-   *  - 'this-occurrence' → Delete (MOption 2): delete only the selected occurrences as-is.
-   *  - 'all-future' → DeleteAll (MOption 3): delete the future occurrences returned by
-   *    schedReportsInFuture (falling back to the selected occurrences if none were returned).
-   *
-   * @param occurrences one SchedReport per selected recipient OID (the base occurrence).
-   * @param futureOccurrences the schedReportsInFuture response — the payload for all-future.
-   */
+  /** Opens scope modal (this-occurrence/all-future), then routes through confirmMaintenanceDelete
+   * for the standard confirmation before deleting. Scope selection alone does not confirm. */
   private openFutureDeleteOverlay(
     report: MaintenanceDeleteReport,
     occurrences: SchedReport[],
@@ -789,10 +778,10 @@ export class ScheduledReportService {
       if (mode === 'all-future') {
         // All future → send the schedReportsInFuture occurrences as the payload (DeleteAll).
         const payloadOccurrences = futureOccurrences.length > 0 ? futureOccurrences : occurrences;
-        this.deleteSchedReports(report, payloadOccurrences, recipients, SchedReportMaintOption.DeleteAll, observer);
+        this.confirmMaintenanceDelete(report, payloadOccurrences, recipients, observer, SchedReportMaintOption.DeleteAll);
       } else {
         // This occurrence only → delete the selected occurrences as-is (Delete).
-        this.deleteSchedReports(report, occurrences, recipients, SchedReportMaintOption.Delete, observer);
+        this.confirmMaintenanceDelete(report, occurrences, recipients, observer, SchedReportMaintOption.Delete);
       }
     });
   }
