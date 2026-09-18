@@ -27,8 +27,7 @@ import {
   MessageButtonType,
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
-import { RuleMessages, RULE_EVENT_OPTIONS, RulesTabService } from 'src/cm-services/core/rules-tab.service';
-import { RuleBuilderMode } from './rule-builder/rule-builder.component';
+import { RuleBuilderMode, RuleMessages, RULE_EVENT_OPTIONS, RulesTabService } from 'src/cm-services/core/rules-tab.service';
 
 /**
  * The property each row FormGroup is stamped with so the DevExtreme grid has a **JSON-serialisable**
@@ -116,15 +115,31 @@ export class RulesTabComponent
   public readonly columns = ['Rule Name', 'Apply Rule', 'Active', 'Always Apply'];
   public readonly eventOptions = RULE_EVENT_OPTIONS;
 
-  public selectedIndex: number = -1;
-  public builderMode: RuleBuilderMode = 'empty';
+  // -------------------------------------------------------------------------------------------
+  // State — delegated to RulesTabService for cross-component coordination
+  // -------------------------------------------------------------------------------------------
+
+  public get selectedIndex(): number {
+    return this.rulesTabService.selectedIndex();
+  }
+  public set selectedIndex(index: number) {
+    this.rulesTabService.setSelectedIndex(index);
+  }
+
+  public get builderMode(): RuleBuilderMode {
+    return this.rulesTabService.builderMode();
+  }
+  public set builderMode(mode: RuleBuilderMode) {
+    this.rulesTabService.setBuilderMode(mode);
+  }
+
+  public get criteria(): FocusCriteriaDefnCriteria[] {
+    return this.rulesTabService.criteria();
+  }
 
   /** Visibility of the `Add rule` dropdown. The button is its own trigger (no ellipsis), so opening
    * the menu is a toggle on this flag rather than a control owned by a `sympl-quick-menu`. */
   public addRuleMenuVisible: boolean = false;
-
-  /** The field domain the rule builder picks from — a snapshot of the *Fields* tab's FormArray. */
-  public criteria: FocusCriteriaDefnCriteria[] = [];
 
   /**
    * Bumped by `markRowsChanged()` after every structural change to `rulesArray` (add / duplicate /
@@ -156,9 +171,6 @@ export class RulesTabComponent
 
   /** Row-menu items cached per row FormGroup; recomputed only when the row's lock state changes. */
   private readonly rowMenuCache = new WeakMap<FormGroup, { signature: string; items: Array<{}> }>();
-
-  /** `FieldID`s flagged `SystemField`, recomputed whenever the criteria change (D-3(b)). */
-  private systemFieldIds = new Set<number>();
 
   constructor(
     protected modalService: BsModalService,
@@ -241,8 +253,9 @@ export class RulesTabComponent
     // Prefer the live Fields-tab FormArray (it reflects in-session field additions and `SystemField`
     // flags), but fall back to the GET criteria when it hasn't been hydrated — the Fields tab may never
     // have been instantiated (see `fieldsCriteria`), leaving the rule builder with no field domain.
-    this.criteria = live.length ? live : (this.fieldsCriteria ?? []).filter((c) => !!c);
-    this.systemFieldIds = this.rulesTabService.buildSystemFieldIdSet(this.criteria);
+    this.rulesTabService.setCriteria(
+      live.length ? live : (this.fieldsCriteria ?? []).filter((c) => !!c)
+    );
   }
 
   // -------------------------------------------------------------------------------------------
@@ -294,12 +307,12 @@ export class RulesTabComponent
    * the *Fields* tab's `SystemField` flags, which the user can change in the same session. */
   public isRowReadOnly(index: number): boolean {
     const rule = (this.rulesArray?.at(index) as FormGroup)?.getRawValue();
-    return this.rulesTabService.isRuleReadOnly(rule, this.systemFieldIds, this.parentDisabled);
+    return this.rulesTabService.isRuleReadOnly(rule, this.rulesTabService.systemFieldIds(), this.parentDisabled);
   }
 
   public rowReadOnlyReason(index: number): string {
     const rule = (this.rulesArray?.at(index) as FormGroup)?.getRawValue();
-    return this.rulesTabService.getReadOnlyReason(rule, this.systemFieldIds, this.parentDisabled);
+    return this.rulesTabService.getReadOnlyReason(rule, this.rulesTabService.systemFieldIds(), this.parentDisabled);
   }
 
   public get selectedReadOnly(): boolean {
@@ -429,12 +442,12 @@ export class RulesTabComponent
     }, 0);
   }
 
-  /** D-12 — pill restore reinstates the selected row, so the user returns to the rule they were reading.
-   * Falls back to the first row (never to `empty`) when the stored index no longer exists. */
-  public restoreSelection(index: number): void {
+  /** D-12 — pill restore reinstates the selected row **and the builder mode**, so the user returns
+   * exactly where they left off. If `mode` is omitted (older stored data), falls back to `'view'`. */
+  public restoreSelection(index: number, mode?: RuleBuilderMode): void {
     if (index >= 0 && index < (this.rulesArray?.length ?? 0)) {
       this.selectedIndex = index;
-      this.builderMode = 'view';
+      this.builderMode = mode && mode !== 'empty' ? mode : 'view';
     } else {
       this.selectFirstAvailableRow();
     }
@@ -867,7 +880,9 @@ export class RulesTabComponent
    * adding a new (still-blank) rule would immediately surface that row's `Rule Name` required error. */
   private updateTabValidity(): void {
     this.updateFormValidity(this.rulesArray);
-    if (!this.rulesArray?.invalid) {
+    const valid = !this.rulesArray?.invalid;
+    this.rulesTabService.setTabValid(valid);
+    if (valid) {
       this.blockedRowErrors = false;
     }
   }

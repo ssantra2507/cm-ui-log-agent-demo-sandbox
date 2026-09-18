@@ -1,4 +1,4 @@
-import { Injectable, Signal, signal } from '@angular/core';
+import { Injectable, Signal, computed, signal } from '@angular/core';
 import { AbstractControl, FormArray, FormControl, FormGroup, ValidationErrors, Validators } from '@angular/forms';
 import {
   DictTerm,
@@ -294,6 +294,10 @@ const USER_ROLE_CONDITION_FIELD = 'CURRENT USER AND ROLE';
 /** Empty `DictTerm`, matching `MidasTabComponent.emptyDictEntry`. */
 const EMPTY_DICT: DictTerm = { OID: 0, Code: '', Name: '' };
 
+/** The three modes the rule builder pane can be in. Defined here (the service) so external
+ * consumers can read `RulesTabService.builderMode` without importing the component. */
+export type RuleBuilderMode = 'empty' | 'view' | 'edit';
+
 /**
  * Form model + legacy business-logic owner for the Form Definition **Rules** tab.
  *
@@ -353,6 +357,65 @@ export class RulesTabService {
    * mandatory; `:FOCUS ID NUMBER` is mandatory/not-mandatory only). Populated by
    * {@link setActionAppVarFields}; empty until the definition loads. */
   public actionAppVarFields: RuleActionAppVarField[] = [];
+
+  // ---------------------------------------------------------------------------------------------
+  // Coordination state (signals for cross-component consumption)
+  // ---------------------------------------------------------------------------------------------
+
+  /** The currently selected rule row index (-1 = nothing selected). Readable by the parent shell
+   * (e.g. for pill storage) without a `@ViewChild`. */
+  private readonly _selectedIndex = signal(-1);
+  readonly selectedIndex: Signal<number> = this._selectedIndex.asReadonly();
+
+  /** The rule builder's mode — `empty` (no rule), `view` (read-only pane), `edit` (active editing). */
+  private readonly _builderMode = signal<RuleBuilderMode>('empty');
+  readonly builderMode: Signal<RuleBuilderMode> = this._builderMode.asReadonly();
+
+  /** True while a rule is open in the builder's Edit state — the CF-021 containment flag. */
+  readonly isEditing: Signal<boolean> = computed(() => this._builderMode() === 'edit');
+
+  /** Whether the Rules tab as a whole is valid (all rules pass validation). The parent reads this
+   * for save-gating and tab-validity indicators. */
+  private readonly _tabValid = signal(true);
+  readonly tabValid: Signal<boolean> = this._tabValid.asReadonly();
+
+  /** The field domain the rule builder picks from — a snapshot of the *Fields* tab's FormArray
+   * (or the GET payload's `Criteria` as a fallback). Reactive so condition/action field pickers
+   * recompute when the field list changes during the session. */
+  private readonly _criteria = signal<FocusCriteriaDefnCriteria[]>([]);
+  readonly criteria: Signal<FocusCriteriaDefnCriteria[]> = this._criteria.asReadonly();
+
+  /** `FieldID`s flagged `SystemField`, derived from `criteria`. Drives the D-3(b) read-only
+   * cascade — a rule referencing any of these is locked. */
+  readonly systemFieldIds: Signal<Set<number>> = computed(() => this.buildSystemFieldIdSet(this._criteria()));
+
+  // -- Mutators -------
+
+  setSelectedIndex(index: number): void {
+    this._selectedIndex.set(index);
+  }
+
+  setBuilderMode(mode: RuleBuilderMode): void {
+    this._builderMode.set(mode);
+  }
+
+  setTabValid(valid: boolean): void {
+    this._tabValid.set(valid);
+  }
+
+  setCriteria(criteria: FocusCriteriaDefnCriteria[]): void {
+    this._criteria.set(criteria);
+  }
+
+  /** Resets all coordination state — called when loading a new definition so stale state from a
+   * previously opened definition never leaks. Also clears supplemental fields. */
+  resetState(): void {
+    this._selectedIndex.set(-1);
+    this._builderMode.set('empty');
+    this._tabValid.set(true);
+    this._criteria.set([]);
+    this.clearSupplementalFields();
+  }
 
   // ---------------------------------------------------------------------------------------------
   // Form model

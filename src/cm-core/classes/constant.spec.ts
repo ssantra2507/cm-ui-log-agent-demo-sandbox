@@ -423,7 +423,7 @@ describe('constant classes', () => {
     });
 
     it('should not carry an FDI key — Focus Definition Import never routes to a screen', () => {
-      expect(Object.keys(defTypeArray)).not.toContain('FDI');
+      expect((Object.keys(defTypeArray as any))).not.toContain('FDI');
     });
   });
 

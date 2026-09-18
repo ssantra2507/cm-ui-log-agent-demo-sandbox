@@ -709,7 +709,7 @@ body .p-dropdown {
  * to 75% — the builder pane then overflows *under* the rail (the rules-tab panes carry their own
  * `min-width: 0` and are ready to shrink, but the constraint never reaches them). Adding it lets the
  * 75% width propagate down so the split shrinks to fit instead of overflowing.
- */
+ *
  * The two links the chain was missing: the region that wraps the tab area, and the card inside it.
  * Without these the grid's `height: 100%` had no definite ancestor, so it fell back to its intrinsic
  * height — and with `rowRenderingMode="virtual"` that intrinsic height is only the handful of rows

@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { FormArray, FormControl, FormGroup } from '@angular/forms';
-import { RulesTabService, LOGICAL_AND, LOGICAL_OR, RULE_EVENT_ON_LOAD_CHANGE, RULE_EVENT_ON_SAVE, RuleMessages } from './rules-tab.service';
+import { RulesTabService, LOGICAL_AND, LOGICAL_OR, RULE_EVENT_ON_LOAD_CHANGE, RULE_EVENT_ON_SAVE, RuleMessages, RuleBuilderMode } from './rules-tab.service';
 import {
   DictTerm,
   FocusCriteriaDefnCriteria,
@@ -2398,6 +2398,103 @@ describe('RulesTabService', () => {
     it('buildGroupCondition should default logicalOperator to And', () => {
       const g = service.buildGroupCondition(0);
       expect(g.get('LogicalOperator')!.value).toBe(LOGICAL_AND);
+    });
+  });
+
+  // =========================================================================
+  // COORDINATION STATE (signals)
+  // =========================================================================
+
+  describe('coordination state — selectedIndex', () => {
+    it('should default to -1', () => {
+      expect(service.selectedIndex()).toBe(-1);
+    });
+
+    it('should update via setSelectedIndex', () => {
+      service.setSelectedIndex(3);
+      expect(service.selectedIndex()).toBe(3);
+    });
+  });
+
+  describe('coordination state — builderMode / isEditing', () => {
+    it('should default builderMode to empty', () => {
+      expect(service.builderMode()).toBe('empty');
+    });
+
+    it('should update via setBuilderMode', () => {
+      service.setBuilderMode('edit');
+      expect(service.builderMode()).toBe('edit');
+    });
+
+    it('isEditing should be true only when builderMode is edit', () => {
+      service.setBuilderMode('edit');
+      expect(service.isEditing()).toBeTrue();
+      service.setBuilderMode('view');
+      expect(service.isEditing()).toBeFalse();
+      service.setBuilderMode('empty');
+      expect(service.isEditing()).toBeFalse();
+    });
+  });
+
+  describe('coordination state — tabValid', () => {
+    it('should default to true', () => {
+      expect(service.tabValid()).toBeTrue();
+    });
+
+    it('should update via setTabValid', () => {
+      service.setTabValid(false);
+      expect(service.tabValid()).toBeFalse();
+    });
+  });
+
+  describe('coordination state — criteria / systemFieldIds', () => {
+    it('should default criteria to empty', () => {
+      expect(service.criteria()).toEqual([]);
+    });
+
+    it('should update via setCriteria', () => {
+      const crit = [makeCriteria(1, 'Field1')];
+      service.setCriteria(crit);
+      expect(service.criteria()).toEqual(crit);
+    });
+
+    it('systemFieldIds should derive from criteria', () => {
+      service.setCriteria([
+        makeCriteria(1, 'F1', 'TEXT', { SystemField: true }),
+        makeCriteria(2, 'F2', 'TEXT', { SystemField: false }),
+        makeCriteria(3, 'F3', 'NUMERIC', { SystemField: true }),
+      ]);
+      const ids = service.systemFieldIds();
+      expect(ids.has(1)).toBeTrue();
+      expect(ids.has(2)).toBeFalse();
+      expect(ids.has(3)).toBeTrue();
+    });
+
+    it('systemFieldIds should be empty when criteria is empty', () => {
+      service.setCriteria([]);
+      expect(service.systemFieldIds().size).toBe(0);
+    });
+  });
+
+  describe('resetState', () => {
+    it('should reset all coordination state and supplemental fields', () => {
+      service.setSelectedIndex(5);
+      service.setBuilderMode('edit');
+      service.setTabValid(false);
+      service.setCriteria([makeCriteria(1, 'F1')]);
+      service.setCondDictWorkId(99);
+      service.setCondComparisonFields({ Dates: [{ Date: { OID: 1, Code: '', Name: 'D' } }] } as any);
+
+      service.resetState();
+
+      expect(service.selectedIndex()).toBe(-1);
+      expect(service.builderMode()).toBe('empty');
+      expect(service.isEditing()).toBeFalse();
+      expect(service.tabValid()).toBeTrue();
+      expect(service.criteria()).toEqual([]);
+      expect(service.systemFieldIds().size).toBe(0);
+      expect(service.condDictWorkId()).toBe(0);
+      expect(service.condComparisonFields().length).toBe(0);
     });
   });
 });

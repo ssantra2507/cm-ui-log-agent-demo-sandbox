@@ -18,6 +18,9 @@ export interface FormDefinitionStorageEntity extends PillEntity {
   Rules?: UserFormDefnRule[];
   /** The rule row that was selected when the pill was minimised, so the user returns to the same rule. */
   selectedRuleIndex?: number;
+  /** The rule builder mode (`'empty'|'view'|'edit'`) when the pill was minimised, so an in-progress
+   * edit reopens in edit mode rather than collapsing to view. */
+  ruleBuilderMode?: string;
   focusRestrictionFeild?: string;
   displayDeactivatedItems: boolean;
   draft?: boolean;
