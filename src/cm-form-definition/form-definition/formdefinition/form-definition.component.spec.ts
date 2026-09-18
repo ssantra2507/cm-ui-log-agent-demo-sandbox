@@ -60,6 +60,7 @@ import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-
 import { QualifyingCreteriaModalComponent } from '../qualifying-creteria-modal/qualifying-creteria-modal.component';
 import { FormDefinitionStorageEntity, validationMessage } from 'src/cm-model/form-definition';
 import { FocusService as FS } from 'src/cm-services/core/focus.service';
+import { RulesTabService } from 'src/cm-services/core/rules-tab.service';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { Component, forwardRef } from '@angular/core';
 import { NG_VALUE_ACCESSOR, ControlValueAccessor } from '@angular/forms';
@@ -4088,6 +4089,192 @@ describe('FormDefinitionComponent', () => {
       expect(result.authentication).toBe(true);
       expect(result.preview).toBe(true);
       expect(result.defType).toBe('FormType');
+    });
+  });
+
+  // =========================================================================
+  // loadData — supplemental field domain subscriptions
+  // =========================================================================
+
+  describe('loadData supplemental field domains', () => {
+    let addDataIntoStore: jasmine.Spy;
+    let rulesTabService: RulesTabService;
+
+    function minResponse() {
+      return {
+        Type: 'Process', Name: 'Test', OID: 100, Origin: 'Focus', WorkID: 42,
+        Rules: [], Criteria: [], QualifyingCriteria: '', StandardFileNumber: '0',
+        RDESaveLinkUrl: '', RDESaveLinkLabel: '', RDESaveButtonDisplay: false,
+        RDESaveText: '', RDESaveLinkPtName: '',
+        FocusRestriction: { Code: '', Name: '', OID: '' }, PromptColumnWidth: 120,
+        AllowLoadFromLastEntry: false, DisplayDeactivatedItems: false,
+        Draft: true, AuthenticationRequired: false, Preview: false,
+      };
+    }
+
+    beforeEach(() => {
+      spyOn(component.cdRef, 'detectChanges');
+      spyOn(component['spinner'], 'hide');
+      addDataIntoStore = spyOn(component['indexDbService'], 'addDataIntoStore').and.resolveTo();
+      spyOn(formDefinitionService, 'getFormDefinitionType').and.returnValue('Process');
+      rulesTabService = component.rulesTabService;
+      component.functionCode = MidasFunctions.FD;
+    });
+
+    it('should publish condDictWorkId when buildUserFormDefnCondDict succeeds', async () => {
+      spyOn(formDefinitionService, 'buildUserFormDefnCondDict').and.returnValue(of(99));
+      spyOn(rulesTabService, 'setCondDictWorkId');
+      spyOn(formDefinitionService, 'getUserFormDefnCondDBFields').and.returnValue(of({}));
+      spyOn(formDefinitionService, 'getUserFormDefnActionAppVars').and.returnValue(of({}));
+
+      await component['loadData'](minResponse());
+
+      expect(rulesTabService.setCondDictWorkId).toHaveBeenCalledWith(99);
+    });
+
+    it('should not throw when buildUserFormDefnCondDict errors', async () => {
+      spyOn(formDefinitionService, 'buildUserFormDefnCondDict').and.returnValue(
+        new Observable((s) => s.error('staging failed'))
+      );
+      spyOn(formDefinitionService, 'getUserFormDefnCondDBFields').and.returnValue(of({}));
+      spyOn(formDefinitionService, 'getUserFormDefnActionAppVars').and.returnValue(of({}));
+
+      await expectAsync(component['loadData'](minResponse())).toBeResolved();
+      expect(component.isDataLoaded).toBe(true);
+    });
+
+    it('should call setCondComparisonFields when getUserFormDefnCondDBFields succeeds', async () => {
+      const dbFields = { Dates: [{ Date: { OID: 1, Code: '', Name: 'D' } }] };
+      spyOn(formDefinitionService, 'buildUserFormDefnCondDict').and.returnValue(of(42));
+      spyOn(formDefinitionService, 'getUserFormDefnCondDBFields').and.returnValue(of(dbFields));
+      spyOn(formDefinitionService, 'getUserFormDefnActionAppVars').and.returnValue(of({}));
+      spyOn(rulesTabService, 'setCondComparisonFields');
+
+      await component['loadData'](minResponse());
+
+      expect(rulesTabService.setCondComparisonFields).toHaveBeenCalledWith(dbFields as any);
+    });
+
+    it('should not throw when getUserFormDefnCondDBFields errors', async () => {
+      spyOn(formDefinitionService, 'buildUserFormDefnCondDict').and.returnValue(of(42));
+      spyOn(formDefinitionService, 'getUserFormDefnCondDBFields').and.returnValue(
+        new Observable((s) => s.error('no fields'))
+      );
+      spyOn(formDefinitionService, 'getUserFormDefnActionAppVars').and.returnValue(of({}));
+
+      await expectAsync(component['loadData'](minResponse())).toBeResolved();
+    });
+
+    it('should call setActionAppVarFields when getUserFormDefnActionAppVars succeeds', async () => {
+      const appVars = { AppVars: [{ AppVarFieldID: 1, AppVarName: ':COMPLETED' }] };
+      spyOn(formDefinitionService, 'buildUserFormDefnCondDict').and.returnValue(of(42));
+      spyOn(formDefinitionService, 'getUserFormDefnCondDBFields').and.returnValue(of({}));
+      spyOn(formDefinitionService, 'getUserFormDefnActionAppVars').and.returnValue(of(appVars));
+      spyOn(rulesTabService, 'setActionAppVarFields');
+
+      await component['loadData'](minResponse());
+
+      expect(rulesTabService.setActionAppVarFields).toHaveBeenCalledWith(appVars as any);
+    });
+
+    it('should not throw when getUserFormDefnActionAppVars errors', async () => {
+      spyOn(formDefinitionService, 'buildUserFormDefnCondDict').and.returnValue(of(42));
+      spyOn(formDefinitionService, 'getUserFormDefnCondDBFields').and.returnValue(of({}));
+      spyOn(formDefinitionService, 'getUserFormDefnActionAppVars').and.returnValue(
+        new Observable((s) => s.error('no app vars'))
+      );
+
+      await expectAsync(component['loadData'](minResponse())).toBeResolved();
+    });
+  });
+
+  // =========================================================================
+  // initNewFocusDefnCondDict — via applyChange
+  // =========================================================================
+
+  describe('initNewFocusDefnCondDict (via applyChange)', () => {
+    let rulesTabService: RulesTabService;
+
+    beforeEach(() => {
+      spyOn(component.cdRef, 'detectChanges');
+      rulesTabService = component.rulesTabService;
+      component.formOID = -1;
+      component.functionCode = MidasFunctions.FD;
+      component.theForm.get('name').setValue('NEW FOCUS');
+      component.theForm.get('focusDefnType').setValue('Patient');
+      component['newFocusDefnCondDictSeeded'] = false;
+      spyOn(component, 'ValidateFormName');
+    });
+
+    it('should call getUserFormDefnNew and publish workId on success', () => {
+      const mockResponse = { WorkID: 77 } as FocusCriteriaDefn;
+      spyOn(focusService, 'getUserFormDefnNew').and.returnValue(of(mockResponse) as any);
+      spyOn(rulesTabService, 'setCondDictWorkId');
+      const fieldTabService = component.fieldTabService;
+
+      component.applyChange();
+
+      expect(focusService.getUserFormDefnNew).toHaveBeenCalledWith(
+        'NEW FOCUS', FocusDefnCriteriaOrigin.Focus, 0
+      );
+      expect(rulesTabService.setCondDictWorkId).toHaveBeenCalledWith(77);
+      expect(fieldTabService.workId).toBe(77);
+      expect(component['newFocusDefnCondDictSeeded']).toBeTrue();
+    });
+
+    it('should not throw when getUserFormDefnNew errors', () => {
+      spyOn(focusService, 'getUserFormDefnNew').and.returnValue(
+        new Observable((s) => s.error('failed')) as any
+      );
+
+      expect(() => component.applyChange()).not.toThrow();
+      expect(component['newFocusDefnCondDictSeeded']).toBeTrue();
+    });
+
+    it('should not re-seed on a second applyChange call', () => {
+      spyOn(focusService, 'getUserFormDefnNew').and.returnValue(of({ WorkID: 10 } as any) as any);
+      component.applyChange();
+      (focusService.getUserFormDefnNew as jasmine.Spy).calls.reset();
+
+      component.applyChange();
+
+      expect(focusService.getUserFormDefnNew).not.toHaveBeenCalled();
+    });
+
+    it('should not seed when formOID is positive (existing form)', () => {
+      component.formOID = 100;
+      spyOn(focusService, 'getUserFormDefnNew').and.returnValue(of({} as any) as any);
+
+      component.applyChange();
+
+      expect(focusService.getUserFormDefnNew).not.toHaveBeenCalled();
+    });
+
+    it('should not seed when functionCode is not FD', () => {
+      component.functionCode = MidasFunctions.ESD;
+      spyOn(focusService, 'getUserFormDefnNew').and.returnValue(of({} as any) as any);
+
+      component.applyChange();
+
+      expect(focusService.getUserFormDefnNew).not.toHaveBeenCalled();
+    });
+
+    it('should not seed when name is empty', () => {
+      component.theForm.get('name').setValue('');
+      spyOn(focusService, 'getUserFormDefnNew').and.returnValue(of({} as any) as any);
+
+      component.applyChange();
+
+      expect(focusService.getUserFormDefnNew).not.toHaveBeenCalled();
+    });
+
+    it('should not seed when focusDefnType is empty', () => {
+      component.theForm.get('focusDefnType').setValue('');
+      spyOn(focusService, 'getUserFormDefnNew').and.returnValue(of({} as any) as any);
+
+      component.applyChange();
+
+      expect(focusService.getUserFormDefnNew).not.toHaveBeenCalled();
     });
   });
 });
