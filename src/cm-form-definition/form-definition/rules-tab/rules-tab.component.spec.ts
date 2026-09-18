@@ -1719,7 +1719,7 @@ describe('RulesTabComponent', () => {
       expect(component.criteria).toEqual([]);
     });
 
-    it('should call buildSystemFieldIdSet with the resolved criteria', () => {
+    it('should push resolved criteria to service via setCriteria', () => {
       component.theForm = new FormGroup({
         rulesTab: new FormArray([]),
         fieldsTab: new FormArray([]),
@@ -1728,7 +1728,10 @@ describe('RulesTabComponent', () => {
 
       component['refreshCriteria']();
 
-      expect(svc.buildSystemFieldIdSet).toHaveBeenCalledWith(component.criteria);
+      expect(svc.setCriteria).toHaveBeenCalled();
+      const arg = svc.setCriteria.calls.mostRecent().args[0];
+      expect(arg.length).toBe(1);
+      expect(arg[0].FieldID).toBe(7);
     });
   });
 
