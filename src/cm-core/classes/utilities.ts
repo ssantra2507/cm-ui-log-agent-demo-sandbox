@@ -185,6 +185,26 @@ export class Utilities {
     }
   }
 
+  /**
+   * Index of the row blocking a further Add on a grid FormArray — the first row flagged `isNew`
+   * (pushed this session, not loaded from the server) that is still invalid — or -1 if none.
+   *
+   * Deliberately NOT `hasError`-based: `hasError` suppresses a lone `required` error until the
+   * field is touched or a Save attempt has failed, so a row added and immediately left blank would
+   * never actually be caught. NOT `array?.invalid` for the whole array either: a pre-existing loaded
+   * row can be legitimately invalid forever (e.g. a field that was optional under legacy and only
+   * required going forward), and that would block Add for a record no single new entry can fix.
+   * Scoping to `isNew` rows and their raw validity catches exactly the entry just added, not a
+   * historical one.
+   *
+   * @param array the row FormArray; each row FormGroup is expected to carry an `isNew` control
+   */
+  public static blockingRowIndex(array: UntypedFormArray): number {
+    return (array?.controls ?? []).findIndex(
+      (row) => (row as UntypedFormGroup)?.get('isNew')?.value === true && row.invalid
+    );
+  }
+
   private static collectInvalidControls(
     form: UntypedFormGroup | UntypedFormArray,
     invalidControls: AbstractControl[]
@@ -1265,8 +1285,15 @@ export class Utilities {
       let bValue;
 
       if (config?.isDictionary) {
-        aValue = a instanceof FormGroup && a.get(field) ? a.get(field)?.value?.Name : a?.Name;
-        bValue = b instanceof FormGroup && b.get(field) ? b.get(field)?.value?.Name : b?.Name;
+        const aDict = a instanceof FormGroup && a.get(field) ? a.get(field)?.value : a;
+        const bDict = b instanceof FormGroup && b.get(field) ? b.get(field)?.value : b;
+        /* AB#1730xxx (Medications grid sort) - the collapsed cell shows `DisplayValue` ahead of `Name`
+         * whenever the column opts into `preferDisplayValue` (see `grid.component.html`'s cell template
+         * and `dictionarylocal.component.ts`'s `onSelect`/`writeValue`). Sorting by `Name` alone while
+         * the visible text is `DisplayValue` made the sort order look scrambled against what the user
+         * actually sees, so this mirrors that same precedence here. */
+        aValue = (config?.preferDisplayValue && aDict?.DisplayValue) || aDict?.Name;
+        bValue = (config?.preferDisplayValue && bDict?.DisplayValue) || bDict?.Name;
       } else {
         aValue = (a as FormGroup).get(field)?.value;
         bValue = (b as FormGroup).get(field)?.value;
@@ -1318,7 +1345,12 @@ export class Utilities {
       // b is null? last
       return -1;
     else {
-      return a.localeCompare(b);
+      /* AB#1730xxx (Medications grid sort) - plain lexicographic compare put '10mg' before '2mg' before
+       * '5mg' for free-text values like Dose that mix digits with units. `numeric: true` makes
+       * `localeCompare` treat embedded digit runs as numbers, so it sorts '2mg' < '5mg' < '10mg' - what
+       * a user scanning the column actually expects - while still sorting purely alphabetic values as
+       * before. */
+      return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
     }
   }
 

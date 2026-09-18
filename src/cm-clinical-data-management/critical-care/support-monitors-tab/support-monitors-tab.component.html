@@ -1,0 +1,210 @@
+@if (theForm) {
+<div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area pt-3" [formGroup]="theForm">
+  <!-- ============ Support Systems grid ============ -->
+  <!-- The section title rides the grid's own <ng-content> slot (the same <p> as its "+ Add entry"
+       button), so title-left / Add-right sit on one line — a host tab does not re-lay this out. -->
+  <div class="col-lg-12">
+    <div class="pb-2" [(appSelectFirstInvalid)]="focusInvalidInEntry" [delay]="100">
+      <!-- (mousedown)/(focusin)/(keydown) mark the grid as user-driven: the shared chrome also emits collapseAttempted
+           from its programmatic restore path, and announcing THAT is a modal on plain page load.
+           mousedown/focusin, NOT click: the chrome emits collapseAttempted from inside the <td> click
+           handler, which runs BEFORE the click bubbles here — the first refusal would be swallowed. -->
+      <div
+        class="grid-padding-bottom criticalcare-grid"
+        (mousedown)="supportsUserActed = true"
+        (focusin)="supportsUserActed = true"
+        (keydown)="supportsUserActed = true"
+      >
+        <cm-app-grid
+          [isInquiry]="isInquiry"
+          [theForm]="supports"
+          [expandedRowTemplateRef]="supportRowExpand"
+          [tableInfo]="supportsTableData"
+          [pTableParam]="supportsTableParam"
+          [enableAddBtn]="true"
+          [class.grid-add-disabled]="!canAddRow(supports)"
+          [expandedRowIndex]="supportsExpandedRow"
+          (getExpandedRowIndexFromStore)="onSupportExpansionChanged($event)"
+          (selectedRowIndex)="onSupportRowSelected($event)"
+          (collapseAttempted)="onSupportsCollapseAttempted()"
+          [attr.data-testid]="testIds.supportSystemsGrid"
+        >
+          <span class="modal-title align-middle">Support Systems</span>
+        </cm-app-grid>
+      </div>
+    </div>
+  </div>
+
+  <div class="line-divider"></div>
+
+  <!-- ============ Monitors grid ============ -->
+  <div class="col-lg-12">
+    <div class="pb-2">
+      <div
+        class="grid-padding-bottom criticalcare-grid"
+        (mousedown)="monitorsUserActed = true"
+        (focusin)="monitorsUserActed = true"
+        (keydown)="monitorsUserActed = true"
+      >
+        <cm-app-grid
+          [isInquiry]="isInquiry"
+          [theForm]="monitors"
+          [expandedRowTemplateRef]="monitorRowExpand"
+          [tableInfo]="monitorsTableData"
+          [pTableParam]="monitorsTableParam"
+          [enableAddBtn]="true"
+          [class.grid-add-disabled]="!canAddRow(monitors)"
+          [expandedRowIndex]="monitorsExpandedRow"
+          (getExpandedRowIndexFromStore)="onMonitorExpansionChanged($event)"
+          (selectedRowIndex)="onMonitorRowSelected($event)"
+          (collapseAttempted)="onMonitorsCollapseAttempted()"
+          [attr.data-testid]="testIds.monitorsGrid"
+        >
+          <span class="modal-title align-middle">Monitors</span>
+        </cm-app-grid>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ Expanded-row templates ============ -->
+<!-- Every projected template wraps its cells in [formGroup]="grid": an ngTemplateOutlet embedded view
+     resolves ControlContainer from its DECLARATION context (this tab), not the grid chrome's, so
+     omitting it yields controls that render but never bind.
+     CF-019: all four columns are re-declared as EDITABLE controls here — without that the two mandatory
+     parent-row fields would have no reachable UI state in which they can be entered. -->
+
+<ng-template #supportRowExpand let-grid="data" let-index="row">
+  @if (grid) {
+  <form [formGroup]="grid">
+    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
+      <div class="row">
+        <!-- CF-011: distinct fieldLabelText per cm-dictionary. CF-012: form-icon-wrapper on every cell
+             holding a cm-dictionary / cm-date, or the search/calendar icon renders invisible.
+             CF-015: CritSupports (CritSupports_15) — NOT CritMonitors_14, NOT BloodBank_15, which shares
+             the number 15. Bound via the DictionaryEnum key. -->
+        <div class="form-group col-md-3 form-icon-wrapper">
+          <label class="pb-1 required">Support System</label>
+          <cm-dictionary
+            dictionary="CritSupports"
+            formControlName="Support"
+            fieldLabelText="Support System"
+            container="body"
+            [id]="'cm_Support' + index"
+            [readonly]="isInquiry"
+            [cmclass]="hasError(grid?.get('Support')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.support + '-' + index"
+          ></cm-dictionary>
+          @if (hasError(grid?.get('Support'))) {
+          <span class="d-block text-invalid">{{ validationError(grid?.get('Support')) }}</span>
+          }
+        </div>
+
+        <div class="form-group col-md-3 form-icon-wrapper">
+          <label class="pb-1 required">Start Date</label>
+          <cm-date
+            formControlName="SupportStartDate"
+            [id]="'cm_SupportStartDate' + index"
+            [readonly]="isInquiry"
+            (changed)="onSupportDateChanged(asGroup(grid))"
+            [cmclass]="hasError(grid?.get('SupportStartDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.supportStartDate + '-' + index"
+          ></cm-date>
+          @if (hasError(grid?.get('SupportStartDate'))) {
+          <span class="d-block text-invalid">{{ validationError(grid?.get('SupportStartDate')) }}</span>
+          }
+        </div>
+
+        <!-- D-9: design-required. -->
+        <div class="form-group col-md-3 form-icon-wrapper">
+          <label class="pb-1 required">End Date</label>
+          <cm-date
+            formControlName="SupportEndDate"
+            [id]="'cm_SupportEndDate' + index"
+            [readonly]="isInquiry"
+            (changed)="onSupportDateChanged(asGroup(grid))"
+            [cmclass]="hasError(grid?.get('SupportEndDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.supportEndDate + '-' + index"
+          ></cm-date>
+          @if (hasError(grid?.get('SupportEndDate'))) {
+          <span class="d-block text-invalid">{{ validationError(grid?.get('SupportEndDate')) }}</span>
+          }
+        </div>
+
+        <!-- Total Days: read-only in the UI, REQUIRED in the payload (ServerClasses.vb:950). The control
+             is built disabled and written by recomputeRowDays (CF-018); getRawValue() serialises it.
+             D-9: the design's asterisk is rendered, but no blocking validator is attached — a required on
+             a disabled computed control is unsatisfiable by the user. -->
+        <div class="form-group col-md-3">
+          <label class="pb-1 required">Total Days</label>
+          <cm-text formControlName="SupportTotalDays" [readonly]="true" [maxlength]="5" [attr.data-testid]="testIds.supportTotalDays + '-' + index"></cm-text>
+        </div>
+      </div>
+    </div>
+  </form>
+  }
+</ng-template>
+
+<ng-template #monitorRowExpand let-grid="data" let-index="row">
+  @if (grid) {
+  <form [formGroup]="grid">
+    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
+      <div class="row">
+        <!-- CF-015: CritMonitors (CritMonitors_14) — easily confused with CritSupports_15. -->
+        <div class="form-group col-md-3 form-icon-wrapper">
+          <label class="pb-1 required">Monitors</label>
+          <cm-dictionary
+            dictionary="CritMonitors"
+            formControlName="Monitor"
+            fieldLabelText="Monitors"
+            container="body"
+            [id]="'cm_Monitor' + index"
+            [readonly]="isInquiry"
+            [cmclass]="hasError(grid?.get('Monitor')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.monitor + '-' + index"
+          ></cm-dictionary>
+          @if (hasError(grid?.get('Monitor'))) {
+          <span class="d-block text-invalid">{{ validationError(grid?.get('Monitor')) }}</span>
+          }
+        </div>
+
+        <div class="form-group col-md-3 form-icon-wrapper">
+          <label class="pb-1 required">Start Date</label>
+          <cm-date
+            formControlName="MonitorStartDate"
+            [id]="'cm_MonitorStartDate' + index"
+            [readonly]="isInquiry"
+            (changed)="onMonitorDateChanged(asGroup(grid))"
+            [cmclass]="hasError(grid?.get('MonitorStartDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.monitorStartDate + '-' + index"
+          ></cm-date>
+          @if (hasError(grid?.get('MonitorStartDate'))) {
+          <span class="d-block text-invalid">{{ validationError(grid?.get('MonitorStartDate')) }}</span>
+          }
+        </div>
+
+        <div class="form-group col-md-3 form-icon-wrapper">
+          <label class="pb-1 required">End Date</label>
+          <cm-date
+            formControlName="MonitorEndDate"
+            [id]="'cm_MonitorEndDate' + index"
+            [readonly]="isInquiry"
+            (changed)="onMonitorDateChanged(asGroup(grid))"
+            [cmclass]="hasError(grid?.get('MonitorEndDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.monitorEndDate + '-' + index"
+          ></cm-date>
+          @if (hasError(grid?.get('MonitorEndDate'))) {
+          <span class="d-block text-invalid">{{ validationError(grid?.get('MonitorEndDate')) }}</span>
+          }
+        </div>
+
+        <div class="form-group col-md-3">
+          <label class="pb-1 required">Total Days</label>
+          <cm-text formControlName="MonitorTotalDays" [readonly]="true" [maxlength]="5" [attr.data-testid]="testIds.monitorTotalDays + '-' + index"></cm-text>
+        </div>
+      </div>
+    </div>
+  </form>
+  }
+</ng-template>
+}

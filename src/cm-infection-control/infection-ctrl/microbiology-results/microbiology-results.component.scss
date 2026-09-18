@@ -1,0 +1,56 @@
+@use 'src/cm-app/commonmixins' as *;
+
+.microbiology-results-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+
+  p-table {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+}
+
+:host ::ng-deep .microbiology-results-container {
+  .p-datatable-flex-scrollable {
+    height: 100% !important;
+  }
+
+  .p-datatable-flex-scrollable > .p-datatable-wrapper {
+    min-height: 0;
+  }
+}
+
+// "Import" (sympl-secondary-button). On :focus the Alloy button drops its border to `transparent` and
+// swaps in a 2px pale box-shadow ring (sympl-secondary-button.css); focus persists after a mouse
+// click, and the ring's right edge is clipped by this tab's `overflow: hidden`, so the button is left
+// looking borderless/washed out once clicked. Keep the standard teal border and drop the ring for
+// plain :focus/:active, and give keyboard users the focus ring as an INSET shadow so it can't be
+// clipped. `::ng-deep` because the inner `<button>` is rendered by the Stencil web component and so
+// never carries this component's emulated-encapsulation attribute. Follows the newborn-grid /
+// surgery-grid pattern.
+:host ::ng-deep .microbiology-results-container sympl-secondary-button [class*='sympl-secondary-button--'] {
+  &:focus,
+  &:active {
+    border-color: var(--alloy-comp-color-action-secondarycta-border-default);
+    box-shadow: none;
+    outline: none;
+  }
+
+  &:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--alloy-comp-color-action-secondarycta-border-focus);
+  }
+}
+
+.heading-xsmall-grid {
+  @include typography-content('headingxs', --alloy-alias-color-text-default);
+}
+
+.text-ellipsis {
+  max-width: 160px !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: inline-block;
+}

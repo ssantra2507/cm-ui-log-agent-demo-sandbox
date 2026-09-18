@@ -1,0 +1,211 @@
+<div [formGroup]="theForm()" [attr.data-testid]="testIds.generalTab">
+  <p class="required pb-3 asterisk-text">
+    {{ asterisksMessage }}
+  </p>
+
+  <div class="row g-3">
+    <div class="col-md-6 form-icon-wrapper">
+      <label class="pb-1 pt-0 required">Result ID</label>
+      <cm-text
+        formControlName="ResultID"
+        [readonly]="isInquiry() || isInterfaced()"
+        [cmclass]="hasError(theForm().get('ResultID')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+        [attr.data-testid]="testIds.resultId">
+      </cm-text>
+      @if (duplicateResultID()) {
+        <span class="text-invalid mb-2">{{ duplicateResultIDMessage }}</span>
+      } @else if (hasError(theForm().get('ResultID'))) {
+        <span class="text-invalid mb-2">{{ validationError(theForm().get('ResultID'), '') }}</span>
+      }
+    </div>
+  </div>
+
+  <div class="microbiology-section">
+    <div class="microbiology-section-title">Specimen collection</div>
+    <div class="row g-3">
+      <div class="col-md-3 form-icon-wrapper">
+        <label class="pb-1 pt-0">Culture source</label>
+        <cm-dictionary
+          formControlName="CultureSource"
+          [dictionary]="DICT_CULTURE_SOURCE"
+          fieldLabelText="Culture source"
+          [readonly]="isInquiry() || isInterfaced()"
+          [attr.data-testid]="testIds.cultureSource">
+        </cm-dictionary>
+      </div>
+      <div class="col-md-3 form-icon-wrapper">
+        <label class="pb-1 pt-0">Culture site</label>
+        <cm-text
+          formControlName="CultureSite"
+          [readonly]="isInquiry() || isInterfaced()"
+          [cmclass]="hasError(theForm().get('CultureSite')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [maxlength]="50"
+          [attr.data-testid]="testIds.cultureSite">
+        </cm-text>
+        @if (hasError(theForm().get('CultureSite'))) {
+          <span class="text-invalid mb-2">{{ validationError(theForm().get('CultureSite'), 'Culture site') }}</span>
+        }
+      </div>
+      <div class="col-md-3 form-icon-wrapper">
+        <label class="pb-1 pt-0">Collection location</label>
+        <cm-dictionary
+          formControlName="CollectLocation"
+          fieldLabelText="Collection location"
+          [dictionary]="DICT_COLLECTION_LOCATION"
+          [readonly]="isInquiry() || isInterfaced()">
+        </cm-dictionary>
+      </div>
+      <div class="col-md-3 form-icon-wrapper">
+        <label class="pb-1 pt-0">Room</label>
+        <cm-text
+          formControlName="CollectRoom"
+          [readonly]="isInquiry() || isInterfaced()"
+          [cmclass]="hasError(theForm().get('CollectRoom')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [maxlength]="100">
+        </cm-text>
+        @if (hasError(theForm().get('CollectRoom'))) {
+          <span class="text-invalid mb-2">{{ validationError(theForm().get('CollectRoom'), 'Room') }}</span>
+        }
+      </div>
+    </div>
+  </div>
+
+  <div class="microbiology-section">
+    <div class="microbiology-section-title">Specimen timing</div>
+    <div class="row g-3">
+      <div class="col-md-3 form-icon-wrapper">
+        <label class="pb-1 pt-0">Collection date</label>
+        <cm-date
+          formControlName="CollectDate"
+          [readonly]="isInquiry() || isInterfaced()"
+          (changed)="revalidateSpecimenTiming()"
+          [cmclass]="hasError(theForm().get('CollectDate')) ? 'form-icon-field-invalid' : 'form-icon-field'">
+        </cm-date>
+        @if (hasError(theForm().get('CollectDate'))) {
+          <span class="text-invalid mb-2">{{ validationError(theForm().get('CollectDate'), 'Collection date') }}</span>
+        }
+      </div>
+      <div class="col-md-3 form-icon-wrapper">
+        <label class="pb-1 pt-0">Time</label>
+        <cm-time
+          formControlName="CollectTime"
+          [readonly]="isInquiry() || isInterfaced()"
+          (changed)="revalidateSpecimenTiming()"
+          [cmclass]="hasError(theForm().get('CollectTime')) ? 'form-icon-field-invalid' : 'form-icon-field'">
+        </cm-time>
+        @if (hasError(theForm().get('CollectTime'))) {
+          <span class="text-invalid mb-2">{{ validationError(theForm().get('CollectTime'), 'Collection time') }}</span>
+        }
+      </div>
+      <div class="col-md-3 form-icon-wrapper">
+        <label class="pb-1 pt-0">Received date</label>
+        <cm-date
+          formControlName="ReceivedDate"
+          [readonly]="isInquiry() || isInterfaced()"
+          (changed)="revalidateSpecimenTiming()"
+          [cmclass]="hasError(theForm().get('ReceivedDate')) ? 'form-icon-field-invalid' : 'form-icon-field'">
+        </cm-date>
+        @if (hasError(theForm().get('ReceivedDate'))) {
+          <span class="text-invalid mb-2">{{ validationError(theForm().get('ReceivedDate'), 'Received date') }}</span>
+        }
+      </div>
+      <div class="col-md-3 form-icon-wrapper">
+        <label class="pb-1 pt-0">Time</label>
+        <cm-time
+          formControlName="ReceivedTime"
+          [readonly]="isInquiry() || isInterfaced()"
+          (changed)="revalidateSpecimenTiming()"
+          [cmclass]="hasError(theForm().get('ReceivedTime')) ? 'form-icon-field-invalid' : 'form-icon-field'">
+        </cm-time>
+        @if (hasError(theForm().get('ReceivedTime'))) {
+          <span class="text-invalid mb-2">{{ validationError(theForm().get('ReceivedTime'), 'Received time') }}</span>
+        }
+      </div>
+    </div>
+  </div>
+
+  <div class="microbiology-section">
+    <div class="microbiology-section-title">Order details</div>
+    <div class="row g-3">
+      <div class="col-md-4 form-icon-wrapper">
+        <label class="pb-1 pt-0">Ordering provider</label>
+        <cm-dictionary
+          formControlName="OrderingProvider"
+          [dictionary]="DICT_PROVIDER"
+          fieldLabelText="Ordering provider"
+          [readonly]="isInquiry() || isInterfaced()">
+        </cm-dictionary>
+      </div>
+      <div class="col-md-4 form-icon-wrapper">
+        <label class="pb-1 pt-0">Diagnostic test</label>
+        <cm-dictionary
+          formControlName="DiagnosticTest"
+          [dictionary]="DICT_DIAGNOSTIC_TEST"
+          fieldLabelText="Diagnostic test"
+          [readonly]="isInquiry() || isInterfaced()">
+        </cm-dictionary>
+      </div>
+      <div class="col-md-4 form-icon-wrapper">
+        <label class="pb-1 pt-0">Order number</label>
+        <cm-text
+          formControlName="OrderNumber"
+          [readonly]="isInquiry() || isInterfaced()"
+          [cmclass]="hasError(theForm().get('OrderNumber')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [maxlength]="20">
+        </cm-text>
+        @if (hasError(theForm().get('OrderNumber'))) {
+          <span class="text-invalid mb-2">{{ validationError(theForm().get('OrderNumber'), 'Order number') }}</span>
+        }
+      </div>
+    </div>
+  </div>
+
+  <div class="microbiology-section">
+    <div class="microbiology-section-title">Result status &amp; review</div>
+    <div class="row g-3">
+      <div class="col-md-3 form-icon-wrapper">
+        <label class="pb-1 pt-0">Results status</label>
+        <cm-text
+          formControlName="ResultStatus"
+          [readonly]="isInquiry() || isInterfaced()"
+          [cmclass]="hasError(theForm().get('ResultStatus')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [maxlength]="50">
+        </cm-text>
+        @if (hasError(theForm().get('ResultStatus'))) {
+          <span class="text-invalid mb-2">{{ validationError(theForm().get('ResultStatus'), 'Results status') }}</span>
+        }
+      </div>
+      <div class="col-md-3 form-icon-wrapper">
+        <label class="pb-1 pt-0">Time</label>
+        <cm-time
+          formControlName="StatusTime"
+          [readonly]="isInquiry() || isInterfaced()"
+          [cmclass]="hasError(theForm().get('StatusTime')) ? 'form-icon-field-invalid' : 'form-icon-field'">
+        </cm-time>
+        @if (hasError(theForm().get('StatusTime'))) {
+          <span class="text-invalid mb-2">{{ validationError(theForm().get('StatusTime'), 'Status time') }}</span>
+        }
+      </div>
+      <div class="col-md-3 form-icon-wrapper">
+        <label class="pb-1 pt-0">Status date</label>
+        <cm-date
+          formControlName="StatusDate"
+          [readonly]="isInquiry() || isInterfaced()"
+          [cmclass]="hasError(theForm().get('StatusDate')) ? 'form-icon-field-invalid' : 'form-icon-field'">
+        </cm-date>
+        @if (hasError(theForm().get('StatusDate'))) {
+          <span class="text-invalid mb-2">{{ validationError(theForm().get('StatusDate'), 'Status date') }}</span>
+        }
+      </div>
+      <div class="col-md-3 form-icon-wrapper">
+        <label class="pb-1 pt-0">Result review status</label>
+        <cm-dictionary
+          formControlName="ResultReviewStatus"
+          fieldLabelText="Result review status"
+          [dictionary]="DICT_REVIEW_STATUS"
+          [readonly]="isInquiry()">
+        </cm-dictionary>
+      </div>
+    </div>
+  </div>
+</div>

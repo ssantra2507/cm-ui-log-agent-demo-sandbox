@@ -1,0 +1,178 @@
+@use 'src/cm-app/commonmixins' as *;
+// Figma spec: 24px top/bottom, 56px left/right around the main content area. The shared
+// `.ipad-container-padding` (module-form.scss) only sets left/right (20px, !important) and no
+// top/bottom, so override all four sides here rather than editing the shared class.
+// Now that the page scrolls as a single container (see `.scrollbar`), this bottom padding is also what
+// keeps the last row/grid clear of the fixed footer bar — the job the removed per-tab
+// `padding-bottom: 3rem` used to do. The spec's 24px is enough for that, and matches the reference
+// module (Microbiology clears its footer with pb-4 + pb-1 = 28px).
+.form-background {
+  padding: 1.5rem 3.5rem !important;
+}
+
+// Single page-level scroll container, matching Microbiology's Infection Result Entry: the whole form
+// scrolls as one region between the patient banner and the fixed footer, instead of each tab body
+// scrolling inside its own fixed-height box. `scrollbar-gutter: stable` reserves the scrollbar's
+// width so content doesn't shift when it appears; the height comes from the shared
+// `.patientdetails-expanded/-collapsed` classes applied alongside this one.
+.scrollbar {
+  scrollbar-gutter: stable;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+// Onset Date is the only required label in this template, and the global `.required::before`
+// (cm-core/styles/controls.scss:12) hangs its asterisk 10px into the left margin, leaving the label
+// 10px left of its input while "Infection" beside it sits on the input's edge. Add that 10px back so
+// the asterisk lands on the input's left edge — the same compensation the other modules use. Scoped
+// to this template's label, so the child tab components keep their own alignment.
+label.required {
+  padding-left: 0.625rem;
+}
+
+// Card outline round the whole content pane — the Onset Date/Infection band and the tabs together,
+// not each separately. Copied from the reference module (infection-result-entry.component.scss); the
+// fallback hex is the token's own value, for the themes that do not register the custom property.
+// No padding is paired with it here (the reference adds `.form-area { padding: 1rem }`) because this
+// pane is a `.col-12`: Bootstrap's 0.75rem gutter padding is already inside the border, and the
+// content's left inset is tuned against it (`.sympl-tabs__header`, below). The 0.25rem radius
+// has to win over the global `.form-area` 10px (cm-core/styles/module-form.scss), which it does:
+// same specificity, and component styles are appended after the global sheet.
+.card-border {
+  border: 1px solid var(--alloy-alias-color-border-subtle, #c0c7cf);
+  border-radius: 0.25rem;
+}
+
+.bottom-buttons {
+  border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
+  background-color: var(--alloy-alias-color-background-default);
+}
+
+// `padding-right` is referenced as a template class (see html) but was never defined here, so it was
+// a no-op — Certification's own footer defines the same class with this value; match it.
+.padding-right {
+  padding-right: 2.35rem !important;
+}
+
+// The shared `.lower-button-bar` rule (styles.scss) sets `bottom: 2.38rem` deliberately — that ~38px
+// offset clears the global open-items pill bar (app-footer/.bottom-bar, itself fixed at bottom:0,
+// height 38px) so the two bars don't overlap. Only add what's missing: left/right/width, so the bar
+// spans full width instead of shrinking to its content's width.
+.lower-button-bar {
+  left: 0;
+  right: 0;
+  width: 100%;
+  // PrimeNG makes the scrollable table's header `position: sticky; z-index: 2` (primeng-table.mjs),
+  // and the global `.lower-button-bar` (styles.scss:1254) is `position: fixed` with no z-index at
+  // all on desktop. Both sit in the root stacking context, so `z-index: 2` beat `auto` and every
+  // grid header scrolled OVER this bar and its `border-top`. 900 is the value the same class
+  // already carries in the iPad media query (styles.scss:1274) and the one the open-items pill bar
+  // uses, and it stays well under the row-action menus (1200), tooltips (1201) and dropdowns
+  // (1300), so those still open above the bar.
+  z-index: 900;
+}
+
+// Nothing here selects an element Alloy builds at runtime. `sympl-tabs` assembles its tab strip
+// (`ul.sympl-tabs__header`) and its panes (`<sympl-segment class="sympl-tab--selected">`) itself, so
+// those never carry this component's Emulated-encapsulation scoping attribute and no scoped selector
+// can name them. Both rules below instead sit on elements that ARE in this template — `<sympl-tabs>`
+// and each tab's own content wrapper — and work outside-in, adding the inset one level up from the
+// strip and cancelling Alloy's pane padding one level down from the pane. So no `::ng-deep`, no global
+// stylesheet entry, and no ViewEncapsulation.None (which would leak this file's shared class names —
+// `.scrollbar`, `.bottom-buttons`, `.padding-right`, `.lower-button-bar` — over every other module's).
+
+$alloy-pane-padding: 1rem; // `.sympl-tab--selected` (sympl-tab.scss) pads the selected pane
+$tab-strip-inset: 0.75rem; // the strip's 12px, the same inset the header band gets from `ps-3`
+
+// Content inside the form pane sits on one left edge, 12px in from the card's own column gutter: the
+// header band gets it from `ps-3`, the General tab from the `px-3` on its container. The tab strip is
+// the exception — Alloy's `ul.sympl-tabs__header` sets `padding-inline: 0`. Pad `<sympl-tabs>` rather
+// than that `ul`: padding on the wrapper insets the strip by exactly as much, and the wrapper is ours.
+// `display: block` because Alloy ships no `display` rule for `<sympl-tabs>` at all, so the custom
+// element defaults to inline — where the padding would attach to a line box instead of the strip and
+// panes it wraps. Its children are already full-width blocks, so the box it lays out is unchanged.
+.infection-ctrl-tabs {
+  display: block;
+  padding-left: $tab-strip-inset;
+  padding-right: $tab-strip-inset;
+}
+
+// The User Fields tab renders the shared formly `.tab-body`, which caps its height with an inline
+// max-height ([ngStyle], formly-tabs.component.ts) plus `overflow-y: auto`
+// (formly-tabs.component.scss) — a nested scrollbar inside Infection Control's `.scrollbar` page
+// scroll. Neutralize it for that tab only so the content flows to full height and only the page
+// scrolls; the shared component is left alone so focus/RDE/risk keep their intentional fixed-height
+// sub-tab scroll. `cm-tab-user-fields` is this template's own element, so the rule cannot reach any
+// other form's formly tabs.
+cm-tab-user-fields ::ng-deep .tab-body {
+  max-height: none !important;
+  overflow-y: visible !important;
+}
+
+.empty-grid-message {
+  color: var(--alloy-alias-color-text-subtle);
+  padding: 2rem 0;
+}
+
+
+.form-area {
+  padding: 1rem;
+}
+
+// Matches Certification/Blood Bank's `.padding-content` (3.5rem left/right) — HCM's left/right
+// page gutter, replacing the col-lg-11/col grid split this screen used before.
+.padding-content {
+  padding-left: 3.5rem !important;
+  padding-right: 3.5rem !important;
+}
+
+.card-border {
+  border: 1px solid var(--alloy-alias-color-border-subtle, #c0c7cf);
+  border-radius: 0.25rem;
+}
+
+.main-title-container {
+  justify-content: space-between;
+  display: flex;
+  padding-left: 0rem !important;
+  padding-right: 0rem !important;
+}
+
+.title-container {
+  display: flex;
+}
+
+.title {
+  position: relative;
+}
+
+.scrollbar {
+  scrollbar-gutter: stable;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+// Placeholder shown while the Organisms/Antibiotics tab's @defer block loads.
+.tab-defer-placeholder {
+  min-height: 1px;
+}
+
+.bottom-buttons {
+  border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
+  background-color: var(--alloy-alias-color-background-default);
+}
+
+.padding-right {
+  padding-right: 1.6rem !important;
+}
+
+// The shared `.lower-button-bar` rule (styles.scss) sets `bottom: 2.38rem` deliberately — that ~38px
+// offset clears the global open-items pill bar (app-footer/.bottom-bar, itself fixed at bottom:0,
+// height 38px) so the two bars don't overlap. Only add what's missing: left/right/width, so the bar
+// spans full width instead of shrinking to its content's width.
+.lower-button-bar {
+  left: 0;
+  right: 0;
+  width: 100%;
+}
+

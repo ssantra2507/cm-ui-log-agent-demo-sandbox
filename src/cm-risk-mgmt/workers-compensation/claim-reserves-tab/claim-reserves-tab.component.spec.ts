@@ -6,7 +6,7 @@ import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { ToastrModule } from 'ngx-toastr';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { AuthService, CoreService as ApiCoreService, HomeService } from 'projects/cm-midas-api';
+import { AuthService, CoreService as ApiCoreService, HomeService, QMService, NeonatalService } from 'projects/cm-midas-api';
 import { AuthenticationService, CoreService } from 'src/cm-services/public-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { ClaimReservesTabComponent } from './claim-reserves-tab.component';
@@ -35,6 +35,8 @@ describe('ClaimReservesTabComponent', () => {
         CoreService,
         ApiCoreService,
         AuthService,
+        QMService,
+        NeonatalService,
         AuthenticationService,
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({}) } } },
       ],

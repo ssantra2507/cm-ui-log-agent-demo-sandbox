@@ -10,6 +10,19 @@ export interface ManualEntryCategoryState {
   values: IndicatorValue[];
 }
 
+/**
+ * Header criteria captured when a data-entry session was opened. The Manual Entry
+ * tab reverts to this snapshot when the user cancels the "Update Will Remove
+ * Existing Data" prompt, so it must survive tab/module navigation with the rest
+ * of the session state.
+ */
+export interface ManualEntrySavedFormValues {
+  indicator?: unknown;
+  startMonth?: unknown;
+  facility?: unknown;
+  selectAllFacilitiesCheckBox?: boolean;
+}
+
 /** Persisted state for the Manual Entry tab so grid data survives tab/module navigation. */
 export interface ManualEntryData {
   // Header criteria
@@ -50,6 +63,12 @@ export interface ManualEntryData {
   manualEntrySaved?: boolean;
   /** Serialized clean grid baseline for dirty comparison; round-trips dirtiness across navigation. */
   cleanGridSnapshot?: string | null;
+  /**
+   * Header criteria snapshot taken when the data-entry session was opened. Restored
+   * with the rest of the state so cancelling the "Update Will Remove Existing Data"
+   * prompt still reverts the header after returning from another module.
+   */
+  savedFormValues?: ManualEntrySavedFormValues | null;
 }
 
 export interface GraphTabPlaceholderMap {

@@ -396,6 +396,8 @@
           <label class="pb-1">Settled</label>
           <cm-text
             formControlName="AmtSettled"
+            currency="true"
+            [maxlength]="18"
             [readonly]="isInquiry"
             [cmclass]="hasError(theForm.get('AmtSettled')) ? 'form-icon-field-invalid' : 'form-icon-field'"
             [attr.data-testid]="testIds.amtSettled"
