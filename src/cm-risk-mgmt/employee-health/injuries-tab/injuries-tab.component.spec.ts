@@ -7,7 +7,7 @@ import { FormBuilder, ReactiveFormsModule, UntypedFormArray } from '@angular/for
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { ToastrModule } from 'ngx-toastr';
-import { AuthService, CoreService as ApiCoreService, HomeService, RiskService, EmployeeService } from 'projects/cm-midas-api';
+import { AuthService, CoreService as ApiCoreService, HomeService, RiskService, EmployeeService, NeonatalService, QMService } from 'projects/cm-midas-api';
 import { AuthenticationService, CoreService, EmployeeHealthService } from 'src/cm-services/public-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { EhExpandableGridComponent } from '../expandable-grid/eh-expandable-grid.component';
@@ -40,6 +40,10 @@ describe('InjuriesTabComponent', () => {
         RiskService,
         EmployeeService,
         EmployeeHealthService,
+        // LockingService (injected via DictionaryService -> AuthenticationService -> OpenitemsService)
+        // needs QMService and NeonatalService alongside CoreService.
+        QMService,
+        NeonatalService,
         // The Injuries detail panel projects cm-comment, which injects ActivatedRoute.
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: new Map() } } },
       ],
