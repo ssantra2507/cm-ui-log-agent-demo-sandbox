@@ -9,6 +9,7 @@ import {
   Renderer2,
   AfterViewChecked,
   OnDestroy,
+  ViewRef,
 } from '@angular/core';
 import { Location } from '@angular/common';
 import { EMPTY, delay, mergeMap, of, switchMap, tap } from 'rxjs';
@@ -351,6 +352,9 @@ export class FormDefinitionComponent
       FormOID: this.route.snapshot.paramMap.get('FormOID'),
       EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
     });
+    // Must follow `initializePageTracking` — it is what assigns `footerItemIndex`, and the stored flag is
+    // keyed on it (`OpenItems|<index>`). Still far ahead of `setInquiryMode`, which runs off the data load.
+    this.restoreReadOnlyMode();
 
     this.formOID = parseInt(this.route?.snapshot?.paramMap?.get('FormOID'));
     this.functionCode = this.route?.snapshot?.paramMap?.get('FunctionCode') as MidasFunctions;
@@ -384,6 +388,23 @@ export class FormDefinitionComponent
     });
   }
 
+  /**
+   * Restores read-only mode, which for a definition pill is **not** in the route.
+   *
+   * A form with an inquiry function code carries read-only in `:FunctionCode`, so it comes back for free
+   * on every pill switch. Focus Definition has no such code (`FDI` is *Import*), so the flag has to be
+   * persisted and re-read: `Navigation` supplies it once as `navParams.readOnly` on the router state, and
+   * from then on the pill's own session record is the only carrier — a pill switch replays the stored
+   * route with no state at all.
+   *
+   * Ordered first in `ngOnInit` because `setInquiryMode` runs off the back of the data load and must see
+   * a decision that was already made, not make one from a function code.
+   */
+  private restoreReadOnlyMode(): void {
+    const fromNavigation = (history?.state?.navParams as { readOnly?: boolean })?.readOnly;
+    this.isInquiryMode = fromNavigation ?? this.getStoredData()?.readOnly ?? false;
+  }
+
   assignUDFName() {
     this.name = this.openService?.userSelectedValue ? this.openService?.userSelectedValue : this.name;
     this.theForm?.get('name')?.setValue(this.name);
@@ -397,7 +418,7 @@ export class FormDefinitionComponent
     this.subSink.sink = this.router.events.subscribe((event) => {
       this.getFormDetails(event);
     });
-    if (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) {
+    if (this.functionCode === MidasFunctions.FD) {
       this.isFD = true;
     } else if (this.functionCode === MidasFunctions.ESD || this.functionCode === ('ESDI' as MidasFunctions)) {
       this.isEsd = true;
@@ -759,9 +780,16 @@ export class FormDefinitionComponent
     this.AccessLogSaved = true;
   }
 
-  private loadData(response) {
+  /**
+   * Applies a `GetUserFormDefinition` response to the screen.
+   *
+   * Returns a promise that settles once the Criteria have been written to this pill's IndexedDB
+   * store **and** the Fields tab has been revealed — callers that need to read the store back (or
+   * drive the tab) must wait on it rather than assume the write landed first.
+   */
+  private loadData(response): Promise<void> {
     this.deftype =
-      (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) && !response.Type
+      this.functionCode === MidasFunctions.FD && !response.Type
         ? response?.Type
         : this.formDefinitionService?.getFormDefinitionType(this.functionCode, response);
     this.theForm.get('focusDefnType').setValue(this.deftype);
@@ -800,15 +828,9 @@ export class FormDefinitionComponent
     this.theForm.get('authentication').setValue(response.AuthenticationRequired);
     this.preview = response.Preview;
     this.theForm.get('preview').setValue(response.Preview);
-    if (this.saveAnCancelStatus) {
-      const updateObj = {
-        Criteria: response.Criteria,
-      };
-      this.indexDbService?.updateStore(this.storeName, updateObj);
-    } else {
-      this.indexDbService?.addDataIntoStore(this.storeName, response);
-    }
-    this.isDataLoaded = true;
+    const persisted = this.saveAnCancelStatus
+      ? this.indexDbService.updateStore(this.storeName, { Criteria: response.Criteria })
+      : this.indexDbService.addDataIntoStore(this.storeName, response);
     if (this.isEdit) {
       this.assignFields(false);
     }
@@ -816,8 +838,28 @@ export class FormDefinitionComponent
       this.theForm?.get('draft')?.disable();
     }
     this.setBreadCrumbValues();
+    // The Fields tab sits behind `@if (isDataLoaded)` and loads itself in `ngOnInit`, so flipping
+    // this flag *is* the read — which is why it waits for the write above to commit. The tab used
+    // to be told to load a second time from here as well; that push is gone, because rendering the
+    // tab already triggers exactly one load, on this and on every other path that reveals it.
+    return persisted
+      .catch(() => undefined) // a cache-write failure still has to reveal the tab (empty) and drop the spinner
+      .then(() => this.revealLoadedForm());
+  }
+
+  /**
+   * Flips the render gate the Fields tab sits behind, once the cache write has committed.
+   *
+   * Guarded on the view still being alive: the write is asynchronous, so the pill can be closed
+   * while it is in flight, and this callback would then touch a change detector belonging to a
+   * destroyed view.
+   */
+  private revealLoadedForm(): void {
+    if ((this.cdRef as ViewRef).destroyed) {
+      return;
+    }
+    this.isDataLoaded = true;
     this.cdRef.detectChanges();
-    this.fieldsTabComponent?.getFieldsData(false);
   }
   /*
    * * Save and continue/Close Logic
@@ -829,8 +871,9 @@ export class FormDefinitionComponent
       this.theForm.markAsUntouched();
       this.theForm.markAsPristine();
       this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
-      this.loadData(response);
-      this.fieldsTabComponent.getFieldsData(true);
+      // The tab is already rendered on this path, so revealing it re-loads nothing — this is the
+      // save's only read of the store, and it has to follow `loadData`'s write.
+      this.loadData(response).then(() => this.fieldsTabComponent?.getFieldsData(true));
       if (this.isNewFormSlot) {
         // Frees the negative slot too: rewriteURL overwrites whatever sat in the FormOID position.
         this.rewriteURL(response.OID);
@@ -889,7 +932,7 @@ export class FormDefinitionComponent
             const InputField = this.elementRef?.nativeElement?.querySelector(`#formname input`);
             if (InputField !== null) this.renderer?.selectRootElement(InputField)?.focus();
             this.DuplicateErrorMessage =
-              this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI
+              this.functionCode === MidasFunctions.FD
                 ? this.theForm?.value?.name + ' ' + this.constantFocusDefinition?.duplicateFocusDefinitionEntryMsg
                 : this.theForm?.value?.name + ' ' + this.constantRDE?.DuplicateMessage;
           } else {
@@ -1275,7 +1318,6 @@ export class FormDefinitionComponent
       }
     } else {
       this.isEdit = this.isRDE ? true : false;
-      this.indexDbService.addDataIntoStore(this.storeName, { Criteria: [] });
       /** theData may required to be changed for the new form once the save functionality is implemented. */
       this.theData = {
         // Never the negative slot — a slot is a pill discriminator, not an OID (CF-024).
@@ -1290,7 +1332,12 @@ export class FormDefinitionComponent
             ? this.openItemsService?.standardFileNumber
             : '',
       };
-      this.isDataLoaded = true;
+      // Same handshake as `loadData`: the empty-Criteria seed has to be committed before the Fields
+      // tab is revealed, because revealing it is what makes the tab read this store.
+      this.indexDbService
+        .addDataIntoStore(this.storeName, { Criteria: [] })
+        .catch(() => undefined)
+        .then(() => this.revealLoadedForm());
     }
     this.cdRef.detectChanges();
   }
@@ -1412,12 +1459,18 @@ export class FormDefinitionComponent
             const dataRequest = objectStore?.getAll();
             dataRequest.onsuccess = () => {
               const storedData = dataRequest?.result[0];
-              this.functionCode = storedData?.functionCode;
-              this.encounterOID = storedData?.encounterOID;
-              this.patientOID = storedData?.patientOID;
-              this.episodeOID = storedData?.episodeOID;
+              // `??` on every identity field, not plain assignment: this store holds one record, but not
+              // always the same *shape* — `loadData` seeds it with the raw API response and the
+              // `saveAnCancelStatus` path writes `{ Criteria }` alone, neither of which carries these
+              // keys. Overwriting from a record that never had them is what turned `functionCode` into
+              // `undefined` and minted a second `undefined|<slot>` database.
+              this.functionCode = storedData?.functionCode ?? this.functionCode;
+              this.isInquiryMode = storedData?.readOnly ?? this.isInquiryMode;
+              this.encounterOID = storedData?.encounterOID ?? this.encounterOID;
+              this.patientOID = storedData?.patientOID ?? this.patientOID;
+              this.episodeOID = storedData?.episodeOID ?? this.episodeOID;
               this.AccessLogID = storedData?.accessLogID;
-              this.formOID = storedData?.formOID;
+              this.formOID = storedData?.formOID ?? this.formOID;
               this.isDirty = storedData?.isDirty;
               this.isDataLoaded = true;
               this.rdesaveOptionsData = storedData?.rdeSaveOptions;
@@ -1579,11 +1632,12 @@ export class FormDefinitionComponent
         this.setEntryInquiryCodes(MidasFunctions.ESD, 'ESDI' as MidasFunctions);
         break;
       }
-      case MidasFunctions.FD:
-      case MidasFunctions.FDI: {
+      // No `FDI` case: `FDI` is Focus Definition *Import*, not an inquiry code, and Focus Definition
+      // has none — read-only rides `isInquiryMode`/`readOnly`, so `FD` is the only code that routes here.
+      case MidasFunctions.FD: {
         definitionName = constantRDE.FocusDefinition;
         this.formTitle = constantRDE.FocusDefinition;
-        this.setEntryInquiryCodes(MidasFunctions.FD, MidasFunctions.FDI);
+        this.setEntryInquiryCodes(MidasFunctions.FD, null);
         break;
       }
       default: {
@@ -1638,6 +1692,7 @@ export class FormDefinitionComponent
       fieldActiveStatusChanged: this.formDefinitionService?.fieldActiveStatusChanged,
       newFormStatus:
         this.name !== '' && !this.formDefinitionService?.enableEditInfo ? false : this.openItemsService?.newPageStatus,
+      readOnly: this.isInquiryMode,
     };
   }
 
@@ -1710,14 +1765,16 @@ export class FormDefinitionComponent
 
   /**
    * Overrides `ModuleComponent.showRecordLockedOnLoadMessage` rather than touching the shared base
-   * class: reaching this route already means `Navigation.routeToPage()`'s own lock modal showed
-   * "Record is Locked"/"Form is Locked" and the user chose Open as Read-Only, which is what put
-   * `functionCode` on `inquiryCode` (FDI) in the first place. `setInquiryMode` would otherwise show
-   * the same message a second time on load, which reads as a duplicate popup rather than a new
-   * discovery.
+   * class: reaching this route in read-only mode already means `Navigation.routeToPage()`'s own lock
+   * modal showed "Record is Locked"/"Form is Locked" and the user chose Open as Read-Only, which is
+   * what set `readOnly` in the first place. `setInquiryMode` would otherwise show the same message a
+   * second time on load, which reads as a duplicate popup rather than a new discovery.
+   *
+   * Keyed on `isInquiryMode` (restored in `restoreReadOnlyMode`) rather than a function-code compare,
+   * because this screen has no inquiry code to compare against.
    */
   protected showRecordLockedOnLoadMessage(formdata: FocusCriteriaDefn): void {
-    if (this.functionCode === this.inquiryCode) {
+    if (this.isInquiryMode) {
       return;
     }
     super.showRecordLockedOnLoadMessage(formdata);
@@ -1805,7 +1862,7 @@ export class FormDefinitionComponent
     return SelectedForm;
   }
   public getFocusDefinitionType() {
-    if (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) {
+    if (this.functionCode === MidasFunctions.FD) {
       let FDOptions = new Array();
       FDOptions.push({ FocusDefnType: FocusDefnType?.Patient, type: FocusDefnType?.Patient });
       FDOptions.push({ FocusDefnType: FocusDefnType?.Encounter, type: FocusDefnType?.Encounter });
@@ -1994,6 +2051,7 @@ export class FormDefinitionComponent
       activeIndex: this.activeIndex,
       enableEditInfo: this.formDefinitionService?.enableEditInfo,
       screenMode: this.screenMode,
+      readOnly: this.isInquiryMode,
     };
   }
 
