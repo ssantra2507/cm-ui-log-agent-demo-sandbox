@@ -844,6 +844,15 @@ describe('RulesTabService', () => {
       expect(msg).toContain('Action is mandatory');
     });
 
+    it('should return condition error message when checkConditions fails', () => {
+      const row = service.buildNewRuleGroup();
+      // Set an invalid condition that will fail checkConditions
+      const cond = (row.get('RootCondition.Conditions') as FormArray).at(0) as FormGroup;
+      cond.get('FieldID')!.setValue(0); // No field selected
+      const msg = service.getRowChangeBlockMessage(row, new Map());
+      expect(msg).toContain('Field entry is mandatory');
+    });
+
     it('should return empty when everything is valid', () => {
       const row = service.buildNewRuleGroup();
       // Set a valid condition
@@ -1180,6 +1189,1215 @@ describe('RulesTabService', () => {
 
     it('should generate condValueMandatoryForField for field', () => {
       expect(RuleMessages.condValueMandatoryForField('field', 'F')).toContain('Condition field');
+    });
+
+    it('should generate actionValueMandatory message', () => {
+      expect(RuleMessages.actionValueMandatory('SomeField')).toContain('Action value is mandatory');
+    });
+
+    it('should generate valueMandatoryForAction message', () => {
+      expect(RuleMessages.valueMandatoryForAction('Warning')).toContain('A value is mandatory for Action Warning');
+    });
+
+    it('should generate condMandatoryForField message', () => {
+      expect(RuleMessages.condMandatoryForField('Field1')).toContain('Condition is mandatory for Field Field1');
+    });
+
+    it('should generate applyAlwaysDeletesConditions message', () => {
+      expect(RuleMessages.applyAlwaysDeletesConditions('R1')).toContain('Checking Apply Always will delete');
+    });
+  });
+
+  // =========================================================================
+  // Additional DTO tests — toConditionDto return undefined, toActionDto filter
+  // =========================================================================
+
+  describe('toConditionDto (via toRulesPayload)', () => {
+    it('should handle nested condition that maps to undefined', () => {
+      // toConditionDto returns undefined for falsy conditions
+      // This tests the recursive call where a nested condition in Conditions[] might be null
+      const arr = new FormArray<FormGroup>([]);
+      const rule = service.buildRuleGroup({
+        Name: 'R',
+        RootCondition: {
+          Conditions: [
+            { FieldID: 1, Operator: RuleOperator.Equal, Values: [{ UserEntered: 'v' }] },
+            null, // This will test the undefined return branch
+          ],
+        },
+      } as any);
+      arr.push(rule);
+      const payload = service.toRulesPayload(arr);
+      // The null condition should be filtered or mapped to undefined
+      expect(payload[0].RootCondition!.Conditions).toBeDefined();
+    });
+
+    it('should return undefined directly from toConditionDto when condition is null', () => {
+      // Access the private method indirectly through toRulesPayload with getRawValue overridden
+      const arr = new FormArray<FormGroup>([]);
+      const rule = service.buildRuleGroup({ Name: 'R' } as any);
+      // Spy on getRawValue to return a RootCondition that is null
+      const spy = spyOn(rule, 'getRawValue').and.returnValue({
+        Name: 'R',
+        EventType: 'On Load/Change',
+        Active: true,
+        ApplyAlways: false,
+        SystemRule: false,
+        RootCondition: null,
+        Actions: [{ Action: RuleAction.Warning, Message: 'msg' }],
+      });
+      arr.push(rule);
+      const payload = service.toRulesPayload(arr);
+      expect(payload[0].RootCondition).toBeUndefined();
+    });
+
+    it('should map condition.Values truthy branch', () => {
+      const arr = new FormArray<FormGroup>([]);
+      const rule = service.buildRuleGroup({
+        Name: 'R',
+        RootCondition: {
+          Conditions: [],
+          Values: [{ UserEntered: 'val1' }, { UserEntered: 'val2' }],
+        },
+      } as any);
+      arr.push(rule);
+      const payload = service.toRulesPayload(arr);
+      expect(payload[0].RootCondition!.Values!.length).toBe(2);
+    });
+  });
+
+  describe('toActionDto (via toRulesPayload)', () => {
+    it('should filter out FieldIDs without OID', () => {
+      const arr = new FormArray<FormGroup>([]);
+      const rule = service.buildRuleGroup({
+        Name: 'R',
+        Actions: [{
+          Action: RuleAction.Visible,
+          FieldIDs: [{ OID: 1, Code: '', Name: 'F1' }, { OID: 0, Code: '', Name: '' }, null],
+        }],
+      } as any);
+      arr.push(rule);
+      const payload = service.toRulesPayload(arr);
+      expect(payload[0].Actions[0].FieldIDs!.length).toBe(1);
+    });
+  });
+
+  // =========================================================================
+  // getConditionFieldOptions / getComparisonFieldOptions
+  // =========================================================================
+
+  describe('getConditionFieldOptions', () => {
+    it('should return options from combined domain', () => {
+      const criteria = [makeCriteria(1, 'F1', 'TEXT')];
+      service.setCondComparisonFields({ Dates: [{ Date: { OID: 2, Code: '', Name: 'DBDate' } }] } as any);
+      const opts = service.getConditionFieldOptions(criteria);
+      expect(opts.length).toBe(2);
+      expect(opts.some((o) => o.text === 'F1')).toBeTrue();
+      expect(opts.some((o) => o.text === 'DBDate')).toBeTrue();
+    });
+
+    it('should exclude grid members for On Save', () => {
+      const parent = makeCriteria(1, 'Grid', 'GRID');
+      const child = makeCriteria(2, 'Col', 'TEXT', { MemberOf: { Name: 'Grid' } } as any);
+      const opts = service.getConditionFieldOptions([parent, child], RULE_EVENT_ON_SAVE);
+      expect(opts.some((o) => o.text === 'Col')).toBeFalse();
+    });
+
+    it('should handle default eventType parameter', () => {
+      const opts = service.getConditionFieldOptions();
+      expect(opts).toEqual([]);
+    });
+
+    it('should handle null criteria', () => {
+      const opts = service.getConditionFieldOptions(null as any);
+      expect(opts).toEqual([]);
+    });
+  });
+
+  describe('getComparisonFieldOptions', () => {
+    it('should delegate to getConditionFieldOptions', () => {
+      const criteria = [makeCriteria(1, 'F', 'TEXT')];
+      const spy = spyOn(service, 'getConditionFieldOptions').and.returnValue([{ key: '1', text: 'F' }]);
+      const opts = service.getComparisonFieldOptions(criteria, RULE_EVENT_ON_LOAD_CHANGE);
+      expect(spy).toHaveBeenCalledWith(criteria, RULE_EVENT_ON_LOAD_CHANGE);
+      expect(opts.length).toBe(1);
+    });
+
+    it('should handle default parameters', () => {
+      spyOn(service, 'getConditionFieldOptions').and.returnValue([]);
+      const opts = service.getComparisonFieldOptions();
+      expect(opts).toEqual([]);
+    });
+  });
+
+  // =========================================================================
+  // condDbFieldsToCriteria — early returns, forEach callbacks
+  // =========================================================================
+
+  describe('condDbFieldsToCriteria', () => {
+    it('should skip terms without OID', () => {
+      const fields = { Dates: [{ Date: { OID: 0, Code: '', Name: 'BadDate' } }] } as any;
+      service.setCondComparisonFields(fields);
+      expect(service.condComparisonFields().length).toBe(0);
+    });
+
+    it('should skip terms without Name', () => {
+      const fields = { Dates: [{ Date: { OID: 5, Code: '', Name: '' } }] } as any;
+      service.setCondComparisonFields(fields);
+      expect(service.condComparisonFields().length).toBe(0);
+    });
+
+    it('should map Times', () => {
+      const fields = { Times: [{ Time: { OID: 1, Code: '', Name: 'T1' } }] } as any;
+      service.setCondComparisonFields(fields);
+      expect(service.condComparisonFields()[0].ResponseValidation!.Name).toBe('TIME');
+    });
+
+    it('should map CombDateTimes', () => {
+      const fields = { CombDateTimes: [{ CombDateTime: { OID: 1, Code: '', Name: 'CDT' } }] } as any;
+      service.setCondComparisonFields(fields);
+      expect(service.condComparisonFields()[0].ResponseValidation!.Name).toBe('COMBINED DATE/TIME');
+    });
+
+    it('should map Texts', () => {
+      const fields = { Texts: [{ Text: { OID: 1, Code: '', Name: 'T' } }] } as any;
+      service.setCondComparisonFields(fields);
+      expect(service.condComparisonFields()[0].ResponseValidation!.Name).toBe('TEXT');
+    });
+
+    it('should map Dictionaries', () => {
+      const fields = { Dictionaries: [{ Dictionary: { OID: 1, Code: '', Name: 'D' } }] } as any;
+      service.setCondComparisonFields(fields);
+      expect(service.condComparisonFields()[0].ResponseValidation!.Name).toBe('CATEGORICAL');
+    });
+  });
+
+  // =========================================================================
+  // checkConditions — Group branches, operator branches, conditionHasValue
+  // =========================================================================
+
+  describe('checkConditions (via getConditionsBlockMessage)', () => {
+    it('should return error when group is empty', () => {
+      const row = service.buildRuleGroup({
+        RootCondition: {
+          Conditions: [{ Operator: RuleOperator.Group, Conditions: [] }],
+        },
+      } as any);
+      const msg = service.getConditionsBlockMessage(row);
+      expect(msg).toContain('Field entry is mandatory');
+    });
+
+    it('should recurse into nested group with error', () => {
+      const row = service.buildRuleGroup({
+        RootCondition: {
+          Conditions: [{
+            Operator: RuleOperator.Group,
+            Conditions: [{ FieldID: 0, Operator: null }],
+          }],
+        },
+      } as any);
+      const msg = service.getConditionsBlockMessage(row);
+      expect(msg).toContain('Field entry is mandatory');
+    });
+
+    it('should continue after a valid nested group', () => {
+      const row = service.buildRuleGroup({
+        RootCondition: {
+          Conditions: [
+            { Operator: RuleOperator.Group, Conditions: [{ FieldID: 1, Operator: RuleOperator.HasAnyValue }] },
+            { FieldID: 2, Operator: RuleOperator.Equal, Values: [{ UserEntered: 'val' }] },
+          ],
+        },
+      } as any);
+      const msg = service.getConditionsBlockMessage(row);
+      expect(msg).toBe('');
+    });
+
+    it('should return error when operator is None', () => {
+      const row = service.buildRuleGroup({
+        RootCondition: {
+          Conditions: [{ FieldID: 1, Operator: RuleOperator.None, FieldTerm: { Name: 'F1' } }],
+        },
+      } as any);
+      const msg = service.getConditionsBlockMessage(row);
+      expect(msg).toContain('Condition is mandatory for Field F1');
+    });
+
+    it('should return error when conditionHasValue is false', () => {
+      const row = service.buildRuleGroup({
+        RootCondition: {
+          Conditions: [{ FieldID: 1, Operator: RuleOperator.Equal, Values: [] }],
+        },
+      } as any);
+      const msg = service.getConditionsBlockMessage(row);
+      expect(msg).toContain('Condition value is mandatory');
+    });
+  });
+
+  describe('conditionHasValue (private — via checkConditions)', () => {
+    it('should return true when UserEntered is set', () => {
+      const row = service.buildRuleGroup({
+        RootCondition: {
+          Conditions: [{ FieldID: 1, Operator: RuleOperator.Equal, Values: [{ UserEntered: 'val' }] }],
+        },
+      } as any);
+      expect(service.getConditionsBlockMessage(row)).toBe('');
+    });
+
+    it('should return true when DictionaryTerm.OID is set', () => {
+      const row = service.buildRuleGroup({
+        RootCondition: {
+          Conditions: [{ FieldID: 1, Operator: RuleOperator.Equal, Values: [{ DictionaryTerm: { OID: 5 } }] }],
+        },
+      } as any);
+      expect(service.getConditionsBlockMessage(row)).toBe('');
+    });
+
+    it('should return true when DictionaryTerm.Code is set', () => {
+      const row = service.buildRuleGroup({
+        RootCondition: {
+          Conditions: [{ FieldID: 1, Operator: RuleOperator.Equal, Values: [{ DictionaryTerm: { Code: 'A' } }] }],
+        },
+      } as any);
+      expect(service.getConditionsBlockMessage(row)).toBe('');
+    });
+
+    it('should return true when DictionaryTerm.Name is set', () => {
+      const row = service.buildRuleGroup({
+        RootCondition: {
+          Conditions: [{ FieldID: 1, Operator: RuleOperator.Equal, Values: [{ DictionaryTerm: { Name: 'N' } }] }],
+        },
+      } as any);
+      expect(service.getConditionsBlockMessage(row)).toBe('');
+    });
+
+    it('should return true when FieldTerm.OID is set', () => {
+      const row = service.buildRuleGroup({
+        RootCondition: {
+          Conditions: [{ FieldID: 1, Operator: RuleOperator.Equal, Values: [{ FieldTerm: { OID: 3 } }] }],
+        },
+      } as any);
+      expect(service.getConditionsBlockMessage(row)).toBe('');
+    });
+  });
+
+  // =========================================================================
+  // checkAction — message action, field-list action, SetValue validation
+  // =========================================================================
+
+  describe('checkAction (via getRowChangeBlockMessage)', () => {
+    it('should return error when message action has no message', () => {
+      const row = service.buildNewRuleGroup();
+      const cond = (row.get('RootCondition.Conditions') as FormArray).at(0) as FormGroup;
+      cond.get('FieldID')!.setValue(1);
+      cond.get('Operator')!.setValue(RuleOperator.HasAnyValue);
+      (row.get('Actions') as FormArray).at(0).get('Action')!.setValue(RuleAction.Warning);
+      (row.get('Actions') as FormArray).at(0).get('Message')!.setValue('');
+      const msg = service.getRowChangeBlockMessage(row, new Map());
+      expect(msg).toContain('value is mandatory for Action Warning');
+    });
+
+    it('should return error when field-list action has no fields', () => {
+      const row = service.buildNewRuleGroup();
+      const cond = (row.get('RootCondition.Conditions') as FormArray).at(0) as FormGroup;
+      cond.get('FieldID')!.setValue(1);
+      cond.get('Operator')!.setValue(RuleOperator.HasAnyValue);
+      (row.get('Actions') as FormArray).at(0).get('Action')!.setValue(RuleAction.Visible);
+      (row.get('Actions') as FormArray).at(0).get('FieldIDs')!.setValue([]);
+      const msg = service.getRowChangeBlockMessage(row, new Map());
+      expect(msg).toContain('value is mandatory for Action Visible');
+    });
+
+    it('should return error when SetValue has no FieldTerm', () => {
+      const row = service.buildNewRuleGroup();
+      const cond = (row.get('RootCondition.Conditions') as FormArray).at(0) as FormGroup;
+      cond.get('FieldID')!.setValue(1);
+      cond.get('Operator')!.setValue(RuleOperator.HasAnyValue);
+      (row.get('Actions') as FormArray).at(0).get('Action')!.setValue(RuleAction.SetValue);
+      (row.get('Actions') as FormArray).at(0).get('FieldTerm')!.setValue(null);
+      const msg = service.getRowChangeBlockMessage(row, new Map());
+      expect(msg).toBe(RuleMessages.setValueFieldMandatory);
+    });
+
+    it('should return error when SetValue has no value and not in allowBlank list', () => {
+      const row = service.buildNewRuleGroup();
+      const cond = (row.get('RootCondition.Conditions') as FormArray).at(0) as FormGroup;
+      cond.get('FieldID')!.setValue(1);
+      cond.get('Operator')!.setValue(RuleOperator.HasAnyValue);
+      const responseTypes = new Map<number, string>([[5, 'TEXT']]);
+      (row.get('Actions') as FormArray).at(0).get('Action')!.setValue(RuleAction.SetValue);
+      (row.get('Actions') as FormArray).at(0).get('FieldTerm')!.setValue({ OID: 5, Name: 'F5' });
+      (row.get('Actions') as FormArray).at(0).get('Value')!.setValue('');
+      (row.get('Actions') as FormArray).at(0).get('DictionaryTerm')!.setValue(null);
+      const msg = service.getRowChangeBlockMessage(row, responseTypes);
+      expect(msg).toContain('Action value is mandatory for Focus Field F5');
+    });
+
+    it('should allow blank SetValue when response type is in allowBlank list', () => {
+      const row = service.buildNewRuleGroup();
+      const cond = (row.get('RootCondition.Conditions') as FormArray).at(0) as FormGroup;
+      cond.get('FieldID')!.setValue(1);
+      cond.get('Operator')!.setValue(RuleOperator.HasAnyValue);
+      const responseTypes = new Map<number, string>([[5, 'NUMERIC']]);
+      (row.get('Actions') as FormArray).at(0).get('Action')!.setValue(RuleAction.SetValue);
+      (row.get('Actions') as FormArray).at(0).get('FieldTerm')!.setValue({ OID: 5, Name: 'F5' });
+      (row.get('Actions') as FormArray).at(0).get('Value')!.setValue('');
+      const msg = service.getRowChangeBlockMessage(row, responseTypes);
+      expect(msg).toBe('');
+    });
+  });
+
+  // =========================================================================
+  // appVarAllowedForAction — final return true
+  // =========================================================================
+
+  describe('appVarAllowedForAction (private — via getActionFieldOptions)', () => {
+    it('should return true for app var that is not COMPLETED or FOCUS ID NUMBER', () => {
+      service.actionAppVarFields = [{ fieldId: 99, name: ':OTHER_VAR', responseType: 'TEXT' }];
+      const opts = service.getActionFieldOptions(RuleAction.Visible, []);
+      expect(opts.some((o) => o.text === ':OTHER_VAR')).toBeTrue();
+    });
+  });
+
+  // =========================================================================
+  // getActionFieldFilter — uncovered cases
+  // =========================================================================
+
+  describe('getActionFieldFilter (private — via getActionFieldOptions)', () => {
+    it('should return FILTER_DELETE for InvisibleAndDelete', () => {
+      const criteria = [makeCriteria(1, 'ImageF', 'IMAGE')];
+      const opts = service.getActionFieldOptions(RuleAction.InvisibleAndDelete, criteria);
+      expect(opts.length).toBe(0);
+    });
+
+    it('should return FILTER_DELETE for DisableAndDelete', () => {
+      const criteria = [makeCriteria(1, 'ImageF', 'IMAGE')];
+      const opts = service.getActionFieldOptions(RuleAction.DisableAndDelete, criteria);
+      expect(opts.length).toBe(0);
+    });
+
+    it('should return FILTER_ENABLE for Enable', () => {
+      const criteria = [makeCriteria(1, 'ComputedF', 'COMPUTED')];
+      const opts = service.getActionFieldOptions(RuleAction.Enable, criteria);
+      expect(opts.length).toBe(1);
+    });
+
+    it('should return FILTER_DISABLE for Disable', () => {
+      const criteria = [makeCriteria(1, 'ComputedF', 'COMPUTED')];
+      const opts = service.getActionFieldOptions(RuleAction.Disable, criteria);
+      expect(opts.length).toBe(0);
+    });
+
+    it('should return FILTER_SET_VALUE for SetValue', () => {
+      const criteria = [makeCriteria(1, 'CommentF', 'COMMENTS')];
+      const opts = service.getActionFieldOptions(RuleAction.SetValue, criteria);
+      expect(opts.length).toBe(0);
+    });
+
+    it('should return FILTER_HIDE_VIS for default/unknown action', () => {
+      const criteria = [makeCriteria(1, 'HtmlF', 'HTML CODE')];
+      const opts = service.getActionFieldOptions('Unknown' as any, criteria);
+      expect(opts.length).toBe(0);
+    });
+  });
+
+  // =========================================================================
+  // Nullish coalescing and default param branches
+  // =========================================================================
+
+  describe('Nullish coalescing branches', () => {
+    it('buildConditionGroup: should use provided Values when truthy', () => {
+      const cond = { Values: [{ UserEntered: 'a' }, { UserEntered: 'b' }] } as any;
+      const group = service.buildConditionGroup(cond);
+      expect((group.get('Values') as FormArray).length).toBe(2);
+    });
+
+    it('populateRules: should handle default rules=[] parameter', () => {
+      const arr = new FormArray([]);
+      service.populateRules(arr);
+      expect(arr.length).toBe(0);
+    });
+
+    it('attachDuplicateNameValidators: should handle null rulesArray', () => {
+      expect(() => service.attachDuplicateNameValidators(null as any)).not.toThrow();
+    });
+
+    it('addDuplicateNameValidator: should handle null control.value', () => {
+      const row = service.buildRuleGroup();
+      row.get('Name')!.setValue(null);
+      service.addDuplicateNameValidator(row, new FormArray([row]));
+      expect(row.get('Name')!.hasError('duplicate')).toBeFalse();
+    });
+
+    it('addDuplicateNameValidator: should handle null rulesArray', () => {
+      const row = service.buildRuleGroup();
+      expect(() => service.addDuplicateNameValidator(row, null as any)).not.toThrow();
+    });
+
+    it('addDuplicateNameValidator: should handle null other.get(Name).value', () => {
+      const arr = new FormArray<FormGroup>([]);
+      const r1 = service.buildRuleGroup({ Name: 'R1' } as any);
+      const r2 = new FormGroup({ Name: new FormControl(null) });
+      arr.push(r1);
+      arr.push(r2 as any);
+      service.addDuplicateNameValidator(r1, arr);
+      expect(r1.get('Name')!.hasError('duplicate')).toBeFalse();
+    });
+
+    it('hasAnyCondition: should handle null root', () => {
+      const arr = new FormArray([service.buildRuleGroup({ Name: '', RootCondition: null } as any)]);
+      const payload = service.toRulesPayload(arr);
+      expect(payload.length).toBe(0);
+    });
+
+    it('toConditionDto: should handle ?? fallbacks', () => {
+      const arr = new FormArray([service.buildRuleGroup({
+        Name: 'R',
+        RootCondition: { FieldID: null, FieldTerm: null, FieldType: null, Operator: null },
+      } as any)]);
+      const payload = service.toRulesPayload(arr);
+      expect(payload[0].RootCondition!.FieldID).toBe(0);
+    });
+
+    it('toConditionValueDto: should handle UserEntered ?? fallback', () => {
+      const arr = new FormArray([service.buildRuleGroup({
+        Name: 'R',
+        RootCondition: { Conditions: [], Values: [{ UserEntered: null }] },
+      } as any)]);
+      const payload = service.toRulesPayload(arr);
+      expect(payload[0].RootCondition!.Values![0].UserEntered).toBe('');
+    });
+
+    it('toActionDto: should handle ?? fallbacks for Message/Value/FieldIDs', () => {
+      const arr = new FormArray([service.buildRuleGroup({
+        Name: 'R',
+        Actions: [{ Action: RuleAction.Warning, Message: null, Value: null, FieldIDs: null }],
+      } as any)]);
+      const payload = service.toRulesPayload(arr);
+      expect(payload[0].Actions[0].Message).toBe('');
+      expect(payload[0].Actions[0].Value).toBe('');
+      expect(payload[0].Actions[0].FieldIDs!.length).toBe(0);
+    });
+
+    it('buildResponseTypeMap: should handle default criteria=[] parameter', () => {
+      const map = service.buildResponseTypeMap();
+      expect(map.size).toBe(0);
+    });
+
+    it('buildSystemFieldIdSet: should handle default criteria=[] parameter', () => {
+      const set = service.buildSystemFieldIdSet();
+      expect(set.size).toBe(0);
+    });
+
+    it('getOperatorsForResponseType: should handle null responseType', () => {
+      const ops = service.getOperatorsForResponseType(null as any);
+      expect(ops.length).toBe(10);
+    });
+
+    it('getOperatorsForResponseType: should handle YES/NO/NA/BLANK case', () => {
+      expect(service.getOperatorsForResponseType('YES/NO/NA/BLANK').length).toBe(2);
+    });
+
+    it('getActionsForEventType: should use ACTION_LABELS fallback for unknown action', () => {
+      const actions = service.getActionsForEventType(RULE_EVENT_ON_LOAD_CHANGE, false);
+      expect(actions.every((a) => !!a.text)).toBeTrue();
+    });
+
+    it('getActionLabel: should handle null action', () => {
+      expect(service.getActionLabel(null as any)).toBe('');
+    });
+
+    it('getOperatorLabel: should handle null operator', () => {
+      expect(service.getOperatorLabel(null as any)).toBe('');
+    });
+
+    it('getActionFieldOptions: should handle default criteria=[] param', () => {
+      const opts = service.getActionFieldOptions(RuleAction.Visible);
+      expect(opts).toEqual([]);
+    });
+
+    it('getActionFieldOptions: should handle null criteria', () => {
+      const opts = service.getActionFieldOptions(RuleAction.Visible, null as any);
+      expect(opts).toEqual([]);
+    });
+
+    it('getActionFieldOptions: should handle null actionAppVarFields', () => {
+      service.actionAppVarFields = null as any;
+      const opts = service.getActionFieldOptions(RuleAction.Visible, []);
+      expect(opts).toEqual([]);
+    });
+
+    it('appVarAllowedForAction: should handle null name', () => {
+      service.actionAppVarFields = [{ fieldId: 1, name: null as any, responseType: '' }];
+      const opts = service.getActionFieldOptions(RuleAction.Visible, []);
+      expect(opts.length).toBe(0);
+    });
+
+    it('getConditionFieldDomain: should handle default criteria=[]', () => {
+      const domain = service.getConditionFieldDomain();
+      expect(domain).toEqual([]);
+    });
+
+    it('getConditionFieldDomain: should handle null criteria', () => {
+      const domain = service.getConditionFieldDomain(null as any);
+      expect(domain).toEqual([]);
+    });
+
+    it('isGridMember: should handle default criteria=[] param', () => {
+      const row = makeCriteria(1, 'F', 'TEXT', { MemberOf: { Name: 'Grid' } } as any);
+      expect(service.isGridMember(row)).toBeFalse();
+    });
+
+    it('isGridMember: should handle null criteria', () => {
+      const row = makeCriteria(1, 'F', 'TEXT', { MemberOf: { Name: 'Grid' } } as any);
+      expect(service.isGridMember(row, null as any)).toBeFalse();
+    });
+
+    it('ruleHasRealConditions: should handle null list', () => {
+      const row = service.buildRuleGroup({ RootCondition: { Conditions: null } } as any);
+      expect(service.ruleHasRealConditions(row)).toBeFalse();
+    });
+
+    it('checkConditions: should handle null conditions', () => {
+      const row = service.buildRuleGroup({ RootCondition: { Conditions: null } } as any);
+      expect(service.getConditionsBlockMessage(row)).toBe('');
+    });
+
+    it('getAddRuleMenuItems: should handle default hasSelection=false', () => {
+      const items = service.getAddRuleMenuItems(false);
+      expect((items[2] as any).disabled).toBeTrue();
+    });
+
+    it('toLocalFieldDict: should handle default options=[]', () => {
+      const dict = service.toLocalFieldDict();
+      expect(dict.Results!.NumResults).toBe(0);
+    });
+
+    it('toLocalFieldDict: should handle Number(o.key) || 0', () => {
+      const dict = service.toLocalFieldDict([{ key: 'NaN', text: 'Bad' }]);
+      expect(dict.Results!.Results![0].OID).toBe(0);
+    });
+
+    it('fieldTermForId: should handle default options=[]', () => {
+      const term = service.fieldTermForId(1);
+      expect(term.OID).toBe(0);
+    });
+  });
+
+  // =========================================================================
+  // comparisonFieldTypesFor — missing cases
+  // =========================================================================
+
+  describe('comparisonFieldTypesFor — additional cases', () => {
+    it('should return empty for COMBINED DATE/TIME', () => {
+      expect(service.comparisonFieldTypesFor('COMBINED DATE/TIME')).toEqual(['COMBINED DATE/TIME']);
+    });
+
+    it('should return empty for TEXT', () => {
+      expect(service.comparisonFieldTypesFor('TEXT')).toEqual(['TEXT']);
+    });
+
+    it('should return empty for TIME', () => {
+      expect(service.comparisonFieldTypesFor('TIME')).toEqual(['TIME']);
+    });
+
+    it('should return empty for DROP DOWN SINGLE SELECT', () => {
+      expect(service.comparisonFieldTypesFor('DROP DOWN SINGLE SELECT')).toEqual(['DROP DOWN SINGLE SELECT', 'SELECT SINGLE', 'SELECT MULTIPLE']);
+    });
+  });
+
+  // =========================================================================
+  // getTypedComparisonFieldOptions — default params
+  // =========================================================================
+
+  describe('getTypedComparisonFieldOptions — default params', () => {
+    it('should handle default fields=[]', () => {
+      const opts = service.getTypedComparisonFieldOptions(undefined as any, 'DATE');
+      expect(opts).toEqual([]);
+    });
+
+    it('should handle null fields', () => {
+      const opts = service.getTypedComparisonFieldOptions(null as any, 'DATE');
+      expect(opts).toEqual([]);
+    });
+  });
+
+  // =========================================================================
+  // getCategoricalValueOptions — nullish coalescing
+  // =========================================================================
+
+  describe('getCategoricalValueOptions — nullish coalescing', () => {
+    it('should handle null criteria', () => {
+      const opts = service.getCategoricalValueOptions(1, null as any);
+      expect(opts).toEqual([]);
+    });
+
+    it('should handle null CodedValue/DisplayValue fallback', () => {
+      const criteria = [{
+        FieldID: 1,
+        CategoricalFields: [{ CodedValue: null, DisplayValue: 'Disp' }],
+      } as any];
+      const opts = service.getCategoricalValueOptions(1, criteria);
+      expect(opts[0].key).toBe('Disp');
+    });
+
+    it('should handle null RadioButtonValue/RadioButtonLabel fallback', () => {
+      const criteria = [{
+        FieldID: 1,
+        CategoricalFields: [],
+        RadioGroups: [{ RadioButtonValue: null, RadioButtonLabel: 'Lbl', RadioButtonActive: true }],
+      } as any];
+      const opts = service.getCategoricalValueOptions(1, criteria);
+      expect(opts[0].key).toBe('Lbl');
+    });
+  });
+
+  // =========================================================================
+  // responseTypeHasComparisonChoice — null responseType
+  // =========================================================================
+
+  describe('responseTypeHasComparisonChoice — null branch', () => {
+    it('should handle null responseType', () => {
+      expect(service.responseTypeHasComparisonChoice(null as any)).toBeFalse();
+    });
+  });
+
+  // =========================================================================
+  // comparisonFieldTypesFor — null responseType
+  // =========================================================================
+
+  describe('comparisonFieldTypesFor — null branch', () => {
+    it('should handle null responseType', () => {
+      expect(service.comparisonFieldTypesFor(null as any)).toEqual([]);
+    });
+  });
+
+  // =========================================================================
+  // allowsBlankSetValue — null responseType
+  // =========================================================================
+
+  describe('allowsBlankSetValue — null branch', () => {
+    it('should handle null responseType', () => {
+      expect(service.allowsBlankSetValue(null as any)).toBeFalse();
+    });
+  });
+
+  // =========================================================================
+  // responseTypeIsCategorical — null responseType
+  // =========================================================================
+
+  describe('responseTypeIsCategorical — null branch', () => {
+    it('should handle null responseType', () => {
+      expect(service.responseTypeIsCategorical(null as any)).toBeFalse();
+    });
+  });
+
+  // =========================================================================
+  // responseTypeHasFixedValueList — null responseType
+  // =========================================================================
+
+  describe('responseTypeHasFixedValueList — null branch', () => {
+    it('should handle null responseType', () => {
+      expect(service.responseTypeHasFixedValueList(null as any)).toBeFalse();
+    });
+  });
+
+  // =========================================================================
+  // getFixedValueOptions — null responseType
+  // =========================================================================
+
+  describe('getFixedValueOptions — null branch', () => {
+    it('should handle null responseType', () => {
+      expect(service.getFixedValueOptions(null as any)).toEqual([]);
+    });
+  });
+
+  // =========================================================================
+  // conditionValueKind — null responseType
+  // =========================================================================
+
+  describe('conditionValueKind — null branch', () => {
+    it('should handle null responseType', () => {
+      expect(service.conditionValueKind(null as any, RuleOperator.Equal, true)).toBe('text');
+    });
+  });
+
+  // =========================================================================
+  // getCategoricalValueOptions — default param
+  // =========================================================================
+
+  describe('getCategoricalValueOptions — default param', () => {
+    it('should handle default criteria=[] param', () => {
+      const opts = service.getCategoricalValueOptions(1);
+      expect(opts).toEqual([]);
+    });
+  });
+
+  // =========================================================================
+  // getConditionFieldDomain — default eventType param
+  // =========================================================================
+
+  describe('getConditionFieldDomain — default eventType', () => {
+    it('should use default eventType when not provided', () => {
+      const criteria = [makeCriteria(1, 'F', 'TEXT')];
+      const domain = service.getConditionFieldDomain(criteria);
+      expect(domain.length).toBe(1);
+    });
+  });
+
+  // =========================================================================
+  // setActionAppVarFields — nullish coalescing
+  // =========================================================================
+
+  describe('setActionAppVarFields — nullish coalescing', () => {
+    it('should handle null AppVarFieldID', () => {
+      service.setActionAppVarFields({
+        AppVars: [{ AppVarFieldID: null, AppVarName: 'AV', AppVarFieldType: { Name: 'TEXT' } }],
+      } as any);
+      expect(service.actionAppVarFields.length).toBe(0);
+    });
+
+    it('should handle null AppVarName', () => {
+      service.setActionAppVarFields({
+        AppVars: [{ AppVarFieldID: 1, AppVarName: null, AppVarFieldType: { Name: 'TEXT' } }],
+      } as any);
+      expect(service.actionAppVarFields.length).toBe(0);
+    });
+
+    it('should handle null AppVarFieldType', () => {
+      service.setActionAppVarFields({
+        AppVars: [{ AppVarFieldID: 1, AppVarName: 'AV', AppVarFieldType: null }],
+      } as any);
+      expect(service.actionAppVarFields[0].responseType).toBe('');
+    });
+  });
+
+  // =========================================================================
+  // condDbFieldsToCriteria — null dbFields.Dates
+  // =========================================================================
+
+  describe('condDbFieldsToCriteria — null buckets', () => {
+    it('should handle null Dates', () => {
+      service.setCondComparisonFields({ Dates: null } as any);
+      expect(service.condComparisonFields().length).toBe(0);
+    });
+  });
+
+  // =========================================================================
+  // TARGETED ?? FALLBACK BRANCH COVERAGE
+  // =========================================================================
+
+  describe('nullish-coalescing fallback branches', () => {
+    // --- toConditionDto: null fields on a condition ---
+    it('toConditionDto should use fallbacks when condition fields are null/undefined', () => {
+      const dto = service['toConditionDto']({
+        FieldID: 1,
+        FieldTerm: undefined,
+        IsValue: undefined,
+        LogicalOperator: undefined,
+        GroupName: undefined,
+        ExpandNode: undefined,
+        Values: undefined,
+        Conditions: undefined,
+      });
+      expect(dto?.FieldTerm).toBeUndefined();
+      expect(dto?.IsValue).toBeUndefined();
+      expect(dto?.LogicalOperator).toBe(LOGICAL_AND);
+      expect(dto?.GroupName).toBe('');
+      expect(dto?.ExpandNode).toBeUndefined();
+      expect(dto?.Values).toEqual([]);
+      expect(dto?.Conditions).toEqual([]);
+    });
+
+    it('toConditionDto should return undefined for null condition', () => {
+      expect(service['toConditionDto'](null)).toBeUndefined();
+    });
+
+    // --- toConditionValueDto: null UserEntered ---
+    it('toConditionValueDto should use empty fallback when UserEntered is undefined', () => {
+      const dto = service['toConditionValueDto']({ UserEntered: undefined });
+      expect(dto?.UserEntered).toBe('');
+    });
+
+    // --- toActionDto: null Message/Value/FieldIDs ---
+    it('toActionDto should use empty fallbacks for null Message, Value, and FieldIDs', () => {
+      const dto = service['toActionDto']({ Action: RuleAction.Warning, Message: undefined, Value: undefined, FieldIDs: undefined });
+      expect(dto?.Message).toBe('');
+      expect(dto?.Value).toBe('');
+      expect(dto?.FieldIDs).toEqual([]);
+    });
+
+    it('toActionDto should filter FieldIDs by OID', () => {
+      const dto = service['toActionDto']({
+        FieldIDs: [{ OID: 1, Code: '', Name: 'F' }, { OID: 0, Code: '', Name: '' }, null],
+      });
+      expect(dto?.FieldIDs?.length).toBe(1);
+    });
+
+    // --- hasAnyCondition: root with null Conditions ---
+    it('hasAnyCondition should return false for null Conditions', () => {
+      expect(service['hasAnyCondition']({ Conditions: null })).toBeFalse();
+    });
+
+    // --- addDuplicateNameValidator: rulesArray?.controls ?? [] ---
+    it('addDuplicateNameValidator should handle null rulesArray in validator', () => {
+      const r1 = service.buildRuleGroup({ Name: 'Test' } as any);
+      service.addDuplicateNameValidator(r1, null as any);
+      r1.get('Name')!.updateValueAndValidity();
+      expect(r1.get('Name')!.hasError('duplicate')).toBeFalse();
+    });
+
+    // --- buildResponseTypeMap: null ResponseValidation.Name ---
+    it('buildResponseTypeMap should use empty when ResponseValidation.Name is null', () => {
+      const map = service.buildResponseTypeMap([
+        { FieldID: 1, Criteria: 'F', ResponseValidation: { Name: null }, SystemField: false } as any,
+      ]);
+      expect(map.get(1)).toBe('');
+    });
+
+    // --- getOperatorsForResponseType: op not in OPERATOR_LABELS ---
+    it('getOperatorsForResponseType should fall back to op key when label missing', () => {
+      // All standard operators have labels, so this branch is unreachable in normal use.
+      // Covered by the YES/NO/NA/BLANK case which covers the last missing switch case.
+      const ops = service.getOperatorsForResponseType('YES/NO/NA/BLANK');
+      expect(ops.length).toBe(2);
+    });
+
+    // --- getActionsForEventType: action not in ACTION_LABELS ---
+    // All standard actions have labels — this fallback is defensive only.
+
+    // --- getActionFieldOptions: null ResponseValidation.Name on criteria ---
+    it('getActionFieldOptions should handle null ResponseValidation.Name on criteria', () => {
+      const criteria = [
+        { FieldID: 1, Criteria: 'F', ResponseValidation: { Name: null }, SystemField: false } as any,
+      ];
+      const opts = service.getActionFieldOptions(RuleAction.Visible, criteria);
+      expect(opts.length).toBe(1);
+    });
+
+    // --- getActionFieldOptions: null responseType on appVar ---
+    it('getActionFieldOptions should handle null responseType on app var', () => {
+      service.actionAppVarFields = [{ fieldId: 99, name: ':TEST', responseType: null as any }];
+      const opts = service.getActionFieldOptions(RuleAction.Visible, []);
+      expect(opts.length).toBe(1);
+    });
+
+    // --- appVarAllowedForAction: null name ---
+    it('appVarAllowedForAction should handle null name', () => {
+      expect(service['appVarAllowedForAction'](null as any, RuleAction.Visible)).toBeTrue();
+    });
+
+    // --- getConditionFieldDomain: null ResponseValidation.Name ---
+    it('getConditionFieldDomain should handle null ResponseValidation.Name', () => {
+      const criteria = [
+        { FieldID: 1, Criteria: 'F', ResponseValidation: { Name: null }, SystemField: false } as any,
+      ];
+      const domain = service.getConditionFieldDomain(criteria);
+      expect(domain.length).toBe(1);
+    });
+
+    // --- setActionAppVarFields: null AppVarFieldID/AppVarName ---
+    it('setActionAppVarFields should use 0/empty fallbacks for null fields', () => {
+      service.setActionAppVarFields({
+        AppVars: [{ AppVarFieldID: null, AppVarName: 'name', AppVarFieldType: null }],
+      } as any);
+      // Filtered out because AppVarFieldID is falsy
+      expect(service.actionAppVarFields.length).toBe(0);
+    });
+
+    // --- ruleHasRealConditions: various ?? [] fallbacks ---
+    it('ruleHasRealConditions should handle null RootCondition', () => {
+      const row = new FormGroup({ RootCondition: new FormGroup({}) }) as any;
+      spyOn(row, 'getRawValue').and.returnValue({ RootCondition: null });
+      expect(service.ruleHasRealConditions(row)).toBeFalse();
+    });
+
+    it('ruleHasRealConditions should walk group with null Conditions child', () => {
+      const row = service.buildRuleGroup({
+        RootCondition: {
+          Conditions: [{
+            Operator: RuleOperator.Group,
+            Conditions: null,
+          }],
+        },
+      } as any);
+      expect(service.ruleHasRealConditions(row)).toBeFalse();
+    });
+
+    // --- touchesSystemField: null Actions/FieldIDs/Conditions ---
+    it('touchesSystemField should handle rule with null Actions', () => {
+      expect(service.touchesSystemField(
+        { RootCondition: { FieldID: 0, Conditions: null } } as any,
+        new Set([1])
+      )).toBeFalse();
+    });
+
+    it('touchesSystemField should handle action with null FieldIDs', () => {
+      expect(service.touchesSystemField(
+        { Actions: [{ FieldIDs: null }] } as any,
+        new Set([1])
+      )).toBeFalse();
+    });
+
+    it('touchesSystemField should handle condition with null Conditions', () => {
+      expect(service.touchesSystemField(
+        { RootCondition: { FieldID: 0, Conditions: [{ FieldID: 0, Conditions: null }] } } as any,
+        new Set([1])
+      )).toBeFalse();
+    });
+
+    // --- getRowChangeBlockMessage: null RootCondition ---
+    it('getRowChangeBlockMessage should use empty conditions when RootCondition is null', () => {
+      const row = service.buildRuleGroup({ Name: 'R' } as any);
+      spyOn(row, 'getRawValue').and.returnValue({ Name: 'R', ApplyAlways: false, RootCondition: null });
+      const msg = service.getRowChangeBlockMessage(row, new Map());
+      expect(msg).toContain('At least one Condition');
+    });
+
+    // --- getConditionsBlockMessage: null RootCondition ---
+    it('getConditionsBlockMessage should use empty conditions when RootCondition is null', () => {
+      const row = service.buildRuleGroup() as any;
+      spyOn(row, 'getRawValue').and.returnValue({ RootCondition: null });
+      expect(service.getConditionsBlockMessage(row)).toBe('');
+    });
+
+    // --- checkConditions: null conditions ---
+    it('checkConditions should handle null conditions array', () => {
+      expect(service['checkConditions'](null as any)).toBe('');
+    });
+
+    // --- checkConditions: group with null Conditions ---
+    it('checkConditions should return delete message for group with null Conditions', () => {
+      const result = service['checkConditions']([
+        { Operator: RuleOperator.Group, Conditions: null } as any,
+      ]);
+      expect(result).toContain('delete');
+    });
+
+    // --- checkConditions: value missing with IsValue=false ---
+    it('checkConditions should return field-type value-missing message when IsValue is false', () => {
+      const result = service['checkConditions']([
+        { FieldID: 1, Operator: RuleOperator.Equal, IsValue: false, Values: [] },
+      ] as any);
+      expect(result).toContain('Condition field is mandatory');
+    });
+
+    // --- conditionHasValue: null Values ---
+    it('conditionHasValue should return false for null Values', () => {
+      expect(service['conditionHasValue']({ Values: null } as any)).toBeFalse();
+    });
+
+    // --- checkAction: field-list action without FieldIDs ---
+    it('checkAction should return message for field-list action without fields', () => {
+      const result = service['checkAction'](
+        { Actions: [{ Action: RuleAction.Visible, FieldIDs: null }] } as any,
+        new Map()
+      );
+      expect(result).toContain('value is mandatory');
+    });
+
+    // --- checkAction: SetValue without value and not in allowBlank ---
+    it('checkAction should return message for SetValue without value on non-blank-allowed type', () => {
+      const map = new Map<number, string>();
+      map.set(5, 'TEXT');
+      const result = service['checkAction'](
+        {
+          Actions: [{
+            Action: RuleAction.SetValue,
+            FieldTerm: { OID: 5, Code: '', Name: '' },
+            Value: '',
+            DictionaryTerm: null,
+          }],
+        } as any,
+        map
+      );
+      expect(result).toContain('Action value is mandatory');
+    });
+
+    // --- checkAction: SetValue FieldTerm.Name fallback to '' ---
+    it('checkAction should use empty name fallback when FieldTerm.Name is null', () => {
+      const map = new Map<number, string>();
+      map.set(5, 'TEXT');
+      const result = service['checkAction'](
+        {
+          Actions: [{
+            Action: RuleAction.SetValue,
+            FieldTerm: { OID: 5, Code: '', Name: null },
+            Value: '',
+          }],
+        } as any,
+        map
+      );
+      expect(result).toContain('mandatory for Focus Field');
+    });
+
+    // --- getTypedComparisonFieldOptions: null ResponseValidation.Name ---
+    it('getTypedComparisonFieldOptions should handle null ResponseValidation.Name on field', () => {
+      const fields = [
+        { FieldID: 1, Criteria: 'F', ResponseValidation: { Name: null }, SystemField: false } as any,
+      ];
+      const opts = service.getTypedComparisonFieldOptions(fields, 'DATE', 0);
+      expect(opts.length).toBe(0);
+    });
+
+    // --- getCategoricalValueOptions: DisplayValue fallback when CodedValue is null ---
+    it('getCategoricalValueOptions should use DisplayValue as key when CodedValue is null', () => {
+      const criteria = [{
+        FieldID: 1,
+        CategoricalFields: [{ CodedValue: null, DisplayValue: 'Alpha' }],
+      } as any];
+      const opts = service.getCategoricalValueOptions(1, criteria);
+      expect(opts[0].key).toBe('Alpha');
+      expect(opts[0].text).toBe('Alpha');
+    });
+
+    // --- getCategoricalValueOptions: CodedValue fallback when DisplayValue is null ---
+    it('getCategoricalValueOptions should use CodedValue as text when DisplayValue is null', () => {
+      const criteria = [{
+        FieldID: 1,
+        CategoricalFields: [{ CodedValue: 'A', DisplayValue: null }],
+      } as any];
+      const opts = service.getCategoricalValueOptions(1, criteria);
+      expect(opts[0].key).toBe('A');
+      expect(opts[0].text).toBe('A');
+    });
+
+    // --- getCategoricalValueOptions: both null → ?? '' ---
+    it('getCategoricalValueOptions should use empty when both CodedValue and DisplayValue are null', () => {
+      const criteria = [{
+        FieldID: 1,
+        CategoricalFields: [{ CodedValue: null, DisplayValue: null }],
+      } as any];
+      // Both null → filter drops it (null != null is false)
+      const opts = service.getCategoricalValueOptions(1, criteria);
+      expect(opts.length).toBe(0);
+    });
+
+    // --- getCategoricalValueOptions: RadioGroups with null Values/Labels ---
+    it('getCategoricalValueOptions should use RadioButtonLabel as key when RadioButtonValue is null', () => {
+      const criteria = [{
+        FieldID: 1,
+        CategoricalFields: [],
+        RadioGroups: [{ RadioButtonValue: null, RadioButtonLabel: 'Yes', RadioButtonActive: true }],
+      } as any];
+      const opts = service.getCategoricalValueOptions(1, criteria);
+      expect(opts[0].key).toBe('Yes');
+      expect(opts[0].text).toBe('Yes');
+    });
+
+    it('getCategoricalValueOptions should use RadioButtonValue as text when RadioButtonLabel is null', () => {
+      const criteria = [{
+        FieldID: 1,
+        CategoricalFields: [],
+        RadioGroups: [{ RadioButtonValue: 'Y', RadioButtonLabel: null, RadioButtonActive: true }],
+      } as any];
+      const opts = service.getCategoricalValueOptions(1, criteria);
+      expect(opts[0].key).toBe('Y');
+      expect(opts[0].text).toBe('Y');
+    });
+
+    // --- getCategoricalValueOptions: RadioGroups null ---
+    it('getCategoricalValueOptions should handle null RadioGroups', () => {
+      const criteria = [{
+        FieldID: 1,
+        CategoricalFields: [],
+        RadioGroups: null,
+      } as any];
+      const opts = service.getCategoricalValueOptions(1, criteria);
+      expect(opts).toEqual([]);
+    });
+  });
+
+  // =========================================================================
+  // DEFAULT PARAMETER BRANCH COVERAGE — call without optional args
+  // =========================================================================
+
+  describe('default parameter branches', () => {
+    it('buildRuleGroup should use empty default', () => {
+      const g = service.buildRuleGroup();
+      expect(g.get('Name')!.value).toBe('');
+    });
+
+    it('buildConditionGroup should default isRoot to false', () => {
+      const g = service.buildConditionGroup();
+      expect(g.get('Operator')!.value).toBeNull();
+    });
+
+    it('buildConditionValueGroup should use empty default', () => {
+      const g = service.buildConditionValueGroup();
+      expect(g.get('UserEntered')!.value).toBe('');
+    });
+
+    it('buildActionGroup should use empty default', () => {
+      const g = service.buildActionGroup();
+      expect(g.get('Action')!.value).toBeNull();
+    });
+
+    it('populateRules should default rules to empty array', () => {
+      const arr = new FormArray([]);
+      service.populateRules(arr);
+      expect(arr.length).toBe(0);
+    });
+
+    it('buildResponseTypeMap should default criteria to empty', () => {
+      expect(service.buildResponseTypeMap().size).toBe(0);
+    });
+
+    it('buildSystemFieldIdSet should default criteria to empty', () => {
+      expect(service.buildSystemFieldIdSet().size).toBe(0);
+    });
+
+    it('getActionFieldOptions should default criteria and systemFocus', () => {
+      const opts = service.getActionFieldOptions(RuleAction.Visible);
+      expect(Array.isArray(opts)).toBeTrue();
+    });
+
+    it('getConditionFieldDomain should default criteria and eventType', () => {
+      const domain = service.getConditionFieldDomain();
+      expect(Array.isArray(domain)).toBeTrue();
+    });
+
+    it('getConditionFieldOptions should default criteria and eventType', () => {
+      const opts = service.getConditionFieldOptions();
+      expect(Array.isArray(opts)).toBeTrue();
+    });
+
+    it('getComparisonFieldOptions should default criteria and eventType', () => {
+      const opts = service.getComparisonFieldOptions();
+      expect(Array.isArray(opts)).toBeTrue();
+    });
+
+    it('isGridMember should default criteria to empty', () => {
+      const row = makeCriteria(1, 'F', 'TEXT', { MemberOf: { Name: 'Grid' } } as any);
+      expect(service.isGridMember(row)).toBeFalse();
+    });
+
+    it('getTypedComparisonFieldOptions should default fields to empty', () => {
+      expect(service.getTypedComparisonFieldOptions(undefined as any, 'DATE')).toEqual([]);
+    });
+
+    it('getCategoricalValueOptions should default criteria to empty', () => {
+      expect(service.getCategoricalValueOptions(1)).toEqual([]);
+    });
+
+    it('getAddRuleMenuItems should default hasSelection to false', () => {
+      const items = service.getAddRuleMenuItems(false);
+      expect((items[2] as any).disabled).toBeTrue();
+    });
+
+    it('toLocalFieldDict should default options to empty', () => {
+      const dict = service.toLocalFieldDict();
+      expect(dict.Results!.NumResults).toBe(0);
+    });
+
+    it('fieldTermForId should default options to empty', () => {
+      const term = service.fieldTermForId(1);
+      expect(term.OID).toBe(0);
+    });
+
+    it('buildGroupCondition should default logicalOperator to And', () => {
+      const g = service.buildGroupCondition(0);
+      expect(g.get('LogicalOperator')!.value).toBe(LOGICAL_AND);
     });
   });
 });

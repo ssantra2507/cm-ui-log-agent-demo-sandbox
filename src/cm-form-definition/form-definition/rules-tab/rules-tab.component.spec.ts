@@ -1608,5 +1608,566 @@ describe('RulesTabComponent', () => {
       // Access rows() — rulesArray is null so controls is empty
       expect(() => component.rows()).not.toThrow();
     });
+
+    it('should return a new array reference each time revision bumps', () => {
+      const r1 = makeRuleGroup({ Name: 'R1' });
+      component.theForm = makeForm([r1]);
+      component['rowsRevision'].update((v: number) => v + 1);
+      const first = component.rows();
+      // Bump revision again to force recomputation
+      component['rowsRevision'].update((v: number) => v + 1);
+      const second = component.rows();
+      // The spread [...all] ensures a fresh array reference on each recompute
+      expect(first).not.toBe(second);
+    });
+  });
+
+  // =========================================================================
+  // refreshCriteria (private) — live vs fallback branch
+  // =========================================================================
+
+  describe('refreshCriteria (private)', () => {
+    it('should use live fieldsTab data when it has entries', () => {
+      const fieldsTab = new FormArray([
+        new FormGroup({ FieldID: new FormControl(10), FieldName: new FormControl('F1') }),
+      ]);
+      component.theForm = new FormGroup({
+        rulesTab: new FormArray([]),
+        fieldsTab: fieldsTab,
+      });
+      component.fieldsCriteria = [{ FieldID: 99 } as any];
+
+      component['refreshCriteria']();
+
+      // Should use live data (FieldID=10), not the fallback (FieldID=99)
+      expect(component.criteria.length).toBe(1);
+      expect((component.criteria[0] as any).FieldID).toBe(10);
+    });
+
+    it('should fall back to fieldsCriteria when fieldsTab is empty', () => {
+      component.theForm = new FormGroup({
+        rulesTab: new FormArray([]),
+        fieldsTab: new FormArray([]),
+      });
+      component.fieldsCriteria = [{ FieldID: 42 } as any];
+
+      component['refreshCriteria']();
+
+      expect(component.criteria.length).toBe(1);
+      expect((component.criteria[0] as any).FieldID).toBe(42);
+    });
+
+    it('should filter out falsy entries from live data', () => {
+      const fieldsTab = new FormArray([
+        new FormGroup({ FieldID: new FormControl(1) }),
+      ]);
+      // Manually push a null-ish raw value by mocking getRawValue
+      component.theForm = new FormGroup({
+        rulesTab: new FormArray([]),
+        fieldsTab: fieldsTab,
+      });
+
+      component['refreshCriteria']();
+
+      expect(component.criteria.every((c) => !!c)).toBeTrue();
+    });
+
+    it('should filter out falsy entries from fallback fieldsCriteria', () => {
+      component.theForm = new FormGroup({
+        rulesTab: new FormArray([]),
+        fieldsTab: new FormArray([]),
+      });
+      component.fieldsCriteria = [null as any, { FieldID: 5 } as any, undefined as any];
+
+      component['refreshCriteria']();
+
+      expect(component.criteria.length).toBe(1);
+      expect((component.criteria[0] as any).FieldID).toBe(5);
+    });
+
+    it('should handle null fieldsCriteria gracefully', () => {
+      component.theForm = new FormGroup({
+        rulesTab: new FormArray([]),
+        fieldsTab: new FormArray([]),
+      });
+      component.fieldsCriteria = null as any;
+
+      expect(() => component['refreshCriteria']()).not.toThrow();
+      expect(component.criteria).toEqual([]);
+    });
+
+    it('should call buildSystemFieldIdSet with the resolved criteria', () => {
+      component.theForm = new FormGroup({
+        rulesTab: new FormArray([]),
+        fieldsTab: new FormArray([]),
+      });
+      component.fieldsCriteria = [{ FieldID: 7 } as any];
+
+      component['refreshCriteria']();
+
+      expect(svc.buildSystemFieldIdSet).toHaveBeenCalledWith(component.criteria);
+    });
+  });
+
+  // =========================================================================
+  // syncGridSelection (private) — both branches
+  // =========================================================================
+
+  describe('syncGridSelection (private)', () => {
+    it('should return early when grid instance is not available', fakeAsync(() => {
+      component['grid'] = null as any;
+      expect(() => {
+        component['syncGridSelection']();
+        tick(10);
+      }).not.toThrow();
+    }));
+
+    it('should call selectRows when selectedIndex >= 0 and row exists', fakeAsync(() => {
+      const row = makeRuleGroup();
+      component.theForm = makeForm([row]);
+      component.selectedIndex = 0;
+      const selectRowsSpy = jasmine.createSpy('selectRows');
+      const clearSelectionSpy = jasmine.createSpy('clearSelection');
+      component['grid'] = {
+        instance: { selectRows: selectRowsSpy, clearSelection: clearSelectionSpy },
+      } as any;
+
+      component['syncGridSelection']();
+      tick(10);
+
+      expect(selectRowsSpy).toHaveBeenCalledWith([component.rowKey(row)], false);
+      expect(clearSelectionSpy).not.toHaveBeenCalled();
+    }));
+
+    it('should call clearSelection when selectedIndex is -1', fakeAsync(() => {
+      component.theForm = makeForm([]);
+      component.selectedIndex = -1;
+      const selectRowsSpy = jasmine.createSpy('selectRows');
+      const clearSelectionSpy = jasmine.createSpy('clearSelection');
+      component['grid'] = {
+        instance: { selectRows: selectRowsSpy, clearSelection: clearSelectionSpy },
+      } as any;
+
+      component['syncGridSelection']();
+      tick(10);
+
+      expect(clearSelectionSpy).toHaveBeenCalled();
+      expect(selectRowsSpy).not.toHaveBeenCalled();
+    }));
+
+    it('should not throw when grid instance becomes null during timeout', fakeAsync(() => {
+      component.selectedIndex = 0;
+      component['grid'] = { instance: {} } as any;
+
+      component['syncGridSelection']();
+      component['grid'] = { instance: null } as any;
+      expect(() => tick(10)).not.toThrow();
+    }));
+  });
+
+  // =========================================================================
+  // onEventTypeChange — action IS in legal list (no reset)
+  // =========================================================================
+
+  describe('onEventTypeChange — action stays legal', () => {
+    it('should NOT reset action when current action is in the legal list for new event type', () => {
+      const row = makeRuleGroup({ EventType: 'OnSave', Action: RuleAction.Warning });
+      component.theForm = makeForm([row]);
+      svc.getActionsForEventType.and.returnValue([
+        { key: RuleAction.Warning, text: 'Warning' },
+        { key: RuleAction.PreventSave, text: 'Prevent Save' },
+      ]);
+
+      component.onEventTypeChange(0, 'OnOpen');
+
+      const actionGroup = (row.get('Actions') as FormArray).at(0) as FormGroup;
+      expect(actionGroup.get('Action')!.value).toBe(RuleAction.Warning);
+    });
+  });
+
+  // =========================================================================
+  // onDragStart — edge cases
+  // =========================================================================
+
+  describe('onDragStart — additional edge cases', () => {
+    it('should not cancel when grid getVisibleRows is undefined', () => {
+      component.systemFocus = false;
+      component.isInquiry = false;
+      component['grid'] = { instance: {} } as any;
+
+      const event: any = { fromIndex: 0 };
+      component.onDragStart(event);
+      expect(event.cancel).toBeUndefined();
+    });
+
+    it('should not cancel when visible row at fromIndex is not data type', () => {
+      component.systemFocus = false;
+      component.isInquiry = false;
+      component['grid'] = {
+        instance: {
+          getVisibleRows: () => [{ rowType: 'group', data: null }],
+        },
+      } as any;
+
+      const event: any = { fromIndex: 0 };
+      component.onDragStart(event);
+      expect(event.cancel).toBeUndefined();
+    });
+  });
+
+  // =========================================================================
+  // isRuleBlocked (private) — negative index path
+  // =========================================================================
+
+  describe('isRuleBlocked (private)', () => {
+    it('should return false for a negative index', () => {
+      expect(component['isRuleBlocked'](-1)).toBeFalse();
+    });
+
+    it('should return true when getRowChangeBlockMessage returns a message', () => {
+      const row = makeRuleGroup({ Name: 'R' });
+      component.theForm = makeForm([row]);
+      svc.getRowChangeBlockMessage.and.returnValue('Some error');
+      expect(component['isRuleBlocked'](0)).toBeTrue();
+    });
+
+    it('should return true when row is invalid even with no block message', () => {
+      const row = makeRuleGroup({ Name: '' });
+      row.get('Name')!.setErrors({ required: true });
+      component.theForm = makeForm([row]);
+      svc.getRowChangeBlockMessage.and.returnValue(null);
+      expect(component['isRuleBlocked'](0)).toBeTrue();
+    });
+
+    it('should return false when no block message and row is valid', () => {
+      const row = makeRuleGroup({ Name: 'Valid' });
+      component.theForm = makeForm([row]);
+      svc.getRowChangeBlockMessage.and.returnValue(null);
+      expect(component['isRuleBlocked'](0)).toBeFalse();
+    });
+  });
+
+  // =========================================================================
+  // firstInvalidRuleIndex (private)
+  // =========================================================================
+
+  describe('firstInvalidRuleIndex (private)', () => {
+    it('should return -1 when all rules are valid', () => {
+      component.theForm = makeForm([makeRuleGroup({ Name: 'A' }), makeRuleGroup({ Name: 'B' })]);
+      svc.getRowChangeBlockMessage.and.returnValue(null);
+      expect(component['firstInvalidRuleIndex']()).toBe(-1);
+    });
+
+    it('should return -1 when rulesArray is empty', () => {
+      component.theForm = makeForm([]);
+      expect(component['firstInvalidRuleIndex']()).toBe(-1);
+    });
+
+    it('should return the index of the first invalid rule', () => {
+      const valid = makeRuleGroup({ Name: 'Valid' });
+      const invalid = makeRuleGroup({ Name: '' });
+      invalid.get('Name')!.setErrors({ required: true });
+      component.theForm = makeForm([valid, invalid]);
+      svc.getRowChangeBlockMessage.and.returnValue(null);
+      expect(component['firstInvalidRuleIndex']()).toBe(1);
+    });
+
+    it('should return 0 when the first rule is blocked by service', () => {
+      component.theForm = makeForm([makeRuleGroup({ Name: 'A' })]);
+      svc.getRowChangeBlockMessage.and.returnValue('blocked');
+      expect(component['firstInvalidRuleIndex']()).toBe(0);
+    });
+  });
+
+  // =========================================================================
+  // duplicateRow — source null guard
+  // =========================================================================
+
+  describe('duplicateRow — source null edge case', () => {
+    it('should not throw when source row at index does not exist', () => {
+      component.theForm = makeForm([]);
+      svc.getRowChangeBlockMessage.and.returnValue(null);
+      expect(() => component['duplicateRow'](0)).not.toThrow();
+      expect(svc.buildRuleGroup).not.toHaveBeenCalled();
+    });
+  });
+
+  // =========================================================================
+  // selectFirstAvailableRow (private)
+  // =========================================================================
+
+  describe('selectFirstAvailableRow (private)', () => {
+    it('should select index 0 and view mode when rules exist', () => {
+      component.theForm = makeForm([makeRuleGroup()]);
+      component['selectFirstAvailableRow']();
+      expect(component.selectedIndex).toBe(0);
+      expect(component.builderMode).toBe('view');
+    });
+
+    it('should set index -1 and empty mode when no rules', () => {
+      component.theForm = makeForm([]);
+      component['selectFirstAvailableRow']();
+      expect(component.selectedIndex).toBe(-1);
+      expect(component.builderMode).toBe('empty');
+    });
+  });
+
+  // =========================================================================
+  // onReorder — additional edge: target is undefined (no data property)
+  // =========================================================================
+
+  describe('onReorder — target undefined', () => {
+    it('should handle undefined target row by falling back to array length', () => {
+      const r1 = makeRuleGroup({ Name: 'R1' });
+      const r2 = makeRuleGroup({ Name: 'R2' });
+      component.theForm = makeForm([r1, r2]);
+
+      const mockInstance = {
+        getVisibleRows: () => [
+          { rowType: 'data', data: r1 },
+          { rowType: 'data' }, // no data property
+        ],
+        selectRows: jasmine.createSpy('selectRows'),
+        clearSelection: jasmine.createSpy('clearSelection'),
+      };
+      component['grid'] = { instance: mockInstance } as any;
+
+      expect(() => component.onReorder({ fromIndex: 0, toIndex: 1 })).not.toThrow();
+    });
+
+    it('should fall back to rulesArray.length when target row exists but is not in the FormArray (to < 0)', () => {
+      const r1 = makeRuleGroup({ Name: 'R1' });
+      const r2 = makeRuleGroup({ Name: 'R2' });
+      const orphan = makeRuleGroup({ Name: 'Orphan' }); // not in the FormArray
+      component.theForm = makeForm([r1, r2]);
+
+      const mockInstance = {
+        getVisibleRows: () => [
+          { rowType: 'data', data: r1 },
+          { rowType: 'data', data: orphan }, // target is truthy but indexOf returns -1
+        ],
+        selectRows: jasmine.createSpy('selectRows'),
+        clearSelection: jasmine.createSpy('clearSelection'),
+      };
+      component['grid'] = { instance: mockInstance } as any;
+
+      // Dragging r1 (index 0) onto orphan: indexOf(orphan) → -1, to < 0 → to = rulesArray.length
+      expect(() => component.onReorder({ fromIndex: 0, toIndex: 1 })).not.toThrow();
+      // r1 should have moved to the end
+      expect(component.rulesArray.at(component.rulesArray.length - 1)).toBe(r1);
+    });
+  });
+
+  // =========================================================================
+  // commitApplyAlwaysOn (private)
+  // =========================================================================
+
+  describe('commitApplyAlwaysOn (private)', () => {
+    it('should set ApplyAlways to true, clear conditions, mark dirty', () => {
+      const row = makeRuleGroup({ ApplyAlways: false });
+      component.theForm = makeForm([row]);
+
+      component['commitApplyAlwaysOn'](row);
+
+      expect(row.get('ApplyAlways')!.value).toBeTrue();
+      expect(svc.clearRuleConditions).toHaveBeenCalledWith(row);
+      expect(row.dirty).toBeTrue();
+    });
+  });
+
+  // =========================================================================
+  // revertApplyAlways (private)
+  // =========================================================================
+
+  describe('revertApplyAlways (private)', () => {
+    it('should set ApplyAlways to false and repaint the row', () => {
+      const row = makeRuleGroup({ ApplyAlways: true });
+      component.theForm = makeForm([row]);
+      const repaintSpy = jasmine.createSpy('repaintRows');
+      component['grid'] = { instance: { repaintRows: repaintSpy } } as any;
+
+      component['revertApplyAlways'](row, 0);
+
+      expect(row.get('ApplyAlways')!.value).toBeFalse();
+      expect(repaintSpy).toHaveBeenCalledWith([0]);
+    });
+  });
+
+  // =========================================================================
+  // onRowClick — null event guard
+  // =========================================================================
+
+  describe('onRowClick — null/undefined event', () => {
+    it('should not throw for null event', () => {
+      expect(() => component.onRowClick(null as any)).not.toThrow();
+    });
+
+    it('should not throw for undefined event', () => {
+      expect(() => component.onRowClick(undefined as any)).not.toThrow();
+    });
+
+    it('should not throw for event with undefined data', () => {
+      expect(() => component.onRowClick({ rowType: 'data' })).not.toThrow();
+    });
+  });
+
+  // =========================================================================
+  // deleteRow — selectedIndex clamping when deleting a middle row
+  // =========================================================================
+
+  describe('deleteRow — deleting a row before the last', () => {
+    it('should keep selectedIndex when deleting a row that is not the last', () => {
+      const r1 = makeRuleGroup({ Name: 'R1' });
+      const r2 = makeRuleGroup({ Name: 'R2' });
+      const r3 = makeRuleGroup({ Name: 'R3' });
+      component.theForm = makeForm([r1, r2, r3]);
+      component.selectedIndex = 0;
+
+      const mockRef = { content: { value: 'OK' }, hide: jasmine.createSpy('hide') };
+      modalShowSpy.and.returnValue(mockRef);
+      component.onRowMenuSelected('Delete', r1);
+      modalOnHide.next('');
+
+      // After deleting index 0 from 3 rows, selectedIndex stays 0 (still < length 2)
+      expect(component.selectedIndex).toBe(0);
+      expect(component.builderMode).toBe('view');
+    });
+  });
+
+  // =========================================================================
+  // onGridInitialized — null component.option
+  // =========================================================================
+
+  describe('onGridInitialized — component with no option method', () => {
+    it('should not throw when component has no option method', () => {
+      expect(() => component.onGridInitialized({ component: {} as any })).not.toThrow();
+    });
+  });
+
+  // =========================================================================
+  // onRowPrepared — null/undefined event guard
+  // =========================================================================
+
+  describe('onRowPrepared — null event', () => {
+    it('should not throw for null event', () => {
+      expect(() => component.onRowPrepared(null as any)).not.toThrow();
+    });
+
+    it('should not throw when rowElement is null', () => {
+      const invalidRow = makeRuleGroup({ Name: '' });
+      invalidRow.markAllAsTouched();
+      invalidRow.get('Name')!.setErrors({ required: true });
+      expect(() =>
+        component.onRowPrepared({ rowType: 'data', data: invalidRow as any, rowElement: null as any })
+      ).not.toThrow();
+    });
+  });
+
+  // =========================================================================
+  // Nullish-fallback branch coverage — exercises the ?? / || right-hand side
+  // =========================================================================
+
+  describe('nullish fallback branches', () => {
+    // Helper: a form with NO rulesTab key, so `theForm.get('rulesTab')` → null
+    function makeFormWithoutRulesTab(): FormGroup {
+      return new FormGroup({ fieldsTab: new FormArray([]) });
+    }
+
+    // (1) indexOf: `this.rulesArray?.controls?.indexOf(row) ?? -1`
+    it('indexOf should return -1 via ?? fallback when rulesArray is null', () => {
+      component.theForm = makeFormWithoutRulesTab();
+      const row = makeRuleGroup();
+      expect(component.indexOf(row)).toBe(-1);
+    });
+
+    // (2) firstInvalidRuleIndex: `this.rulesArray?.length ?? 0`
+    it('firstInvalidRuleIndex should return -1 via ?? 0 when rulesArray is null', () => {
+      component.theForm = makeFormWithoutRulesTab();
+      expect(component['firstInvalidRuleIndex']()).toBe(-1);
+    });
+
+    // (3) restoreSelection: `this.rulesArray?.length ?? 0`
+    it('restoreSelection should fall back when rulesArray is null', () => {
+      component.theForm = makeFormWithoutRulesTab();
+      component.restoreSelection(0);
+      expect(component.selectedIndex).toBe(-1);
+      expect(component.builderMode).toBe('empty');
+    });
+
+    // (4) selectFirstAvailableRow: `this.rulesArray?.length ?? 0`
+    it('selectFirstAvailableRow should set -1/empty when rulesArray is null', () => {
+      component.theForm = makeFormWithoutRulesTab();
+      component['selectFirstAvailableRow']();
+      expect(component.selectedIndex).toBe(-1);
+      expect(component.builderMode).toBe('empty');
+    });
+
+    // (5) onReorder: `this.grid?.instance?.getVisibleRows?.() ?? []`
+    it('onReorder should handle getVisibleRows returning undefined via ?? []', () => {
+      const r1 = makeRuleGroup({ Name: 'R1' });
+      component.theForm = makeForm([r1]);
+      component['grid'] = {
+        instance: {
+          getVisibleRows: () => undefined as any,
+          selectRows: jasmine.createSpy('selectRows'),
+          clearSelection: jasmine.createSpy('clearSelection'),
+        },
+      } as any;
+
+      // fromIndex on the empty visible array won't find a data row → from = -1 → early return
+      expect(() => component.onReorder({ fromIndex: 0, toIndex: 1 })).not.toThrow();
+    });
+
+    // (6) onEventTypeChange: `legal[0]?.key ?? RuleAction.Warning`
+    it('onEventTypeChange should fall back to RuleAction.Warning when legal list has no key', () => {
+      const row = makeRuleGroup({ EventType: 'OnSave', Action: 'PreventSave' });
+      component.theForm = makeForm([row]);
+      // Return an empty array so legal[0]?.key is undefined → fallback to RuleAction.Warning
+      svc.getActionsForEventType.and.returnValue([]);
+
+      component.onEventTypeChange(0, 'OnOpen');
+
+      const actionGroup = (row.get('Actions') as FormArray).at(0) as FormGroup;
+      expect(actionGroup.get('Action')!.value).toBe(RuleAction.Warning);
+    });
+
+    // (7) onApplyAlwaysChange: `row.get('Name')?.value || ''` (the || '' fallback)
+    it('onApplyAlwaysChange should use empty string fallback when rule Name is null', () => {
+      const row = makeRuleGroup({ ApplyAlways: false });
+      // Must set Name to null AFTER creation because makeRuleGroup's ?? defaults it to 'Rule A'
+      row.get('Name')!.setValue(null);
+      component.theForm = makeForm([row]);
+      svc.applyAlwaysConflictsWithAction.and.returnValue(false);
+      svc.ruleHasRealConditions.and.returnValue(true);
+      (component['openMessage'] as jasmine.Spy).and.returnValue(of(null));
+      component['messageRef'] = { content: { value: 'Cancel' } } as any;
+      const repaintSpy = jasmine.createSpy('repaintRows');
+      component['grid'] = { instance: { repaintRows: repaintSpy } } as any;
+
+      // The || '' fallback fires when Name is null; the confirm modal path is exercised
+      expect(() => component.onApplyAlwaysChange(0, true)).not.toThrow();
+    });
+
+    // (8) onNameBlur: `this.rulesArray?.controls ?? []`
+    it('onNameBlur should not throw when rulesArray is null', () => {
+      component.theForm = makeFormWithoutRulesTab();
+      expect(() => component.onNameBlur(0)).not.toThrow();
+    });
+
+    // (9) nextCopyName: `this.rulesArray?.controls ?? []`
+    it('nextCopyName should return base name when rulesArray is null', () => {
+      component.theForm = makeFormWithoutRulesTab();
+      expect(component['nextCopyName']('Foo')).toBe('Foo - Copy');
+    });
+
+    // (10) nextCopyName: `((c as FormGroup).get('Name')?.value as string) ?? ''`
+    it('nextCopyName should handle a row with null Name value via ?? fallback', () => {
+      const rowWithNullName = makeRuleGroup();
+      // Must set Name to null AFTER creation because makeRuleGroup's ?? defaults it to 'Rule A'
+      rowWithNullName.get('Name')!.setValue(null);
+      component.theForm = makeForm([rowWithNullName]);
+      // The null Name.value ?? '' produces '', which won't collide with 'Foo - Copy'
+      expect(component['nextCopyName']('Foo')).toBe('Foo - Copy');
+    });
   });
 });

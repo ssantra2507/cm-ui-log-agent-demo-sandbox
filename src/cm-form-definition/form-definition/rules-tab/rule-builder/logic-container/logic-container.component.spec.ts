@@ -629,4 +629,39 @@ describe('LogicContainerComponent', () => {
       ).not.toThrow();
     });
   });
+
+  // =========================================================================
+  // TARGETED BRANCH COVERAGE — null/undefined fallback paths
+  // =========================================================================
+
+  describe('null-fallback branches', () => {
+    // setValueResponseType: criteria is null → ?? [] fallback (line 169)
+    it('setValueResponseType should use empty array when criteria is null', () => {
+      component.rule = makeRule({ FieldTerm: { OID: 5, Code: '', Name: 'F' } });
+      component.criteria = null as any;
+      expect(component.setValueResponseType).toBe('');
+    });
+
+    // actionFieldPills: fieldIds is null → ?? [] fallback (line 189)
+    it('actionFieldPills should return empty when rule is null (fieldIds null)', () => {
+      component.rule = null as any;
+      expect(component.actionFieldPills).toEqual([]);
+    });
+
+    // onActionFieldChange: term.Name is undefined → ?? '' fallback (line 235)
+    it('onActionFieldChange should use empty Name when term Name is undefined', () => {
+      component.rule = makeRule({ FieldIDs: [] });
+      component.onActionFieldChange({ OID: 10, Code: '', Name: undefined as any });
+      const term = component.fieldIds.at(0).value as DictTerm;
+      expect(term.Name).toBe('');
+    });
+
+    // onSetValueFieldChange: term.Name is undefined → ?? '' fallback (line 249)
+    it('onSetValueFieldChange should use empty Name when term Name is undefined', () => {
+      component.rule = makeRule({ FieldTerm: null });
+      component.onSetValueFieldChange({ OID: 8, Code: '', Name: undefined as any });
+      const term = component.actionGroup.get('FieldTerm')!.value;
+      expect(term.Name).toBe('');
+    });
+  });
 });
