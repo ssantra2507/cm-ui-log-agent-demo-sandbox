@@ -1393,6 +1393,37 @@ describe('ScheduledReportService', () => {
       expect(completeSpy).toHaveBeenCalled();
     });
 
+    it('should still emit the deleted OIDs when the scope modal fires onHidden right after continueClicked (auto-close)', () => {
+      // Regression: the scope modal's own onHidden fires once it auto-closes after Continue is
+      // clicked, not just on dismiss-without-selecting. That onHidden must NOT complete the
+      // observer before confirmMaintenanceDelete's async chain (second confirm → schedReportMaint)
+      // gets a chance to emit — otherwise the caller never sees the successful delete result.
+      mockScheduleReportingService.schedReportsInFuture.and.returnValue(multiFuture());
+      mockScheduleReportingService.reportRecurrenceGet.and.returnValue(recurringPattern());
+      const continueClicked = new Subject<'this-occurrence' | 'all-future'>();
+      const scopeOnHidden = new Subject<void>();
+      const confirmOnHidden = new Subject<void>();
+      mockModalService.show.and.returnValues(
+        { content: { continueClicked }, onHidden: scopeOnHidden } as unknown as BsModalRef,
+        { content: { value: 'Delete' }, onHidden: confirmOnHidden } as unknown as BsModalRef
+      );
+      mockScheduleReportingService.schedReportMaint.and.returnValue(maintSuccess(2));
+
+      let emitted: string[] | undefined;
+      const completeSpy = jasmine.createSpy('complete');
+      service
+        .startMaintenanceDelete(makeReport(), ['sr-1', 'sr-2'])
+        .subscribe({ next: (oids) => (emitted = oids), complete: completeSpy });
+
+      continueClicked.next('this-occurrence');
+      // The scope modal closing itself right after Continue — must be a no-op.
+      scopeOnHidden.next();
+      confirmOnHidden.next();
+
+      expect(emitted).toEqual(['sr-1', 'sr-2']);
+      expect(completeSpy).toHaveBeenCalled();
+    });
+
     it('should send MOption 2 (Delete) with the SELECTED occurrences when scope is this-occurrence', () => {
       mockScheduleReportingService.schedReportsInFuture.and.returnValue(multiFuture());
       mockScheduleReportingService.reportRecurrenceGet.and.returnValue(recurringPattern());

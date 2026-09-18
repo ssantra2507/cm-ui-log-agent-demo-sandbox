@@ -773,7 +773,9 @@ export class ScheduledReportService {
       },
     });
 
+    let scopeSelected = false;
     const sub = modalRef.content?.continueClicked.subscribe((mode: RecurrenceScopeMode) => {
+      scopeSelected = true;
       sub?.unsubscribe();
       if (mode === 'all-future') {
         // All future → send the schedReportsInFuture occurrences as the payload (DeleteAll).
@@ -785,9 +787,15 @@ export class ScheduledReportService {
       }
     });
 
+    // The scope modal also fires onHidden when it auto-closes right after continueClicked, so
+    // only treat this as a dismissal (and complete the observer) when no scope was ever chosen —
+    // otherwise this would complete the observer before confirmMaintenanceDelete's async chain
+    // (second confirmation → schedReportMaint) gets to emit its result.
     modalRef.onHidden?.subscribe(() => {
       sub?.unsubscribe();
-      observer.complete();
+      if (!scopeSelected) {
+        observer.complete();
+      }
     });
   }
 
