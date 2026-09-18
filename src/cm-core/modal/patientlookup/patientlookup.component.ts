@@ -1997,6 +1997,11 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     this.inquiryResponse = undefined;
     this.entryResponse = undefined;
     this.selectedRecent = event.data ?? event;
+    // AB#1746174 - Normalize an already-downgraded inquiry function code back to its entry code
+    // before access is evaluated, the same way setCurrentPatient does. Without it a previously
+    // downgraded code (e.g. REGI) is treated as an entry code, so an inquiry-only user is reported
+    // as having entry access. No-op when the code is already an entry code.
+    this.functionCodeInquiryAccess();
     const accessRights = this.checkFunctionAccess(this.cmFunction.FunctionCode);
     this.hasEntryAccess = accessRights.hasEntryAccess;
     this.hasInquiryAccess = accessRights.hasInquiryAccess;

@@ -8144,4 +8144,59 @@ describe('PatientlookupComponent', () => {
       expect(component.cmFunction.LookupOptions.ReadOnly).toBeFalse();
     });
   });
+
+  describe('selectRecentPatient - AB#1746174 recent patient with downgraded function code', () => {
+    /** arrangeRecentPatient stubs the patient level security calls used by selectRecentPatient
+     * @param authFunctions - the function codes the logged in user is authorized for
+     */
+    const arrangeRecentPatient = (authFunctions: string[]): void => {
+      const th = new TestHarness();
+      const mUser = th.getDefaultUser();
+      mUser.AuthFunctions = authFunctions.map((code) => ({ FuncCode: code })) as any;
+      component.authservice.setUser(mUser);
+      sessionStorage.setItem('MidasUser', JSON.stringify(mUser));
+
+      component.patientOID = 0;
+      spyOn(component, 'isPatientLevel').and.returnValue(true);
+      spyOn(component, 'checkPatientSecurity').and.returnValue(
+        of({
+          hasEntryAccess: true,
+          hasInquiryAccess: true,
+          entrySecurityMessage: '',
+          inquirySecurityMessage: '',
+        })
+      );
+      spyOn(component, 'setRecentPatient').and.callFake(() => {});
+      spyOn(component, 'setSecurityResponse').and.callFake(() => {});
+    };
+
+    it('should not report entry access when the function code was already downgraded to inquiry', () => {
+      component.cmFunction = { FunctionCode: 'RI', LookupOptions: {} } as any;
+      component.entryFunctionCode = 'RE' as any;
+      component.inquiryFunctionCode = 'RI' as any;
+      component.hasEntryAccess = false;
+      component.hasInquiryAccess = true;
+      arrangeRecentPatient(['RI']);
+
+      component.selectRecentPatient({ data: { PatOID: 1, EncOID: 0 } });
+
+      expect(component.hasEntryAccess).toBeFalse();
+      expect(component.hasInquiryAccess).toBeTrue();
+      expect(component.cmFunction.FunctionCode).toBe('RI' as any);
+    });
+
+    it('should keep entry access for an entry user', () => {
+      component.cmFunction = { FunctionCode: 'RE', LookupOptions: {} } as any;
+      component.entryFunctionCode = 'RE' as any;
+      component.inquiryFunctionCode = 'RI' as any;
+      component.hasEntryAccess = true;
+      component.hasInquiryAccess = false;
+      arrangeRecentPatient(['RE']);
+
+      component.selectRecentPatient({ data: { PatOID: 1, EncOID: 0 } });
+
+      expect(component.hasEntryAccess).toBeTrue();
+      expect(component.cmFunction.FunctionCode).toBe('RE' as any);
+    });
+  });
 });
