@@ -1066,6 +1066,13 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   patientSearch(): void {
     this.closeAllToasts();
 
+    // AB#1746174 - Normalize an already-downgraded inquiry function code back to its entry code
+    // before access is evaluated. On a repeat search the function code may have been downgraded
+    // to the inquiry code (e.g. REGI) by the previous search; evaluating entry access against
+    // that code reports entry access for an inquiry-only user, which lets the Add button show on
+    // the Episode Selection screen. No-op when the code is already an entry code.
+    this.functionCodeInquiryAccess();
+
     this.patientSearchClicked = true;
     // Hide Recents.
     this.isRecentShown = false;
