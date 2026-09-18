@@ -1,0 +1,667 @@
+import { SimpleChange, SimpleChanges, NO_ERRORS_SCHEMA } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { LogicContainerComponent } from './logic-container.component';
+import { RulesTabService } from 'src/cm-services/core/rules-tab.service';
+import { DictTerm, RuleAction } from 'projects/cm-midas-api';
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+const EMPTY_DICT: DictTerm = { OID: 0, Code: '', Name: '' };
+
+function makeActionGroup(overrides: Record<string, any> = {}): FormGroup {
+  return new FormGroup({
+    Action: new FormControl(overrides['Action'] ?? null),
+    Message: new FormControl(overrides['Message'] ?? ''),
+    Value: new FormControl(overrides['Value'] ?? ''),
+    FieldTerm: new FormControl(overrides['FieldTerm'] ?? null),
+    DictionaryTerm: new FormControl(overrides['DictionaryTerm'] ?? null),
+    Dictionary: new FormControl(overrides['Dictionary'] ?? null),
+    FieldIDs: new FormArray(
+      (overrides['FieldIDs'] ?? []).map((f: DictTerm) => new FormControl<DictTerm>(f))
+    ),
+  });
+}
+
+function makeRule(overrides: Record<string, any> = {}): FormGroup {
+  return new FormGroup({
+    EventType: new FormControl(overrides['EventType'] ?? 'On Load/Change'),
+    ApplyAlways: new FormControl(overrides['ApplyAlways'] ?? false),
+    RootCondition: new FormGroup({ Conditions: new FormArray([]) }),
+    Actions: new FormArray([makeActionGroup(overrides)]),
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Spec
+// ---------------------------------------------------------------------------
+
+describe('LogicContainerComponent', () => {
+  let component: LogicContainerComponent;
+  let fixture: ComponentFixture<LogicContainerComponent>;
+  let svc: jasmine.SpyObj<RulesTabService>;
+
+  beforeEach(async () => {
+    svc = jasmine.createSpyObj<RulesTabService>('RulesTabService', [
+      'getActionsForEventType',
+      'getActionFieldOptions',
+      'toLocalFieldDict',
+      'isFieldListAction',
+      'isMessageAction',
+      'isSetValueAction',
+      'getActionLabel',
+      'responseTypeHasFixedValueList',
+      'getFixedValueOptions',
+    ]);
+
+    svc.getActionsForEventType.and.returnValue([]);
+    svc.getActionFieldOptions.and.returnValue([]);
+    svc.toLocalFieldDict.and.returnValue({ Results: { Results: [], ColumnHeaders: ['Name'] } });
+    svc.isFieldListAction.and.returnValue(false);
+    svc.isMessageAction.and.returnValue(false);
+    svc.isSetValueAction.and.returnValue(false);
+    svc.getActionLabel.and.returnValue('');
+    svc.responseTypeHasFixedValueList.and.returnValue(false);
+    svc.getFixedValueOptions.and.returnValue([]);
+
+    await TestBed.configureTestingModule({
+      imports: [LogicContainerComponent, ReactiveFormsModule],
+      providers: [{ provide: RulesTabService, useValue: svc }],
+      schemas: [NO_ERRORS_SCHEMA],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(LogicContainerComponent);
+    component = fixture.componentInstance;
+  });
+
+  afterEach(() => fixture?.destroy());
+
+  // =========================================================================
+  // INITIAL STATE
+  // =========================================================================
+
+  describe('INITIAL STATE', () => {
+    it('should create', () => {
+      expect(component).toBeTruthy();
+    });
+
+    it('should default criteria to empty array', () => {
+      expect(component.criteria).toEqual([]);
+    });
+
+    it('should default readOnly to false', () => {
+      expect(component.readOnly).toBeFalse();
+    });
+
+    it('should default actionOptions to empty array', () => {
+      expect(component.actionOptions).toEqual([]);
+    });
+
+    it('should default actionFieldOptions to empty array', () => {
+      expect(component.actionFieldOptions).toEqual([]);
+    });
+  });
+
+  // =========================================================================
+  // GETTERS
+  // =========================================================================
+
+  describe('rootCondition getter', () => {
+    it('should return the RootCondition FormGroup from the rule', () => {
+      component.rule = makeRule();
+      expect(component.rootCondition).toBeTruthy();
+      expect(component.rootCondition instanceof FormGroup).toBeTrue();
+    });
+
+    it('should return falsy when rule is null', () => {
+      component.rule = null as any;
+      expect(component.rootCondition).toBeFalsy();
+    });
+  });
+
+  describe('actionGroup getter', () => {
+    it('should return the first Actions group', () => {
+      component.rule = makeRule({ Action: RuleAction.Warning });
+      expect(component.actionGroup).toBeTruthy();
+      expect(component.actionGroup.get('Action')!.value).toBe(RuleAction.Warning);
+    });
+
+    it('should return falsy when rule is null', () => {
+      component.rule = null as any;
+      expect(component.actionGroup).toBeFalsy();
+    });
+  });
+
+  describe('eventType getter', () => {
+    it('should return the EventType value', () => {
+      component.rule = makeRule({ EventType: 'On Save' });
+      expect(component.eventType).toBe('On Save');
+    });
+
+    it('should return empty string when rule is null', () => {
+      component.rule = null as any;
+      expect(component.eventType).toBe('');
+    });
+  });
+
+  describe('applyAlways getter', () => {
+    it('should return true when ApplyAlways is true', () => {
+      component.rule = makeRule({ ApplyAlways: true });
+      expect(component.applyAlways).toBeTrue();
+    });
+
+    it('should return false when ApplyAlways is false', () => {
+      component.rule = makeRule({ ApplyAlways: false });
+      expect(component.applyAlways).toBeFalse();
+    });
+
+    it('should return false when rule is null', () => {
+      component.rule = null as any;
+      expect(component.applyAlways).toBeFalse();
+    });
+  });
+
+  describe('selectedAction getter', () => {
+    it('should return the Action value from the first action group', () => {
+      component.rule = makeRule({ Action: RuleAction.Disable });
+      expect(component.selectedAction).toBe(RuleAction.Disable);
+    });
+
+    it('should return falsy when no action is set', () => {
+      component.rule = makeRule({ Action: null });
+      expect(component.selectedAction).toBeFalsy();
+    });
+  });
+
+  describe('isFieldListAction getter', () => {
+    it('should delegate to service', () => {
+      component.rule = makeRule({ Action: RuleAction.Visible });
+      svc.isFieldListAction.and.returnValue(true);
+      expect(component.isFieldListAction).toBeTrue();
+    });
+  });
+
+  describe('isMessageAction getter', () => {
+    it('should delegate to service', () => {
+      component.rule = makeRule({ Action: RuleAction.Warning });
+      svc.isMessageAction.and.returnValue(true);
+      expect(component.isMessageAction).toBeTrue();
+    });
+  });
+
+  describe('isSetValueAction getter', () => {
+    it('should delegate to service', () => {
+      component.rule = makeRule({ Action: RuleAction.SetValue });
+      svc.isSetValueAction.and.returnValue(true);
+      expect(component.isSetValueAction).toBeTrue();
+    });
+  });
+
+  describe('setValueFieldTerm getter', () => {
+    it('should return the FieldTerm when OID is set', () => {
+      const term: DictTerm = { OID: 5, Code: 'C', Name: 'Field' };
+      component.rule = makeRule({ FieldTerm: term });
+      expect(component.setValueFieldTerm).toEqual(term);
+    });
+
+    it('should return empty dict when FieldTerm is null', () => {
+      component.rule = makeRule({ FieldTerm: null });
+      expect(component.setValueFieldTerm).toEqual({ OID: 0, Code: '', Name: '' });
+    });
+
+    it('should return empty dict when OID is 0', () => {
+      component.rule = makeRule({ FieldTerm: { OID: 0, Code: '', Name: '' } });
+      expect(component.setValueFieldTerm).toEqual({ OID: 0, Code: '', Name: '' });
+    });
+  });
+
+  describe('actionFieldTerm getter', () => {
+    it('should return the first FieldIDs entry when OID is set', () => {
+      const term: DictTerm = { OID: 10, Code: '', Name: 'Test' };
+      component.rule = makeRule({ FieldIDs: [term] });
+      expect(component.actionFieldTerm).toEqual(term);
+    });
+
+    it('should return empty dict when FieldIDs is empty', () => {
+      component.rule = makeRule({ FieldIDs: [] });
+      expect(component.actionFieldTerm).toEqual({ OID: 0, Code: '', Name: '' });
+    });
+
+    it('should return empty dict when first entry has OID 0', () => {
+      component.rule = makeRule({ FieldIDs: [{ OID: 0, Code: '', Name: '' }] });
+      expect(component.actionFieldTerm).toEqual({ OID: 0, Code: '', Name: '' });
+    });
+  });
+
+  describe('fieldIds getter', () => {
+    it('should return the FieldIDs FormArray', () => {
+      component.rule = makeRule({ FieldIDs: [{ OID: 1, Code: '', Name: 'F' }] });
+      expect(component.fieldIds).toBeInstanceOf(FormArray);
+      expect(component.fieldIds.length).toBe(1);
+    });
+
+    it('should return falsy when rule is null', () => {
+      component.rule = null as any;
+      expect(component.fieldIds).toBeFalsy();
+    });
+  });
+
+  describe('actionFieldPills getter', () => {
+    it('should return names from FieldIDs', () => {
+      component.rule = makeRule({
+        FieldIDs: [
+          { OID: 1, Code: '', Name: 'Alpha' },
+          { OID: 2, Code: '', Name: 'Beta' },
+        ],
+      });
+      expect(component.actionFieldPills).toEqual(['Alpha', 'Beta']);
+    });
+
+    it('should filter out entries with empty names', () => {
+      component.rule = makeRule({
+        FieldIDs: [
+          { OID: 1, Code: '', Name: 'Alpha' },
+          { OID: 2, Code: '', Name: '' },
+        ],
+      });
+      expect(component.actionFieldPills).toEqual(['Alpha']);
+    });
+
+    it('should return empty array when no FieldIDs', () => {
+      component.rule = makeRule({ FieldIDs: [] });
+      expect(component.actionFieldPills).toEqual([]);
+    });
+  });
+
+  describe('actionLabel getter', () => {
+    it('should delegate to service', () => {
+      component.rule = makeRule({ Action: RuleAction.Warning });
+      svc.getActionLabel.and.returnValue('Warning');
+      expect(component.actionLabel).toBe('Warning');
+    });
+  });
+
+  // =========================================================================
+  // setValueResponseType / setValueHasFixedOptions / setValueFixedOptions
+  // =========================================================================
+
+  describe('setValueResponseType getter', () => {
+    it('should return empty when FieldTerm has no OID', () => {
+      component.rule = makeRule({ FieldTerm: null });
+      component.criteria = [];
+      expect(component.setValueResponseType).toBe('');
+    });
+
+    it('should return empty when FieldTerm OID is 0', () => {
+      component.rule = makeRule({ FieldTerm: { OID: 0, Code: '', Name: '' } });
+      expect(component.setValueResponseType).toBe('');
+    });
+
+    it('should return the response type uppercased when field is found in criteria', () => {
+      component.rule = makeRule({ FieldTerm: { OID: 5, Code: '', Name: 'F' } });
+      component.criteria = [
+        { FieldID: 5, ResponseValidation: { Name: 'Checkbox' } } as any,
+      ];
+      expect(component.setValueResponseType).toBe('CHECKBOX');
+    });
+
+    it('should return empty when field is not found in criteria', () => {
+      component.rule = makeRule({ FieldTerm: { OID: 99, Code: '', Name: 'X' } });
+      component.criteria = [{ FieldID: 1, ResponseValidation: { Name: 'Text' } } as any];
+      expect(component.setValueResponseType).toBe('');
+    });
+  });
+
+  describe('setValueHasFixedOptions getter', () => {
+    it('should delegate to service with the resolved response type', () => {
+      component.rule = makeRule({ FieldTerm: { OID: 5, Code: '', Name: 'F' } });
+      component.criteria = [{ FieldID: 5, ResponseValidation: { Name: 'CHECKBOX' } } as any];
+      svc.responseTypeHasFixedValueList.and.returnValue(true);
+      expect(component.setValueHasFixedOptions).toBeTrue();
+      expect(svc.responseTypeHasFixedValueList).toHaveBeenCalledWith('CHECKBOX');
+    });
+  });
+
+  describe('setValueFixedOptions getter', () => {
+    it('should delegate to service', () => {
+      component.rule = makeRule({ FieldTerm: { OID: 5, Code: '', Name: 'F' } });
+      component.criteria = [{ FieldID: 5, ResponseValidation: { Name: 'CHECKBOX' } } as any];
+      const opts = [{ key: 'True', text: 'True' }, { key: 'False', text: 'False' }];
+      svc.getFixedValueOptions.and.returnValue(opts);
+      expect(component.setValueFixedOptions).toBe(opts);
+    });
+  });
+
+  // =========================================================================
+  // ngOnChanges
+  // =========================================================================
+
+  describe('ngOnChanges', () => {
+    it('should refresh action options and field options when rule changes', () => {
+      component.rule = makeRule();
+      const refreshSpy = spyOn(component, 'refreshActionOptions');
+      const fieldSpy = spyOn<any>(component, 'refreshActionFieldOptions');
+      component.ngOnChanges({ rule: new SimpleChange(null, component.rule, false) } as SimpleChanges);
+      expect(refreshSpy).toHaveBeenCalled();
+      expect(fieldSpy).toHaveBeenCalled();
+    });
+
+    it('should refresh action options when criteria changes', () => {
+      component.rule = makeRule();
+      const refreshSpy = spyOn(component, 'refreshActionOptions');
+      component.ngOnChanges({ criteria: new SimpleChange([], [], false) } as SimpleChanges);
+      expect(refreshSpy).toHaveBeenCalled();
+    });
+
+    it('should call watchEventType when rule changes', () => {
+      component.rule = makeRule();
+      const watchSpy = spyOn<any>(component, 'watchEventType').and.stub();
+      component.ngOnChanges({ rule: new SimpleChange(null, component.rule, false) } as SimpleChanges);
+      expect(watchSpy).toHaveBeenCalled();
+    });
+
+    it('should not call watchEventType when only criteria changes', () => {
+      component.rule = makeRule();
+      const watchSpy = spyOn<any>(component, 'watchEventType').and.stub();
+      component.ngOnChanges({ criteria: new SimpleChange([], [], false) } as SimpleChanges);
+      expect(watchSpy).not.toHaveBeenCalled();
+    });
+
+    it('should not refresh when neither rule nor criteria changes', () => {
+      const refreshSpy = spyOn(component, 'refreshActionOptions');
+      component.ngOnChanges({ readOnly: new SimpleChange(false, true, false) } as SimpleChanges);
+      expect(refreshSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  // =========================================================================
+  // onActionChange
+  // =========================================================================
+
+  describe('onActionChange', () => {
+    beforeEach(() => {
+      component.rule = makeRule({ Action: RuleAction.Visible });
+    });
+
+    it('should return early when key is empty', () => {
+      const spy = spyOn(component.treeChanged, 'emit');
+      component.onActionChange('');
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    it('should return early when key equals the current Action (echo guard)', () => {
+      const spy = spyOn(component.treeChanged, 'emit');
+      component.onActionChange(RuleAction.Visible);
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    it('should set the new action value', () => {
+      component.onActionChange(RuleAction.Warning);
+      expect(component.actionGroup.get('Action')!.value).toBe(RuleAction.Warning);
+    });
+
+    it('should clear Message when new action is not a message action', () => {
+      component.rule = makeRule({ Action: RuleAction.Warning, Message: 'old msg' });
+      svc.isMessageAction.and.returnValue(false);
+      component.onActionChange(RuleAction.Visible);
+      expect(component.actionGroup.get('Message')!.value).toBe('');
+    });
+
+    it('should NOT clear Message when new action IS a message action', () => {
+      component.rule = makeRule({ Action: RuleAction.Visible, Message: 'keep me' });
+      svc.isMessageAction.and.returnValue(true);
+      component.onActionChange(RuleAction.Warning);
+      expect(component.actionGroup.get('Message')!.value).toBe('keep me');
+    });
+
+    it('should always clear Value, FieldTerm, DictionaryTerm, Dictionary', () => {
+      component.rule = makeRule({
+        Action: RuleAction.SetValue,
+        Value: 'old',
+        FieldTerm: { OID: 1, Code: '', Name: 'F' },
+        DictionaryTerm: { OID: 2, Code: '', Name: 'D' },
+        Dictionary: { OID: 3, Code: '', Name: 'Dict' },
+      });
+      component.onActionChange(RuleAction.Warning);
+      expect(component.actionGroup.get('Value')!.value).toBe('');
+      expect(component.actionGroup.get('FieldTerm')!.value).toBeNull();
+      expect(component.actionGroup.get('DictionaryTerm')!.value).toBeNull();
+      expect(component.actionGroup.get('Dictionary')!.value).toBeNull();
+    });
+
+    it('should always clear FieldIDs', () => {
+      component.rule = makeRule({
+        Action: RuleAction.Visible,
+        FieldIDs: [{ OID: 1, Code: '', Name: 'F' }],
+      });
+      component.onActionChange(RuleAction.Warning);
+      expect(component.fieldIds.length).toBe(0);
+    });
+
+    it('should mark rule dirty and emit treeChanged', () => {
+      const spy = spyOn(component.treeChanged, 'emit');
+      component.onActionChange(RuleAction.Disable);
+      expect(component.rule.dirty).toBeTrue();
+      expect(spy).toHaveBeenCalled();
+    });
+
+    it('should refresh action field options', () => {
+      const spy = spyOn<any>(component, 'refreshActionFieldOptions');
+      component.onActionChange(RuleAction.Disable);
+      expect(spy).toHaveBeenCalled();
+    });
+  });
+
+  // =========================================================================
+  // onActionFieldChange
+  // =========================================================================
+
+  describe('onActionFieldChange', () => {
+    beforeEach(() => {
+      component.rule = makeRule({ FieldIDs: [] });
+    });
+
+    it('should return early when OID matches the existing first entry (echo guard)', () => {
+      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }] });
+      const spy = spyOn(component.treeChanged, 'emit');
+      component.onActionFieldChange({ OID: 5, Code: '', Name: 'F' });
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    it('should return early when both OIDs are 0 (empty echo)', () => {
+      component.rule = makeRule({ FieldIDs: [] });
+      const spy = spyOn(component.treeChanged, 'emit');
+      component.onActionFieldChange({ OID: 0, Code: '', Name: '' });
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    it('should clear and push new field when OID is non-zero', () => {
+      const spy = spyOn(component.treeChanged, 'emit');
+      component.onActionFieldChange({ OID: 10, Code: '', Name: 'New Field' });
+      expect(component.fieldIds.length).toBe(1);
+      const term = component.fieldIds.at(0).value as DictTerm;
+      expect(term.OID).toBe(10);
+      expect(term.Name).toBe('New Field');
+      expect(spy).toHaveBeenCalled();
+    });
+
+    it('should clear FieldIDs when OID is 0 (deselect)', () => {
+      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }] });
+      component.onActionFieldChange({ OID: 0, Code: '', Name: '' });
+      expect(component.fieldIds.length).toBe(0);
+    });
+
+    it('should mark rule dirty', () => {
+      component.onActionFieldChange({ OID: 7, Code: '', Name: 'X' });
+      expect(component.rule.dirty).toBeTrue();
+    });
+  });
+
+  // =========================================================================
+  // onSetValueFieldChange
+  // =========================================================================
+
+  describe('onSetValueFieldChange', () => {
+    beforeEach(() => {
+      component.rule = makeRule({ FieldTerm: null });
+    });
+
+    it('should return early when OID matches the existing FieldTerm OID (echo guard)', () => {
+      component.rule = makeRule({ FieldTerm: { OID: 5, Code: '', Name: 'F' } });
+      const spy = spyOn(component.treeChanged, 'emit');
+      component.onSetValueFieldChange({ OID: 5, Code: '', Name: 'F' });
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    it('should return early when both OIDs are 0', () => {
+      component.rule = makeRule({ FieldTerm: null });
+      const spy = spyOn(component.treeChanged, 'emit');
+      component.onSetValueFieldChange({ OID: 0, Code: '', Name: '' });
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    it('should set FieldTerm with the new OID and Name', () => {
+      const spy = spyOn(component.treeChanged, 'emit');
+      component.onSetValueFieldChange({ OID: 8, Code: 'C', Name: 'New' });
+      const term = component.actionGroup.get('FieldTerm')!.value;
+      expect(term.OID).toBe(8);
+      expect(term.Name).toBe('New');
+      expect(spy).toHaveBeenCalled();
+    });
+
+    it('should clear Value when field changes', () => {
+      component.rule = makeRule({ FieldTerm: null, Value: 'old value' });
+      component.onSetValueFieldChange({ OID: 3, Code: '', Name: 'F' });
+      expect(component.actionGroup.get('Value')!.value).toBe('');
+    });
+
+    it('should mark rule dirty', () => {
+      component.onSetValueFieldChange({ OID: 3, Code: '', Name: 'F' });
+      expect(component.rule.dirty).toBeTrue();
+    });
+  });
+
+  // =========================================================================
+  // refreshActionOptions
+  // =========================================================================
+
+  describe('refreshActionOptions', () => {
+    it('should call service with eventType and applyAlways', () => {
+      component.rule = makeRule({ EventType: 'On Save', ApplyAlways: true });
+      const opts = [{ key: 'Warning', text: 'Warning' }];
+      svc.getActionsForEventType.and.returnValue(opts);
+      component.refreshActionOptions();
+      expect(svc.getActionsForEventType).toHaveBeenCalledWith('On Save', true);
+      expect(component.actionOptions).toBe(opts);
+    });
+  });
+
+  // =========================================================================
+  // refreshActionFieldOptions (private)
+  // =========================================================================
+
+  describe('refreshActionFieldOptions (private)', () => {
+    it('should call service with selected action and criteria', () => {
+      component.rule = makeRule({ Action: RuleAction.Visible });
+      component.criteria = [{ FieldID: 1, Criteria: 'F' } as any];
+      const opts = [{ key: '1', text: 'F' }];
+      const dict = { Results: { Results: [{ OID: 1, Name: 'F', Code: '' }], ColumnHeaders: ['Name'] } };
+      svc.getActionFieldOptions.and.returnValue(opts);
+      svc.toLocalFieldDict.and.returnValue(dict);
+
+      component['refreshActionFieldOptions']();
+
+      expect(svc.getActionFieldOptions).toHaveBeenCalledWith(RuleAction.Visible, component.criteria);
+      expect(svc.toLocalFieldDict).toHaveBeenCalledWith(opts);
+      expect(component.actionFieldOptions).toBe(opts);
+      expect(component.actionFieldDict).toBe(dict);
+    });
+  });
+
+  // =========================================================================
+  // watchEventType (private) — integration via EventType/ApplyAlways changes
+  // =========================================================================
+
+  describe('watchEventType (private)', () => {
+    it('should refresh options when EventType value changes on the rule', () => {
+      component.rule = makeRule({ EventType: 'On Load/Change' });
+      component.ngOnChanges({ rule: new SimpleChange(null, component.rule, false) } as SimpleChanges);
+
+      const refreshSpy = spyOn(component, 'refreshActionOptions');
+      component.rule.get('EventType')!.setValue('On Save');
+      expect(refreshSpy).toHaveBeenCalled();
+    });
+
+    it('should refresh options when ApplyAlways value changes on the rule', () => {
+      component.rule = makeRule({ ApplyAlways: false });
+      component.ngOnChanges({ rule: new SimpleChange(null, component.rule, false) } as SimpleChanges);
+
+      const refreshSpy = spyOn(component, 'refreshActionOptions');
+      component.rule.get('ApplyAlways')!.setValue(true);
+      expect(refreshSpy).toHaveBeenCalled();
+    });
+
+    it('should unsubscribe previous watch when rule input changes', () => {
+      const rule1 = makeRule();
+      component.rule = rule1;
+      component.ngOnChanges({ rule: new SimpleChange(null, rule1, false) } as SimpleChanges);
+
+      const rule2 = makeRule();
+      component.rule = rule2;
+      component.ngOnChanges({ rule: new SimpleChange(rule1, rule2, false) } as SimpleChanges);
+
+      const refreshSpy = spyOn(component, 'refreshActionOptions');
+      // Changing rule1's EventType should NOT trigger refresh (old subscription torn down)
+      rule1.get('EventType')!.setValue('On Save');
+      expect(refreshSpy).not.toHaveBeenCalled();
+
+      // Changing rule2's EventType SHOULD trigger refresh
+      rule2.get('EventType')!.setValue('On Save');
+      expect(refreshSpy).toHaveBeenCalled();
+    });
+
+    it('should not throw when rule is null', () => {
+      component.rule = null as any;
+      expect(() =>
+        component.ngOnChanges({ rule: new SimpleChange(null, null, false) } as SimpleChanges)
+      ).not.toThrow();
+    });
+  });
+
+  // =========================================================================
+  // TARGETED BRANCH COVERAGE — null/undefined fallback paths
+  // =========================================================================
+
+  describe('null-fallback branches', () => {
+    // setValueResponseType: criteria is null → ?? [] fallback (line 169)
+    it('setValueResponseType should use empty array when criteria is null', () => {
+      component.rule = makeRule({ FieldTerm: { OID: 5, Code: '', Name: 'F' } });
+      component.criteria = null as any;
+      expect(component.setValueResponseType).toBe('');
+    });
+
+    // actionFieldPills: fieldIds is null → ?? [] fallback (line 189)
+    it('actionFieldPills should return empty when rule is null (fieldIds null)', () => {
+      component.rule = null as any;
+      expect(component.actionFieldPills).toEqual([]);
+    });
+
+    // onActionFieldChange: term.Name is undefined → ?? '' fallback (line 235)
+    it('onActionFieldChange should use empty Name when term Name is undefined', () => {
+      component.rule = makeRule({ FieldIDs: [] });
+      component.onActionFieldChange({ OID: 10, Code: '', Name: undefined as any });
+      const term = component.fieldIds.at(0).value as DictTerm;
+      expect(term.Name).toBe('');
+    });
+
+    // onSetValueFieldChange: term.Name is undefined → ?? '' fallback (line 249)
+    it('onSetValueFieldChange should use empty Name when term Name is undefined', () => {
+      component.rule = makeRule({ FieldTerm: null });
+      component.onSetValueFieldChange({ OID: 8, Code: '', Name: undefined as any });
+      const term = component.actionGroup.get('FieldTerm')!.value;
+      expect(term.Name).toBe('');
+    });
+  });
+});

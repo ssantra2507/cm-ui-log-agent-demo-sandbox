@@ -1,4 +1,4 @@
-import { DictMaint, FocusCriteriaDefnCriteria, MidasFunctions } from 'projects/cm-midas-api';
+import { DictMaint, FocusCriteriaDefnCriteria, MidasFunctions, UserFormDefnRule } from 'projects/cm-midas-api';
 import { FormArray, FormControl, FormGroup } from '@angular/forms';
 import { PillEntity } from './core';
 
@@ -13,12 +13,25 @@ export interface FormDefinitionStorageEntity extends PillEntity {
   qualifyingCriteria?: string;
   forms: {};
   Criteria?: [];
+  /** The Rules tab's rules, so a restored pill keeps unsaved rule edits (D-12). Untyped like `Criteria`
+   * beside it, because what goes to storage is the raw FormArray value, not the API DTO. */
+  Rules?: UserFormDefnRule[];
+  /** The rule row that was selected when the pill was minimised, so the user returns to the same rule. */
+  selectedRuleIndex?: number;
+  /** The rule builder mode (`'empty'|'view'|'edit'`) when the pill was minimised, so an in-progress
+   * edit reopens in edit mode rather than collapsing to view. */
+  ruleBuilderMode?: string;
   focusRestrictionFeild?: string;
   displayDeactivatedItems: boolean;
   draft?: boolean;
   authentication?: boolean;
   preview?: boolean;
   theData?: {};
+  /** The definition's work-copy handle (`^TPO("SESSION")`) returned by the definition GET. Persisted so a
+   * pill/tab restore (which skips `loadData`) can re-seat `FieldTabService.workId` — the Rules-tab field
+   * lookup keys its `FocusDefnConditions` `LookupID` on `SessionID.WorkID`, and without it the server
+   * returns an empty list (500 in the typeahead branch). */
+  workId?: number;
   defType?: string;
   existingName?: string;
   newFormStatus?: boolean;

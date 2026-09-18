@@ -61,6 +61,7 @@ import { CommentsTabComponent } from './form-definition/fields-tab/comments-tab/
 import { CategoricalTabComponent } from './form-definition/fields-tab/categorical-tab/categorical-tab.component';
 import { ExplorerTabComponent } from './form-definition/fields-tab/explorer-tab/explorer-tab.component';
 import { LookupTabComponent } from './form-definition/fields-tab/lookup-tab/lookup-tab.component';
+import { RuleBuilderComponent } from './form-definition/rules-tab/rule-builder/rule-builder.component';
 @NgModule({
   declarations: [
     FormDefinitionComponent,
@@ -132,6 +133,9 @@ import { LookupTabComponent } from './form-definition/fields-tab/lookup-tab/look
     MultiSelectModule,
     ContextMenuModule,
     DragDropModule,
+    // The rule builder and its five `cm-fd-logic-*` primitives are standalone, so they are imported
+    // rather than declared. Only the top of that tree needs listing here — it imports its own children.
+    RuleBuilderComponent,
     // Fields tab (v2) grid, its cell editors and its toolbar. DevExtreme is already a repo
     // dependency (charts, scheduler, tree-list); this is its first *data grid*, so treat
     // fields-tab-v2 as the reference implementation for any grid that follows.

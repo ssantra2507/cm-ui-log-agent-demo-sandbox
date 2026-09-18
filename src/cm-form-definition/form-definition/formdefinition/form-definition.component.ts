@@ -18,7 +18,16 @@ import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { FocusCriteriaDefn, MidasFunctions, AccessLogAction, FocusDefnType, FocusService } from 'projects/cm-midas-api';
+import {
+  FocusCriteriaDefn,
+  MidasFunctions,
+  AccessLogAction,
+  FocusDefnCriteriaOrigin,
+  FocusDefnType,
+  FocusService,
+  UserFormDefnRule,
+} from 'projects/cm-midas-api';
+import { RulesTabService } from 'src/cm-services/core/rules-tab.service';
 import {
   constantRDE,
   placeHolderText,
@@ -72,6 +81,7 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
 import { HelpService } from 'src/cm-help/service/help.service';
 import { FieldsTabV2Component } from '../fields-tab-v2/fields-tab-v2.component';
 import { QualifyingCreteriaModalComponent } from '../qualifying-creteria-modal/qualifying-creteria-modal.component';
+import { RulesTabComponent } from '../rules-tab/rules-tab.component';
 import {
   StudyDetailsModalComponent,
   StudyDetailsResult,
@@ -162,7 +172,9 @@ export class FormDefinitionComponent
   public deftype: string = null;
   /**type will find the form type eg: encounter,patient */
   public type: string;
-  public rulesTabData;
+  public rulesTabData: UserFormDefnRule[];
+  /** `SystemFocus` off the definition — a system-owned definition is read-only wholesale (D-3(a)). */
+  public systemFocus: boolean = false;
   /** isEsd is used to check form type is user definition */
   public isEsd: boolean = false;
   public isRDE: boolean = false;
@@ -201,6 +213,7 @@ export class FormDefinitionComponent
   cmFunctions;
   maxcount: number = 35;
   @ViewChild('headerheight', { static: true }) myElementRef: ElementRef;
+  @ViewChild(RulesTabComponent) rulesTab: RulesTabComponent;
   @ViewChild(FieldsTabV2Component) fieldsTabComponent: FieldsTabV2Component;
   /**
    * The `Settings` popover. `sympl-overlay-panel` is a web component, so it is driven through its
@@ -225,6 +238,10 @@ export class FormDefinitionComponent
   public tabvalid;
   public activeIndex = 'Fields';
   private isSaved: boolean = false;
+  /** Guards the Rules-tab condition-field seed so it runs only on the *first* Apply that has a valid
+   * focus name and type — `initNewFocusDefnCondDict` stages a fresh work-copy and must not re-fire on
+   * every subsequent Apply. */
+  private newFocusDefnCondDictSeeded: boolean = false;
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
    * @param fb is the form builder
@@ -274,6 +291,7 @@ export class FormDefinitionComponent
     public cdRef: ChangeDetectorRef,
     public elementRef: ElementRef,
     public fieldTabService: FieldTabService,
+    public rulesTabService: RulesTabService,
     protected toastService: ToastNotificationService,
     private indexDbService: IndexDbService,
     private location: Location,
@@ -326,6 +344,12 @@ export class FormDefinitionComponent
   tabSelect(event) {
     if (event?.detail) {
       this.activeIndex = event?.detail?.name;
+      // The Rules tab's DevExtreme grid measures 0px while its panel is hidden and caches that, so its
+      // body/empty-state renders blank until a resize. Now that the panel is the active (visible) one,
+      // tell the tab to remeasure. See `RulesTabComponent.repaintGrid`.
+      if (this.activeIndex === 'Rules') {
+        this.rulesTab?.repaintGrid();
+      }
     }
   }
 
@@ -412,6 +436,39 @@ export class FormDefinitionComponent
     this.theForm.get('focusDefnType').setValue(this.deftype);
     this.setBreadCrumbValues();
   }
+
+  /**
+   * Seeds the Rules-tab condition-field picker for a **new** Focus Definition.
+   *
+   * An existing definition gets its work-copy handle from the GET, staged in `loadData` via
+   * `buildUserFormDefnCondDict` and published to `RulesTabService.condDictWorkId`. A new definition
+   * skips `loadData` entirely, so that signal stays 0 and the picker's `SessionID.WorkID` lookup never
+   * fires. Legacy opens a new definition with `Server.UserFormDefnNew`, which creates the session
+   * work-copy and returns its `WorkID` (UserFormDefinition.vb:6756); the same call is exposed as the
+   * `GetUserFormDefnNew` endpoint. Mirror that here: fetch a fresh definition and publish its `WorkID`.
+   *
+   * `Focus` origin / no standard file number is the FD case — `saveFocusDefinition` maps every Focus
+   * Definition type to `Origin = 'Focus'`, and only ESD (ExtendedScreen) carries a standard file number.
+   *
+   * Called from `applyChange()` — i.e. only once the user has entered a focus name and picked a focus
+   * type and clicked Apply, so the name passed to `UserFormDefnNew` is the real one.
+   */
+  private initNewFocusDefnCondDict(): void {
+    this.subSink.sink = this.focusService
+      .getUserFormDefnNew(this.name ?? '', FocusDefnCriteriaOrigin.Focus, 0)
+      .subscribe(
+        (response: FocusCriteriaDefn) => {
+          // The same WorkID drives the Fields-tab pickers (`FieldTabService.workId`) and the Rules-tab
+          // condition-field picker (`condDictWorkId`), matching what `loadData` seats for an existing form.
+          this.fieldTabService.workId = response?.WorkID;
+          this.rulesTabService.setCondDictWorkId(response?.WorkID);
+        },
+        () => {
+          /* Staging failure degrades to an empty condition-field picker; do not block the new form. */
+        }
+      );
+  }
+
   /** AfterViewInit - Potentially cancel the existing form */
   ngAfterViewInit() {
     this.assignFormValue();
@@ -745,11 +802,45 @@ export class FormDefinitionComponent
     }
   }
   /**
+   * D-12 — reinstates the Rules tab from a restored pill. `rulesTabData` is the tab's `theModel` input, so
+   * assigning it is what re-hydrates the FormArray (via the tab's `ngOnChanges`); the selected row is then
+   * pushed back so the user returns to the rule they were reading rather than to row 0.
+   *
+   * The selection is applied a frame later because the tab is created by an `@if (isDataLoaded)` branch —
+   * the `@ViewChild` is still undefined at the moment the stored data lands.
+   */
+  private restoreRulesFromStorage(storedData): void {
+    this.rulesTabData = storedData?.Rules ?? [];
+    const index = storedData?.selectedRuleIndex ?? -1;
+    const mode = storedData?.ruleBuilderMode;
+    setTimeout(() => {
+      this.rulesTab?.restoreSelection(index, mode);
+      this.cdRef.detectChanges();
+    }, 0);
+  }
+
+  /**
+   * The rules to persist, read out of the Rules tab's own FormArray rather than the `rulesTabData` array
+   * the GET populated. Reading the load-time array would silently discard every rule edit made in the
+   * session — a save that "succeeds" while dropping the user's work (CF-018/CF-027).
+   *
+   * Falls back to `rulesTabData` only when the tab was never instantiated (the FormArray is then empty and
+   * indistinguishable from "the user deleted all the rules", so the loaded set is the safe answer).
+   */
+  private getRulesPayload(): UserFormDefnRule[] {
+    const rulesArray = this.theForm?.get('rulesTab') as FormArray;
+    if (!rulesArray) {
+      return this.rulesTabData ?? [];
+    }
+    return this.rulesTabService.toRulesPayload(rulesArray);
+  }
+
+  /**
    * This method is for saving for-definition after all validations
    */
   public saveDefinition() {
     this.theForm.addControl('SaveValidation', new FormControl(this.theData?.SaveValidation || ''));
-    this.theData = this.formDefinitionService?.saveFocusDefinition(this.theData, this.theForm, this.rulesTabData);
+    this.theData = this.formDefinitionService?.saveFocusDefinition(this.theData, this.theForm, this.getRulesPayload());
     if (this.saveAnCancelStatus === true) {
       this.subSink.sink = this.formDefinitionService?.GetSaveddata(this.theData).subscribe(
         (response: FocusCriteriaDefn) => {
@@ -796,7 +887,48 @@ export class FormDefinitionComponent
     this.type = response.Type;
     this.fieldTabService.formType = this.type;
     this.fieldTabService.workId = response?.WorkID;
+        // here so the picker's `SessionID.WorkID` lookup key always matches the staged dictionary.
+    this.subSink.sink = this.formDefinitionService.buildUserFormDefnCondDict(response).subscribe(
+      (workId) => {
+     this.rulesTabService.setCondDictWorkId(workId);
+        // Publish the *staged* WorkID to the shared Rules-tab signal. The field-name picker's
+        // `condDictLookupID` computed reads this so its `SessionID.WorkID` lookup only fires once the
+        // server has actually staged the `FocusDefnConditions` dictionary.
+
+      },
+      () => {
+        /* Staging failure degrades to an empty condition-field picker; do not block loading the definition. */
+      }
+    );
+    // The definition's function code (FD / ESD / RDE…) — the Rules-tab condition field lookup passes it as
+    // `FunctionCode` so the server returns the type-appropriate `FocusDefnConditions` field list (legacy).
+    this.fieldTabService.functionCode = this.functionCode;
+
+    // Supplemental Rules-tab field domains (legacy `UserFormDefnCondDBFieldsGet` / `UserFormDefnActionAppVarsGet`).
+    // Clear first so a previously-opened definition's fields never leak, then (re)fetch: the `^MIDIC(2044)`
+    // Database Appvar condition fields (e.g. `ENCOUNTER:Accommodation Type`) and the Rule-Action app-vars.
+    // Without these a condition on a Database Appvar field could be authored (the picker is a live server
+    // lookup) but rendered — and round-tripped — blank on reopen/after save, since its name/value can only be
+    // resolved against this domain. Re-fetching here (loadData runs on initial open AND after Save & continue)
+    // is what keeps such a condition's field name and value on screen through a save.
+    this.rulesTabService.clearSupplementalFields();
+    this.subSink.sink = this.formDefinitionService.getUserFormDefnCondDBFields(response).subscribe(
+      (dbFields) => this.rulesTabService.setCondComparisonFields(dbFields),
+      () => {
+        /* No comparison fields degrades to the criteria-only picker; do not block loading the definition. */
+      }
+    );
+    this.subSink.sink = this.formDefinitionService.getUserFormDefnActionAppVars(response).subscribe(
+      (appVars) => this.rulesTabService.setActionAppVarFields(appVars),
+      () => {
+        /* No action app-vars degrades to the criteria-only action picker; do not block loading. */
+      }
+    );
+
     this.rulesTabData = response?.Rules;
+    // System-owned definitions are read-only wholesale; the Rules tab needs the flag to lock every rule
+    // (D-3(a)). It is not carried on `theData`, which `buildTheData` deliberately trims.
+    this.systemFocus = !!response?.SystemFocus;
     this.theForm?.get('OID')?.setValue(response?.OID);
     this.theForm.get('name')?.setValue(response?.Name);
     this.NotDuplicateFormName = response?.Name;
@@ -861,6 +993,8 @@ export class FormDefinitionComponent
     this.isDataLoaded = true;
     this.cdRef.detectChanges();
   }
+
+
   /*
    * * Save and continue/Close Logic
    */
@@ -1012,6 +1146,19 @@ export class FormDefinitionComponent
     this.formDefinitionService.enableEditInfo = false; // when user enable edit info section and to use in child component
     /**Bellow properties are used for new form  */
     if (this.isNewFormSlot) this.openItemsService.newPageStatus = false;
+
+    // Seed the Rules-tab condition-field picker for a brand-new Focus Definition — only now that the user
+    // has entered a focus name and picked a focus type and clicked Apply (see `initNewFocusDefnCondDict`).
+    if (
+      !this.newFocusDefnCondDictSeeded &&
+      this.isNewFormSlot &&
+      this.functionCode === MidasFunctions.FD &&
+      this.theForm?.getRawValue()?.name &&
+      this.theForm?.getRawValue()?.focusDefnType
+    ) {
+      this.newFocusDefnCondDictSeeded = true;
+      this.initNewFocusDefnCondDict();
+    }
 
     this.setBreadCrumbValues();
     this.ValidateFormName();
@@ -1313,6 +1460,17 @@ export class FormDefinitionComponent
       if (!storedData) {
         this.getFormValue(this.formOID);
       } else {
+        // Restore-from-cache skips `loadData`, so re-seat the shared service state the Rules-tab
+        // `FocusDefnConditions` lookup depends on: the work-copy handle (persisted on the entity) and the
+        // function code (route-derived, so read from the component). Without these the lookup's `LookupID`
+        // loses its `.WorkID` and the server returns an empty list (500).
+        this.fieldTabService.workId = storedData?.workId;
+        this.fieldTabService.functionCode = this.functionCode;
+        this.rulesTabService.setCondDictWorkId(storedData?.workId);
+        this.fieldsTabData = storedData?.Criteria ?? [];
+        // Re-seat the Rules tab: this restore path skips `loadData`, so without this the tab's `theModel`
+        // (`rulesTabData`) stays undefined and it reopens empty even though the Fields tab repopulates.
+        this.restoreRulesFromStorage(storedData);
         this.setFormFromSession();
         this.cdRef.detectChanges();
       }
@@ -1364,6 +1522,10 @@ export class FormDefinitionComponent
         reviewDate: ['', [this.customValidators.dateSyntaxValidator()]],
       }),
       fieldsTab: new FormArray([]),
+      // The Rules tab's editable copy of `Rules`. It lives on `theForm` (rather than only on the tab
+      // component) so the tab can be destroyed and recreated by the tabset without losing edits, and so
+      // `saveDefinition()` can read the rules out of the same place it reads every other tab.
+      rulesTab: new FormArray([]),
       rdeSaveOptions: new FormGroup({}),
       qualifyingTab: this.fb.group({
         qualifyingCriteria: ['', [this.customValidators.noInvalidCacheCharacters(), Validators.maxLength(32500)]],
@@ -1508,6 +1670,9 @@ export class FormDefinitionComponent
               this.formDefinitionService.formNameRef = storedData?.existingName;
               this.openItemsService.newPageStatus = storedData?.newFormStatus;
               this.formDefinitionService.fieldActiveStatusChanged = storedData?.fieldActiveStatusChanged;
+              this.rulesTabService.setCondDictWorkId(storedData?.workId);
+              this.fieldsTabData = storedData?.Criteria ?? [];
+              this.restoreRulesFromStorage(storedData);
               if (this.theData) {
                 this.finishLoading();
                 this.assignFields(storedData);
@@ -1546,6 +1711,10 @@ export class FormDefinitionComponent
     const storedData = this.getStoredData();
     if (storedData) {
       this.functionCode = storedData?.functionCode;
+      // Re-seat the Rules-tab lookup's shared state — this path also skips `loadData` (see `assignFormValue`).
+      this.fieldTabService.workId = storedData?.workId;
+      this.fieldTabService.functionCode = storedData?.functionCode;
+      this.rulesTabService.setCondDictWorkId(storedData?.workId);
       this.encounterOID = storedData?.encounterOID;
       this.patientOID = storedData?.patientOID;
       this.episodeOID = storedData?.episodeOID;
@@ -1580,6 +1749,8 @@ export class FormDefinitionComponent
       this.formDefinitionService.formNameRef = storedData?.existingName;
       this.openItemsService.newPageStatus = storedData?.newFormStatus;
       this.formDefinitionService.fieldActiveStatusChanged = storedData?.fieldActiveStatusChanged;
+      this.fieldsTabData = storedData?.Criteria ?? [];
+      this.restoreRulesFromStorage(storedData);
       if (this.theData) {
         this.finishLoading();
         this.assignFields(fromStorage);
@@ -1687,6 +1858,17 @@ export class FormDefinitionComponent
       authentication: this.authentication,
       preview: this.preview,
       theData: this.buildTheData(this.theData),
+      // Carry the work-copy handle so a restore path (which skips `loadData`) can re-seat
+      // `FieldTabService.workId` for the Rules-tab `FocusDefnConditions` lookup.
+      workId: this.fieldTabService?.workId,
+      // Persist the Rules tab alongside the sessionStorage entity so the `assignFormValue` restore path
+      // (`setFormFromSession`, which skips `loadData`) can repopulate it. Without this the Rules tab reopened
+      // empty while the Fields tab survived — Fields read `Criteria` back from IndexedDB independently, but
+      // the Rules tab's only source is `rulesTabData`, which this path never set. `getRawValue()` (not
+      // `value`) so a disabled/read-only system rule isn't dropped, matching `getSessionData()`.
+      Rules: (this.theForm?.get('rulesTab') as FormArray)?.getRawValue(),
+      selectedRuleIndex: this.rulesTab?.selectedIndex ?? -1,
+      ruleBuilderMode: this.rulesTab?.builderMode,
       defType: this.deftype,
       existingName: this.formDefinitionService?.formNameRef,
       fieldActiveStatusChanged: this.formDefinitionService?.fieldActiveStatusChanged,
@@ -2041,8 +2223,16 @@ export class FormDefinitionComponent
         : this.authentication,
       preview: this.theForm?.getRawValue()?.preview ? this.theForm?.getRawValue()?.preview : this.preview,
       previewScreenDate: this.theForm.getRawValue()?.previewScreen?.reviewDate,
+      // Carry the work-copy handle so a restore path (which skips `loadData`) can re-seat
+      // `FieldTabService.workId` for the Rules-tab `FocusDefnConditions` lookup.
+      workId: this.fieldTabService?.workId,
       theData: this.buildTheData(this.theData),
       Criteria: this.theForm?.getRawValue()?.fieldsTab,
+      // D-12 — `getRawValue()`, not `value`: a disabled control (a read-only system rule) is omitted from
+      // `value`, so restoring from it would drop those rows entirely.
+      Rules: (this.theForm?.get('rulesTab') as FormArray)?.getRawValue(),
+      selectedRuleIndex: this.rulesTab?.selectedIndex ?? -1,
+      ruleBuilderMode: this.rulesTab?.builderMode,
       defType: this.theForm?.getRawValue()?.focusDefnType ? this.theForm?.getRawValue()?.focusDefnType : this.deftype,
       existingName: this.formDefinitionService?.formNameRef,
       fieldActiveStatusChanged: this.formDefinitionService?.fieldActiveStatusChanged,

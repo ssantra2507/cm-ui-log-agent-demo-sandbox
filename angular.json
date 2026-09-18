@@ -195,6 +195,7 @@
               "../cm-services/claims-mgmt/**/*.spec.ts",
               "../cm-services/reporting/file-structure-explorer.service.spec.ts",
               "../cm-form-definition/form-definition/fields-tab-v2/**/*.spec.ts",
+              "../cm-form-definition/form-definition/rules-tab/**/*.spec.ts",
               "../cm-services/core/field-tab.service.spec.ts",
               "../cm-core/layout/listing-page/listing-page.component.spec.ts",
               "../cm-core/classes/navigation.spec.ts",
@@ -207,7 +208,8 @@
               "../cm-model/classes/care-management-functions.spec.ts",
               "../cm-services/core/focus.service.spec.ts",
               "../cm-services/core/form-definition.service.spec.ts",
-              "../cm-services/core/menu.service.spec.ts"
+              "../cm-services/core/menu.service.spec.ts",
+              "../cm-services/core/rules-tab.service.spec.ts"
             ],
             "tsConfig": "tsconfig.spec.json",
             "karmaConfig": "karma.conf.js",

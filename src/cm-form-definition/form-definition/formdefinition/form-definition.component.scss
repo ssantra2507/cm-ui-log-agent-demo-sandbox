@@ -699,6 +699,17 @@ body .p-dropdown {
  * scroll, rather than pushing the border past the bottom of the column.
  */
 /*
+ * `min-width: 0` down this whole flex chain, not just `min-height: 0`.
+ *
+ * `#form-def-tabpanel` is a flex *item* of `.Fields-container` (a `d-flex` row) and every element
+ * below it here is itself a flex parent. A flex item defaults to `min-width: auto`, so it refuses to
+ * shrink below its content's intrinsic min-content width. The Rules tab's two-pane split prefers
+ * ~1393px (789px grid + 588px builder), so without `min-width: 0` at each level that intrinsic width
+ * wins and the panel stays 1393px wide even when the Favorites/sidebar rail narrows `.left-container`
+ * to 75% — the builder pane then overflows *under* the rail (the rules-tab panes carry their own
+ * `min-width: 0` and are ready to shrink, but the constraint never reaches them). Adding it lets the
+ * 75% width propagate down so the split shrinks to fit instead of overflowing.
+ *
  * The two links the chain was missing: the region that wraps the tab area, and the card inside it.
  * Without these the grid's `height: 100%` had no definite ancestor, so it fell back to its intrinsic
  * height — and with `rowRenderingMode="virtual"` that intrinsic height is only the handful of rows
@@ -729,12 +740,14 @@ body .p-dropdown {
   display: flex;
   flex-direction: column;
   min-height: 0;
+  min-width: 0;
 }
 
 .Tabwidth {
   display: flex;
   flex: 1 1 auto;
   min-height: 0;
+  min-width: 0;
   width: 100%;
 }
 
@@ -743,6 +756,7 @@ body .p-dropdown {
   flex: 1 1 auto;
   flex-direction: column;
   min-height: 0;
+  min-width: 0;
   width: 100%;
 }
 
@@ -756,6 +770,24 @@ body .p-dropdown {
   flex: 1 1 auto;
   flex-direction: column;
   min-height: 0;
+  min-width: 0;
+}
+
+/*
+ * The `sympl-tab` wrapper is the actual flex *item* of `.sympl-tabs__content` — not the
+ * `sympl-segment` inside it. Alloy leaves it at `display: block` with the flex default
+ * `min-width: auto`, so it refuses to shrink below its content's intrinsic width (the ~1389px Rules
+ * split) and stays wide even though `.sympl-tabs__content` above it is correctly the 75% width —
+ * which is exactly where the overflow under the Favorites rail was originating. Making the *selected*
+ * tab a shrinkable flex column (`min-width: 0`) lets the constraint finally reach the segment and the
+ * split below it. Scoped with `:has()` to the selected tab so the hidden tabs are untouched.
+ */
+:host ::ng-deep sympl-tab:has(> sympl-segment.sympl-tab--selected) {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
 }
 
 :host ::ng-deep sympl-tab {
@@ -779,9 +811,17 @@ body .p-dropdown {
 :host ::ng-deep sympl-segment.sympl-tab--selected {
   flex: 1 1 auto;
   min-height: 0;
+  /* Pair to the chain above: without `min-width: 0` this segment (the last flex parent over the
+     rules-tab host) refuses to shrink below the split's intrinsic width, re-introducing the overflow
+     under the Favorites rail one level lower down. */
+  min-width: 0;
   overflow: auto;
   padding-top: 0.5rem;
   width: 100%;
+}
+
+:host ::ng-deep sympl-tab[name='Rules'] sympl-segment.sympl-tab--selected {
+  overflow: visible;
 }
 
 :host ::ng-deep .sympl-tabs__header {

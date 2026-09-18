@@ -206,6 +206,38 @@ export class FormDefinitionService {
     return this.focusService.getSaveddata(body);
   }
 
+  /**
+   * Stages the per-session `FocusDefnConditions` on-the-fly dictionary (legacy `dicCondField`) for the given
+   * definition, mirroring the legacy Criteria->Rules tab switch. Returns the WorkID the dictionary was staged
+   * under; the Rules-tab field-name picker composes its lookup key as `SessionID.WorkID`.
+   * @param body the current form definition object
+   * @returns the WorkID the condition dictionary was staged under
+   */
+  public buildUserFormDefnCondDict(body: FocusCriteriaDefn): Observable<number> {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return this.focusService.buildUserFormDefnCondDict(body);
+  }
+
+  /**
+   * The definition's underlying-database comparison fields (legacy `UserFormDefnCondDBFieldsGet`,
+   * `UserFormDefinition.vb:11388`) — the `^MIDIC(2044)` Database Appvar fields (e.g. `ENCOUNTER:Accommodation
+   * Type`) the Rules-tab condition picker offers alongside the definition's own criteria. Without this domain
+   * a condition on one of those fields renders — and round-trips — blank, because its name/value can only be
+   * resolved against this list.
+   */
+  public getUserFormDefnCondDBFields(body: FocusCriteriaDefn) {
+    return this.focusService.getUserFormDefnCondDBFields(body?.Name, body?.Origin, body?.Type, body?.StandardFileNumber);
+  }
+
+  /**
+   * The definition's Rule-Action target app-vars (legacy `UserFormDefnActionAppVarsGet`,
+   * `UserFormDefinition.vb:11743`, Focus origin only) — `:COMPLETED`, `:FOCUS ID NUMBER` — merged into the
+   * action field lists.
+   */
+  public getUserFormDefnActionAppVars(body: FocusCriteriaDefn) {
+    return this.focusService.getUserFormDefnActionAppVars(body?.Name);
+  }
+
   private enableEditBInfoSubject = new BehaviorSubject<string>('field-wrapper');
   enableEditBInfo$ = this.enableEditBInfoSubject.asObservable();
 
@@ -688,7 +720,10 @@ export class FormDefinitionService {
       RDESaveLinkPtName: theForm?.getRawValue()?.rdeSaveOptions?.rdeSaveOptions?.RDESaveLinkPtName || false,
       RDESaveLinkUrl: theForm?.getRawValue()?.rdeSaveOptions?.rdeSaveOptions?.RDESaveLinkUrl || '',
       RDESaveText: theForm?.getRawValue()?.rdeSaveOptions?.rdeSaveOptions?.RDESaveText || '',
-      Rules: rulesTabData || '',
+      // D-10 — `|| ''` sent an empty *string* for a definition with no rules, which the server reads as a
+      // malformed list rather than an empty one. `Rules` is an array on the wire, so an empty array is the
+      // only correct "no rules" payload.
+      Rules: rulesTabData ?? [],
     };
     return SaveObject;
   }
