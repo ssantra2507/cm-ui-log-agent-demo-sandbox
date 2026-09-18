@@ -6,7 +6,7 @@ import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { ToastrModule } from 'ngx-toastr';
-import { AuthService, CoreService as ApiCoreService, HomeService } from 'projects/cm-midas-api';
+import { AuthService, CoreService as ApiCoreService, HomeService, NeonatalService, QMService } from 'projects/cm-midas-api';
 import { AuthenticationService, CoreService } from 'src/cm-services/public-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { EhExpandableGridComponent } from '../expandable-grid/eh-expandable-grid.component';
@@ -36,6 +36,10 @@ describe('ExposuresTabComponent', () => {
         AuthService,
         AuthenticationService,
         CMValidators,
+        // LockingService (injected via DictionaryService -> AuthenticationService -> OpenitemsService)
+        // needs QMService and NeonatalService alongside CoreService.
+        QMService,
+        NeonatalService,
         // The Communicable Exposures detail panel projects cm-comment, which injects ActivatedRoute.
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: new Map() } } },
       ],
