@@ -931,6 +931,19 @@ describe('FormDefinitionService', () => {
       const result = service.saveFocusDefinition(mockTheData, form, null);
       expect(result.Rules as any).toBe('');
     });
+
+    it('should set Rules to empty string when rulesTabData is an empty array', () => {
+      const form = makeForm('Risk');
+      const result = service.saveFocusDefinition(mockTheData, form, []);
+      expect(result.Rules as any).toBe('');
+    });
+
+    it('should pass rulesTabData through when it has entries', () => {
+      const form = makeForm('Risk');
+      const rules = [{ ruleId: 1 }] as any;
+      const result = service.saveFocusDefinition(mockTheData, form, rules);
+      expect(result.Rules as any).toBe(rules);
+    });
   });
 
   // ─── isMandatoryFieldsMissing ──────────────────────────────────────────────

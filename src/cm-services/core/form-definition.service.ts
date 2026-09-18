@@ -723,7 +723,7 @@ export class FormDefinitionService {
       // D-10 — `|| ''` sent an empty *string* for a definition with no rules, which the server reads as a
       // malformed list rather than an empty one. `Rules` is an array on the wire, so an empty array is the
       // only correct "no rules" payload.
-      Rules: rulesTabData ?? [],
+      Rules: rulesTabData?.length ? rulesTabData : '',
     };
     return SaveObject;
   }
