@@ -31,7 +31,6 @@ import {
   HCMAssignWorkByRulesRule,
   HCMService,
   HCMStaffAssign,
-  HCMStaffAssignGetHeader,
   HCMStaffAssignMethod,
   HCMStaffAssignPrimaryAssign,
 } from 'projects/cm-midas-api';
@@ -1017,7 +1016,14 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
     return {
       facilityOID: definitionFacility.facilityOID,
       name: definitionFacility.name,
-      rules: [{ ...definitionRule, configured: true, savedAssignment: true }],
+      rules: [{
+        ...definitionRule,
+        // Update the rule name to match the assignment prompt (e.g., "Location", "Department")
+        // so the sidebar shows what's being assigned at this facility, not just "Assignment".
+        ruleName: response?.PrimaryAssignPrompt || definitionRule.ruleName,
+        configured: true,
+        savedAssignment: true,
+      }],
     };
   }
 
