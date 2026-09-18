@@ -1,0 +1,147 @@
+/*
+ * Users tab layout. The flex chain continues the shell's (D-21): cards fixed, grid+panel row taking the
+ * rest, grid body scrolling inside itself. `height: 100%` resolves because `display-jobs.component.scss`
+ * extends the same chain into the Alloy `.sympl-tab--selected` wrapper this component is projected into
+ * (that wrapper is otherwise a plain `display: block` box with no height of its own).
+ */
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+}
+
+.users-tab {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  gap: 0.75rem;
+  padding-bottom: 0.5rem;
+
+  &__cards {
+    display: flex;
+    gap: 0.75rem;
+    flex: 0 0 auto;
+  }
+
+  &__body {
+    display: flex;
+    gap: 0.75rem;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  /*
+   * The grid shrinks when the panel opens instead of being covered by it (D-14) — a monitoring screen
+   * whose list disappears behind the detail of one row loses the comparison the list is for.
+   */
+  &__grid {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  &__panel {
+    flex: 0 0 20rem;
+    max-width: 20rem;
+    min-height: 0;
+  }
+}
+
+/*
+ * Required by `scrollHeight="flex"`. PrimeNG's own `.p-datatable-flex-scrollable` rules carry equal
+ * specificity, so these need `!important` to win — the same treatment, for the same reason, as
+ * files-interfaces/file-manager/file-manager.component.scss.
+ */
+.users-tab__grid {
+  p-table {
+    display: flex !important;
+    flex-direction: column !important;
+    height: 100% !important;
+    min-height: 0 !important;
+  }
+
+  ::ng-deep .p-datatable {
+    display: flex !important;
+    flex-direction: column !important;
+    height: 100% !important;
+    min-height: 0 !important;
+  }
+
+  ::ng-deep .p-datatable-wrapper {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 1 auto !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+  }
+}
+
+/*
+ * D-22. `.p-datatable-tbody > tr:hover` and `&.p-highlight` are given the SAME background globally in
+ * cm-app/styles.scss, which makes "the row under my pointer" and "the row I selected" indistinguishable
+ * on a screen whose whole interaction is picking one row and acting on it. Overridden here so the two
+ * are deliberately different: hover is a light wash, selection is tinted and carries a left edge.
+ */
+.users-tab__grid ::ng-deep .display-jobs-users-grid {
+  /*
+   * Backgrounds are set on every `td` of the row, not on the `tr` itself: each cell paints its own
+   * (opaque) background on top of the row, so a `tr:hover`/`tr.p-highlight` background alone never
+   * shows through — only the cell under the pointer did, which read as "one cell highlighted" instead
+   * of "row highlighted". Targeting `> td` paints every cell of the row the same colour.
+   */
+  .p-datatable-tbody > tr {
+    cursor: pointer;
+
+    &:hover > td {
+      background-color: var(--alloy-alias-color-background-subtle) !important;
+    }
+
+    &.p-highlight > td {
+      background-color: var(--alloy-alias-color-background-primary-subtle) !important;
+    }
+
+    &.p-highlight {
+      box-shadow: inset 3px 0 0 0 var(--alloy-alias-color-border-focus);
+    }
+
+    /* Hover over the already-selected row keeps the selected colour — moving the pointer must not
+       look like the selection moved. */
+    &.p-highlight:hover > td {
+      background-color: var(--alloy-alias-color-background-primary-subtle) !important;
+    }
+  }
+}
+
+/* Status pill (D-3). A styled span, not `sympl-tag` — see display-jobs.component.scss for why. */
+.status-pill {
+  display: inline-block;
+  padding: 0.0625rem 0.5rem;
+  border-radius: 1rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+
+  &--active {
+    background-color: var(--alloy-alias-color-status-success-subtle);
+    color: var(--alloy-alias-color-status-success-strong);
+  }
+
+  &--idle {
+    background-color: var(--alloy-alias-color-status-warning-subtle);
+    color: var(--alloy-alias-color-status-warning-strong);
+  }
+
+  &--inactive {
+    background-color: var(--alloy-alias-color-background-subtle);
+    color: var(--alloy-alias-color-text-subtle);
+  }
+}

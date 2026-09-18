@@ -1,0 +1,122 @@
+@import 'src/cm-app/commonmixins.scss';
+
+/*
+ * Session detail panel. Sits beside the grid and scrolls independently of it, so a long detail list
+ * never drags the grid's own scroll position with it.
+ *
+ * Header shape matches the app's real sidebar panel — the "Document list" panel opened from Claims
+ * Management (`cm-app/app/ui/sidebar/sidebar.component.html:353-367` / `.scss:298-301,240-242`): a
+ * fixed title in `header-text` typography, a close icon, and `review-heading-border` as the rule under
+ * the header row. Reusing those same mixin calls instead of a separate hand-rolled title style keeps
+ * this panel visually consistent with that reference panel.
+ */
+:host {
+  display: block;
+  height: 100%;
+  min-height: 0;
+}
+
+.session-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background-color: var(--alloy-alias-color-background-light);
+  border: 1px solid var(--alloy-alias-color-border-subtle);
+
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    flex: 0 0 auto;
+    padding: 0.75rem 1rem;
+    @include border(--alloy-alias-color-border-subtle, 'bottom');
+
+    .header-text {
+      @include typography-content(headingxssemibold, --alloy-alias-color-text-strong);
+      font-weight: var(--alloy-alias-type-headingsm-weight) !important;
+    }
+
+    sympl-icon {
+      cursor: pointer;
+      color: #6c757d;
+      flex-shrink: 0;
+
+      &:hover {
+        color: #212529;
+      }
+    }
+  }
+
+  &__body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  &__heading {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  &__name {
+    font-weight: 600;
+    color: var(--alloy-alias-color-text-strong);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__code {
+    font-size: 0.75rem;
+    color: var(--alloy-alias-color-text-subtle);
+  }
+
+  &__actions-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  /*
+   * Two columns from one <dl>: a definition list is the correct element for label/value pairs, and the
+   * grid layout is what gives it the aligned two-column read the design asks for.
+   */
+  &__details {
+    display: grid;
+    grid-template-columns: minmax(6rem, 40%) 1fr;
+    gap: 0.25rem 0.75rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--alloy-alias-color-border-subtle);
+    font-size: 0.8125rem;
+
+    dt {
+      font-weight: 400;
+      color: var(--alloy-alias-color-text-subtle);
+    }
+
+    dd {
+      margin: 0;
+      color: var(--alloy-alias-color-text-default);
+      overflow-wrap: anywhere;
+    }
+  }
+
+  /*
+   * The destructive action is separated by a rule rather than coloured red: `sympl-*` has no destructive
+   * button variant in the Alloy surface this repo consumes, and hand-colouring one would fork the design
+   * system. Recorded as a divergence rather than faked.
+   */
+  &__danger {
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--alloy-alias-color-border-subtle);
+  }
+}

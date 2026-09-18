@@ -1,0 +1,113 @@
+<!--
+  Session detail panel. Every field here is read-only: legacy's JobStatus edits nothing about a session,
+  it only acts on it.
+
+  `Message user` and `Message All Users` sit on the SAME row (D-7) — legacy has them as two separate
+  buttons in different places, and pairing them makes the scope difference legible at the moment of
+  choosing. The destructive action is last and visually separated for the same reason.
+-->
+@if (session) {
+  <aside class="session-panel" [attr.data-testid]="'display-jobs-session-panel'">
+    <!--
+      Header shape matches the app's actual sidebar panel convention — the "Document list" panel opened
+      from Claims Management (`cm-app/app/ui/sidebar/sidebar.component.html:353-367`): a fixed "Session
+      details" title in `.header-text`, a close icon, and `.review-heading-border` underlining the row.
+      The record identity (name) reads as content below the header, not as the header itself.
+    -->
+    <div class="session-panel__header">
+      <div class="header-text mb-0">Session details</div>
+      <sympl-icon
+        name="si-x"
+        size="sm"
+        aria-label="Close the session details"
+        (click)="closePanel.emit()"
+        [attr.data-testid]="'display-jobs-session-panel-close'"
+      ></sympl-icon>
+    </div>
+
+    <div class="session-panel__body">
+      <div class="session-panel__heading">
+        <span class="session-panel__name">{{ session.UserName }}</span>
+        <span class="session-panel__code">{{ session.UserCode }}</span>
+      </div>
+
+      <!--
+        Hidden, not disabled, when the target form's function code is unknown or not held (CF-026): a
+        permanently disabled link advertises a capability that is not there.
+      -->
+      <div class="session-panel__actions-row">
+        @if (canOpenUserDefinition) {
+          <sympl-tertiary-button
+            type="button"
+            text="Open User Definition"
+            [disabled]="isBusy"
+            (click)="openUserDefinition.emit(session)"
+            [attr.data-testid]="'display-jobs-session-panel-user-definition'"
+          ></sympl-tertiary-button>
+        }
+
+        <!-- D-7: the two message scopes side by side, so "this user" vs "everyone" is a visible choice. -->
+        <sympl-secondary-button
+          type="button"
+          icon="si-mail"
+          text="Message user"
+          [disabled]="isBusy"
+          (click)="messageUser.emit(session)"
+          [attr.data-testid]="'display-jobs-session-panel-message-user'"
+        ></sympl-secondary-button>
+      </div>
+
+      <sympl-tertiary-button
+        type="button"
+        icon="si-users"
+        text="Message All Users"
+        [disabled]="isBusy"
+        (click)="messageAllUsers.emit()"
+        [attr.data-testid]="'display-jobs-session-panel-message-all'"
+      ></sympl-tertiary-button>
+
+      <dl class="session-panel__details">
+        <dt>Status</dt>
+        <dd [attr.data-testid]="'display-jobs-session-panel-status'">{{ session.status }}</dd>
+
+        <!-- D-10: legacy returns LoginTime and renders it nowhere. -->
+        <dt>Login time</dt>
+        <dd [attr.data-testid]="'display-jobs-session-panel-logintime'">{{ session.LoginTime || '—' }}</dd>
+
+        <!-- The server's own formatted string, never re-derived from the numeric minutes. -->
+        <dt>Idle time</dt>
+        <dd [attr.data-testid]="'display-jobs-session-panel-idletime'">{{ session.IdleTimeDisplay || '—' }}</dd>
+
+        <!-- Legacy's column label for Namespace is "Area"; kept, so the two clients read the same. -->
+        <dt>Area</dt>
+        <dd>{{ session.Namespace || '—' }}</dd>
+
+        <dt>Workstation</dt>
+        <dd>{{ session.Workstation || '—' }}</dd>
+
+        <dt>IP address</dt>
+        <dd>{{ session.IPAddress || '—' }}</dd>
+
+        <dt>Server</dt>
+        <dd>{{ session.Server || '—' }}</dd>
+
+        <dt>Process ID</dt>
+        <dd>{{ session.PID || '—' }}</dd>
+
+        <dt>Session ID</dt>
+        <dd>{{ session.SessionID }}</dd>
+      </dl>
+
+      <div class="session-panel__danger">
+        <sympl-secondary-button
+          type="button"
+          icon="si-x"
+          text="Terminate session"
+          [disabled]="isBusy"
+          (click)="terminateSession.emit(session)"
+          [attr.data-testid]="'display-jobs-session-panel-terminate'"
+        ></sympl-secondary-button>
+      </div>
+    </div>
+  </aside>
+}

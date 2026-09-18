@@ -1,0 +1,34 @@
+/* Modal title, matching the weight the other System Management dialogs use. */
+.license-title {
+  font-weight: 600;
+}
+
+.license-empty {
+  color: var(--alloy-alias-color-text-subtle);
+}
+
+.license-col-value {
+  width: 12rem;
+}
+
+/*
+ * The raw blob panel. `white-space: pre-wrap` and a monospace family are the point: the server's own
+ * column alignment is the only structure the text has, and a proportional font destroys it.
+ */
+.license-raw {
+  max-height: 18rem;
+  overflow: auto;
+  padding: 0.5rem;
+  margin: 0;
+  font-family: monospace;
+  font-size: 0.8125rem;
+  white-space: pre-wrap;
+  background-color: var(--alloy-alias-color-background-subtle);
+  border: 1px solid var(--alloy-alias-color-border-subtle);
+  border-radius: 0.25rem;
+}
+
+/* Room for the absolutely-positioned footer strip the shared .btn-footer class provides. */
+#DisplayJobsLicenseContainer {
+  padding-bottom: 3.5rem;
+}

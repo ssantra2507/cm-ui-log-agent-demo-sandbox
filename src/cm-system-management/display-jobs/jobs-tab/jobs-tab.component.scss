@@ -1,0 +1,122 @@
+/*
+ * Continues the shell's flex chain (D-21): cards fixed, grid taking the rest and scrolling internally.
+ * `height: 100%` resolves because `display-jobs.component.scss` extends the same chain into the Alloy
+ * `.sympl-tab--selected` wrapper this component is projected into (that wrapper is otherwise a plain
+ * `display: block` box with no height of its own).
+ */
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+}
+
+.jobs-tab {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  gap: 0.75rem;
+  padding-bottom: 0.5rem;
+
+  &__cards {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex: 0 0 auto;
+  }
+
+  /*
+   * The aggregate running-memory figure, NOT a fourth card (D-5) — a flex sibling of the three
+   * bucket cards, `flex: 0 0 auto` so it takes only its own width instead of sharing the cards'
+   * equal `flex: 1 1 0`.
+   */
+  &__memory {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    flex: 0 0 auto;
+    white-space: nowrap;
+    color: var(--alloy-alias-color-text-subtle);
+  }
+
+  &__memory-icon {
+    font-size: 1rem;
+    color: var(--alloy-alias-color-text-subtle);
+  }
+
+  &__grid {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+}
+
+/* Required by `scrollHeight="flex"`; `!important` beats PrimeNG's equal-specificity flex-scrollable rules. */
+.jobs-tab__grid {
+  p-table {
+    display: flex !important;
+    flex-direction: column !important;
+    height: 100% !important;
+    min-height: 0 !important;
+  }
+
+  ::ng-deep .p-datatable {
+    display: flex !important;
+    flex-direction: column !important;
+    height: 100% !important;
+    min-height: 0 !important;
+  }
+
+  ::ng-deep .p-datatable-wrapper {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 1 auto !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+  }
+}
+
+/*
+ * D-22, read-only half. There is no selectable row here, so only hover is styled — and the default
+ * pointer cursor is kept deliberately, because a pointer cursor on a row that cannot be clicked promises
+ * an interaction this tab does not have.
+ */
+/* Same fix as users-tab.component.scss: background goes on every `td` of the row, not the `tr`, or
+   only the cell under the pointer visibly highlights. */
+.jobs-tab__grid ::ng-deep .display-jobs-jobs-grid {
+  .p-datatable-tbody > tr:hover > td {
+    background-color: var(--alloy-alias-color-background-subtle) !important;
+  }
+}
+
+/* State bucket pill (D-4). Styled span, not `sympl-tag` — see display-jobs.component.scss. */
+.state-pill {
+  display: inline-block;
+  padding: 0.0625rem 0.5rem;
+  border-radius: 1rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  white-space: nowrap;
+
+  &--running {
+    background-color: var(--alloy-alias-color-status-success-subtle);
+    color: var(--alloy-alias-color-status-success-strong);
+  }
+
+  &--waiting {
+    background-color: var(--alloy-alias-color-status-warning-subtle);
+    color: var(--alloy-alias-color-status-warning-strong);
+  }
+
+  &--idle {
+    background-color: var(--alloy-alias-color-background-subtle);
+    color: var(--alloy-alias-color-text-subtle);
+  }
+}

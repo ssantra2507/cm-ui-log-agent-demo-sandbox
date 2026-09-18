@@ -1,0 +1,191 @@
+/*
+ * Scroll containment for the Display Jobs shell (D-21).
+ *
+ * Every rule in the first block is load-bearing and copied from the sibling shell
+ * (files-interfaces/files-and-interfaces.component.scss): the page chrome — title row, status chip,
+ * tools links, tab strip — has to stay put while only the grid body scrolls. That needs an unbroken
+ * `flex: 1 1 auto; min-height: 0` chain from the page root down to the `sympl-tabs` content pane,
+ * because a flex child's default `min-height: auto` lets it grow past its parent and hands the
+ * scrollbar to the page instead of the grid. Removing any one link silently reintroduces the
+ * scroll-the-whole-page behaviour.
+ */
+.display-jobs-page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.display-jobs-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+
+  .padding-content {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+
+    // No Save/Close footer band on this screen (Close is the footer pill's own ✕, CF-005), so nothing
+    // else stops the tab body short of the app shell's pinned open-items pill strip
+    // (footer.component.scss: `.bottom-bar { position: fixed; bottom: 0; height: 38px }` at >=768px).
+    // This is the one spot in the flex chain that actually shrinks `.sympl-tabs__content`'s measured
+    // bottom (unlike padding added deeper on `.tabs-container`, which only redistributes space inside
+    // the already-sized card and never moves its edge).
+    padding-bottom: 0.75rem;
+  }
+}
+
+.form-top-bar {
+  // module-form.scss fixes .form-top-bar at height: 40px, which clips row 2 (chip + lock/refresh
+  // buttons) added below the title row. Let it grow with its content instead (same fix as
+  // drug-therapy.component.scss).
+  flex: 0 0 auto;
+  height: auto;
+  min-height: 40px;
+}
+
+.form-background {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+
+  .form-area {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+.main-title-container {
+  justify-content: space-between;
+  display: flex;
+  align-items: center;
+}
+
+.title-container {
+  display: flex;
+  align-items: center;
+}
+
+.button-group {
+  gap: 0.5rem;
+}
+
+.lockout-row {
+  // Uniform gap between chip / lock-out button / refresh button — the chip no longer carries its own
+  // margin (`me-3`), so this is the single source of spacing for the whole row.
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.tabs-container {
+  // Bottom padding, not 0: with no save/close footer band on this screen, the tab content otherwise
+  // sits flush against the app shell's pinned tab-switcher pills below it — every other module gets
+  // that gap for free from its own footer's padding.
+  padding: 1rem 1rem 0.75rem 1.5rem;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/*
+ * Lock-out state chip (D-13). A locally styled span, not `sympl-tag`: that element is not used
+ * anywhere in `src/` and is not part of the `AlloyFormsModule` surface this repo consumes, so
+ * introducing it here would be a new convention rather than a reuse. Colours come from the Alloy
+ * semantic tokens so the chip tracks the theme.
+ */
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: 1rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+  white-space: nowrap;
+
+  &__icon {
+    font-size: 0.75rem;
+    line-height: 1.25rem;
+  }
+
+  &__area {
+    font-weight: 400;
+  }
+
+  &--open {
+    background-color: var(--alloy-alias-color-status-success-subtle);
+    color: var(--alloy-alias-color-status-success-strong);
+  }
+
+  &--locked {
+    background-color: var(--alloy-alias-color-status-warning-subtle);
+    color: var(--alloy-alias-color-status-warning-strong);
+  }
+}
+
+/*
+ * The `sympl-tabs` half of the same chain. `::ng-deep` is required and intentional: the tab strip and
+ * its content pane are inside the Alloy web component's own DOM, which this component's emulated view
+ * encapsulation cannot reach. Scoped under `.display-jobs-page` so it cannot leak to another screen's
+ * tabs. `max-height: 100%` pairs with `min-height: 0` — without it the content pane still measures
+ * itself from its children.
+ */
+::ng-deep .display-jobs-page {
+  sympl-tabs {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: 100%;
+
+    .sympl-tabs__header__container {
+      flex: 0 0 auto;
+    }
+
+    // `overflow: hidden`, not `auto`: scrolling belongs to the grid alone (D-21). Each tab fills this
+    // pane via the flex chain below and scrolls internally, so this pane needing its own scrollbar
+    // means that chain is broken somewhere — `auto` was papering over that with a second, page-level
+    // scrollbar instead of surfacing it.
+    .sympl-tabs__content {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: hidden;
+      max-height: 100%;
+    }
+
+    // The chain has to continue INTO the Alloy tab wrapper itself: `sympl-tab.css` ships
+    // `.sympl-tab--selected { display: block; }`, a plain block box with no height of its own, so a
+    // `height: 100%` on the projected tab component below never has anything to resolve against.
+    // Stencil renders this component scoped (not shadow DOM), so its class is reachable and
+    // overridable from here like `.sympl-tabs__content` above — same technique, one link further down.
+    //
+    // `.sympl-tab--selected` actually lands on the internal `<sympl-segment>` element (verified via
+    // DOM inspection), not on `<sympl-tab>` itself. One level below THAT, Stencil's scoped-slot
+    // polyfill wraps the slotted tab component in a bare, class-less `<div>` — the chain has to reach
+    // through that anonymous wrapper too, via `> div`, or it collapses to the projected component's
+    // own content height instead of the space available.
+    .sympl-tab--selected {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 auto;
+      min-height: 0;
+      height: 100%;
+
+      > div {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 auto;
+        min-height: 0;
+        height: 100%;
+      }
+    }
+  }
+}
