@@ -1525,7 +1525,7 @@
 .wa-tree-card {
   border: 0.0625rem solid var(--alloy-comp-color-table-border-default);
   border-radius: 0.375rem;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .wa-node {
