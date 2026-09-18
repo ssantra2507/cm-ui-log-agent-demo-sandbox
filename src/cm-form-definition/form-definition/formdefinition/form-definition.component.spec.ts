@@ -1552,9 +1552,11 @@ describe('FormDefinitionComponent', () => {
     expect(component.formTitle).toEqual('User Field Definition');
   });
 
-  it('Should call getDefinitionName - FDI', () => {
-    component.getDefinitionName('FDI');
-    expect(component.formTitle).toEqual('Focus Definition');
+  // FDI is Focus Definition *Import*, not an inquiry code — it never routes to this screen, so it
+  // must fall to the default branch rather than resolving as a Focus Definition.
+  it('Should call getDefinitionName - FDI falls through to the default branch', () => {
+    expect(component.getDefinitionName('FDI')).toBe('');
+    expect(component.formTitle).not.toEqual('Focus Definition');
   });
 
   it('Should call getDefinitionName - default returns empty', () => {
@@ -2257,11 +2259,13 @@ describe('FormDefinitionComponent', () => {
   });
 
   // ====== ngAfterViewInit FDI and ESDI branches ======
-  it('should set isFD to true if functionCode is FDI', () => {
+  // Read-only Focus Definition routes as FD and carries its mode on a flag, so FDI must not turn on
+  // the Focus Definition shell.
+  it('should leave isFD false if functionCode is FDI', () => {
     component.functionCode = MidasFunctions.FDI;
     spyOn(component, 'assignFormValue');
     component.ngAfterViewInit();
-    expect(component.isFD).toBeTruthy();
+    expect(component.isFD).toBeFalse();
   });
 
   it('should set isEsd and maxcount for ESDI', () => {
