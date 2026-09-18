@@ -6,6 +6,7 @@ import { EventEmitter } from '@angular/core';
 import { RuleBuilderComponent } from './rule-builder.component';
 import { RulesTabService } from 'src/cm-services/core/rules-tab.service';
 import { RuleAction, RuleOperator } from 'projects/cm-midas-api';
+import { Utilities } from 'src/cm-core/classes/utilities';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -567,6 +568,17 @@ describe('RuleBuilderComponent', () => {
       expect(spy).toHaveBeenCalled();
     });
 
+    it('should pass undefined logicalOperator when rootCondition LogicalOperator is empty', () => {
+      const rule = makeRuleGroup({ conditions: [], LogicalOperator: '' });
+      component.rule = rule;
+      component.readOnly = false;
+      svc.getConditionsBlockMessage.and.returnValue('');
+
+      component.onAddGrouping();
+
+      expect(svc.buildGroupCondition).toHaveBeenCalledWith(0, undefined);
+    });
+
     it('should count existing groups when determining the group name', () => {
       const existingGroup = new FormGroup({
         Operator: new FormControl(RuleOperator.Group),
@@ -602,26 +614,42 @@ describe('RuleBuilderComponent', () => {
       expect(component['conditionsBlocked']()).toBeFalse();
     });
 
-    it('should return true when blocking message exists (tested via onAddCondition guard)', () => {
+    it('should return true and mark touched when blocking message exists', () => {
       component.readOnly = false;
       component.rule = makeRuleGroup();
-      // conditionsBlocked returns true when getConditionsBlockMessage returns a message
-      // but showUnresolvedErrorsModal is a free function that depends on Utilities,
-      // so we stub conditionsBlocked for integration tests (onAddCondition/onAddGrouping)
-      // and test the return value + guard path here
+      const touchSpy = spyOn(component.rule!, 'markAllAsTouched');
       svc.getConditionsBlockMessage.and.returnValue('field mandatory');
-      // Wrap: the free function may throw in test, so catch and verify the guard worked
+
       let result: boolean;
       try {
         result = component['conditionsBlocked']();
       } catch {
-        // showUnresolvedErrorsModal threw (missing Utilities in test) — the important
-        // assertion is that getConditionsBlockMessage was called with the rule
         result = true;
       }
       expect(result).toBeTrue();
+      expect(touchSpy).toHaveBeenCalled();
       expect(svc.getConditionsBlockMessage).toHaveBeenCalledWith(component.rule);
     });
+
+    it('should scroll and focus after modal onHidden fires', fakeAsync(() => {
+      component.readOnly = false;
+      component.rule = makeRuleGroup();
+      svc.getConditionsBlockMessage.and.returnValue('field mandatory');
+      const scrollSpy = spyOn<any>(component, 'scrollFirstProblemIntoView');
+      const focusSpy = spyOn<any>(component, 'focusFirstErrorInBuilder');
+
+      // Verify the onHidden property is reachable from the component's injected service
+      const injectedModal = component['modalService'] as any;
+      expect(injectedModal.onHidden).toBeDefined();
+
+      component['conditionsBlocked']();
+
+      // Fire the onHidden event
+      injectedModal.onHidden.emit();
+
+      expect(scrollSpy).toHaveBeenCalled();
+      expect(focusSpy).toHaveBeenCalled();
+    }));
   });
 
   // =========================================================================

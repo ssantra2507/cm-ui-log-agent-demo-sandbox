@@ -347,6 +347,34 @@ describe('LogicGroupComponent', () => {
       component.dropCondition(node, { previousIndex: 0, currentIndex: 1 } as any);
       expect(spy).not.toHaveBeenCalled();
     });
+
+    it('should rebuild the FormArray via clear + push after reorder', () => {
+      const child1 = makeLeaf({ FieldID: 10 });
+      const child2 = makeLeaf({ FieldID: 20 });
+      const node = makeGroupNode([child1, child2]);
+      const conditions = component.conditionsOf(node);
+      spyOn(conditions, 'clear').and.callThrough();
+      spyOn(conditions, 'push').and.callThrough();
+
+      component.dropCondition(node, { previousIndex: 0, currentIndex: 1 } as any);
+
+      expect(conditions.clear).toHaveBeenCalled();
+      expect(conditions.push).toHaveBeenCalledTimes(2);
+      expect(conditions.at(0)).toBe(child2);
+      expect(conditions.at(1)).toBe(child1);
+    });
+
+    it('should use empty array fallback when conditions has no controls property', () => {
+      const node = makeGroupNode([makeLeaf()]);
+      const fakeConditions = { controls: undefined as any, clear: jasmine.createSpy('clear'), push: jasmine.createSpy('push') };
+      spyOn(component, 'conditionsOf').and.returnValue(fakeConditions as any);
+      const spy = spyOn(component.treeChanged, 'emit');
+
+      component.dropCondition(node, { previousIndex: 0, currentIndex: 1 } as any);
+
+      expect(fakeConditions.clear).toHaveBeenCalled();
+      expect(spy).toHaveBeenCalled();
+    });
   });
 
   // =========================================================================
@@ -424,6 +452,15 @@ describe('LogicGroupComponent', () => {
 
     it('should pass 0 when parent has no existing groups', () => {
       const parent = makeGroupNode([makeLeaf()], { LogicalOperator: LOGICAL_AND });
+      component.addGroup(parent);
+      expect(svc.buildGroupCondition).toHaveBeenCalledWith(0, LOGICAL_AND);
+    });
+
+    it('should handle parent with no Conditions control (nullish coalescing fallback)', () => {
+      const parent = new FormGroup({ LogicalOperator: new FormControl(LOGICAL_AND) }) as FormGroup;
+      svc.buildGroupCondition.and.callFake((count: number, op?: string) =>
+        makeGroupNode([], { GroupName: `New Group Condition ${count + 1}`, LogicalOperator: op ?? LOGICAL_AND })
+      );
       component.addGroup(parent);
       expect(svc.buildGroupCondition).toHaveBeenCalledWith(0, LOGICAL_AND);
     });

@@ -5,8 +5,10 @@ import { LogicBlockComponent } from './logic-block.component';
 import { RulesTabService, LOGICAL_AND } from 'src/cm-services/core/rules-tab.service';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
-import { DictTerm, FocusCriteriaDefnCriteria, MidasFunctions, RuleOperator } from 'projects/cm-midas-api';
+import { DictTerm, Dictionary, FocusCriteriaDefnCriteria, MidasFunctions, RuleOperator } from 'projects/cm-midas-api';
 import { signal } from '@angular/core';
+import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
+import { CMValidators } from 'src/cm-core/classes/validators';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -42,12 +44,18 @@ function makeCondition(overrides: Record<string, any> = {}): FormGroup {
   });
 }
 
-function makeCriteria(fieldId: number, name: string, responseType: string = 'TEXT'): FocusCriteriaDefnCriteria {
+function makeCriteria(
+  fieldId: number,
+  name: string,
+  responseType: string = 'TEXT',
+  extras: Record<string, any> = {}
+): FocusCriteriaDefnCriteria {
   return {
     FieldID: fieldId,
     Criteria: name,
     ResponseValidation: { OID: 0, Code: '', Name: responseType },
     SystemField: false,
+    ...extras,
   } as FocusCriteriaDefnCriteria;
 }
 
@@ -806,6 +814,1218 @@ describe('LogicBlockComponent', () => {
       control.markAsTouched();
       const result = component.validationError(control);
       expect(typeof result).toBe('string');
+    });
+  });
+
+  // =========================================================================
+  // valueFieldTerm
+  // =========================================================================
+
+  describe('valueFieldTerm', () => {
+    it('should return term when it has OID', () => {
+      component.condition = makeCondition({
+        Values: [{ FieldTerm: { OID: 5, Code: '', Name: 'VF' }, FieldID: 5 }],
+      });
+      expect(component.valueFieldTerm(0).OID).toBe(5);
+    });
+
+    it('should fall back to fieldTermForId when term has no OID', () => {
+      component.condition = makeCondition({ Values: [{ FieldTerm: null, FieldID: 3 }] });
+      svc.fieldTermForId.and.returnValue({ OID: 3, Code: '', Name: 'Resolved' });
+      const result = component.valueFieldTerm(0);
+      expect(result.Name).toBe('Resolved');
+      expect(svc.fieldTermForId).toHaveBeenCalledWith(3, component.valueFieldOptions);
+    });
+  });
+
+  // =========================================================================
+  // dictLookupValueTerm
+  // =========================================================================
+
+  describe('dictLookupValueTerm', () => {
+    it('should return the DictionaryTerm value at the given index', () => {
+      component.condition = makeCondition({
+        Values: [{ DictionaryTerm: { OID: 9, Code: '', Name: 'RoleTerm' } }],
+      });
+      const result = component.dictLookupValueTerm(0);
+      expect(result.OID).toBe(9);
+      expect(result.Name).toBe('RoleTerm');
+    });
+  });
+
+  // =========================================================================
+  // condDictLookupID — non-empty case
+  // =========================================================================
+
+  describe('condDictLookupID (with workId)', () => {
+    it('should return SessionID.WorkID when condDictWorkId is set', () => {
+      const workIdSignal = svc.condDictWorkId as any;
+      workIdSignal.set(42);
+      expect(component.condDictLookupID()).toBe('SID123.42');
+    });
+  });
+
+  // =========================================================================
+  // effectiveFieldId (private, via hasFieldSelected / fieldTerm)
+  // =========================================================================
+
+  describe('effectiveFieldId (private)', () => {
+    it('should fall back to FieldTerm OID when FieldID and ApplicationVariable OID are 0', () => {
+      component.condition = makeCondition({
+        FieldID: 0,
+        ApplicationVariable: null,
+        FieldTerm: { OID: 15, Code: '', Name: 'FT' },
+      });
+      expect(component.hasFieldSelected).toBeTrue();
+    });
+
+    it('should return 0 when no id anywhere', () => {
+      component.condition = makeCondition({
+        FieldID: 0,
+        ApplicationVariable: null,
+        FieldTerm: null,
+      });
+      expect(component.hasFieldSelected).toBeFalse();
+    });
+  });
+
+  // =========================================================================
+  // selectedFieldRow / effectiveConditionFields (private, via fieldLabel)
+  // =========================================================================
+
+  describe('effectiveConditionFields (private)', () => {
+    it('should append selectedFieldRow when it is not in domain', () => {
+      component.condition = makeCondition({
+        FieldID: 99,
+        FieldTerm: { OID: 99, Code: '', Name: 'SpecialField' },
+        FieldType: { OID: 0, Code: '', Name: 'TEXT' },
+      });
+      svc.getConditionFieldDomain.and.returnValue([makeCriteria(1, 'Other')]);
+      expect(component.fieldLabel).toBe('SpecialField');
+    });
+  });
+
+  // =========================================================================
+  // valueDictionary / valueDictLookupID / valueDictIsNotInEnum
+  // =========================================================================
+
+  describe('valueDictionary getter', () => {
+    it('should return empty when no dictionary value', () => {
+      component.condition = makeCondition({ FieldID: 0, Dictionary: null });
+      expect(component.valueDictionary).toBe('');
+    });
+
+    it('should return enum key when Dictionary matches a known enum value', () => {
+      component.condition = makeCondition({ FieldID: 1, Dictionary: 'RiskEventTypes_8' as Dictionary });
+      svc.getConditionFieldDomain.and.returnValue([]);
+      expect(component.valueDictionary).toBe('EventTypes');
+    });
+
+    it('should return NotDefinedInEnum when Dictionary does not match any enum value', () => {
+      component.condition = makeCondition({ FieldID: 1, Dictionary: 'SomeCustomDict_999' as Dictionary });
+      svc.getConditionFieldDomain.and.returnValue([]);
+      expect(component.valueDictionary).toBe(DictionaryEnum.NotDefinedInEnum);
+    });
+  });
+
+  describe('valueDictLookupID getter', () => {
+    it('should return empty when dictionary is a known enum member', () => {
+      component.condition = makeCondition({ FieldID: 1, Dictionary: 'RiskEventTypes_8' as Dictionary });
+      svc.getConditionFieldDomain.and.returnValue([]);
+      expect(component.valueDictLookupID).toBe('');
+    });
+
+    it('should return SessionID.DictionaryNo for a non-enum dictionary', () => {
+      component.condition = makeCondition({ FieldID: 5, Dictionary: 'SomeCustomDict_999' as Dictionary });
+      svc.getConditionFieldDomain.and.returnValue([makeCriteria(5, 'F', 'TEXT', { DictionaryNo: 77 })]);
+      expect(component.valueDictLookupID).toBe('SID123.77');
+    });
+
+    it('should return empty when non-enum dictionary but no DictionaryNo on row', () => {
+      component.condition = makeCondition({ FieldID: 5, Dictionary: 'SomeCustomDict_999' as Dictionary });
+      svc.getConditionFieldDomain.and.returnValue([makeCriteria(5, 'F')]);
+      expect(component.valueDictLookupID).toBe('');
+    });
+
+    it('should return SessionID.DictionaryNo via row DictionaryNumber when condition Dictionary is null', () => {
+      component.condition = makeCondition({ FieldID: 5, Dictionary: null });
+      svc.getConditionFieldDomain.and.returnValue([
+        makeCriteria(5, 'F', 'TEXT', { DictionaryNumber: 'SomeCustomDict_999', DictionaryNo: 88 }),
+      ]);
+      expect(component.valueDictLookupID).toBe('SID123.88');
+    });
+  });
+
+  // =========================================================================
+  // decomposeElapsed (private, via ensureElapsedControls → syncValueValidators)
+  // =========================================================================
+
+  describe('decomposeElapsed (private)', () => {
+    it('should return empty parts for empty UserEntered', () => {
+      const result = component['decomposeElapsed'](0);
+      expect(result).toEqual(['', '']);
+    });
+
+    it('should split total minutes for elapsedtime', () => {
+      svc.conditionValueKind.and.returnValue('elapsedtime');
+      component.condition = makeCondition({ Values: [{ UserEntered: '150' }] });
+      expect(component['decomposeElapsed'](0)).toEqual(['2', '30']);
+    });
+
+    it('should return [raw, ""] for NaN in elapsedtime', () => {
+      svc.conditionValueKind.and.returnValue('elapsedtime');
+      component.condition = makeCondition({ Values: [{ UserEntered: 'abc' }] });
+      expect(component['decomposeElapsed'](0)).toEqual(['abc', '']);
+    });
+
+    it('should split decimal total hours for elapsedcombined', () => {
+      svc.conditionValueKind.and.returnValue('elapsedcombined');
+      component.condition = makeCondition({ Values: [{ UserEntered: '50.5' }] });
+      expect(component['decomposeElapsed'](0)).toEqual(['2', '2.5']);
+    });
+
+    it('should handle decimal with NaN left part in elapsedcombined', () => {
+      svc.conditionValueKind.and.returnValue('elapsedcombined');
+      component.condition = makeCondition({ Values: [{ UserEntered: 'abc.5' }] });
+      expect(component['decomposeElapsed'](0)).toEqual(['0', '0.5']);
+    });
+
+    it('should split integer total hours for elapsedcombined', () => {
+      svc.conditionValueKind.and.returnValue('elapsedcombined');
+      component.condition = makeCondition({ Values: [{ UserEntered: '50' }] });
+      expect(component['decomposeElapsed'](0)).toEqual(['2', '2']);
+    });
+
+    it('should return [raw, ""] for NaN integer in elapsedcombined', () => {
+      svc.conditionValueKind.and.returnValue('elapsedcombined');
+      component.condition = makeCondition({ Values: [{ UserEntered: 'xyz' }] });
+      expect(component['decomposeElapsed'](0)).toEqual(['xyz', '']);
+    });
+  });
+
+  // =========================================================================
+  // onElapsedPartChange
+  // =========================================================================
+
+  describe('onElapsedPartChange', () => {
+    function makeConditionWithElapsed(p1: any, p2: any, ue: string = ''): FormGroup {
+      const cond = makeCondition({ Values: [{ UserEntered: ue }] });
+      const vg = cond.get('Values.0') as FormGroup;
+      vg.addControl('ElapsedPart1', new FormControl(p1));
+      vg.addControl('ElapsedPart2', new FormControl(p2));
+      return cond;
+    }
+
+    it('should compose hours*60+minutes for elapsedtime', () => {
+      svc.conditionValueKind.and.returnValue('elapsedtime');
+      component.condition = makeConditionWithElapsed('2', '30');
+      component.onElapsedPartChange(0);
+      expect((component.valuesArray.at(0) as FormGroup).get('UserEntered')!.value).toBe('150');
+      expect(component.condition.dirty).toBeTrue();
+    });
+
+    it('should compose days*24+hours for elapsedcombined', () => {
+      svc.conditionValueKind.and.returnValue('elapsedcombined');
+      component.condition = makeConditionWithElapsed('2', '3');
+      component.onElapsedPartChange(0);
+      expect((component.valuesArray.at(0) as FormGroup).get('UserEntered')!.value).toBe('51');
+    });
+
+    it('should set combined to empty when both parts are empty', () => {
+      svc.conditionValueKind.and.returnValue('elapsedtime');
+      component.condition = makeConditionWithElapsed('', '');
+      component.onElapsedPartChange(0);
+      expect((component.valuesArray.at(0) as FormGroup).get('UserEntered')!.value).toBe('');
+    });
+
+    it('should use raw part when NaN', () => {
+      svc.conditionValueKind.and.returnValue('elapsedtime');
+      component.condition = makeConditionWithElapsed('abc', '');
+      component.onElapsedPartChange(0);
+      expect((component.valuesArray.at(0) as FormGroup).get('UserEntered')!.value).toBe('abc');
+    });
+
+    it('should return early when composed value matches current (echo guard)', () => {
+      svc.conditionValueKind.and.returnValue('elapsedtime');
+      component.condition = makeConditionWithElapsed('', '', '');
+      const spy = spyOn<any>(component.condition, 'markAsDirty');
+      component.onElapsedPartChange(0);
+      expect(spy).not.toHaveBeenCalled();
+    });
+  });
+
+  // =========================================================================
+  // syncValueValidators (private, via rebuildPickerDomains → addValue)
+  // =========================================================================
+
+  describe('syncValueValidators (private)', () => {
+    it('should set time validator when valueKind is time', () => {
+      svc.conditionValueKind.and.returnValue('time');
+      component.condition = makeCondition({ Values: [{ UserEntered: '' }] });
+      component['syncValueValidators']();
+      const ue = (component.valuesArray.at(0) as FormGroup).get('UserEntered')!;
+      expect(ue.validator).toBeTruthy();
+    });
+
+    it('should set integer validator when valueKind is integer', () => {
+      svc.conditionValueKind.and.returnValue('integer');
+      component.condition = makeCondition({ Values: [{ UserEntered: '' }] });
+      component['syncValueValidators']();
+      const ue = (component.valuesArray.at(0) as FormGroup).get('UserEntered')!;
+      expect(ue.validator).toBeTruthy();
+    });
+
+    it('should clear validators for other value kinds', () => {
+      svc.conditionValueKind.and.returnValue('text');
+      component.condition = makeCondition({ Values: [{ UserEntered: '' }] });
+      const ue = (component.valuesArray.at(0) as FormGroup).get('UserEntered')!;
+      ue.setValidators([() => ({ test: true })]);
+      component['syncValueValidators']();
+      expect(ue.validator).toBeNull();
+    });
+
+    it('should add elapsed controls for elapsedtime kind', () => {
+      svc.conditionValueKind.and.returnValue('elapsedtime');
+      component.condition = makeCondition({ Values: [{ UserEntered: '150' }] });
+      component['syncValueValidators']();
+      const vg = component.valuesArray.at(0) as FormGroup;
+      expect(vg.get('ElapsedPart1')).toBeTruthy();
+      expect(vg.get('ElapsedPart2')).toBeTruthy();
+    });
+
+    it('should add elapsed controls for elapsedcombined kind', () => {
+      svc.conditionValueKind.and.returnValue('elapsedcombined');
+      component.condition = makeCondition({ Values: [{ UserEntered: '50' }] });
+      component['syncValueValidators']();
+      const vg = component.valuesArray.at(0) as FormGroup;
+      expect(vg.get('ElapsedPart1')).toBeTruthy();
+      expect(vg.get('ElapsedPart2')).toBeTruthy();
+    });
+
+    it('should refresh validators on existing elapsed controls', () => {
+      svc.conditionValueKind.and.returnValue('elapsedtime');
+      component.condition = makeCondition({ Values: [{ UserEntered: '60' }] });
+      const vg = component.valuesArray.at(0) as FormGroup;
+      vg.addControl('ElapsedPart1', new FormControl('1'));
+      vg.addControl('ElapsedPart2', new FormControl('0'));
+      component['syncValueValidators']();
+      expect(vg.get('ElapsedPart1')!.validator).toBeTruthy();
+    });
+
+    it('should remove elapsed controls when kind switches away from elapsed', () => {
+      svc.conditionValueKind.and.returnValue('text');
+      component.condition = makeCondition({ Values: [{ UserEntered: '' }] });
+      const vg = component.valuesArray.at(0) as FormGroup;
+      vg.addControl('ElapsedPart1', new FormControl('1'));
+      vg.addControl('ElapsedPart2', new FormControl('0'));
+      component['syncValueValidators']();
+      expect(vg.get('ElapsedPart1')).toBeNull();
+      expect(vg.get('ElapsedPart2')).toBeNull();
+    });
+
+    it('should skip value group with no UserEntered control', () => {
+      component.condition = makeCondition({ Values: [{}] });
+      const vg = component.valuesArray.at(0) as FormGroup;
+      vg.removeControl('UserEntered');
+      expect(() => component['syncValueValidators']()).not.toThrow();
+    });
+  });
+
+  // =========================================================================
+  // setDateTime echo guard (private, via onDateTimeDateChange)
+  // =========================================================================
+
+  describe('setDateTime echo guard (private)', () => {
+    it('should return early when combined equals current value', () => {
+      component.condition = makeCondition({ Values: [{ UserEntered: '2024-01-01#14:30' }] });
+      const spy = spyOn<any>(component.condition, 'markAsDirty');
+      component.onDateTimeDateChange(0, '2024-01-01');
+      expect(spy).not.toHaveBeenCalled();
+    });
+  });
+
+  // =========================================================================
+  // onFieldChange — deeper branches
+  // =========================================================================
+
+  describe('onFieldChange (deeper branches)', () => {
+    it('should backfill FieldTerm on echo when held term is blank', () => {
+      component.condition = makeCondition({
+        FieldID: 5,
+        FieldTerm: { OID: 0, Code: '', Name: '' },
+        ApplicationVariable: { OID: 5, Code: '', Name: 'AppVar' },
+      });
+      svc.getConditionFieldDomain.and.returnValue([makeCriteria(5, 'AppVar')]);
+      component.onFieldChange({ OID: 5, Code: '', Name: 'AppVar' });
+      expect((component.condition.get('FieldTerm')!.value as DictTerm).Name).toBe('AppVar');
+    });
+
+    it('should fall back to operator equal when current operator is not in new options', () => {
+      component.condition = makeCondition({ FieldID: 0, Operator: 'InList' });
+      svc.getConditionFieldDomain.and.returnValue([makeCriteria(10, 'New', 'DATE')]);
+      svc.getOperatorsForResponseType.and.returnValue([{ key: RuleOperator.GreaterThan, text: 'Greater Than' }]);
+      component.onFieldChange({ OID: 10, Code: '', Name: 'New' });
+      expect(component.condition.get('Operator')!.value).toBe(RuleOperator.GreaterThan);
+    });
+
+    it('should set FieldType on the condition from the picked row response type', () => {
+      component.condition = makeCondition({ FieldID: 0 });
+      svc.getConditionFieldDomain.and.returnValue([makeCriteria(10, 'New', 'DATE')]);
+      svc.getOperatorsForResponseType.and.returnValue([{ key: RuleOperator.Equal, text: 'Equal' }]);
+      component.onFieldChange({ OID: 10, Code: '', Name: 'New' });
+      const ft = component.condition.get('FieldType')!.value as DictTerm;
+      expect(ft.Name).toBe('DATE');
+    });
+
+    it('should set Dictionary on the condition from the picked row DictionaryNumber', () => {
+      component.condition = makeCondition({ FieldID: 0 });
+      svc.getConditionFieldDomain.and.returnValue([
+        makeCriteria(10, 'New', 'SELECT SINGLE', { DictionaryNumber: 'MyDict_42' }),
+      ]);
+      svc.getOperatorsForResponseType.and.returnValue([{ key: RuleOperator.Equal, text: 'Equal' }]);
+      component.onFieldChange({ OID: 10, Code: '', Name: 'New' });
+      expect(component.condition.get('Dictionary')!.value).toBe('MyDict_42');
+    });
+
+    it('should use echo name+id check for new condition (effectiveFieldId === 0)', () => {
+      component.condition = makeCondition({
+        FieldID: 0,
+        FieldTerm: { OID: 0, Code: '', Name: 'SameName' },
+      });
+      svc.getConditionFieldDomain.and.returnValue([]);
+      const spy = spyOn<any>(component.condition, 'markAsDirty');
+      component.onFieldChange({ OID: 0, Code: '', Name: 'SameName' });
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    it('should use displayOid from term OID when fieldId resolves to 0', () => {
+      component.condition = makeCondition({ FieldID: 0 });
+      svc.getConditionFieldDomain.and.returnValue([]);
+      svc.getOperatorsForResponseType.and.returnValue([{ key: RuleOperator.Equal, text: 'Equal' }]);
+      component.onFieldChange({ OID: 77, Code: '', Name: 'Unknown' });
+      expect((component.condition.get('FieldTerm')!.value as DictTerm).OID).toBe(77);
+    });
+  });
+
+  // =========================================================================
+  // fieldIdForName (private, via fieldTerm getter)
+  // =========================================================================
+
+  describe('fieldIdForName (private)', () => {
+    it('should return 0 for empty name', () => {
+      expect(component['fieldIdForName']('')).toBe(0);
+    });
+
+    it('should return 0 for null name', () => {
+      expect(component['fieldIdForName'](null as any)).toBe(0);
+    });
+
+    it('should return FieldID when name matches criteria case-insensitively', () => {
+      svc.getConditionFieldDomain.and.returnValue([makeCriteria(42, 'MyField')]);
+      expect(component['fieldIdForName']('myfield')).toBe(42);
+    });
+
+    it('should return 0 when no match found', () => {
+      svc.getConditionFieldDomain.and.returnValue([makeCriteria(1, 'Other')]);
+      expect(component['fieldIdForName']('Nonexistent')).toBe(0);
+    });
+  });
+
+  // =========================================================================
+  // resolveCriteriaFieldId (private, via onFieldChange)
+  // =========================================================================
+
+  describe('resolveCriteriaFieldId (private)', () => {
+    it('should match by OID first', () => {
+      svc.getConditionFieldDomain.and.returnValue([makeCriteria(10, 'F')]);
+      const result = component['resolveCriteriaFieldId']({ OID: 10, Code: '', Name: 'Different' });
+      expect(result).toBe(10);
+    });
+
+    it('should match by name when OID does not match', () => {
+      svc.getConditionFieldDomain.and.returnValue([makeCriteria(10, 'MatchMe')]);
+      const result = component['resolveCriteriaFieldId']({ OID: 999, Code: '', Name: 'MatchMe' });
+      expect(result).toBe(10);
+    });
+
+    it('should fall back to server OID when neither matches', () => {
+      svc.getConditionFieldDomain.and.returnValue([makeCriteria(1, 'Other')]);
+      const result = component['resolveCriteriaFieldId']({ OID: 777, Code: '', Name: 'Nope' });
+      expect(result).toBe(777);
+    });
+
+    it('should handle null term gracefully', () => {
+      svc.getConditionFieldDomain.and.returnValue([]);
+      const result = component['resolveCriteriaFieldId'](null as any);
+      expect(result).toBe(0);
+    });
+  });
+
+  // =========================================================================
+  // refreshCategoricalOptions — merging stored values
+  // =========================================================================
+
+  describe('refreshCategoricalOptions (private)', () => {
+    it('should merge stored DictionaryTerm codes not in the option list', () => {
+      svc.getCategoricalValueOptions.and.returnValue([{ key: 'A', text: 'Alpha' }]);
+      component.condition = makeCondition({
+        FieldID: 1,
+        Values: [{ DictionaryTerm: { OID: 0, Code: 'B', Name: 'Beta' } }],
+      });
+      svc.getConditionFieldDomain.and.returnValue([makeCriteria(1, 'F')]);
+      component['refreshCategoricalOptions']();
+      expect(component['categoricalValueOptions'].length).toBe(2);
+      expect(component['categoricalValueOptions'][1].key).toBe('B');
+    });
+
+    it('should not duplicate codes already in the option list', () => {
+      svc.getCategoricalValueOptions.and.returnValue([{ key: 'A', text: 'Alpha' }]);
+      component.condition = makeCondition({
+        FieldID: 1,
+        Values: [{ DictionaryTerm: { OID: 0, Code: 'A', Name: 'Alpha' } }],
+      });
+      svc.getConditionFieldDomain.and.returnValue([makeCriteria(1, 'F')]);
+      component['refreshCategoricalOptions']();
+      expect(component['categoricalValueOptions'].length).toBe(1);
+    });
+  });
+
+  // =========================================================================
+  // dictLocalValueTerm — code not found in options (OID=0 fallback)
+  // =========================================================================
+
+  describe('dictLocalValueTerm (code not in options)', () => {
+    it('should return OID=0 when code does not match any option', () => {
+      component['categoricalValueOptions'] = [{ key: 'A', text: 'Alpha' }];
+      component.condition = makeCondition({
+        Values: [{ DictionaryTerm: { OID: 0, Code: 'Z', Name: '' } }],
+      });
+      const term = component.dictLocalValueTerm(0);
+      expect(term.OID).toBe(0);
+      expect(term.Code).toBe('Z');
+    });
+  });
+
+  // =========================================================================
+  // valueFieldName — fallback to fieldLabel
+  // =========================================================================
+
+  describe('valueFieldName (fallback to fieldLabel)', () => {
+    it('should fall back to fieldLabel when FieldTerm and AppVar names are empty', () => {
+      svc.fieldTermForId.and.returnValue({ OID: 3, Code: '', Name: 'Resolved' });
+      component.condition = makeCondition({ FieldID: 3, FieldTerm: null, ApplicationVariable: null });
+      expect(component.valueFieldName).toBe('Resolved');
+    });
+
+    it('should return empty when nothing resolves', () => {
+      svc.fieldTermForId.and.returnValue({ OID: 0, Code: '', Name: '' });
+      component.condition = makeCondition({ FieldID: 0, FieldTerm: null, ApplicationVariable: null });
+      expect(component.valueFieldName).toBe('');
+    });
+  });
+
+  // =========================================================================
+  // valuesMissing — empty rows array
+  // =========================================================================
+
+  describe('valuesMissing (empty rows)', () => {
+    it('should return false when rows array is empty', () => {
+      svc.operatorNeedsNoValue.and.returnValue(false);
+      component.condition = makeCondition();
+      component.valuesArray.clear();
+      expect(component.valuesMissing).toBeFalse();
+    });
+  });
+
+  // =========================================================================
+  // valueMissing — DictionaryTerm.Name branch
+  // =========================================================================
+
+  describe('valueMissing (DictionaryTerm Name)', () => {
+    it('should return false when DictionaryTerm has Name only', () => {
+      component.condition = makeCondition({
+        Values: [{ DictionaryTerm: { OID: 0, Code: '', Name: 'HasName' } }],
+      });
+      expect(component.valueMissing(0)).toBeFalse();
+    });
+  });
+
+  // =========================================================================
+  // valuePills — ApplicationVariable.Name fallback
+  // =========================================================================
+
+  describe('valuePills (ApplicationVariable.Name)', () => {
+    it('should use ApplicationVariable.Name when other names are empty', () => {
+      component.condition = makeCondition({
+        IsValue: true,
+        Values: [{
+          FieldTerm: null,
+          DictionaryTerm: null,
+          ApplicationVariable: { OID: 1, Code: '', Name: 'AppVarName' },
+          UserEntered: '',
+        }],
+      });
+      expect(component.valuePills[0].text).toBe('AppVarName');
+    });
+  });
+
+  // =========================================================================
+  // TARGETED BRANCH COVERAGE — null/undefined fallback paths
+  // =========================================================================
+
+  describe('null-fallback branches', () => {
+    // onFieldChange: term?.Name ?? '' (line 607)
+    it('onFieldChange should handle term with undefined Name', () => {
+      component.condition = makeCondition({ FieldID: 0 });
+      svc.getConditionFieldDomain.and.returnValue([makeCriteria(10, 'F')]);
+      svc.getOperatorsForResponseType.and.returnValue([{ key: RuleOperator.Equal, text: 'Equal' }]);
+      component.onFieldChange({ OID: 10, Code: '', Name: undefined as any });
+      expect((component.condition.get('FieldTerm')!.value as DictTerm).Name).toBe('');
+    });
+
+    // onFieldChange: pickedRow with no ResponseValidation (line 622 ?? '' fallback)
+    it('onFieldChange should handle pickedRow with no ResponseValidation', () => {
+      component.condition = makeCondition({ FieldID: 0 });
+      const criteria = makeCriteria(10, 'F');
+      (criteria as any).ResponseValidation = null;
+      svc.getConditionFieldDomain.and.returnValue([criteria]);
+      svc.getOperatorsForResponseType.and.returnValue([{ key: RuleOperator.Equal, text: 'Equal' }]);
+      component.onFieldChange({ OID: 10, Code: '', Name: 'F' });
+      expect(component.condition.get('FieldType')!.value).toBeNull();
+    });
+
+    // onFieldChange: operatorOptions empty → RuleOperator.Equal fallback (line 636)
+    it('onFieldChange should fall back to RuleOperator.Equal when operator options are empty', () => {
+      component.condition = makeCondition({ FieldID: 0, Operator: 'InList' });
+      svc.getConditionFieldDomain.and.returnValue([makeCriteria(10, 'F')]);
+      svc.getOperatorsForResponseType.and.returnValue([]);
+      component.onFieldChange({ OID: 10, Code: '', Name: 'F' });
+      expect(component.condition.get('Operator')!.value).toBe(RuleOperator.Equal);
+    });
+
+    // onValueFieldChange: term?.Name ?? '' (line 655)
+    it('onValueFieldChange should handle term with undefined Name', () => {
+      component.condition = makeCondition({ Values: [{ FieldID: 0 }] });
+      svc.getConditionFieldDomain.and.returnValue([makeCriteria(7, 'VF')]);
+      component.onValueFieldChange(0, { OID: 7, Code: '', Name: undefined as any });
+      const ft = (component.valuesArray.at(0) as FormGroup).get('FieldTerm')!.value as DictTerm;
+      expect(ft.Name).toBe('');
+    });
+
+    // onDictLocalValueChange: term with no Code (line 707 falsy branch)
+    it('onDictLocalValueChange should treat term with null Code as empty string code', () => {
+      component.condition = makeCondition({
+        Values: [{ DictionaryTerm: { OID: 0, Code: '', Name: '' } }],
+      });
+      const spy = spyOn<any>(component.condition, 'markAsDirty');
+      component.onDictLocalValueChange(0, { OID: 1, Code: null as any, Name: 'X' });
+      // null Code → '' matches held '' → echo guard fires
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    // onDictLocalValueChange: term?.Name ?? '' (line 715)
+    it('onDictLocalValueChange should handle term with undefined Name', () => {
+      component.condition = makeCondition({
+        Values: [{ DictionaryTerm: null }],
+      });
+      component.onDictLocalValueChange(0, { OID: 1, Code: 'NEW', Name: undefined as any });
+      const dt = (component.valuesArray.at(0) as FormGroup).get('DictionaryTerm')!.value as DictTerm;
+      expect(dt.Name).toBe('');
+    });
+
+    // onDictLookupValueChange: term with no OID (line 734 || 0)
+    it('onDictLookupValueChange should handle term with undefined OID', () => {
+      component.condition = makeCondition({ Values: [{ DictionaryTerm: null }] });
+      component.onDictLookupValueChange(0, { OID: undefined as any, Code: '', Name: 'NewRole' });
+      const dt = (component.valuesArray.at(0) as FormGroup).get('DictionaryTerm')!.value as DictTerm;
+      expect(dt.OID).toBe(0);
+      expect(dt.Name).toBe('NewRole');
+    });
+
+    // onDictLookupValueChange: term?.Name ?? '' and held?.Name ?? '' (line 738)
+    it('onDictLookupValueChange should treat undefined Name as empty for echo check', () => {
+      component.condition = makeCondition({
+        Values: [{ DictionaryTerm: { OID: 5, Code: '', Name: undefined as any } }],
+      });
+      const spy = spyOn<any>(component.condition, 'markAsDirty');
+      component.onDictLookupValueChange(0, { OID: 5, Code: '', Name: undefined as any });
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    // onDictLookupValueChange: term?.Name ?? '' on setValue (line 741)
+    it('onDictLookupValueChange should write empty Name when term Name is undefined', () => {
+      component.condition = makeCondition({ Values: [{ DictionaryTerm: null }] });
+      component.onDictLookupValueChange(0, { OID: 8, Code: '', Name: undefined as any });
+      const dt = (component.valuesArray.at(0) as FormGroup).get('DictionaryTerm')!.value as DictTerm;
+      expect(dt.Name).toBe('');
+    });
+
+    // setDateTime: date ?? '' and time ?? '' (lines 795-796)
+    it('onDateTimeDateChange should handle null date param', () => {
+      component.condition = makeCondition({ Values: [{ UserEntered: 'old#time' }] });
+      component.onDateTimeDateChange(0, null as any);
+      expect((component.valuesArray.at(0) as FormGroup).get('UserEntered')!.value).toBe('#time');
+    });
+
+    it('onDateTimeTimeChange should handle null time param', () => {
+      component.condition = makeCondition({ Values: [{ UserEntered: 'date#old' }] });
+      component.onDateTimeTimeChange(0, null as any);
+      expect((component.valuesArray.at(0) as FormGroup).get('UserEntered')!.value).toBe('date#');
+    });
+
+    // fieldTerm: resolvedId || term.OID fallback (line 327)
+    it('fieldTerm should use term.OID when resolvedId is 0', () => {
+      component.condition = makeCondition({
+        FieldID: 0,
+        FieldTerm: { OID: 55, Code: '', Name: 'MyField' },
+        ApplicationVariable: null,
+      });
+      svc.getConditionFieldDomain.and.returnValue([]);
+      const result = component.fieldTerm;
+      expect(result.OID).toBe(55);
+      expect(result.Name).toBe('MyField');
+    });
+
+    // dictLocalValueTerm: held?.Name ?? '' (line 700)
+    it('dictLocalValueTerm should use empty when held Name is null', () => {
+      component['categoricalValueOptions'] = [{ key: 'X', text: 'XVal' }];
+      component.condition = makeCondition({
+        Values: [{ DictionaryTerm: { OID: 0, Code: 'X', Name: null as any } }],
+      });
+      const term = component.dictLocalValueTerm(0);
+      expect(term.Name).toBe('');
+    });
+
+    // valueDictIsNotInEnum: Dictionary.NotDefinedInEnum branch (line 506-507)
+    it('valueDictLookupID should treat NotDefinedInEnum Dictionary as not-in-enum', () => {
+      component.condition = makeCondition({ FieldID: 5, Dictionary: 'NotDefinedInEnum' as Dictionary });
+      svc.getConditionFieldDomain.and.returnValue([makeCriteria(5, 'F', 'TEXT', { DictionaryNo: 33 })]);
+      expect(component.valueDictLookupID).toBe('SID123.33');
+    });
+
+    // condExtraLocalTerms: Number(c.FieldID) || 0 fallback (line 203)
+    it('rebuildPickerDomains should use 0 OID when criteria FieldID is non-numeric', () => {
+      svc.getConditionFieldDomain.and.returnValue([
+        makeCriteria('abc' as any, 'NonNumericField'),
+      ]);
+      component['rebuildPickerDomains']();
+      expect(component.condExtraLocalTerms[0].OID).toBe(0);
+    });
+
+    // toFieldOptions: (fields ?? []) fallback (line 303)
+    it('toFieldOptions should handle null input', () => {
+      const result = component['toFieldOptions'](null as any);
+      expect(result).toEqual([]);
+    });
+
+    // fieldIdForName: criteria with null Criteria (line 340 ?? '' fallback)
+    it('fieldIdForName should handle criteria with null Criteria field', () => {
+      svc.getConditionFieldDomain.and.returnValue([
+        { FieldID: 1, Criteria: null, ResponseValidation: null, SystemField: false } as any,
+      ]);
+      expect(component['fieldIdForName']('anything')).toBe(0);
+    });
+
+    // resolveCriteriaFieldId: name match with null Criteria (line 669 ?? '' fallback)
+    it('resolveCriteriaFieldId should handle criteria with null Criteria in name match', () => {
+      svc.getConditionFieldDomain.and.returnValue([
+        { FieldID: 1, Criteria: null, ResponseValidation: null, SystemField: false } as any,
+      ]);
+      const result = component['resolveCriteriaFieldId']({ OID: 999, Code: '', Name: 'Nope' });
+      expect(result).toBe(999);
+    });
+
+    // onElapsedPartChange: p1 empty, p2 = 'abc' → NaN → combined = p1 || p2 = 'abc' (line 882)
+    it('onElapsedPartChange should use p2 when p1 is empty and NaN', () => {
+      svc.conditionValueKind.and.returnValue('elapsedtime');
+      const cond = makeCondition({ Values: [{ UserEntered: '' }] });
+      const vg = cond.get('Values.0') as FormGroup;
+      vg.addControl('ElapsedPart1', new FormControl(''));
+      vg.addControl('ElapsedPart2', new FormControl('abc'));
+      component.condition = cond;
+      component.onElapsedPartChange(0);
+      expect(vg.get('UserEntered')!.value).toBe('abc');
+    });
+
+    // onElapsedPartChange: p1 || 0 fallback (line 878)
+    it('onElapsedPartChange should use 0 for empty p1 with valid p2', () => {
+      svc.conditionValueKind.and.returnValue('elapsedtime');
+      const cond = makeCondition({ Values: [{ UserEntered: '' }] });
+      const vg = cond.get('Values.0') as FormGroup;
+      vg.addControl('ElapsedPart1', new FormControl(''));
+      vg.addControl('ElapsedPart2', new FormControl('30'));
+      component.condition = cond;
+      component.onElapsedPartChange(0);
+      expect(vg.get('UserEntered')!.value).toBe('30');
+    });
+
+    // refreshOperators: field with no Criteria falls back to FieldTerm Name (line 982-984)
+    it('refreshOperators should fall back to FieldTerm Name when field Criteria is empty', () => {
+      component.condition = makeCondition({
+        FieldID: 5,
+        FieldTerm: { OID: 5, Code: '', Name: 'FallbackName' },
+      });
+      svc.getConditionFieldDomain.and.returnValue([
+        { FieldID: 5, Criteria: '', ResponseValidation: { OID: 0, Code: '', Name: 'TEXT' }, SystemField: false } as any,
+      ]);
+      svc.resolveResponseType.and.returnValue('TEXT');
+      component['refreshOperators']();
+      expect(svc.resolveResponseType).toHaveBeenCalledWith('TEXT', 'FallbackName');
+    });
+
+    // refreshOperators: field with no ResponseValidation (line 985 ?? '' fallback)
+    it('refreshOperators should handle field with null ResponseValidation', () => {
+      component.condition = makeCondition({ FieldID: 5 });
+      svc.getConditionFieldDomain.and.returnValue([
+        { FieldID: 5, Criteria: 'F', ResponseValidation: null, SystemField: false } as any,
+      ]);
+      svc.resolveResponseType.and.returnValue('');
+      component['refreshOperators']();
+      expect(svc.resolveResponseType).toHaveBeenCalledWith('', 'F');
+    });
+
+    // refreshCategoricalOptions: getCategoricalValueOptions returns null (line 994 ?? [])
+    it('refreshCategoricalOptions should handle null return from service', () => {
+      svc.getCategoricalValueOptions.and.returnValue(null as any);
+      svc.getConditionFieldDomain.and.returnValue([]);
+      component.condition = makeCondition({ FieldID: 0, Values: [{}] });
+      component['refreshCategoricalOptions']();
+      expect(component['categoricalValueOptions']).toEqual([]);
+    });
+
+    // refreshCategoricalOptions: merged term with null Name → key fallback (line 1003)
+    it('refreshCategoricalOptions should use key as text when term Name is null', () => {
+      svc.getCategoricalValueOptions.and.returnValue([]);
+      svc.getConditionFieldDomain.and.returnValue([]);
+      component.condition = makeCondition({
+        FieldID: 0,
+        Values: [{ DictionaryTerm: { OID: 0, Code: 'XYZ', Name: null as any } }],
+      });
+      component['refreshCategoricalOptions']();
+      expect(component['categoricalValueOptions'][0].text).toBe('XYZ');
+    });
+
+    // onFieldChange: new condition echo check — different name should NOT echo (line 595)
+    it('onFieldChange should not echo for new condition when names differ', () => {
+      component.condition = makeCondition({
+        FieldID: 0,
+        FieldTerm: { OID: 0, Code: '', Name: 'OldName' },
+      });
+      svc.getConditionFieldDomain.and.returnValue([]);
+      svc.getOperatorsForResponseType.and.returnValue([{ key: RuleOperator.Equal, text: 'Equal' }]);
+      component.onFieldChange({ OID: 0, Code: '', Name: 'NewName' });
+      expect(component.condition.dirty).toBeTrue();
+    });
+
+    // syncValueValidators: valuesArray?.controls ?? [] fallback (line 235)
+    it('syncValueValidators should handle null valuesArray', () => {
+      component.condition = new FormGroup({}) as any;
+      expect(() => component['syncValueValidators']()).not.toThrow();
+    });
+
+    // valuesMissing: valuesArray?.controls ?? [] (line 427)
+    it('valuesMissing should return false when condition has no Values', () => {
+      svc.operatorNeedsNoValue.and.returnValue(false);
+      component.condition = new FormGroup({}) as any;
+      expect(component.valuesMissing).toBeFalse();
+    });
+
+    // valuePills: valuesArray?.controls ?? [] (line 961)
+    it('valuePills should return empty when condition has no Values', () => {
+      component.condition = new FormGroup({ IsValue: new FormControl(true) }) as any;
+      expect(component.valuePills).toEqual([]);
+    });
+
+    // refreshCategoricalOptions: valuesArray?.controls ?? [] (line 999)
+    it('refreshCategoricalOptions should handle condition with no Values', () => {
+      svc.getCategoricalValueOptions.and.returnValue([{ key: 'A', text: 'A' }]);
+      svc.getConditionFieldDomain.and.returnValue([]);
+      component.condition = new FormGroup({
+        FieldID: new FormControl(0),
+        FieldTerm: new FormControl(null),
+        FieldType: new FormControl(null),
+        ApplicationVariable: new FormControl(null),
+      }) as any;
+      component['refreshCategoricalOptions']();
+      expect(component['categoricalValueOptions'].length).toBe(1);
+    });
+
+    // fieldTerm: resolvedId || term.OID — need resolvedId=0 so term.OID fallback fires (line 327)
+    it('fieldTerm should use term.OID when both effectiveFieldId and fieldIdForName return 0', () => {
+      // FieldID=0, ApplicationVariable=null, FieldTerm.OID=0 → effectiveFieldId=0
+      // domain=[] → fieldIdForName returns 0 → resolvedId=0 → 0 || term.OID = 77
+      component.condition = makeCondition({
+        FieldID: 0,
+        FieldTerm: { OID: 77, Code: '', Name: 'Unresolved' },
+        ApplicationVariable: null,
+      });
+      // Return domain that does NOT match 'Unresolved' so fieldIdForName returns 0,
+      // but ALSO does not match OID 77 so effectiveConditionFields appends selectedFieldRow.
+      // However, selectedFieldRow uses effectiveFieldId for FieldID — that's 0||0||77 = 77.
+      // So effectiveFieldId returns 77 from FieldTerm.OID fallback, making resolvedId=77.
+      // To truly get resolvedId=0: we need effectiveFieldId=0 AND fieldIdForName=0.
+      // effectiveFieldId=0 requires FieldID=0, AppVar.OID=0, FieldTerm.OID=0.
+      component.condition = makeCondition({
+        FieldID: 0,
+        FieldTerm: { OID: 0, Code: '', Name: 'Unresolved' },
+        ApplicationVariable: null,
+      });
+      svc.getConditionFieldDomain.and.returnValue([]);
+      const result = component.fieldTerm;
+      // resolvedId = 0 || fieldIdForName('Unresolved') = 0 → 0 || term.OID(0) = 0
+      expect(result.OID).toBe(0);
+      expect(result.Name).toBe('Unresolved');
+    });
+
+    // onFieldChange echo: heldFieldId=0, term.Name null → (null ?? '') === storedName (line 595)
+    it('onFieldChange should hit name-match echo for new condition with null term Name', () => {
+      component.condition = makeCondition({
+        FieldID: 0,
+        FieldTerm: { OID: 0, Code: '', Name: '' },
+      });
+      svc.getConditionFieldDomain.and.returnValue([]);
+      const spy = spyOn<any>(component.condition, 'markAsDirty');
+      component.onFieldChange({ OID: 0, Code: '', Name: null as any });
+      // heldFieldId=0 → echoesHeldField = (0===0) && ((null ?? '') === '') → true → echo
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    // onSelectValueChange: no UserEntered control → ?? '' fallback (line 754)
+    it('onSelectValueChange should use empty fallback when UserEntered control is absent', () => {
+      component.condition = makeCondition({ Values: [{}] });
+      (component.valuesArray.at(0) as FormGroup).removeControl('UserEntered');
+      const spy = spyOn<any>(component.condition, 'markAsDirty');
+      // key '' → echo guard: '' || '' === (undefined ?? '') → true
+      component.onSelectValueChange(0, '');
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    // selectValueKey: no UserEntered control → ?? '' fallback (line 764)
+    it('selectValueKey should return empty when value group has no UserEntered control', () => {
+      component.condition = makeCondition({ Values: [{}] });
+      (component.valuesArray.at(0) as FormGroup).removeControl('UserEntered');
+      expect(component.selectValueKey(0)).toBe('');
+    });
+
+    // dateTimeParts: no UserEntered control → ?? '' fallback (line 772)
+    it('dateTimeDatePart should return empty when UserEntered control is absent', () => {
+      component.condition = makeCondition({ Values: [{}] });
+      (component.valuesArray.at(0) as FormGroup).removeControl('UserEntered');
+      expect(component.dateTimeDatePart(0)).toBe('');
+      expect(component.dateTimeTimePart(0)).toBe('');
+    });
+
+    // setDateTime echo guard: no UserEntered control → ?? '' (line 800)
+    it('onDateTimeDateChange should use empty fallback when UserEntered control is absent', () => {
+      component.condition = makeCondition({ Values: [{}] });
+      (component.valuesArray.at(0) as FormGroup).removeControl('UserEntered');
+      const spy = spyOn<any>(component.condition, 'markAsDirty');
+      // combined = '' matches undefined ?? '' = '' → echo
+      component.onDateTimeDateChange(0, '');
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    // decomposeElapsed: no UserEntered control → ?? '' fallback (line 835)
+    it('decomposeElapsed should return empty parts when UserEntered control is absent', () => {
+      component.condition = makeCondition({ Values: [{}] });
+      (component.valuesArray.at(0) as FormGroup).removeControl('UserEntered');
+      expect(component['decomposeElapsed'](0)).toEqual(['', '']);
+    });
+
+    // onElapsedPartChange: no UserEntered control → ?? '' in echo guard (line 889)
+    it('onElapsedPartChange should use empty fallback when UserEntered control is absent', () => {
+      svc.conditionValueKind.and.returnValue('elapsedtime');
+      const cond = makeCondition({ Values: [{}] });
+      const vg = cond.get('Values.0') as FormGroup;
+      vg.removeControl('UserEntered');
+      vg.addControl('ElapsedPart1', new FormControl(''));
+      vg.addControl('ElapsedPart2', new FormControl(''));
+      component.condition = cond;
+      const spy = spyOn<any>(component.condition, 'markAsDirty');
+      component.onElapsedPartChange(0);
+      // combined = '' matches undefined ?? '' = '' → echo
+      expect(spy).not.toHaveBeenCalled();
+    });
+  });
+
+  // =========================================================================
+  // EFFECT — constructor effect callback
+  // =========================================================================
+
+  describe('constructor effect', () => {
+    it('should call rebuildPickerDomains and markForCheck when condComparisonFields changes', async () => {
+      // Rebuild TestBed with an empty template so detectChanges doesn't instantiate
+      // child components (cm-dictionary → DictionaryService → CoreService).
+      await TestBed.resetTestingModule()
+        .configureTestingModule({
+          imports: [ReactiveFormsModule],
+          providers: [
+            { provide: RulesTabService, useValue: svc },
+            { provide: AuthenticationService, useValue: authSvc },
+            { provide: FieldTabService, useValue: fieldTabSvc },
+          ],
+          schemas: [NO_ERRORS_SCHEMA],
+        })
+        .overrideComponent(LogicBlockComponent, {
+          set: {
+            template: '<div></div>',
+            imports: [ReactiveFormsModule],
+            providers: [
+              {
+                provide: CMValidators,
+                useValue: {
+                  validateTime: () => () => null,
+                  integer: () => () => null,
+                  validNumber: () => () => null,
+                },
+              },
+            ],
+          },
+        })
+        .compileComponents();
+
+      const fx = TestBed.createComponent(LogicBlockComponent);
+      const comp = fx.componentInstance;
+      comp.condition = makeCondition();
+
+      const rebuildSpy = spyOn<any>(comp, 'rebuildPickerDomains').and.stub();
+      const markSpy = spyOn(comp['cdRef'], 'markForCheck');
+
+      (svc.condComparisonFields as any).set([makeCriteria(99, 'NewDBField')]);
+      fx.detectChanges();
+
+      expect(rebuildSpy).toHaveBeenCalled();
+      expect(markSpy).toHaveBeenCalled();
+      fx.destroy();
+    });
+  });
+
+  // =========================================================================
+  // ADDITIONAL BRANCH COVERAGE — uncovered paths
+  // =========================================================================
+
+  describe('valuePills (DictionaryTerm.Name path)', () => {
+    it('should use DictionaryTerm.Name when FieldTerm.Name is empty', () => {
+      component.condition = makeCondition({
+        IsValue: true,
+        Values: [{
+          FieldTerm: null,
+          DictionaryTerm: { OID: 5, Code: 'C', Name: 'DictName' },
+          UserEntered: 'UE',
+        }],
+      });
+      expect(component.valuePills[0].text).toBe('DictName');
+    });
+  });
+
+  describe('ensureElapsedControls (elapsedcombined refresh)', () => {
+    it('should refresh Part2 with validNumber validator for elapsedcombined', () => {
+      svc.conditionValueKind.and.returnValue('elapsedcombined');
+      component.condition = makeCondition({ Values: [{ UserEntered: '50' }] });
+      const vg = component.valuesArray.at(0) as FormGroup;
+      vg.addControl('ElapsedPart1', new FormControl('2'));
+      vg.addControl('ElapsedPart2', new FormControl('2'));
+      component['syncValueValidators']();
+      expect(vg.get('ElapsedPart1')!.validator).toBeTruthy();
+      expect(vg.get('ElapsedPart2')!.validator).toBeTruthy();
+    });
+  });
+
+  describe('removeElapsedControls (no-op path)', () => {
+    it('should not throw when elapsed controls do not exist', () => {
+      svc.conditionValueKind.and.returnValue('text');
+      component.condition = makeCondition({ Values: [{ UserEntered: '' }] });
+      const vg = component.valuesArray.at(0) as FormGroup;
+      expect(vg.get('ElapsedPart1')).toBeNull();
+      expect(() => component['syncValueValidators']()).not.toThrow();
+    });
+  });
+
+  describe('onOperatorChange (takesList=true preserves values)', () => {
+    it('should NOT collapse values when new operator takes a list', () => {
+      component.condition = makeCondition({ Operator: RuleOperator.Equal, Values: [{}, {}, {}] });
+      svc.operatorTakesList.and.returnValue(true);
+      component.onOperatorChange(RuleOperator.InList);
+      expect(component.valuesArray.length).toBe(3);
+    });
+  });
+
+  describe('removeValue (dirty flag)', () => {
+    it('should mark condition dirty when removing a value', () => {
+      component.condition = makeCondition({ Values: [{}, {}] });
+      component.removeValue(0);
+      expect(component.condition.dirty).toBeTrue();
+    });
+
+    it('should NOT mark condition dirty when only one value remains', () => {
+      component.condition = makeCondition({ Values: [{}] });
+      const spy = spyOn<any>(component.condition, 'markAsDirty');
+      component.removeValue(0);
+      expect(spy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('condExtraLocalTerms filter', () => {
+    it('should exclude rows with falsy FieldID', () => {
+      svc.getConditionFieldDomain.and.returnValue([
+        makeCriteria(0, 'ZeroId'),
+        makeCriteria(5, 'ValidField'),
+      ]);
+      component['rebuildPickerDomains']();
+      expect(component.condExtraLocalTerms.length).toBe(1);
+      expect(component.condExtraLocalTerms[0].Name).toBe('ValidField');
+    });
+
+    it('should exclude rows with empty Criteria', () => {
+      svc.getConditionFieldDomain.and.returnValue([
+        makeCriteria(1, ''),
+        makeCriteria(5, 'ValidField'),
+      ]);
+      component['rebuildPickerDomains']();
+      expect(component.condExtraLocalTerms.length).toBe(1);
+      expect(component.condExtraLocalTerms[0].Name).toBe('ValidField');
+    });
+  });
+
+  describe('onDictLookupValueChange (same OID, different Name)', () => {
+    it('should update when OID matches but Name differs', () => {
+      component.condition = makeCondition({
+        Values: [{ DictionaryTerm: { OID: 5, Code: '', Name: 'OldName' } }],
+      });
+      component.onDictLookupValueChange(0, { OID: 5, Code: '', Name: 'NewName' });
+      const dt = (component.valuesArray.at(0) as FormGroup).get('DictionaryTerm')!.value as DictTerm;
+      expect(dt.Name).toBe('NewName');
+      expect(component.condition.dirty).toBeTrue();
+    });
+  });
+
+  describe('fieldTerm (backfill via fieldIdForName)', () => {
+    it('should backfill OID from fieldIdForName when effectiveFieldId is 0 and name matches criteria', () => {
+      svc.getConditionFieldDomain.and.returnValue([makeCriteria(42, 'MyField')]);
+      component.condition = makeCondition({
+        FieldID: 0,
+        FieldTerm: { OID: 0, Code: '', Name: 'MyField' },
+        ApplicationVariable: null,
+      });
+      const result = component.fieldTerm;
+      expect(result.OID).toBe(42);
+      expect(result.Name).toBe('MyField');
+    });
+  });
+
+  describe('selectedFieldRow (condition null safety)', () => {
+    it('should not throw when condition is null', () => {
+      component.condition = null as any;
+      svc.getConditionFieldDomain.and.returnValue([]);
+      expect(() => component.fieldLabel).not.toThrow();
+    });
+  });
+
+  describe('valueDictionaryValue (no matching row)', () => {
+    it('should return empty when condition Dictionary is null and no matching field row exists', () => {
+      component.condition = makeCondition({ FieldID: 999, Dictionary: null });
+      svc.getConditionFieldDomain.and.returnValue([makeCriteria(1, 'Other')]);
+      expect(component.valueDictionary).toBe('');
+    });
+  });
+
+  describe('onFieldChange (pickedRow with DictionaryNumber=null)', () => {
+    it('should set Dictionary to null when picked row has no DictionaryNumber', () => {
+      component.condition = makeCondition({ FieldID: 0 });
+      svc.getConditionFieldDomain.and.returnValue([makeCriteria(10, 'New', 'TEXT')]);
+      svc.getOperatorsForResponseType.and.returnValue([{ key: RuleOperator.Equal, text: 'Equal' }]);
+      component.onFieldChange({ OID: 10, Code: '', Name: 'New' });
+      expect(component.condition.get('Dictionary')!.value).toBeNull();
+    });
+  });
+
+  describe('onFieldChange (operator retained when still valid)', () => {
+    it('should keep current operator when it is in the new operator options', () => {
+      component.condition = makeCondition({ FieldID: 0, Operator: RuleOperator.Equal });
+      svc.getConditionFieldDomain.and.returnValue([makeCriteria(10, 'New', 'DATE')]);
+      svc.getOperatorsForResponseType.and.returnValue([
+        { key: RuleOperator.Equal, text: 'Equal' },
+        { key: RuleOperator.GreaterThan, text: 'Greater Than' },
+      ]);
+      component.onFieldChange({ OID: 10, Code: '', Name: 'New' });
+      expect(component.condition.get('Operator')!.value).toBe(RuleOperator.Equal);
+    });
+  });
+
+  describe('onFieldChange echo (hydrated condition, id match only)', () => {
+    it('should echo when heldFieldId > 0 and fieldId matches even if names differ', () => {
+      component.condition = makeCondition({
+        FieldID: 5,
+        FieldTerm: { OID: 5, Code: '', Name: 'OldName' },
+      });
+      svc.getConditionFieldDomain.and.returnValue([makeCriteria(5, 'OldName')]);
+      const spy = spyOn<any>(component.condition, 'markAsDirty');
+      component.onFieldChange({ OID: 5, Code: '', Name: 'DifferentDisplayName' });
+      expect(spy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('onElapsedPartChange (elapsedcombined composition)', () => {
+    it('should compose days*24+hours with empty p2', () => {
+      svc.conditionValueKind.and.returnValue('elapsedcombined');
+      const cond = makeCondition({ Values: [{ UserEntered: '' }] });
+      const vg = cond.get('Values.0') as FormGroup;
+      vg.addControl('ElapsedPart1', new FormControl('3'));
+      vg.addControl('ElapsedPart2', new FormControl(''));
+      component.condition = cond;
+      component.onElapsedPartChange(0);
+      expect(vg.get('UserEntered')!.value).toBe('72');
+    });
+  });
+
+  describe('valueDictLookupID (Dictionary=NotDefinedInEnum, no condition Dictionary)', () => {
+    it('should return empty when valueDictionaryValue is empty (no condition dict, no row)', () => {
+      component.condition = makeCondition({ FieldID: 999, Dictionary: null });
+      svc.getConditionFieldDomain.and.returnValue([]);
+      expect(component.valueDictLookupID).toBe('');
+    });
+  });
+
+  describe('valueKind (dictlookup override for all non-none/field kinds)', () => {
+    it('should return dictlookup for text kind when isUserRoleField', () => {
+      svc.conditionValueKind.and.returnValue('text');
+      svc.isUserRoleConditionField.and.returnValue(true);
+      expect(component.valueKind).toBe('dictlookup');
+    });
+
+    it('should return dictlookup for select kind when isUserRoleField', () => {
+      svc.conditionValueKind.and.returnValue('select');
+      svc.isUserRoleConditionField.and.returnValue(true);
+      expect(component.valueKind).toBe('dictlookup');
+    });
+  });
+
+  describe('decomposeElapsed (elapsedcombined integer without decimal)', () => {
+    it('should split integer total hours with zero remainder', () => {
+      svc.conditionValueKind.and.returnValue('elapsedcombined');
+      component.condition = makeCondition({ Values: [{ UserEntered: '48' }] });
+      expect(component['decomposeElapsed'](0)).toEqual(['2', '0']);
+    });
+  });
+
+  describe('onOperatorChange (no-value operator resets then syncs validators)', () => {
+    it('should call syncValueValidators even after resetValues for a no-value operator', () => {
+      svc.operatorNeedsNoValue.and.callFake((op: string) => op === RuleOperator.HasAnyValue);
+      svc.operatorTakesList.and.returnValue(false);
+      component.condition = makeCondition({ Values: [{ UserEntered: 'old' }] });
+      component.onOperatorChange(RuleOperator.HasAnyValue);
+      expect(component.valuesArray.length).toBe(1);
+      expect((component.valuesArray.at(0) as FormGroup).get('UserEntered')!.value).toBe('');
+    });
+  });
+
+  describe('condExtraLocalTerms (null Criteria row)', () => {
+    it('should exclude rows with null Criteria', () => {
+      svc.getConditionFieldDomain.and.returnValue([
+        { FieldID: 5, Criteria: null, ResponseValidation: null, SystemField: false } as any,
+      ]);
+      component['rebuildPickerDomains']();
+      expect(component.condExtraLocalTerms.length).toBe(0);
     });
   });
 });
