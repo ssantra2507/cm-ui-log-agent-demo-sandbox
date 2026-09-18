@@ -18,7 +18,7 @@ import { Injectable } from '@angular/core';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { ToastrModule } from 'ngx-toastr';
 import { SignalRNotificationService } from 'src/cm-services/core/signalr-notification.service';
-import { EMPTY, of, Subject } from 'rxjs';
+import { EMPTY, of, Subject, throwError } from 'rxjs';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { EnvironmentService } from 'src/cm-services/core/environment.service';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -56,6 +56,8 @@ describe('GenerateDocumentDictlookupComponent', () => {
       'getDocument',
       'documentGroupGet',
     ]);
+    // Default: updateLookupData now asks for a document count per group row (loadDocumentCounts).
+    documentViewerSpy.documentGroupGet.and.returnValue(of({ Items: [] } as any));
     const reporTrackSpy = jasmine.createSpyObj('ReporTrackService', ['apiReporTrackCompilePost']);
     const signalRSpy = jasmine.createSpyObj('SignalRNotificationService', ['joinGroup']);
     const authSpy = jasmine.createSpyObj('AuthenticationService', ['getUser', 'getSessionId']);
@@ -1083,10 +1085,12 @@ describe('GenerateDocumentDictlookupComponent', () => {
       expect(result.name).toBe('Document Name');
     });
 
-    it('should throw error for invalid format', () => {
-      expect(() => (component as any).extractAndTrim('NoTilde')).toThrowError(
-        'Invalid input format. Expected "number~restOfString"'
-      );
+    it('should return null for a value with no count prefix', () => {
+      expect((component as any).extractAndTrim('NoTilde')).toBeNull();
+    });
+
+    it('should return null for a missing value', () => {
+      expect((component as any).extractAndTrim(undefined)).toBeNull();
     });
   });
 
@@ -1108,6 +1112,54 @@ describe('GenerateDocumentDictlookupComponent', () => {
       component.rowData = [{ OID: '1', Name: 'TestDoc' }] as any[];
       (component as any).updateLookupData();
       expect(component.rowData[0].Name).toBe('TestDoc');
+      expect(documentViewerService.documentGroupGet).not.toHaveBeenCalled();
+    });
+
+    // The ReporTrack Document Groups lookups return Report Name / Function Name / Report Count
+    // columns, so no Description column and no "<count>~<name>" pair reach the grid.
+    it('should fall back to DisplayValue for the group name and fetch the count', () => {
+      component.isSingle = false;
+      component.rowData = [{ OID: '1', DisplayValue: 'AXK_GroupDoc' }] as any[];
+      documentViewerService.documentGroupGet.and.returnValue(
+        of({ Items: [{ ReportName: 'A' }, { ReportName: 'B' }] } as any)
+      );
+
+      (component as any).updateLookupData();
+
+      expect(documentViewerService.documentGroupGet).toHaveBeenCalledWith({
+        GroupName: 'AXK_GroupDoc',
+        ReturnFriendly: false,
+        BWordDocumentsOnly: false,
+      });
+      expect(component.rowData[0].Name).toBe('AXK_GroupDoc');
+      expect(component.rowData[0].docCount).toBe(2);
+    });
+
+    it('should keep a count of 0 when the group cannot be read', () => {
+      component.isSingle = false;
+      component.rowData = [{ OID: '1', DisplayValue: 'BadGroup' }] as any[];
+      documentViewerService.documentGroupGet.and.returnValue(throwError(() => new Error('boom')));
+
+      (component as any).updateLookupData();
+
+      expect(component.rowData[0].Name).toBe('BadGroup');
+      expect(component.rowData[0].docCount).toBe(0);
+    });
+
+    it('should not fetch a count when the row already carried one', () => {
+      component.isSingle = false;
+      component.rowData = [{ OID: '1', Name: '3~DocGroup' }] as any[];
+      (component as any).updateLookupData();
+      expect(documentViewerService.documentGroupGet).not.toHaveBeenCalled();
+    });
+
+    it('should not fetch a count for a row with no resolvable name', () => {
+      component.isSingle = false;
+      component.rowData = [{ OID: '1' }] as any[];
+      (component as any).updateLookupData();
+      expect(component.rowData[0].Name).toBe('');
+      expect(component.rowData[0].docCount).toBe(0);
+      expect(documentViewerService.documentGroupGet).not.toHaveBeenCalled();
     });
   });
 
@@ -1243,6 +1295,20 @@ describe('GenerateDocumentDictlookupComponent', () => {
       const result = (component as any).parseRowForDisplay(dictRow, headers);
       expect(result.OID).toBe('1');
       expect(result.Name).toBeDefined();
+    });
+
+    it('should keep DisplayValue even though it is not a column header', () => {
+      const dictRow = {
+        OID: '1',
+        DisplayValue: 'AXK_GroupDoc',
+        'Report Name': '1',
+        'Function Name': '',
+        'Report Count': '0',
+      };
+      const headers = ['Report Name', 'Function Name', 'Report Count'];
+      const result = (component as any).parseRowForDisplay(dictRow, headers);
+      expect(result.DisplayValue).toBe('AXK_GroupDoc');
+      expect(result.Name).toBeUndefined();
     });
   });
 

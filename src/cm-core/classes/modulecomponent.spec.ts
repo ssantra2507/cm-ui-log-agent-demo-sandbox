@@ -1807,6 +1807,33 @@ describe('ModuleComponent', () => {
       expect(accesslogService.setAccessLogAction).toHaveBeenCalled();
     });
 
+    // AB#1735896: CME/CMI (Claims Management) must not fall through to the generic
+    // `theData?.EncounterOID || theData?.OID` default — for a non-patient claim there is no
+    // encounter, and that fallback was leaking the claim's own record OID in as EncounterOID,
+    // which triggered a spurious AddAccessLog "Server Error" toast on Edit Claim.
+    it('should zero EncounterOID for a non-patient claim (CME) with no encounter', () => {
+      component.closeEvent = null;
+      const accessLog = { PatientOID: 0, Action: null } as any;
+      accesslogService.setAccessLogAction.and.returnValue(accessLog);
+      const theData = { OID: 118, PatientOID: 0, EncounterOID: 0 } as any;
+
+      component.accessLogAdd(AccessLogAction.Access, accessLog, MidasFunctions.CME, theData);
+
+      // Without the fix this would incorrectly become theData.OID (118).
+      expect(accessLog.EncounterOID).toBe(0);
+    });
+
+    it('should preserve the real EncounterOID for a patient claim (CMI)', () => {
+      component.closeEvent = null;
+      const accessLog = { PatientOID: 100, Action: null } as any;
+      accesslogService.setAccessLogAction.and.returnValue(accessLog);
+      const theData = { OID: 118, PatientOID: 100, EncounterOID: 200 } as any;
+
+      component.accessLogAdd(AccessLogAction.Access, accessLog, MidasFunctions.CMI, theData);
+
+      expect(accessLog.EncounterOID).toBe(200);
+    });
+
     it('should handle RE/RI function codes with NonPTName by nulling action', () => {
       component.closeEvent = null;
       const accessLog = { PatientOID: 0, Action: null } as any;

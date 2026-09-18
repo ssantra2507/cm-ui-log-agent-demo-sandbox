@@ -1,7 +1,14 @@
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { NO_ERRORS_SCHEMA, ChangeDetectorRef } from '@angular/core';
 import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
-import { UntypedFormArray, UntypedFormBuilder, ReactiveFormsModule, Validators, UntypedFormGroup } from '@angular/forms';
+import {
+  UntypedFormArray,
+  UntypedFormBuilder,
+  ReactiveFormsModule,
+  Validators,
+  UntypedFormGroup,
+  UntypedFormControl,
+} from '@angular/forms';
 import { RouterTestingModule } from '@angular/router/testing';
 import { Subscription } from 'rxjs';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
@@ -9,6 +16,7 @@ import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrModule } from 'ngx-toastr';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { CMValidators } from 'src/cm-core/classes/validators';
+import { PatientRelationsEvent } from 'src/cm-model/public-api';
 import { ReferralsComponent } from './referrals.component';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { Utilities } from '../../classes/utilities';
@@ -150,7 +158,9 @@ describe('ReferralsComponent', () => {
   describe('setActionsArray', () => {
     it('should set theModel.Referrals from form value', () => {
       component.setActionsArray();
-      expect(component.theModel.Referrals).toBeDefined();
+      // theModel is a union across all three referral modes; Referrals is the Risk Management / Patient Relations
+      // array name, which is what this component instance is configured with by default.
+      expect((component.theModel as PatientRelationsEvent).Referrals).toBeDefined();
     });
   });
 
@@ -419,6 +429,122 @@ describe('ReferralsComponent', () => {
       expect(disableSpy).toHaveBeenCalledTimes(6);
       disableSpy.calls.allArgs().forEach((args) => {
         expect(args[1]).toBeFalse();
+      });
+    });
+  });
+
+  // Member Relations renders this component in a different shape - a single collapsed key column, a plain-text
+  // Action, and no Files collection - selected entirely by referralMode.  None of the describe blocks above ever
+  // set referralMode, so the 'MemberRelations' branch in ngOnInit, manageDisabledDGridControls,
+  // getRowDetailLabel and DuplicateActionValidationError was never exercised in either direction.
+  describe('MemberRelations mode', () => {
+    /** The Member Relations fieldNames mapping this component always receives from its host tab (mirrors
+     * MemberRelReferralTab.fieldNames in member-relations.component.ts).
+     */
+    const mrFieldNames = {
+      person: 'RefDeptPerson',
+      dateReferred: 'RefDeptDateReferred',
+      reason: 'RefDeptReason',
+      dateResponseExpected: 'RefDeptDateResponseExpected',
+      dateResponseReceived: 'RefDeptDateResponseReceived',
+      action: 'RefDeptAction',
+      comments: 'RefDeptComments',
+      disposition: 'RefDeptDisposition',
+    };
+
+    /** One Member Relations referral row's FormGroup, shaped like buildReferralGroup() on the parent. */
+    function createMemberRelationsReferral(overrides: any = {}) {
+      return formBuilder.group({
+        RefDepartment: overrides.RefDepartment || { OID: 0, Name: '', Code: '' },
+        RefDeptPerson: overrides.RefDeptPerson || '',
+        RefDeptDateReferred: overrides.RefDeptDateReferred || '',
+        RefDeptDateResponseExpected: overrides.RefDeptDateResponseExpected || '',
+        RefDeptDateResponseReceived: overrides.RefDeptDateResponseReceived || '',
+        RefDeptReason: overrides.RefDeptReason || '',
+        RefDeptComments: overrides.RefDeptComments || '',
+        RefDeptAction: overrides.RefDeptAction || '',
+        RefDeptDisposition: overrides.RefDeptDisposition || { OID: 0, Name: '', Code: '' },
+      });
+    }
+
+    beforeEach(() => {
+      component.referralMode = 'MemberRelations';
+      component.arrayName = 'DepartmentReferrals';
+      component.keyFieldName = 'RefDepartment';
+      component.fieldNames = mrFieldNames;
+    });
+
+    describe('ngOnInit / buildReferralTemplate', () => {
+      // The nine-member Member Relations template replaces the default four-part-key template, matching
+      // ServerClasses.MemberRelations_*Referrals - not the RefToDepartment/RefFromDepartment/Files shape.
+      it('should build the nine-member Member Relations row template', () => {
+        spyOn(component, 'setGridCurrentRow');
+        spyOn(component, 'onReferralsChanges');
+
+        component.ngOnInit();
+
+        expect(component.referralTemplate.RefDepartment).toEqual({ OID: 0, Name: '', Code: '' });
+        expect(component.referralTemplate.RefDeptPerson).toEqual(['']);
+        expect(component.referralTemplate.RefDeptAction).toEqual(['']);
+        expect(component.referralTemplate.RefDeptDisposition).toEqual({ OID: 0, Name: '', Code: '' });
+        expect(component.referralTemplate.RefToDepartment).toBeUndefined();
+        expect(component.referralTemplate.Files).toBeUndefined();
+      });
+    });
+
+    describe('manageDisabledDGridControls', () => {
+      // Person is a dependent-panel field (not a grid column) only in Member Relations mode, so it is the
+      // seventh control gated - the default modes gate only the six shared fields.
+      it('should also disable the Person control in Member Relations mode', () => {
+        const referral = createMemberRelationsReferral();
+        component.theForm = formBuilder.group({ DepartmentReferrals: new UntypedFormArray([referral]) });
+        component.currentFormGroup = referral;
+        component.isInquiry = false;
+        const disableSpy = spyOn(component, 'disableControl');
+
+        component.manageDisabledDGridControls();
+
+        expect(disableSpy).toHaveBeenCalledTimes(7);
+        expect(disableSpy.calls.allArgs().map((args) => args[0])).toContain(
+          referral.get('RefDeptPerson') as unknown as UntypedFormControl
+        );
+      });
+    });
+
+    describe('getRowDetailLabel', () => {
+      it('should return "Details for ..." when the key dictionary value has not been picked yet', () => {
+        const referral = createMemberRelationsReferral();
+        component.theForm = formBuilder.group({ DepartmentReferrals: new UntypedFormArray([referral]) });
+        component.currentRow = 0;
+
+        expect(component.getRowDetailLabel()).toBe('Details for ...');
+      });
+
+      it('should return "Details for <Name>" once the key dictionary value is picked', () => {
+        const referral = createMemberRelationsReferral({ RefDepartment: { OID: 1, Name: 'Cardiology', Code: 'C' } });
+        component.theForm = formBuilder.group({ DepartmentReferrals: new UntypedFormArray([referral]) });
+        component.currentRow = 0;
+
+        expect(component.getRowDetailLabel()).toBe('Details for Cardiology');
+      });
+
+      it('should not compose the date-plus-department label used by the other two modes', () => {
+        // The RefFromDepartment-driven fallback below this branch belongs to Risk Management / Patient Relations
+        // only - confirms the two label styles never mix once Member Relations mode is selected.
+        const referral = createMemberRelationsReferral();
+        component.theForm = formBuilder.group({ DepartmentReferrals: new UntypedFormArray([referral]) });
+        component.currentRow = 0;
+
+        expect(component.getRowDetailLabel()).not.toContain('RefFromDepartment');
+      });
+    });
+
+    describe('DuplicateActionValidationError', () => {
+      // Action is a plain-text field in Member Relations mode, so there is no duplicate-entry condition to
+      // report - the method must short-circuit to false before ever looking at an Actions FormArray.
+      it('should always return false, regardless of index', () => {
+        expect(component.DuplicateActionValidationError(0)).toBeFalse();
+        expect(component.DuplicateActionValidationError(99)).toBeFalse();
       });
     });
   });
