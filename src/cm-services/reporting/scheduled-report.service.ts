@@ -784,6 +784,11 @@ export class ScheduledReportService {
         this.confirmMaintenanceDelete(report, occurrences, recipients, observer, SchedReportMaintOption.Delete);
       }
     });
+
+    modalRef.onHidden?.subscribe(() => {
+      sub?.unsubscribe();
+      observer.complete();
+    });
   }
 
   /**
