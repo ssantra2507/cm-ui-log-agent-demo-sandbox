@@ -2,7 +2,9 @@
 name: prototype-to-angular
 description: >
   Turn a React prototype (UX-shared, no design-system metadata) into production
-  Angular for this repo. Parses the React source into a normalized UI inventory,
+  Angular for this repo. Takes either a git repo URL + module name (clones and
+  scopes to that module) or a local path. Parses the React source into a
+  normalized UI inventory,
   resolves each element to an Angular widget via a 3-signal cascade
   (codebase pattern → Alloy manifest → semantic fallback) with confidence scoring,
   renders an ANSI layout diagram, and — after a confidence-filtered approval
@@ -11,8 +13,29 @@ description: >
 
 ## INPUTS
 
-- React source path — `$ARGUMENTS` (required): a `.jsx`/`.tsx` file or a folder
-  of them representing the prototype screen(s).
+`$ARGUMENTS` carries the prototype location. It may be given in either form:
+
+1. **Git repo + module** (preferred) — a git repo URL (`https://…` or
+   `git@…`) **and** a module name / sub-path inside that repo identifying the
+   prototype screen(s) to convert, e.g.
+   `https://github.com/org/ux-prototypes.git case-worklist` or
+   `git@github.com:org/ux-prototypes.git src/screens/worklist`. An optional
+   `#<branch-or-ref>` may follow the URL (`…prototypes.git#main`).
+2. **Local path** (fallback) — a `.jsx`/`.tsx` file or a folder of them already
+   on disk representing the prototype screen(s). This also covers an
+   **already-cloned repo on disk**: pass the local repo path **and** a module
+   name to scope into it, e.g. `C:/work/ux-prototypes case-worklist`.
+
+An optional **clone destination** may also be supplied for the git-repo form,
+e.g. `--into C:/work/prototypes` — clone there (reusable across runs) instead of
+a throwaway scratch dir.
+
+Parse `$ARGUMENTS` into `{ repoUrl?, ref?, modulePath, localPath?, cloneDest? }`:
+- A **git URL** → the **module name** is required — it scopes which
+  folder/screen inside the repo to parse (never convert an entire prototype repo
+  blindly). `cloneDest` is optional.
+- A **local path** → treat it as `localPath`; if a module name follows, it is a
+  local repo/folder root and the module scopes into it (`localPath/modulePath`).
 
 ---
 
@@ -45,12 +68,40 @@ back half (mapping → diagram → plan → gate → codegen) is shared with
 **The React prototype is a design reference, not the implementation authority.
 The existing codebase is.** (Same principle as the shared reference.)
 
+4. **Resolve the prototype source** from the parsed `$ARGUMENTS` (see INPUTS):
+   - **Git repo + module** — clone the repo, then resolve the module path within
+     the clone. Use `cloneDest` if supplied (reusable — pull if it already
+     exists); otherwise a scratch dir **outside** this Angular repo tree (never
+     inside `src/`, never commit it):
+     ```bash
+     DEST="${cloneDest:-$(mktemp -d)/proto}"
+     if [ -d "$DEST/.git" ]; then
+       git -C "$DEST" fetch --depth 1 origin "${ref:-HEAD}" && git -C "$DEST" checkout "${ref:-HEAD}"
+     else
+       git clone --depth 1 ${ref:+--branch "$ref"} "$repoUrl" "$DEST"
+     fi
+     # module source = "$DEST/$modulePath"
+     ```
+     Only delete the scratch dir after codegen when `cloneDest` was **not**
+     supplied (leave a user-chosen dir in place for reuse).
+   - **Local path + module** — an already-cloned repo/folder on disk; module
+     source = `"$localPath/$modulePath"`.
+   - **Local path only** — use `localPath` directly, as before.
+
+   Verify the resolved module source exists and contains `.jsx`/`.tsx` files; if
+   the module name is missing, ambiguous, or matches nothing, **stop and ask the
+   user** to confirm the module path (list the repo's top-level folders to help).
+
+   The resolved directory/file is the **prototype source path** used in Phase 1.
+
 ---
 
 ## PHASE 1 — Parse React → normalized UI inventory
 
-Read the React source at `$ARGUMENTS` (Glob the folder if a directory). For
-**each rendered element**, extract a structured record:
+Read the React source at the **resolved prototype source path** from Phase 0
+(Glob the folder if a directory — scope strictly to the requested module,
+don't parse sibling modules in the same repo). For **each rendered element**,
+extract a structured record:
 
 | Field | Read from React | Purpose |
 |-------|-----------------|---------|
