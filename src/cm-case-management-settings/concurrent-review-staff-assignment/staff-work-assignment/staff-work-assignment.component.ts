@@ -30,6 +30,10 @@ import {
   HCMAssignWorkByRulesFormData,
   HCMAssignWorkByRulesRule,
   HCMService,
+  HCMStaffAssign,
+  HCMStaffAssignGetHeader,
+  HCMStaffAssignMethod,
+  HCMStaffAssignPrimaryAssign,
 } from 'projects/cm-midas-api';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
@@ -37,6 +41,7 @@ import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { LockingService } from 'src/cm-services/core/locking.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
+import { CoreService } from 'src/cm-services/core/core.service';
 import {
   SidebarCommentsService,
   WorkAssignmentAssignableFacility,
@@ -58,7 +63,9 @@ import {
   from,
   map,
   of,
+  shareReplay,
   switchMap,
+  tap,
   toArray,
 } from 'rxjs';
 
@@ -165,6 +172,30 @@ const SELECTION_TOAST_DEBOUNCE_MS = 1500;
  */
 export const WORK_ASSIGNMENT_STORAGE_KEY = 'CRSA|WorkAssignment';
 
+/**
+ * Site parameter `staff-work-assignment-definition.component.ts`'s `resolveAssignmentMode` and the
+ * sidebar's `validateWorkAssignmentPrimaryValue` also read, to pick between the rule-based Assign Work
+ * By Rules APIs (Y) and the legacy single Primary/Secondary Staff Assign APIs (N or empty).
+ */
+const PRIORITY_RULE_ASSIGNMENT_PARAMETER = 'HCM - PRIORITY RULE ASSIGNMENT';
+
+/**
+ * The synthetic rule Staff mode facilities carry, standing in for the one Primary/Secondary
+ * assignment a facility has — Staff mode has no rule concept, so the whole facility is the editable
+ * unit. `ruleOID` is negative, per facility, so it never collides with a real rule OID and still gives
+ * `ruleFields`/`loadOpenRule` a stable per-facility cache key the way a real ruleOID does.
+ */
+const staffRuleRow = (facilityOID: number): WorkAssignmentRuleRow => ({
+  index: 0,
+  ruleOID: -facilityOID,
+  ruleName: 'Assignment',
+  active: true,
+  priority: '',
+  assignOID: 0,
+  configured: false,
+  savedAssignment: false,
+});
+
 @Component({
   selector: 'cm-staff-work-assignment',
   templateUrl: './staff-work-assignment.component.html',
@@ -239,12 +270,26 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
   private ruleActive = new Map<string, string>();
 
   /**
-   * Every facility in the Assignment Definition with its defined rules, read once from
-   * AssignMethByRules and reused. Null until the "Assign facility" step asks for it.
+   * Every facility in the Assignment Definition with its defined rules, read once — from
+   * AssignMethByRules in rule mode, from StaffAssignMethod in Staff mode — and reused. Null until the
+   * "Assign facility" step, or a Staff-mode employee read, asks for it.
    */
   private definitionFacilities: WorkAssignmentFacilityRow[] | null = null;
 
+  /** Shared, replayed source behind `definitionFacilities`, so a concurrent second asker gets the same read rather than firing its own. */
+  private definitionFacilities$: Observable<WorkAssignmentFacilityRow[]> | null = null;
+
   private loadingAssignable = false;
+
+  /**
+   * `Y` picks the rule-based Assign Work By Rules APIs; `N` or empty picks the legacy single
+   * Primary/Secondary Staff Assign APIs. Resolved once, before the employee list is read, since it
+   * decides how every employee's facilities are read from then on.
+   */
+  private priorityRuleAssignment = true;
+
+  /** `MultipleAssignment` as Staff mode's read last reported, passed through unchanged on save. */
+  private staffAssignMultiple = false;
 
   private workAssignmentSidebarEnabled = false;
 
@@ -294,14 +339,14 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
     private cdr: ChangeDetectorRef,
     private sessionStorage: SessionStorageService,
     private apiCoreService: ApiCoreService,
+    private coreService: CoreService,
     modalService: BsModalService
   ) {
     super(modalService);
   }
 
   ngOnInit(): void {
-    this.readOwnState();
-    this.loadEmployees();
+    this.resolveAssignmentMode();
     this.registerForWorkAssignmentSidebar();
 
     this.subSink.sink = this.selectionChanged.pipe(debounceTime(SELECTION_TOAST_DEBOUNCE_MS)).subscribe(() => {
@@ -310,6 +355,25 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
         'Your selections will be saved when you save the page.',
         'success'
       );
+    });
+  }
+
+  /**
+   * Reads the site parameter that picks which pair of APIs this tab calls, the same way the sidebar's
+   * `validateWorkAssignmentPrimaryValue` picks between its own pair. Employees load only once this is
+   * known, since it decides how every employee's facilities are read from then on.
+   */
+  private resolveAssignmentMode(): void {
+    this.subSink.sink = this.coreService.getSiteParameter(PRIORITY_RULE_ASSIGNMENT_PARAMETER).subscribe({
+      next: (parameter) => {
+        this.priorityRuleAssignment = String(parameter ?? '').trim().toUpperCase() === 'Y';
+        this.readOwnState();
+        this.loadEmployees();
+      },
+      error: () => {
+        this.readOwnState();
+        this.loadEmployees();
+      },
     });
   }
 
@@ -686,9 +750,18 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
     this.loadDefinitionFacilities();
 
     // GetRules locks the record it reads, so the lock held for the employee being left is given back
-    // before another one is taken.
+    // before another one is taken. Staff mode's GetAssign takes no lock, so there is nothing to give
+    // back on that side — `releaseLock` is a no-op whenever `lockID` is already 0.
     this.releaseLock();
 
+    if (this.priorityRuleAssignment) {
+      this.readRuleAssignments(row);
+    } else {
+      this.readStaffAssignments(row);
+    }
+  }
+
+  private readRuleAssignments(row: EmployeeGridRow): void {
     this.subSink.sink = this.hcmApiService.hCMAssignWorkByRulesGetRules(row.oid).subscribe({
       next: (response: HCMAssignWorkByRules) => {
         this.applyRules(response, row);
@@ -704,6 +777,81 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
         this.cdr.markForCheck();
       },
     });
+  }
+
+  /**
+   * Staff mode (site parameter N or empty): get employee header (name, title, department) once, then
+   * get defined facilities and check each one for assignment data. The header comes from a separate
+   * GetHeader endpoint since GetAssign returns it per-facility but with the same employee info repeated —
+   * reading it once saves redundant API calls and ensures we have the data before the drawer opens.
+   */
+  private readStaffAssignments(row: EmployeeGridRow): void {
+    // This method is only called for Staff mode, but guard explicitly in case flow changes.
+    if (this.priorityRuleAssignment) {
+      return;
+    }
+
+    this.subSink.sink = this.hcmApiService.hCMStaffAssignGetHeader(row.oid)
+      .pipe(
+        tap((header) => {
+          this.employeeCode = header?.EmployeeCode || row.code || '';
+          this.jobTitle = header?.JobTitle?.Name ?? '';
+          this.department = header?.Department?.Name ?? '';
+          if (this.department) {
+            const cached = this.employees.find((employee) => employee.oid === row.oid);
+            if (cached) {
+              cached.department = this.department;
+            }
+            row.department = this.department;
+          }
+          if (header?.Employee?.OID) {
+            this.selectedEmployee = { ...header.Employee };
+          }
+        }),
+        switchMap(() =>
+          this.ensureDefinitionFacilities()
+            .pipe(switchMap((definitions) => this.readAllStaffAssignments(row.oid, definitions)))
+        ),
+        catchError(() => {
+          this.toastService.ErrorToast('Failed to load employee information', 'Please try again.');
+          return of([]);
+        })
+      )
+      .subscribe({
+        next: (results) => {
+          this.applyStaffAssignmentsWithoutHeader(results);
+          this.reopenRestoredFacility();
+          this.openOrUpdateSidebar();
+          this.cdr.markForCheck();
+        },
+        error: () => {
+          this.toastService.ErrorToast('Failed to load staff work assignments', 'Please try again.');
+          this.facilities = [];
+          this.restoreFacilityOID = null;
+          this.openOrUpdateSidebar();
+          this.cdr.markForCheck();
+        },
+      });
+  }
+
+  /** One GetAssign per defined facility, paired back up with the facility it answered for. */
+  private readAllStaffAssignments(
+    employeeOID: number,
+    definitions: WorkAssignmentFacilityRow[]
+  ): Observable<{ facility: WorkAssignmentFacilityRow; response: HCMStaffAssign | null }[]> {
+    if (!definitions.length) {
+      return of([] as { facility: WorkAssignmentFacilityRow; response: HCMStaffAssign | null }[]);
+    }
+    return forkJoin(
+      definitions.map((facility) =>
+        this.hcmApiService
+          .hCMStaffAssignGetAssign(employeeOID, facility.facilityOID)
+          .pipe(
+            map((response: HCMStaffAssign) => ({ facility, response })),
+            catchError(() => of({ facility, response: null as HCMStaffAssign | null }))
+          )
+      )
+    );
   }
 
   /**
@@ -790,6 +938,146 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
   }
 
   /**
+   * Staff mode: apply facility assignment data. Employee header info (name, title, department) is
+   * already set by the caller from HCMStaffAssignGetHeader, so this just processes facility results.
+   */
+  private applyStaffAssignmentsWithoutHeader(
+    results: { facility: WorkAssignmentFacilityRow; response: HCMStaffAssign | null }[]
+  ): void {
+    this.lockID = 0;
+    this.isInquiryMode = false;
+
+    const returned = results
+      .map(({ facility, response }) => this.applyStaffFacility(facility, response))
+      .filter((facility): facility is WorkAssignmentFacilityRow => !!facility);
+
+    this.facilities = this.keepUnsavedAssignments(returned);
+  }
+
+  /**
+   * Staff mode's counterpart to `applyRules` — built from one GetAssign per defined facility instead
+   * of the one GetRules answer, since Staff mode has no bulk read. This is called by `reloadOpenEmployee`
+   * (on Save) and during the old Rules-mode path; `readStaffAssignments` uses its counterpart that
+   * assumes header data is already loaded.
+   */
+  private applyStaffAssignments(
+    results: { facility: WorkAssignmentFacilityRow; response: HCMStaffAssign | null }[],
+    row: EmployeeGridRow
+  ): void {
+    this.lockID = 0;
+    this.isInquiryMode = false;
+
+    // Collect employee info from any response (each GetAssign call for this employee returns the same
+    // employee, so it doesn't matter which one we pull from — use the first with actual data).
+    const answered = results.find((result) => result.response)?.response;
+    this.employeeCode = answered?.EmployeeCode || row.code || '';
+    this.jobTitle = answered?.JobTitle?.Name ?? '';
+    this.department = answered?.Department?.Name ?? '';
+    if (this.department) {
+      const cached = this.employees.find((employee) => employee.oid === row.oid);
+      if (cached) {
+        cached.department = this.department;
+      }
+      row.department = this.department;
+    }
+    if (answered?.Employee?.OID) {
+      this.selectedEmployee = { ...answered.Employee };
+    }
+
+    const returned = results
+      .map(({ facility, response }) => this.applyStaffFacility(facility, response))
+      .filter((facility): facility is WorkAssignmentFacilityRow => !!facility);
+
+    this.facilities = this.keepUnsavedAssignments(returned);
+  }
+
+  /**
+   * Turns one facility's GetAssign answer into the facility row the drawer edits, and caches the
+   * field definitions and current values the same way `loadOpenRule` does for rules — so opening the
+   * facility later needs only a dictionary-name lookup, no further GetAssign. Returns null when the
+   * employee holds nothing at the facility, the same as GetRules leaving it out of `Facilities`.
+   *
+   * Builds a fresh row rather than mutating `definitionFacility` in place — that object is the shared,
+   * cached Assignment Definition entry, reused for every employee this session.
+   */
+  private applyStaffFacility(
+    definitionFacility: WorkAssignmentFacilityRow,
+    response: HCMStaffAssign | null
+  ): WorkAssignmentFacilityRow | null {
+    const definitionRule = definitionFacility.rules[0];
+    const key = this.ruleKey(definitionFacility.facilityOID, definitionRule.index);
+
+    this.ruleFields.set(definitionRule.ruleOID, this.toStaffFields(response));
+    const nodes = this.readStaffAssignLevel(response?.PrimaryAssign);
+    this.loadedNodes.set(key, nodes);
+
+    if (!nodes.length) {
+      return null;
+    }
+    return {
+      facilityOID: definitionFacility.facilityOID,
+      name: definitionFacility.name,
+      rules: [{ ...definitionRule, configured: true, savedAssignment: true }],
+    };
+  }
+
+  /** Field definitions off one GetAssign answer. Secondary is offered only when the site defines one. */
+  private toStaffFields(response: HCMStaffAssign | null): WorkAssignmentField[] {
+    const fields: WorkAssignmentField[] = [
+      {
+        level: 1,
+        prompt: response?.PrimaryAssignPrompt || 'Primary Assignment',
+        dictNumber: Number(response?.PrimaryAssignDictNumber) || 0,
+        isDict: response?.PrimaryAssignIsDict ?? false,
+      },
+    ];
+    if (response?.SecondaryAssignPrompt || Number(response?.SecondaryAssignDictNumber) > 0) {
+      fields.push({
+        level: 2,
+        prompt: response?.SecondaryAssignPrompt || 'Secondary Assignment',
+        dictNumber: Number(response?.SecondaryAssignDictNumber) || 0,
+        isDict: response?.SecondaryAssignIsDict ?? false,
+      });
+    }
+    return fields;
+  }
+
+  /** Reads Primary (with nested Secondary) values into the same node tree the Rules side edits. */
+  private readStaffAssignLevel(items: HCMStaffAssignPrimaryAssign[] | undefined): WorkAssignmentNode[] {
+    return (items ?? [])
+      .filter((item) => Number(item.PrimaryAssignDict?.OID) > 0 || !!item.PrimaryAssignString?.trim())
+      .map((item) => ({
+        term: {
+          OID: Number(item.PrimaryAssignDict?.OID) || 0,
+          Name: item.PrimaryAssignDict?.Name?.trim() || item.PrimaryAssignString?.trim() || '',
+          Code: item.PrimaryAssignDict?.Code?.trim() ?? '',
+        },
+        children: (item.SecondaryAssign ?? [])
+          .filter((secondary) => Number(secondary.SecondaryAssignDict?.OID) > 0 || !!secondary.SecondaryAssignString?.trim())
+          .map((secondary) => ({
+            term: {
+              OID: Number(secondary.SecondaryAssignDict?.OID) || 0,
+              Name: secondary.SecondaryAssignDict?.Name?.trim() || secondary.SecondaryAssignString?.trim() || '',
+              Code: secondary.SecondaryAssignDict?.Code?.trim() ?? '',
+            },
+            children: [] as WorkAssignmentNode[],
+          })),
+      }));
+  }
+
+  /** Writes the tree back into PrimaryAssign/SecondaryAssign, the way `buildAssignLevel` writes Assign1..4. */
+  private buildStaffAssignLevel(nodes: WorkAssignmentNode[]): HCMStaffAssignPrimaryAssign[] {
+    return (nodes ?? []).map((node) => ({
+      PrimaryAssignDict: { OID: Number(node.term?.OID) || 0, Name: node.term?.Name ?? '', Code: node.term?.Code ?? '' },
+      PrimaryAssignString: node.term?.Name ?? '',
+      SecondaryAssign: (node.children ?? []).map((child) => ({
+        SecondaryAssignDict: { OID: Number(child.term?.OID) || 0, Name: child.term?.Name ?? '', Code: child.term?.Code ?? '' },
+        SecondaryAssignString: child.term?.Name ?? '',
+      })),
+    }));
+  }
+
+  /**
    * Adds back facilities the screen is already holding that GetRules did not return, where the user has
    * unsaved edits against them.
    *
@@ -850,7 +1138,9 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
 
     this.openOrUpdateSidebar();
 
-    if (this.view === 'rules') {
+    // Staff mode has no per-rule definition read to refresh from — the facility's one synthetic rule
+    // already carries everything GetAssign returned when the employee was read.
+    if (this.view === 'rules' && this.priorityRuleAssignment) {
       this.loadFacilityRuleDefs();
     }
   }
@@ -922,19 +1212,45 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
     if (this.definitionFacilities || this.loadingAssignable) {
       return;
     }
+    this.subSink.sink = this.ensureDefinitionFacilities().subscribe();
+  }
 
-    this.loadingAssignable = true;
+  /**
+   * The cached Assignment Definition, read on first ask and shared with whoever asks while that read
+   * is still in flight — `loadDefinitionFacilities` (fire-and-forget, for the "Assign facility"
+   * callout) and `readStaffAssignments` (which needs the list itself, to know which facilities to
+   * check) can both land on the same employee at once.
+   */
+  private ensureDefinitionFacilities(): Observable<WorkAssignmentFacilityRow[]> {
+    if (this.definitionFacilities) {
+      return of(this.definitionFacilities);
+    }
+    if (!this.definitionFacilities$) {
+      this.loadingAssignable = true;
+      const source$ = this.priorityRuleAssignment
+        ? this.loadRuleDefinitionFacilities()
+        : this.loadStaffDefinitionFacilities();
+      this.definitionFacilities$ = source$.pipe(
+        tap((facilities) => {
+          this.definitionFacilities = facilities;
+          this.loadingAssignable = false;
+          this.refreshSidebar();
+          this.cdr.markForCheck();
+        }),
+        shareReplay(1)
+      );
+    }
+    return this.definitionFacilities$;
+  }
 
-    this.subSink.sink = this.hcmApiService
-      .hCMAssignMethByRulesGet()
-      .pipe(
-        catchError(() => {
-          this.toastService.ErrorToast('Failed to load facilities', 'Please try again.');
-          return of({} as HCMAssignMethByRules);
-        })
-      )
-      .subscribe((response: HCMAssignMethByRules) => {
-        this.definitionFacilities = (response?.Facilities ?? [])
+  private loadRuleDefinitionFacilities(): Observable<WorkAssignmentFacilityRow[]> {
+    return this.hcmApiService.hCMAssignMethByRulesGet().pipe(
+      catchError(() => {
+        this.toastService.ErrorToast('Failed to load facilities', 'Please try again.');
+        return of({} as HCMAssignMethByRules);
+      }),
+      map((response: HCMAssignMethByRules) =>
+        (response?.Facilities ?? [])
           .filter((facility: HCMAssignMethByRulesFacility) => Number(facility?.Facility?.OID) > 0)
           .map((facility: HCMAssignMethByRulesFacility) => ({
             facilityOID: Number(facility.Facility.OID),
@@ -954,11 +1270,34 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
                 savedAssignment: false,
               })),
           }))
+          .sort((left, right) => left.name.localeCompare(right.name))
+      )
+    );
+  }
+
+  /**
+   * Staff mode's facility definition — one entry per facility, each standing in for that facility's
+   * own Primary/Secondary assignment rather than a list of rules. `MultipleAssignment` is not
+   * per-facility, so it is cached once here for `save` to pass straight back through.
+   */
+  private loadStaffDefinitionFacilities(): Observable<WorkAssignmentFacilityRow[]> {
+    return this.hcmApiService.hCMStaffAssignMethodGet().pipe(
+      catchError(() => {
+        this.toastService.ErrorToast('Failed to load facilities', 'Please try again.');
+        return of({} as HCMStaffAssignMethod);
+      }),
+      map((response: HCMStaffAssignMethod) => {
+        this.staffAssignMultiple = response?.MultipleAssignment ?? false;
+        return (response?.Assignments ?? [])
+          .filter((assignment) => Number(assignment?.Facility?.OID) > 0)
+          .map((assignment) => ({
+            facilityOID: Number(assignment.Facility.OID),
+            name: assignment.Facility.Name ?? '',
+            rules: [staffRuleRow(Number(assignment.Facility.OID))],
+          }))
           .sort((left, right) => left.name.localeCompare(right.name));
-        this.loadingAssignable = false;
-        this.refreshSidebar();
-        this.cdr.markForCheck();
-      });
+      })
+    );
   }
 
   /** Adds or drops facilities on the open employee's list at the drawer's request. */
@@ -1023,7 +1362,7 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
         if (!this.editedNodes.has(key)) {
           this.editedNodes.set(key, this.loadedNodes.get(key) ?? []);
         }
-        this.primeRuleFields(rule);
+        this.primeRuleFields(rule, facility);
       });
   }
 
@@ -1033,8 +1372,12 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
    * otherwise be written as having none. Already-known rules are left alone; opening one re-reads it
    * anyway, along with the dictionaries the picker needs.
    */
-  private primeRuleFields(rule: WorkAssignmentRuleRow): void {
+  private primeRuleFields(rule: WorkAssignmentRuleRow, facility: WorkAssignmentFacilityRow): void {
     if (this.ruleFields.has(rule.ruleOID)) {
+      return;
+    }
+    if (!this.priorityRuleAssignment) {
+      this.primeStaffFields(rule, facility);
       return;
     }
     this.subSink.sink = this.hcmApiService
@@ -1044,6 +1387,24 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
         if (formData) {
           this.ruleFields.set(rule.ruleOID, this.toFields(formData));
         }
+      });
+  }
+
+  /**
+   * Staff mode's counterpart — a facility just assigned has never been read for this employee, so its
+   * field definitions (Primary/Secondary prompts and dictionaries) come from the same GetAssign that
+   * would answer for an unassigned employee, rather than from a props-style endpoint.
+   */
+  private primeStaffFields(rule: WorkAssignmentRuleRow, facility: WorkAssignmentFacilityRow): void {
+    const employeeOID = this.selectedEmployeeOID;
+    if (!employeeOID) {
+      return;
+    }
+    this.subSink.sink = this.hcmApiService
+      .hCMStaffAssignGetAssign(employeeOID, facility.facilityOID)
+      .pipe(catchError(() => of(null as HCMStaffAssign | null)))
+      .subscribe((response) => {
+        this.ruleFields.set(rule.ruleOID, this.toStaffFields(response));
       });
   }
 
@@ -1094,6 +1455,10 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
     if (!rule) {
       return;
     }
+    if (!this.priorityRuleAssignment) {
+      this.loadOpenStaffFacility(rule);
+      return;
+    }
 
     const key = this.ruleKey(this.openFacilityOID, rule.index);
     this.loadingRule = true;
@@ -1134,6 +1499,30 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
         this.openOrUpdateSidebar();
         this.cdr.markForCheck();
       });
+  }
+
+  /**
+   * Staff mode's counterpart — the facility's fields and values are already known, from the GetAssign
+   * done when the employee was read (or, for a facility just assigned, from `primeStaffFields`). The
+   * one thing that read cannot supply is which dictionary each level's picker searches, so this is
+   * where that gets resolved, the first time the facility is opened.
+   */
+  private loadOpenStaffFacility(rule: WorkAssignmentRuleRow): void {
+    const fields = this.ruleFields.get(rule.ruleOID) ?? [];
+    if (fields.some((field) => field.dictionary !== undefined)) {
+      this.openOrUpdateSidebar();
+      return;
+    }
+
+    this.loadingRule = true;
+    this.openOrUpdateSidebar();
+
+    this.subSink.sink = this.withDictionaries(fields).subscribe((named) => {
+      this.ruleFields.set(rule.ruleOID, named);
+      this.loadingRule = false;
+      this.openOrUpdateSidebar();
+      this.cdr.markForCheck();
+    });
   }
 
   /**
@@ -1350,9 +1739,9 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
   }
 
   /**
-   * Persists every rule edited this session. SetAssData takes one rule at a time, so a save is one
-   * call per edited rule, followed by a reload so the AssignmentExists flags come back in step with
-   * what the server now holds.
+   * Persists every rule (or, in Staff mode, every facility) edited this session. Both SetAssData and
+   * Set take one record at a time, so a save is one call per edited entry, followed by a reload so the
+   * saved-state flags come back in step with what the server now holds.
    */
   save(saveAndClose: boolean = false): void {
     if (this.saveDisabled) {
@@ -1363,9 +1752,9 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
       return;
     }
 
-    const requests = [...this.editedNodes.entries()]
-      .map(([key, nodes]) => this.buildAssDataRequest(key, nodes))
-      .filter((request): request is HCMAssignWorkByRulesAssData => request !== null);
+    const requests: Observable<boolean>[] = this.priorityRuleAssignment
+      ? this.buildRuleSaveRequests()
+      : this.buildStaffSaveRequests();
 
     if (!requests.length) {
       // No edits: skip API call but emit saveComplete for Save & Close to work
@@ -1374,9 +1763,7 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
       return;
     }
 
-    this.subSink.sink = forkJoin(
-      requests.map((request) => this.hcmApiService.hCMAssignWorkByRulesSetAssData(request))
-    ).subscribe({
+    this.subSink.sink = forkJoin(requests).subscribe({
       next: () => {
         // What was just written is now the server's state, so it becomes the loaded baseline rather
         // than being thrown away. Clearing both maps emptied the only source openOrUpdateSidebar reads
@@ -1393,6 +1780,20 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
       error: (err: { message?: string }) =>
         this.toastService.ErrorToast('Unable to save', err?.message ?? 'An error occurred'),
     });
+  }
+
+  private buildRuleSaveRequests(): Observable<boolean>[] {
+    return [...this.editedNodes.entries()]
+      .map(([key, nodes]) => this.buildAssDataRequest(key, nodes))
+      .filter((request): request is HCMAssignWorkByRulesAssData => request !== null)
+      .map((request) => this.hcmApiService.hCMAssignWorkByRulesSetAssData(request));
+  }
+
+  private buildStaffSaveRequests(): Observable<boolean>[] {
+    return [...this.editedNodes.entries()]
+      .map(([key, nodes]) => this.buildStaffAssignRequest(key, nodes))
+      .filter((request): request is HCMStaffAssign => request !== null)
+      .map((request) => this.hcmApiService.hCMStaffAssignSet(request));
   }
 
   private buildAssDataRequest(key: string, nodes: WorkAssignmentNode[]): HCMAssignWorkByRulesAssData | null {
@@ -1426,6 +1827,40 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
     };
   }
 
+  /** Staff mode's counterpart to `buildAssDataRequest` — one facility's Primary/Secondary values. */
+  private buildStaffAssignRequest(key: string, nodes: WorkAssignmentNode[]): HCMStaffAssign | null {
+    const [facilityPart] = key.split(':');
+    const facilityOID = Number(facilityPart);
+    const facility =
+      this.facilities.find((item) => item.facilityOID === facilityOID) ?? this.pendingFacilityRemovals.get(facilityOID);
+    const rule = facility?.rules?.[0];
+    if (!facility || !rule) {
+      return null;
+    }
+
+    const fields = this.ruleFields.get(rule.ruleOID) ?? [];
+    const primaryField = fields.find((field) => field.level === 1);
+    const secondaryField = fields.find((field) => field.level === 2);
+
+    return {
+      EmployeeCode: this.employeeCode,
+      Employee: {
+        OID: this.selectedEmployeeOID,
+        Name: this.selectedEmployee?.Name ?? '',
+        Code: this.selectedEmployee?.Code ?? '',
+      },
+      Facility: { OID: facility.facilityOID, Name: facility.name },
+      PrimaryAssignPrompt: primaryField?.prompt ?? '',
+      SecondaryAssignPrompt: secondaryField?.prompt ?? '',
+      PrimaryAssignDictNumber: primaryField?.dictNumber ?? 0,
+      SecondaryAssignDictNumber: secondaryField?.dictNumber ?? 0,
+      PrimaryAssignIsDict: primaryField?.isDict ?? false,
+      SecondaryAssignIsDict: secondaryField?.isDict ?? false,
+      PrimaryAssign: this.buildStaffAssignLevel(nodes),
+      MultipleAssignment: this.staffAssignMultiple,
+    };
+  }
+
   /** Re-reads the open employee so the grid and drawer reflect what the server now holds. */
   private reloadOpenEmployee(): void {
     const oid = this.selectedEmployeeOID;
@@ -1438,6 +1873,21 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
       name: this.selectedEmployee?.Name ?? '',
       department: this.department,
     };
+
+    if (!this.priorityRuleAssignment) {
+      this.subSink.sink = this.ensureDefinitionFacilities()
+        .pipe(switchMap((definitions) => this.readAllStaffAssignments(oid, definitions)))
+        .subscribe({
+          next: (results) => {
+            this.applyStaffAssignments(results, row);
+            this.openOrUpdateSidebar();
+            this.cdr.markForCheck();
+          },
+          error: () => this.toastService.ErrorToast('Failed to load staff work assignments', 'Please try again.'),
+        });
+      return;
+    }
+
     // The re-read takes its own lock, so the one from the read being replaced is released first.
     this.releaseLock();
 
