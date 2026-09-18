@@ -1224,29 +1224,8 @@
     // engages, and the wrapper's overflow: hidden simply clips the cards off the bottom of the
     // drawer with no scrollbar to reach them.
     min-height: 0;
-    max-height: calc(100vh - 18rem);
     overflow-y: auto;
     overflow-x: hidden;
-    //padding: 0.5rem 0.5rem 0.75rem 0.5rem;
-
-    // Ensure proper scrollbar behavior when content overflows
-    // &::-webkit-scrollbar {
-    //   width: 6px;
-    // }
-
-    // &::-webkit-scrollbar-track {
-    //   background: var(--alloy-alias-color-background-subtle);
-    //   border-radius: 3px;
-    // }
-
-    // &::-webkit-scrollbar-thumb {
-    //   background: var(--alloy-alias-color-border-midtone);
-    //   border-radius: 3px;
-
-    //   &:hover {
-    //     background: var(--alloy-alias-color-text-subtle);
-    //   }
-    // }
   }
 }
 
@@ -1551,7 +1530,7 @@
 
 .wa-node {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 0.5rem;
   padding: 0.5rem 0.75rem;
   background: #ffffff;
@@ -1559,7 +1538,7 @@
 
   &:last-child {
     border-bottom: none;
-
+    
   }
 
   // The top-level value doubles as the card's header.
@@ -1587,15 +1566,13 @@
   // resolving to nothing and each row fell back to whatever it inherited.
   &__add {
     flex: 0 0 auto;
-    padding: 0.125rem 0;
-    margin-top: 0.125rem;
+    padding: 0;
     border: none;
     background: transparent;
     font-size: 0.8125rem;
     white-space: nowrap;
     color: var(--alloy-alias-color-text-primary-default);
     cursor: pointer;
-    align-self: flex-start;
 
     &:hover {
       color: var(--alloy-alias-color-text-primary-strong);
@@ -1607,13 +1584,11 @@
     display: flex;
     flex: 0 0 auto;
     align-items: center;
-    padding: 0.125rem 0;
-    margin-top: 0.125rem;
+    padding: 0;
     border: none;
     background: transparent;
     color: var(--alloy-alias-color-text-subtle);
     cursor: pointer;
-    align-self: flex-start;
 
     // status-critical is the shipped token; status-danger, like text-link above, is not one of them.
     &:hover {
