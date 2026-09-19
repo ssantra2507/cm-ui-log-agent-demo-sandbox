@@ -8,16 +8,13 @@ import {
   OnChanges,
   OnDestroy,
   OnInit,
-  Signal,
   SimpleChanges,
   afterNextRender,
-  computed,
   inject,
   input,
   output,
   signal,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormControl, FormGroup, NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
@@ -43,16 +40,10 @@ export interface MicroResultAttachForm {
 /** One rendered grid row: the read-only association record plus a LOCAL (not `theForm`-backed) typed
  *  control for `Attach`. The local control keeps the checkbox reactive-forms-clean (CF-003 —
  *  `AlloyFormsModule` requires `formControlName`) without dragging the read-only-in `Results`
- *  collection into the host's save payload (D-11 / legacy round-trip contract).
- *
- *  `attachedSignal` bridges `group.controls.Attached.valueChanges` into a signal so that
- *  `canImportSelected` (a `computed()`) re-runs whenever the checkbox is toggled. Without it
- *  `computed()` never sees a signal dependency on `Attached.value` and the Import button stays
- *  disabled even after the user checks the box. */
+ *  collection into the host's save payload (D-11 / legacy round-trip contract). */
 export interface MicroResultRowVM {
   result: InfectionControlResult;
   group: FormGroup<MicroResultAttachForm>;
-  attachedSignal: Signal<boolean>;
 }
 
 /** Host `Microbiology Results` tab (task 8.2 track A) — sibling of `organisms/`, `physician/`, etc.
@@ -131,10 +122,15 @@ export class InfectionMicrobiologyResultsComponent
   /** The grid's "current row" — legacy's `Import` button acts on `grdResults`'s current row, and this
    *  grid family has no built-in single-select notion, so it is tracked explicitly (F5 note). */
   public readonly selectedRow = signal<MicroResultRowVM | null>(null);
-  public readonly canImportSelected = computed(() => {
-    const row = this.selectedRow();
-    return !this.isInquiry && !!(row?.attachedSignal());
-  });
+  /** Deliberately NOT a `computed()`: it would read `row.group.controls.Attached.value` — a reactive-forms
+   *  value, not a signal — through `selectedRow()`. Re-checking the ALREADY-selected row's Attach box changes
+   *  that value but not the `selectedRow` signal's reference, so a memoized `computed` would miss the update
+   *  (it only re-runs when a signal it read actually changes). The checkbox's native event originates inside
+   *  this OnPush component's own template, so Angular already re-checks the view on every toggle — a plain
+   *  method just re-evaluates fresh each time, same as `canImportRow` already does for the click handler. */
+  public canImportSelected(): boolean {
+    return this.canImportRow(this.selectedRow());
+  }
   public readonly emptyMessage = 'No reports have been added.';
 
   constructor() {
@@ -169,16 +165,9 @@ export class InfectionMicrobiologyResultsComponent
     const group = this.fb.group<MicroResultAttachForm>({
       Attached: this.fb.control({ value: !!result.Attached, disabled: this.isInquiry }),
     });
-    // Bridge `Attached.valueChanges` into a signal so `canImportSelected` (a computed) re-runs on
-    // checkbox toggle. `toSignal` needs an injection context; we pass the component's injector because
-    // `buildRow` is called from `ngOnChanges`, which is outside the class field initializer context.
-    const attachedSignal = toSignal(group.controls.Attached.valueChanges, {
-      initialValue: !!result.Attached,
-      injector: this.injector,
-    });
     // The handler takes the row VM, not the bare result: attaching re-sorts the grid, and following the
     // row to its new position needs the VM's identity to locate it in `rows()`.
-    const row: MicroResultRowVM = { result, group, attachedSignal };
+    const row: MicroResultRowVM = { result, group };
     this.subSink.sink = group.controls.Attached.valueChanges.subscribe((value) => this.onAttachChange(row, value));
     return row;
   }
@@ -265,6 +254,10 @@ export class InfectionMicrobiologyResultsComponent
     if (checked) {
       result.Attached = true;
       this.theForm.markAsDirty();
+      // Attaching makes this row the Import target regardless of whatever was selected before — needed
+      // because the Attach `<td>` now stops the click from reaching `p-table`'s row-click handler (see the
+      // template), so re-checking the box no longer relies on that click also (re)selecting the row.
+      this.selectedRow.set(row);
       this.sortRows();
       this.scrollRowIntoView(row);
       return;
@@ -300,7 +293,9 @@ export class InfectionMicrobiologyResultsComponent
         this.scrollRowIntoView(row);
       } else {
         // Default No — do not let the control and the model diverge (CF-008): re-check the box.
+        // `emitEvent: false` means `onAttachChange` won't re-run for this, so the row is selected here too.
         row.group.controls.Attached.setValue(true, { emitEvent: false });
+        this.selectedRow.set(row);
       }
     });
     // `finished` (modalService.onHide) is a long-lived, shared EventEmitter — register with subSink so a
