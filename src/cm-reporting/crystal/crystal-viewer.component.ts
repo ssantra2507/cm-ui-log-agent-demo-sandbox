@@ -39,6 +39,7 @@ export class CrystalViewerComponent implements OnInit, OnDestroy {
   private subSink = new SubSink();
   private reportInstance = 0;
   private errorShown = false;
+  private searchEndShown = false;
 
   private readonly onFrameMessage = (event: MessageEvent): void => {
     if (event.origin !== window.location.origin) {
@@ -61,11 +62,8 @@ export class CrystalViewerComponent implements OnInit, OnDestroy {
       return;
     }
     if (data.type === 'crystal-search-end') {
-      if (this.searchEndShown) return;
-      this.searchEndShown = true;
       this.spinner.hide();
-      const ref = this.showModal(data.message || 'Finished searching the document.', MessageIcon.info, MessageButtonType.primary);
-      this.subSink.sink = ref.onHide?.subscribe(() => (this.searchEndShown = false));
+      this.showSearchEndModal(data.message || 'Finished searching the document.');
       return;
     }
     if (data.type !== 'crystal-report-error') {
@@ -93,8 +91,17 @@ export class CrystalViewerComponent implements OnInit, OnDestroy {
     );
   }
 
+  /**
+   * Repeatable, unlike the error modal — every exhausted search says so — but only one at a
+   * time, so hammering Find Next can't stack dialogs the user has to dismiss one by one.
+   */
   private showSearchEndModal(message: string): void {
-    this.showModal(message, MessageIcon.info, MessageButtonType.primary);
+    if (this.searchEndShown) {
+      return;
+    }
+    this.searchEndShown = true;
+    const ref = this.showModal(message, MessageIcon.info, MessageButtonType.primary);
+    this.subSink.sink = ref.onHide?.subscribe(() => (this.searchEndShown = false));
   }
 
   /** Errors are terminal for this tab — dismissing the modal closes it. */
@@ -182,6 +189,7 @@ export class CrystalViewerComponent implements OnInit, OnDestroy {
       return;
     }
     this.errorShown = false;
+    this.searchEndShown = false;
     this.ready.set(false);
     this.page.set(1);
     this.pageCount.set(1);
