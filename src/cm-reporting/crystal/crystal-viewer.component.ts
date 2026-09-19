@@ -60,6 +60,11 @@ export class CrystalViewerComponent implements OnInit, OnDestroy {
       this.pageCount.set(data.pageCount || 1);
       return;
     }
+    if (data.type === 'crystal-search-end') {
+      this.spinner.hide();
+      this.showSearchEndModal(data.message || 'Finished searching the document.');
+      return;
+    }
     if (data.type !== 'crystal-report-error') {
       return;
     }
@@ -71,19 +76,27 @@ export class CrystalViewerComponent implements OnInit, OnDestroy {
     this.showErrorModal(data.message || 'An error occurred while building the report.');
   };
 
+  private showModal(message: string, icon: MessageIcon, buttonType: MessageButtonType) {
+    return this.modalService.show(
+      MessageComponent,
+      Utilities.getModalOptions<MessageComponent>(
+        {
+          message,
+          icon,
+          responseButtons: [{ text: 'OK', value: 'OK', buttonType, action: MessageAction.close }],
+        },
+        'message-dialog'
+      )
+    );
+  }
+
+  private showSearchEndModal(message: string): void {
+    this.showModal(message, MessageIcon.info, MessageButtonType.primary);
+  }
+
   /** Errors are terminal for this tab — dismissing the modal closes it. */
   private showErrorModal(message: string): void {
-    const modalOptions = Utilities.getModalOptions<MessageComponent>(
-      {
-        message,
-        icon: MessageIcon.error,
-        responseButtons: [
-          { text: 'OK', value: 'OK', buttonType: MessageButtonType.secondary, action: MessageAction.close },
-        ],
-      },
-      'message-dialog'
-    );
-    const ref = this.modalService.show(MessageComponent, modalOptions);
+    const ref = this.showModal(message, MessageIcon.error, MessageButtonType.secondary);
     this.subSink.sink = ref.onHide?.subscribe(() => window.close());
   }
 
