@@ -61,8 +61,11 @@ export class CrystalViewerComponent implements OnInit, OnDestroy {
       return;
     }
     if (data.type === 'crystal-search-end') {
+      if (this.searchEndShown) return;
+      this.searchEndShown = true;
       this.spinner.hide();
-      this.showSearchEndModal(data.message || 'Finished searching the document.');
+      const ref = this.showModal(data.message || 'Finished searching the document.', MessageIcon.info, MessageButtonType.primary);
+      this.subSink.sink = ref.onHide?.subscribe(() => (this.searchEndShown = false));
       return;
     }
     if (data.type !== 'crystal-report-error') {
