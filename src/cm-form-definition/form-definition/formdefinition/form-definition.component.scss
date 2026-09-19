@@ -746,12 +746,20 @@ body .p-dropdown {
   width: 100%;
 }
 
+:host ::ng-deep .sympl-tabs__header__container {
+  flex: 0 0 auto;
+}
+
 /*
  * Column direction, not the default row. The panel stacks vertically, so the main axis has to be the
  * vertical one: that is the axis the segment's `flex: 1 1 auto` below is meant to grow along, and it
  * is what makes each child stretch to the full width instead of sharing the row between them.
+ *
+ * Scoped to a direct child of `sympl-tabs`: Alloy also expects a `.sympl-tabs__content` *inside* the
+ * header (see `.sympl-tabs__header .sympl-tabs__content` in its own sheet), and making that one a
+ * flex column would lay the tab headers out vertically.
  */
-:host ::ng-deep .sympl-tabs__content {
+:host ::ng-deep sympl-tabs > .sympl-tabs__content {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
@@ -777,11 +785,20 @@ body .p-dropdown {
  * that selector, so the override lands without an `!important`.
  */
 :host ::ng-deep sympl-segment.sympl-tab--selected {
+  display: flex;
+  flex-direction: column;
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
   padding-top: 0.5rem;
   width: 100%;
+
+  > div {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
 }
 
 :host ::ng-deep .sympl-tabs__header {

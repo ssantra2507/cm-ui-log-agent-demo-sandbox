@@ -113,8 +113,8 @@
       </div>
       @if (cell.data?.get('Criteria')?.errors?.['duplicateName']) {
       <span class="fields-tab-v2__error">Field name must be unique.</span>
-      } @else if (cell.data?.get('Criteria')?.invalid && cell.data?.get('Criteria')?.touched) {
-      <span class="fields-tab-v2__error">Field name is required.</span>
+      } @else if (cell.data?.get('Criteria')?.invalid) {
+      <span class="fields-tab-v2__error">required.</span>
       }
     </div>
 
