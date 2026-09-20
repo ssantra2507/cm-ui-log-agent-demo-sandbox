@@ -223,6 +223,39 @@ describe('FieldsTabV2Component', () => {
       component.addRow();
       expect(component.fieldsTab.at(0).get('Edited')?.value).toBeFalse();
     });
+
+    /**
+     * `theForm.dirty` is what the shell publishes as `isDirty`, so dirtying on insert put the whole
+     * definition into unsaved-changes state for an Add to Row the user had not typed a thing into.
+     */
+    it('leaves the form pristine after an add the user has not filled in', () => {
+      component.addRow();
+      expect(component.fieldsTab.at(0).pristine).toBeTrue();
+      expect(component.theForm.dirty).toBeFalse();
+    });
+
+    /**
+     * The empty name is invalid from the moment the row exists, but the cell must stay quiet until the
+     * user has had a turn — the error line is what grows a row past its uniform height, which is how a
+     * newly added row ended up visibly taller than the rest.
+     */
+    it('withholds the Field Name error until the control or the row is touched', () => {
+      component.addRow();
+      const row = component.fieldsTab.at(0) as FormGroup;
+
+      expect(row.get('Criteria')?.invalid).toBeTrue();
+      expect(component.isFieldNameTouched(row)).toBeFalse();
+
+      row.get('Criteria')?.markAsTouched();
+      expect(component.isFieldNameTouched(row)).toBeTrue();
+    });
+
+    it('reveals the Field Name error once a save attempt touches the row', () => {
+      component.addRow();
+      const row = component.fieldsTab.at(0) as FormGroup;
+      row.markAsTouched();
+      expect(component.isFieldNameTouched(row)).toBeTrue();
+    });
   });
 
   describe('grid data source', () => {

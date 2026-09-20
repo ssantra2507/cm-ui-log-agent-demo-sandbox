@@ -1253,7 +1253,11 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       row = this.fieldsTab?.at(index) as FormGroup;
       row?.get('FieldID')?.setValue(this.nextFieldId());
       row?.get('Active')?.setValue(true);
-      row?.markAsDirty();
+      // Deliberately *not* marked dirty. An empty row the user asked for but has not filled in is not an
+      // edit yet, and `theForm.dirty` is what `getDataToStore` publishes as `isDirty` — dirtying here put
+      // the whole definition into unsaved-changes state on a bare Add to Row / Add to Bottom. The first
+      // keystroke in any of the row's editors marks it dirty through its own CVA, and the row is in
+      // `fieldsTab` either way, so nothing about what gets saved depends on this call.
       this.selectedRow.set(row);
     } finally {
       this.suppressRowEvents--;
@@ -1585,6 +1589,19 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     this.publishTabValidity();
     // A deactivated row may need to disappear (or reappear) depending on the display toggle.
     this.markRowsChanged();
+  }
+
+  /**
+   * Whether the Field Name cell may show its failure yet: the control's own `touched`, or the row's,
+   * which `revealInvalidRows` sets on a save attempt and `revealPanelErrors` on opening the panel.
+   *
+   * The control alone is not enough: `UIControlComponent.runChange` only calls `onTouchedFn` once the
+   * user actually edits, so a row added and never typed in would stay silent through a save — the very
+   * case the message exists for. Hence the row as a fallback, which is also what the Response Type cell
+   * already keys off.
+   */
+  public isFieldNameTouched(row: FormGroup): boolean {
+    return !!(row?.get('Criteria')?.touched || row?.touched);
   }
 
   /** Remember the pre-edit field name so Member Of references can follow a rename. */
