@@ -1,0 +1,268 @@
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  EventEmitter,
+  Input,
+  OnDestroy,
+  Output,
+  ViewEncapsulation,
+} from '@angular/core';
+import { ReactiveFormsModule, UntypedFormGroup } from '@angular/forms';
+import { CommonModule } from '@angular/common';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { SubSink } from 'subsink';
+import {
+  CERMEReviewDone,
+  HCMConcurrentReviewConcurrentReviewsInterQualMRS,
+  InterQualIntegrationService,
+  ReviewData,
+} from 'projects/cm-midas-api';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { ReviewComponent } from 'src/cm-case-management/concurrent-review-entry/interqual/review.component';
+import { InterqualSaveReview } from 'src/cm-model/interqual-save-review.model';
+import { Patient } from 'src/cm-model/patient';
+import { PatientInfo } from 'src/cm-model/patient-info.model';
+import { RulesService } from 'src/cm-services/core/rules.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { INTERQUAL_COMMENTS_MAX_LENGTH } from './interqual-form';
+
+/** The InterQual review statuses that identify a review CERMe can still re-open. Anything else
+ * (including an absent status) means the stored review id cannot be handed back to CERMe.
+ */
+const REOPENABLE_REVIEW_STATUSES = ['Completed', 'In Progress', 'In Primary', 'Pending Secondary'];
+
+/** InterqualReviewComponent is the InterQual Criteria Review side panel for a single QM
+ * provider-attribution row.
+ *
+ * It edits the row's form group in place - there is deliberately no Save/Cancel pair in the panel
+ * footer, because the InterQual values are part of the QM event and are committed by the screen's
+ * own Save. The panel only:
+ *   1. shows the five CERMe-owned fields read-only,
+ *   2. lets the user edit the one field they own (InterQual Comments),
+ *   3. launches the CERMe review UI and folds the result back onto the row.
+ *
+ * The CERMe UI itself is the existing HCM `ReviewComponent`, reused unchanged. That component
+ * injects `BsModalRef` and hides itself through it, so it is launched exactly the way HCM launches
+ * it - `BsModalService.show(...)` - rather than being projected into this panel.
+ *
+ * The panel itself is a plain right-docked sidebar pane (the same pattern as the Comments/
+ * Document-list/Reporting-schedule sidebars elsewhere in the app), not an Alloy `sympl-sheet` -
+ * the host screen (`quality-management.component.html`) owns the split-pane wrapper and toggles
+ * visibility off this component's `visible` getter.
+ */
+@Component({
+  standalone: true,
+  selector: 'cm-quality-management-interqual-review',
+  templateUrl: './interqual-review.component.html',
+  styleUrls: ['./interqual-review.component.scss'],
+  imports: [CommonModule, ReactiveFormsModule, CmCoreModule],
+  // Global styling to match every other cm-quality-management component's convention.
+  encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+})
+export class InterqualReviewComponent implements OnDestroy {
+  /** The encounter the review is keyed on. QM reviews are encounter-scoped - there is no episode. */
+  @Input() encounterOID: number = 0;
+  /** The loaded patient, used to seed a new CERMe review with patient demographics. */
+  @Input() patient: Patient = null;
+  /** True when the whole screen is read-only (inquiry function code or insufficient permissions). */
+  @Input() isInquiry: boolean = false;
+  /** True when the InterQual Comments field is secured for this user. */
+  @Input() secureComments: boolean = false;
+  /** True when this user holds the ESCM override permission. */
+  @Input() secureOverride: boolean = false;
+
+  /** Emits once SaveInterQualQMReview has completed successfully, so the host screen can post its
+   * own audit-log entry - this round trip persists directly to Cache through its own endpoint,
+   * outside the QM form's own save, so it needs its own Create/Modify entry (CF-034).
+   */
+  @Output() reviewSaved = new EventEmitter<void>();
+
+  /** The Events[].Physicians[] form group currently being reviewed. Null while the panel is closed. */
+  public physicianGroup: UntypedFormGroup = null;
+  /** Max length of the comments field, surfaced for the template. */
+  public commentsMaxLength = INTERQUAL_COMMENTS_MAX_LENGTH;
+  /** Set while the SaveInterQualQMReview round trip is in flight. */
+  public isSaving = false;
+
+  private modalRef: BsModalRef;
+  private subSink = new SubSink();
+
+  constructor(
+    private interQualService: InterQualIntegrationService,
+    private modalService: BsModalService,
+    private rulesService: RulesService,
+    private toastService: ToastNotificationService,
+    private cdRef: ChangeDetectorRef,
+    private sidebarCommentService: SidebarCommentsService
+  ) {}
+
+  ngOnDestroy(): void {
+    this.subSink.unsubscribe();
+    this.modalRef?.hide();
+  }
+
+  /** The maxlength validation message for InterQualComments, surfaced through cm-comment's
+   * externalErrorMessage input - cm-comment's own built-in error rendering only checks its
+   * internal control for invalidCacheCharacters, not the maxLength validator this app adds on the
+   * outer control (see interqual-form.ts).
+   */
+  public get commentsMaxLengthError(): string {
+    return this.physicianGroup?.get('InterQualComments')?.hasError('maxlength')
+      ? `Cannot exceed ${this.commentsMaxLength} characters.`
+      : '';
+  }
+
+  /** open shows the panel for the given provider-attribution row.
+   * @param physicianGroup the Events[].Physicians[] form group to review
+   */
+  public open(physicianGroup: UntypedFormGroup): void {
+    this.physicianGroup = physicianGroup;
+    this.sidebarCommentService.setInterQualSidebarStatus(true);
+    this.cdRef.detectChanges();
+  }
+
+  /** close hides the panel. The row keeps whatever the user typed - nothing is discarded here,
+   * because the panel never owned a copy of the data.
+   */
+  public close(): void {
+    this.physicianGroup = null;
+    this.sidebarCommentService.setInterQualSidebarStatus(false);
+    this.cdRef.detectChanges();
+  }
+
+  /** True while the panel should be shown. Kept for any caller that still wants a synchronous
+   * read - the host screen's `.visible` class binding now reads the same state off
+   * SidebarCommentsService (see quality-management.component.ts's interQualSidebarOpen signal).
+   */
+  public get visible(): boolean {
+    return !!this.physicianGroup;
+  }
+
+  /** True when the row already carries a review CERMe is able to re-open. */
+  public get hasReopenableReview(): boolean {
+    const reviewID = this.physicianGroup?.get('InterQualReviewID')?.value;
+    const statusName = this.physicianGroup?.get('InterQualReviewStatus')?.value?.Name;
+    return !!reviewID && REOPENABLE_REVIEW_STATUSES.includes(statusName);
+  }
+
+  /** True when no review has been generated for this row yet. */
+  public get hasReview(): boolean {
+    return !!this.physicianGroup?.get('InterQualReviewID')?.value;
+  }
+
+  /** True only when the stored review has actually completed. Book View is reference material for a
+   * finished review, so the design suppresses it for a review still in progress / in primary /
+   * pending secondary.
+   */
+  public get isReviewCompleted(): boolean {
+    return this.hasReview && this.physicianGroup?.get('InterQualReviewStatus')?.value?.Name === 'Completed';
+  }
+
+  /** Launches CERMe to create a brand new review for this row. */
+  public generateNewReview(): void {
+    this.launchCermeReview('New');
+  }
+
+  /** Re-opens the review already stored on this row. */
+  public editReview(): void {
+    this.launchCermeReview(this.hasReopenableReview ? this.physicianGroup.get('InterQualReviewID').value : '');
+  }
+
+  /** Launches CERMe in Book View - reference-only, nothing is written back. */
+  public bookView(): void {
+    this.launchCermeReview('Book');
+  }
+
+  /** Builds the PatientInfo CERMe needs from the loaded patient, mirroring the HCM InterQual tab. */
+  private buildPatientInfo(): PatientInfo {
+    const info = this.patient?.Info;
+    const name = info?.Name ?? '';
+    return {
+      FirstName: name.slice(name.indexOf(',') + 1),
+      LastName: name.slice(0, name.indexOf(',')),
+      Gender: info?.Sex === 'M' ? 'MALE' : info?.Sex === 'F' ? 'FEMALE' : 'OTHER',
+      DOB: Utilities.formatDOBDate(info?.DOB),
+      UID: info?.EncLevelID,
+      Name: name,
+    };
+  }
+
+  /** Shows the reused HCM ReviewComponent and wires its reviewSaved output back to this row.
+   * @param reviewMode 'New', 'Book', or a saved review id
+   */
+  private launchCermeReview(reviewMode: string): void {
+    const modalOptions = Utilities.getModalOptions<ReviewComponent>(
+      {
+        encounterId: this.encounterOID,
+        patientInfo: this.buildPatientInfo(),
+        patientData: this.patient,
+        reviewMode,
+      },
+      'hcm-book-view-modal'
+    );
+    this.modalRef = this.modalService.show(ReviewComponent, modalOptions);
+
+    this.subSink.sink = this.modalRef?.content?.reviewSaved.subscribe((res: InterqualSaveReview) => {
+      if (res) {
+        this.onReviewSaved(res);
+      }
+    });
+  }
+
+  /** Posts the CERMe review XML to the QM save endpoint, then folds the parsed values back onto the
+   * row's form group. Book View emits no review, so this is never reached for that mode.
+   * @param data the review id and XML CERMe emitted
+   */
+  private onReviewSaved(data: InterqualSaveReview): void {
+    const reviewData: ReviewData = { ReviewID: data?.uuid, ReviewXML: data?.reviewXML };
+    this.isSaving = true;
+    this.subSink.sink = this.interQualService.saveInterQualQMReview(this.encounterOID, reviewData).subscribe({
+      next: (res: CERMEReviewDone) => {
+        this.isSaving = false;
+        this.applyReviewResult(res);
+        this.modalRef?.hide();
+        this.reviewSaved.emit();
+      },
+      error: (err) => {
+        this.isSaving = false;
+        this.toastService.ErrorToast();
+        this.cdRef.detectChanges();
+        console.error('Failed to save the InterQual review.', err);
+      },
+    });
+  }
+
+  /** Writes the five CERMe-owned fields onto the row and marks it dirty so Save picks it up.
+   * InterQualComments is deliberately NOT patched - it belongs to the user, not to CERMe.
+   * @param res the parsed review the server returned
+   */
+  private applyReviewResult(res: CERMEReviewDone): void {
+    if (!this.physicianGroup) {
+      return;
+    }
+    this.physicianGroup.patchValue({
+      InterQualReviewID: res?.ReviewID ?? '',
+      InterQualCriteriaSubset: res?.CriteriaSubset ?? '',
+      InterQualCriteriaStatus: res?.CriteriaStatus ?? '',
+      InterQualReviewResults: res?.Results ?? '',
+      InterQualReviewStatus: res?.ReviewStatus ?? '',
+    });
+    this.physicianGroup.markAsTouched();
+    this.physicianGroup.markAsDirty();
+    this.physicianGroup.updateValueAndValidity();
+    // Criteria Status is the field the rule engine watches. The rules service reads it off a
+    // fixed INTERQUALCRITERIACriteriaStatus key, which is the HCM field name, so the QM value is
+    // handed over under that key.
+    this.rulesService?.setInterQualValue(
+      { INTERQUALCRITERIACriteriaStatus: res?.CriteriaStatus } as HCMConcurrentReviewConcurrentReviewsInterQualMRS,
+      'InterqualCriteriaStatus'
+    );
+    this.cdRef.detectChanges();
+  }
+}

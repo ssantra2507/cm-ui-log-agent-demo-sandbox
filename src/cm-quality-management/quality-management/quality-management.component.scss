@@ -1,9 +1,65 @@
 // styles for Quality management tabs
+
+// InterQual split-pane sidebar - same right-dock pattern as Reporting's
+// indicator-content-area/indicator-sidebar-area (cm-reporting/indicator-landing).
+.qm-content-row {
+  min-width: 0;
+}
+
+.qm-content-area {
+  width: 100%;
+  transition: width 0.3s ease-in-out;
+  will-change: width;
+
+  &.with-sidebar {
+    width: 70%;
+  }
+}
+
+.qm-interqual-sidebar-area {
+  width: 0;
+  height: 100%;
+  overflow: hidden;
+  display: none;
+  opacity: 0;
+  transition: width 0.3s ease-in-out, opacity 0.3s ease-in-out;
+  will-change: width, opacity;
+
+  &.visible {
+    display: block;
+    width: 30%;
+    background-color: var(--alloy-alias-color-background-light, #fff);
+    border-left: 0.063rem solid var(--alloy-alias-color-border-subtle, #dee2e6);
+    opacity: 1;
+    // display:none -> display:block can't be transitioned (there is no "before" frame to
+    // interpolate from), so the entrance plays as a keyframe animation instead - same reason
+    // the crosstab sidebar (indicator-sidebar-area) uses "animation" rather than "transition"
+    // for its own fade-in.
+    animation: qmInterqualSlideIn 0.3s ease-in-out;
+
+    cm-quality-management-interqual-review {
+      display: block;
+      height: 100%;
+    }
+  }
+
+  @keyframes qmInterqualSlideIn {
+    from {
+      opacity: 0;
+      transform: translateX(1rem);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+}
+
 .qmmidas-main {
   max-width: 100%;
 }
 
-.qmmidas-main li {
+.qmmidas-main li:not(.sympl-contextual-menu__item) {
   background: none !important;
   max-width: 45%;
   flex-grow: 0 !important;

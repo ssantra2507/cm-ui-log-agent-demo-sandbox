@@ -1,0 +1,39 @@
+@use 'src/cm-app/commonmixins' as *;
+
+.qm-interqual-panel {
+  padding: 1rem 1.5rem;
+
+  // Header border now comes from the global .review-heading-border class (same one the
+  // Comments sidebar uses) applied directly on the header row in the template.
+  // .body-lg--bold (Alloy utility) only sets font/size/weight - it has no color rule, so the
+  // panel title needs its own text-strong color to match the design token.
+  &__title {
+    @include typography-content('bodylgbold', --alloy-alias-color-text-strong);
+  }
+
+  &__label {
+    @include typography-content('bodysmbold', --alloy-alias-color-text-strong);
+  }
+
+  &__value {
+    @include typography-content('bodymd', --alloy-alias-color-text-default);
+  }
+
+  &__divider {
+    border-top: 0.063rem solid var(--alloy-alias-color-border-subtle, #c0c7cf);
+    margin: 1rem 0;
+  }
+
+  // CERMe's Review Detail text is fixed-width source content (criteria text with its own line
+  // breaks/alignment), not prose - a proportional font would misalign it. No repo token covers a
+  // monospace stack, so it is set directly here rather than invented as a new token.
+  &__results {
+    background-color: var(--alloy-alias-color-background-subtle, #e0e3e7);
+    border-radius: 0.125rem;
+    padding: 0.5rem;
+    font-family: monospace;
+    white-space: pre-wrap;
+    max-height: 15rem;
+    overflow-y: auto;
+  }
+}

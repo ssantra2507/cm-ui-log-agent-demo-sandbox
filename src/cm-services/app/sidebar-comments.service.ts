@@ -57,6 +57,11 @@ export class SidebarCommentsService {
   readonly #showGraphScheduleSidebar = new BehaviorSubject<boolean>(false);
   readonly #showProfileScheduleSidebar = new BehaviorSubject<boolean>(false);
 
+  /** Quality Management's Retrospective review (InterQual) split-pane sidebar - same
+   * show/hide wiring as the crosstab/schedule sidebars above, so the host screen drives its
+   * `.visible` class off this service instead of polling a child component's getter. */
+  readonly #showInterQualSidebar = new BehaviorSubject<boolean>(false);
+
   readonly #scheduleCloseRequest = new Subject<void>();
   readonly scheduleCloseRequest$ = this.#scheduleCloseRequest.asObservable();
 
@@ -149,6 +154,14 @@ export class SidebarCommentsService {
 
   requestCloseScheduleSidebar(): void {
     this.#scheduleCloseRequest.next();
+  }
+
+  getInterQualSidebarStatus(): Observable<boolean> {
+    return this.#showInterQualSidebar.asObservable();
+  }
+
+  setInterQualSidebarStatus(state: boolean): void {
+    this.#showInterQualSidebar.next(state);
   }
 
   selectIndicatorForCrosstab(indicatorOID: number): void {

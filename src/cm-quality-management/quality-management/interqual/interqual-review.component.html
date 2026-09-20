@@ -1,0 +1,111 @@
+<div class="qm-interqual-panel d-flex flex-column h-100">
+  <div class="row ms-1 me-3 mb-1 review-heading-border d-flex align-items-center qm-interqual-panel__header">
+    <div class="col px-0 pb-1">
+      <div class="qm-interqual-panel__title mb-0 review-comments">Retrospective review</div>
+    </div>
+    <div class="col-auto pe-0 pb-1">
+      <sympl-action-button
+        icon="si-x"
+        name="close"
+        aria-label="Close Retrospective Review"
+        (action)="close()"
+      ></sympl-action-button>
+    </div>
+  </div>
+
+  <div class="qm-interqual-panel__content flex-grow-1 overflow-auto container-fluid p-3">
+    @if (physicianGroup) {
+    <div [formGroup]="physicianGroup">
+      @if (!hasReview) {
+      <!-- Empty state. InterQualReviewID and InterQualReviewStatus stay hidden controls on the row -
+      they drive this state machine, they are never shown as fields. -->
+      <div class="row">
+        <div class="col text-center py-4">
+          <p class="mb-3">No InterQual review has been generated for this provider yet.</p>
+          <sympl-primary-button
+            text="Generate New Review"
+            icon="si-plus"
+            [disabled]="isInquiry || isSaving"
+            (click)="generateNewReview()"
+          ></sympl-primary-button>
+        </div>
+      </div>
+      } @else {
+      <!-- The CERMe-owned display fields. Read-only in every mode: CERMe is the only writer. Plain
+      label/value pairs, not input boxes - this is read-only reference content, not an editable
+      field. Each carries a title so a value wider than the column is still readable on hover. -->
+      <div class="row mb-3">
+        <div
+          class="col-sm-6 mb-2 text-truncate"
+          [title]="physicianGroup.get('InterQualCriteriaSubset')?.value?.Name || ''"
+        >
+          <div class="qm-interqual-panel__label">Criteria Subset</div>
+          <div class="qm-interqual-panel__value">
+            {{ physicianGroup.get('InterQualCriteriaSubset')?.value?.Name || '' }}
+          </div>
+        </div>
+        <div
+          class="col-sm-6 mb-2 text-truncate"
+          [title]="physicianGroup.get('InterQualCriteriaStatus')?.value?.Name || ''"
+        >
+          <div class="qm-interqual-panel__label">Criteria status</div>
+          <div class="qm-interqual-panel__value">
+            {{ physicianGroup.get('InterQualCriteriaStatus')?.value?.Name || '' }}
+          </div>
+        </div>
+      </div>
+
+      <div class="row mb-3">
+        <div class="col">
+          <div class="qm-interqual-panel__label mb-1">Review Detail</div>
+          <div class="qm-interqual-panel__results qm-interqual-results">{{
+            physicianGroup.get('InterQualReviewResults')?.value || ''
+          }}</div>
+        </div>
+      </div>
+
+      <!-- CERMe launch actions. Book View is reference-only, writes nothing back, and is offered
+      only for a completed review. -->
+      <div class="row mb-3">
+        <div class="col d-flex gap-3">
+          <sympl-secondary-button
+            text="Edit Review"
+            icon="si-edit"
+            [disabled]="isInquiry || isSaving"
+            (click)="editReview()"
+          ></sympl-secondary-button>
+          @if (isReviewCompleted) {
+          <sympl-secondary-button
+            text="InterQual Book View"
+            icon="si-external-link"
+            [disabled]="isSaving"
+            (click)="bookView()"
+          ></sympl-secondary-button>
+          }
+        </div>
+      </div>
+
+      <hr class="qm-interqual-panel__divider" />
+
+      <!-- The one field the user owns. Secured, so it carries the full secure-comment binding set. -->
+      <div class="row">
+        <div class="col">
+          <label class="form-label" for="interQualComments">Comments</label>
+          <cm-comment
+            id="interQualComments"
+            formControlName="InterQualComments"
+            [secure]="secureComments"
+            [override]="secureOverride ?? false"
+            commentsCSS="form-control"
+            [viewonly]="isInquiry"
+            [inquire]="isInquiry"
+            [commentRows]="4"
+            [externalErrorMessage]="commentsMaxLengthError"
+          ></cm-comment>
+        </div>
+      </div>
+      }
+    </div>
+    }
+  </div>
+</div>

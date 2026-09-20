@@ -113,6 +113,7 @@ export interface QMEventStorageEntity extends PillEntity {
   secureOverride: boolean;
   secureAbstract: boolean;
   secureComments: boolean;
+  secureInterQualComments: boolean;
   qmNo: string;
   originalQMNo: string;
   dateOfReference: string;

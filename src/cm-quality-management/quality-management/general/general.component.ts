@@ -37,6 +37,7 @@ import { CoreService, QMService } from 'src/cm-services/public-api';
 import { Observable, of, Subscription } from 'rxjs';
 import { filter, switchMap, take, tap } from 'rxjs/operators';
 import { TypeaheadService } from 'src/cm-services/core/typeahead.service';
+import { interQualFormControls } from '../interqual/interqual-form';
 @Component({
   standalone: false,
   selector: 'cm-quality-management-general',
@@ -91,12 +92,19 @@ export class GeneralComponent
   @Input() IsDefaultPhysServiceAllowed: boolean;
   /** It will tell is QRPill is opened or not */
   @Input() isNavigateToQR: boolean;
+  /** Renders the InterQual column on the provider-attribution grid. False unless BOTH the QM
+   * IsInterQualEnabled site parameter and the system-wide INTERQUALMRS? parameter are set, so on an
+   * unlicensed site the column emits no markup at all rather than rendering disabled.
+   */
+  @Input() showInterQualColumn: boolean = false;
   /** Calling parent component save method from child */
   @Output() saveForm = new EventEmitter();
   /** Calling parent component open click method from child */
   @Output() openButtonClicked = new EventEmitter<OpenButtonDetails>();
   /** Calling parent component method createQmReview from child */
   @Output() updateEventObj = new EventEmitter();
+  /** Asks the parent to open the InterQual Criteria Review panel for a provider-attribution row. */
+  @Output() interQualClicked = new EventEmitter<OpenButtonDetails>();
   /** form group variable which points to the currently selected form group (Referral form object) */
   public currentFormGroup: UntypedFormGroup = null;
   /** hasValue component function: allow imported function to run from HTML Template. */
@@ -149,6 +157,7 @@ export class GeneralComponent
     QMDisposition: [''],
     ExpectedDate: ['', [this.customValidators.dateSyntaxValidator()]],
     Template: [''],
+    ...interQualFormControls(this.customValidators),
   };
 
   /** eventGridTemplate is the template to be used for a new Event */
@@ -564,6 +573,69 @@ export class GeneralComponent
     this.openButtonClicked.emit({ isOpenFlagExists, eventIndex: this.currentRow, physicianIndex });
   }
 
+  /** Method for opening the InterQual Criteria Review panel for a provider-attribution row.
+   * @param physicianIndex is the current selected index of the physician grid
+   */
+  public openInterQualReview(physicianIndex: number): void {
+    this.interQualClicked.emit({ isOpenFlagExists: false, eventIndex: this.currentRow, physicianIndex });
+  }
+
+  /** True when the InterQual review CTA is available for the given row. A review is attached to a
+   * provider, so there has to be one on the row before a review can be generated.
+   * @param physiciansGroup the Events[].Physicians[] group for the row
+   */
+  public canOpenInterQual(physiciansGroup: UntypedFormGroup): boolean {
+    return !!physiciansGroup?.get('Physician')?.value?.OID;
+  }
+
+  /** Builds the row's `Actions` quick-menu items — "Open Quality Review" always, "Open Retrospective
+   * Review" only when the InterQual site-parameter gate (`showInterQualColumn`) is on. Per-item
+   * `disabled` carries forward the two CTAs' original, unchanged gating rules.
+   * @param physiciansGroup the Events[].Physicians[] group for the row
+   * @param eventIndex the Events[] index the row belongs to
+   * @param physicianIndex the row's index within Events[eventIndex].Physicians[]
+   */
+  public providerActionsMenu(
+    physiciansGroup: UntypedFormGroup,
+    eventIndex: number,
+    physicianIndex: number
+  ): Array<{ text: string; key: string; disabled: boolean }> {
+    const items = [
+      {
+        text: 'Open Quality Review',
+        key: 'OpenQualityReview',
+        disabled:
+          !(physiciansGroup.get('ServiceCommittee')?.value?.Name && this.eventsObj?.[eventIndex]?.[physicianIndex]) ||
+          this.isNavigateToQR,
+      },
+    ];
+    if (this.showInterQualColumn) {
+      items.push({
+        text: 'Open Retrospective Review',
+        key: 'OpenRetrospectiveReview',
+        disabled: !this.canOpenInterQual(physiciansGroup),
+      });
+    }
+    return items;
+  }
+
+  /** Routes an `Actions` quick-menu selection to the existing, unchanged CTA handlers.
+   * @param key the selected menu item's key
+   * @param eventIndex the Events[] index the row belongs to
+   * @param physicianIndex the row's index within Events[eventIndex].Physicians[]
+   */
+  public onProviderActionSelected(key: string, eventIndex: number, physicianIndex: number): void {
+    this.currentRow = eventIndex;
+    switch (key) {
+      case 'OpenQualityReview':
+        this.openQrReview(true, physicianIndex);
+        return;
+      case 'OpenRetrospectiveReview':
+        this.openInterQualReview(physicianIndex);
+        return;
+    }
+  }
+
   /** Method for Checking review status Y or N Based on qmDisposion dictionary selected value  */
   public setReviewStatus(physicianGroupIndex: number, physiciansGroup: UntypedFormGroup): void {
     this.updateEventObj.emit();
@@ -656,7 +728,7 @@ export class GeneralComponent
   private validateServiceCommitteeChanges(childi: number): void {
     const physiciansGroup = this.getControls(this.currentFormGroup, 'Physicians')[childi] as UntypedFormGroup;
     const newServiceCommitteeField = physiciansGroup?.get('ServiceCommittee');
-    const oldServiceCommitteeField = this.theModel?.Events[this.currentRow]?.Physicians[childi]?.ServiceCommittee;
+    const oldServiceCommitteeField = this.theModel?.Events?.[this.currentRow]?.Physicians?.[childi]?.ServiceCommittee;
     const qmDispositionOID = physiciansGroup.get('QMDisposition')?.value?.OID;
     if (
       newServiceCommitteeField !== undefined &&
@@ -774,8 +846,8 @@ export class GeneralComponent
     const serviceComField = physiciansGroup?.get('ServiceCommittee');
     const qmDispostionField = physiciansGroup?.get('QMDisposition');
 
-    let oldServiceCommitteeField = this.theModel?.Events[this.currentRow]?.Physicians[childi]?.ServiceCommittee;
-    const oldPhysician = this.theModel?.Events[this.currentRow]?.Physicians[childi]?.Physician;
+    let oldServiceCommitteeField = this.theModel?.Events?.[this.currentRow]?.Physicians?.[childi]?.ServiceCommittee;
+    const oldPhysician = this.theModel?.Events?.[this.currentRow]?.Physicians?.[childi]?.Physician;
     if (
       physician &&
       serviceComField.value !== '' &&
@@ -850,11 +922,11 @@ export class GeneralComponent
   private validateQMDispositionChanges(childi: number): void {
     const physiciansGroup = this.getControls(this.currentFormGroup, 'Physicians')[childi] as UntypedFormGroup;
     const newQMDispositionField = physiciansGroup?.get('QMDisposition');
-    const oldQMDispositionField = this.theModel?.Events[this.currentRow]?.Physicians[childi]?.QMDisposition;
+    const oldQMDispositionField = this.theModel?.Events?.[this.currentRow]?.Physicians?.[childi]?.QMDisposition;
     const newServiceCommitteeField = physiciansGroup?.get('ServiceCommittee');
     if (
       newQMDispositionField?.value?.OID !== oldQMDispositionField?.OID &&
-      this.theModel?.Events[this.currentRow]?.Physicians[childi]?.ReviewsOID > 0
+      this.theModel?.Events?.[this.currentRow]?.Physicians?.[childi]?.ReviewsOID > 0
     ) {
       if (newServiceCommitteeField?.value?.OID > 0 && newQMDispositionField?.value?.OID) {
         this.coreService
