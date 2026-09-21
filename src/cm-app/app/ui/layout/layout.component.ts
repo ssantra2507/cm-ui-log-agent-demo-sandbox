@@ -195,10 +195,14 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
           this.moveEncounterEnabled = status;
 
           if (status) {
-            // When Move Encounter's panel opens, close the favourites bar if it's open
+            // When Move Encounter's panel opens, close the favourites bar if it's open — but, unlike
+            // the old code here, don't clear `sidebarPrevEnabled`. This panel has its own close
+            // affordance (Cancel/X) independent of the favourites toggler, so closing it is not
+            // guaranteed to route through the `pendingFavouritesOpen` toggler-click flow below — losing
+            // this memory left Favorites stuck closed after such a close, in every module, until the
+            // toggler was clicked again.
             if (this.authenticationService.getSideBarState()) {
               this.authenticationService.setSideBarState(false, false);
-              this.sidebarPrevEnabled = false;
             }
           } else {
             // When it closes after favourites toggler click, open the favourites bar
@@ -209,6 +213,11 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
             } else if (!this.sidebarPrevEnabled) {
               // Only close favourites if it wasn't previously enabled
               this.authenticationService.setSideBarState(false, false);
+            } else {
+              // Panel closed on its own (Cancel/X), not via the toggler — Favorites was open before
+              // this panel took over the sidebar, so it reopens now, matching the comment/document
+              // sidebars' own-close behavior.
+              this.authenticationService.setSideBarState(true, false);
             }
           }
           return status;

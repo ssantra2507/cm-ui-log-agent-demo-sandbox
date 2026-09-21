@@ -29,11 +29,9 @@ import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientl
 import { CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { GetDefaultAccessLog } from 'src/cm-model/public-api';
 import { PatientLookupDetails } from 'src/cm-model/patient';
-import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
-import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { EncMoveDataService } from 'src/cm-services/system-management/enc-move.service';
@@ -161,15 +159,8 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
   private readonly accessLogService = inject(AccessLogService);
   private readonly authenticationService = inject(AuthenticationService);
   private readonly toastService = inject(ToastNotificationService);
-  private readonly dictionaryService = inject(DictionaryService);
   private readonly sidebarCommentService = inject(SidebarCommentsService);
   private readonly cd = inject(ChangeDetectorRef);
-
-  /** `EncounterType_505` code -> display name, resolved once (same dictionary legacy's own Move
-   * Encounter grid resolves the column against — `EncMove.vb`'s `Dictionary>EncounterType_505`
-   * `Style=DictionaryLookup`). Falls back to the raw code if unresolved (map not yet loaded, or the
-   * code isn't in the dictionary), so nothing regresses while the GET is in flight. */
-  private readonly encounterTypeNames = new Map<string, string>();
 
   /** The one live subscription on the shared patient-lookup result stream, if any. See `openPatientLookup`. */
   private lookupResultSubscription?: Subscription;
@@ -231,17 +222,21 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
 
   /**
    * The panel's "Encounter to move" summary — three lines matching the confirmed design (date; type
-   * and facility, joined; diagnosis) — read from the already-selected table row, not from a second
-   * fetch. `EncMoveGetEncData`'s own response (`encounter()`) is not used for display at all.
+   * and facility, joined; diagnosis) — read from the already-selected table row. The encounter type is
+   * the one exception: the encounters table itself deliberately keeps the raw `EncType` code (`I`/`E`/
+   * `O`, matching the legacy grid), while `EncMoveGetEncData`'s response (`encounter()`) — fetched for
+   * the record lock on the same row click — carries the full `EncType` `DictTerm`, so its `Name` is
+   * preferred here, falling back to the row's own code if that response hasn't arrived yet.
    */
   readonly sourceSummary = computed<{ date: string; typeAndFacility: string; diagnosis: string } | null>(() => {
     const row = this.encounters().find((candidate) => candidate.OID === this.selectedEncounterOID());
     if (!row) {
       return null;
     }
+    const encounterType = this.encounter()?.EncType?.Name || row.EncounterType;
     return {
       date: row.StartDate || '—',
-      typeAndFacility: [row.EncounterType, row.FacilityName].filter((part) => !!part).join(' · '),
+      typeAndFacility: [encounterType, row.FacilityName].filter((part) => !!part).join(' · '),
       // Left empty, not '—': the confirmed design's summary block (PatientDataManagementPage.tsx's
       // panelEncounter render) only shows the diagnosis line at all when a real diagnosis exists —
       // there is no placeholder line for "no diagnosis on this encounter".
@@ -262,8 +257,6 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
     if (this.restoredState) {
       this.applyState(this.restoredState);
     }
-
-    this.loadEncounterTypeNames();
 
     // Mirrors `crosstab-sidebar.component.ts`'s own `crossTabCloseRequest$` subscription: when the
     // user opens Favorites/Notifications while this panel is open, `LayoutComponent` asks this panel
@@ -290,21 +283,6 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
     }
     this.sidebarCommentService.setMoveEncounterSidebarStatus(false);
     super.ngOnDestroy();
-  }
-
-  /** Fetches `EncounterType_505` once and builds the code -> name map `applySourcePatient` resolves
-   * each row's raw code against. */
-  private loadEncounterTypeNames(): void {
-    this.subSink.sink = this.dictionaryService.getDictionary(DictionaryEnum.EncounterType, {}, false).subscribe({
-      next: (response) => {
-        for (const term of response?.Results?.Dict ?? []) {
-          if (term?.Code) {
-            this.encounterTypeNames.set(term.Code, term.Name ?? term.Description ?? term.DisplayValue ?? term.Code);
-          }
-        }
-      },
-      error: (err) => console.error('Unable to load EncounterType dictionary', err),
-    });
   }
 
   // ---------------------------------------------------------------------------
@@ -428,7 +406,7 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
         OID: encounter?.OID ?? 0,
         StartDate: encounter?.StartDate ?? '',
         EndDate: encounter?.EndDate ?? '',
-        EncounterType: this.encounterTypeNames.get(encounter?.EncounterType) ?? encounter?.EncounterType ?? '',
+        EncounterType: encounter?.EncounterType ?? '',
         FacilityName: encounter?.FacilityName ?? '',
         Diagnosis: encounter?.Diagnosis ?? '',
         AdmittingPhys: encounter?.AdmittingPhys ?? '',
