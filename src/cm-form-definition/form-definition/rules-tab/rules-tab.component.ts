@@ -28,6 +28,7 @@ import {
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
 import { RuleBuilderMode, RuleMessages, RULE_EVENT_OPTIONS, RulesTabService } from 'src/cm-services/core/rules-tab.service';
+import { RulesTabTestIds } from './rules-tab.testids';
 
 /**
  * The property each row FormGroup is stamped with so the DevExtreme grid has a **JSON-serialisable**
@@ -113,6 +114,7 @@ export class RulesTabComponent
   /** Grid column headers, left to right. `SystemRule` is intentionally not a column — it is carried on
    * the row group and surfaced as the lock affordance instead (D-5). */
   public readonly columns = ['Rule Name', 'Apply Rule', 'Active', 'Always Apply'];
+  readonly testIds: Readonly<Record<string, string>> = RulesTabTestIds;
   public readonly eventOptions = RULE_EVENT_OPTIONS;
 
   // -------------------------------------------------------------------------------------------
@@ -256,6 +258,9 @@ export class RulesTabComponent
     this.rulesTabService.setCriteria(
       live.length ? live : (this.fieldsCriteria ?? []).filter((c) => !!c)
     );
+    // The system-field cascade (D-3(b)) is derived from the criteria just set, so a `SystemField` flag
+    // toggled on the Fields tab this session can lock or unlock a rule row — re-apply the disable state.
+    this.syncRowLockStates();
   }
 
   // -------------------------------------------------------------------------------------------
@@ -278,7 +283,39 @@ export class RulesTabComponent
   }
 
   private markRowsChanged(): void {
+    this.syncRowLockStates();
     this.rowsRevision.update((revision) => revision + 1);
+  }
+
+  /**
+   * Reflect the D-3(b) read-only cascade onto each row's `formControlName`-bound `Rule Name` control by
+   * disabling the FormControl itself, not the element.
+   *
+   * `cm-text` is a `ControlValueAccessor`, so Angular's reactive-forms directive drives its disabled
+   * state from the FormControl via `setDisabledState()`. A `[disabled]` **input** on the element is
+   * therefore overridden by the control's own enabled state — which left a locked system rule's name
+   * editable despite the lock affordance. Disabling the control is the mechanism this tab already
+   * assumes for read-only surfaces: `RulesTabService.toRulesPayload` uses `getRawValue()` precisely so a
+   * disabled locked rule still round-trips (D-3, CF-018), and it must be re-evaluated whenever the
+   * system-field cascade can change (a `SystemField` flag toggled on the Fields tab in the same session),
+   * hence the call from `refreshCriteria` as well as every structural change.
+   *
+   * `Active`/`Apply Always`/`Apply Rule` are not `formControlName`-bound cm-core controls, so their
+   * `[disabled]`/`[Isdisabled]` inputs already lock correctly and are left alone.
+   */
+  private syncRowLockStates(): void {
+    (this.rulesArray?.controls ?? []).forEach((row, index) => {
+      const nameControl = (row as FormGroup).get('Name');
+      if (!nameControl) {
+        return;
+      }
+      const locked = this.isRowReadOnly(index);
+      if (locked && nameControl.enabled) {
+        nameControl.disable({ emitEvent: false });
+      } else if (!locked && nameControl.disabled) {
+        nameControl.enable({ emitEvent: false });
+      }
+    });
   }
 
   // -------------------------------------------------------------------------------------------
@@ -697,6 +734,17 @@ export class RulesTabComponent
     this.detectChanges();
   }
 
+  /** Done was blocked in the builder. The mandatory grid-column fields (Rule Name, Apply Rule) have no
+   * home in the builder pane — they live on the grid row — so the builder drops them from its banner and
+   * relies on this to surface them inline on the row instead. `blockedRowErrors` is what makes a lone
+   * `required` render before any save attempt (matching `blockOnInvalidRow`); marking the selected row
+   * touched + a change-detection pass paints the row's inline Name/Apply-Rule errors. */
+  public onBuilderBlocked(): void {
+    this.blockedRowErrors = true;
+    this.selectedRule?.markAllAsTouched();
+    this.detectChanges();
+  }
+
   /** Cancel discarded the edit. A rule that was never named is a rule the user abandoned before it
    * existed, so it is removed rather than left as a nameless row failing validation forever. */
   public onBuilderCancelled(): void {
@@ -798,7 +846,7 @@ export class RulesTabComponent
     const action = (row.get('Actions') as FormArray)?.at(0)?.get('Action')?.value;
     if (this.rulesTabService.applyAlwaysConflictsWithAction(checked, action)) {
       this.revertApplyAlways(row, index);
-      this.openMessage('Always Apply', RuleMessages.applyAlwaysVsPreventSave, MessageIcon.warning);
+      this.openMessage('Apply Always', RuleMessages.applyAlwaysVsPreventSave, MessageIcon.warning);
       this.detectChanges();
       return;
     }
@@ -807,7 +855,7 @@ export class RulesTabComponent
     if (this.rulesTabService.ruleHasRealConditions(row)) {
       const ruleName = row.get('Name')?.value || '';
       this.subSink.sink = this.openMessage(
-        'Always Apply',
+        'Apply Always',
         RuleMessages.applyAlwaysDeletesConditions(ruleName),
         MessageIcon.warning,
         [

@@ -394,38 +394,70 @@ describe('RuleBuilderComponent', () => {
       expect(doneSpy).not.toHaveBeenCalled();
     });
 
-    it('should block with "Rule Name is required" when Name is invalid (required)', () => {
+    // Rule Name / Apply Rule live in the grid, not the builder — an invalid Name blocks Done and emits
+    // `blocked` (so the parent reveals the row's inline error) but leaves the builder banner empty rather
+    // than duplicating the message.
+    it('should block on an invalid (required) Name without a banner message, emitting blocked', () => {
       component.rule = makeRuleGroup({ Name: '', nameRequired: true });
       component.mode = 'edit';
       svc.getRowChangeBlockMessage.and.returnValue('');
 
+      const blockedSpy = spyOn(component.blocked, 'emit');
+      const doneSpy = spyOn(component.done, 'emit');
       component.onDone();
 
-      expect(component.blockMessage).toBe('A Rule Name is required.');
+      expect(component.blockMessage).toBe('');
       expect(component.mode).toBe('edit');
+      expect(blockedSpy).toHaveBeenCalled();
+      expect(doneSpy).not.toHaveBeenCalled();
     });
 
-    it('should block with duplicate message when Name has duplicate error', () => {
+    it('should block on a duplicate Name without a banner message, emitting blocked', () => {
       const rule = makeRuleGroup({ Name: 'Dup' });
       rule.get('Name')!.setErrors({ duplicate: true });
       component.rule = rule;
       component.mode = 'edit';
       svc.getRowChangeBlockMessage.and.returnValue('');
 
+      const blockedSpy = spyOn(component.blocked, 'emit');
       component.onDone();
 
-      expect(component.blockMessage).toContain('A rule named Dup already exists.');
+      expect(component.blockMessage).toBe('');
+      expect(component.mode).toBe('edit');
+      expect(blockedSpy).toHaveBeenCalled();
     });
 
-    it('should block with EventType message when EventType is invalid', () => {
+    it('should block on an invalid EventType (Apply Rule) without a banner message, emitting blocked', () => {
       const rule = makeRuleGroup({ EventType: '', eventRequired: true });
       component.rule = rule;
       component.mode = 'edit';
       svc.getRowChangeBlockMessage.and.returnValue('');
 
+      const blockedSpy = spyOn(component.blocked, 'emit');
       component.onDone();
 
-      expect(component.blockMessage).toBe('An Apply Rule value is required.');
+      expect(component.blockMessage).toBe('');
+      expect(component.mode).toBe('edit');
+      expect(blockedSpy).toHaveBeenCalled();
+    });
+
+    // The Set Value mandatory-value message has its own inline home beside the Value control, so it is
+    // stripped from the builder banner even though the gate still blocks Done.
+    it('should suppress the Set Value value-mandatory gate message from the banner', () => {
+      component.rule = makeRuleGroup();
+      component.mode = 'edit';
+      svc.getRowChangeBlockMessage.and.returnValue(
+        'An Action value is mandatory for Focus Field Disposition.'
+      );
+
+      const blockedSpy = spyOn(component.blocked, 'emit');
+      const doneSpy = spyOn(component.done, 'emit');
+      component.onDone();
+
+      expect(component.blockMessage).toBe('');
+      expect(component.mode).toBe('edit');
+      expect(blockedSpy).toHaveBeenCalled();
+      expect(doneSpy).not.toHaveBeenCalled();
     });
 
     it('should mark rule touched and call scrollFirstProblemIntoView when blocked', fakeAsync(() => {
@@ -440,6 +472,17 @@ describe('RuleBuilderComponent', () => {
       expect(touchSpy).toHaveBeenCalled();
     }));
 
+    it('should emit blocked whenever Done is blocked', () => {
+      component.rule = makeRuleGroup();
+      component.mode = 'edit';
+      svc.getRowChangeBlockMessage.and.returnValue('blocked');
+
+      const blockedSpy = spyOn(component.blocked, 'emit');
+      component.onDone();
+
+      expect(blockedSpy).toHaveBeenCalled();
+    });
+
     it('should switch to view, emit done, and clear snapshot on success', () => {
       component.rule = makeRuleGroup();
       component.mode = 'edit';
@@ -448,15 +491,17 @@ describe('RuleBuilderComponent', () => {
 
       const modeSpy = spyOn(component.modeChange, 'emit');
       const doneSpy = spyOn(component.done, 'emit');
+      const blockedSpy = spyOn(component.blocked, 'emit');
       component.onDone();
 
       expect(component['snapshot']).toBeNull();
       expect(component.mode).toBe('view');
       expect(modeSpy).toHaveBeenCalledWith('view');
       expect(doneSpy).toHaveBeenCalled();
+      expect(blockedSpy).not.toHaveBeenCalled();
     });
 
-    it('should prioritize row-change gate over Name validation', () => {
+    it('should prioritize row-change gate over Name validation for the banner', () => {
       const rule = makeRuleGroup({ Name: '', nameRequired: true });
       component.rule = rule;
       svc.getRowChangeBlockMessage.and.returnValue('gate message');
@@ -466,14 +511,25 @@ describe('RuleBuilderComponent', () => {
       expect(component.blockMessage).toBe('gate message');
     });
 
-    it('should prioritize Name validation over EventType validation', () => {
-      const rule = makeRuleGroup({ Name: '', nameRequired: true, EventType: '', eventRequired: true });
-      component.rule = rule;
-      svc.getRowChangeBlockMessage.and.returnValue('');
+    it('should render the block message inline so the user sees why Done was blocked', () => {
+      component.rule = makeRuleGroup();
+      component.mode = 'edit';
+      svc.getRowChangeBlockMessage.and.returnValue('At least one Condition is required for Rule Rule A.');
 
       component.onDone();
+      fixture.detectChanges();
 
-      expect(component.blockMessage).toBe('A Rule Name is required.');
+      const alert = fixture.nativeElement.querySelector('.cm-fd-builder-error');
+      expect(alert).toBeTruthy();
+      expect(alert.textContent).toContain('At least one Condition is required');
+    });
+
+    it('should not render a block message banner when there is none', () => {
+      component.rule = makeRuleGroup();
+      component.mode = 'edit';
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('.cm-fd-builder-error')).toBeNull();
     });
   });
 
