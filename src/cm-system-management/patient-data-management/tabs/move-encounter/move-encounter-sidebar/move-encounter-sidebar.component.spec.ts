@@ -190,6 +190,7 @@ describe('MoveEncounterSidebarComponent', () => {
         date: '6/16/2010',
         typeAndFacility: 'I · Midas Medical Center',
         diagnosis: 'Delayed delivery after spontaneous rupture of membranes',
+        diagnosisBlocked: false,
       };
       component.sourceSummary = summary;
       fixture.detectChanges();
@@ -209,6 +210,7 @@ describe('MoveEncounterSidebarComponent', () => {
         date: '6/16/2010',
         typeAndFacility: 'I · Midas Medical Center',
         diagnosis: '',
+        diagnosisBlocked: false,
       };
       component.sourceSummary = summary;
       fixture.detectChanges();
@@ -216,6 +218,24 @@ describe('MoveEncounterSidebarComponent', () => {
       const lines = byTestId(MoveEncounterTestIds.sourceSummary)?.querySelectorAll('.summary-line');
       expect(lines?.length).toBe(1);
       expect(lines?.[0].textContent).toContain(summary.typeAndFacility);
+    });
+
+    // Branch: the privacy profile hides the diagnosis. The text is already empty by the time it reaches
+    // here, so the line has to survive on `diagnosisBlocked` alone — `.private` is what puts the lock
+    // glyph in the text's place (cm-core/styles/privacy.scss), the same as the encounters grid's cell.
+    it('should render an empty diagnosis line carrying the .private lock when the diagnosis is blocked', () => {
+      component.sourceSummary = {
+        date: '6/16/2010',
+        typeAndFacility: 'I · Midas Medical Center',
+        diagnosis: '',
+        diagnosisBlocked: true,
+      };
+      fixture.detectChanges();
+
+      const lines = byTestId(MoveEncounterTestIds.sourceSummary)?.querySelectorAll('.summary-line');
+      expect(lines?.length).toBe(2);
+      expect(lines?.[1].classList).toContain('private');
+      expect(lines?.[1].textContent?.trim()).toBe('');
     });
   });
 

@@ -37,7 +37,10 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
 import { EncMoveDataService } from 'src/cm-services/system-management/enc-move.service';
 
 import { MoveEncounterRow, MoveEncounterState } from '../../models/patient-data-management-tab';
+import { MoveEncounterSourceSummary } from './move-encounter-sidebar/move-encounter-sidebar.component';
 import {
+  BLOCKED_FIELD_TOOLTIP,
+  BLOCKED_FIELD_VALUE,
   LOCK_CONTENTION_PREFIX,
   MOVE_ENCOUNTER_TITLE,
   MOVE_ENCOUNTER_WARNING,
@@ -228,19 +231,23 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
    * the record lock on the same row click — carries the full `EncType` `DictTerm`, so its `Name` is
    * preferred here, falling back to the row's own code if that response hasn't arrived yet.
    */
-  readonly sourceSummary = computed<{ date: string; typeAndFacility: string; diagnosis: string } | null>(() => {
+  readonly sourceSummary = computed<MoveEncounterSourceSummary | null>(() => {
     const row = this.encounters().find((candidate) => candidate.OID === this.selectedEncounterOID());
     if (!row) {
       return null;
     }
     const encounterType = this.encounter()?.EncType?.Name || row.EncounterType;
+    const diagnosisBlocked = this.isBlocked(row.Diagnosis);
     return {
       date: row.StartDate || '—',
       typeAndFacility: [encounterType, row.FacilityName].filter((part) => !!part).join(' · '),
       // Left empty, not '—': the confirmed design's summary block (PatientDataManagementPage.tsx's
       // panelEncounter render) only shows the diagnosis line at all when a real diagnosis exists —
-      // there is no placeholder line for "no diagnosis on this encounter".
-      diagnosis: row.Diagnosis ?? '',
+      // there is no placeholder line for "no diagnosis on this encounter". A blocked diagnosis empties
+      // the same way (the sentinel must never reach the screen) but still earns a line, which is what
+      // the flag below is for — see `MoveEncounterSourceSummary`.
+      diagnosis: diagnosisBlocked ? '' : (row.Diagnosis ?? ''),
+      diagnosisBlocked,
     };
   });
 
@@ -300,7 +307,7 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
    * as a side effect of picking a patient.
    */
   openSourcePatientLookup(): void {
-    this.openPatientLookup('Encounter', 'Patient with encounter to move', (details) =>
+    this.openPatientLookup('Encounter', 'Move Encounter Between Patients', (details) =>
       this.applySourcePatient(details)
     );
   }
@@ -816,4 +823,31 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
 
   /** Row identity for `p-table`'s `dataKey`/`trackBy`. */
   trackRow = (_index: number, row: MoveEncounterRow): number => row.OID;
+
+  /**
+   * True when the lookup payload hid this field behind the user's privacy profile.
+   *
+   * The encounters table is fed straight from the patient-lookup payload (`applySourcePatient`), so it
+   * inherits that payload's `'<Blocked>'` sentinel — which must never be rendered as literal text, the
+   * way plain interpolation would.
+   */
+  isBlocked(value: string): boolean {
+    return value === BLOCKED_FIELD_VALUE;
+  }
+
+  /**
+   * A grid cell's text: blank for a blocked field (the `.private` class then supplies the lock glyph),
+   * an em dash for a genuinely empty one.
+   *
+   * `fieldMarkupText` is the shared equivalent, but its empty-value placeholder is `'--'`; this grid's
+   * placeholder is `'—'` throughout, so the blanking is done here rather than diverging on the dash.
+   */
+  cellText(value: string): string {
+    return this.isBlocked(value) ? '' : value || '—';
+  }
+
+  /** A grid cell's tooltip: `'Private'` on a blocked field, matching the patient-lookup modal's grids. */
+  cellTooltip(value: string): string {
+    return this.isBlocked(value) ? BLOCKED_FIELD_TOOLTIP : value;
+  }
 }
