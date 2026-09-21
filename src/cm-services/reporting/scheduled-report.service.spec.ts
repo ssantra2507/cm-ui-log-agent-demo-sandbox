@@ -1001,9 +1001,15 @@ describe('ScheduledReportService', () => {
     const recurringPattern = () => of({ EndAfterOccurences: 5, EndDate: null }) as any;
     const oneTimePattern = () => of({ EndAfterOccurences: 1, EndDate: null }) as any;
 
+    const makeRecipients = (count: number = 2): Array<{ oid: string; recipientName: string }> => {
+      const all = [
+        { oid: 'sr-1', recipientName: 'Alice' },
+        { oid: 'sr-2', recipientName: 'Bob' },
+      ];
+      return all.slice(0, count);
+    };
+
     beforeEach(() => {
-      // Default to a one-time pattern so the confirm-path tests only need to stub schedReportsInFuture.
-      // The scope-modal tests override this with recurringPattern() plus a multi-occurrence response.
       mockScheduleReportingService.reportRecurrenceGet.and.returnValue(oneTimePattern());
     });
 
@@ -1030,19 +1036,40 @@ describe('ScheduledReportService', () => {
       const onHidden = new Subject<void>();
       mockModalService.show.and.returnValue({ content: { value: 'Cancel' }, onHidden } as unknown as BsModalRef);
 
-      service.startMaintenanceDelete(makeReport(), ['sr-1']).subscribe();
+      service.startMaintenanceDelete(makeReport(), ['sr-1'], makeRecipients(2)).subscribe();
 
       const modalConfig = mockModalService.show.calls.mostRecent().args[1] as any;
       const message: string = modalConfig.initialState.message;
-      // confirmationMessage + reportDate were previously undeclared — guard against regressions.
       expect(message).not.toContain('undefined');
-      expect(message).toContain('Are you sure you want to delete this scheduled report?');
+      expect(message).toContain('Are you sure you want to delete report instances for the selected recipient(s)?');
       expect(message).toContain('Avoidable Days - HD');
       expect(message).toContain('01/02/2026');
-      // Date is formatted without seconds (hh:mm AM/PM only).
       expect(message).not.toMatch(/\d{1,2}:\d{2}:\d{2}/);
-      // The comma that toLocaleString inserts between date and time is stripped (.replace(',', '')).
       expect(message).not.toContain('2026,');
+    });
+
+    it('should show the "all recipients" confirmation wording when every recipient on the row is selected', () => {
+      mockScheduleReportingService.schedReportsInFuture.and.returnValue(singleFuture());
+      const onHidden = new Subject<void>();
+      mockModalService.show.and.returnValue({ content: { value: 'Cancel' }, onHidden } as unknown as BsModalRef);
+
+      service.startMaintenanceDelete(makeReport(), ['sr-1', 'sr-2'], makeRecipients(2)).subscribe();
+
+      const modalConfig = mockModalService.show.calls.mostRecent().args[1] as any;
+      const message: string = modalConfig.initialState.message;
+      expect(message).toContain('Are you sure you want to delete report instances for all recipients?');
+    });
+
+    it('should show the plain generic confirmation wording for a row with only one recipient (no selection step)', () => {
+      mockScheduleReportingService.schedReportsInFuture.and.returnValue(singleFuture());
+      const onHidden = new Subject<void>();
+      mockModalService.show.and.returnValue({ content: { value: 'Cancel' }, onHidden } as unknown as BsModalRef);
+
+      service.startMaintenanceDelete(makeReport(), ['sr-1'], makeRecipients(1)).subscribe();
+
+      const modalConfig = mockModalService.show.calls.mostRecent().args[1] as any;
+      const message: string = modalConfig.initialState.message;
+      expect(message).toContain('Are you sure you want to delete this scheduled report?');
     });
 
     it('should build the this-occurrence payload from the SELECTED recipient OIDs, not from the schedReportsInFuture output', () => {
