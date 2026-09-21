@@ -1,8 +1,11 @@
 import { Injectable, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
 import { Observable, forkJoin, of, throwError } from 'rxjs';
 import { catchError, map, switchMap } from 'rxjs/operators';
+import { Configuration } from 'projects/cm-midas-api/configuration';
 import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.service';
 import { ReporTrackService } from 'projects/cm-midas-api/api/reporTrack.service';
+import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
 import { CoreService } from 'projects/cm-midas-api/api/core.service';
 import { HCMService } from 'projects/cm-midas-api/api/hCM.service';
 import { UserReportDefn } from 'projects/cm-midas-api/model/userReportDefn';
@@ -96,6 +99,63 @@ export interface ReportDocumentRow {
 }
 
 /**
+ * Outcome of an import attempt — mirrors the server enum
+ * `ReporTrackController.ReportDocumentImportStatus` (`ReporTrackController.cs:1323-1345`), which is
+ * int-serialized.
+ *
+ * Hand-declared rather than imported from `projects/cm-midas-api`: the generated client has not been
+ * regenerated for these endpoints (see `inspectReportDocumentImport`). **The numbering is the contract** —
+ * the server sends the int, so a member's value here must never be reordered.
+ */
+/** WebAPI serializes this enum as its string name, not its ordinal — values below are the wire values. */
+export enum ReportDocumentImportStatus {
+  Success = 'Success',
+  InvalidFile = 'InvalidFile',
+  VersionMismatchNewerBlocked = 'VersionMismatchNewerBlocked',
+  VersionMismatchOlderNeedsConfirm = 'VersionMismatchOlderNeedsConfirm',
+  NameNotUnique = 'NameNotUnique',
+  UnresolvedElements = 'UnresolvedElements',
+  Failed = 'Failed',
+}
+
+/**
+ * Pre-flight result — `ReporTrackController.ReportDocumentImportInspectResult` (`:1362-1385`).
+ *
+ * PascalCase members, matching every other DTO on this API. Note that Inspect never returns
+ * `Status = NameNotUnique`: a taken name surfaces as `Status = Success` with
+ * `SuggestedNameIsUnique = false` (`:1451-1459`), so the caller must test the flag, not only the status.
+ */
+export interface ReportDocumentImportInspectResult {
+  Status: ReportDocumentImportStatus;
+  IsDocument: boolean;
+  OldReportFormat: boolean;
+  NameInFile: string;
+  /** `NameInFile` with a trailing `_VIEW` stripped — the rename field's default. */
+  SuggestedName: string;
+  SuggestedNameIsUnique: boolean;
+  FileDBVersion: string;
+  SystemDBVersion: string;
+  /** Legacy display text for every non-Success status; empty on Success. */
+  Message: string;
+}
+
+/** Import result — `ReporTrackController.ReportDocumentImportResult` (`:1388-1411`). */
+export interface ReportDocumentImportResult {
+  Status: ReportDocumentImportStatus;
+  Imported: boolean;
+  IsDocument: boolean;
+  OldReportFormat: boolean;
+  NameInFile: string;
+  /** Name the definition was stored under. */
+  ImportedAs: string;
+  FileDBVersion: string;
+  SystemDBVersion: string;
+  /** Populated only for `UnresolvedElements`. */
+  UnresolvedElements: string[];
+  Message: string;
+}
+
+/**
  * Wrapper service for the ReporTrack Report Group definition screen (17.15).
  *
  * Legacy source: `SQLReporting/ReporTrackGroupDefn.vb`. Every method here maps 1:1 onto a
@@ -112,6 +172,11 @@ export class ReportingService {
    * merely happens to be hosted on the HCM controller, which is why it is reused rather than duplicated.
    */
   private hcmService = inject(HCMService);
+  /** Only for `reportDocumentNameIsUnique` — the uniqueness endpoint is hosted on ScheduleReporting. */
+  private scheduleReportingService = inject(ScheduleReportingService);
+  /** Only for the two multipart import endpoints — see `inspectReportDocumentImport`. */
+  private httpClient = inject(HttpClient);
+  private configuration = inject(Configuration, { optional: true });
 
   /** Function codes that reveal the Focus field. Legacy `ReportItemsBuildFromGrid`:92. */
   public static readonly FocusFunctionCodes = ['FEE', 'FPE', 'FPRE', 'FBE', 'FOE'];
@@ -748,6 +813,68 @@ export class ReportingService {
       row.name,
       row.reportType === 'ReporTrack Document'
     );
+  }
+
+  /**
+   * Pre-flight for the Import dialog (`ReporTrackReportDocumentImportInspect`, gated `RTKI`). Sniffs the
+   * file, reads its name/DBVersion, runs the version gate and the name-uniqueness check — imports nothing.
+   *
+   * Hand-written rather than generated: `projects/cm-midas-api` predates both import endpoints, and a full
+   * `build.bat` regeneration rewrites every api/model file in that project — a blast radius far wider than
+   * this slice. `CrystalReportFileService.fileGet` sets the precedent for a direct `HttpClient` call
+   * against `Configuration.basePath`; auth headers come from `TokenInterceptorService`.
+   *
+   * `FormData` is what makes this a `multipart/form-data` request — the Content-Type header must NOT be
+   * set by hand, or the boundary is lost and the server sees no file.
+   */
+  public inspectReportDocumentImport(file: Blob): Observable<ReportDocumentImportInspectResult> {
+    const form = new FormData();
+    form.append('file', file);
+    return this.httpClient.post<ReportDocumentImportInspectResult>(
+      `${this.configuration?.basePath ?? ''}/api/ReporTrack/ReporTrackReportDocumentImportInspect`,
+      form
+    );
+  }
+
+  /**
+   * Imports one report/document definition (`ReporTrackReportDocumentImport`, gated `RTKI`).
+   *
+   * `newName` is sent even when unchanged, so the stored name is always the one the dialog showed rather
+   * than the server's own re-derivation. `confirmOverride` carries the user's answer to the older-version
+   * prompt — without it the server re-returns `VersionMismatchOlderNeedsConfirm` instead of importing.
+   *
+   * A 400 (no file / over 25 MB / empty name) arrives as an `HttpErrorResponse` whose `error` is a plain
+   * string — the caller surfaces it as the dialog's inline error.
+   */
+  public importReportDocument(
+    file: Blob,
+    newName: string,
+    confirmOverride: boolean
+  ): Observable<ReportDocumentImportResult> {
+    const form = new FormData();
+    form.append('file', file);
+    form.append('newName', newName ?? '');
+    form.append('confirmOverride', String(!!confirmOverride));
+    return this.httpClient.post<ReportDocumentImportResult>(
+      `${this.configuration?.basePath ?? ''}/api/ReporTrack/ReporTrackReportDocumentImport`,
+      form
+    );
+  }
+
+  /**
+   * Live name-uniqueness check for the Import dialog's rename field — the same
+   * `ReporTrackReportIsNameUnique` endpoint legacy's `GetNewName` loop calls (`:955-957`) and the same one
+   * `schedule-report.component.ts`'s async validator uses, so the two surfaces can never disagree.
+   *
+   * `ReportOID = 0` with empty `NewOrSaveAs`/`ReportType` is the "brand new name" form of the call, exactly
+   * as the server's own import path invokes it (`ReporTrackController.cs:1526`).
+   */
+  public reportDocumentNameIsUnique(name: string): Observable<boolean> {
+    const candidate = (name ?? '').trim();
+    if (!candidate) {
+      return of(false);
+    }
+    return this.scheduleReportingService.reporTrackReportIsNameUnique(candidate, 0, '', '');
   }
 
   /** Maps a dictionary lookup result set onto document rows carrying Name + OID. */

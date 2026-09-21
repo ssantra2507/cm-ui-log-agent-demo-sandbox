@@ -78,6 +78,9 @@
                   icon="si-folder-open"
                   size="sm"
                   aria-label="Open"
+                  tooltip="Open"
+                  container="body"
+                  triggers="mouseenter:mouseleave"
                   [attr.data-testid]="testIds.rowOpen"
                   (click)="onAction('open', row)"
                 ></sympl-tertiary-button>
@@ -88,6 +91,9 @@
                   icon="si-copy-plus"
                   size="sm"
                   aria-label="Duplicate"
+                  tooltip="Duplicate"
+                  container="body"
+                  triggers="mouseenter:mouseleave"
                   [attr.data-testid]="testIds.rowDuplicate"
                   (click)="onAction('duplicate', row)"
                 ></sympl-tertiary-button>
@@ -98,6 +104,9 @@
                   icon="si-upload"
                   size="sm"
                   aria-label="Export"
+                  tooltip="Export"
+                  container="body"
+                  triggers="mouseenter:mouseleave"
                   [attr.data-testid]="testIds.rowExport"
                   (click)="onAction('export', row)"
                 ></sympl-tertiary-button>
@@ -109,6 +118,9 @@
                   icon="si-trash"
                   size="sm"
                   aria-label="Delete"
+                  tooltip="Delete"
+                  container="body"
+                  triggers="mouseenter:mouseleave"
                   [attr.data-testid]="testIds.rowDelete"
                   (click)="onAction('delete', row)"
                 ></sympl-tertiary-button>

@@ -201,6 +201,14 @@ modal-container .document-details {
   width: min(440px, 95vw);
 }
 
+// Wider than the rename dialog: it also carries the server's multi-sentence version and error messages.
+.import-report-document-dialog .modal-content {
+  resize: none;
+  border-radius: 10px;
+  opacity: 1;
+  width: min(520px, 95vw);
+}
+
 .patient-lookup-modal .modal-content {
   @extend .large-modal-content;
   min-width: min(750px, 95vw);
@@ -538,7 +546,8 @@ cm-core-grid-comment {
 .risk-event-inner-modal,
 .infection-details-modal,
 .payer-info-inner-modal, .indicator-support-service-modal,
-.rename-file-dialog {
+.rename-file-dialog,
+.import-report-document-dialog {
   @extend .modal-dialog-align-center;
 }
 .risk-event-inner-modal {

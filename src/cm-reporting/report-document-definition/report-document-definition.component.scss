@@ -95,7 +95,7 @@
   position: relative;
   max-width: 20rem;
   width: 100%;
-  min-width: 14rem;
+  min-width: 18rem;
 }
 
 // Search trigger overlay. Alloy's own action button is a focus-only affordance, and when the input has a
@@ -107,6 +107,11 @@
   input {
     padding-right: 3.5rem !important;
   }
+
+  .sympl-search-box {
+    padding-right: 1rem !important;
+  }
+
 
   .sympl-search-box--action-button {
     right: 1.75rem;

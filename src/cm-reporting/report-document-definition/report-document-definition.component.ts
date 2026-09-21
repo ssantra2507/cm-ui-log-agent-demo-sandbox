@@ -30,6 +30,10 @@ import { HelpService } from 'src/cm-help/service/help.service';
 import { ReportDocumentRow, ReportingService } from 'src/cm-services/reporting/reporting.service';
 import { ReportDocumentDefinitionTestIds } from './report-document-definition.testids';
 import {
+  ImportReportDocumentComponent,
+  ImportReportDocumentOutcome,
+} from './import-report-document/import-report-document.component';
+import {
   ReportDocumentListComponent,
   ReportDocumentRowActionEvent,
 } from './report-document-list/report-document-list.component';
@@ -56,9 +60,9 @@ export interface ReportDocumentDefinitionPillState extends PillEntity {
 /**
  * Report & Document Definition (17.13) — legacy `SQLReporting/ReporTrack.vb`, function code `RPTRK`.
  *
- * This slice is the landing LIST only: read-only, searchable, sortable, filterable. The report
- * editor/canvas belongs to 17.1 / 17.10-17.12 and group definitions to 17.15, so every mutating row action
- * here is a permission-gated stub.
+ * This slice is the landing LIST plus Delete, Export and Import. The report editor/canvas belongs to
+ * 17.1 / 17.10-17.12 and group definitions to 17.15, so Open/Create/Duplicate remain permission-gated
+ * stubs.
  *
  * `FeatureLevel.System` ⇒ extends `OpenComponent`, not `ModuleComponent`: there is no patient/encounter
  * record, `lockCheckID` resolves to the constant `1`, and there is consequently no `cleanupPage(lockId)`
@@ -330,9 +334,51 @@ export class ReportDocumentDefinitionComponent
     });
   }
 
-  /** Import (`RTKI`) — stub in this slice; the endpoint it needs does not exist yet. */
+  /**
+   * Import (`RTKI`) — opens the import dialog. The button's `RTKI` gate is unchanged; the two endpoints
+   * behind the dialog are gated on the same code server-side, so a user who never sees the button cannot
+   * reach the import by any other route either.
+   *
+   * The dialog emits ONLY on a server-acknowledged import (CF-008): Cancel, the X and a backdrop dismiss
+   * emit nothing, so there is no path on which this refreshes the list or claims success for an abort.
+   */
   onImport(): void {
-    this.notAvailable('Import');
+    const modalOptions = Utilities.getModalOptions<ImportReportDocumentComponent>(
+      {},
+      'import-report-document-dialog'
+    );
+    const modalRef = this.modalService.show(ImportReportDocumentComponent, modalOptions);
+    modalRef.content?.imported
+      ?.pipe(take(1), takeUntilDestroyed(this.destroyRef))
+      ?.subscribe((outcome: ImportReportDocumentOutcome) => this.afterImport(outcome));
+  }
+
+  /**
+   * Report the outcome and re-fetch.
+   *
+   * The re-fetch is not cosmetic: the two dictionary sets this list unions are session-scoped
+   * (`primeReportDocumentLookups`), so a freshly imported definition is absent from them until the prime
+   * runs again — `loadList()` re-primes first, which is exactly what makes the new row appear.
+   *
+   * `UnresolvedElements` is a PARTIAL success: the definition IS stored, so it is reported as a warning
+   * with the element list and the list still refreshes — never as an error.
+   */
+  private afterImport(outcome: ImportReportDocumentOutcome): void {
+    const entity = outcome.isDocument ? 'Document' : 'Report';
+    if (outcome.unresolvedElements.length) {
+      this.toastService.genericToast(
+        outcome.message || `${entity} imported with unresolved elements.`,
+        outcome.unresolvedElements.join(', '),
+        'warning'
+      );
+    } else {
+      this.toastService.genericToast(
+        `${outcome.importedAs} has been imported.`,
+        'The list is being refreshed.',
+        'success'
+      );
+    }
+    this.loadList();
   }
 
   // ---- Create menu
