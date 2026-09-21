@@ -10,7 +10,6 @@ import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { PatientLookupDetails } from 'src/cm-model/patient';
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
-import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { EncMoveDataService } from 'src/cm-services/system-management/enc-move.service';
@@ -67,10 +66,6 @@ describe('MoveEncounterTabComponent', () => {
     onHidden: new Subject<void>(),
   };
 
-  const mockDictionaryService = {
-    getDictionary: jasmine.createSpy('getDictionary').and.returnValue(of({ Results: { Dict: [] } })),
-  };
-
   function lastMessageArgs(): { title: string; message: string; icon: unknown; responseButtons: unknown } {
     const call = mockBsModalService.show.calls.mostRecent();
     return call.args[1].initialState;
@@ -121,8 +116,6 @@ describe('MoveEncounterTabComponent', () => {
 
     mockBsModalService.show.calls.reset();
     mockRouter.navigate.calls.reset();
-    mockDictionaryService.getDictionary.calls.reset();
-    mockDictionaryService.getDictionary.and.returnValue(of({ Results: { Dict: [] } }));
 
     await TestBed.configureTestingModule({
       imports: [MoveEncounterTabComponent],
@@ -134,7 +127,6 @@ describe('MoveEncounterTabComponent', () => {
         { provide: AuthenticationService, useValue: mockAuthenticationService },
         { provide: ToastNotificationService, useValue: mockToastService },
         { provide: BsModalService, useValue: mockBsModalService },
-        { provide: DictionaryService, useValue: mockDictionaryService },
       ],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
     }).compileComponents();
@@ -322,6 +314,22 @@ describe('MoveEncounterTabComponent', () => {
         component.selectedEncounterOID.set(sourceRow.OID);
 
         expect(component.sourceSummary()?.typeAndFacility).toBe('Midas Medical Center');
+      });
+
+      it('should prefer the full EncType name from encounter() over the row\'s raw code', () => {
+        component.encounters.set([sourceRow]);
+        component.selectedEncounterOID.set(sourceRow.OID);
+        component.encounter.set({ EncType: { Code: 'I', Name: 'Inpatient' } } as EncMove);
+
+        expect(component.sourceSummary()?.typeAndFacility).toBe('Inpatient · Midas Medical Center');
+      });
+
+      it('should fall back to the row\'s own value when encounter() has no EncType name', () => {
+        component.encounters.set([sourceRow]);
+        component.selectedEncounterOID.set(sourceRow.OID);
+        component.encounter.set({ EncType: {} } as EncMove);
+
+        expect(component.sourceSummary()?.typeAndFacility).toBe('I · Midas Medical Center');
       });
     });
   });
