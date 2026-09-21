@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
-import { FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -65,7 +65,7 @@ describe('FieldsTabV2Component', () => {
 
   const realRow = (values: RowSeed = {}): FormGroup =>
     new FormGroup({
-      Criteria: new FormControl(values.Criteria ?? ''),
+      Criteria: new FormControl(values.Criteria ?? '', Validators.required),
       Active: new FormControl(values.Active ?? true),
       Mandatory: new FormControl(values.Mandatory ?? false),
       Edited: new FormControl(false),
@@ -222,6 +222,39 @@ describe('FieldsTabV2Component', () => {
       // guard every insert would dirty the row and be sent back to the server as a change.
       component.addRow();
       expect(component.fieldsTab.at(0).get('Edited')?.value).toBeFalse();
+    });
+
+    /**
+     * `theForm.dirty` is what the shell publishes as `isDirty`, so dirtying on insert put the whole
+     * definition into unsaved-changes state for an Add to Row the user had not typed a thing into.
+     */
+    it('leaves the form pristine after an add the user has not filled in', () => {
+      component.addRow();
+      expect(component.fieldsTab.at(0).pristine).toBeTrue();
+      expect(component.theForm.dirty).toBeFalse();
+    });
+
+    /**
+     * The empty name is invalid from the moment the row exists, but the cell must stay quiet until the
+     * user has had a turn — the error line is what grows a row past its uniform height, which is how a
+     * newly added row ended up visibly taller than the rest.
+     */
+    it('withholds the Field Name error until the control or the row is touched', () => {
+      component.addRow();
+      const row = component.fieldsTab.at(0) as FormGroup;
+
+      expect(row.get('Criteria')?.invalid).toBeTrue();
+      expect(component.isFieldNameTouched(row)).toBeFalse();
+
+      row.get('Criteria')?.markAsTouched();
+      expect(component.isFieldNameTouched(row)).toBeTrue();
+    });
+
+    it('reveals the Field Name error once a save attempt touches the row', () => {
+      component.addRow();
+      const row = component.fieldsTab.at(0) as FormGroup;
+      row.markAsTouched();
+      expect(component.isFieldNameTouched(row)).toBeTrue();
     });
   });
 
@@ -520,18 +553,20 @@ describe('FieldsTabV2Component', () => {
       expect(copied?.errors).toBeNull();
     });
 
-    // Two separate specs rather than one: `seedRows` *appends*, so a second seed in the same spec
-    // would duplicate the ' Copy' row produced by the first and read back ' Copy Copy'.
-    it('handles an empty name when duplicating', () => {
-      seedRows({ Criteria: '', FieldID: 1 });
+    // An empty Criteria is invalid (Field Name is required), and `duplicateRow` refuses to copy an
+    // invalid source row — so these assert the block, not a copied name.
+    it('refuses to duplicate a row with an empty name', () => {
+      const [row] = seedRows({ Criteria: '', FieldID: 1 });
       component.duplicateRow(0);
-      expect(component.fieldsTab.at(1).get('Criteria')?.value).toBe(' Copy');
+      expect(component.fieldsTab.length).toBe(1);
+      expect(row.get('Criteria')?.touched).toBeTrue();
     });
 
-    it('handles a null name when duplicating', () => {
-      seedRows({ Criteria: null as never, FieldID: 2 });
+    it('refuses to duplicate a row with a null name', () => {
+      const [row] = seedRows({ Criteria: null as never, FieldID: 2 });
       component.duplicateRow(0);
-      expect(component.fieldsTab.at(1).get('Criteria')?.value).toBe(' Copy');
+      expect(component.fieldsTab.length).toBe(1);
+      expect(row.get('Criteria')?.touched).toBeTrue();
     });
 
     it('clears LocationToStore so the copy is a new field, not a second reference', () => {
@@ -2247,10 +2282,6 @@ describe('FieldsTabV2Component', () => {
       const getRDEFormTypeMandatoryFields = spyOn(TestBed.inject(RdeService), 'getRDEFormTypeMandatoryFields').and.returnValue(
         [] as never,
       );
-      // realRow (the test's stand-in for populateFieldTable) carries no Validators.required, so the
-      // "reveals rows that hydrate already invalid" half of this is asserted at the revealInvalidRows
-      // call site instead of through a real control's .invalid — the validators themselves are the
-      // shared service's concern, covered separately.
       const revealInvalidRows = spyOn<any>(component, 'revealInvalidRows').and.callThrough();
 
       component.getFieldsData(false);

@@ -90,7 +90,7 @@
           [id]="'fieldsV2Name' + cell.rowIndex"
           [attr.data-testid]="'fields-tab-v2-name-' + cell.rowIndex"
           [readonly]="isFieldNameLocked(cell.data)"
-          [cmclass]="cell.data?.get('Criteria')?.invalid ? 'form-icon-field-invalid' : ''"
+          [cmclass]="cell.data?.get('Criteria')?.invalid && isFieldNameTouched(cell.data) ? 'form-icon-field-invalid' : ''"
           (focusin)="onFieldNameFocus(cell.data)"
           (focusout)="onFieldNameChange(cell.data)"
           (keyPressed)="blockInvalidFieldNameKeys($event)"
@@ -111,10 +111,17 @@
         >
         }
       </div>
+      <!-- Gated on `touched`, like the Response Type error below and the `.invalid-row` tint in
+           `onRowPrepared`: a row added by Add to Row / Add to Bottom starts empty and therefore invalid,
+           and an ungated error printed this line on a row the user had not typed in yet — which also grew
+           that row taller than every other one, because the error line is exactly what takes a `td` past
+           its 3.375rem minimum. `UIControlComponent.runChange` calls `onTouchedFn` on every edit and
+           `revealInvalidRows` marks the row touched on a save attempt, so the error still appears the
+           moment it is the user's problem: they cleared the name, or they tried to save without one. -->
       @if (cell.data?.get('Criteria')?.errors?.['duplicateName']) {
       <span class="fields-tab-v2__error">Field name must be unique.</span>
-      } @else if (cell.data?.get('Criteria')?.invalid && cell.data?.get('Criteria')?.touched) {
-      <span class="fields-tab-v2__error">Field name is required.</span>
+      } @else if (cell.data?.get('Criteria')?.invalid && isFieldNameTouched(cell.data)) {
+      <span class="fields-tab-v2__error">Required</span>
       }
     </div>
 
@@ -146,7 +153,7 @@
           [Isdisabled]="isResponseTypeLocked(cell.data) ? true : null"
           [searchable]="true"
           [showClear]="false"
-          [className]="cell.data?.get('ResponseValidation')?.get('Name')?.invalid ? 'form-icon-field-invalid' : ''"
+          [className]="cell.data?.get('ResponseValidation')?.get('Name')?.invalid && cell.data?.touched ? 'form-icon-field-invalid' : ''"
           [attr.data-testid]="'fields-tab-v2-response-' + cell.rowIndex"
           (dropdownValueChanged)="onResponseTypeChange(cell.data, $event.detail)"
         ></cm-staticdropdown>
@@ -164,7 +171,7 @@
         }
       </div>
       @if (cell.data?.get('ResponseValidation')?.get('Name')?.invalid && cell.data?.touched) {
-      <span class="fields-tab-v2__error">Response type is required.</span>
+      <span class="fields-tab-v2__error">Required</span>
       }
     </div>
     <!-- Active. `sympl-check-box` instead of dx-check-box, matching the Rules tab. Bound with `[value]` +

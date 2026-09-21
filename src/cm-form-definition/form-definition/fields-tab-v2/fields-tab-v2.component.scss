@@ -850,6 +850,28 @@ cm-app-fields-tab-v2 {
   }
 }
 
+
+$grid-editor-height: 2.125rem;
+
+.fields-tab-v2__cell-main {
+  // The input, not the `cm-text` host: the host also emits the clear-X button and the max-length
+  // message as siblings of the input's wrapper, so a height on it would size that whole stack.
+  cm-text .form-control {
+    height: $grid-editor-height;
+  }
+
+  // Pinned rather than left implicit, so a change to Alloy's chevron size cannot silently pull the
+  // dropdown off the input's baseline again.
+  .sympl-dropdown {
+    height: $grid-editor-height;
+  }
+
+  cm-text .form-control,
+  .sympl-dropdown input {
+    line-height: normal;
+  }
+}
+
 /**
  * Row popups escaping the grid's clipping — carried over from the Rules tab (see the identical note in
  * `rules-tab.component.scss`). `cm-staticdropdown` → `sympl-dropdown` → `sympl-callout` renders *inline*
