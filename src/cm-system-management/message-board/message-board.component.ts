@@ -162,15 +162,37 @@ export class MessageBoardComponent
   loadMessages(): void {
     this.isLoading.set(true);
     const filter = this.selectedFilter();
-    const getAll = filter === 'all';
-    const sentToYou = filter === 'sentToYou';
+    // 'sentToYou' requires fetching all messages; client-side filtering narrows to recipient matches
+    const getAll = filter === 'all' || filter === 'sentToYou';
 
     this.messageBoardService
-      .getMessageBoardDefinitions(getAll, sentToYou, this.includeExpired())
+      .getMessageBoardDefinitions(getAll, false, this.includeExpired())
       .pipe(take(1), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (response) => {
-          this.messages.set(response?.Definitions ?? []);
+          let definitions = response?.Definitions ?? [];
+
+          // getAll=true causes the backend to ignore includeExpired for both 'all' and 'sentToYou'.
+          // Re-apply the expired rule client-side for those two filters.
+          if (getAll && !this.includeExpired()) {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            definitions = definitions.filter(m =>
+              !m.EndDate || new Date(m.EndDate) >= today
+            );
+          }
+
+          // For 'sentToYou': keep only messages where the logged-in user is an explicit recipient
+          // or the message was broadcast to all users.
+          if (filter === 'sentToYou') {
+            const currentUserOID = this.authenticationService.getUser()?.OID;
+            definitions = definitions.filter(m =>
+              m.SendToAll === true ||
+              m.Recipients?.some(r => r.Recipient?.OID === currentUserOID)
+            );
+          }
+
+          this.messages.set(definitions);
           this.isLoading.set(false);
         },
         error: () => {
