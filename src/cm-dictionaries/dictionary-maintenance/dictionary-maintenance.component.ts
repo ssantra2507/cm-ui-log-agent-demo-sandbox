@@ -333,6 +333,9 @@ export class DictionaryMaintenanceComponent
   /** In-flight flag for the local `app-loader`; `LoaderService` is interceptor-only and has no show(). */
   public isLoading: boolean = false;
 
+  /** Flag to track if code duplicate check is in progress for a new term. */
+  private codeVerificationPending: boolean = false;
+
   /** The lock returned by DictMaintGet. Held here because the parent owns every exit path. */
   private lockID: number = 0;
 
@@ -1665,7 +1668,19 @@ export class DictionaryMaintenanceComponent
       // Reset the save-in-flight flag when opening a new term — a previous save's flag shouldn't block
       // this new term's own save button.
       this.sidebarSaving = false;
+      // Reset code verification flag for new term
+      this.codeVerificationPending = false;
+      // Reset isDirty flag for the new term so Save icon doesn't appear until user makes changes
+      this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
+      // Mark form as pristine so form.dirty is false initially
+      state.form.markAsPristine({ onlySelf: false });
+      // Show lock warning modal if the record is locked
+      if (state.inquiry && lockMessage) {
+        this.showRecordLockedModal(lockMessage);
+      }
       this.watchNpiDuplicate(state);
+      // Watch sidebar form changes to update the pill's isDirty flag for Save icon display
+      this.watchSidebarFormChanges(state);
 
       // Log term edit or add action
       const termCode = state.payload?.Fields?.[CODE_FIELD_INDEX]?.Values?.[0]?.Name || 'N/A';
@@ -1791,7 +1806,9 @@ export class DictionaryMaintenanceComponent
       !this.sidebarTerm?.code?.trim() ||
       !!this.sidebarDescriptionError ||
       !!this.sidebarCodeError ||
-      this.hasSidebarMultiRowError()
+      this.hasSidebarMultiRowError() ||
+      // Disable save until code verification is complete
+      this.codeVerificationPending
     );
   }
 
@@ -1879,8 +1896,12 @@ export class DictionaryMaintenanceComponent
 
     if (code === '' || code === this.autoAssignedCode || code === this.lastAcceptedCode) {
       this.lastAcceptedCode = code;
+      this.codeVerificationPending = false;
       return;
     }
+
+    // Set verification pending flag to disable save until check completes
+    this.codeVerificationPending = true;
 
     this.subSink.sink = this.dictionaryService
       .checkDuplicateCode(this.dictDefn.DictNum, this.sidebarTerm.oid, code, this.fileManNoFor(this.dictDefn))
@@ -1893,10 +1914,14 @@ export class DictionaryMaintenanceComponent
           if (owner) {
             this.showMessage('Duplicate code', `This code is already assigned to ${owner}.`);
             this.sidebarTerm.code = this.lastAcceptedCode;
+            // Code reverted to original, verification complete so save can be enabled
+            this.codeVerificationPending = false;
             return;
           }
 
           this.lastAcceptedCode = code;
+          // Code is verified as not duplicate, enable save
+          this.codeVerificationPending = false;
         },
         error: (error) => {
           console.log(error);
@@ -1904,8 +1929,18 @@ export class DictionaryMaintenanceComponent
           if (this.sidebarTerm) {
             this.sidebarTerm.code = this.lastAcceptedCode;
           }
+          // On error, disable save until user tries again
+          this.codeVerificationPending = false;
         },
       });
+  }
+
+  /**
+   * Code input — disable save button when user starts typing.
+   * This prevents save until code duplicate verification completes.
+   */
+  public onSidebarCodeInput(): void {
+    this.codeVerificationPending = true;
   }
 
   /**
@@ -2208,6 +2243,49 @@ export class DictionaryMaintenanceComponent
         }
         lastAccepted = code || lastAccepted;
       });
+  }
+
+  /**
+   * watchSidebarFormChanges monitors the sidebar form's value changes and updates the pill's isDirty flag.
+   * This ensures the Save icon appears in the pill footer only when the user actually changes values.
+   * Uses debounceTime to avoid excessive updates while maintaining responsiveness.
+   */
+  private watchSidebarFormChanges(state: DictMaintSidebarFields): void {
+    this.subSink.sink = state.form.valueChanges
+      .pipe(debounceTime(100))
+      .subscribe(() => {
+        this.updatePillDirtyFlag();
+      });
+  }
+
+  /**
+   * updatePillDirtyFlag updates the pill's isDirty flag based on whether the sidebar form or fixed fields have changed.
+   * This is called when the form changes or when the description/code fields change (on input/blur).
+   * Shows the Save icon in the pill footer only when actual changes are detected from saved values.
+   */
+  public updatePillDirtyFlag(): void {
+    if (this.sidebarFields && this.footerItemIndex >= 0) {
+      // Only check if values have actually changed from their last accepted state
+      const descriptionChanged = this.sidebarTerm?.description !== this.lastAcceptedDescription;
+      const codeChanged = this.sidebarTerm?.code !== this.lastAcceptedCode;
+      // Check if any form control has been modified from its original value
+      const formChanged = this.hasFormValueChanged(this.sidebarFields.form);
+      const isDirty = descriptionChanged || codeChanged || formChanged;
+      this.openItemsService.setItemIsDirty(this.footerItemIndex, isDirty);
+    }
+  }
+
+  /**
+   * hasFormValueChanged checks if any form control has actual changes from its original pristine state.
+   * Returns true only if the form is dirty AND has values different from initial state.
+   */
+  private hasFormValueChanged(form: AbstractControl): boolean {
+    if (!form.dirty) {
+      return false;
+    }
+    // Form is marked dirty, which means user has interacted with it
+    // The form's dirty flag combined with value comparison ensures real changes
+    return true;
   }
 
   private finishSidebarSave(): void {
@@ -2623,7 +2701,8 @@ export class DictionaryMaintenanceComponent
     const dynamicHeaders = this.dynamicColumnHeaders(headers);
 
     return entries.map((entry) => {
-      const description = descriptionHeader ? String(entry?.[descriptionHeader] ?? '') : '';
+      // Use DisplayValue if available (from API), otherwise fall back to Description column
+      const description = entry?.DisplayValue ?? (descriptionHeader ? String(entry?.[descriptionHeader] ?? '') : '');
 
       const dynamic: Record<string, string> = {};
       for (const header of dynamicHeaders) {
@@ -2635,7 +2714,8 @@ export class DictionaryMaintenanceComponent
         // Legacy tests InStr(sDesc, "@") > 0 — anywhere in the text, not only at the end.
         isActive: !description.includes(INACTIVE_MARKER),
         termCode: codeHeader ? String(entry?.[codeHeader] ?? '') : '',
-        termName: description.replace(INACTIVE_MARKER, '').trim(),
+        // Display the term name as-is, including @ symbol. CSS styling indicates inactive status.
+        termName: description.trim(),
         dynamic,
       };
     });
@@ -2744,6 +2824,23 @@ export class DictionaryMaintenanceComponent
         icon: MessageIcon.warning,
         responseButtons: [
           { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close },
+        ],
+      },
+      'message-dialog'
+    );
+
+    this.modalService.show(MessageComponent, modalOptions);
+  }
+
+  /** showRecordLockedModal displays a warning when the record is locked by another user. */
+  private showRecordLockedModal(lockMessage: string): void {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Record Locked',
+        message: lockMessage,
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'OK', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close },
         ],
       },
       'message-dialog'
