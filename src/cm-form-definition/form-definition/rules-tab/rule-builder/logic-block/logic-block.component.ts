@@ -30,6 +30,7 @@ import { ConditionValueKind, RuleOption, RulesTabService } from 'src/cm-services
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { LogicPillComponent } from '../logic-pill/logic-pill.component';
+import { LogicBlockTestIds } from './logic-block.testids';
 
 /**
  * One **leaf condition** — `<field> <operator> <value>` — in either edit or read-only presentation.
@@ -112,6 +113,7 @@ export class LogicBlockComponent implements OnChanges {
    * `cboCondValue` items). The selected option's literal is written to `UserEntered`. Empty otherwise. */
   public fixedValueOptions: RuleOption[] = [];
   public responseType: string = '';
+  readonly testIds: Readonly<Record<string, string>> = LogicBlockTestIds;
 
   constructor(
     public rulesTabService: RulesTabService,

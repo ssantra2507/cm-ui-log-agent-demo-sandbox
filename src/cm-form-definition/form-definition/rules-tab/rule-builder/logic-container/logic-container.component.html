@@ -13,6 +13,7 @@
       </p>
     } @else {
       <cm-fd-logic-group
+        [attr.data-testid]="testIds.logicGroup"
         [group]="rootCondition"
         [criteria]="criteria"
         [eventType]="eventType"
@@ -37,25 +38,27 @@
         <div class="cm-fd-then-row">
           <span class="cm-fd-then-label">Then</span>
           <div class="cm-fd-action-summary">
-            <cm-fd-logic-pill [text]="actionLabel" treatment="field"></cm-fd-logic-pill>
+            <cm-fd-logic-pill [attr.data-testid]="testIds.actionPill" [text]="actionLabel" treatment="field"></cm-fd-logic-pill>
 
           @if (isFieldListAction) {
             @for (name of actionFieldPills; track $index) {
               <!-- A Focus-field reference — teal, per the pill spec (only literals/values are grey). -->
-              <cm-fd-logic-pill [text]="name" treatment="field"></cm-fd-logic-pill>
+              <cm-fd-logic-pill [attr.data-testid]="testIds.fieldPill + '-' + $index" [text]="name" treatment="field"></cm-fd-logic-pill>
             }
           }
           @if (isMessageAction && actionGroup?.get('Message')?.value) {
-            <cm-fd-logic-pill [text]="actionGroup?.get('Message')?.value" treatment="value"></cm-fd-logic-pill>
+            <cm-fd-logic-pill [attr.data-testid]="testIds.messagePill" [text]="actionGroup?.get('Message')?.value" treatment="value"></cm-fd-logic-pill>
           }
           @if (isSetValueAction) {
-            <!-- Set Value's target is a Focus-field reference — teal; its literal value below stays grey. -->
+            <!-- Set Value's target is a Focus-field reference — teal; its literal value below stays grey.
+                 Read from `FieldIDs[0]` (via `setValueFieldTerm`), the slot legacy actually persists. -->
             <cm-fd-logic-pill
-              [text]="actionGroup?.get('FieldTerm')?.value?.Name || ''"
+              [attr.data-testid]="testIds.setValueFieldPill"
+              [text]="setValueFieldTerm.Name || ''"
               treatment="field"
             ></cm-fd-logic-pill>
             <span class="cm-fd-action-operator-text">to</span>
-            <cm-fd-logic-pill [text]="actionGroup?.get('Value')?.value || ''" treatment="value"></cm-fd-logic-pill>
+            <cm-fd-logic-pill [attr.data-testid]="testIds.setValuePill" [text]="setValueDisplay" treatment="value"></cm-fd-logic-pill>
           }
           </div>
         </div>
@@ -106,6 +109,7 @@
               <cm-text
                 type="text"
                 formControlName="Message"
+                [attr.data-testid]="testIds.message"
                 [placeholder]="'Message'"
                 maxlength="240"
                 [showMaxLengthError]="false"
@@ -131,10 +135,10 @@
                 fieldLabelText="Focus field"
                 [value]="setValueFieldTerm"
                 [readonly]="readOnly"
-                [cmclass]="!actionGroup?.get('FieldTerm')?.value?.OID && actionGroup?.get('Action')?.touched ? 'form-icon-field-invalid' : ''"
+                [cmclass]="!setValueFieldTerm.OID && actionGroup?.get('Action')?.touched ? 'form-icon-field-invalid' : ''"
                 (changed)="onSetValueFieldChange($event)"
               ></cm-dictionarylocal>
-              @if (!actionGroup?.get('FieldTerm')?.value?.OID && actionGroup?.get('Action')?.touched) {
+              @if (!setValueFieldTerm.OID && actionGroup?.get('Action')?.touched) {
                 <span class="d-block hasTexError text-invalid">A Focus field is mandatory for Action Set Value.</span>
               }
 
@@ -146,20 +150,43 @@
                   [value]="actionGroup?.get('Value')?.value"
                   [Isdisabled]="readOnly ? true : null"
                   [showClear]="true"
-                  className="cm-fd-dropdown"
+                  [className]="setValueValueMissing && actionGroup?.get('Action')?.touched ? 'cm-fd-dropdown form-icon-field-invalid' : 'cm-fd-dropdown'"
                   (dropdownValueChanged)="actionGroup?.get('Value')?.setValue($event.detail ?? ''); rule?.markAsDirty(); treeChanged.emit()"
                 ></cm-staticdropdown>
+              } @else if (setValueUsesLocalCodedList) {
+                <!-- RADIO GROUP focus field: the value is one of the field's own coded options, not free
+                     text — legacy renders `dicActionValue` with a local data source. Coded value round-trips
+                     through `DictionaryTerm.Code` (mirrors the condition side's `'dictionary'` value case). -->
+                <cm-dictionarylocal
+                  id="cm-fd-action-setvalue"
+                  [dictdata]="setValueCodedDict"
+                  [forceLocalLookup]="true"
+                  [displayFields]="['Name']"
+                  fieldLabelText="Value"
+                  [value]="setValueCodedTerm"
+                  [readonly]="readOnly"
+                  [cmclass]="setValueValueMissing && actionGroup?.get('Action')?.touched ? 'form-icon-field-invalid' : ''"
+                  (changed)="onSetValueCodedChange($event)"
+                ></cm-dictionarylocal>
               } @else {
                 <cm-text
                   type="text"
                   formControlName="Value"
+                  [attr.data-testid]="testIds.value"
                   [placeholder]="'Value'"
                   maxlength="240"
                   [showMaxLengthError]="false"
                   [setTooltip]="false"
                   class="inputstyle"
                   [Isdisabled]="readOnly ? true : null"
+                  [cmclass]="setValueValueMissing && actionGroup?.get('Action')?.touched ? 'form-icon-field-invalid' : ''"
                 ></cm-text>
+              }
+              <!-- Inline (beside the control), not the builder's top banner: the mandatory-value message
+                   belongs next to the Value field. The builder suppresses it from the banner (see
+                   `RuleBuilderComponent.bannerMessageFor`). -->
+              @if (setValueValueMissing && actionGroup?.get('Action')?.touched) {
+                <span class="d-block hasTexError text-invalid">An Action value is mandatory for Focus Field {{ setValueFieldTerm.Name }}.</span>
               }
             </div>
           }

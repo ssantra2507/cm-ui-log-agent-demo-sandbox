@@ -1118,6 +1118,29 @@ describe('RulesTabComponent', () => {
     });
   });
 
+  describe('onBuilderBlocked', () => {
+    it('should set blockedRowErrors, mark the selected rule touched, and detect changes', () => {
+      const row = makeRuleGroup({ Name: '' });
+      component.theForm = makeForm([row]);
+      component.selectedIndex = 0;
+      component['blockedRowErrors'] = false;
+      const touchSpy = spyOn(row, 'markAllAsTouched');
+
+      component.onBuilderBlocked();
+
+      expect(component['blockedRowErrors']).toBeTrue();
+      expect(touchSpy).toHaveBeenCalled();
+      expect(component.detectChanges).toHaveBeenCalled();
+    });
+
+    it('should not throw when no rule is selected', () => {
+      component.theForm = makeForm([]);
+      component.selectedIndex = -1;
+      expect(() => component.onBuilderBlocked()).not.toThrow();
+      expect(component['blockedRowErrors']).toBeTrue();
+    });
+  });
+
   describe('onBuilderCancelled', () => {
     it('should remove a rule with an empty Name', () => {
       const row = makeRuleGroup({ Name: '' });

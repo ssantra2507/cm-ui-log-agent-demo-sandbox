@@ -9,6 +9,7 @@
       [class.active]="!isOr"
       [disabled]="disabled"
       [attr.aria-pressed]="!isOr"
+      [attr.data-testid]="testIds.andBtn"
       (click)="set(false)"
     >
       AND
@@ -19,6 +20,7 @@
       [class.active]="isOr"
       [disabled]="disabled"
       [attr.aria-pressed]="isOr"
+      [attr.data-testid]="testIds.orBtn"
       (click)="set(true)"
     >
       OR
