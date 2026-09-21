@@ -67,3 +67,17 @@
   @include border(--alloy-comp-color-table-border-default, 'top');
   @include typography-content('bodymd', --alloy-alias-color-text-subtle);
 }
+
+// Clickable row styling for message detail modal
+:host ::ng-deep .message-queue-results .p-datatable-tbody .clickable-row {
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+
+  &:hover {
+    background-color: var(--alloy-comp-color-table-background-hovered);
+  }
+
+  &:active {
+    background-color: var(--alloy-comp-color-table-background-pressed);
+  }
+}

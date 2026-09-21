@@ -6,6 +6,7 @@ import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { AccessLogAction, MidasFunctions } from 'projects/cm-midas-api';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
@@ -14,14 +15,17 @@ import { GetDefaultAccessLog } from 'src/cm-model/public-api';
 import { AccessLogService, AuthenticationService, OpenitemsService, PatientService } from 'src/cm-services/public-api';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import {
   MessageQueueBackupLog,
   MessageQueueMessage,
+  MessageQueueMessageDetail,
   MessageQueueService,
   MessageQueueTypeSelection,
 } from 'src/cm-services/system-manager/message-queue.service';
 import { MessageQueueFiltersComponent } from './filters/message-queue-filters.component';
 import { MessageQueueResultsComponent } from './results/message-queue-results.component';
+import { MessageQueueDetailModalComponent } from './message-queue-detail-modal/message-queue-detail-modal.component';
 
 /**
  * TODO(help-key): the MIDAS help document key for this screen is not known. Same deliberate
@@ -120,7 +124,8 @@ export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEnti
     private authenticationService: AuthenticationService,
     private accesslogService: AccessLogService,
     private helpService: HelpService,
-    private messageQueueService: MessageQueueService
+    private messageQueueService: MessageQueueService,
+    private toastService: ToastNotificationService
   ) {
     super(openItemsService, modalService, router, fieldRulesService, sessionStorage);
   }
@@ -430,5 +435,46 @@ export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEnti
       },
       error: (err) => console.error('Error adding audit log', err),
     });
+  }
+
+  // -----------------------------------------------------------------------------------------------
+  // Message row click — opens Error Detail modal with message info and variables
+  // -----------------------------------------------------------------------------------------------
+
+  /**
+   * Handles clicking a message row. Fetches the message detail (including variables) and displays
+   * the Error Detail modal matching the prototype at MCM-AWS-Proto-2026-06/message-queue.
+   */
+  onMessageRowClick(message: MessageQueueMessage): void {
+    if (!message?.Code) {
+      return;
+    }
+
+    this.isLoading.set(true);
+
+    this.subSink.sink = this.messageQueueService.getMessageDetail(message.Code).subscribe({
+      next: (detail) => {
+        this.isLoading.set(false);
+        this.showMessageDetailModal(detail);
+      },
+      error: (err) => {
+        this.isLoading.set(false);
+        console.error('Error fetching message detail:', err);
+        this.toastService.ErrorToast('Unable to load message details', 'An error occurred while loading the message details.');
+      },
+    });
+  }
+
+  /**
+   * Opens the Error Detail modal with the provided message detail. The modal displays the full
+   * message text, a searchable variables table, and a download-variables action.
+   */
+  private showMessageDetailModal(messageDetail: MessageQueueMessageDetail): void {
+    const modalOptions = Utilities.getModalOptions<MessageQueueDetailModalComponent>(
+      { messageDetail },
+      'message-queue-detail-modal modal-lg'
+    );
+
+    this.modalService.show(MessageQueueDetailModalComponent, modalOptions);
   }
 }

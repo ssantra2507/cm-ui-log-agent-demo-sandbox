@@ -45,7 +45,11 @@
           </tr>
         </ng-template>
         <ng-template pTemplate="body" let-row>
-          <tr>
+          <tr
+            class="clickable-row"
+            (click)="onRowClick(row)"
+            [attr.data-testid]="'message-queue-row'"
+          >
             <td style="width: 130px">
               <span class="chip">{{ typeLabel(row.Queue) }}</span>
             </td>

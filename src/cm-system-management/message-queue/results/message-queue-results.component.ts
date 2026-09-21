@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, CUSTOM_ELEMENTS_SCHEMA, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, CUSTOM_ELEMENTS_SCHEMA, input, output } from '@angular/core';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { TableModule } from 'primeng/table';
 import { MessageQueueBackupLog, MessageQueueMessage } from 'src/cm-services/system-manager/message-queue.service';
@@ -38,9 +38,16 @@ export class MessageQueueResultsComponent {
   readonly backupFolder = input('');
   readonly checkedTypeLabels = input<string[]>([]);
 
+  /** Emitted when a message row is clicked. */
+  readonly rowClick = output<MessageQueueMessage>();
+
   readonly numberReturned = computed(() => this.results()?.length ?? 0);
 
   typeLabel(queueCode: string): string {
     return TYPE_LABELS[queueCode] ?? queueCode;
+  }
+
+  onRowClick(message: MessageQueueMessage): void {
+    this.rowClick.emit(message);
   }
 }

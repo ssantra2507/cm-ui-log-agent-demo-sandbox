@@ -53,6 +53,7 @@
               [backupLogs]="backupLogs()"
               [backupFolder]="backupFolder()"
               [checkedTypeLabels]="checkedTypeLabels"
+              (rowClick)="onMessageRowClick($event)"
             ></cm-message-queue-results>
           </div>
 

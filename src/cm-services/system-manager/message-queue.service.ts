@@ -31,6 +31,22 @@ export interface MessageQueueMessage {
   Time: string;
 }
 
+/** Variable data for a message queue error. */
+export interface MessageQueueVariable {
+  Variable: string;
+  Value: string;
+}
+
+/** Detailed message info including variables, returned by getMessageDetail. */
+export interface MessageQueueMessageDetail {
+  Code: string;
+  Message: string;
+  Queue: string;
+  Date: string;
+  Time: string;
+  Variables: MessageQueueVariable[];
+}
+
 export interface MessageQueueResult {
   Messages: MessageQueueMessage[];
   NumberFound: number;
@@ -123,5 +139,15 @@ export class MessageQueueService {
     const url = `${this.baseUrl}/api/MessageQueue/backuplogs`;
 
     return this.http.get<MessageQueueBackupLogs>(url);
+  }
+
+  /**
+   * Fetches detailed message information including variables for a specific message.
+   * Used when a message row is clicked to display the Error Detail modal.
+   */
+  getMessageDetail(code: string): Observable<MessageQueueMessageDetail> {
+    const url = `${this.baseUrl}/api/MessageQueue/message/${encodeURIComponent(code)}`;
+
+    return this.http.get<MessageQueueMessageDetail>(url);
   }
 }
