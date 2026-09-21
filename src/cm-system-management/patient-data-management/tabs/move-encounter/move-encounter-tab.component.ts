@@ -264,6 +264,10 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
   override ngOnInit(): void {
     if (this.restoredState) {
       this.applyState(this.restoredState);
+      // Emit state after restoration so the parent component syncs its own signals (moveEncounterPanelOpen)
+      // and sidebar visibility. Without this, restored state exists in the tab but doesn't propagate to
+      // the parent, leaving the sidebar closed and bindings out of sync on pill restore.
+      this.emitState();
     }
 
     // Mirrors `crosstab-sidebar.component.ts`'s own `crossTabCloseRequest$` subscription: when the
@@ -284,10 +288,16 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
    * click into `requestCloseMoveEncounterSidebar()` — a no-op once this component is gone — instead of
    * opening Favorites. Releasing the lock here also matches every other exit path's `cleanupPage`
    * obligation for a lock this tab may still be holding.
+   *
+   * IMPORTANT: Does NOT call closePanel() because that would emit cleared state to the parent, which
+   * would overwrite the persisted state with empty values. On pill restore, we want to restore the
+   * state exactly as it was, not as an empty/closed panel. Cleanup here is minimal: release the lock
+   * and reset the sidebar service status.
    */
   override ngOnDestroy(): void {
     if (this.panelOpen()) {
-      this.closePanel();
+      // Release the lock without changing signals or emitting state
+      this.releaseCurrentLock();
     }
     this.sidebarCommentService.setMoveEncounterSidebarStatus(false);
     super.ngOnDestroy();
@@ -863,24 +873,23 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
   }
 
   /**
-   * A date cell's text: the date alone.
+   * A date cell's text: the full date and time.
    *
    * The lookup payload's `StartDate`/`EndDate` are server-formatted display strings that can carry a
-   * time component after the date (`'6/16/2010 14:30'`), and these columns are titled "Start date" /
-   * "End date" — the time is not part of what they show. Splitting on the separator rather than parsing
-   * to a `Date` deliberately: the string is already in the user's display format, and re-parsing it
-   * would risk re-formatting (or failing on) a value the server has already decided how to present.
+   * time component after the date (`'6/16/2010 14:30'`). Shows the full value as-is since the columns
+   * are now titled "Start date/time" / "End date/time". The string is already in the user's display
+   * format from the server, so no parsing/reformatting is needed.
    */
   dateText(value: string | null | undefined): string {
-    return this.cellText(this.datePart(value));
+    return this.cellText(value);
   }
 
   /**
-   * A date cell's tooltip. Matches what `dateText` renders — hovering must not reveal the time the
-   * column deliberately drops — while keeping the `'Private'` tooltip a blocked date still needs.
+   * A date cell's tooltip. Matches what `dateText` renders — the full date and time — while keeping
+   * the `'Private'` tooltip a blocked date still needs.
    */
   dateTooltip(value: string | null | undefined): string {
-    return this.isBlocked(value) ? BLOCKED_FIELD_TOOLTIP : this.datePart(value);
+    return this.isBlocked(value) ? BLOCKED_FIELD_TOOLTIP : value || '';
   }
 
   /** The date portion of a display string, dropping any time the payload appended. */
