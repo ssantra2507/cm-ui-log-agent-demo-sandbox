@@ -3,7 +3,9 @@
     <!-- Filter bar: date and reviewer on the left, the add-a-case route on the right -->
     <div class="row align-items-end">
       <div class="col-lg-2 col-md-4 form-icon-wrapper">
-        <label for="inpPendingDate" class="swpr-filter-label">Date</label>
+        <label for="inpPendingDate" class="swpr-filter-label">
+           <span class="text-danger">*</span> Date
+        </label>
         <div class="swpr-field">
           <cm-date
             id="inpPendingDate"
@@ -40,7 +42,7 @@
         <sympl-tertiary-button
           type="button"
           text="Go to Concurrent Review"
-          [disabled]="pagedCases.length === 0"
+          [disabled]="!casesLoaded"
           (click)="addCases()"
         ></sympl-tertiary-button>
       </div>
