@@ -1456,6 +1456,41 @@ export class CMFunctionsTree {
     },
   };
 
+  /**
+   * Display Jobs (`DJB`, legacy `SystemManager/JobStatus.vb`) — the System Manager utility that lists
+   * logged-in MIDAS users and Cache background jobs, and carries the lock-out toggle, license display,
+   * per-user/broadcast messaging and session terminate.
+   *
+   * No `IDView`: `JobStatus.vb` has no inquiry sibling and no inquiry code exists for `DJB`, so
+   * `getViewFromEdit` must keep returning `''`. Read-only on this screen is not a second function code —
+   * every action is gated on `DJB` write permission server-side.
+   *
+   * `MidFMNumber: 1` matches the other System-level utilities (`SystemSecurity`, `FilesAndInterfaces`);
+   * only `PatientDataManagement` reserves 0, for the lock-per-encounter shell.
+   *
+   * `FeatureLevel.System` pins `Navigation`'s `lockCheckID` to the constant 1, so the pre-navigation lock
+   * check always passes — correct rather than merely tolerated here: this screen locks nothing. There is
+   * no MIDAS record behind it; its "record" is live Cache process state, and contention over it is the
+   * lock-out flag in `^MIDASLOCK`, which the screen reads and announces itself rather than routing
+   * through `lockCheck`.
+   *
+   * `GetPillKey` returns the function code itself, like every other System Management shell, so a pill
+   * restore and a Favorite/mega-menu re-launch resolve to the same single pill.
+   */
+  public static DisplayJobs: CMModuleFunction = {
+    IDEdit: MidasFunctions.DJB,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/display-jobs/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.DJB],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
   public static DataVisionSmartReport: CMModuleFunction = {
     IDEdit: MidasFunctions.DVR,
     FeatureLevel: FeatureLevel.System,
@@ -2372,6 +2407,22 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.MVENC,
       ClickAction: 'openDefaultRouteFunction',
     },
+    // Display Jobs — one row, one code, for the same three reasons the System Security rows above
+    // document: `isFunctionSupported(DJB)` must be true or `routeToPage` refuses to navigate;
+    // `openDefaultRouteFunction` has an explicit case in `sidebar.component.ts`'s `clickEventHandler`, so
+    // a Favorite on this form launches it instead of falling through to the default arm's
+    // "... is not a valid function." toast; and the mega-menu leaf below resolves its DisplayName here.
+    //
+    // No `AlternateFunctionCodes`: DJB is the only code this screen has — its two tabs are two views of
+    // the same permission, not two functions.
+    //
+    // No `inDevelopmentStatus`: both tabs are implemented, and an absent flag defaults to
+    // EnvironmentType.Production (getFunctionStatus), so the entry ships visible.
+    {
+      DisplayName: 'Display Jobs',
+      FunctionCode: MidasFunctions.DJB,
+      ClickAction: 'openDefaultRouteFunction',
+    },
   ];
 
   /** Care Management Functions class constructor */
@@ -2915,6 +2966,30 @@ export class CareManagementFunctions {
         SubMenus: [
           {
             FunctionCode: MidasFunctions.MVENC,
+          },
+        ],
+      },
+      /*
+       * System Utilities — a NEW top-level group, deliberately, and not a leaf under one of the six above.
+       *
+       * The task file called for a "System Management Utilities" group; no such group exists in this menu
+       * (the six are Form Designer, Hospital Case Management, Reporting, HCM Maintenance, Dictionaries,
+       * System/User Securities, Patient Data Management). Files and Interfaces sits under *Dictionaries*
+       * because its five tabs load dictionary data; Display Jobs loads nothing and maintains no
+       * dictionary, so filing it there would be wrong. It is also not a security definition, so
+       * System/User Securities is wrong too. Appended last so the existing index-based expectations on
+       * this array (`smMenu[0]` = Form Designer, and so on) stay valid.
+       *
+       * One submenu entry and no alternates: DJB is the screen's only function code — its two tabs are two
+       * views of one permission, not two functions.
+       */
+      {
+        FunctionCode: MidasFunctions.DJB,
+        DisplayName: 'System Management Utilities',
+        icon: 'si-activity',
+        SubMenus: [
+          {
+            FunctionCode: MidasFunctions.DJB,
           },
         ],
       },
