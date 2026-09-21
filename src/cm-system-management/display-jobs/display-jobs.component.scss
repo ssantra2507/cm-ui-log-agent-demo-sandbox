@@ -17,9 +17,13 @@
 }
 
 /*
- * Docked sidebar layout — dual-mode behavior based on whether the favorites panel is open:
- * - Favorites closed: session panel narrows the content area (Move Encounter pattern)
- * - Favorites open: session panel overlays on top of favorites (Avoidable Denied Days pattern)
+ * Docked sidebar layout — the same `.content-area`/`.with-sidebar` + `.sidebar-area`/`.visible`
+ * mechanism Move Encounter uses (`patient-data-management.component.scss`): the session panel is a
+ * plain flex sibling of `.display-jobs-content-area`, never `position: fixed` and never an overlay.
+ * Favorites and the session panel are mutually exclusive (the component closes whichever one is open
+ * when the other one opens, `display-jobs.component.ts`'s constructor effect), so this row never has
+ * to size against a simultaneously-open favorites panel. No dark overlay, no z-index, so nothing here
+ * can end up stacked above the app header's mega-menu dropdown the way a `position: fixed` sidebar would.
  */
 .display-jobs-layout-container {
   display: flex;
@@ -27,13 +31,11 @@
   min-height: 0;
   min-width: 0;
   width: 100%;
-  position: relative;
 }
 
 /*
- * Content area — when session panel is visible AND favorites is closed (`.with-sidebar`), reduce the
- * width so the fixed-positioned sidebar doesn't overlap the grid. The layout's `.left-container` is
- * already at 75% when favorites is open, so the sidebar naturally overlays in that case.
+ * Content area — reduce the width when the session panel is visible (`.with-sidebar`) so the docked
+ * sidebar has room in the row instead of shrinking the grid underneath it.
  */
 .display-jobs-content-area {
   width: 100%;
@@ -50,22 +52,21 @@
 }
 
 /*
- * Session panel sidebar — always fixed positioned at `right: 0` (viewport edge). When favorites is
- * closed, the content area gets a right margin to make room. When favorites opens, the session panel
- * auto-closes (effect in the component watches `isFavoritesPanelOpen()` and closes via
- * `usersTab.selectSession(null)`) to match Avoidable Denied Days behavior.
+ * Session panel sidebar — docked in normal flow, same as `.patient-data-management-sidebar-area`
+ * (Move Encounter): a flex sibling of `.display-jobs-content-area`, never `position: fixed`. The
+ * component's constructor effect enforces one-side-panel-at-a-time: opening favorites while this is
+ * visible closes this panel, and selecting a session while favorites is already open closes favorites
+ * instead — so this never needs a fixed-position overlay to sit on top of favorites.
  */
 .display-jobs-sidebar-area {
-  position: fixed;
-  top: 48px;
-  right: 0;
   width: 0;
-  height: calc(100vh - 48px - 38px);
+  height: 100%;
+  min-height: 0;
   overflow: hidden;
   display: none;
   opacity: 0;
   transition: width 0.3s ease, opacity 0.3s ease;
-  z-index: 1001;
+  flex-shrink: 0;
 
   &.visible {
     display: block;

@@ -180,22 +180,35 @@ export class DisplayJobsComponent extends OpenComponent<DisplayJobsStorageEntity
   ) {
     super(openItemsService, modalService, router, fieldRulesService, sessionStorage);
 
-    // Auto-close session panel when favorites panel opens (transitions from false to true) — matches
-    // Avoidable Denied Days behavior. Tracks the previous state so it only fires on the open transition,
-    // not when favorites is already open and the user selects a different session.
+    // Favorites and the session panel are mutually exclusive on this screen — same one-side-panel-at-a-
+    // time rule as Avoidable Denied Days, just enforced in both directions so the two never dock/overlay
+    // at once (CF: the docked session panel used to go position:fixed to sit on top of an already-open
+    // favorites panel, which also put it on top of the app header's mega-menu). Whichever one opens
+    // SECOND closes the other; tracking both previous states means each rule only fires on its own open
+    // transition, not on every re-selection while its counterpart is already open.
     let previousFavoritesPanelState = this.isFavoritesPanelOpen();
+    let previousSelectedSessionId = this.selectedSessionId();
     effect(() => {
       const currentFavoritesPanelState = this.isFavoritesPanelOpen();
-      // Only close session panel when favorites transitions from closed to open
-      if (!previousFavoritesPanelState && currentFavoritesPanelState && this.selectedSessionId() !== 0) {
-        // Update parent signal immediately
+      const currentSelectedSessionId = this.selectedSessionId();
+
+      // Favorites opened while the session panel was showing: close the session panel.
+      if (!previousFavoritesPanelState && currentFavoritesPanelState && currentSelectedSessionId !== 0) {
         this.selectedSessionId.set(0);
-        // Clear child selection if ViewChild is initialized
         if (this.usersTab) {
           this.usersTab.selectSession(null);
         }
+      } else if (
+        // A session was selected while favorites was already open: close favorites instead.
+        previousSelectedSessionId === 0 &&
+        currentSelectedSessionId !== 0 &&
+        currentFavoritesPanelState
+      ) {
+        this.authenticationService.setSideBarState(false, false);
       }
+
       previousFavoritesPanelState = currentFavoritesPanelState;
+      previousSelectedSessionId = currentSelectedSessionId;
     });
   }
 
