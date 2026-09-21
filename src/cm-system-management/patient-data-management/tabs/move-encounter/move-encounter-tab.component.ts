@@ -16,6 +16,7 @@ import {
 import { Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
+import { SortEvent } from 'primeng/api';
 import { TableModule } from 'primeng/table';
 import { Subscription } from 'rxjs';
 import { filter, retry, skip, take } from 'rxjs/operators';
@@ -29,17 +30,18 @@ import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientl
 import { CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { GetDefaultAccessLog } from 'src/cm-model/public-api';
 import { PatientLookupDetails } from 'src/cm-model/patient';
-import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
-import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { EncMoveDataService } from 'src/cm-services/system-management/enc-move.service';
 
 import { MoveEncounterRow, MoveEncounterState } from '../../models/patient-data-management-tab';
+import { MoveEncounterSourceSummary } from './move-encounter-sidebar/move-encounter-sidebar.component';
 import {
+  BLOCKED_FIELD_TOOLTIP,
+  BLOCKED_FIELD_VALUE,
   LOCK_CONTENTION_PREFIX,
   MOVE_ENCOUNTER_TITLE,
   MOVE_ENCOUNTER_WARNING,
@@ -161,15 +163,8 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
   private readonly accessLogService = inject(AccessLogService);
   private readonly authenticationService = inject(AuthenticationService);
   private readonly toastService = inject(ToastNotificationService);
-  private readonly dictionaryService = inject(DictionaryService);
   private readonly sidebarCommentService = inject(SidebarCommentsService);
   private readonly cd = inject(ChangeDetectorRef);
-
-  /** `EncounterType_505` code -> display name, resolved once (same dictionary legacy's own Move
-   * Encounter grid resolves the column against — `EncMove.vb`'s `Dictionary>EncounterType_505`
-   * `Style=DictionaryLookup`). Falls back to the raw code if unresolved (map not yet loaded, or the
-   * code isn't in the dictionary), so nothing regresses while the GET is in flight. */
-  private readonly encounterTypeNames = new Map<string, string>();
 
   /** The one live subscription on the shared patient-lookup result stream, if any. See `openPatientLookup`. */
   private lookupResultSubscription?: Subscription;
@@ -231,21 +226,29 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
 
   /**
    * The panel's "Encounter to move" summary — three lines matching the confirmed design (date; type
-   * and facility, joined; diagnosis) — read from the already-selected table row, not from a second
-   * fetch. `EncMoveGetEncData`'s own response (`encounter()`) is not used for display at all.
+   * and facility, joined; diagnosis) — read from the already-selected table row. The encounter type is
+   * the one exception: the encounters table itself deliberately keeps the raw `EncType` code (`I`/`E`/
+   * `O`, matching the legacy grid), while `EncMoveGetEncData`'s response (`encounter()`) — fetched for
+   * the record lock on the same row click — carries the full `EncType` `DictTerm`, so its `Name` is
+   * preferred here, falling back to the row's own code if that response hasn't arrived yet.
    */
-  readonly sourceSummary = computed<{ date: string; typeAndFacility: string; diagnosis: string } | null>(() => {
+  readonly sourceSummary = computed<MoveEncounterSourceSummary | null>(() => {
     const row = this.encounters().find((candidate) => candidate.OID === this.selectedEncounterOID());
     if (!row) {
       return null;
     }
+    const encounterType = this.encounter()?.EncType?.Name || row.EncounterType;
+    const diagnosisBlocked = this.isBlocked(row.Diagnosis);
     return {
       date: row.StartDate || '—',
-      typeAndFacility: [row.EncounterType, row.FacilityName].filter((part) => !!part).join(' · '),
+      typeAndFacility: [encounterType, row.FacilityName].filter((part) => !!part).join(' · '),
       // Left empty, not '—': the confirmed design's summary block (PatientDataManagementPage.tsx's
       // panelEncounter render) only shows the diagnosis line at all when a real diagnosis exists —
-      // there is no placeholder line for "no diagnosis on this encounter".
-      diagnosis: row.Diagnosis ?? '',
+      // there is no placeholder line for "no diagnosis on this encounter". A blocked diagnosis empties
+      // the same way (the sentinel must never reach the screen) but still earns a line, which is what
+      // the flag below is for — see `MoveEncounterSourceSummary`.
+      diagnosis: diagnosisBlocked ? '' : (row.Diagnosis ?? ''),
+      diagnosisBlocked,
     };
   });
 
@@ -262,8 +265,6 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
     if (this.restoredState) {
       this.applyState(this.restoredState);
     }
-
-    this.loadEncounterTypeNames();
 
     // Mirrors `crosstab-sidebar.component.ts`'s own `crossTabCloseRequest$` subscription: when the
     // user opens Favorites/Notifications while this panel is open, `LayoutComponent` asks this panel
@@ -292,21 +293,6 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
     super.ngOnDestroy();
   }
 
-  /** Fetches `EncounterType_505` once and builds the code -> name map `applySourcePatient` resolves
-   * each row's raw code against. */
-  private loadEncounterTypeNames(): void {
-    this.subSink.sink = this.dictionaryService.getDictionary(DictionaryEnum.EncounterType, {}, false).subscribe({
-      next: (response) => {
-        for (const term of response?.Results?.Dict ?? []) {
-          if (term?.Code) {
-            this.encounterTypeNames.set(term.Code, term.Name ?? term.Description ?? term.DisplayValue ?? term.Code);
-          }
-        }
-      },
-      error: (err) => console.error('Unable to load EncounterType dictionary', err),
-    });
-  }
-
   // ---------------------------------------------------------------------------
   // Source patient + encounter selection
   // ---------------------------------------------------------------------------
@@ -322,7 +308,7 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
    * as a side effect of picking a patient.
    */
   openSourcePatientLookup(): void {
-    this.openPatientLookup('Encounter', 'Patient with encounter to move', (details) =>
+    this.openPatientLookup('Encounter', 'Move Encounter Between Patients', (details) =>
       this.applySourcePatient(details)
     );
   }
@@ -428,7 +414,7 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
         OID: encounter?.OID ?? 0,
         StartDate: encounter?.StartDate ?? '',
         EndDate: encounter?.EndDate ?? '',
-        EncounterType: this.encounterTypeNames.get(encounter?.EncounterType) ?? encounter?.EncounterType ?? '',
+        EncounterType: encounter?.EncounterType ?? '',
         FacilityName: encounter?.FacilityName ?? '',
         Diagnosis: encounter?.Diagnosis ?? '',
         AdmittingPhys: encounter?.AdmittingPhys ?? '',
@@ -838,4 +824,114 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
 
   /** Row identity for `p-table`'s `dataKey`/`trackBy`. */
   trackRow = (_index: number, row: MoveEncounterRow): number => row.OID;
+
+  /**
+   * True when the lookup payload hid this field behind the user's privacy profile.
+   *
+   * The encounters table is fed straight from the patient-lookup payload (`applySourcePatient`), so it
+   * inherits that payload's `'<Blocked>'` sentinel — which must never be rendered as literal text, the
+   * way plain interpolation would.
+   *
+   * Every field on `PatLUResultsEncounter` is optional, and `applyState`'s rows come from
+   * client-writable session storage, so all three of these helpers take a nullable value rather than
+   * trusting `MoveEncounterRow`'s non-null declarations at runtime.
+   */
+  isBlocked(value: string | null | undefined): boolean {
+    return value === BLOCKED_FIELD_VALUE;
+  }
+
+  /**
+   * A grid cell's text: blank for a blocked field (the `.private` class then supplies the lock glyph),
+   * an em dash for a genuinely empty one.
+   *
+   * `fieldMarkupText` is the shared equivalent, but its empty-value placeholder is `'--'`; this grid's
+   * placeholder is `'—'` throughout, so the blanking is done here rather than diverging on the dash.
+   */
+  cellText(value: string | null | undefined): string {
+    return this.isBlocked(value) ? '' : value || '—';
+  }
+
+  /**
+   * A grid cell's tooltip: `'Private'` on a blocked field, matching the patient-lookup modal's grids.
+   *
+   * Falls back to `''` — not the raw value — for anything empty, so a null/undefined field cannot reach
+   * `[tooltip]` and hover as the literal text "null". An empty string is also what suppresses the popup
+   * over `cellText`'s em-dash placeholder.
+   */
+  cellTooltip(value: string | null | undefined): string {
+    return this.isBlocked(value) ? BLOCKED_FIELD_TOOLTIP : value || '';
+  }
+
+  /**
+   * A date cell's text: the date alone.
+   *
+   * The lookup payload's `StartDate`/`EndDate` are server-formatted display strings that can carry a
+   * time component after the date (`'6/16/2010 14:30'`), and these columns are titled "Start date" /
+   * "End date" — the time is not part of what they show. Splitting on the separator rather than parsing
+   * to a `Date` deliberately: the string is already in the user's display format, and re-parsing it
+   * would risk re-formatting (or failing on) a value the server has already decided how to present.
+   */
+  dateText(value: string | null | undefined): string {
+    return this.cellText(this.datePart(value));
+  }
+
+  /**
+   * A date cell's tooltip. Matches what `dateText` renders — hovering must not reveal the time the
+   * column deliberately drops — while keeping the `'Private'` tooltip a blocked date still needs.
+   */
+  dateTooltip(value: string | null | undefined): string {
+    return this.isBlocked(value) ? BLOCKED_FIELD_TOOLTIP : this.datePart(value);
+  }
+
+  /** The date portion of a display string, dropping any time the payload appended. */
+  private datePart(value: string | null | undefined): string {
+    return (value ?? '').split(/[ T]/)[0];
+  }
+
+  /**
+   * `p-table`'s `[customSort]="true"` handler (`(sortFunction)`).
+   *
+   * `StartDate`/`EndDate` are pre-formatted display strings (e.g. `"11/6/2023 3:35 PM"`, `"9/15/2026"`)
+   * — the lookup payload never sends a raw/ISO date, only what the info card and this grid both render
+   * verbatim. PrimeNG's own default sort (`value.sort()` in `sortSingle()`) falls back to
+   * `String.localeCompare` for two strings, which orders those chronologically ONLY by coincidence
+   * (lexicographic order agrees with calendar order only within the same month-and-day-width — it
+   * reliably breaks across different months, e.g. `"10/30/2023"` sorts before `"9/15/2026"` because
+   * `'1' < '9'`). Every other column is a plain string and keeps that same `localeCompare` behavior;
+   * only the two date fields are parsed to real timestamps first.
+   */
+  sortEncounters = (event: SortEvent): void => {
+    const field = event.field;
+    const order = event.order ?? 1;
+    const isDateField = field === 'StartDate' || field === 'EndDate';
+    // `''` (e.g. an open encounter's `EndDate`) is the actual "no value" for these string-typed rows,
+    // not `null`/`undefined` — `== null` alone let it fall through to `new Date('').getTime()`, which
+    // is `NaN`, and any comparator that can return `NaN` breaks `Array.sort`'s ordering (the whole
+    // reason EndDate sorting looked broken: rows with no end date scrambled the rest of the column).
+    const isEmpty = (value: unknown): boolean => value == null || value === '';
+
+    event.data?.sort((rowA, rowB) => {
+      const value1 = field ? rowA?.[field] : null;
+      const value2 = field ? rowB?.[field] : null;
+      const empty1 = isEmpty(value1);
+      const empty2 = isEmpty(value2);
+      let result: number;
+
+      if (empty1 && !empty2) {
+        result = -1;
+      } else if (!empty1 && empty2) {
+        result = 1;
+      } else if (empty1 && empty2) {
+        result = 0;
+      } else if (isDateField) {
+        result = new Date(value1).getTime() - new Date(value2).getTime();
+      } else if (typeof value1 === 'string' && typeof value2 === 'string') {
+        result = value1.localeCompare(value2);
+      } else {
+        result = value1 < value2 ? -1 : value1 > value2 ? 1 : 0;
+      }
+
+      return order * result;
+    });
+  };
 }

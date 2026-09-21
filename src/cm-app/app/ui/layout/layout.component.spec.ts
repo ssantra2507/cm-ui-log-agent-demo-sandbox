@@ -392,11 +392,15 @@ describe('LayoutComponent', () => {
         expect(component.moveEncounterEnabled).toBeTrue();
       });
 
-      it('should close sidebar and reset sidebarPrevEnabled when the panel opens and sidebar is open', () => {
+      it('should close sidebar without touching sidebarPrevEnabled when the panel opens and sidebar is open', () => {
+        component['sidebarPrevEnabled'] = true;
         authServiceMock.getSideBarState.and.returnValue(true);
         moveEncounterSidebar$.next(true);
         expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(false, false);
-        expect(component['sidebarPrevEnabled']).toBeFalse();
+        // Unlike the old behavior, opening the panel must NOT forget that Favorites was open —
+        // otherwise closing the panel on its own (Cancel/X), rather than via the toggler, leaves
+        // Favorites stuck closed with nothing to reopen it.
+        expect(component['sidebarPrevEnabled']).toBeTrue();
       });
 
       it('should NOT close sidebar when the panel opens but sidebar is already closed', () => {
@@ -411,10 +415,10 @@ describe('LayoutComponent', () => {
         expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(false, false);
       });
 
-      it('should NOT close sidebar when the panel closes and sidebarPrevEnabled is true', () => {
+      it('should reopen favourites when the panel closes on its own and sidebarPrevEnabled is true', () => {
         component['sidebarPrevEnabled'] = true;
         moveEncounterSidebar$.next(false);
-        expect(authServiceMock.setSideBarState).not.toHaveBeenCalled();
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(true, false);
       });
 
       it('should reopen favourites when the panel closes after a pending favourites-open request', () => {
@@ -422,6 +426,19 @@ describe('LayoutComponent', () => {
         moveEncounterSidebar$.next(false);
         expect(component['pendingFavouritesOpen']).toBeFalse();
         expect(component['sidebarPrevEnabled']).toBeTrue();
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(true, false);
+      });
+
+      it('should reopen favourites end-to-end: Favorites open -> row click opens the panel -> the panel closes on its own (Cancel/X, not the toggler)', () => {
+        // Favorites is open when the row is clicked.
+        component['sidebarPrevEnabled'] = true;
+        authServiceMock.getSideBarState.and.returnValue(true);
+
+        moveEncounterSidebar$.next(true); // row click opens the panel
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(false, false);
+        authServiceMock.setSideBarState.calls.reset();
+
+        moveEncounterSidebar$.next(false); // panel's own Cancel/X, no toggler click in between
         expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(true, false);
       });
     });
