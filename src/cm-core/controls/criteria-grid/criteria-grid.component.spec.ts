@@ -16,6 +16,7 @@ import {
   HomeService as ApiHomeService,
   PatientService as ApiPatientService,
   QMService as ApiQMService,
+  NeonatalService as ApiNeonatalService,
   BaseField,
   BaseFieldTypes,
   DictFilter,
@@ -125,6 +126,7 @@ describe('CriteriaGridComponent', () => {
         CMValidators,
         ...provideCriteriaGrid(),
         { provide: ApiQMService, useValue: jasmine.createSpyObj('QMService', ['getObstetricsLockStatus']) },
+        { provide: ApiNeonatalService, useValue: jasmine.createSpyObj('NeonatalService', ['getNeonatalLockStatus']) },
         { provide: RDEService, useValue: jasmine.createSpyObj('RDEService', ['getUserFormLibrary', 'getUserForm']) },
         { provide: RdeService, useValue: jasmine.createSpyObj('RdeService', ['getRdeFormStateParams']) },
         provideNoopAnimations(),
@@ -461,6 +463,17 @@ describe('CriteriaGridComponent', () => {
       expect(form.get('Fields.1.Response').enabled).toBeTrue();
     });
 
+    it('should grey out an inquiry-mode dropdown criterion the same way as every other field', () => {
+      render([row(criterion({ FieldType: BaseFieldTypes.YesNo }))], true);
+
+      const symplDropdown = fixture.nativeElement.querySelector('sympl-dropdown') as HTMLElement & {
+        readOnly?: boolean;
+      };
+      // `disabled` alone only dims sympl-dropdown (opacity); `readOnly` is what gives it the same
+      // grey background every other field gets in inquiry mode (cm-date/cm-dictionary bind both).
+      expect(symplDropdown.readOnly).toBeTrue();
+    });
+
     // A Literal row's group holds no controls, and an empty FormGroup reports `enabled` — so one left
     // alone keeps the Fields array, and the whole form, reading enabled while every editor is disabled.
     it('should disable a control-less Literal row so the Fields array reports disabled', () => {
@@ -685,6 +698,24 @@ describe('CriteriaGridComponent', () => {
       fixture.detectChanges();
 
       expect(dropdownCell().cmClass()).toBe('form-icon-field-invalid');
+    });
+
+    it('should show the Required message in the plain span, not via sympl-dropdown\'s own error slot', () => {
+      render([row(criterion({ FieldType: BaseFieldTypes.YesNo, Mandatory: true }))]);
+      fixture.componentRef.setInput('submittedInvalid', true);
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('.criteria-validation-message').textContent.trim()).toBe('Required');
+    });
+
+    it('should reach the real sympl-dropdown element with the invalid class, and never render its own sympl-error (icon)', () => {
+      render([row(criterion({ FieldType: BaseFieldTypes.YesNo, Mandatory: true }))]);
+      fixture.componentRef.setInput('submittedInvalid', true);
+      fixture.detectChanges();
+
+      const symplDropdown = fixture.nativeElement.querySelector('sympl-dropdown') as HTMLElement;
+      expect(symplDropdown.classList.contains('form-icon-field-invalid')).toBeTrue();
+      expect(fixture.nativeElement.querySelector('sympl-error')).toBeNull();
     });
   });
 
