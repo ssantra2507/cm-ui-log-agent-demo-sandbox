@@ -258,6 +258,9 @@ export class RulesTabComponent
     this.rulesTabService.setCriteria(
       live.length ? live : (this.fieldsCriteria ?? []).filter((c) => !!c)
     );
+    // The system-field cascade (D-3(b)) is derived from the criteria just set, so a `SystemField` flag
+    // toggled on the Fields tab this session can lock or unlock a rule row — re-apply the disable state.
+    this.syncRowLockStates();
   }
 
   // -------------------------------------------------------------------------------------------
@@ -280,7 +283,39 @@ export class RulesTabComponent
   }
 
   private markRowsChanged(): void {
+    this.syncRowLockStates();
     this.rowsRevision.update((revision) => revision + 1);
+  }
+
+  /**
+   * Reflect the D-3(b) read-only cascade onto each row's `formControlName`-bound `Rule Name` control by
+   * disabling the FormControl itself, not the element.
+   *
+   * `cm-text` is a `ControlValueAccessor`, so Angular's reactive-forms directive drives its disabled
+   * state from the FormControl via `setDisabledState()`. A `[disabled]` **input** on the element is
+   * therefore overridden by the control's own enabled state — which left a locked system rule's name
+   * editable despite the lock affordance. Disabling the control is the mechanism this tab already
+   * assumes for read-only surfaces: `RulesTabService.toRulesPayload` uses `getRawValue()` precisely so a
+   * disabled locked rule still round-trips (D-3, CF-018), and it must be re-evaluated whenever the
+   * system-field cascade can change (a `SystemField` flag toggled on the Fields tab in the same session),
+   * hence the call from `refreshCriteria` as well as every structural change.
+   *
+   * `Active`/`Apply Always`/`Apply Rule` are not `formControlName`-bound cm-core controls, so their
+   * `[disabled]`/`[Isdisabled]` inputs already lock correctly and are left alone.
+   */
+  private syncRowLockStates(): void {
+    (this.rulesArray?.controls ?? []).forEach((row, index) => {
+      const nameControl = (row as FormGroup).get('Name');
+      if (!nameControl) {
+        return;
+      }
+      const locked = this.isRowReadOnly(index);
+      if (locked && nameControl.enabled) {
+        nameControl.disable({ emitEvent: false });
+      } else if (!locked && nameControl.disabled) {
+        nameControl.enable({ emitEvent: false });
+      }
+    });
   }
 
   // -------------------------------------------------------------------------------------------
