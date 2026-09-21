@@ -5,6 +5,8 @@ import {
   ChangeDetectorRef,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
+  effect,
+  EffectRef,
   inject,
   OnDestroy,
   OnInit,
@@ -201,6 +203,7 @@ export class CriticalCareComponent
   /** Extra deps beyond the base class's super() signature — injected via inject(), not the constructor. */
   private qmService = inject(QMService);
   private docSidebarTimer :ReturnType<typeof setTimeout>;
+  private countEffect: EffectRef;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -246,6 +249,9 @@ export class CriticalCareComponent
       toastService
     );
     this.formName = 'Critical Care';
+    // Adding or deleting a document happens inside the shared side panel, which raises
+    // coreService.countOfDocument; commonEffect() re-reads the count so the tool-bar label follows.
+    this.countEffect = effect(() => this.commonEffect());
   }
 
   public async ngOnInit(): Promise<void> {
@@ -327,6 +333,7 @@ export class CriticalCareComponent
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.sidebarCommentService.setDocumentSidebarStatus(false);
     window.removeEventListener('storage', this.storageListener);
+    this.countEffect?.destroy();
     super.ngOnDestroy();
   }
 
