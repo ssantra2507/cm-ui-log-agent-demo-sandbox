@@ -123,6 +123,14 @@ export class StaffWorklistPendingReviewsComponent implements OnInit, OnDestroy {
 
   /** save - persist pending review cases via hCMPendingReviewSet */
   save(): Observable<number> {
+    if(this.isDirty) {
+    if  (!this.allReviewersAssigned()) {
+      this.toastService.ErrorToast('Unable to save', 'Reviewer must be assigned for all cases before saving.');
+      return;
+    } else if (this.theForm?.get('Date')?.invalid) {
+      this.toastService.ErrorToast('Unable to save', 'The date is invalid.');
+      return;
+    } else  {
     const rawDate: string = this.theForm.get('Date')?.value;
     const reviewDate = rawDate ? rawDate.replace(/\//g, '-') : '';
     const reviewer: DictTerm = this.theForm.get('Reviewer')?.value;
@@ -160,6 +168,9 @@ export class StaffWorklistPendingReviewsComponent implements OnInit, OnDestroy {
         error: () => this.toastService.ErrorToast(),
       })
     );
+  }} else {
+    this.toastService.genericToast('No changes to save', 'There are no unsaved changes to save.');
+  }
   }
 
   constructor(
@@ -602,7 +613,7 @@ export class StaffWorklistPendingReviewsComponent implements OnInit, OnDestroy {
    * indicator (see `hasUnsavedChanges` on the parent), so it must not also gate this button.
    */
   saveDisabled(): boolean {
-    return !this.allReviewersAssigned() || !!this.theForm?.get('Date')?.invalid;
+    return false;
   }
 
   /**

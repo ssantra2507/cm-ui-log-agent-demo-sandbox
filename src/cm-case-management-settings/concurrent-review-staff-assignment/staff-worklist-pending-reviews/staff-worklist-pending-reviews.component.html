@@ -40,7 +40,7 @@
         <sympl-tertiary-button
           type="button"
           text="Go to Concurrent Review"
-          [disabled]="!theForm.get('Reviewer')?.value || theForm.get('Date')?.invalid"
+          [disabled]="pagedCases.length === 0"
           (click)="addCases()"
         ></sympl-tertiary-button>
       </div>

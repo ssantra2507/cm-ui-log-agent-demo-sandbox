@@ -12,10 +12,13 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
-import { BsModalService } from 'ngx-bootstrap/modal';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { MidasFunctions } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { CanComponentDeactivate } from 'src/cm-core/guards/canDeactivate.guard';
+import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
@@ -25,6 +28,7 @@ import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions'
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { HelpService } from 'src/cm-help/service/help.service';
+import { Observable, Subject } from 'rxjs';
 import {
   AssignmentDefinitionStorageEntity,
   StaffWorkAssignmentDefinitionComponent,
@@ -85,7 +89,7 @@ export interface ConcurrentReviewStaffAssignmentStorageEntity extends PillEntity
 })
 export class ConcurrentReviewStaffAssignmentComponent
   extends OpenComponent<ConcurrentReviewStaffAssignmentStorageEntity>
-  implements OnInit, AfterViewInit, OnDestroy, DoCheck
+  implements OnInit, AfterViewInit, OnDestroy, DoCheck, CanComponentDeactivate
 {
   title: string = 'Concurrent Review Staff Assignment';
 
@@ -118,6 +122,12 @@ export class ConcurrentReviewStaffAssignmentComponent
    * destroy has to be skipped afterwards or the pill would be written back after being closed.
    */
   private isClosing = false;
+
+  /** Modal reference for the unsaved changes warning dialog. */
+  private saveWarningRef: BsModalRef;
+
+  /** Subscription for the cancel modal close event. */
+  private cancelSubscription;
 
   /**
    * Pending Reviews state read back from session storage. Kept here so it is written out again even
@@ -341,17 +351,17 @@ export class ConcurrentReviewStaffAssignmentComponent
     }
     if (this.activeTab === 'Pending Reviews') {
       this.subSink.sink = this.pendingReviews?.save().subscribe({
-        next: () => this.cancelForm(),
+        next: () => this.closeFormWithoutWarning(),
       });
       return;
     }
     if (this.activeTab === 'Reschedule Reviews') {
       this.subSink.sink = this.rescheduleReviews?.save().subscribe({
-        next: () => this.cancelForm(),
+        next: () => this.closeFormWithoutWarning(),
       });
       return;
     }
-    this.cancelForm();
+    this.closeFormWithoutWarning();
   }
 
   loadHelpDocument(): void {
@@ -360,11 +370,71 @@ export class ConcurrentReviewStaffAssignmentComponent
 
   onTabSaveComplete(closeAfterSave: boolean): void {
     if (closeAfterSave) {
-      this.cancelForm();
+      this.closeFormWithoutWarning();
     }
   }
 
-  cancelForm(): void {
+  cancelForm(closeDirtyForm: boolean = false): void {
+    // Check if there are unsaved changes and show warning dialog
+    if (this.hasUnsavedChanges && !closeDirtyForm) {
+      const modalOptions = Utilities.getModalOptions<MessageComponent>(
+        {
+          title: 'Unsaved Changes',
+          message: 'Would you like to save your changes before closing this page?',
+          icon: MessageIcon.warning,
+          responseButtons: [
+            { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.tertiary, action: MessageAction.close },
+            {
+              text: 'Discard Changes',
+              value: 'Discard',
+              buttonType: MessageButtonType.secondary,
+              action: MessageAction.save,
+            },
+            { text: 'Save Changes', value: 'Save', buttonType: MessageButtonType.primary, action: MessageAction.save },
+          ],
+        },
+        'message-dialog'
+      );
+      modalOptions.ignoreBackdropClick = true;
+
+      // Open modal only if modal is not yet open
+      if ((!this.saveWarningRef || this.saveWarningRef?.content?.formclosed) && this.modalService.getModalsCount() === 0) {
+        this.saveWarningRef = this.modalService.show(MessageComponent, modalOptions);
+      }
+
+      this.cancelSubscription = this.modalService.onHide.subscribe(() => {
+        // Hide if saveWarningRef is still open
+        if (this.saveWarningRef) {
+          this.saveWarningRef.hide();
+          // This particular subscription can be hit multiple times before the page closes, so we need to unsub on call
+          if (this.cancelSubscription) {
+            this.cancelSubscription.unsubscribe();
+          }
+
+          if (this.saveWarningRef?.content?.formsaved) {
+            if (this.saveWarningRef.content.value === 'Save') {
+              // User selected "Save" in modal - save the active tab's changes then close
+              this.saveForm();
+              // Close after a brief delay to allow save to complete
+              setTimeout(() => {
+                this.closeFormWithoutWarning();
+              }, 100);
+            } else if (this.saveWarningRef.content.value === 'Discard') {
+              // User selected "Discard Changes" in modal
+              this.closeFormWithoutWarning();
+            }
+            // If 'Cancel' was selected, do nothing - just stay on the page
+          }
+        }
+      });
+    } else {
+      // No unsaved changes or user confirmed to discard, proceed with close
+      this.closeFormWithoutWarning();
+    }
+  }
+
+  /** closeFormWithoutWarning - Actually closes the form without checking for unsaved changes */
+  private closeFormWithoutWarning(): void {
     this.isClosing = true;
     this.sidebarCommentsService.setAssignmentRulesSidebarStatus(false);
     this.sidebarCommentsService.setFacilityAssignmentSidebarStatus(false);
@@ -456,6 +526,16 @@ export class ConcurrentReviewStaffAssignmentComponent
       this.restoreTimerId = null;
     }
     this.tabsResizeObserver?.disconnect();
+
+    // Clean up the unsaved changes modal if it's open
+    this.saveWarningRef?.hide();
+    this.saveWarningRef = null;
+
+    // Unsubscribe from cancel subscription
+    if (this.cancelSubscription) {
+      this.cancelSubscription.unsubscribe();
+    }
+
     this.persistState();
     super.ngOnDestroy();
   }
@@ -533,5 +613,78 @@ export class ConcurrentReviewStaffAssignmentComponent
     if (target) {
       this.onTabSelect(target);
     }
+  }
+
+  /**
+   * canDeactivate - Implements CanComponentDeactivate interface. Called by the route guard when
+   * the user tries to navigate away. Returns true if navigation is allowed, false otherwise.
+   * If there are unsaved changes, shows a warning dialog and returns an Observable that resolves
+   * based on the user's choice.
+   */
+  canDeactivate(): Observable<boolean> | boolean {
+    // If already closing, allow navigation
+    if (this.isClosing) {
+      return true;
+    }
+
+    // If no unsaved changes, allow navigation
+    if (!this.hasUnsavedChanges) {
+      return true;
+    }
+
+    // Show unsaved changes warning and return Observable based on user's choice
+    const subject = new Subject<boolean>();
+
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Unsaved Changes',
+        message: 'Would you like to save your changes before leaving this page?',
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.tertiary, action: MessageAction.close },
+          {
+            text: 'Discard Changes',
+            value: 'Discard',
+            buttonType: MessageButtonType.secondary,
+            action: MessageAction.save,
+          },
+          { text: 'Save Changes', value: 'Save', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ],
+      },
+      'message-dialog'
+    );
+    modalOptions.ignoreBackdropClick = true;
+
+    const modalRef = this.modalService.show(MessageComponent, modalOptions);
+
+    this.modalService.onHide.subscribe(() => {
+      if (modalRef?.content?.formsaved) {
+        if (modalRef.content.value === 'Save') {
+          // User selected "Save" - save the changes then allow navigation
+          this.saveForm();
+          // Allow a brief moment for save to complete
+          setTimeout(() => {
+            this.isClosing = true;
+            subject.next(true);
+            subject.complete();
+          }, 100);
+        } else if (modalRef.content.value === 'Discard') {
+          // User selected "Discard Changes" - allow navigation
+          this.isClosing = true;
+          subject.next(true);
+          subject.complete();
+        } else {
+          // User selected "Cancel" - block navigation
+          subject.next(false);
+          subject.complete();
+        }
+      } else {
+        // Modal closed without selection - block navigation
+        subject.next(false);
+        subject.complete();
+      }
+    });
+
+    return subject.asObservable();
   }
 }
