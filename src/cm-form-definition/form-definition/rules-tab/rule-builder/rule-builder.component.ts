@@ -154,6 +154,7 @@ export class RuleBuilderComponent implements OnChanges {
         return;
       }
       const invalidEl = builderEl.querySelector<HTMLElement>(
+        'input.form-icon-field-invalid, select.form-icon-field-invalid, ' +
         '.form-icon-field-invalid input, .form-icon-field-invalid select, ' +
         '.ng-invalid input, .ng-invalid select, ' +
         'input.ng-invalid, select.ng-invalid'
@@ -306,6 +307,7 @@ export class RuleBuilderComponent implements OnChanges {
         return;
       }
       const invalidEl = section.querySelector<HTMLElement>(
+        'input.form-icon-field-invalid, select.form-icon-field-invalid, ' +
         '.form-icon-field-invalid input, .form-icon-field-invalid select, ' +
         '.ng-invalid input, .ng-invalid select, ' +
         'input.ng-invalid, select.ng-invalid'
