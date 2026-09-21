@@ -349,8 +349,8 @@ export class ReportDocumentDefinitionComponent
     );
     const modalRef = this.modalService.show(ImportReportDocumentComponent, modalOptions);
     modalRef.content?.imported
-      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
-      .subscribe((outcome: ImportReportDocumentOutcome) => this.afterImport(outcome));
+      ?.pipe(take(1), takeUntilDestroyed(this.destroyRef))
+      ?.subscribe((outcome: ImportReportDocumentOutcome) => this.afterImport(outcome));
   }
 
   /**

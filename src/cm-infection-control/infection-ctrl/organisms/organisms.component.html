@@ -1,0 +1,300 @@
+@if (isFormReady()) {
+<div class="row over-flow-x-hidden" [attr.data-testid]="testIds.organismsTab">
+    <!-- Organisms grid (master) -->
+    <div class="organisms-section mb-3" [attr.data-testid]="testIds.organismsSection">
+    <div class="pb-3">
+      <span class="modal-title pr-3">Organism</span>
+    </div>
+    <cm-app-grid
+      #organismsGridRef
+      [isInquiry]="isInquiry()"
+      [theForm]="organismsArray()"
+      [expandedRowTemplateRef]="organismExpand"
+      [tableInfo]="tableData"
+      [pTableParam]="tableParam"
+      [expandedRowIndex]="expandedRowIndex()"
+      [entrySelectedRow]="selectedOrganismRow()"
+      [enableAddBtn]="true"
+      (getExpandedRowIndexFromStore)="setExpandedRow($event)"
+      (getDeletedRow)="getDeletedOrganism($event)"
+      (selectedRowIndex)="getSelectedRowIndex($event)"
+      [attr.data-testid]="testIds.organismsTable"
+      (newRowAdded)="onOrganismRowAdded()"
+    ></cm-app-grid>
+  </div>
+
+  <ng-template #organismExpand let-grid="data" let-index="row">
+    @if (grid) {
+    <form [formGroup]="grid">
+      <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
+        <div class="row">
+          <div class="form-group col-md-6 form-icon-wrapper pr-3">
+            <label class="required">Organism</label>
+            <cm-dictionary
+              dictionary="InfCultOrganisms"
+              container="body"
+              fieldLabelText="Organism"
+              formControlName="Organism"
+              [readonly]="isInquiry()"
+              [id]="'cm_Organism' + index"
+              [cmclass]="grid?.get('Organism')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+              (changed)="onOrganismChanged(index)"
+            ></cm-dictionary>
+            @if (grid?.get('Organism')?.invalid) {
+            <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('Organism')) }}</span>
+            }
+          </div>
+        </div>
+      </div>
+    </form>
+    }
+  </ng-template>
+
+  <!-- Sensitivities / Lab Antimicrobial grid (detail) -->
+  <div class="sensitivities-section position-relative">
+    <div class="pb-2">
+      <span class="modal-title pr-3"
+        >Lab antimicrobial{{ selectedOrganismName() ? ' - ' + selectedOrganismName() : '' }}</span
+      >
+    </div>
+    @if (sensitivitiesLoading()) {
+    <div class="sensitivities-loading-overlay">
+      <sympl-spinner aria-label="Loading lab antimicrobials"></sympl-spinner>
+    </div>
+    }
+    <cm-app-grid
+      [isInquiry]="isInquiry()"
+      [theForm]="selectedSensitivitiesArray()"
+      [expandedRowTemplateRef]="sensitivityExpand"
+      [tableInfo]="sensitivitiesTableData"
+      [pTableParam]="sensitivitiesTableParam"
+      [expandedRowIndex]="sensitivitiesExpandedRowIndex()"
+      [enableAddBtn]="canAddLabAntimicrobial()"
+      (getExpandedRowIndexFromStore)="setSensitivityExpandedRow($event)"
+      (getDeletedRow)="getDeletedSensitivity()"
+      (selectedRowIndex)="getSelectedSensitivityRowIndex($event)"
+      (newRowAdded)="onSensitivityRowAdded()"
+    ></cm-app-grid>
+  </div>
+
+  <ng-template #sensitivityExpand let-grid="data" let-index="row">
+    @if (grid) {
+    <form [formGroup]="grid">
+      <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
+        <div class="row">
+          <div class="form-group col-md form-icon-wrapper pr-2">
+            <label class="required">Lab antimicrobial</label>
+            <cm-dictionary
+              dictionary="InfLabAntimicrobials"
+              container="body"
+              fieldLabelText="Lab antimicrobial"
+              formControlName="LabAntimicrobial"
+              [readonly]="isInquiry()"
+              [id]="'cm_LabAntimicrobial' + index"
+              [cmclass]="grid?.get('LabAntimicrobial')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+              (changed)="onSensitivityChanged()"
+            ></cm-dictionary>
+            @if (grid?.get('LabAntimicrobial')?.invalid) {
+            <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('LabAntimicrobial')) }}</span>
+            }
+          </div>
+          <div class="form-group col-md form-icon-wrapper ps-2">
+            <label>Sensitivity</label>
+            <cm-dictionary
+              dictionary="InfSensitivities"
+              container="body"
+              fieldLabelText="Sensitivity"
+              formControlName="Sensitivity"
+              [readonly]="isInquiry()"
+              [id]="'cm_Sensitivity' + index"
+              cmclass="form-icon-field"
+              (changed)="onSensitivityChanged()"
+            ></cm-dictionary>
+          </div>
+        </div>
+      </div>
+    </form>
+    }
+  </ng-template>
+
+  <!-- Antimicrobial grid -->
+  <div class="antimicrobials-section">
+    <div class="pb-2">
+      <span class="modal-title pr-3">Antimicrobial</span>
+    </div>
+    <cm-app-grid
+      #antimicrobialsGridRef
+      [isInquiry]="isInquiry()"
+      [theForm]="antimicrobialsArray()"
+      [expandedRowTemplateRef]="antimicrobialExpand"
+      [tableInfo]="antimicrobialsTableData"
+      [pTableParam]="antimicrobialsTableParam"
+      [expandedRowIndex]="antimicrobialsExpandedRowIndex()"
+      [enableAddBtn]="true"
+      (getExpandedRowIndexFromStore)="setAntimicrobialsExpandedRow($event)"
+      (getDeletedRow)="getDeletedAntimicrobial()"
+    ></cm-app-grid>
+  </div>
+
+  <ng-template #antimicrobialExpand let-grid="data" let-index="row">
+    @if (grid) {
+    <form [formGroup]="grid">
+      <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
+        <div class="row">
+          <div class="form-group col-md form-icon-wrapper pr-2">
+            <label class="required">Antimicrobial</label>
+            <cm-dictionary
+              dictionary="InfAntimicrobials"
+              container="body"
+              fieldLabelText="Antimicrobial"
+              formControlName="Antimicrobial"
+              [readonly]="isInquiry()"
+              [id]="'cm_Antimicrobial' + index"
+              [cmclass]="grid?.get('Antimicrobial')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+            ></cm-dictionary>
+            @if (grid?.get('Antimicrobial')?.invalid) {
+            <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('Antimicrobial')) }}</span>
+            }
+          </div>
+          <div class="form-group col-md form-icon-wrapper ps-2 pr-2">
+            <label>Dose</label>
+            <cm-text
+              formControlName="AntimicrobialDose"
+              [readonly]="isInquiry()"
+              [id]="'cm_AntimicrobialDose' + index"
+              [maxlength]="80"
+              [cmclass]="grid?.get('AntimicrobialDose')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+            ></cm-text>
+            @if (grid?.get('AntimicrobialDose')?.invalid) {
+            <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('AntimicrobialDose')) }}</span>
+            }
+          </div>
+          <div class="form-group col-md form-icon-wrapper ps-2">
+            <label>Route</label>
+            <cm-dictionary
+              dictionary="DrugRouteOfAdmin"
+              container="body"
+              fieldLabelText="Route"
+              formControlName="AntimicrobialRoute"
+              [readonly]="isInquiry()"
+              [id]="'cm_AntimicrobialRoute' + index"
+              cmclass="form-icon-field"
+            ></cm-dictionary>
+          </div>
+        </div>
+        <div class="row">
+          <div class="form-group col-md form-icon-wrapper pr-2">
+            <label>Start date</label>
+            <cm-date
+              formControlName="DateAntimicrobialStarts"
+              [readonly]="isInquiry()"
+              [id]="'cm_DateAntimicrobialStarts' + index"
+              [cmclass]="grid?.get('DateAntimicrobialStarts')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+            ></cm-date>
+            @if (grid?.get('DateAntimicrobialStarts')?.invalid) {
+            <span class="d-block hasTexError text-invalid">{{
+              validationError(grid?.get('DateAntimicrobialStarts'))
+            }}</span>
+            }
+          </div>
+          <div class="form-group col-md form-icon-wrapper ps-2">
+            <label>End date</label>
+            <cm-date
+              formControlName="DateAntimicrobialStops"
+              [readonly]="isInquiry()"
+              [id]="'cm_DateAntimicrobialStops' + index"
+              [cmclass]="grid?.get('DateAntimicrobialStops')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+            ></cm-date>
+            @if (grid?.get('DateAntimicrobialStops')?.invalid) {
+            <span class="d-block hasTexError text-invalid">{{
+              validationError(grid?.get('DateAntimicrobialStops'))
+            }}</span>
+            }
+          </div>
+        </div>
+      </div>
+    </form>
+    }
+  </ng-template>
+
+  <!-- Isolation Types grid -->
+  <div class="isolations-section">
+    <div class="pb-2">
+      <span class="modal-title pr-3">Isolation Type</span>
+    </div>
+    @if (organismsFormGroup()) {
+    <div class="isolation-checkbox" [formGroup]="organismsFormGroup()">
+      <sympl-check-box
+        label="Isolation"
+        formControlName="Isolation"
+        [disabled]="isInquiry()"
+      ></sympl-check-box>
+    </div>
+    }
+    <cm-app-grid
+      #isolationsGridRef
+      [isInquiry]="isInquiry()"
+      [theForm]="isolationsArray()"
+      [expandedRowTemplateRef]="isolationExpand"
+      [tableInfo]="isolationsTableData"
+      [pTableParam]="isolationsTableParam"
+      [expandedRowIndex]="isolationsExpandedRowIndex()"
+      [enableAddBtn]="true"
+      (getExpandedRowIndexFromStore)="setIsolationsExpandedRow($event)"
+      (getDeletedRow)="getDeletedIsolation()"
+    ></cm-app-grid>
+  </div>
+
+  <ng-template #isolationExpand let-grid="data" let-index="row">
+    @if (grid) {
+    <form [formGroup]="grid">
+      <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
+        <div class="row">
+          <div class="form-group col-md form-icon-wrapper pr-2">
+            <label class="required">Isolation type</label>
+            <cm-dictionary
+              dictionary="InfIsolationType"
+              container="body"
+              fieldLabelText="Isolation type"
+              formControlName="IsolationType"
+              [readonly]="isInquiry()"
+              [id]="'cm_IsolationType' + index"
+              [cmclass]="grid?.get('IsolationType')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+            ></cm-dictionary>
+            @if (grid?.get('IsolationType')?.invalid) {
+            <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('IsolationType')) }}</span>
+            }
+          </div>
+          <div class="form-group col-md form-icon-wrapper ps-2 pr-2">
+            <label>Start date</label>
+            <cm-date
+              formControlName="DateIsolationStarts"
+              [readonly]="isInquiry()"
+              [id]="'cm_DateIsolationStarts' + index"
+              [cmclass]="grid?.get('DateIsolationStarts')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+            ></cm-date>
+            @if (grid?.get('DateIsolationStarts')?.invalid) {
+            <span class="d-block hasTexError text-invalid">{{
+              validationError(grid?.get('DateIsolationStarts'))
+            }}</span>
+            }
+          </div>
+          <div class="form-group col-md form-icon-wrapper ps-2">
+            <label>End date</label>
+            <cm-date
+              formControlName="DateIsolationStops"
+              [readonly]="isInquiry()"
+              [id]="'cm_DateIsolationStops' + index"
+              [cmclass]="grid?.get('DateIsolationStops')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+            ></cm-date>
+            @if (grid?.get('DateIsolationStops')?.invalid) {
+            <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('DateIsolationStops')) }}</span>
+            }
+          </div>
+        </div>
+      </div>
+    </form>
+    }
+  </ng-template>
+</div>
+}

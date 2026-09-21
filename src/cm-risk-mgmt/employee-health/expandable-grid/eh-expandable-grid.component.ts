@@ -55,7 +55,7 @@ export class EhExpandableGridComponent extends MidasTabPushComponent<unknown> im
    *  isn't hidden behind the tab switch. Defaults false so a grid with no binding never auto-expands. */
   @Input() tabIsSelected = false;
   /** Grid title header (e.g. 'Immunizations', 'Std Diagnostic Tests'). */
-  @Input() title: string;
+  @Input() titleValue: string;
   /** Singular entity label used in the expansion header: "Add {label}" / "Edit {label}". */
   @Input() entityLabel: string;
   /** Full "Add X" button text. */

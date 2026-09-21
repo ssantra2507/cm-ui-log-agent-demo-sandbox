@@ -308,7 +308,7 @@ describe('CommonDictionaryComponent', () => {
 
       const result = (component as any).parseDictionary(mockResponse);
 
-      expect(Dictionaries.parseDictionary).toHaveBeenCalledWith(mockResponse);
+      expect(Dictionaries.parseDictionary).toHaveBeenCalledWith(mockResponse, undefined, false);
       expect(result.length).toBe(2);
       expect(result[0].Name).toBe('Term 1');
       expect(result[1].Name).toBe('Term 2');

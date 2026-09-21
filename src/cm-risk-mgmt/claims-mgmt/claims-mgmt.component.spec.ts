@@ -1312,7 +1312,7 @@ describe('ClaimsMgmtComponent', () => {
       expect(component.accessLogAdd).not.toHaveBeenCalled();
     });
 
-    it('afterUserFieldsLoaded should NOT log access when OID is 0 (new record)', () => {
+    it('afterUserFieldsLoaded should still log access when OID is 0 (new record), for consistency with legacy (AB#1733989)', () => {
       component.claimsEvent = { ...baseClaimsEvent, OID: 0 } as any;
       component.claimsForm = component.getDefaultClaimsForm();
       component.theForm = component.claimsForm;
@@ -1322,7 +1322,7 @@ describe('ClaimsMgmtComponent', () => {
 
       component['afterUserFieldsLoaded'](false);
 
-      expect(component.accessLogAdd).not.toHaveBeenCalled();
+      expect(component.accessLogAdd).toHaveBeenCalled();
     });
   });
 

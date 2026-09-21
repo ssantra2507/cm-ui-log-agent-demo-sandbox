@@ -426,7 +426,7 @@ export class EmployeeHealthComponent
       this.registerForSidebarDocument();
       this.documentSidebarRegistered = true;
     }
-    if (!fromStorage && this.employeeHealthEvent?.OID !== 0) {
+    if (!fromStorage) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.employeeHealthEvent);
     }
   }
@@ -751,12 +751,21 @@ export class EmployeeHealthComponent
       this.employeeHealthEvent.ExtScreen = this.extScreenData;
       this.coreService.cleanupSecureCommentsFrom(this.employeeHealthEvent.ExtScreen);
     }
+    // Post the audit-log entry BEFORE the save request goes out, so it has a head start over the
+    // Save & Close navigation below (which destroys this component and cancels any still-in-flight
+    // subSink subscription, including a post-save audit POST) - AB#1733989, mirrors AB#1731676/PR #7101,
+    // hoisted into ModuleComponent.logAccessOnSave so it's shared rather than duplicated per form.
+    const loggedAction = this.logAccessOnSave(this.employeeHealthEvent);
     this.subSink.sink = this.ehService
       .saveEmployeeHealth(this.employeeHealthEvent, this.employeeHealthEvent.ExtScreen, this.saveOnly)
       .subscribe(
         (response) => {
           if (response && response >= 0) {
             this.employeeHealthForm.get('OID')?.setValue(response);
+            // Mark the save logged BEFORE the document-generate branch below, which returns early:
+            // leaving this until after it let closeAccessLog() post a spurious Cancel entry on destroy,
+            // and left formState unpromoted. Must precede every early return on a success path.
+            this.afterAccessLoggedSave(loggedAction);
             // CF-009: when the save was triggered by the Generate-documents child, launch the document
             // modal instead of firing the "saved" toast, then clear the flag and return (mirrors
             // Workers' Compensation finishSave).
@@ -768,16 +777,15 @@ export class EmployeeHealthComponent
               } else if (this.documentGenerateSelected === 'groupDocument') {
                 this.generateDocumentsComponent?.loadGroupDocument();
               }
+              // The Create entry above was posted with OID 0 (record didn't exist yet); now that the
+              // save returned the real OID, follow up so the audit trail carries it instead of 0.
+              if (loggedAction === AccessLogAction.Create) {
+                this.postAccessLogUpdate(AccessLogAction.Modify, response);
+              }
               this.documentGenerateSelected = null;
               return;
             }
             this.toastService.successToast();
-            if (this.employeeHealthEvent.OID === 0) {
-              this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.employeeHealthEvent);
-            } else {
-              this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.employeeHealthEvent);
-            }
-            this.AccessLogSaved = true;
             if (saveAndClose) {
               this.cleanupPage(this.employeeHealthEvent.LockID);
               this.router.navigate([this.getReturnRoute()]);

@@ -109,6 +109,8 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
   /** reusable class from utils */
   public setStyleProperty = Utilities.setStyleProperty;
 
+  public preferDisplayValue: boolean = false;
+
   /** lookup Grid view child used for the grid control */
   @ViewChild('lookupGrid') lookupGrid: Table;
 
@@ -382,7 +384,7 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
    * @param dictHeaders as an object which represents the header.
    * @return JSON representation of the dictionary row
    */
-  private parseRowForDisplay(dictRow, dictHeaders: string[]): DictTerm {
+  private parseRowForDisplay(dictRow, dictHeaders: string[]): DictTerm_Ext {
     // Seed Name from DisplayValue as a fallback; a real Description/Name header later overwrites it.
     let displayEntry =
       '{"OID":"' + dictRow.OID + '","Name":"' + String(dictRow.DisplayValue ?? '').replace(/"/g, '') + '"';
@@ -396,9 +398,12 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
           ? displayEntry.concat(dictHeader, ':', JSON.stringify(cellValue))
           : (displayEntry = displayEntry.concat(dictHeader, ':"', cellValue.replace(/\"/g, ''), '"'));
     }
+    if (this.preferDisplayValue) {
+      displayEntry += ',"DisplayValue":"' + dictRow.DisplayValue.replace(/\"/g, '') + '"';
+    }
     displayEntry += '}';
     // JT 2020-04-14 remove non-printable characters from displayEntry.
-    return JSON.parse(displayEntry.replace(/[^\x20-\x7E]+/g, '')) as DictTerm;
+    return JSON.parse(displayEntry.replace(/[^\x20-\x7E]+/g, '')) as DictTerm_Ext;
   }
 
   /** logicalName - Takes a string and returns its logical name back.
@@ -611,7 +616,6 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
     }
   }
 
-
   /** rowsSelected - returns count of rows selected by lookupGrid.selectionKeys object.
    * @returns number of rows selected on current page
    */
@@ -735,4 +739,8 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
     this.modalRef = this.modalService.show<AddToDictionaryModalComponent>(AddToDictionaryModalComponent, modalOptions);
     this.subSink.sink = this.modalService.onHidden.subscribe();
   }
+}
+
+export interface DictTerm_Ext extends DictTerm {
+  DisplayValue?: string;
 }

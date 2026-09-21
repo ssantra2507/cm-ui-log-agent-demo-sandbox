@@ -62,6 +62,15 @@ export class ExpensesTabComponent extends MidasTabPushComponent<WorkersCompensat
   /** Total Expenses = Σ all expense line totals (ComputeSumForAllExpenses, WorkersComp.vb:2921). */
   readonly totalExpenses = computed(() => this.expenseTotals().reduce((sum, n) => sum + n, 0));
 
+  /** Expense Details grid title = "Details for <selected expense>" (legacy `grdDetails.Caption`,
+   *  WorkersComp.vb:2813/3254/3263/3274), falling back to "Details of Expense" while nothing is
+   *  selected (legacy's bare "Details for" designer default, WorkersComp.vb:1200, reads oddly on its
+   *  own once rendered through the Angular heading's title-case styling). A plain signal (not
+   *  `computed`) refreshed alongside `expenseTotals` in `recomputeTotals()` and on selection change — a
+   *  `computed` reading the Item FormControl's `.value` directly would never re-run, since that value
+   *  isn't itself a signal. */
+  readonly selectedExpenseTitle = signal('Details of Expense');
+
   constructor(modalService: BsModalService, cdRef: ChangeDetectorRef, private fb: FormBuilder) {
     super(modalService, cdRef);
   }
@@ -97,6 +106,20 @@ export class ExpensesTabComponent extends MidasTabPushComponent<WorkersCompensat
    *  `duplicateFormGroupRow`, so no separate duplication handling is needed here. */
   public onExpenseRowExpanded(index: number): void {
     this.selectedExpenseIndex.set(index);
+    this.refreshSelectedExpenseTitle();
+  }
+
+  /** Refreshes `selectedExpenseTitle` from the currently-selected Expenses row's Item, per the legacy
+   *  caption rule above. Called on selection change and on every `recomputeTotals()` pass, so an in-place
+   *  edit to the selected row's Item also relabels the Details grid live. */
+  private refreshSelectedExpenseTitle(): void {
+    const index = this.selectedExpenseIndex();
+    if (index < 0) {
+      this.selectedExpenseTitle.set('Details of Expense');
+      return;
+    }
+    const itemName = (this.getArray('Expenses').at(index) as UntypedFormGroup)?.get('Item')?.value?.Name;
+    this.selectedExpenseTitle.set(itemName ? `Details for ${itemName}` : 'Details of Expense');
   }
 
   // --- computed totals -------------------------------------------------------
@@ -134,5 +157,6 @@ export class ExpensesTabComponent extends MidasTabPushComponent<WorkersCompensat
     if (this.selectedExpenseIndex() < 0 && expenses.length > 0) {
       this.selectedExpenseIndex.set(0);
     }
+    this.refreshSelectedExpenseTitle();
   }
 }
