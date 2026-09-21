@@ -668,7 +668,7 @@ export class ScheduledReportService {
         const recurrencePatternOID = Number(report.recurrencePatternOID) || 0;
         if (!recurrencePatternOID) {
           // No recurrence pattern → treat as one-time, same as edit's missing-pattern guard.
-          this.confirmMaintenanceDelete(report, occurrences, selectedRecipients, observer);
+          this.confirmMaintenanceDelete(report, occurrences, selectedRecipients, observer, recipients.length);
           return;
         }
 
@@ -683,15 +683,15 @@ export class ScheduledReportService {
               (occurrenceCount === 1 || (occurrenceCount === 0 && !hasEndDate));
 
             if (isOneTime || futureResponseLength === 1) {
-              this.confirmMaintenanceDelete(report, occurrences, selectedRecipients, observer);
+              this.confirmMaintenanceDelete(report, occurrences, selectedRecipients, observer, recipients.length);
             } else {
-              this.openFutureDeleteOverlay(report, occurrences, futureOccurrences, selectedRecipients, observer);
+              this.openFutureDeleteOverlay(report, occurrences, futureOccurrences, selectedRecipients, observer, recipients.length);
             }
           },
           error: (err: unknown) => {
             // On failure to read the pattern, fall back to the safe non-recurring confirm.
             console.error('Failed to fetch recurrence pattern:', err);
-            this.confirmMaintenanceDelete(report, occurrences, selectedRecipients, observer);
+            this.confirmMaintenanceDelete(report, occurrences, selectedRecipients, observer, recipients.length);
           },
         });
         observer.add(() => recurSub.unsubscribe());
@@ -707,10 +707,20 @@ export class ScheduledReportService {
     occurrences: SchedReport[],
     recipients: DeleteRecipient[],
     observer: Subscriber<string[]>,
+    totalRecipientCount: number,
     mOption: SchedReportMaintOption = SchedReportMaintOption.Delete
   ): void {
     const reportName = report?.userReportName || report?.reportName;
-    const confirmationMessage = 'Are you sure you want to delete this scheduled report?';
+    // A row with only one recipient never goes through recipient selection (see onDeleteReport) —
+    // keep the plain generic wording for that case. Only rows with multiple recipients get the
+    // recipient-scoped wording, split further by whether every recipient was selected or a subset.
+    const isDeletingAll = recipients.length === totalRecipientCount;
+    const confirmationMessage =
+      totalRecipientCount <= 1
+        ? 'Are you sure you want to delete this scheduled report?'
+        : isDeletingAll
+          ? 'Are you sure you want to delete report instances for all recipients?'
+          : 'Are you sure you want to delete report instances for the selected recipient(s)?';
     const reportDate = report?.scheduledStart
       ? new Date(report.scheduledStart)
           .toLocaleString('en-US', {
@@ -754,7 +764,8 @@ export class ScheduledReportService {
     occurrences: SchedReport[],
     futureOccurrences: SchedReport[],
     recipients: DeleteRecipient[],
-    observer: Subscriber<string[]>
+    observer: Subscriber<string[]>,
+    totalRecipientCount: number
   ): void {
     const reportName = report.userReportName || report.reportName;
     const modalRef = this.modalService.show(RecurrenceScopeModalComponent, {
@@ -780,10 +791,24 @@ export class ScheduledReportService {
       if (mode === 'all-future') {
         // All future → send the schedReportsInFuture occurrences as the payload (DeleteAll).
         const payloadOccurrences = futureOccurrences.length > 0 ? futureOccurrences : occurrences;
-        this.confirmMaintenanceDelete(report, payloadOccurrences, recipients, observer, SchedReportMaintOption.DeleteAll);
+        this.confirmMaintenanceDelete(
+          report,
+          payloadOccurrences,
+          recipients,
+          observer,
+          totalRecipientCount,
+          SchedReportMaintOption.DeleteAll
+        );
       } else {
         // This occurrence only → delete the selected occurrences as-is (Delete).
-        this.confirmMaintenanceDelete(report, occurrences, recipients, observer, SchedReportMaintOption.Delete);
+        this.confirmMaintenanceDelete(
+          report,
+          occurrences,
+          recipients,
+          observer,
+          totalRecipientCount,
+          SchedReportMaintOption.Delete
+        );
       }
     });
 
