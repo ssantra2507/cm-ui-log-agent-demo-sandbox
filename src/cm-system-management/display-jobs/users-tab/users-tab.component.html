@@ -19,7 +19,7 @@
     ></cm-display-jobs-summary-card>
 
     <cm-display-jobs-summary-card
-      label="Idle"
+      label="Idle > 1 hr"
       accent="idle"
       icon="si-clock"
       [count]="idleCount()"
@@ -30,7 +30,7 @@
     ></cm-display-jobs-summary-card>
 
     <cm-display-jobs-summary-card
-      label="Inactive"
+      label="Inactive > 4 hrs"
       accent="inactive"
       icon="si-lock"
       [count]="inactiveCount()"
@@ -55,11 +55,11 @@
         [loading]="isLoading()"
         dataKey="SessionID"
         [rowTrackBy]="trackBySessionId"
-        styleClass="p-datatable-sm display-jobs-users-grid"
+        styleClass="p-datatable-sm display-jobs-users-grid virtual-scroll-grid"
         [scrollable]="true"
         scrollHeight="flex"
         [virtualScroll]="true"
-        [virtualScrollItemSize]="42"
+        [virtualScrollItemSize]="43"
         sortField="UserName"
         [sortOrder]="1"
         [attr.data-testid]="'display-jobs-users-grid'"

@@ -1,3 +1,5 @@
+@use 'src/cm-app/commonmixins' as *;
+
 /*
  * Continues the shell's flex chain (D-21): cards fixed, grid taking the rest and scrolling internally.
  * `height: 100%` resolves because `display-jobs.component.scss` extends the same chain into the Alloy
@@ -57,30 +59,26 @@
   }
 }
 
-/* Required by `scrollHeight="flex"`; `!important` beats PrimeNG's equal-specificity flex-scrollable rules. */
+/*
+ * This grid carries the shared "virtual-scroll-grid" class (see its styleClass in the template),
+ * picked up by virtualScrollGrid() in cm-app/commonmixins.scss — the flex/height chain
+ * scrollHeight="flex" needs, the width fix for table-layout: auto's blank-strip gap, and the
+ * row-border swap [virtualScrollItemSize]="43" needs to stay in sync.
+ */
 .jobs-tab__grid {
-  p-table {
-    display: flex !important;
-    flex-direction: column !important;
-    height: 100% !important;
-    min-height: 0 !important;
-  }
+  @include virtualScrollGrid(43px);
+}
 
-  ::ng-deep .p-datatable {
-    display: flex !important;
-    flex-direction: column !important;
-    height: 100% !important;
-    min-height: 0 !important;
-  }
-
-  ::ng-deep .p-datatable-wrapper {
-    display: flex !important;
-    flex-direction: column !important;
-    flex: 1 1 auto !important;
-    height: 100% !important;
-    min-height: 0 !important;
-    overflow-y: auto !important;
-  }
+/*
+  CF-022: the template marks these td's "text-ellipsis" but that class was never actually defined
+  here — without it, a long value wraps onto a second line, and virtual scroll has no fixed row
+  height left to be right about (see virtualScrollGrid()'s $rowHeight doc comment).
+*/
+.jobs-tab__grid ::ng-deep .display-jobs-jobs-grid td.text-ellipsis {
+  max-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /*

@@ -36,15 +36,16 @@
         permanently disabled link advertises a capability that is not there.
       -->
       <div class="session-panel__actions-row">
-        @if (canOpenUserDefinition) {
+        <!-- TODO: Enable if check when module is implemented. -->
+        <!-- @if (canOpenUserDefinition) and [disabled]="isBusy" { -->
           <sympl-tertiary-button
             type="button"
             text="Open User Definition"
-            [disabled]="isBusy"
+            [disabled]="true" 
             (click)="openUserDefinition.emit(session)"
             [attr.data-testid]="'display-jobs-session-panel-user-definition'"
           ></sympl-tertiary-button>
-        }
+        <!-- } -->
 
         <!-- D-7: the two message scopes side by side, so "this user" vs "everyone" is a visible choice. -->
         <sympl-secondary-button
@@ -99,14 +100,14 @@
       </dl>
 
       <div class="session-panel__danger">
-        <sympl-secondary-button
+        <sympl-tertiary-button
           type="button"
-          icon="si-x"
+          icon="si-log-out"
           text="Terminate session"
           [disabled]="isBusy"
           (click)="terminateSession.emit(session)"
           [attr.data-testid]="'display-jobs-session-panel-terminate'"
-        ></sympl-secondary-button>
+        ></sympl-tertiary-button>
       </div>
     </div>
   </aside>

@@ -128,9 +128,9 @@
   }
 
   &--locked {
-    background-color: #FEE2E2;
-    color: #B91C1C;
-    border: 1px solid #FCA5A5;
+    background-color: #fee2e2;
+    color: #b91c1c;
+    border: 1px solid #fca5a5;
   }
 }
 
@@ -193,18 +193,14 @@
   }
 
   /*
-   * Shared by both tabs' grids (jobs-tab, users-tab): the global `tbody.p-element.p-datatable-tbody
-   * > tr` rule (cm-app/styles.scss) puts the row divider on the `<tr>` itself, but a border on `<tr>`
-   * is not part of the default (`border-collapse: separate`) table box model, so browsers only paint
-   * it through on whichever `<td>`s happen to pick it up — patchy, broken-looking grid lines. Setting
-   * it explicitly on every `td` is what actually renders reliably.
+   * Both tabs' grids carry "virtual-scroll-grid" (commonmixins.scss), which already draws the row
+   * divider as a `box-shadow` on the `<tr>` — a real `border-bottom` on `<td>` here would add actual
+   * height to the row, drifting it away from CDK's fixed `[virtualScrollItemSize]`, and the two lines
+   * would double up wherever that drift caught up with the next row. So no border-bottom is set here;
+   * the mixin is the only row-divider source for these two grids.
    */
   .display-jobs-jobs-grid,
   .display-jobs-users-grid {
-    .p-datatable-tbody > tr > td {
-      border-bottom: 0.063rem solid var(--alloy-comp-color-table-border-default);
-    }
-
     /*
      * Shared row-interaction tint (hover on both tabs; also the selected/`p-highlight` row on
      * users-tab, which has row selection). One color, one place, so jobs-tab and users-tab can't drift
