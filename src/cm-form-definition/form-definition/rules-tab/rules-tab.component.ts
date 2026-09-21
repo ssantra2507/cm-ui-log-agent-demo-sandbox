@@ -782,6 +782,14 @@ export class RulesTabComponent
       this.rulesTabService.seedEmptyCondition(row);
       row.markAsDirty();
       this.markRowsChanged();
+      // Unchecking re-seeds an empty condition placeholder — the rule now needs a condition authored, so
+      // open the builder in Edit (selecting the row first, mirroring `blockOnInvalidRow`) rather than
+      // leaving the user in a View pane showing a blank "When" they can't fill in.
+      this.selectedIndex = index;
+      if (!this.isRowReadOnly(index)) {
+        this.builderMode = 'edit';
+      }
+      this.syncGridSelection();
       this.updateTabValidity();
       this.detectChanges();
       return;

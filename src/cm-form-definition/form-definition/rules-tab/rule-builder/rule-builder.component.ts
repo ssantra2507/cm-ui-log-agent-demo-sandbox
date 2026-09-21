@@ -185,6 +185,14 @@ export class RuleBuilderComponent implements OnChanges {
     this.treeChanged.emit();
   }
 
+  /** Clicking anywhere in the view-mode logic area opens Edit, the same as the header Edit button.
+   * A no-op outside view mode (and when read-only) so clicking a control mid-edit doesn't re-enter. */
+  public onLogicClick(): void {
+    if (this.mode === 'view' && !this.readOnly) {
+      this.enterEdit();
+    }
+  }
+
   public enterEdit(): void {
     if (this.readOnly) {
       return;

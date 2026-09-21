@@ -74,3 +74,9 @@
   gap: 8px;
   margin-bottom: 12px;
 }
+
+/* View mode: the logic area doubles as an Edit affordance, so signal it's clickable. */
+.cm-fd-logic-container--clickable {
+  display: block;
+  cursor: pointer;
+}

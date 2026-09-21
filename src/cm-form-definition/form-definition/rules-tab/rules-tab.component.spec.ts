@@ -1257,6 +1257,30 @@ describe('RulesTabComponent', () => {
       expect(row.dirty).toBeTrue();
     });
 
+    it('should select the row and open Edit mode when unchecking (needs a condition authored)', () => {
+      const row = makeRuleGroup({ ApplyAlways: true });
+      component.theForm = makeForm([row]);
+      spyOn(component, 'isRowReadOnly').and.returnValue(false);
+      const syncSpy = spyOn<any>(component, 'syncGridSelection').and.stub();
+
+      component.onApplyAlwaysChange(0, false);
+
+      expect(component.selectedIndex).toBe(0);
+      expect(component.builderMode).toBe('edit');
+      expect(syncSpy).toHaveBeenCalled();
+    });
+
+    it('should NOT open Edit mode when unchecking a read-only row', () => {
+      const row = makeRuleGroup({ ApplyAlways: true });
+      component.theForm = makeForm([row]);
+      spyOn(component, 'isRowReadOnly').and.returnValue(true);
+      spyOn<any>(component, 'syncGridSelection').and.stub();
+
+      component.onApplyAlwaysChange(0, false);
+
+      expect(component.builderMode).not.toBe('edit');
+    });
+
     it('should revert and warn when checking conflicts with PreventSave action', () => {
       const row = makeRuleGroup({ ApplyAlways: false });
       component.theForm = makeForm([row]);
