@@ -19,11 +19,11 @@ form {
     flex: 1;
     overflow-y: auto;
     overflow-x: hidden;
-    padding: 1.5rem 1.5rem 1rem 1.5rem;
+    padding: 1rem 0rem;
   }
 
   .mb-3 {
-    margin-bottom: 1.25rem;
+    margin-bottom: 1rem;
     width: 100%;
     display: block;
     clear: both;
@@ -36,7 +36,7 @@ form {
 
 // Specific spacing adjustments
 .date-time-row.mb-3 {
-  margin-bottom: 1.25rem;
+  margin-bottom: 1rem;
   margin-top: 0;
   clear: both;
   width: 100%;
@@ -58,11 +58,23 @@ form {
 
 // Checkbox styling - Send To All (match the main message board styling)
 .send-to-all-wrapper {
-  margin-bottom: 1.25rem;
+  margin-bottom: 1rem;
   display: flex;
   align-items: center;
 
-  ::ng-deep sympl-check-box {
+  // The global `input[type='checkbox']` rule (cm-core/styles/controls.scss) sets position: relative,
+  // width: 1.125rem and margin-right: 0.5rem — meant for plain HTML checkboxes. Its specificity beats
+  // sympl-check-box's own `.sympl-checkbox--hidden { position: absolute }`, so that hidden input stays
+  // in the flex flow and reserves ~26px (its width + margin-right) before the visible checkbox box,
+  // shifting it right of the other fields. Restore the component's own intended layout here.
+  ::ng-deep sympl-check-box .sympl-checkbox--hidden {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin-right: 0 !important;
+  }
+
+  ::ng-deep {
     label {
       font-size: 0.875rem;
       color: var(--alloy-alias-color-text-default, #2d4460);
@@ -78,7 +90,8 @@ form {
 .form-label {
   @include typography-content('bodysm', --alloy-alias-color-text-strong);
   font-weight: 600;
-  margin-bottom: 0.5rem;
+  margin-bottom: 0;
+  padding-top: 0;
   display: block;
 }
 
@@ -91,7 +104,7 @@ form {
 
 // Message section styling
 .message-section {
-  margin-bottom: 1.25rem;
+  margin-bottom: 1rem;
   display: block;
   width: 100%;
   clear: both;
@@ -323,52 +336,9 @@ form {
   display: flex;
   justify-content: flex-end;
   gap: 0.75rem;
-  padding: 1rem 1.5rem;
+  padding-top: 1rem;
   border-top: 1px solid var(--alloy-alias-color-border-default, #d0d7de);
-  background-color: var(--alloy-alias-color-background-light, #ffffff);
   flex-shrink: 0;
   margin-top: auto;
   width: 100%;
-
-  ::ng-deep {
-    sympl-secondary-button,
-    sympl-primary-button {
-      button {
-        font-size: 0.875rem;
-        font-weight: 400;
-        padding: 0.5rem 1.5rem;
-        border-radius: 4px;
-        min-height: 36px;
-        min-width: 90px;
-        transition: all 0.2s ease;
-      }
-    }
-
-    sympl-secondary-button button {
-      border: 1px solid var(--alloy-alias-color-border-default, #d0d7de);
-      background-color: var(--alloy-alias-color-background-light, #ffffff);
-      color: var(--alloy-alias-color-text-default, #2d4460);
-
-      &:hover {
-        background-color: var(--alloy-alias-color-background-subtle, #e8eef3);
-        border-color: var(--alloy-alias-color-border-strong, #2d4460);
-      }
-    }
-
-    sympl-primary-button button {
-      background-color: var(--alloy-alias-color-action-primary, #00abb8);
-      border-color: var(--alloy-alias-color-action-primary, #00abb8);
-      color: #ffffff;
-
-      &:hover {
-        background-color: var(--alloy-alias-color-action-primary-hover, #009099);
-        border-color: var(--alloy-alias-color-action-primary-hover, #009099);
-      }
-
-      &:disabled {
-        opacity: 0.5;
-        cursor: not-allowed;
-      }
-    }
-  }
 }

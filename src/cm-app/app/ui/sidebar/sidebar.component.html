@@ -383,51 +383,21 @@
 
   <!-- Message Board section-->
   @if (showMessageBoard) {
-  <div class="messageboard-template-section bookMarkBarWrap">
-    @if(sidebarState){
-    <div class="popout-overlay modal-backdrop" (click)="closeSideBar()"></div>
-    }
-    <div
-      id="side-bar-section"
-      class="side-bar-wrapper pe-0 ps-0"
-      [ngClass]="sidebarState ? 'popoutWidth pt-2' : 'container'"
-      [style.margin-top]="sidebarState ? '50px' : '0'"
-    >
-      @if(sidebarState){
-      <div class="row popup-side-right d-flex justify-content-end my-3 close-btn">
-        <sympl-icon
-          name="si-x"
-          class="col-auto cursorStyle"
-          size="md"
-          aria-label="Close"
-          (click)="closeSideBar()"
-        ></sympl-icon>
-      </div>
-      }@else{
-      <div class="messageboard-header-wrapper">
-        <div class="header-text-wrapper">
-          <div class="header-text" [id]="'sidebarMessageBoard'">
-            {{ messageBoardDetails?.isCreateMode ? 'New Message' : 'Edit Message' }}
-          </div>
+  <div class="messageboard-template-section">
+    <div id="side-bar-section" class="side-bar-wrapper">
+      <div class="messageboard-header d-flex align-items-center justify-content-between review-heading-border">
+        <div class="body-lg--bold mb-0 review-comments" [id]="'sidebarMessageBoard'">
+          {{ messageBoardDetails?.isCreateMode ? 'New Message' : 'Edit Message' }}
         </div>
-        <div class="close-btn-wrapper">
-          <sympl-icon
-            name="si-x"
-            class="cursorStyle"
-            size="md"
-            aria-label="Close"
-            (click)="closeSideBar()"
-          ></sympl-icon>
-        </div>
+        <sympl-tertiary-button type="button" icon="si-x" aria-label="close" (click)="closeSideBar()">
+        </sympl-tertiary-button>
       </div>
-      }
-      <div class="messageboard-content" [ngClass]="sidebarState ? 'pb-3' : ''">
+      <div class="messageboard-content">
         @if(messageBoardDetails){
         <cm-app-message-board-entry-panel
           [messageData]="messageBoardDetails.message"
           [recipients]="messageBoardDetails.recipients"
           [isCreateMode]="messageBoardDetails.isCreateMode"
-          [popOutStatus]="sidebarState"
           (saved)="onMessageBoardSaved()"
           (cancelled)="closeSideBar()"
         ></cm-app-message-board-entry-panel>

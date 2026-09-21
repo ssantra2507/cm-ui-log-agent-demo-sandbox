@@ -52,7 +52,6 @@ export class MessageBoardEntryPanelComponent implements OnInit {
   messageData = input<MsgBoardMessageDefinition>(null);
   recipients = input<MsgBoardMessageRecipient[]>([]);
   isCreateMode = input<boolean>(true);
-  popOutStatus = input<boolean>(false);
 
   saved = output<void>();
   cancelled = output<void>();

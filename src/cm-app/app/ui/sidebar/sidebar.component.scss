@@ -388,12 +388,17 @@
     overflow: hidden;
     padding: 0;
 
+    .messageboard-header {
+      flex-shrink: 0;
+      padding: 1rem;
+    }
+
     .messageboard-content {
       flex: 1;
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      padding: 0 1.5rem 1rem 1.5rem;
+      padding: 0 1rem 1rem 1rem;
     }
 
     cm-app-message-board-entry-panel {
@@ -406,55 +411,4 @@
     }
   }
 
-  // Header with title and close button aligned
-  .messageboard-header-wrapper {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 1rem 1.5rem 0.875rem 1.5rem;
-    border-bottom: 1px solid var(--alloy-alias-color-border-default, #d0d7de);
-    flex-shrink: 0;
-
-    .header-text-wrapper {
-      flex: 1;
-    }
-
-    .header-text {
-      font-size: 1.125rem;
-      font-weight: 600;
-      color: var(--alloy-alias-color-text-strong, #2d4460);
-      margin: 0;
-      line-height: 1.5;
-    }
-
-    .close-btn-wrapper {
-      display: flex;
-      align-items: center;
-      margin-left: 1rem;
-
-      sympl-icon {
-        cursor: pointer;
-        color: var(--alloy-alias-color-text-default, #2d4460);
-        transition: color 0.15s ease;
-
-        &:hover {
-          color: var(--alloy-alias-color-text-strong, #1a2a3f);
-        }
-      }
-    }
-  }
-
-  .close-btn {
-    padding: 0.5rem 1rem 0 0;
-
-    sympl-icon {
-      cursor: pointer;
-      color: var(--alloy-alias-color-text-default, #2d4460);
-      transition: color 0.15s ease;
-
-      &:hover {
-        color: var(--alloy-alias-color-text-strong, #1a2a3f);
-      }
-    }
-  }
 }
