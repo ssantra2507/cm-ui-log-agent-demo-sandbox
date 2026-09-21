@@ -182,7 +182,16 @@
       }
 
       .sympl-checkbox {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        gap: 0.5rem !important;
         padding: 0 !important;
+        margin: 0 !important;
+        width: fit-content !important;
+        input[type=checkbox] {
+          position: absolute !important;
+        }
       }
 
       .sympl-checkbox__label {
