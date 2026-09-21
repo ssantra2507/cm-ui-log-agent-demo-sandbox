@@ -44,7 +44,7 @@
         <div class="dict-maint-grid-header">
           <span class="ControlLabel">{{ gridHeaderTitle(renderField) }}</span>
           @if (!isInquiry && !renderField.field?.ReadOnly) {
-               <sympl-tertiary-button text="Add" icon="si-plus-circle" size="sm"
+               <sympl-tertiary-button text="Add" icon="si-plus" size="sm"
             [attr.data-testid]="'dict-maint-grid-add-' + renderField.index"
             (click)="addGridRow(renderField)"></sympl-tertiary-button>
           }
@@ -294,7 +294,7 @@
               <div [formGroupName]="i" class="dict-maint-grid-row dict-maint-grid-row--expandable">
                 <ng-container *ngTemplateOutlet="gridCells; context: { renderField, row, i }"></ng-container>
                 @if (!isInquiry && !renderField.field?.ReadOnly) {
-                <sympl-tertiary-button text="Delete" icon="si-minus-circle" size="sm"
+                <sympl-tertiary-button text="Delete" icon="si-trash-2" size="sm"
                   [attr.data-testid]="'dict-maint-grid-remove-' + renderField.index + '-' + i"
                   (click)="removeGridRow(renderField, i)"></sympl-tertiary-button>
                 }
@@ -307,7 +307,7 @@
             <div [formGroupName]="i" class="dict-maint-grid-row">
               <ng-container *ngTemplateOutlet="gridCells; context: { renderField, row, i }"></ng-container>
               @if (!isInquiry && !renderField.field?.ReadOnly) {
-              <sympl-tertiary-button icon="si-minus-circle" size="sm" aria-label="Remove row"
+              <sympl-tertiary-button icon="si-trash-2" size="sm" aria-label="Remove row"
                 [attr.data-testid]="'dict-maint-grid-remove-' + renderField.index + '-' + i"
                 (click)="removeGridRow(renderField, i)"></sympl-tertiary-button>
               }
@@ -315,7 +315,7 @@
             }
             }
             @if (!isInquiry && !renderField.field?.ReadOnly && !renderField.gridExpandable) {
-            <sympl-tertiary-button text="Add" icon="si-plus-circle" size="sm"
+            <sympl-tertiary-button text="Add" icon="si-plus" size="sm"
               [attr.data-testid]="'dict-maint-grid-add-' + renderField.index"
               (click)="addGridRow(renderField)"></sympl-tertiary-button>
             }
