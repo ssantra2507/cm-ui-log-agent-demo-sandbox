@@ -17,6 +17,7 @@ import { LOGICAL_AND, RulesTabService } from 'src/cm-services/core/rules-tab.ser
 import { LogicBlockComponent } from '../logic-block/logic-block.component';
 import { LogicOperatorComponent } from '../logic-operator/logic-operator.component';
 import { LogicPillComponent } from '../logic-pill/logic-pill.component';
+import { LogicGroupTestIds } from './logic-group.testids';
 
 /**
  * A **group** of sibling conditions — recursive, because the legacy condition tree is.
@@ -71,6 +72,7 @@ export class LogicGroupComponent {
   @Output() treeChanged = new EventEmitter<void>();
 
   public readonly ruleOperator = RuleOperator;
+  readonly testIds: Readonly<Record<string, string>> = LogicGroupTestIds;
 
   constructor(public rulesTabService: RulesTabService) {}
 

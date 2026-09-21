@@ -1072,6 +1072,16 @@ export class RulesTabService {
     return !!FIXED_VALUE_OPTIONS[(responseType ?? '').toUpperCase()];
   }
 
+  /** True when a **Set Value** action's value comes from the focus field's own **local coded list**
+   * (its radio buttons), rather than a free-text box. Legacy renders `dicActionValue` with
+   * `UseLocalDataSource = True` for a RADIO GROUP target field (`UserFormDefinition.vb:13355-13366`) —
+   * so the value picker offers exactly the field's defined options. Its coded options come from
+   * {@link getCategoricalValueOptions}. (SELECT-family target fields use a live dictionary lookup in
+   * legacy; that path is not yet wired for actions, so they stay free text here.) */
+  public setValueUsesLocalCodedList(responseType: string): boolean {
+    return (responseType ?? '').toUpperCase() === 'RADIO GROUP';
+  }
+
   /** The fixed value-dropdown options for a Yes/No-family or Checkbox field ({@link FIXED_VALUE_OPTIONS}).
    * The option key equals its display text — legacy stores that literal in `UserEntered`. Empty for any
    * other response type. */
@@ -1337,13 +1347,25 @@ export class RulesTabService {
       return RuleMessages.valueMandatoryForAction(this.getActionLabel(action.Action));
     }
     if (this.isSetValueAction(action.Action)) {
-      if (!action?.FieldTerm?.OID) {
+      // Legacy holds a Set Value action's target field in `FieldIDs(0)` (one element), not `FieldTerm`
+      // (`UserFormDefinition.vb:13148-13152`) — read it from the same slot the picker now writes.
+      const field = action?.FieldIDs?.[0];
+      if (!field?.OID) {
         return RuleMessages.setValueFieldMandatory;
       }
-      const responseType = responseTypes?.get(action.FieldTerm.OID);
-      const hasValue = !!action?.Value?.trim() || !!action?.DictionaryTerm?.OID;
-      if (!hasValue && !this.allowsBlankSetValue(responseType)) {
-        return RuleMessages.actionValueMandatory(action.FieldTerm.Name || '');
+      const responseType = responseTypes?.get(field.OID);
+      // Legacy persists the value in `Value` for every Set Value type; a coded (RADIO GROUP) value also
+      // carries a `FieldTerm` re-display helper (`UserFormDefinition.vb:13038-13052`). A SELECT-type value
+      // is a `DictionaryTerm`. Accept any of them as "has value".
+      const hasValue =
+        !!action?.Value?.trim() || !!action?.FieldTerm?.OID || !!action?.DictionaryTerm?.OID;
+      // A coded (RADIO GROUP) focus field always requires a value — deliberate divergence from legacy's
+      // `msAllowBlankSetValue` exemption (a "set the radio to nothing" rule is not useful); other
+      // allow-blank types (Select / Numeric) keep the legacy exemption.
+      const valueRequired =
+        this.setValueUsesLocalCodedList(responseType) || !this.allowsBlankSetValue(responseType);
+      if (!hasValue && valueRequired) {
+        return RuleMessages.actionValueMandatory(field.Name || '');
       }
     }
     return '';

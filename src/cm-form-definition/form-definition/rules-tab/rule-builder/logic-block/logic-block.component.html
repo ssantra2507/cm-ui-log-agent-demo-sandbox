@@ -9,12 +9,12 @@
       @if (leadingLabel) {
         <span class="cm-fd-when-inline">{{ leadingLabel }}</span>
       }
-      <cm-fd-logic-pill [text]="fieldLabel" treatment="field"></cm-fd-logic-pill>
+      <cm-fd-logic-pill [attr.data-testid]="testIds.fieldPill" [text]="fieldLabel" treatment="field"></cm-fd-logic-pill>
       <!-- The operator is a grey `value`-treatment pill, not plain text: the design renders the condition
            and the value as grey chips and only the field reference as a teal chip. -->
-      <cm-fd-logic-pill [text]="operatorLabel" treatment="value" [showTooltip]="false"></cm-fd-logic-pill>
+      <cm-fd-logic-pill [attr.data-testid]="testIds.operatorPill" [text]="operatorLabel" treatment="value" [showTooltip]="false"></cm-fd-logic-pill>
       @for (pill of valuePills; track $index) {
-        <cm-fd-logic-pill [text]="pill.text" [treatment]="pill.treatment"></cm-fd-logic-pill>
+        <cm-fd-logic-pill [attr.data-testid]="testIds.valuePill + '-' + $index" [text]="pill.text" [treatment]="pill.treatment"></cm-fd-logic-pill>
       }
     </div>
   } @else {
@@ -76,6 +76,7 @@
             <div class="cm-fd-block-comparison">
               <sympl-radio-group
                 label="Comparison"
+                [attr.data-testid]="testIds.comparison"
                 [options]="comparisonOptions"
                 [value]="condition?.get('IsValue')?.value === false ? 'field' : 'value'"
                 inline="true"
@@ -166,7 +167,7 @@
                     ></cm-staticdropdown>
                   }
                   @case ('date') {
-                    <cm-date formControlName="UserEntered"></cm-date>
+                    <cm-date formControlName="UserEntered" [attr.data-testid]="testIds.dateValue + '-' + $index"></cm-date>
                   }
                   @case ('datetime') {
                     <!-- COMBINED DATE/TIME: legacy shows a `Date:` and a `Time:` control
@@ -225,6 +226,7 @@
                     <cm-text
                       type="number"
                       formControlName="UserEntered"
+                      [attr.data-testid]="testIds.numericValue + '-' + $index"
                       [placeholder]="'Value'"
                       maxlength="240"
                       [showMaxLengthError]="false"
@@ -389,6 +391,7 @@
                     <cm-text
                       type="text"
                       formControlName="UserEntered"
+                      [attr.data-testid]="testIds.textValue + '-' + $index"
                       [placeholder]="'Value'"
                       maxlength="240"
                       [showMaxLengthError]="false"
@@ -405,6 +408,7 @@
                     type="button"
                     class="cm-fd-icon-btn"
                     aria-label="Remove value"
+                    [attr.data-testid]="testIds.removeValueBtn + '-' + $index"
                     (click)="removeValue($index)"
                   >
                     <i class="si-trash-2 si-sm"></i>
@@ -419,6 +423,7 @@
                 type="button"
                 text="Add value"
                 icon="si-plus-circle"
+                [attr.data-testid]="testIds.addValueBtn"
                 (click)="addValue()"
               ></sympl-secondary-button>
             }

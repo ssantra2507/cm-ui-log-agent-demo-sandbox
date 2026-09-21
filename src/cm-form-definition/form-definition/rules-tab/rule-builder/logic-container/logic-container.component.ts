@@ -23,6 +23,7 @@ import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { RuleOption, RulesTabService } from 'src/cm-services/core/rules-tab.service';
 import { LogicGroupComponent } from '../logic-group/logic-group.component';
 import { LogicPillComponent } from '../logic-pill/logic-pill.component';
+import { LogicContainerTestIds } from './logic-container.testids';
 
 /**
  * The `If … Then …` shell: the condition tree on top, the single action card below.
@@ -62,6 +63,8 @@ export class LogicContainerComponent implements OnChanges {
   @Input() readOnly: boolean = false;
 
   @Output() treeChanged = new EventEmitter<void>();
+
+  readonly testIds: Readonly<Record<string, string>> = LogicContainerTestIds;
 
   public actionOptions: RuleOption[] = [];
   public actionFieldOptions: RuleOption[] = [];
@@ -115,9 +118,11 @@ export class LogicContainerComponent implements OnChanges {
       });
   }
 
-  /** The `DictTerm` the `Set Value` focus-field picker shows. */
+  /** The `DictTerm` the `Set Value` focus-field picker shows. Legacy holds a Set Value action's target
+   * field in `RuleAction.FieldIDs(0)` — a single element, exactly like the field-list actions — not in a
+   * `FieldTerm` (`UserFormDefinition.vb:13148-13152`), so this reads the same slot `actionFieldTerm` does. */
   public get setValueFieldTerm(): DictTerm {
-    const term = this.actionGroup?.get('FieldTerm')?.value as DictTerm;
+    const term = this.fieldIds?.at(0)?.value as DictTerm;
     return term?.OID ? term : { OID: 0, Code: '', Name: '' };
   }
 
@@ -162,7 +167,7 @@ export class LogicContainerComponent implements OnChanges {
 
   /** The selected Set Value focus field's response type, resolved from the criteria. */
   public get setValueResponseType(): string {
-    const fieldId = Number((this.actionGroup?.get('FieldTerm')?.value as DictTerm)?.OID) || 0;
+    const fieldId = Number((this.fieldIds?.at(0)?.value as DictTerm)?.OID) || 0;
     if (!fieldId) {
       return '';
     }
@@ -178,6 +183,82 @@ export class LogicContainerComponent implements OnChanges {
   /** The fixed dropdown options for the Set Value's value slot (e.g. True/False for Checkbox). */
   public get setValueFixedOptions(): RuleOption[] {
     return this.rulesTabService.getFixedValueOptions(this.setValueResponseType);
+  }
+
+  /** True when the Set Value focus field's value is a **local coded list** (RADIO GROUP) — its value
+   * picker is a dropdown of the field's own options, not a free-text box (legacy `dicActionValue` with
+   * `UseLocalDataSource = True`, `UserFormDefinition.vb:13355-13366`). */
+  public get setValueUsesLocalCodedList(): boolean {
+    return this.rulesTabService.setValueUsesLocalCodedList(this.setValueResponseType);
+  }
+
+  /** The coded options for a local-coded (RADIO GROUP) Set Value field, from the field's own definition
+   * (`getCategoricalValueOptions`). Any already-selected coded value is folded in so it always renders. */
+  public get setValueCodedOptions(): RuleOption[] {
+    const fieldId = Number(this.setValueFieldTerm.OID) || 0;
+    const options = fieldId
+      ? this.rulesTabService.getCategoricalValueOptions(fieldId, this.criteria) ?? []
+      : [];
+    const merged = [...options];
+    const held = this.actionGroup?.get('FieldTerm')?.value as DictTerm;
+    const code = held?.Code ? String(held.Code) : '';
+    if (code && !merged.some((o) => o.key === code)) {
+      merged.push({ key: code, text: held?.Name ?? code });
+    }
+    return merged;
+  }
+
+  /** The local-lookup dictionary `cm-dictionarylocal` binds through for a coded (RADIO GROUP) Set Value —
+   * the field's options as a synthetic lookup result, mirroring the condition side's `categoricalValueDict`. */
+  public get setValueCodedDict(): DictLookupAndLookupResults {
+    const options = this.setValueCodedOptions;
+    return {
+      Results: {
+        Title: '',
+        ColumnHeaders: ['Name'],
+        NumResults: options.length,
+        Results: options.map((o, i) => ({ OID: i + 1, Code: o.key, Name: o.text })),
+      },
+    };
+  }
+
+  /** The `DictTerm` the coded (RADIO GROUP) Set Value dropdown shows — the persisted re-display helper
+   * (`FieldTerm`, legacy `UserFormDefinition.vb:13173-13178`) resolved back to its option, carrying the
+   * matching synthetic OID (see {@link setValueCodedDict}) so `cm-dictionarylocal` doesn't treat it as blank. */
+  public get setValueCodedTerm(): DictTerm {
+    const held = this.actionGroup?.get('FieldTerm')?.value as DictTerm;
+    const code = held?.Code ? String(held.Code) : '';
+    if (!code) {
+      return { OID: 0, Code: '', Name: '' };
+    }
+    const i = this.setValueCodedOptions.findIndex((o) => o.key === code);
+    return { OID: i >= 0 ? i + 1 : 0, Code: code, Name: held?.Name ?? '' };
+  }
+
+  /** The Set Value value shown in the read-only "Then … to …" summary pill. Every type persists the
+   * display text in `Value` (legacy `RuleAction.Value`, the slot Cache stores), so read that; a coded
+   * (RADIO GROUP) value's `FieldTerm.Name` is an equivalent backstop. */
+  public get setValueDisplay(): string {
+    const value = (this.actionGroup?.get('Value')?.value as string) ?? '';
+    return value || ((this.actionGroup?.get('FieldTerm')?.value as DictTerm)?.Name ?? '');
+  }
+
+  /** A coded (RADIO GROUP) Set Value pick. Legacy persists it in two slots
+   * (`UserFormDefinition.vb:13038-13052`): `Value` = the display text (the value stored in Cache) and
+   * `FieldTerm` = `{OID, Name}` the re-display helper read back on load. We also stash the option `Code` on
+   * `FieldTerm` so the dropdown re-resolves its option after a save-and-reopen. Ignores `cm-dictionarylocal`'s
+   * `[value]`-bind echo of the held code so merely opening a hydrated rule doesn't dirty it. */
+  public onSetValueCodedChange(term: DictTerm): void {
+    const code = term?.Code ? String(term.Code) : '';
+    const held = this.actionGroup?.get('FieldTerm')?.value as DictTerm;
+    if (code === (held?.Code ? String(held.Code) : '')) {
+      return;
+    }
+    const name = term?.Name ?? '';
+    this.actionGroup?.get('FieldTerm')?.setValue({ OID: Number(term?.OID) || 0, Code: code, Name: name });
+    this.actionGroup?.get('Value')?.setValue(name);
+    this.rule?.markAsDirty();
+    this.treeChanged.emit();
   }
 
   public get fieldIds(): FormArray {
@@ -238,18 +319,57 @@ export class LogicContainerComponent implements OnChanges {
     this.treeChanged.emit();
   }
 
-  /** `Set Value`'s single target field. */
+  /** `Set Value`'s single target field.
+   *
+   * Legacy persists a Set Value action's target field in `RuleAction.FieldIDs(0)` — one element, exactly
+   * like a field-list action (`UserFormDefinition.vb:13016-13017`, load :13148-13152) — not in `FieldTerm`.
+   * Writing it into `FieldIDs` here (rather than `FieldTerm`) is what makes it round-trip: `toActionDto`
+   * persists `FieldIDs`, so a saved-and-reopened Set Value rule keeps its focus field instead of coming
+   * back blank (the legacy-roundtrip "saves in Angular, blank in legacy" silent-data-loss class). */
   public onSetValueFieldChange(term: DictTerm): void {
     const oid = Number(term?.OID) || 0;
     // `cm-dictionarylocal` emits `changed` when its `[value]` is first bound, so ignore an echo of the
     // field already held — otherwise merely opening a hydrated Set Value rule would dirty the form.
-    if (oid === (Number((this.actionGroup?.get('FieldTerm')?.value as DictTerm)?.OID) || 0)) {
+    if (oid === (Number((this.fieldIds?.at(0)?.value as DictTerm)?.OID) || 0)) {
       return;
     }
-    this.actionGroup?.get('FieldTerm')?.setValue({ OID: oid, Code: '', Name: term?.Name ?? '' });
+    this.fieldIds?.clear();
+    if (oid) {
+      this.fieldIds?.push(new FormControl<DictTerm>({ OID: oid, Code: '', Name: term?.Name ?? '' }));
+    }
     this.actionGroup?.get('Value')?.setValue('');
+    // A Set Value action's coded (RADIO GROUP) value is held in `FieldTerm` (`UserFormDefinition.vb:13048`)
+    // — clear it with the value so a value from the previously-picked field can't ride along onto a
+    // different field's value slot.
+    this.actionGroup?.get('FieldTerm')?.setValue(null);
+    this.actionGroup?.get('DictionaryTerm')?.setValue(null);
     this.rule?.markAsDirty();
     this.treeChanged.emit();
+  }
+
+  /** True when a Set Value action has a focus field selected but no value, and its response type is not
+   * one legacy exempts from the mandatory-value check (`msAllowBlankSetValue`,
+   * `UserFormDefinition.vb:5867`). Drives the inline error beside the Value control (legacy
+   * `MandatoryActionValues`), so "value is mandatory" sits next to the field rather than only in the
+   * builder's top banner. */
+  public get setValueValueMissing(): boolean {
+    if (!this.isSetValueAction || !this.setValueFieldTerm.OID) {
+      return false;
+    }
+    const value = ((this.actionGroup?.get('Value')?.value as string) ?? '').toString().trim();
+    // A coded (RADIO GROUP) value also carries its coded term in `FieldTerm`; a SELECT value a
+    // `DictionaryTerm`. Treat any of them as "has value".
+    const fieldTerm = this.actionGroup?.get('FieldTerm')?.value as DictTerm;
+    const hasDict =
+      !!fieldTerm?.Code || !!fieldTerm?.OID || !!(this.actionGroup?.get('DictionaryTerm')?.value as DictTerm)?.OID;
+    if (value || hasDict) {
+      return false;
+    }
+    const rt = this.setValueResponseType;
+    // A coded (RADIO GROUP) focus field always requires a value (deliberate divergence from legacy's
+    // allow-blank exemption — a rule that sets the radio to nothing isn't useful); other allow-blank
+    // types keep the legacy exemption.
+    return this.rulesTabService.setValueUsesLocalCodedList(rt) || !this.rulesTabService.allowsBlankSetValue(rt);
   }
 
   /** Recomputed whenever the event type or `Apply Always` changes — see `getActionsForEventType`. */

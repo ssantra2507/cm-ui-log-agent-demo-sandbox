@@ -690,6 +690,15 @@ describe('RulesTabService', () => {
     it('should return false for TEXT', () => expect(service.allowsBlankSetValue('TEXT')).toBeFalse());
   });
 
+  describe('setValueUsesLocalCodedList', () => {
+    it('should return true for RADIO GROUP', () => expect(service.setValueUsesLocalCodedList('RADIO GROUP')).toBeTrue());
+    it('should be case-insensitive', () => expect(service.setValueUsesLocalCodedList('radio group')).toBeTrue());
+    it('should return false for SELECT SINGLE (live dictionary, not local)', () =>
+      expect(service.setValueUsesLocalCodedList('SELECT SINGLE')).toBeFalse());
+    it('should return false for TEXT', () => expect(service.setValueUsesLocalCodedList('TEXT')).toBeFalse());
+    it('should return false for null', () => expect(service.setValueUsesLocalCodedList(null as any)).toBeFalse());
+  });
+
   // =========================================================================
   // ruleHasRealConditions / clearRuleConditions / seedEmptyCondition
   // =========================================================================
@@ -1508,13 +1517,14 @@ describe('RulesTabService', () => {
       expect(msg).toContain('value is mandatory for Action Visible');
     });
 
-    it('should return error when SetValue has no FieldTerm', () => {
+    // Legacy holds the Set Value target field in FieldIDs[0], not FieldTerm, so the gate reads that slot.
+    it('should return error when SetValue has no field in FieldIDs', () => {
       const row = service.buildNewRuleGroup();
       const cond = (row.get('RootCondition.Conditions') as FormArray).at(0) as FormGroup;
       cond.get('FieldID')!.setValue(1);
       cond.get('Operator')!.setValue(RuleOperator.HasAnyValue);
       (row.get('Actions') as FormArray).at(0).get('Action')!.setValue(RuleAction.SetValue);
-      (row.get('Actions') as FormArray).at(0).get('FieldTerm')!.setValue(null);
+      ((row.get('Actions') as FormArray).at(0).get('FieldIDs') as FormArray).clear();
       const msg = service.getRowChangeBlockMessage(row, new Map());
       expect(msg).toBe(RuleMessages.setValueFieldMandatory);
     });
@@ -1525,10 +1535,13 @@ describe('RulesTabService', () => {
       cond.get('FieldID')!.setValue(1);
       cond.get('Operator')!.setValue(RuleOperator.HasAnyValue);
       const responseTypes = new Map<number, string>([[5, 'TEXT']]);
-      (row.get('Actions') as FormArray).at(0).get('Action')!.setValue(RuleAction.SetValue);
-      (row.get('Actions') as FormArray).at(0).get('FieldTerm')!.setValue({ OID: 5, Name: 'F5' });
-      (row.get('Actions') as FormArray).at(0).get('Value')!.setValue('');
-      (row.get('Actions') as FormArray).at(0).get('DictionaryTerm')!.setValue(null);
+      const action = (row.get('Actions') as FormArray).at(0);
+      action.get('Action')!.setValue(RuleAction.SetValue);
+      const fieldIds = action.get('FieldIDs') as FormArray;
+      fieldIds.clear();
+      fieldIds.push(new FormControl<DictTerm>({ OID: 5, Code: '', Name: 'F5' }));
+      action.get('Value')!.setValue('');
+      action.get('DictionaryTerm')!.setValue(null);
       const msg = service.getRowChangeBlockMessage(row, responseTypes);
       expect(msg).toContain('Action value is mandatory for Focus Field F5');
     });
@@ -1539,11 +1552,51 @@ describe('RulesTabService', () => {
       cond.get('FieldID')!.setValue(1);
       cond.get('Operator')!.setValue(RuleOperator.HasAnyValue);
       const responseTypes = new Map<number, string>([[5, 'NUMERIC']]);
-      (row.get('Actions') as FormArray).at(0).get('Action')!.setValue(RuleAction.SetValue);
-      (row.get('Actions') as FormArray).at(0).get('FieldTerm')!.setValue({ OID: 5, Name: 'F5' });
-      (row.get('Actions') as FormArray).at(0).get('Value')!.setValue('');
+      const action = (row.get('Actions') as FormArray).at(0);
+      action.get('Action')!.setValue(RuleAction.SetValue);
+      const fieldIds = action.get('FieldIDs') as FormArray;
+      fieldIds.clear();
+      fieldIds.push(new FormControl<DictTerm>({ OID: 5, Code: '', Name: 'F5' }));
+      action.get('Value')!.setValue('');
       const msg = service.getRowChangeBlockMessage(row, responseTypes);
       expect(msg).toBe('');
+    });
+
+    // A coded (RADIO GROUP) value carries its display text in Value and a FieldTerm re-display helper.
+    it('should treat a coded value (Value + FieldTerm) as present', () => {
+      const row = service.buildNewRuleGroup();
+      const cond = (row.get('RootCondition.Conditions') as FormArray).at(0) as FormGroup;
+      cond.get('FieldID')!.setValue(1);
+      cond.get('Operator')!.setValue(RuleOperator.HasAnyValue);
+      const responseTypes = new Map<number, string>([[5, 'RADIO GROUP']]);
+      const action = (row.get('Actions') as FormArray).at(0);
+      action.get('Action')!.setValue(RuleAction.SetValue);
+      const fieldIds = action.get('FieldIDs') as FormArray;
+      fieldIds.clear();
+      fieldIds.push(new FormControl<DictTerm>({ OID: 5, Code: '', Name: 'F5' }));
+      action.get('Value')!.setValue('Yes');
+      action.get('FieldTerm')!.setValue({ OID: 3, Code: '1', Name: 'Yes' });
+      const msg = service.getRowChangeBlockMessage(row, responseTypes);
+      expect(msg).toBe('');
+    });
+
+    // Deliberate divergence: RADIO GROUP is in the allow-blank list, but a coded Set Value still requires
+    // a value — an empty one blocks Done with the mandatory-value message.
+    it('should require a value for an empty RADIO GROUP despite the allow-blank list', () => {
+      const row = service.buildNewRuleGroup();
+      const cond = (row.get('RootCondition.Conditions') as FormArray).at(0) as FormGroup;
+      cond.get('FieldID')!.setValue(1);
+      cond.get('Operator')!.setValue(RuleOperator.HasAnyValue);
+      const responseTypes = new Map<number, string>([[5, 'RADIO GROUP']]);
+      const action = (row.get('Actions') as FormArray).at(0);
+      action.get('Action')!.setValue(RuleAction.SetValue);
+      const fieldIds = action.get('FieldIDs') as FormArray;
+      fieldIds.clear();
+      fieldIds.push(new FormControl<DictTerm>({ OID: 5, Code: '', Name: 'F5' }));
+      action.get('Value')!.setValue('');
+      action.get('FieldTerm')!.setValue(null);
+      const msg = service.getRowChangeBlockMessage(row, responseTypes);
+      expect(msg).toContain('Action value is mandatory for Focus Field F5');
     });
   });
 
@@ -2196,7 +2249,7 @@ describe('RulesTabService', () => {
       expect(result).toContain('value is mandatory');
     });
 
-    // --- checkAction: SetValue without value and not in allowBlank ---
+    // --- checkAction: SetValue without value and not in allowBlank (field held in FieldIDs[0]) ---
     it('checkAction should return message for SetValue without value on non-blank-allowed type', () => {
       const map = new Map<number, string>();
       map.set(5, 'TEXT');
@@ -2204,7 +2257,7 @@ describe('RulesTabService', () => {
         {
           Actions: [{
             Action: RuleAction.SetValue,
-            FieldTerm: { OID: 5, Code: '', Name: '' },
+            FieldIDs: [{ OID: 5, Code: '', Name: '' }],
             Value: '',
             DictionaryTerm: null,
           }],
@@ -2214,15 +2267,15 @@ describe('RulesTabService', () => {
       expect(result).toContain('Action value is mandatory');
     });
 
-    // --- checkAction: SetValue FieldTerm.Name fallback to '' ---
-    it('checkAction should use empty name fallback when FieldTerm.Name is null', () => {
+    // --- checkAction: SetValue FieldIDs[0].Name fallback to '' ---
+    it('checkAction should use empty name fallback when FieldIDs[0].Name is null', () => {
       const map = new Map<number, string>();
       map.set(5, 'TEXT');
       const result = service['checkAction'](
         {
           Actions: [{
             Action: RuleAction.SetValue,
-            FieldTerm: { OID: 5, Code: '', Name: null },
+            FieldIDs: [{ OID: 5, Code: '', Name: null }],
             Value: '',
           }],
         } as any,

@@ -16,6 +16,7 @@
             ></sympl-secondary-button>
             <sympl-contextual-menu
               [items]="addRuleMenuItems"
+              [attr.data-testid]="testIds.addRuleOptions"
               directional-hint="bottom-end"
               target="#addRuleBtn"
               aria-label="Add rule options"
@@ -98,7 +99,7 @@
               alignment="center"
             ></dxi-column>
             <dxi-column
-              caption="Always Apply"
+              caption="Apply Always"
               cellTemplate="alwaysCell"
               cssClass="rules-tab__col-checkbox"
               [width]="100"
@@ -132,6 +133,7 @@
                 <cm-text
                   type="text"
                   formControlName="Name"
+                  [attr.data-testid]="testIds.name + '-' + cell.rowIndex"
                   [placeholder]="'Rule name'"
                   maxlength="100"
                   minlength="1"
@@ -187,6 +189,7 @@
               <sympl-check-box
                 class="cm-fd-rule-checkbox"
                 formControlName="Active"
+                [attr.data-testid]="testIds.active + '-' + cell.rowIndex"
                 [disabled]="isRowReadOnly(cell.rowIndex)"
                 aria-label="Active"
               ></sympl-check-box>
@@ -203,6 +206,7 @@
               <sympl-check-box
                 class="cm-fd-rule-checkbox"
                 [value]="!!cell.data?.get('ApplyAlways')?.value"
+                [attr.data-testid]="testIds.alwaysApply + '-' + cell.rowIndex"
                 [disabled]="isRowReadOnly(cell.rowIndex)"
                 aria-label="Always Apply"
                 (symplvalue)="onApplyAlwaysChange(cell.rowIndex, $event.detail)"
@@ -225,6 +229,7 @@
         <!-- ============================================================== RIGHT: rule builder -->
         <div class="rules-tab-builder pr-2">
           <cm-fd-rule-builder
+            [attr.data-testid]="testIds.ruleBuilder"
             [rule]="selectedRule"
             [criteria]="criteria"
             [readOnly]="selectedReadOnly"
@@ -233,6 +238,7 @@
             (modeChange)="onBuilderModeChange($event)"
             (done)="onBuilderDone()"
             (cancelled)="onBuilderCancelled()"
+            (blocked)="onBuilderBlocked()"
             (treeChanged)="onTreeChanged()"
           ></cm-fd-rule-builder>
         </div>
