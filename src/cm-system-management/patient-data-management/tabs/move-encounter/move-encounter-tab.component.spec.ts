@@ -1107,6 +1107,14 @@ describe('MoveEncounterTabComponent', () => {
       ]);
     });
 
+    it('should render the Start date column as the date alone when the payload carries a time', () => {
+      const tooltips = renderRowTooltips({ ...sourceRow, StartDate: '6/16/2010 14:30' });
+      const firstCell = (fixture.nativeElement as HTMLElement).querySelector('tr.encounter-row td');
+
+      expect(firstCell?.textContent?.trim()).toBe('6/16/2010');
+      expect(tooltips[0]).toBe('6/16/2010');
+    });
+
     it('should render every blocked field as the lock glyph and a Private tooltip, never the sentinel', () => {
       const tooltips = renderRowTooltips({
         OID: sourceRow.OID,
@@ -1145,6 +1153,46 @@ describe('MoveEncounterTabComponent', () => {
     it('should tooltip a blocked cell as Private rather than leaking the sentinel', () => {
       expect(component.cellTooltip('<Blocked>')).toBe('Private');
       expect(component.cellTooltip('Pneumonia')).toBe('Pneumonia');
+    });
+
+    // Every field on the lookup payload is optional and `applyState` restores rows from client-writable
+    // session storage, so a null must never reach `[tooltip]` — ngx-bootstrap would hover "null".
+    it('should tooltip a null or undefined value as empty, never as the literal text', () => {
+      expect(component.cellTooltip(null)).toBe('');
+      expect(component.cellTooltip(undefined)).toBe('');
+      expect(component.cellTooltip('')).toBe('');
+    });
+
+    it('should treat a null or undefined value as neither blocked nor displayable text', () => {
+      expect(component.isBlocked(null)).toBeFalse();
+      expect(component.isBlocked(undefined)).toBeFalse();
+      expect(component.cellText(null)).toBe('—');
+      expect(component.cellText(undefined)).toBe('—');
+    });
+  });
+
+  describe('DATE CELLS', () => {
+    it('should drop a time component from the payload value', () => {
+      expect(component.dateText('6/16/2010 14:30')).toBe('6/16/2010');
+      expect(component.dateText('2010-06-16T14:30:00')).toBe('2010-06-16');
+    });
+
+    it('should leave a date-only value untouched', () => {
+      expect(component.dateText('6/16/2010')).toBe('6/16/2010');
+    });
+
+    it('should show the em dash for an empty date and nothing for a blocked one', () => {
+      expect(component.dateText('')).toBe('—');
+      expect(component.dateText(null)).toBe('—');
+      expect(component.dateText('<Blocked>')).toBe('');
+    });
+
+    // The tooltip must not reveal the time the column deliberately drops.
+    it('should tooltip the date only, and Private for a blocked date', () => {
+      expect(component.dateTooltip('6/16/2010 14:30')).toBe('6/16/2010');
+      expect(component.dateTooltip('<Blocked>')).toBe('Private');
+      expect(component.dateTooltip('')).toBe('');
+      expect(component.dateTooltip(null)).toBe('');
     });
   });
 });

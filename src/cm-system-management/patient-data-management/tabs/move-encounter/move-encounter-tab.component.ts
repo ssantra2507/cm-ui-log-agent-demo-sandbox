@@ -830,8 +830,12 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
    * The encounters table is fed straight from the patient-lookup payload (`applySourcePatient`), so it
    * inherits that payload's `'<Blocked>'` sentinel — which must never be rendered as literal text, the
    * way plain interpolation would.
+   *
+   * Every field on `PatLUResultsEncounter` is optional, and `applyState`'s rows come from
+   * client-writable session storage, so all three of these helpers take a nullable value rather than
+   * trusting `MoveEncounterRow`'s non-null declarations at runtime.
    */
-  isBlocked(value: string): boolean {
+  isBlocked(value: string | null | undefined): boolean {
     return value === BLOCKED_FIELD_VALUE;
   }
 
@@ -842,12 +846,44 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
    * `fieldMarkupText` is the shared equivalent, but its empty-value placeholder is `'--'`; this grid's
    * placeholder is `'—'` throughout, so the blanking is done here rather than diverging on the dash.
    */
-  cellText(value: string): string {
+  cellText(value: string | null | undefined): string {
     return this.isBlocked(value) ? '' : value || '—';
   }
 
-  /** A grid cell's tooltip: `'Private'` on a blocked field, matching the patient-lookup modal's grids. */
-  cellTooltip(value: string): string {
-    return this.isBlocked(value) ? BLOCKED_FIELD_TOOLTIP : value;
+  /**
+   * A grid cell's tooltip: `'Private'` on a blocked field, matching the patient-lookup modal's grids.
+   *
+   * Falls back to `''` — not the raw value — for anything empty, so a null/undefined field cannot reach
+   * `[tooltip]` and hover as the literal text "null". An empty string is also what suppresses the popup
+   * over `cellText`'s em-dash placeholder.
+   */
+  cellTooltip(value: string | null | undefined): string {
+    return this.isBlocked(value) ? BLOCKED_FIELD_TOOLTIP : value || '';
+  }
+
+  /**
+   * A date cell's text: the date alone.
+   *
+   * The lookup payload's `StartDate`/`EndDate` are server-formatted display strings that can carry a
+   * time component after the date (`'6/16/2010 14:30'`), and these columns are titled "Start date" /
+   * "End date" — the time is not part of what they show. Splitting on the separator rather than parsing
+   * to a `Date` deliberately: the string is already in the user's display format, and re-parsing it
+   * would risk re-formatting (or failing on) a value the server has already decided how to present.
+   */
+  dateText(value: string | null | undefined): string {
+    return this.cellText(this.datePart(value));
+  }
+
+  /**
+   * A date cell's tooltip. Matches what `dateText` renders — hovering must not reveal the time the
+   * column deliberately drops — while keeping the `'Private'` tooltip a blocked date still needs.
+   */
+  dateTooltip(value: string | null | undefined): string {
+    return this.isBlocked(value) ? BLOCKED_FIELD_TOOLTIP : this.datePart(value);
+  }
+
+  /** The date portion of a display string, dropping any time the payload appended. */
+  private datePart(value: string | null | undefined): string {
+    return (value ?? '').split(/[ T]/)[0];
   }
 }

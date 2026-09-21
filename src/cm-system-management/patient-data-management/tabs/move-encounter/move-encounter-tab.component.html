@@ -107,14 +107,15 @@
         (click)="selectEncounter(row.OID)"
         [attr.data-testid]="testIds.encounterRow + '-' + rowIndex"
       >
+        <!-- "Start date" shows the date only — `dateText` drops any time the payload appended to it. -->
         <td
           class="p-2 text-nowrap"
-          [tooltip]="cellTooltip(row.StartDate)"
+          [tooltip]="dateTooltip(row.StartDate)"
           container="body"
           [adaptivePosition]="false"
           triggers="mouseenter:mouseleave"
         >
-          <span [ngClass]="isBlocked(row.StartDate) ? 'private' : ''">{{ cellText(row.StartDate) }}</span>
+          <span [ngClass]="isBlocked(row.StartDate) ? 'private' : ''">{{ dateText(row.StartDate) }}</span>
         </td>
         <td
           class="p-2 text-nowrap"
