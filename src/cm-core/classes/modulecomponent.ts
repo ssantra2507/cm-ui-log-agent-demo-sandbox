@@ -233,6 +233,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   valueData: any;
   forDocUtilityDiscard: boolean = false;
+  forDiscard: boolean = false;
+  extID: string;
 
   /** resetFormArrays is used to reset the FormArrays for a form when a user arrives on the page. This is important when the page is navigated to from itself. */
   protected resetFormArrays(): void {}
@@ -472,6 +474,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
               patientOID: this.patientOID,
               encounterOID: this.encounterOID,
               formOID: value?.formOID,
+              extID: value?.extID,
+              discardCleanup: value?.discardCleanup,
               documentLength: this.documentLength,
               functionCode: this.functionCode,
               isInquiryMode: this.isInquiryMode,
@@ -525,7 +529,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   }
 
   sharedDocumentListSave() {
-    const documentListArray = this.theForm.get('documentList') as UntypedFormArray;
+    const documentListArray = this.theForm?.get('documentList') as UntypedFormArray;
     if (documentListArray?.length > 0) {
       const documentData: ReporTrackDocumentListItem[] = documentListArray.controls
         .map((control) => {
@@ -701,7 +705,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
    */
   protected showRecordLockedOnLoadMessage(formdata: T): void {
     const lockMessage = formdata?.LockMessage;
-    if (!lockMessage) {
+    if (!lockMessage || this.functionCode === MidasFunctions.PMHI) {
       // Read-only for a reason other than lock contention - nothing to report.
       return;
     }
@@ -1001,6 +1005,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
             } else {
               this.rulesService.setclickedcancelformStatus(true);
               this.forDocUtilityDiscard = true;
+
+              this.forDiscard = true;
               // User selected "Discard Changes" in modal
               this.leavePage(theData, accessLog);
             }
@@ -1149,6 +1155,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
    * @param theData form data/RiskEvent/PatientEvent
    * @param accessLogID optional - when in Pat.Registration
    * @param newRegName used with new registration
+   * @param postAsNewEntry post this row as its own entry log rather than as an exit log closing the
+   * page's load-time Access row - see the flag's own note below
    */
 
   accessLogAdd(
@@ -1156,7 +1164,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     accessLog: AccessLog,
     functionCode: MidasFunctions,
     theData,
-    newRegName?: string
+    newRegName?: string,
+    postAsNewEntry = false
   ): void {
     if (
       (!theData?.OID || theData?.OID === 0) &&
@@ -1186,6 +1195,22 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     }
     accessLog = this.accesslogService.setAccessLogAction(action, this.AccessLogID, accessLog);
 
+    // Post this row as its own entry log instead of as an exit log closing the page's Access row.
+    // Legacy states the server contract in FormFunctions/General.vb:41-43 - "If objAccess.LogID property
+    // is greater than zero, then the call is from an exit point and the LogID represents a corresponding
+    // exit ^MPLOG lfn which is needed by the Cache Set code." setAccessLogAction stamps exactly that
+    // AccessLogID onto a Create/Modify (accesslog.service.ts:89-113, EntryLog false), so every save closed
+    // the loop on the single load-time row rather than appending one - which is why repeat saves produced
+    // no audit row of their own. Overridden after setAccessLogAction, which owns all three fields.
+    // Shape mirrors Member Relations, the one form verified against the 11-row audit matrix
+    // (member-relations.component.ts:976 EntryLog, :1026-1031 Action/DataSaved/OID): the record's own OID,
+    // never the AccessLogID, so the row is written rather than used to close a previous one.
+    if (postAsNewEntry) {
+      accessLog.EntryLog = true;
+      accessLog.DataSaved = true;
+      accessLog.OID = theData?.OID ?? null;
+    }
+
     /* Default AccessLog Configuration */
     accessLog.GenericID = theData?.EventNo;
     accessLog.EncounterOID = theData?.EncounterOID || theData?.OID;
@@ -1211,6 +1236,11 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         accessLog.GenericID = theData?.ClaimNo;
         accessLog.NonPatientName = null;
         accessLog.IncorrectPatientOID = 0;
+        // AB#1735896: a non-patient claim has no encounter, so the generic default above
+        // (theData?.EncounterOID || theData?.OID) falls through to the claim's own record OID.
+        // Force it to 0 in that case; a patient claim's real EncounterOID is already truthy
+        // and passes through unchanged.
+        accessLog.EncounterOID = theData?.EncounterOID || 0;
         break;
       case MidasFunctions.EMHE:
       case MidasFunctions.EMHI:
@@ -1265,7 +1295,9 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         this.subSink.sink = this.accesslogService.addAuditLog(accessLog).subscribe(
           (response) => {
             //To create new entry log, we require new access logID
-            if (!this.AccessLogID) {
+            // A postAsNewEntry save row is not this page's entry log, so it must not become the
+            // AccessLogID that later exit posts close against.
+            if (!this.AccessLogID && !postAsNewEntry) {
               this.AccessLogID = response;
             }
           },
@@ -1273,6 +1305,68 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         );
       }
     }
+  }
+
+  /** logAccessOnSave - posts the Create/Modify audit-log entry BEFORE the save HTTP request is issued,
+   * giving it a head start over any navigation the save's response handler triggers. Posting the entry
+   * from inside that response handler (the pre-existing per-form pattern) races "Save & Close": the
+   * router.navigate() call destroys the component synchronously, firing ngOnDestroy -> subSink.unsubscribe()
+   * -> cancelling the audit POST in flight if it hadn't completed yet (AB#1731676, AB#1733989).
+   *
+   * Shared here (rather than duplicated per form, as first fixed independently in Neonatal/Obstetrics/
+   * Surgery - PR #7101) so every module calls one implementation. Returns the action actually posted so a
+   * caller with a document-generate branch (which skips the normal post-save flow) can post an OID-bearing
+   * Modify follow-up instead of silently dropping the audit trail (see postAccessLogUpdate).
+   *
+   * The caller MUST pair this with afterAccessLoggedSave(action) in the save's success handler - this
+   * method deliberately mutates no state, because it runs before the save is known to have succeeded.
+   * @param theData current form data, read fresh rather than via this.theData - a component that rebuilds
+   * its model object on save (buildXyz() spreading into a new object) can leave this.theData stale.
+   */
+  protected logAccessOnSave(theData: T): AccessLogAction {
+    const isNewRecord = (theData?.OID ?? 0) === 0 && this.formState === undefined;
+    const action = isNewRecord ? AccessLogAction.Create : AccessLogAction.Modify;
+    this.accessLogAdd(action, this.accessLog, this.functionCode, theData);
+    return action;
+  }
+
+  /** afterAccessLoggedSave - the success-side counterpart to logAccessOnSave, called from the save
+   * response handler once the save is known to have succeeded. It must run on EVERY successful save
+   * path, including a document-generate branch that returns early, because it does two things:
+   *  - sets AccessLogSaved, so closeAccessLog() does not post a spurious Cancel entry when the
+   *    component is later destroyed (it fires on `!this.AccessLogSaved`);
+   *  - promotes formState to Modify, so a second save of the same record logs Modify rather than a
+   *    second Create.
+   * Promoting formState here rather than inside logAccessOnSave is deliberate: logAccessOnSave runs
+   * before the save request is issued, so promoting it there left a failed save with OID still 0 but
+   * formState already 'Modify' - the user's next attempt then logged Modify for a record that had
+   * never been created.
+   * @param action the action logAccessOnSave returned for this save
+   */
+  protected afterAccessLoggedSave(action: AccessLogAction): void {
+    this.AccessLogSaved = true;
+    if (action === AccessLogAction.Create) {
+      this.formState = AccessLogAction.Modify;
+    }
+  }
+
+  /** postAccessLogUpdate - a lightweight follow-up post used only after logAccessOnSave already posted a
+   * Create with OID 0 (record didn't exist yet) and the save response has now returned the real OID.
+   * Updates the in-flight accessLog to Modify/<oid> and posts directly, without re-running accessLogAdd's
+   * function-code switch/business rules a second time for the same save.
+   * @param action the action to record (normally AccessLogAction.Modify)
+   * @param oid the OID returned by the save, or null to leave the existing OID untouched
+   */
+  protected postAccessLogUpdate(action: AccessLogAction, oid: number = null): void {
+    this.accessLog.Action = action;
+    if (oid !== null) {
+      this.accessLog.OID = oid;
+    }
+    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {
+      if (!this.AccessLogID) {
+        this.AccessLogID = response;
+      }
+    });
   }
 
   /** closeAccessLog - called from unsubscribeHandler -

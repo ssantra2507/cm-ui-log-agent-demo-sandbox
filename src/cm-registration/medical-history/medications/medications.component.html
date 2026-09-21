@@ -1,0 +1,194 @@
+<cm-app-grid
+  [theForm]="theForm"
+  [tableInfo]="tableData"
+  [pTableParam]="tableParam"
+  [expandedRowTemplateRef]="medicationExpand"
+  [isInquiry]="isInquiry"
+  [expandedRowIndex]="expandedRowIndex"
+  [enableAddBtn]="true"
+  [requiredExpandRowValidation]="true"
+  [containRowErrors]="true"
+  (blockedRowErrorsChange)="blockedRowErrors.emit($event)"
+  (getExpandedRowIndexFromStore)="setExpandedRowFromStore($event)"
+  [attr.data-testid]="testIds.cmAppGrid"
+></cm-app-grid>
+
+<!-- Inline errors are gated on `invalid && touched` (see the note in allergies.component.html) so a
+     freshly added row never renders red before the user has interacted with the field. The date pair
+     additionally marks its sibling touched in `revalidateDatePair`, so a cross-field range error is
+     visible on whichever end the user actually edited. -->
+<ng-template #medicationExpand let-grid="data" let-index="row" let-expanded="expand">
+  @if (grid) {
+  <form [formGroup]="grid">
+    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2 pb-4">
+      <div class="row">
+        <div class="form-group col-md-3 form-icon-wrapper pr-3">
+          <label class="required">Medication</label>
+          <cm-dictionary
+            formControlName="Medications"
+            dictionary="Formulary"
+            container="body"
+            class="w-100"
+            fieldLabelText="Medication"
+            lookuptitle="Medications"
+            [preferDisplayValue]="true"
+            [disabled]="isInquiry"
+            [id]="'cm_Medications' + index"
+            [cmclass]="
+              grid?.get('Medications')?.invalid && grid?.get('Medications')?.touched && submittedInvalid
+                ? 'form-icon-field-invalid'
+                : 'form-icon-field'
+            "
+            maxToReturn="100000"
+            [attr.data-testid]="testIds.medications"
+          ></cm-dictionary>
+          @if (grid?.get('Medications')?.invalid && grid?.get('Medications')?.touched && submittedInvalid) {
+          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+            validationError(grid?.get('Medications'))
+          }}</span>
+          }
+        </div>
+        <div class="form-group col-md-3 form-icon-wrapper pr-3">
+          <label>Dose</label>
+          <cm-text
+            formControlName="Dose"
+            [maxlength]="20"
+            [showMaxLengthError]="true"
+            [disabled]="isInquiry"
+            [id]="'cm_Dose' + index"
+            [cmclass]="
+              grid?.get('Dose')?.invalid && grid?.get('Dose')?.touched ? 'form-icon-field-invalid' : 'form-icon-field'
+            "
+            [attr.data-testid]="testIds.dose"
+          ></cm-text>
+          @if (grid?.get('Dose')?.invalid && grid?.get('Dose')?.touched) {
+          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+            validationError(grid?.get('Dose'))
+          }}</span>
+          }
+        </div>
+        <div class="form-group col-md-3 form-icon-wrapper pr-3">
+          <label>Frequency</label>
+          <cm-dictionarylocal
+            formControlName="Frequency"
+            container="body"
+            class="w-100"
+            fieldLabelText="Frequency"
+            lookuptitle="Frequency"
+            [dictdata]="frequencyDict"
+            [disabled]="isInquiry"
+            [id]="'cm_Frequency' + index"
+            [cmclass]="
+              grid?.get('Frequency')?.invalid && grid?.get('Frequency')?.touched
+                ? 'form-icon-field-invalid'
+                : 'form-icon-field'
+            "
+            [attr.data-testid]="testIds.frequency"
+          ></cm-dictionarylocal>
+          @if (grid?.get('Frequency')?.invalid && grid?.get('Frequency')?.touched) {
+          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+            validationError(grid?.get('Frequency'))
+          }}</span>
+          }
+        </div>
+        <div class="form-group col-md-3 form-icon-wrapper">
+          <label>Route</label>
+          <cm-dictionarylocal
+            formControlName="Route"
+            container="body"
+            class="w-100"
+            fieldLabelText="Route"
+            lookuptitle="Route"
+            [dictdata]="routeDict"
+            [disabled]="isInquiry"
+            [id]="'cm_Route' + index"
+            [cmclass]="
+              grid?.get('Route')?.invalid && grid?.get('Route')?.touched ? 'form-icon-field-invalid' : 'form-icon-field'
+            "
+            [attr.data-testid]="testIds.route"
+          ></cm-dictionarylocal>
+          @if (grid?.get('Route')?.invalid && grid?.get('Route')?.touched) {
+          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+            validationError(grid?.get('Route'))
+          }}</span>
+          }
+        </div>
+      </div>
+      <div class="row mt-3">
+        <div class="form-group col-md-3 form-icon-wrapper pr-3">
+          <label>Start Date</label>
+          <cm-date
+            formControlName="DateOfMedStart"
+            [disabled]="isInquiry"
+            [id]="'cm_DateOfMedStart' + index"
+            (changed)="revalidateDatePair(grid)"
+            [cmclass]="
+              grid?.get('DateOfMedStart')?.invalid && grid?.get('DateOfMedStart')?.touched
+                ? 'form-icon-field-invalid'
+                : 'form-icon-field'
+            "
+            [attr.data-testid]="testIds.dateOfMedStart"
+          ></cm-date>
+          @if (grid?.get('DateOfMedStart')?.invalid && grid?.get('DateOfMedStart')?.touched) {
+          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+            validationError(grid?.get('DateOfMedStart'))
+          }}</span>
+          }
+        </div>
+        <div class="form-group col-md-3 form-icon-wrapper pr-3">
+          <label>End Date</label>
+          <cm-date
+            formControlName="DateOfMedStop"
+            [disabled]="isInquiry"
+            [id]="'cm_DateOfMedStop' + index"
+            (changed)="revalidateDatePair(grid)"
+            [cmclass]="
+              grid?.get('DateOfMedStop')?.invalid && grid?.get('DateOfMedStop')?.touched
+                ? 'form-icon-field-invalid'
+                : 'form-icon-field'
+            "
+            [attr.data-testid]="testIds.dateOfMedStop"
+          ></cm-date>
+          @if (grid?.get('DateOfMedStop')?.invalid && grid?.get('DateOfMedStop')?.touched) {
+          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+            validationError(grid?.get('DateOfMedStop'))
+          }}</span>
+          }
+        </div>
+        <div class="form-group col-md-6 form-icon-wrapper">
+          <label>Physician</label>
+          <cm-dictionary
+            formControlName="OrderingPhysician"
+            dictionary="Physicians"
+            fetch="DefaultValue"
+            showDeactivate="false"
+            container="body"
+            fieldLabelText="Physician"
+            lookuptitle="Physicians"
+            [searchIndices]="physicianSearchIndex"
+            sortColumnDirection="Descending"
+            [dictLookupID]="PhysicianLookup"
+            filter="DefaultValue"
+            [disabled]="isInquiry"
+            [functionCode]="functionCode"
+            [id]="'cm_OrderingPhysician' + index"
+            IndexExactMatch="FirstSecond"
+            [UserOID]="UserOID"
+            [cmclass]="
+              grid?.get('OrderingPhysician')?.invalid && grid?.get('OrderingPhysician')?.touched
+                ? 'form-icon-field-invalid'
+                : 'form-icon-field'
+            "
+            [attr.data-testid]="testIds.orderingPhysician"
+          ></cm-dictionary>
+          @if (grid?.get('OrderingPhysician')?.invalid && grid?.get('OrderingPhysician')?.touched) {
+          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+            validationError(grid?.get('OrderingPhysician'))
+          }}</span>
+          }
+        </div>
+      </div>
+    </div>
+  </form>
+  }
+</ng-template>

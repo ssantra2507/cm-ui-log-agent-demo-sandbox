@@ -1,0 +1,215 @@
+<div #fcontainer class="row over-flow-x-hidden" [attr.data-testid]="testIds.priorConditionsTab">
+  <form
+    [formGroup]="theForm"
+    autocomplete="off"
+    autocorrect="off"
+    autocapitalize="off"
+    spellcheck="false"
+    class="min-w-100-percent"
+  >
+    <!-- Risk & Clinical History -->
+    <div>
+      <div class="pb-3"><span class="modal-title">Risk &amp; Clinical history</span></div>
+
+      <div class="form-group pb-3">
+        <sympl-check-box label="Readmit < 30" formControlName="Readmit" [attr.data-testid]="testIds.readmit"></sympl-check-box>
+      </div>
+
+      <div class="row g-3">
+        <div class="form-group col-md-6">
+          <div class="prior-cond-card border-alloy-subtle border-rounded bg-alloy-white p-3 pt-2 form-icon-wrapper">
+            <label class="pb-1 pt-0">Risk factor</label>
+            <cm-dictionarymultr
+              dictionary="InfRiskFactors"
+              fgName="RiskFactors"
+              [parentArray]="multiSelect().RiskFactors"
+              [templateItem]="{ Factor: [''], FactorName: '' }"
+              displayField="RiskFactors"
+              [disabled]="isInquiry"
+              fieldLabelText="Risk factor"
+              (changed)="detect()"
+            ></cm-dictionarymultr>
+          </div>
+          @if (theForm?.get('RiskFactors')?.invalid) {
+          <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
+            validationError(theForm?.get('RiskFactors'))
+          }}</span>
+          }
+        </div>
+        <div class="form-group col-md-6">
+          <div class="prior-cond-card border-alloy-subtle border-rounded bg-alloy-white p-3 pt-2 form-icon-wrapper">
+            <label class="pb-1 pt-0">Diagnostic</label>
+            <cm-dictionarymultr
+              dictionary="InfDiagnostics"
+              fgName="Diagnostics"
+              [parentArray]="multiSelect().Diagnostics"
+              [templateItem]="{ Diagnostic: [''], DiagnosticName: '' }"
+              displayField="Diagnostics"
+              [disabled]="isInquiry"
+              fieldLabelText="Diagnostic"
+              (changed)="detect()"
+            ></cm-dictionarymultr>
+          </div>
+          @if (theForm?.get('Diagnostics')?.invalid) {
+          <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
+            validationError(theForm?.get('Diagnostics'))
+          }}</span>
+          }
+        </div>
+      </div>
+
+      <div class="row pt-3 g-3">
+        <div class="form-group col-md-6">
+          <div class="prior-cond-card border-alloy-subtle border-rounded bg-alloy-white p-3 pt-2 form-icon-wrapper">
+            <label class="pb-1 pt-0">Implant</label>
+            <cm-dictionarymultr
+              dictionary="InfImplants"
+              fgName="Implants"
+              [parentArray]="multiSelect().Implants"
+              [templateItem]="{ Implant: [''], ImplantName: '' }"
+              displayField="Implants"
+              [disabled]="isInquiry"
+              fieldLabelText="Implant"
+              (changed)="detect()"
+            ></cm-dictionarymultr>
+          </div>
+          @if (theForm?.get('Implants')?.invalid) {
+          <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
+            validationError(theForm?.get('Implants'))
+          }}</span>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="line-divider"></div>
+
+    <!-- Preop Antimicrobial -->
+    <div class="mt-3">
+      <div class="pb-3"><span class="modal-title">Preop antimicrobial</span></div>
+      <cm-app-grid
+        #preopGridRef
+        [theForm]="preopForm"
+        [tableInfo]="preopTable"
+        [pTableParam]="preopParam"
+        [expandedRowTemplateRef]="preopExpand"
+        [isInquiry]="isInquiry"
+        [expandedRowIndex]="preopExpandedRow()"
+        [enableAddBtn]="true"
+      ></cm-app-grid>
+    </div>
+
+    <div class="line-divider"></div>
+
+    <!-- Source & Tracking -->
+    <div class="mt-3">
+      <div class="pb-3"><span class="modal-title">Source &amp; Tracking</span></div>
+      <div class="row g-3">
+        <div class="form-group col-md-6 form-icon-wrapper">
+          <label class="pb-1 pt-0" for="cm_InfoSource">Info source</label>
+          <cm-dictionary
+            formControlName="InfoSource"
+            dictionary="InformationSources"
+            fieldLabelText="Info source"
+            id="cm_InfoSource"
+            [readonly]="isInquiry"
+          ></cm-dictionary>
+        </div>
+        <div class="form-group col-md-6 form-icon-wrapper">
+          <label class="pb-1 pt-0" for="cm_Tracer">Tracer</label>
+          <cm-text formControlName="Tracer" id="cm_Tracer" [maxlength]="100" [readonly]="isInquiry"></cm-text>
+          @if (theForm?.get('Tracer')?.invalid) {
+          <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
+            validationError(theForm?.get('Tracer'))
+          }}</span>
+          }
+        </div>
+      </div>
+    </div>
+  </form>
+</div>
+
+<!-- Preop Antimicrobial expanded-row editor -->
+<ng-template #preopExpand let-grid="data" let-index="row">
+  @if (grid) {
+  <form [formGroup]="grid">
+    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
+      <div class="row g-3">
+        <div class="form-group col-md-4 form-icon-wrapper">
+          <label class="pb-1 pt-0 required">Antimicrobial</label>
+          <cm-dictionary
+            formControlName="PreopAntimicrobial"
+            dictionary="InfAntimicrobials"
+            container="body"
+            fieldLabelText="Antimicrobial"
+            [id]="'cm_PreopAntimicrobial' + index"
+            [readonly]="isInquiry"
+            [cmclass]="grid?.get('PreopAntimicrobial').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          ></cm-dictionary>
+          @if (grid?.get('PreopAntimicrobial').invalid) {
+          <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
+            validationError(grid?.get('PreopAntimicrobial'))
+          }}</span>
+          }
+        </div>
+        <div class="form-group col-md-4 form-icon-wrapper">
+          <label class="pb-1 pt-0">Dose</label>
+          <cm-text
+            formControlName="PreopAntimicrobialDose"
+            [id]="'cm_PreopAntimicrobialDose' + index"
+            [maxlength]="80"
+            [readonly]="isInquiry"
+          ></cm-text>
+          @if (grid?.get('PreopAntimicrobialDose').invalid) {
+          <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
+            validationError(grid?.get('PreopAntimicrobialDose'))
+          }}</span>
+          }
+        </div>
+        <div class="form-group col-md-4 form-icon-wrapper">
+          <label class="pb-1 pt-0">Route</label>
+          <cm-dictionary
+            formControlName="PreopAntimicrobialRoute"
+            dictionary="DrugRouteOfAdmin"
+            container="body"
+            fieldLabelText="Route"
+            [id]="'cm_PreopAntimicrobialRoute' + index"
+            [readonly]="isInquiry"
+          ></cm-dictionary>
+        </div>
+      </div>
+      <div class="row g-3 pt-3">
+        <div class="form-group col-md-4 form-icon-wrapper">
+          <label class="pb-1 pt-0">Date given</label>
+          <cm-date
+            formControlName="PreopAntimicrobialDateGiven"
+            [id]="'cm_PreopAntimicrobialDateGiven' + index"
+            [readonly]="isInquiry"
+          ></cm-date>
+          @if (grid?.get('PreopAntimicrobialDateGiven').invalid) {
+          <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
+            validationError(grid?.get('PreopAntimicrobialDateGiven'))
+          }}</span>
+          }
+        </div>
+        <div class="form-group col-md-4 form-icon-wrapper">
+          <label class="pb-1 pt-0">Time given</label>
+          <cm-time
+            formControlName="PreopAntimicrobialTimeGiven"
+            [id]="'cm_PreopAntimicrobialTimeGiven' + index"
+            [readonly]="isInquiry"
+            [cmclass]="
+              grid?.get('PreopAntimicrobialTimeGiven').invalid ? 'form-icon-field-invalid' : 'form-icon-field'
+            "
+          ></cm-time>
+          @if (grid?.get('PreopAntimicrobialTimeGiven').invalid) {
+          <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
+            validationError(grid?.get('PreopAntimicrobialTimeGiven'))
+          }}</span>
+          }
+        </div>
+      </div>
+    </div>
+  </form>
+  }
+</ng-template>

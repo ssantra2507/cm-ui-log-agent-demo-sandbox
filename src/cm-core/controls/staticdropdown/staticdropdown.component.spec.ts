@@ -62,6 +62,15 @@ describe('StaticdropdownComponent', () => {
       expect(component.Isdisabled).toBeTruthy();
     });
 
+    it('should have default readonly as false', () => {
+      expect(component.readonly).toBeFalsy();
+    });
+
+    it('should accept readonly input', () => {
+      component.readonly = true;
+      expect(component.readonly).toBeTruthy();
+    });
+
     it('should have default showClear as false', () => {
       expect(component.showClear).toBeFalsy();
     });

@@ -507,7 +507,7 @@ this.lastDocumentStatus = this.isDocumentSidebarEnabled;
     if (!fromStorage || !this.commentBaseline) {
       this.captureCommentBaseline();
     }
-    if (!fromStorage && this.workersCompEvent?.OID !== 0) {
+    if (!fromStorage) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.workersCompEvent);
     }
   }
@@ -916,6 +916,12 @@ this.lastDocumentStatus = this.isDocumentSidebarEnabled;
       this.workersCompEvent.ExtScreen = this.extScreenData;
       this.coreService.cleanupSecureCommentsFrom(this.workersCompEvent.ExtScreen);
     }
+    // Post the audit-log entry BEFORE the save request goes out, so it has a head start over the
+    // Save & Close navigation below (which destroys this component and cancels any still-in-flight
+    // subSink subscription, including a post-save audit POST) - AB#1733989, mirrors AB#1731676/PR #7101,
+    // hoisted into ModuleComponent.logAccessOnSave so it's shared rather than duplicated per form. Also
+    // fixes the document-generate branch below, which previously `return`ed before ever posting an entry.
+    const loggedAction = this.logAccessOnSave(this.workersCompEvent);
     this.subSink.sink = this.wcService
       .saveWorkersCompensation(this.workersCompEvent, this.workersCompEvent.ExtScreen, this.saveOnly)
       .subscribe(
@@ -929,22 +935,25 @@ this.lastDocumentStatus = this.isDocumentSidebarEnabled;
             // still 0 — rebuild now that the save has assigned the real OID, before the deferred
             // document-generation dispatch below reads it (AB#1705234).
             this.buildDocumentContext();
+            // Mark the save logged BEFORE the document-generate branch below, which returns early:
+            // leaving this until after it let closeAccessLog() post a spurious Cancel entry on destroy,
+            // and left formState unpromoted. Must precede every early return on a success path.
+            this.afterAccessLoggedSave(loggedAction);
             if (this.documentGenerateSelected !== null) {
               if (this.documentGenerateSelected === 'singleDocument') {
                 this.generateDocumentsComponent.loadSingleDocument();
               } else if (this.documentGenerateSelected === 'groupDocument') {
                 this.generateDocumentsComponent.loadGroupDocument();
               }
+              // The Create entry above was posted with OID 0 (record didn't exist yet); now that the
+              // save returned the real OID, follow up so the audit trail carries it instead of 0.
+              if (loggedAction === AccessLogAction.Create) {
+                this.postAccessLogUpdate(AccessLogAction.Modify, response);
+              }
               this.documentGenerateSelected = null;
               return;
             }
             this.toastService.successToast();
-            if (this.workersCompEvent.OID === 0) {
-              this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.workersCompEvent);
-            } else {
-              this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.workersCompEvent);
-            }
-            this.AccessLogSaved = true;
             if (saveAndClose) {
               this.cleanupPage(this.workersCompEvent.LockID);
               this.router.navigate([this.getReturnRoute()]);

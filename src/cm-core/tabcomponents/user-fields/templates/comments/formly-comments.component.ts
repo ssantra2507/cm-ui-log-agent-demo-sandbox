@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnInit } from '@angular/core';
+import { Component, ElementRef, OnInit, inject } from '@angular/core';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { GridCommentComponent } from 'src/cm-core/modal/gridcomment/gridcomment.component';
@@ -30,6 +30,9 @@ export class FormlyCommentsComponent extends FormlyBaseComponent implements OnIn
   commentCss: string = '';
   nospellCheck: boolean;
 
+  /** host element, used to scope DOM lookups to this field's own subtree */
+  private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
+
   /** constructor method for the Comments Component
    * @param authenticationService is the authentication service
    * @param modalService is the modal service
@@ -52,7 +55,7 @@ export class FormlyCommentsComponent extends FormlyBaseComponent implements OnIn
   ngOnInit(): void {
     this.gridName = this.fieldData?.inGrid ? this.fieldData?.parentFieldID : '';
 
-    if (this.field?.data?.field?.FieldHeight) {
+    if (this.field?.data?.field?.FieldHeight && !this.fieldData?.inGrid) {
       this.subSink.sink = timer(10).subscribe(() => {
         // AB#1706527: Scope the textarea query to this component's host element instead of the entire document.
         // The global document.querySelector('textarea') was hitting the first textarea in the DOM (e.g., the
@@ -85,11 +88,9 @@ export class FormlyCommentsComponent extends FormlyBaseComponent implements OnIn
               : this.formControl.value;
         }
 
-        this.subSink.sink = this.formControl.valueChanges.subscribe(value => {
+        this.subSink.sink = this.formControl.valueChanges.subscribe((value) => {
           if (value) {
-            this.secureCommentsDisplay = value.indexOf('---') !== -1
-              ? value.split('---')[2]
-              : value;
+            this.secureCommentsDisplay = value.indexOf('---') !== -1 ? value.split('---')[2] : value;
           } else {
             this.secureCommentsDisplay = '';
           }

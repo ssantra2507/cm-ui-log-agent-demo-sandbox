@@ -1910,7 +1910,9 @@ div#form-def-tabpanel .tabstyle .sympl-tabs-header {
     lib-focus-entry,
     app-risk-event,
     cm-risk-mgmt-patient-relations,
-    cm-quality-management
+    cm-quality-management,
+    cm-app-blood-bank,
+    cm-app-critical-care
   )
   + .side-bar {
   .sidenav-section,
@@ -1945,7 +1947,7 @@ div#form-def-tabpanel .tabstyle .sympl-tabs-header {
   }
 }
 
-.left-container:has(cm-encounter-encounter, cm-risk-mgmt-patient-relations, cm-quality-management) + .side-bar {
+.left-container:has(cm-encounter-encounter, cm-risk-mgmt-patient-relations, cm-quality-management, cm-app-blood-bank, cm-app-critical-care) + .side-bar {
   .sidenav-section,
   .sidenav-section-Document {
     height: calc(100dvh - 2.1rem);
@@ -2025,7 +2027,7 @@ div#form-def-tabpanel .tabstyle .sympl-tabs-header {
 }
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
-  .left-container:has(cm-encounter-encounter, cm-risk-mgmt-patient-relations, app-risk-event, cm-quality-management)
+  .left-container:has(cm-encounter-encounter, cm-risk-mgmt-patient-relations, app-risk-event, cm-quality-management, cm-app-blood-bank, cm-app-critical-care)
     + .side-bar {
     .sidenav-section,
     .sidenav-section-Document {

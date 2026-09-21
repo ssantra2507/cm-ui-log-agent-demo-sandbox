@@ -928,11 +928,11 @@ export class ScheduleReportComponent {
       this.autoFilledStartTime = true;
     }
     const start = this.parseLooseDate(this.startDateCtrl.value) ?? now;
-    if (this.weekly().days.length === 0) {
-      this.weekly.update((s) => ({ ...s, days: [this.weekDays[start.getDay()]] }));
-    }
     if (!this.recurrenceDefaultsSeeded) {
       this.recurrenceDefaultsSeeded = true;
+      if (this.weekly().days.length === 0) {
+        this.weekly.update((s) => ({ ...s, days: [this.weekDays[start.getDay()]] }));
+      }
       const weekDay = this.weekDays[start.getDay()];
       const week = this.nthWeekdayLabel(start);
       const monthName = this.monthNames[start.getMonth()];
