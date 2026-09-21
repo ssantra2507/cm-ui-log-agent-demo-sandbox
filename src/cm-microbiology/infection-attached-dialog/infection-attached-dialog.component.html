@@ -1,0 +1,40 @@
+<div class="modal-header">
+  <h5 class="modal-title">Select attached infection episode - {{ patientInfo }}</h5>
+</div>
+<div class="modal-body">
+  <p-table
+    [value]="rows()"
+    selectionMode="single"
+    [selection]="selectedRow()"
+    (onRowSelect)="onRowSelect($event.data)"
+    (onRowDblClick)="onRowDblClick($event.data)"
+    styleClass="p-datatable-sm"
+    [tableStyle]="{ 'table-layout': 'fixed', width: '100%' }"
+  >
+    <ng-template pTemplate="header">
+      <tr>
+        <th style="width: 22%">Date</th>
+        <th style="width: 28%">Infection</th>
+        <th style="width: 28%">Infection type</th>
+        <th class="text-center" style="width: 22%">Attach/Import</th>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-row>
+      <tr [pSelectableRow]="row">
+        <td class="text-ellipsis" [tooltip]="row.Date" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row.Date }}</td>
+        <td class="text-ellipsis" [tooltip]="row.Infection" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row.Infection }}</td>
+        <td class="text-ellipsis" [tooltip]="row.InfectionType" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row.InfectionType }}</td>
+        <td class="text-center">{{ row.Flag }}</td>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="emptymessage">
+      <tr>
+        <td colspan="4">No attached episodes found.</td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>
+<div class="modal-footer">
+  <sympl-secondary-button text="OK" (click)="ok()" [disabled]="!selectedRow()"></sympl-secondary-button>
+  <sympl-tertiary-button text="Cancel" (click)="cancel()"></sympl-tertiary-button>
+</div>

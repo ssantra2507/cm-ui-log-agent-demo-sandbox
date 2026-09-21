@@ -67,3 +67,7 @@
     display: block;
   }
 }
+
+::ng-deep .popover-content {
+  white-space: pre-line;
+}

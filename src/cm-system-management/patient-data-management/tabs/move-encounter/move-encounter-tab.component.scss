@@ -22,11 +22,11 @@
   min-width: 0;
   overflow-y: auto;
   transition: width 0.3s ease;
-  padding: 1rem;
 
   .field-label {
-    font-weight: 600;
+    font-weight: 700;
     margin-bottom: 0.25rem;
+    color: var(--alloy-alias-color-text-strong);
   }
 
   .instruction-text {
@@ -99,8 +99,9 @@
 /* ── Stage 2: encounters table ──────────────────────────────────────────── */
 
 .encounters-heading {
-  font-weight: 600;
+  font-weight: 700;
   margin-bottom: 0.5rem;
+  color: var(--alloy-alias-color-text-strong);
 }
 
 /*
@@ -143,4 +144,8 @@
     cursor: not-allowed;
     text-decoration: none;
   }
+}
+
+:host ::ng-deep p-sorticon.p-element {
+  float: right;
 }

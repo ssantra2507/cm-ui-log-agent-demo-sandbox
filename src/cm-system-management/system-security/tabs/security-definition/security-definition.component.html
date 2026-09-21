@@ -15,7 +15,7 @@
       <div class="security-section h-100">
         <div class="security-section-title">Password Complexity</div>
         <div class="row">
-          <div class="col-md-6">
+          <div class="col-md-6 form-icon-wrapper">
             <div class="d-flex align-items-center pb-1">
               <label [attr.for]="controls.minNumberChars" class="required">{{ labels[controls.minNumberChars] }}</label>
               <sympl-icon
@@ -41,7 +41,7 @@
             <span class="text-invalid">{{ errorText(controls.minNumberChars) }}</span>
             }
           </div>
-          <div class="col-md-6">
+          <div class="col-md-6 form-icon-wrapper">
             <div class="d-flex align-items-center pb-1">
               <label [attr.for]="controls.maxNumberChars" class="required">{{ labels[controls.maxNumberChars] }}</label>
               <sympl-icon
@@ -116,17 +116,6 @@
                 [adaptivePosition]="false"
               ></sympl-icon>
             </div>
-            <cm-text
-              [formControlName]="controls.numberGraceLogins"
-              inputmode="numeric"
-              [maxlength]="3"
-              [readonly]="isInquiry"
-              [cmclass]="fieldClass(controls.numberGraceLogins)"
-              [attr.data-testid]="testIds.numberGraceLogins"
-            ></cm-text>
-            @if (errorText(controls.numberGraceLogins)) {
-            <span class="text-invalid">{{ errorText(controls.numberGraceLogins) }}</span>
-            }
           </div>
           <div class="col-md-6">
             <div class="d-flex align-items-center pb-1">
@@ -144,6 +133,23 @@
                 [adaptivePosition]="false"
               ></sympl-icon>
             </div>
+          </div>
+        </div>
+        <div class="row">
+          <div class="col-md-6 form-icon-wrapper">
+            <cm-text
+              [formControlName]="controls.numberGraceLogins"
+              inputmode="numeric"
+              [maxlength]="3"
+              [readonly]="isInquiry"
+              [cmclass]="fieldClass(controls.numberGraceLogins)"
+              [attr.data-testid]="testIds.numberGraceLogins"
+            ></cm-text>
+            @if (errorText(controls.numberGraceLogins)) {
+            <span class="text-invalid">{{ errorText(controls.numberGraceLogins) }}</span>
+            }
+          </div>
+          <div class="col-md-6 form-icon-wrapper">
             <cm-text
               [formControlName]="controls.numberPasswordAttempts"
               inputmode="numeric"
@@ -191,7 +197,7 @@
       <div class="security-section">
         <div class="security-section-title">Password Lifecycle</div>
         <div class="row">
-          <div class="col-md-6">
+          <div class="col-md-6 form-icon-wrapper">
             <div class="d-flex align-items-center pb-1">
               <label [attr.for]="controls.daysUntilPasswordExpires" class="required">{{
                 labels[controls.daysUntilPasswordExpires]
@@ -219,7 +225,7 @@
             <span class="text-invalid">{{ errorText(controls.daysUntilPasswordExpires) }}</span>
             }
           </div>
-          <div class="col-md-6">
+          <div class="col-md-6 form-icon-wrapper">
             <div class="d-flex align-items-center pb-1">
               <label [attr.for]="controls.daysUntilPasswordCanChange" class="required">{{
                 labels[controls.daysUntilPasswordCanChange]
@@ -249,7 +255,7 @@
           </div>
         </div>
         <div class="row mt-3">
-          <div class="col-md-12">
+          <div class="col-md-12 form-icon-wrapper">
             <div class="d-flex align-items-center pb-1">
               <label [attr.for]="controls.numberPasswordsInHistory" class="required">{{
                 labels[controls.numberPasswordsInHistory]

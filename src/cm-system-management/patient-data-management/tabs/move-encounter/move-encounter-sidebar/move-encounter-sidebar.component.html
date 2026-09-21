@@ -4,7 +4,7 @@
 -->
 <div class="move-encounter-sidebar" [attr.data-testid]="testIds.panel">
   <div class="sidebar-header">
-    <div class="d-flex align-items-center justify-content-between mb-3">
+    <div class="d-flex align-items-center justify-content-between">
       <h3 class="sidebar-title mb-0">{{ panelTitle }}</h3>
       <sympl-icon
         name="si-x"
@@ -13,8 +13,8 @@
         [attr.data-testid]="testIds.panel + '-close-btn'"
       ></sympl-icon>
     </div>
-    <sympl-separator type="horizontal"></sympl-separator>
   </div>
+  <sympl-separator type="horizontal"></sympl-separator>
 
   <div class="sidebar-body">
     @if (lockBanner) {
@@ -24,50 +24,34 @@
         long as the panel is open, mirroring System Security's "the modal is once; the bar is always"
         (18.21 §3.5).
       -->
-      <sympl-message-bar
-        lang="en"
-        icon-style="standard"
-        message-bar-type="warning"
-        overlay="false"
-        persistent="true"
-        [visible]="true"
-        class="d-block mb-3"
-        [message]="lockBanner"
-        [attr.data-testid]="testIds.lockBanner"
-      ></sympl-message-bar>
+      <div class="warning-banner mb-3" [attr.data-testid]="testIds.lockBanner">
+        <sympl-icon name="si-alert-triangle" size="md" color="warning" class="warning-banner-icon"></sympl-icon>
+        <p class="warning-banner-text">{{ lockBanner }}</p>
+      </div>
     }
 
     <!--
       D-6 (revised): one condensed banner replaces the two separate legacy/irreversibility warnings —
       confirmed against the design screenshot's exact wording. See move-encounter.constants.ts.
-      `header` + `message` (rather than one `message` string) is what makes "This action cannot be
-      undone." render bold — `sympl-message-bar`'s own `.sympl-message-bar__header` is `font-weight:
-      700`, `.sympl-message-bar__content` is 400 (`sympl-message-bar.cjs.entry.js`). `stacked="true"`
-      puts the header on its own line above the body instead of running them together inline.
 
-      `[visible]="true"` is REQUIRED, not decorative — confirmed by reading the compiled
-      `sympl-message-bar` source (`@symplr-ux/alloy-components`): its internal `state.visible`
-      defaults to `false` and `render()` returns nothing while it's false. `state.visible` only
-      flips to `true` via an explicit `show()` call or `componentWillRender`'s check on the `visible`
-      prop (deprecated for removal, but still the only declarative way to trigger it today).
-      Confirmed live via `getComputedStyle`/DOM inspection: without this, `innerHTML` is empty and
-      `clientHeight` is 0 — the bar silently renders nothing despite `message`/attrs all being
-      correctly set. The existing `term-edit.component.html` usage has this exact same gap and is
-      equally silently broken; not something to copy.
+      Hand-built instead of `sympl-message-bar`: that component renders `header` and `message` as two
+      separate flex children of `.sympl-message-bar__body__content` (`sympl-message-bar.cjs.entry.js`)
+      — never as one running paragraph. There is no `stacked` `@Prop` at all (checked
+      `components.d.ts`), so the `stacked="true"` this replaced was a no-op attribute; the real
+      layout switch is the component's own resize-driven `checkOverflow()`, which either keeps both
+      as a single-line row (truncating with `white-space:nowrap`) or promotes them to a `.multiline`
+      *stacked* column — header alone on its own line, message starting a new block below it. Neither
+      mode reproduces the screenshot's single paragraph, where "This action cannot be undone." is an
+      inline bold lead-in that the rest of the sentence wraps directly against. `message` also only
+      ever renders as a plain-text JSX child, so passing it a `<strong>`-laced string would show the
+      literal tag text, not bold markup.
     -->
-    <sympl-message-bar
-      lang="en"
-      icon-style="standard"
-      message-bar-type="warning"
-      overlay="false"
-      persistent="true"
-      stacked="true"
-      [visible]="true"
-      class="d-block mb-3"
-      [header]="warningMessageHeader"
-      [message]="warningMessage"
-      [attr.data-testid]="testIds.warningBanner"
-    ></sympl-message-bar>
+    <div class="warning-banner mb-3" [attr.data-testid]="testIds.warningBanner">
+      <sympl-icon name="si-alert-triangle" size="md" color="warning" class="warning-banner-icon"></sympl-icon>
+      <p class="warning-banner-text">
+        <strong>{{ warningMessageHeader }}</strong>&nbsp;{{ warningMessage }}
+      </p>
+    </div>
 
     <div class="panel-section panel-section--encounter" [attr.data-testid]="testIds.sourceSummary">
       <div class="panel-section-title">Encounter</div>
@@ -86,16 +70,24 @@
         <div class="destination-card" [attr.data-testid]="testIds.destinationCard">
           <div class="destination-card-row">
             <div class="destination-card-cell">
-              <div class="destination-card-label">Moving to</div>
-              <div class="destination-card-value">{{ destinationPatientLabel || 'Selected patient' }}</div>
+              <div>
+                <div class="destination-card-label">Moving to</div>
+                <div class="destination-card-value fw-bold">{{ destinationPatientLabel || 'Selected patient' }}</div>
+              </div>
             </div>
+            <sympl-separator type="vertical"></sympl-separator>
             <div class="destination-card-cell">
-              <div class="destination-card-label">DOB</div>
-              <div class="destination-card-value">{{ destinationPatientDOB || '—' }}</div>
+              <div>
+                <div class="destination-card-label">DOB</div>
+                <div class="destination-card-value">{{ destinationPatientDOB || '—' }}</div>
+              </div>
             </div>
+            <sympl-separator type="vertical"></sympl-separator>
             <div class="destination-card-cell">
-              <div class="destination-card-label">MRN / ID</div>
-              <div class="destination-card-value">{{ destinationPatientMRN || '—' }}</div>
+              <div>
+                <div class="destination-card-label">MRN / ID</div>
+                <div class="destination-card-value">{{ destinationPatientMRN || '—' }}</div>
+              </div>
             </div>
             <button
               type="button"
