@@ -1,0 +1,102 @@
+<!--
+  System Manager -> Monitor Processor Status (legacy SystemManager/ProcessorStatusMonitor.vb, MPS).
+
+  A read-only, auto-refreshing dashboard. This template owns the title bar, the horizontal top button
+  bar (D-9), the tabset and each tab's read-only grid. There is no Save/Cancel footer — the page closes
+  via the open-items pill "X" only (D-11).
+-->
+<div class="processor-status-monitor-page position-relative">
+  <div class="d-flex flex-column pt-4 scrollbar processor-status-monitor-content">
+    <div class="flex-grow-1 d-flex flex-column col-md-12 padding-content">
+      <div class="container-fluid form-top-bar">
+        <div class="main-title-container">
+          <div class="title title-container">
+            <h1 class="page-title mt-0">{{ title }}</h1>
+          </div>
+          <!--
+            Horizontal top button bar (D-9), replacing legacy's vertical right rail.
+            "Midas Interface" and "Msg Queue" are out of scope for this task — rendered disabled, they
+            route nowhere. "Refresh" is page-level (D-10). No Close button (D-11).
+          -->
+          <div class="button-group d-flex align-items-center">
+            <sympl-tertiary-button
+              text="Midas Interface"
+              [disabled]="true"
+              title="Not yet available"
+              [attr.data-testid]="'psm-midas-interface-btn'"
+            ></sympl-tertiary-button>
+            <sympl-tertiary-button
+              text="Msg Queue"
+              [disabled]="true"
+              title="Not yet available"
+              [attr.data-testid]="'psm-msg-queue-btn'"
+            ></sympl-tertiary-button>
+            <sympl-tertiary-button
+              icon="si-refresh-cw"
+              text="Refresh"
+              class="mirror-sympl-tools-menu -mx-1"
+              aria-label="Refresh"
+              (click)="onRefresh()"
+              [attr.data-testid]="'psm-refresh-btn'"
+            ></sympl-tertiary-button>
+            <sympl-tertiary-button
+              icon="si-help-circle"
+              text="Help"
+              class="mirror-sympl-tools-menu -mx-1"
+              aria-label="Open Help Document"
+              (click)="onHelp()"
+              [attr.data-testid]="'psm-help-btn'"
+            ></sympl-tertiary-button>
+          </div>
+        </div>
+      </div>
+
+      <div class="container-fluid no-padding alloybody form-background">
+        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area mt-2">
+          <div class="tabs-container">
+            <sympl-tabs
+              #psmTabsRef
+              has-separator="true"
+              has-extended-separator="false"
+              (selectedTabWithInfo)="onTabSelect($event.detail.name)"
+            >
+              <!-- Tab 1 — Processors -->
+              <sympl-tab name="Processors" [selected]="activeTab === 'Processors'">
+                <!--
+                  Refresh Interval selector — Processors tab only (D-4), matching legacy's cboRefresh
+                  living inside tpProcessors. sympl-dropdown emits the selected key on (symplvalue).
+                -->
+                <div class="d-flex justify-content-end align-items-center mb-2">
+                  <sympl-dropdown
+                    label="Refresh Interval"
+                    name="refreshInterval"
+                    [searchable]="false"
+                    [showClear]="false"
+                    [options]="refreshIntervalOptions"
+                    [value]="refreshIntervalSeconds"
+                    (symplvalue)="onRefreshIntervalChange($event)"
+                    [attr.data-testid]="'psm-refresh-interval'"
+                  ></sympl-dropdown>
+                </div>
+                <cm-processor-status-processors [processors]="processors"></cm-processor-status-processors>
+              </sympl-tab>
+
+              <!-- Tab 2 — Disks -->
+              <sympl-tab name="Disks" [selected]="activeTab === 'Disks'">
+                <cm-processor-status-disks [disks]="disks"></cm-processor-status-disks>
+              </sympl-tab>
+
+              <!-- Tab 3 — Databases -->
+              <sympl-tab name="Databases" [selected]="activeTab === 'Databases'">
+                <cm-processor-status-databases
+                  [databases]="databases"
+                  (sortChanged)="onDatabasesSortChanged($event)"
+                ></cm-processor-status-databases>
+              </sympl-tab>
+            </sympl-tabs>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

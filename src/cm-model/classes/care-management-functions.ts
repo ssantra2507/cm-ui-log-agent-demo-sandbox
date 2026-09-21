@@ -1469,6 +1469,27 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode];
     },
   };
+
+  /**
+   * System Manager -> Monitor Processor Status (legacy SystemManager/ProcessorStatusMonitor.vb,
+   * function code MPS). A read-only, auto-refreshing system-health dashboard — no patient/encounter/
+   * episode context, no record and no lock. `FeatureLevel.System` pins `lockCheckID = 1` so the
+   * pre-navigation lock check always passes, matching the FilesAndInterfaces / PatientDataManagement
+   * family above. Single function code, so `GetPillKey` returns MPS itself.
+   */
+  public static ProcessorStatusMonitor: CMModuleFunction = {
+    IDEdit: MidasFunctions.MPS,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/processor-status-monitor/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.MPS],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
 }
 
 /** Reference Class for all Care Management Functions */
@@ -2372,6 +2393,18 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.MVENC,
       ClickAction: 'openDefaultRouteFunction',
     },
+    // Monitor Processor Status (MPS). Read-only system-health dashboard. The row is required for the
+    // same three reasons the System Security / Patient Data rows above document: `isFunctionSupported(MPS)`
+    // must be true or `routeToPage` refuses to navigate; `openDefaultRouteFunction` has an explicit case
+    // in `sidebar.component.ts`'s `clickEventHandler`, so a Favorite on this form launches it instead of
+    // falling through to the default arm's "... is not a valid function." toast (CF-023); and the
+    // mega-menu leaf below resolves its DisplayName from this list. Single function code, so no
+    // `AlternateFunctionCodes`. No `inDevelopmentStatus`: the screen is implemented, so it ships visible.
+    {
+      DisplayName: 'Monitor Processor Status',
+      FunctionCode: MidasFunctions.MPS,
+      ClickAction: 'openDefaultRouteFunction',
+    },
   ];
 
   /** Care Management Functions class constructor */
@@ -2915,6 +2948,23 @@ export class CareManagementFunctions {
         SubMenus: [
           {
             FunctionCode: MidasFunctions.MVENC,
+          },
+        ],
+      },
+      /*
+       * Monitor Processor Status — its own top-level group (a system-health dashboard, not a
+       * dictionary or a data-correction utility), following the one-group/one-entry shape the
+       * Patient Data Management group above uses. Single function code (MPS), so no alternates.
+       * Icon `si-activity` is a proposal pending an icon-selection convention for monitoring
+       * screens — see the task's Open questions.
+       */
+      {
+        FunctionCode: MidasFunctions.MPS,
+        DisplayName: 'Monitor Processor Status',
+        icon: 'si-activity',
+        SubMenus: [
+          {
+            FunctionCode: MidasFunctions.MPS,
           },
         ],
       },

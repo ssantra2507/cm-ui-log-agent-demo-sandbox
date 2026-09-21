@@ -109,6 +109,21 @@ export const routes: Routes = [
     canActivate: [AuthenticationGuard],
     runGuardsAndResolvers: 'pathParamsChange',
   },
+  /*
+   * Monitor Processor Status (System Manager -> Monitor Processor Status). Top-level for the same
+   * reason system-security, files-interfaces and patient-data-management are: 'system-management'
+   * children are a bare ':FunctionCode' catch-all owned by the dictionaries screen, so MPS would be
+   * swallowed by it.
+   */
+  {
+    path: 'processor-status-monitor',
+    loadChildren: () =>
+      import('src/cm-system-management/processor-status-monitor/processor-status-monitor-routing.module').then(
+        (m) => m.processorStatusMonitorRoutes
+      ),
+    canActivate: [AuthenticationGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+  },
   {
     path: 'preview',
     loadChildren: () => import('src/cm-form-preview/cm-form-preview.module').then((m) => m.CmFormPreviewModule),

@@ -1,0 +1,11 @@
+// Clickable column headers drive a server-side re-sort (not PrimeNG's client sort).
+.psm-sortable {
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+
+  sympl-icon {
+    margin-left: 0.25rem;
+    vertical-align: middle;
+  }
+}

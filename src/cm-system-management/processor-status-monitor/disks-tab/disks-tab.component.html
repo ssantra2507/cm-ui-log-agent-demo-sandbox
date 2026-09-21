@@ -1,0 +1,28 @@
+<!-- Disks tab grid (read-only, non-sortable). Two columns per the task's Disks tools-bar table. -->
+<p-table
+  [value]="disks"
+  dataKey="DriveLetter"
+  [rowTrackBy]="trackByDrive"
+  styleClass="p-datatable-sm psm-grid"
+  [attr.data-testid]="'psm-disks-grid'"
+>
+  <ng-template pTemplate="header">
+    <tr>
+      <th>Drive</th>
+      <th>Free Space</th>
+    </tr>
+  </ng-template>
+
+  <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
+    <tr [attr.data-testid]="'psm-disks-row-' + rowIndex">
+      <td class="p-2">{{ cellText(row.DriveLetter) }}</td>
+      <td class="p-2">{{ cellText(row.FreeSpace) }}</td>
+    </tr>
+  </ng-template>
+
+  <ng-template pTemplate="emptymessage">
+    <tr>
+      <td colspan="2" class="p-3">No drives to display.</td>
+    </tr>
+  </ng-template>
+</p-table>

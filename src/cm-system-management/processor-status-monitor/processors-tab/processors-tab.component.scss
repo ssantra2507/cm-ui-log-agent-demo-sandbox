@@ -1,0 +1,14 @@
+// Colour-coded Status cell (D-1). Green RUNNING, red STOPPED, grey everything else.
+.psm-status-running {
+  color: var(--alloy-color-success, #1a7f37);
+  font-weight: 600;
+}
+
+.psm-status-stopped {
+  color: var(--alloy-color-danger, #b42318);
+  font-weight: 600;
+}
+
+.psm-status-other {
+  color: var(--alloy-color-neutral, #6c757d);
+}

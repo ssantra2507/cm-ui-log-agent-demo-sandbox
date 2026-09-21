@@ -1,0 +1,43 @@
+<!--
+  Databases tab grid (read-only). 10 columns per the task's Databases tools-bar table. Sorting is a
+  server-side round-trip per header click (not PrimeNG client sort — the cells are opaque server
+  strings). The chevron shows the current column/order.
+-->
+<p-table
+  [value]="databases"
+  dataKey="Name"
+  [rowTrackBy]="trackByName"
+  styleClass="p-datatable-sm psm-grid"
+  [attr.data-testid]="'psm-databases-grid'"
+>
+  <ng-template pTemplate="header">
+    <tr>
+      @for (col of columns; track col.index) {
+      <th
+        class="psm-sortable"
+        (click)="onColumnClick(col.index)"
+        [attr.data-testid]="'psm-databases-col-' + col.field"
+      >
+        {{ col.label }}
+        @if (currentSortColumn === col.index) {
+        <sympl-icon [name]="currentSortOrder === 0 ? 'si-chevron-up si-sm' : 'si-chevron-down si-sm'"></sympl-icon>
+        }
+      </th>
+      }
+    </tr>
+  </ng-template>
+
+  <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
+    <tr [attr.data-testid]="'psm-databases-row-' + rowIndex">
+      @for (col of columns; track col.index) {
+      <td class="p-2">{{ cellText(row[col.field]) }}</td>
+      }
+    </tr>
+  </ng-template>
+
+  <ng-template pTemplate="emptymessage">
+    <tr>
+      <td [attr.colspan]="columns.length" class="p-3">No databases to display.</td>
+    </tr>
+  </ng-template>
+</p-table>
