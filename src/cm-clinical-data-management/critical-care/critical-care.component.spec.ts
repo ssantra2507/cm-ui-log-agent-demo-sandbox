@@ -222,7 +222,11 @@ describe('CriticalCareComponent', () => {
       'setItemBlockClose',
       'closePill',
       'handleDirtyStatus',
+      // Read by ngAfterViewChecked, which runs on any full CD pass (e.g. flushEffects in the
+      // countEffect specs) — without it those passes throw before reaching the assertion.
+      'cameFromWorklist',
     ]);
+    mockOpenItemsService.cameFromWorklist.and.returnValue(false);
     mockOpenItemsService.getItem.and.returnValue({
       componentKey: 'CE|200|100|500',
       id: 0,
@@ -2479,6 +2483,30 @@ describe('CriticalCareComponent', () => {
     });
   });
 
+  // ======== countEffect (constructor effect) ========
+  // Bug fix: deleting a document happens inside the shared side panel, which only raises
+  // coreService.countOfDocument. Without this effect the "Document list (N)" label kept the stale
+  // pre-delete count, because countOfList() was never re-run.
+  describe('countEffect', () => {
+    it('should refresh the document count when countOfDocument is raised', () => {
+      const spy = spyOn(component as any, 'countOfList');
+      // Raise the shared signal; the constructor-registered effect reacts on flush.
+      mockCoreService.countOfDocument.set(true);
+      (TestBed as any).flushEffects?.();
+      expect(spy).toHaveBeenCalled();
+    });
+
+    it('should NOT refresh the count when the signal is false', () => {
+      // Consume the effect's initial run (fires once on first flush at the default false value).
+      (TestBed as any).flushEffects?.();
+      const spy = spyOn(component as any, 'countOfList');
+      // Setting false when already false does not re-trigger the effect (signal equality).
+      mockCoreService.countOfDocument.set(false);
+      (TestBed as any).flushEffects?.();
+      expect(spy).not.toHaveBeenCalled();
+    });
+  });
+
   // ===========================================================================
   // registerForSidebarComments — the ONLY editor for the Comments field (D-3)
   // ===========================================================================
@@ -3225,6 +3253,12 @@ describe('CriticalCareComponent', () => {
       component.sidebarEnabled = false;
       component.ngOnDestroy();
       expect((component as any).lastDocumentStatus).toBeFalse();
+    });
+
+    it('should destroy the constructor-registered count effect', () => {
+      const destroySpy = spyOn((component as any).countEffect, 'destroy');
+      component.ngOnDestroy();
+      expect(destroySpy).toHaveBeenCalled();
     });
   });
 
