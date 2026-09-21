@@ -75,6 +75,8 @@
     [loading]="loadingEncounter()"
     dataKey="OID"
     styleClass="p-datatable-sm move-encounter-grid"
+    [customSort]="true"
+    (sortFunction)="sortEncounters($event)"
     [attr.data-testid]="testIds.encountersTable"
   >
     <ng-template pTemplate="header">
@@ -109,7 +111,7 @@
         (click)="selectEncounter(row.OID)"
         [attr.data-testid]="testIds.encounterRow + '-' + rowIndex"
       >
-        <!-- "Start date" shows the date only — `dateText` drops any time the payload appended to it. -->
+        <!-- "Start date/time" shows the full date and time from the server payload. -->
         <td
           class="p-2 text-nowrap"
           [tooltip]="dateTooltip(row.StartDate)"
@@ -173,9 +175,10 @@
         >
           <span [ngClass]="isBlocked(row.EndDate) ? 'private' : ''">{{ cellText(row.EndDate) }}</span>
         </td>
-        <td class="p-2 text-nowrap text-end">
+        <td class="p-2">
           <sympl-tertiary-button
             type="button"
+            size="xs"
             text="Move Encounter"
             [disabled]="isInquiry || loadingEncounter()"
             (click)="$event.stopPropagation(); selectEncounter(row.OID)"
