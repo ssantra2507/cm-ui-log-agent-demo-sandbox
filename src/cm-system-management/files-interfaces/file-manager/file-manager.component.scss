@@ -133,7 +133,7 @@
       row-border swap [virtualScrollItemSize]="38" needs to stay in sync. Scoped to that class, so it
       touches no other grid even though this mixin call sits inside this component's own wrapper too.
     */
-    @include virtualScrollGrid();
+    @include virtualScrollGrid('virtual-scroll-grid', 38px);
   }
 
   /* Folder tree (D-2) */

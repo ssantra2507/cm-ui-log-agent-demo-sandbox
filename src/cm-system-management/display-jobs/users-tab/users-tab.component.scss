@@ -53,30 +53,23 @@
 }
 
 /*
- * This grid carries the shared "virtual-scroll-grid" class (see its styleClass in the template),
- * picked up by virtualScrollGrid() in cm-app/commonmixins.scss — the flex/height chain
- * scrollHeight="flex" needs, the width fix for table-layout: auto's blank-strip gap, and the
- * row-border swap [virtualScrollItemSize]="43" needs to stay in sync.
+ * Apply the base scrollable grid layout (flex/height chain for scrollHeight="flex").
+ * No virtual scroll, so we use scrollableGrid instead of virtualScrollGrid.
  */
 .users-tab__grid {
-  @include virtualScrollGrid(43px);
+  @include scrollableGrid('display-jobs-users-grid');
 }
 
 /*
- * D-22. Hover and the selected (`p-highlight`) row now share the same tint (display-jobs.component.scss)
+ * D-22. Hover and the selected (`p-highlight`) row share the same tint (display-jobs.component.scss)
  * — distinguished instead by the left `box-shadow` edge below, which only the selected row carries.
  * `cursor: pointer` stays local to this tab: users-tab has row selection, jobs-tab does not (see its
  * own D-22 comment).
- *
- * box-shadow doesn't merge across rules — virtualScrollGrid() already puts an !important bottom-line
- * shadow on every row, so the selected row's own shadow must restate that same line alongside its left
- * accent, or selecting a row would silently erase its bottom separator.
  */
 .users-tab__grid ::ng-deep .display-jobs-users-grid {
   /*
-    CF-022: the template marks these td's "text-ellipsis" but that class was never actually defined
-    here — without it, a long value (an IPv6 address, e.g.) wraps onto a second line, and virtual scroll
-    has no fixed row height left to be right about (see virtualScrollGrid()'s $rowHeight doc comment).
+    CF-022: the template marks these td's "text-ellipsis" to prevent long values (e.g., IPv6 addresses)
+    from wrapping.
   */
   td.text-ellipsis {
     max-width: 0;

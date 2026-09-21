@@ -45,21 +45,17 @@
     <!-- No modifier class needed: the panel is a fixed-basis flex sibling, so the grid narrows by itself. -->
     <div class="users-tab__grid">
       <!--
-        CF-036: scrollable + scrollHeight="flex" + virtualScroll. The flex scroll height is what keeps the
-        header row fixed and the body scrolling inside the tab; virtual scroll is what keeps a namespace
-        with hundreds of sessions responsive. `[virtualScrollItemSize]` MUST match the rendered row height
-        or the scrollbar and the rows disagree.
+        Scrollable grid with fixed header. The flex scroll height keeps the header row fixed and the body
+        scrolling inside the tab.
       -->
       <p-table
         [value]="filteredRows()"
         [loading]="isLoading()"
         dataKey="SessionID"
         [rowTrackBy]="trackBySessionId"
-        styleClass="p-datatable-sm display-jobs-users-grid virtual-scroll-grid"
+        styleClass="p-datatable-sm display-jobs-users-grid"
         [scrollable]="true"
         scrollHeight="flex"
-        [virtualScroll]="true"
-        [virtualScrollItemSize]="43"
         sortField="UserName"
         [sortOrder]="1"
         [attr.data-testid]="'display-jobs-users-grid'"

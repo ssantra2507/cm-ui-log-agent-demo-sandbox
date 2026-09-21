@@ -264,11 +264,7 @@
   }
 
   /*
-   * Both tabs' grids carry "virtual-scroll-grid" (commonmixins.scss), which already draws the row
-   * divider as a `box-shadow` on the `<tr>` — a real `border-bottom` on `<td>` here would add actual
-   * height to the row, drifting it away from CDK's fixed `[virtualScrollItemSize]`, and the two lines
-   * would double up wherever that drift caught up with the next row. So no border-bottom is set here;
-   * the mixin is the only row-divider source for these two grids.
+   * Shared styling for both grids (Jobs and Users). Row hover and highlight styling.
    */
   .display-jobs-jobs-grid,
   .display-jobs-users-grid {
