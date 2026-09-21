@@ -4,6 +4,7 @@ import {
   Component,
   computed,
   CUSTOM_ELEMENTS_SCHEMA,
+  effect,
   EventEmitter,
   inject,
   Input,
@@ -28,8 +29,11 @@ import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientl
 import { CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { GetDefaultAccessLog } from 'src/cm-model/public-api';
 import { PatientLookupDetails } from 'src/cm-model/patient';
+import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
+import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { EncMoveDataService } from 'src/cm-services/system-management/enc-move.service';
@@ -157,7 +161,15 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
   private readonly accessLogService = inject(AccessLogService);
   private readonly authenticationService = inject(AuthenticationService);
   private readonly toastService = inject(ToastNotificationService);
+  private readonly dictionaryService = inject(DictionaryService);
+  private readonly sidebarCommentService = inject(SidebarCommentsService);
   private readonly cd = inject(ChangeDetectorRef);
+
+  /** `EncounterType_505` code -> display name, resolved once (same dictionary legacy's own Move
+   * Encounter grid resolves the column against — `EncMove.vb`'s `Dictionary>EncounterType_505`
+   * `Style=DictionaryLookup`). Falls back to the raw code if unresolved (map not yet loaded, or the
+   * code isn't in the dictionary), so nothing regresses while the GET is in flight. */
+  private readonly encounterTypeNames = new Map<string, string>();
 
   /** The one live subscription on the shared patient-lookup result stream, if any. See `openPatientLookup`. */
   private lookupResultSubscription?: Subscription;
@@ -239,12 +251,60 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
 
   constructor(modalService: BsModalService) {
     super(modalService);
+    // Mirrors `panelOpen` into the shared status subject the same bidirectional way
+    // `crosstab-sidebar.component.ts` mirrors its own open/close into `setCrossTabSidebarStatus` —
+    // `LayoutComponent` reacts to this to force the Favorites/Notifications flyout closed whenever
+    // this panel opens.
+    effect(() => this.sidebarCommentService.setMoveEncounterSidebarStatus(this.panelOpen()));
   }
 
   override ngOnInit(): void {
     if (this.restoredState) {
       this.applyState(this.restoredState);
     }
+
+    this.loadEncounterTypeNames();
+
+    // Mirrors `crosstab-sidebar.component.ts`'s own `crossTabCloseRequest$` subscription: when the
+    // user opens Favorites/Notifications while this panel is open, `LayoutComponent` asks this panel
+    // to close itself (rather than just hiding it), so the held lock is released too — then reopens
+    // Favorites once `setMoveEncounterSidebarStatus(false)` confirms the close (see the `effect` above).
+    this.subSink.sink = this.sidebarCommentService.moveEncounterCloseRequest$.subscribe(() => {
+      this.closePanel();
+    });
+  }
+
+  /**
+   * Without this, navigating away while the panel is still open (e.g. clicking a mega-menu link
+   * instead of Cancel) leaves `showMoveEncounterSidebar` stuck `true` in the shared, app-root-scoped
+   * `SidebarCommentsService` — the `effect` in the constructor stops mirroring `panelOpen` once this
+   * component is destroyed, so it never gets a final `false`. Every other module's `LayoutComponent`
+   * then reads that stale `true` forever, and `onSidebarTogglerClicked` routes every future Favorites
+   * click into `requestCloseMoveEncounterSidebar()` — a no-op once this component is gone — instead of
+   * opening Favorites. Releasing the lock here also matches every other exit path's `cleanupPage`
+   * obligation for a lock this tab may still be holding.
+   */
+  override ngOnDestroy(): void {
+    if (this.panelOpen()) {
+      this.closePanel();
+    }
+    this.sidebarCommentService.setMoveEncounterSidebarStatus(false);
+    super.ngOnDestroy();
+  }
+
+  /** Fetches `EncounterType_505` once and builds the code -> name map `applySourcePatient` resolves
+   * each row's raw code against. */
+  private loadEncounterTypeNames(): void {
+    this.subSink.sink = this.dictionaryService.getDictionary(DictionaryEnum.EncounterType, {}, false).subscribe({
+      next: (response) => {
+        for (const term of response?.Results?.Dict ?? []) {
+          if (term?.Code) {
+            this.encounterTypeNames.set(term.Code, term.Name ?? term.Description ?? term.DisplayValue ?? term.Code);
+          }
+        }
+      },
+      error: (err) => console.error('Unable to load EncounterType dictionary', err),
+    });
   }
 
   // ---------------------------------------------------------------------------
@@ -368,7 +428,7 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
         OID: encounter?.OID ?? 0,
         StartDate: encounter?.StartDate ?? '',
         EndDate: encounter?.EndDate ?? '',
-        EncounterType: encounter?.EncounterType ?? '',
+        EncounterType: this.encounterTypeNames.get(encounter?.EncounterType) ?? encounter?.EncounterType ?? '',
         FacilityName: encounter?.FacilityName ?? '',
         Diagnosis: encounter?.Diagnosis ?? '',
         AdmittingPhys: encounter?.AdmittingPhys ?? '',
