@@ -293,7 +293,10 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
                     }
                   } else {
                     if (
-                      (guidHyperlinkObject.functionCode === 'URSE' || guidHyperlinkObject.functionCode === 'URSI') &&
+                      (guidHyperlinkObject.functionCode === 'URSE' ||
+                        guidHyperlinkObject.functionCode === 'URSI' ||
+                        guidHyperlinkObject.functionCode === 'BE' ||
+                        guidHyperlinkObject.functionCode === 'BI') &&
                       accessGUID
                     ) {
                       this.launchFeature(guidHyperlinkObject);

@@ -9,7 +9,7 @@ import {
   OnInit,
   signal,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import {
   AbstractControl,
   AsyncValidatorFn,
@@ -126,6 +126,7 @@ export class MedicalRecordsComponent
   // the shape of the constructor parameter list, so anything the base class does not need goes here.
   public commonPropertiesService = inject(CommonPropertiesService);
   private medicalRecordsService = inject(MedicalRecordsService);
+  private readonly location = inject(Location);
 
   /** the single reactive form (header fields + the Fields FormArray for the criteria panel). */
   public medicalRecordsForm: UntypedFormGroup;
@@ -884,7 +885,14 @@ export class MedicalRecordsComponent
 
   /** rewriteURL rebuilds the pill key/route after a new record takes its server-assigned OID, so a
    *  later pill restore or refresh reaches the SAME record. The Focus-family key is formOID-bearing,
-   *  so both the definition and the record OID have to be carried. */
+   *  so both the definition and the record OID have to be carried.
+   *
+   *  Uses location.go() (not router.navigate) so the browser URL and the OpenItems entry are
+   *  updated in-place WITHOUT triggering Angular routing. router.navigate would destroy and recreate
+   *  the component (because shouldReuseRoute = () => false is set globally in ngOnInit), causing a
+   *  second pill registration cycle and allowing a duplicate pill to open when the same record is
+   *  later opened from the worklist or patient explorer. This is the same pattern used by
+   *  support-services-entry, avoidable-denied, focus-entry, encounter, and other modules. */
   private rewriteURL(): void {
     const moduleFunction = CMFunctionsTree.MedicalRecords;
     const componentKey = moduleFunction.GetPillKey(
@@ -896,7 +904,7 @@ export class MedicalRecordsComponent
     );
     const route = moduleFunction.DefaultRoute + componentKey.split('|').join('/');
     this.updateMyFooter({ componentKey, route });
-    this.router.navigate([route], { replaceUrl: true, skipLocationChange: false });
+    this.location.go(route);
   }
 
   /** logCreateOnOpen posts the Create audit row when a NEW assessment is opened (AC 9.1). Legacy logs

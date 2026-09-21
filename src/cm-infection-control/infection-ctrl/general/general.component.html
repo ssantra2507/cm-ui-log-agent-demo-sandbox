@@ -1,0 +1,254 @@
+<div #fcontainer [attr.data-testid]="testIds.generalTab">
+  <form
+    [formGroup]="theForm"
+    autocomplete="off"
+    autocorrect="off"
+    autocapitalize="off"
+    spellcheck="false"
+    class="min-w-100-percent"
+  >
+    <p class="required pb-3 asterisk-text">
+      {{ asterisksMessage }}
+    </p>
+    <!-- Infection details — no card per the design frame; col-md-6 two-up, blocks separated by line-divider -->
+    <div class="row pb-3">
+      <div class="form-group col-md-6 form-icon-wrapper pr-3">
+        <label class="pb-1 required pt-0" for="cm_InfectionType">Infection type</label>
+        <cm-dictionary
+          formControlName="InfectionType"
+          dictionary="InfInfectionTypes"
+          fieldLabelText="Infection type"
+          id="cm_InfectionType"
+          [readonly]="isInquiry"
+          [cmclass]="isInvalid('InfectionType') ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.infectionType"
+        ></cm-dictionary>
+        @if (hasError(theForm?.get('InfectionType'))) {
+        <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
+          validationError(theForm?.get('InfectionType'))
+        }}</span>
+        }
+      </div>
+    </div>
+
+    <div class="line-divider"></div>
+
+    <div class="row pb-3">
+      <div class="form-group col-md-6 form-icon-wrapper pr-2">
+        <label class="pb-1" for="cm_CultSource">Culture source</label>
+        <cm-dictionary
+          formControlName="CultSource"
+          dictionary="InfCultSource"
+          fieldLabelText="Culture source"
+          id="cm_CultSource"
+          [readonly]="isInquiry"
+          [attr.data-testid]="testIds.cultSource"
+        ></cm-dictionary>
+      </div>
+      <div class="form-group col-md-6 form-icon-wrapper ps-2">
+        <label class="pb-1" for="cm_CultureSite">Culture site</label>
+        <cm-text formControlName="CultureSite" id="cm_CultureSite" [maxlength]="80" [readonly]="isInquiry" [attr.data-testid]="testIds.cultureSite"></cm-text>
+        @if (hasError(theForm?.get('CultureSite'))) {
+        <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
+          validationError(theForm?.get('CultureSite'))
+        }}</span>
+        }
+      </div>
+    </div>
+
+    <div class="line-divider"></div>
+
+    <div class="row">
+      <div class="form-group col-md-6 form-icon-wrapper pr-2">
+        <label class="pb-1 required" for="cm_Location">Location</label>
+        <cm-dictionary
+          formControlName="Location"
+          dictionary="Locations"
+          fieldLabelText="Location"
+          id="cm_Location"
+          [readonly]="isInquiry"
+          [cmclass]="isInvalid('Location') ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.location"
+        ></cm-dictionary>
+        @if (hasError(theForm?.get('Location'))) {
+        <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
+          validationError(theForm?.get('Location'))
+        }}</span>
+        }
+      </div>
+      <div class="form-group col-md-6 form-icon-wrapper ps-2">
+        <label class="pb-1" for="cm_Room">Room</label>
+        <cm-text
+          formControlName="Room"
+          id="cm_Room"
+          [maxlength]="10"
+          [readonly]="isInquiry"
+          [cmclass]="isInvalid('Room') ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.room"
+        ></cm-text>
+        @if (hasError(theForm?.get('Room'))) {
+        <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
+          validationError(theForm?.get('Room'))
+        }}</span>
+        }
+      </div>
+    </div>
+
+    <sympl-separator type="horizontal"></sympl-separator>
+
+    <!-- Agency grid — frameless per the design; heading and table sit on the tab's shared left inset -->
+    <!-- `requiredExpandRowValidation` is bound, not hard-coded true: it is suspended for the one
+         expand call `cm-app-grid` makes for a row the Add button just created — see
+         expandRowValidation() in general.component.ts. -->
+    <div class="grid-section" [attr.data-testid]="testIds.agencySection">
+      <div class="pb-2"><span class="heading-small-grid">Agency</span></div>
+      <cm-app-grid
+        #agencyGridRef
+        [theForm]="agencyForm"
+        [tableInfo]="agencyTable"
+        [pTableParam]="agencyParam"
+        [expandedRowTemplateRef]="agencyExpand"
+        [isInquiry]="isInquiry"
+        [expandedRowIndex]="agencyExpandedRow()"
+        [requiredExpandRowValidation]="expandRowValidation(agencyParam.id)"
+        [enableAddBtn]="canAddAgency()"
+        (newRowAdded)="rowAdded(agencyParam.id, agencyForm)"
+        (selectedRowIndex)="rowExpanded(agencyParam.id, $event)"
+        [attr.data-testid]="testIds.agencyTable"
+      ></cm-app-grid>
+    </div>
+
+    <sympl-separator type="horizontal"></sympl-separator>
+
+    <!-- Predisposing Treatments grid -->
+    <div class="grid-section" [attr.data-testid]="testIds.treatmentSection">
+      <div class="pb-2"><span class="heading-small-grid">Predisposing treatments</span></div>
+      <cm-app-grid
+        #treatmentGridRef
+        [theForm]="treatmentForm"
+        [tableInfo]="treatmentTable"
+        [pTableParam]="treatmentParam"
+        [expandedRowTemplateRef]="treatmentExpand"
+        [isInquiry]="isInquiry"
+        [expandedRowIndex]="treatmentExpandedRow()"
+        [requiredExpandRowValidation]="expandRowValidation(treatmentParam.id)"
+        [enableAddBtn]="canAddTreatment()"
+        (newRowAdded)="rowAdded(treatmentParam.id, treatmentForm)"
+        (selectedRowIndex)="rowExpanded(treatmentParam.id, $event)"
+        [attr.data-testid]="testIds.treatmentTable"
+      ></cm-app-grid>
+      <!-- Reportable — last element; the design shows no separator between the grid above and this row. -->
+      <div class="pt-3">
+        <sympl-check-box label="Reportable" formControlName="Reportable" [attr.data-testid]="testIds.reportable"></sympl-check-box>
+      </div>
+    </div>
+  </form>
+</div>
+
+<!-- Agency expanded-row editor -->
+<ng-template #agencyExpand let-grid="data" let-index="row">
+  @if (grid) {
+  <form [formGroup]="grid">
+    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2" [attr.data-testid]="testIds.agencyRow">
+      <div class="row">
+        <div class="form-group col-md-6 form-icon-wrapper pr-2">
+          <label class="pb-1 required">Agency</label>
+          <cm-dictionary
+            formControlName="ReportedAgency"
+            dictionary="InfAgency"
+            container="body"
+            fieldLabelText="Agency"
+            [id]="'cm_ReportedAgency' + index"
+            [readonly]="isInquiry"
+            [cmclass]="grid?.get('ReportedAgency').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.agencyAgency"
+          ></cm-dictionary>
+          @if (grid?.get('ReportedAgency').invalid) {
+          <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
+            validationError(grid?.get('ReportedAgency'))
+          }}</span>
+          }
+        </div>
+        <div class="form-group col-md-6 form-icon-wrapper ps-2">
+          <label class="pb-1">Reported date</label>
+          <cm-date formControlName="ReportedDate" [id]="'cm_ReportedDate' + index" [readonly]="isInquiry" [attr.data-testid]="testIds.agencyDateReported"></cm-date>
+          @if (grid?.get('ReportedDate').invalid) {
+          <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
+            validationError(grid?.get('ReportedDate'))
+          }}</span>
+          }
+        </div>
+      </div>
+    </div>
+  </form>
+  }
+</ng-template>
+
+<!-- Predisposing Treatment expanded-row editor -->
+<ng-template #treatmentExpand let-grid="data" let-index="row">
+  @if (grid) {
+  <form [formGroup]="grid">
+    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2" [attr.data-testid]="testIds.treatmentRow">
+      <div class="row">
+        <div class="form-group col-md-4 form-icon-wrapper pr-2">
+          <label class="pb-1 required">Treatment</label>
+          <cm-dictionary
+            formControlName="Treatment"
+            dictionary="InfPredispRx"
+            container="body"
+            fieldLabelText="Treatment"
+            [id]="'cm_Treatment' + index"
+            [readonly]="isInquiry"
+            [cmclass]="grid?.get('Treatment').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.treatmentPredispTreatment"
+          ></cm-dictionary>
+          @if (grid?.get('Treatment').invalid) {
+          <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
+            validationError(grid?.get('Treatment'))
+          }}</span>
+          }
+        </div>
+        <div class="form-group col-md-3 form-icon-wrapper ps-2 pr-2">
+          <label class="pb-1">Start date</label>
+          <cm-date
+            formControlName="DateTreatmentStarts"
+            [id]="'cm_DateTreatmentStarts' + index"
+            [readonly]="isInquiry"
+            (changed)="onTreatmentDateChange(grid)"
+            [attr.data-testid]="testIds.treatmentDateStarts"
+          ></cm-date>
+          @if (grid?.get('DateTreatmentStarts').invalid) {
+          <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
+            validationError(grid?.get('DateTreatmentStarts'))
+          }}</span>
+          }
+        </div>
+        <div class="form-group col-md-3 form-icon-wrapper ps-2 pr-2">
+          <label class="pb-1">End date</label>
+          <cm-date
+            formControlName="DateTreatmentStops"
+            [id]="'cm_DateTreatmentStops' + index"
+            [readonly]="isInquiry"
+            (changed)="onTreatmentDateChange(grid)"
+            [attr.data-testid]="testIds.treatmentDateStops"
+          ></cm-date>
+          @if (grid?.get('DateTreatmentStops').invalid) {
+          <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
+            validationError(grid?.get('DateTreatmentStops'))
+          }}</span>
+          }
+        </div>
+        <div class="form-group col-md-2 form-icon-wrapper ps-2">
+          <label class="pb-1">Total days</label>
+          <cm-text
+            formControlName="TreatmentTotalDays"
+            [id]="'cm_TreatmentTotalDays' + index"
+            [readonly]="true"
+            [attr.data-testid]="testIds.treatmentTotalDays"
+          ></cm-text>
+        </div>
+      </div>
+    </div>
+  </form>
+  }
+</ng-template>

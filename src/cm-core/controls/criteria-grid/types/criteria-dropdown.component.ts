@@ -1,11 +1,7 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-
 import { CriteriaCell } from './criteria-cell';
 
-/** `cm-staticdropdown` is not a value accessor, so the selection is bridged onto the row control by
- *  hand. A change also runs the blur/validation path, which is where legacy validates a combo. */
 @Component({
   standalone: true,
   selector: 'cm-criteria-dropdown',
@@ -17,11 +13,19 @@ import { CriteriaCell } from './criteria-cell';
       [className]="cmClass()"
       [optionList]="optionList"
       [value]="control?.value"
-      [Isdisabled]="isReadonly"
+      [readonly]="isReadonly"
       [showClear]="true"
       (dropdownValueChanged)="onChanged($event)"></cm-staticdropdown>
     @if (showMessage && hasError()) {
       <span class="criteria-validation-message text-invalid">{{ message() }}</span>
+    }
+  `,
+  styles: `
+    :host ::ng-deep sympl-dropdown.form-icon-field-invalid {
+      --alloy-alias-color-border-default: var(--alloy-alias-color-status-critical-strong);
+      border-color: transparent;
+      border-radius: 0;
+      padding-right: 0;
     }
   `,
 })

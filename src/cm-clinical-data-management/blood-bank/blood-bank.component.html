@@ -1,0 +1,180 @@
+<!-- Spinner must exist in the template — ngOnInit calls this.spinner.show(); without it the load
+     never shows and the form appears empty while getBlood is in flight. -->
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+<div
+  class="d-flex flex-column pt-4 pb-1 scrollbar"
+  [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'"
+>
+  <div class="flex-grow-1 d-flex flex-column padding-content">
+    <!-- top button bar -->
+    <div class="form-top-bar">
+      <div class="row">
+        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
+          <div class="title title-container review-header float-start">
+            <h1 class="page-title mt-0">Blood Bank</h1>
+          </div>
+          <div class="button-section float-end qm-icon-align ipad-button-section">
+            <cm-app-generate-documents
+              [Inquiry]="isInquiryMode"
+              (isFormValid)="validateForm($event)"
+              [moduleInfo]="moduleInfo"
+              [GenerateDocument]="isInquiryMode"
+              [attr.data-testid]="testIds.cmAppGenerateDocuments"
+            >
+            </cm-app-generate-documents>
+            <sympl-tertiary-button
+              icon="si-folder-open"
+              [text]="'Document list (' + documentLength + ')'"
+              class="mirror-sympl-tools-menu"
+              (click)="documentListToast()"
+              [attr.data-testid]="testIds.symplTertiaryButton"
+            >
+            </sympl-tertiary-button>
+            <sympl-tertiary-button
+              icon="si-message-square"
+              text="Comments"
+              class="mirror-sympl-tools-menu -mx-1"
+              (click)="toggleCommentSidebar()"
+              aria-label="Open Comments Panel"
+              [attr.data-testid]="testIds.commentsBtn"
+            >
+            </sympl-tertiary-button>
+            <sympl-tertiary-button
+              icon="si-help-circle"
+              text="Help"
+              class="mirror-sympl-tools-menu"
+              (click)="loadHelpDocument()"
+              [attr.data-testid]="testIds.helpBtn"
+            >
+            </sympl-tertiary-button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- main form pane — the alloybody/form-background container plus the form-area card is
+         what gives the screen its white form surface and its height constraint (sibling shell parity). -->
+    <div #mainform class="no-padding fill-available alloybody form-background">
+      <div class="row h-100 mx-0">
+        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area form-pane-border">
+          <!-- No `justified` — it makes ngx-bootstrap add `nav-justified` to the <ul>, which sets
+               flex-grow:1 on every <li>, so each tab stretches to a share of the whole row and the
+               active underline stretches with it. Avoidable/Denied's tab strip is inline-flex: tabs
+               sit next to each other, each only as wide as its label. -->
+          <tabset type="pills" #formTabs class="tabset-wrapper">
+            <tab
+              heading="General"
+              (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
+            >
+              <cm-app-blood-bank-general-tab
+                [theForm]="theForm"
+                [theModel]="theData"
+                [isInquiry]="isInquiryMode"
+                [functionCode]="functionCode"
+                [submittedInvalid]="submittedInvalid"
+                [selectedRowIndex]="selectedComponentIndex"
+                [componentsExpandedRow]="componentsExpandedRow"
+                [reactionsExpandedRow]="reactionsExpandedRow"
+                [testsExpandedRow]="testsExpandedRow"
+                [reviewsExpandedRow]="reviewsExpandedRow"
+                [secureComponentComments]="secureComponentComments"
+                [secureReviewComments]="secureReviewComments"
+                [secureOverride]="secureOverride"
+                (rowSelected)="onComponentSelected($event)"
+                (expandedRowChanged)="onComponentExpandedRowChanged($event)"
+                (reactionExpandedRowChanged)="onReactionExpandedRowChanged($event)"
+                (testExpandedRowChanged)="onTestExpandedRowChanged($event)"
+                (reviewExpandedRowChanged)="onReviewExpandedRowChanged($event)"
+                (collapseAttempted)="onCollapseAttempted()"
+                [attr.data-testid]="testIds.cmAppBloodBankGeneralTab"
+              ></cm-app-blood-bank-general-tab>
+            </tab>
+
+            <tab
+              heading="Abstract / Actions"
+              (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid('Abstract') ? 'midastab' : 'midastab-invalid'"
+            >
+              <cm-app-blood-bank-abstract-actions-tab
+                [theForm]="theForm"
+                [isInquiry]="isInquiryMode"
+                [secureAbstract]="secureAbstract"
+                [secureAction]="secureAction"
+                [secureOverride]="secureOverride"
+                [attr.data-testid]="testIds.cmAppBloodBankAbstractActionsTab"
+              ></cm-app-blood-bank-abstract-actions-tab>
+            </tab>
+
+            <tab
+              id="UserFields"
+              heading="User Fields"
+              (selectTab)="onTabSelect($event)"
+              [customClass]="!isTabValid('UserFields') || isInvalidUF ? 'midastab-invalid' : 'midastab'"
+            >
+              @if (loadedUserFields && extScreenData?.RootField) {
+              <cm-tab-user-fields
+                [formRawData]="extScreenData"
+                [isInquiry]="isInquiryMode"
+                [deferRenderUntilSelected]="true"
+                [tabIsSelected]="activeTabHeading === 'User Fields'"
+                [attr.data-testid]="testIds.cmTabUserFields"
+              ></cm-tab-user-fields>
+              }
+            </tab>
+          </tabset>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Footer: Cancel -> Save -> Save & close (no Delete). In inquiry mode only Close shows — Cancel,
+     Save and Save & close are all hidden (parity with Infection Control / Risk Event).
+     Save buttons are NOT [disabled] — D-18.
+     DOM order IS visual order: .lower-btn-section is display:flex, and floats do not apply to flex
+     items, so the float-end-on-each-button/reversed-DOM idiom does not work here. -->
+<div class="container-fluid lower-button-bar bottom-buttons global-actions">
+  <div class="row">
+    <div class="col">
+      <div class="row">
+        <div class="col-md-12 lower-btn-row form-lower-button-row">
+          <div class="button-section float-end lower-btn-section padding-right justify-content-end">
+            <sympl-tertiary-button
+              type="button"
+              text="Cancel"
+              class="text-nowrap button-pad"
+              [hidden]="isInquiryMode"
+              (click)="cancelForm(theForm, theData, accessLog)"
+              [attr.data-testid]="testIds.cancelBtn"
+            ></sympl-tertiary-button>
+            <sympl-secondary-button
+              type="button"
+              text="Close"
+              class="text-nowrap button-pad"
+              [hidden]="!isInquiryMode"
+              (click)="closeForm()"
+              [attr.data-testid]="testIds.closeBtn"
+            ></sympl-secondary-button>
+            <sympl-secondary-button
+              type="button"
+              text="Save"
+              class="text-nowrap button-pad"
+              (click)="saveForm(false)"
+              [hidden]="isInquiryMode"
+              [attr.data-testid]="testIds.saveBtn"
+            ></sympl-secondary-button>
+            <sympl-primary-button
+              type="button"
+              text="Save & close"
+              class="text-nowrap button-pad"
+              (click)="saveForm(true)"
+              [hidden]="isInquiryMode"
+              [attr.data-testid]="testIds.saveCloseBtn"
+            ></sympl-primary-button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
