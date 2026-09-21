@@ -10,6 +10,7 @@ import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { PatientLookupDetails } from 'src/cm-model/patient';
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
+import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { EncMoveDataService } from 'src/cm-services/system-management/enc-move.service';
@@ -66,6 +67,10 @@ describe('MoveEncounterTabComponent', () => {
     onHidden: new Subject<void>(),
   };
 
+  const mockDictionaryService = {
+    getDictionary: jasmine.createSpy('getDictionary').and.returnValue(of({ Results: { Dict: [] } })),
+  };
+
   function lastMessageArgs(): { title: string; message: string; icon: unknown; responseButtons: unknown } {
     const call = mockBsModalService.show.calls.mostRecent();
     return call.args[1].initialState;
@@ -116,6 +121,8 @@ describe('MoveEncounterTabComponent', () => {
 
     mockBsModalService.show.calls.reset();
     mockRouter.navigate.calls.reset();
+    mockDictionaryService.getDictionary.calls.reset();
+    mockDictionaryService.getDictionary.and.returnValue(of({ Results: { Dict: [] } }));
 
     await TestBed.configureTestingModule({
       imports: [MoveEncounterTabComponent],
@@ -127,6 +134,7 @@ describe('MoveEncounterTabComponent', () => {
         { provide: AuthenticationService, useValue: mockAuthenticationService },
         { provide: ToastNotificationService, useValue: mockToastService },
         { provide: BsModalService, useValue: mockBsModalService },
+        { provide: DictionaryService, useValue: mockDictionaryService },
       ],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
     }).compileComponents();

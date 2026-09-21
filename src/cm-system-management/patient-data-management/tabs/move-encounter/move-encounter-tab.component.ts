@@ -274,6 +274,24 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
     });
   }
 
+  /**
+   * Without this, navigating away while the panel is still open (e.g. clicking a mega-menu link
+   * instead of Cancel) leaves `showMoveEncounterSidebar` stuck `true` in the shared, app-root-scoped
+   * `SidebarCommentsService` — the `effect` in the constructor stops mirroring `panelOpen` once this
+   * component is destroyed, so it never gets a final `false`. Every other module's `LayoutComponent`
+   * then reads that stale `true` forever, and `onSidebarTogglerClicked` routes every future Favorites
+   * click into `requestCloseMoveEncounterSidebar()` — a no-op once this component is gone — instead of
+   * opening Favorites. Releasing the lock here also matches every other exit path's `cleanupPage`
+   * obligation for a lock this tab may still be holding.
+   */
+  override ngOnDestroy(): void {
+    if (this.panelOpen()) {
+      this.closePanel();
+    }
+    this.sidebarCommentService.setMoveEncounterSidebarStatus(false);
+    super.ngOnDestroy();
+  }
+
   /** Fetches `EncounterType_505` once and builds the code -> name map `applySourcePatient` resolves
    * each row's raw code against. */
   private loadEncounterTypeNames(): void {
