@@ -213,8 +213,8 @@ export class FormDefinitionComponent
   cmFunctions;
   maxcount: number = 35;
   @ViewChild('headerheight', { static: true }) myElementRef: ElementRef;
-  @ViewChild(FieldsTabV2Component) fieldsTabComponent: FieldsTabV2Component;
   @ViewChild(RulesTabComponent) rulesTab: RulesTabComponent;
+  @ViewChild(FieldsTabV2Component) fieldsTabComponent: FieldsTabV2Component;
   /**
    * The `Settings` popover. `sympl-overlay-panel` is a web component, so it is driven through its
    * own `show()`/`hide()`/`visible` rather than an Angular binding — same as the Scheduled Reports
@@ -993,8 +993,6 @@ export class FormDefinitionComponent
     this.isDataLoaded = true;
     this.cdRef.detectChanges();
   }
-
-
 
 
   /*
