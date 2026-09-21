@@ -105,9 +105,9 @@
   <div class="mb-3 send-to-all-wrapper">
     <sympl-check-box
       label="Send To All"
-      [checked]="sendToAll()"
+      [value]="sendToAll()"
       [disabled]="isReadOnly()"
-      (checkedChange)="entryForm()?.get('sendToAll')?.setValue($event.detail)"
+      (symplvalue)="entryForm()?.get('sendToAll')?.setValue($event.detail)"
     ></sympl-check-box>
   </div>
 

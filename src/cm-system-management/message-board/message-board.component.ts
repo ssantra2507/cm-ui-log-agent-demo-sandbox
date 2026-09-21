@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
+  computed,
   CUSTOM_ELEMENTS_SCHEMA,
   DestroyRef,
   HostListener,
@@ -75,8 +76,14 @@ export class MessageBoardComponent
   /** Display filter: 'all' | 'sentByYou' | 'sentToYou' */
   selectedFilter = signal<string>('sentByYou');
   includeExpired = signal<boolean>(false);
-  searchText = signal<string>('');
+  /** Current subject search text — filters the grid client-side as the user types */
+  searchInputValue = signal<string>('');
   messages = signal<MsgBoardMessageDefinition[]>([]);
+  filteredMessages = computed(() => {
+    const term = this.searchInputValue().trim().toLowerCase();
+    if (!term) return this.messages();
+    return this.messages().filter(m => m.Subject?.toLowerCase().includes(term));
+  });
   isLoading = signal<boolean>(false);
   hasMBALL = signal<boolean>(false);
 
@@ -159,7 +166,7 @@ export class MessageBoardComponent
     const sentToYou = filter === 'sentToYou';
 
     this.messageBoardService
-      .getMessageBoardDefinitions(getAll, sentToYou, this.includeExpired(), this.searchText() || undefined)
+      .getMessageBoardDefinitions(getAll, sentToYou, this.includeExpired())
       .pipe(take(1), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (response) => {
@@ -185,9 +192,8 @@ export class MessageBoardComponent
     this.saveDataToSessionStorage();
   }
 
-  onSearchChange(value: string): void {
-    this.searchText.set(value);
-    this.loadMessages();
+  onSearchInputChange(value: string): void {
+    this.searchInputValue.set(value);
     this.saveDataToSessionStorage();
   }
 
@@ -335,7 +341,7 @@ export class MessageBoardComponent
         this.includeExpired.set(storedData.includeExpired);
       }
       if (storedData.searchText) {
-        this.searchText.set(storedData.searchText);
+        this.searchInputValue.set(storedData.searchText);
       }
     }
   }
@@ -345,7 +351,7 @@ export class MessageBoardComponent
     return {
       selectedFilter: this.selectedFilter(),
       includeExpired: this.includeExpired(),
-      searchText: this.searchText(),
+      searchText: this.searchInputValue(),
     };
   }
 
