@@ -358,6 +358,17 @@ describe('RulesTabService', () => {
       expect(service.resolveResponseType('TEXT', 'Current User and Role')).toBe('SELECT SINGLE');
     });
 
+    it('should override for NEW EPISODE?', () => {
+      expect(service.resolveResponseType('TEXT', 'New Episode?')).toBe('YES/NO');
+    });
+
+    it('should map NEW EPISODE? to only Equal and Not Equal operators', () => {
+      const resolved = service.resolveResponseType('TEXT', 'New Episode?');
+      const operators = service.getOperatorsForResponseType(resolved);
+      expect(operators.length).toBe(2);
+      expect(operators.map((o) => o.key)).toEqual([RuleOperator.Equal, RuleOperator.NotEqual]);
+    });
+
     it('should return the provided type when no override', () => {
       expect(service.resolveResponseType('DATE', 'Some Field')).toBe('DATE');
     });

@@ -671,6 +671,7 @@ export class RulesTabService {
 
   private static readonly RESPONSE_TYPE_OVERRIDES: Record<string, string> = {
     'CURRENT USER AND ROLE': 'SELECT SINGLE',
+    'NEW EPISODE?': 'YES/NO',
   };
 
   public resolveResponseType(responseType: string, fieldName: string): string {
