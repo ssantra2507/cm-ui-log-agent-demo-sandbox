@@ -4,11 +4,10 @@
  * Session detail panel. Sits beside the grid and scrolls independently of it, so a long detail list
  * never drags the grid's own scroll position with it.
  *
- * Header shape matches the app's real sidebar panel — the "Document list" panel opened from Claims
- * Management (`cm-app/app/ui/sidebar/sidebar.component.html:353-367` / `.scss:298-301,240-242`): a
- * fixed title in `header-text` typography, a close icon, and `review-heading-border` as the rule under
- * the header row. Reusing those same mixin calls instead of a separate hand-rolled title style keeps
- * this panel visually consistent with that reference panel.
+ * Header and body structure match Move Encounter sidebar (`move-encounter-sidebar.component.scss`):
+ * `.sidebar-header` with `1rem` padding all around, a `<sympl-separator>` instead of border-bottom,
+ * and `.sidebar-body` for the scrollable content. Typography uses the same `'headingxs'` mixin for
+ * visual consistency across patient-data-management sidebars.
  */
 :host {
   display: block;
@@ -25,18 +24,15 @@
   background-color: var(--alloy-alias-color-background-light);
   border: 1px solid var(--alloy-alias-color-border-subtle);
 
-  &__header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    flex: 0 0 auto;
-    padding: 0.75rem 1rem;
-    @include border(--alloy-alias-color-border-subtle, 'bottom');
+  /* Padding and the separator below match `move-encounter-sidebar.component.scss:10-33`'s
+     `.sidebar-header` exactly. */
+  .sidebar-header {
+    padding: 1rem;
+    background-color: #fff;
+    flex-shrink: 0;
 
-    .header-text {
-      @include typography-content(headingxssemibold, --alloy-alias-color-text-strong);
-      font-weight: var(--alloy-alias-type-headingsm-weight) !important;
+    .sidebar-title {
+      @include typography-content('headingxs', --alloy-alias-color-text-strong);
     }
 
     sympl-icon {
@@ -50,8 +46,17 @@
     }
   }
 
-  &__body {
-    flex: 1 1 auto;
+  &__user-info {
+    margin-top: 0.5rem;
+  }
+
+  &__username {
+    font-size: 0.875rem;
+    color: var(--alloy-alias-color-text-default);
+  }
+
+  .sidebar-body {
+    flex: 1;
     overflow-y: auto;
     overflow-x: hidden;
     padding: 1rem;
@@ -64,14 +69,25 @@
     display: flex;
     flex-direction: column;
     min-width: 0;
+    gap: 0.25rem;
   }
 
   &__name {
+    font-size: 1.125rem;
     font-weight: 600;
     color: var(--alloy-alias-color-text-strong);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  &__idle-time {
+    font-size: 0.875rem;
+    color:#b45309;
+    border-radius: 3.40282e38px;
+    background-color:#fffbeb;
+    display: inline-block;
+    width: fit-content;
   }
 
   &__code {
@@ -87,13 +103,13 @@
   }
 
   /*
-   * Two columns from one <dl>: a definition list is the correct element for label/value pairs, and the
-   * grid layout is what gives it the aligned two-column read the design asks for.
+   * Four columns from one <dl>: a definition list is the correct element for label/value pairs, and the
+   * grid layout gives it the aligned four-column read (2 label-value pairs per row) the prototype shows.
    */
   &__details {
     display: grid;
-    grid-template-columns: minmax(6rem, 40%) 1fr;
-    gap: 0.25rem 0.75rem;
+    grid-template-columns: auto minmax(6rem, 1fr) auto minmax(6rem, 1fr);
+    gap: 0.75rem 1.25rem;
     padding-top: 0.5rem;
     border-top: 1px solid var(--alloy-alias-color-border-subtle);
     font-size: 0.8125rem;
@@ -101,6 +117,7 @@
     dt {
       font-weight: 400;
       color: var(--alloy-alias-color-text-subtle);
+      white-space: nowrap;
     }
 
     dd {
@@ -113,10 +130,12 @@
   /*
    * The destructive action is separated by a rule rather than coloured red: `sympl-*` has no destructive
    * button variant in the Alloy surface this repo consumes, and hand-colouring one would fork the design
-   * system. Recorded as a divergence rather than faked.
+   * system. Recorded as a divergence rather than faked. Right-aligned per the prototype.
    */
   &__danger {
     padding-top: 0.5rem;
     border-top: 1px solid var(--alloy-alias-color-border-subtle);
+    display: flex;
+    justify-content: flex-end;
   }
 }

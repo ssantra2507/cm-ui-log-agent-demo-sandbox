@@ -147,18 +147,11 @@
       </p-table>
     </div>
 
-    @if (selectedSession()) {
-      <div class="users-tab__panel">
-        <cm-display-jobs-session-panel
-          [session]="selectedSession()"
-          [canOpenUserDefinition]="canOpenUserDefinition"
-          [isBusy]="isBusy()"
-          (closePanel)="selectSession(null)"
-          (messageUser)="onMessageUser($event)"
-          (messageAllUsers)="onMessageAllUsers()"
-          (terminateSession)="onTerminateSession($event)"
-        ></cm-display-jobs-session-panel>
-      </div>
-    }
+    <!--
+      Session panel now mounted at the SHELL level (display-jobs.component.html), not here — same
+      pattern as Move Encounter's sidebar. The grid narrows when `.users-tab__body.with-sidebar` is
+      applied (driven by the shell's `showSessionPanel()` computed), but the panel itself is a sibling
+      of `.display-jobs-content-area`, not a child of this tab.
+    -->
   </div>
 </div>

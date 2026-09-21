@@ -8,10 +8,16 @@
 
   There is deliberately NO bottom button band: this form has no save. Close is the footer pill's ✕,
   handled by the pillCloseEvent subscription in ngOnInit (CF-005).
+
+  Docked sidebar layout — added to match Move Encounter's `.patient-data-management-layout-container`
+  pattern. The session panel is mounted at the SHELL level, sibling to the content area, not inside
+  the Users tab's own template. The tab owns the signals/methods; this shell reads them through `usersTab`.
 -->
 <div class="display-jobs-page position-relative">
-  <div class="d-flex flex-column pt-4 scrollbar display-jobs-content">
-    <div class="flex-grow-1 d-flex flex-column col-md-12 padding-content">
+  <div class="display-jobs-layout-container">
+    <div class="display-jobs-content-area">
+      <div class="d-flex flex-column pt-4 scrollbar display-jobs-content">
+        <div class="flex-grow-1 d-flex flex-column col-md-12 padding-content">
       <div class="container-fluid form-top-bar">
         <div class="main-title-container">
           <div class="title title-container">
@@ -39,8 +45,6 @@
                 text="Message Queue"
                 class="mirror-sympl-tools-menu -mx-1"
                 aria-label="Open Message Queue"
-                [disabled]="true"
-                title="Coming soon"
                 [attr.data-testid]="'display-jobs-message-queue-button'"
               ></sympl-tertiary-button>
             }
@@ -89,9 +93,6 @@
               <i class="si si-lock status-chip__icon" aria-hidden="true"></i>
             }
             {{ isLockedOut() ? 'System locked' : 'System open' }}
-            @if (namespaceDisplay()) {
-              <span class="status-chip__area">&nbsp;&middot; {{ namespaceDisplay() }}</span>
-            }
           </span>
 
           <sympl-secondary-button
@@ -129,14 +130,14 @@
               (selectedTabWithInfo)="onTabSelect($event.detail.name)"
               [attr.data-testid]="'display-jobs-tabs'"
             >
-              <sympl-tab [name]="tabs.users" [selected]="activeTab === tabs.users">
+              <sympl-tab [name]="tabs.users" [selected]="activeTab() === tabs.users">
                 <cm-display-jobs-users-tab
                   [restoredSessionId]="restoredSessionId"
                   (selectedSessionChange)="onSelectedSessionChange($event)"
                 ></cm-display-jobs-users-tab>
               </sympl-tab>
 
-              <sympl-tab [name]="tabs.jobs" [selected]="activeTab === tabs.jobs">
+              <sympl-tab [name]="tabs.jobs" [selected]="activeTab() === tabs.jobs">
                 <!--
                   Created on first visit only, so the jobs GET fires from its own ngOnInit exactly as
                   legacy loads the Jobs tab from SelectedTabPageIndexChanged rather than on form load.
@@ -149,6 +150,29 @@
           </div>
         </div>
       </div>
+        </div>
+      </div>
+    </div>
+
+    <!--
+      Docked sidebar — mirrors Move Encounter's structure. Standalone child component with no `@if`
+      popping it in/out of the DOM (the width/opacity transition needs the wrapper to stay mounted at
+      `width: 0`), gated on the Users tab being active AND a session being selected. `usersTab` is only
+      set once `cm-display-jobs-users-tab` is rendered — the `@if` guard keeps the bindings from
+      evaluating against `undefined` before that.
+    -->
+    <div class="display-jobs-sidebar-area" [class.visible]="showSessionPanel()">
+      @if (usersTab) {
+        <cm-display-jobs-session-panel
+          [session]="usersTab.selectedSession()"
+          [canOpenUserDefinition]="false"
+          [isBusy]="usersTab.isBusy()"
+          (closePanel)="usersTab.selectSession(null)"
+          (messageUser)="usersTab.onMessageUser($event)"
+          (messageAllUsers)="usersTab.onMessageAllUsers()"
+          (terminateSession)="usersTab.onTerminateSession($event)"
+        ></cm-display-jobs-session-panel>
+      }
     </div>
   </div>
 </div>

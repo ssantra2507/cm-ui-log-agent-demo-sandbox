@@ -9,26 +9,31 @@
 @if (session) {
   <aside class="session-panel" [attr.data-testid]="'display-jobs-session-panel'">
     <!--
-      Header shape matches the app's actual sidebar panel convention — the "Document list" panel opened
-      from Claims Management (`cm-app/app/ui/sidebar/sidebar.component.html:353-367`): a fixed "Session
-      details" title in `.header-text`, a close icon, and `.review-heading-border` underlining the row.
-      The record identity (name) reads as content below the header, not as the header itself.
+      Header shape matches Move Encounter sidebar: fixed "Session details" title in `.sidebar-title`,
+      a close icon, and `sympl-separator` below the header row. Username appears in the header per
+      the prototype, not in the body.
     -->
-    <div class="session-panel__header">
-      <div class="header-text mb-0">Session details</div>
-      <sympl-icon
-        name="si-x"
-        size="sm"
-        aria-label="Close the session details"
-        (click)="closePanel.emit()"
-        [attr.data-testid]="'display-jobs-session-panel-close'"
-      ></sympl-icon>
+    <div class="sidebar-header">
+      <div class="d-flex align-items-center justify-content-between mb-2">
+        <h3 class="sidebar-title mb-0">Session details</h3>
+        <sympl-icon
+          name="si-x"
+          size="sm"
+          aria-label="Close the session details"
+          (click)="closePanel.emit()"
+          [attr.data-testid]="'display-jobs-session-panel-close'"
+        ></sympl-icon>
+      </div>
+      <div class="session-panel__user-info">
+        <span class="session-panel__username">{{ session.UserName }}</span>
+      </div>
     </div>
+    <sympl-separator type="horizontal"></sympl-separator>
 
-    <div class="session-panel__body">
+    <div class="sidebar-body">
       <div class="session-panel__heading">
         <span class="session-panel__name">{{ session.UserName }}</span>
-        <span class="session-panel__code">{{ session.UserCode }}</span>
+        <span class="session-panel__idle-time">{{ session.IdleTimeDisplay || '—' }}</span>
       </div>
 
       <!--
@@ -36,16 +41,15 @@
         permanently disabled link advertises a capability that is not there.
       -->
       <div class="session-panel__actions-row">
-        <!-- TODO: Enable if check when module is implemented. -->
-        <!-- @if (canOpenUserDefinition) and [disabled]="isBusy" { -->
+        @if (canOpenUserDefinition)  {
           <sympl-tertiary-button
             type="button"
             text="Open User Definition"
-            [disabled]="true" 
+            [disabled]="isBusy"
             (click)="openUserDefinition.emit(session)"
             [attr.data-testid]="'display-jobs-session-panel-user-definition'"
           ></sympl-tertiary-button>
-        <!-- } -->
+        }
 
         <!-- D-7: the two message scopes side by side, so "this user" vs "everyone" is a visible choice. -->
         <sympl-secondary-button
@@ -56,47 +60,40 @@
           (click)="messageUser.emit(session)"
           [attr.data-testid]="'display-jobs-session-panel-message-user'"
         ></sympl-secondary-button>
+
+        <sympl-secondary-button
+          type="button"
+          icon="si-users"
+          text="Message All Users"
+          [disabled]="isBusy"
+          (click)="messageAllUsers.emit()"
+          [attr.data-testid]="'display-jobs-session-panel-message-all'"
+        ></sympl-secondary-button>
       </div>
 
-      <sympl-secondary-button
-        type="button"
-        icon="si-users"
-        text="Message All Users"
-        [disabled]="isBusy"
-        (click)="messageAllUsers.emit()"
-        [attr.data-testid]="'display-jobs-session-panel-message-all'"
-      ></sympl-secondary-button>
-
       <dl class="session-panel__details">
-        <dt>Status</dt>
-        <dd [attr.data-testid]="'display-jobs-session-panel-status'">{{ session.status }}</dd>
-
-        <!-- D-10: legacy returns LoginTime and renders it nowhere. -->
-        <dt>Login time</dt>
-        <dd [attr.data-testid]="'display-jobs-session-panel-logintime'">{{ session.LoginTime || '—' }}</dd>
-
-        <!-- The server's own formatted string, never re-derived from the numeric minutes. -->
-        <dt>Idle time</dt>
-        <dd [attr.data-testid]="'display-jobs-session-panel-idletime'">{{ session.IdleTimeDisplay || '—' }}</dd>
+        <dt>Session ID</dt>
+        <dd>{{ session.SessionID }}</dd>
 
         <!-- Legacy's column label for Namespace is "Area"; kept, so the two clients read the same. -->
         <dt>Area</dt>
         <dd>{{ session.Namespace || '—' }}</dd>
 
-        <dt>Workstation</dt>
-        <dd>{{ session.Workstation || '—' }}</dd>
+        <!-- D-10: legacy returns LoginTime and renders it nowhere. -->
+        <dt>Login time</dt>
+        <dd [attr.data-testid]="'display-jobs-session-panel-logintime'">{{ session.LoginTime || '—' }}</dd>
+
+        <dt>PID</dt>
+        <dd>{{ session.PID || '—' }}</dd>
 
         <dt>IP address</dt>
         <dd>{{ session.IPAddress || '—' }}</dd>
 
+        <dt>Workstation</dt>
+        <dd>{{ session.Workstation || '—' }}</dd>
+
         <dt>Server</dt>
         <dd>{{ session.Server || '—' }}</dd>
-
-        <dt>Process ID</dt>
-        <dd>{{ session.PID || '—' }}</dd>
-
-        <dt>Session ID</dt>
-        <dd>{{ session.SessionID }}</dd>
       </dl>
 
       <div class="session-panel__danger">

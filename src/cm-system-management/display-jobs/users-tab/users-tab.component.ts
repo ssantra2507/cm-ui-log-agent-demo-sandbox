@@ -26,7 +26,6 @@ import {
   toUserRow,
 } from '../display-jobs.model';
 import { SendMessageModalComponent } from '../send-message-modal/send-message-modal.component';
-import { SessionPanelComponent } from '../session-panel/session-panel.component';
 import { SummaryCardComponent } from '../summary-card/summary-card.component';
 
 /** The value the Terminate confirm dialog must answer with. Never `''` — see CF-008 below. */
@@ -51,7 +50,6 @@ const TERMINATE_CONFIRM_VALUE = 'Terminate';
     TooltipModule,
     TableModule,
     SummaryCardComponent,
-    SessionPanelComponent,
   ],
 })
 export class UsersTabComponent extends CleanUpComponent implements OnInit {
@@ -75,10 +73,10 @@ export class UsersTabComponent extends CleanUpComponent implements OnInit {
   /** The active filter card, or null for "no filter". Drives {@link filteredRows}. */
   protected readonly selectedStatus = signal<DisplayJobsUserStatus>(null);
 
-  protected readonly selectedSession = signal<DisplayJobsUserRow>(null);
+  public readonly selectedSession = signal<DisplayJobsUserRow>(null);
 
   /** True while a terminate POST is in flight; the panel disables every action. */
-  protected readonly isBusy = signal(false);
+  public readonly isBusy = signal(false);
 
   /** The Send Message dialog's broadcast scope, from `DisplayJobs_Users.Servers`. */
   private servers: string[] = [];

@@ -37,8 +37,10 @@
   }
 
   /*
-   * The grid shrinks when the panel opens instead of being covered by it (D-14) — a monitoring screen
-   * whose list disappears behind the detail of one row loses the comparison the list is for.
+   * The grid narrows when the sidebar opens (D-14) — now driven by the shell-level
+   * `.display-jobs-content-area.with-sidebar`, not by an inline panel. The grid takes the full width of
+   * its container (`.users-tab__body`), and that container is inside `.display-jobs-content-area` which
+   * narrows to 75% when the sidebar is visible.
    */
   &__grid {
     display: flex;
@@ -47,12 +49,6 @@
     min-width: 0;
     min-height: 0;
     overflow: hidden;
-  }
-
-  &__panel {
-    flex: 0 0 20rem;
-    max-width: 20rem;
-    min-height: 0;
   }
 }
 

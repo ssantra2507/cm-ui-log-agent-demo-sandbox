@@ -27,6 +27,7 @@ import { DisplayJobsService } from 'src/cm-services/system-management/display-jo
 import { DISPLAY_JOBS_MESSAGES, formatMessage } from './display-jobs.model';
 import { JobsTabComponent } from './jobs-tab/jobs-tab.component';
 import { LicenseInfoModalComponent } from './license-info-modal/license-info-modal.component';
+import { SessionPanelComponent } from './session-panel/session-panel.component';
 import { UsersTabComponent } from './users-tab/users-tab.component';
 
 /** Session-storage shape for the Display Jobs pill. */
@@ -86,7 +87,7 @@ export const USER_DEFINITION_FUNCTION_CODE_TODO: MidasFunctions = null;
   styleUrls: ['./display-jobs.component.scss'],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   standalone: true,
-  imports: [CommonModule, AlloyFormsModule, TooltipModule, UsersTabComponent, JobsTabComponent],
+  imports: [CommonModule, AlloyFormsModule, TooltipModule, UsersTabComponent, JobsTabComponent, SessionPanelComponent],
 })
 export class DisplayJobsComponent extends OpenComponent<DisplayJobsStorageEntity> implements OnInit, OnDestroy {
   title = 'Display Jobs';
@@ -95,7 +96,7 @@ export class DisplayJobsComponent extends OpenComponent<DisplayJobsStorageEntity
 
   protected readonly tabs = DISPLAY_JOBS_TABS;
 
-  protected activeTab: string = DISPLAY_JOBS_TABS.users;
+  protected readonly activeTab = signal<string>(DISPLAY_JOBS_TABS.users);
 
   /**
    * Whether the Background jobs tab has ever been selected. Gates the child's creation so its GET
@@ -129,14 +130,28 @@ export class DisplayJobsComponent extends OpenComponent<DisplayJobsStorageEntity
 
   protected readonly messages = DISPLAY_JOBS_MESSAGES;
 
-  @ViewChild(UsersTabComponent) private usersTab: UsersTabComponent;
+  @ViewChild(UsersTabComponent) protected usersTab: UsersTabComponent;
 
   @ViewChild(JobsTabComponent) private jobsTab: JobsTabComponent;
+
+  /**
+   * Controls the docked sidebar's visibility. True when the Users tab is active AND a session is
+   * selected. Mirrors Move Encounter's `showMoveEncounterSidebar()` pattern — tracks the parent-owned
+   * `selectedSessionId` signal, NOT the child's internal state, so the computed dependency is
+   * established reliably before the ViewChild is populated.
+   */
+  protected readonly showSessionPanel = computed(
+    () => this.activeTab() === DISPLAY_JOBS_TABS.users && this.selectedSessionId() !== 0
+  );
 
   /** Restored from session storage before the Users tab is created, so it can re-select after its fetch. */
   protected restoredSessionId = 0;
 
-  private selectedSessionId = 0;
+  /**
+   * Mirrors the Users tab's selection so the sidebar visibility can be computed without reaching into
+   * the child component's signal across a ViewChild boundary. Updated from `(selectedSessionChange)`.
+   */
+  private readonly selectedSessionId = signal(0);
 
   constructor(
     openItemsService: OpenitemsService,
@@ -191,14 +206,14 @@ export class DisplayJobsComponent extends OpenComponent<DisplayJobsStorageEntity
       const storedData = this.getStoredData();
       if (storedData) {
         this.title = storedData.Title ?? this.title;
-        this.activeTab = storedData.ActiveTab ?? DISPLAY_JOBS_TABS.users;
-        this.jobsTabVisited = this.activeTab === DISPLAY_JOBS_TABS.jobs;
+        this.activeTab.set(storedData.ActiveTab ?? DISPLAY_JOBS_TABS.users);
+        this.jobsTabVisited = this.activeTab() === DISPLAY_JOBS_TABS.jobs;
         this.restoredSessionId = storedData.SelectedSessionId ?? 0;
-        this.selectedSessionId = this.restoredSessionId;
+        this.selectedSessionId.set(this.restoredSessionId);
       }
     }
 
-    this.updateMyFooter({ description: this.activeTab || this.title });
+    this.updateMyFooter({ description: this.activeTab() || this.title });
 
     // CF-005: the footer only *emits* pillCloseEvent — without this subscription the pill's ✕ does
     // nothing. Subscribed on both the found-pill and new-pill paths.
@@ -244,17 +259,17 @@ export class DisplayJobsComponent extends OpenComponent<DisplayJobsStorageEntity
   }
 
   protected onTabSelect(tab: string): void {
-    if (!tab || this.activeTab === tab) {
+    if (!tab || this.activeTab() === tab) {
       return;
     }
 
-    this.activeTab = tab;
+    this.activeTab.set(tab);
 
     if (tab === DISPLAY_JOBS_TABS.jobs) {
       this.jobsTabVisited = true;
     }
 
-    this.updateMyFooter({ description: this.activeTab });
+    this.updateMyFooter({ description: this.activeTab() });
   }
 
   /**
@@ -264,7 +279,7 @@ export class DisplayJobsComponent extends OpenComponent<DisplayJobsStorageEntity
    * `SelectedTabPageIndexChanged`.
    */
   protected onRefresh(): void {
-    if (this.activeTab === DISPLAY_JOBS_TABS.jobs) {
+    if (this.activeTab() === DISPLAY_JOBS_TABS.jobs) {
       this.jobsTab?.reload();
       this.toastService.genericToast(DISPLAY_JOBS_MESSAGES.jobsRefreshedToast, '', 'success');
     } else {
@@ -380,13 +395,13 @@ export class DisplayJobsComponent extends OpenComponent<DisplayJobsStorageEntity
 
   /** CF-032's shape: the Users tab reports its selection up so it survives a pill switch. */
   protected onSelectedSessionChange(sessionId: number): void {
-    this.selectedSessionId = sessionId ?? 0;
+    this.selectedSessionId.set(sessionId ?? 0);
   }
 
   protected getDataToStore(): DisplayJobsStorageEntity {
     return {
-      ActiveTab: this.activeTab,
-      SelectedSessionId: this.selectedSessionId,
+      ActiveTab: this.activeTab(),
+      SelectedSessionId: this.selectedSessionId(),
       Title: this.title,
     };
   }
