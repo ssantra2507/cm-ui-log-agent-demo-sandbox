@@ -3,10 +3,19 @@ import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testin
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { EventEmitter } from '@angular/core';
+import { Component, Input } from '@angular/core';
 import { RuleBuilderComponent } from './rule-builder.component';
 import { RulesTabService } from 'src/cm-services/core/rules-tab.service';
 import { RuleAction, RuleOperator } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { LogicContainerComponent } from './logic-container/logic-container.component';
+
+@Component({ selector: 'cm-fd-logic-container', standalone: true, template: '' })
+class StubLogicContainerComponent {
+  @Input() rule: any;
+  @Input() criteria: any;
+  @Input() readOnly: any;
+}
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -97,7 +106,12 @@ describe('RuleBuilderComponent', () => {
         { provide: BsModalService, useValue: modalService },
       ],
       schemas: [NO_ERRORS_SCHEMA],
-    }).compileComponents();
+    })
+      .overrideComponent(RuleBuilderComponent, {
+        remove: { imports: [LogicContainerComponent] },
+        add: { imports: [StubLogicContainerComponent] },
+      })
+      .compileComponents();
 
     fixture = TestBed.createComponent(RuleBuilderComponent);
     component = fixture.componentInstance;
@@ -913,6 +927,215 @@ describe('RuleBuilderComponent', () => {
       component['snapshot'] = { Name: 'X' };
       component['restoreSnapshot']();
       expect(svc.buildRuleGroup).toHaveBeenCalled();
+    });
+  });
+
+  // =========================================================================
+  // bannerMessageFor (private)
+  // =========================================================================
+
+  describe('bannerMessageFor (private)', () => {
+    it('should return empty string for a Set Value value-mandatory message', () => {
+      const result = component['bannerMessageFor']('An Action value is mandatory for Focus Field Disposition.');
+      expect(result).toBe('');
+    });
+
+    it('should pass through a structural condition message', () => {
+      const msg = 'At least one Condition is required for Rule Rule A.';
+      expect(component['bannerMessageFor'](msg)).toBe(msg);
+    });
+
+    it('should return empty string when gateMessage is empty', () => {
+      expect(component['bannerMessageFor']('')).toBe('');
+    });
+  });
+
+  // =========================================================================
+  // onDone edge: rule is null
+  // =========================================================================
+
+  describe('onDone when rule is null', () => {
+    it('should succeed (no gate message, no invalid controls) and emit done', () => {
+      component.rule = null;
+      svc.getRowChangeBlockMessage.and.returnValue('');
+
+      const doneSpy = spyOn(component.done, 'emit');
+      component.onDone();
+
+      expect(doneSpy).toHaveBeenCalled();
+      expect(component.mode).toBe('view');
+    });
+  });
+
+  // =========================================================================
+  // onAddCondition / onAddGrouping — marks dirty
+  // =========================================================================
+
+  describe('onAddCondition marks rootCondition dirty', () => {
+    it('should mark rootCondition as dirty after pushing a condition', () => {
+      component.readOnly = false;
+      component.rule = makeRuleGroup();
+      svc.getConditionsBlockMessage.and.returnValue('');
+      const dirtySpy = spyOn(component.rule.get('RootCondition')!, 'markAsDirty');
+
+      component.onAddCondition();
+
+      expect(dirtySpy).toHaveBeenCalled();
+    });
+  });
+
+  describe('onAddGrouping marks rootCondition dirty', () => {
+    it('should mark rootCondition as dirty after pushing a group', () => {
+      component.readOnly = false;
+      component.rule = makeRuleGroup();
+      svc.getConditionsBlockMessage.and.returnValue('');
+      const dirtySpy = spyOn(component.rule.get('RootCondition')!, 'markAsDirty');
+
+      component.onAddGrouping();
+
+      expect(dirtySpy).toHaveBeenCalled();
+    });
+  });
+
+  // =========================================================================
+  // TEMPLATE RENDERING
+  // =========================================================================
+
+  describe('TEMPLATE RENDERING', () => {
+    it('should show empty-state prompt when mode is empty', () => {
+      component.mode = 'empty';
+      component.rule = null;
+      fixture.detectChanges();
+
+      const empty = fixture.nativeElement.querySelector('.cm-fd-empty');
+      expect(empty).toBeTruthy();
+      expect(empty.textContent).toContain('Select a rule');
+    });
+
+    it('should show empty-state prompt when rule is null even in view mode', () => {
+      component.mode = 'view';
+      component.rule = null;
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('.cm-fd-empty')).toBeTruthy();
+    });
+
+    it('should show the rule name in the header when rule exists', () => {
+      component.mode = 'view';
+      component.rule = makeRuleGroup({ Name: 'My Rule' });
+      fixture.detectChanges();
+
+      const title = fixture.nativeElement.querySelector('.cm-fd-builder-title');
+      expect(title.textContent).toContain('My Rule');
+    });
+
+    it('should show lock icon when readOnly with a reason', () => {
+      component.mode = 'view';
+      component.rule = makeRuleGroup();
+      component.readOnly = true;
+      component.readOnlyReason = 'Inquiry mode';
+      fixture.detectChanges();
+
+      const lock = fixture.nativeElement.querySelector('.cm-fd-lock');
+      expect(lock).toBeTruthy();
+    });
+
+    it('should not show lock icon when not readOnly', () => {
+      component.mode = 'view';
+      component.rule = makeRuleGroup();
+      component.readOnly = false;
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('.cm-fd-lock')).toBeNull();
+    });
+
+    it('should show Edit button in view mode when not readOnly', () => {
+      component.mode = 'view';
+      component.rule = makeRuleGroup();
+      component.readOnly = false;
+      fixture.detectChanges();
+
+      const editBtn = fixture.nativeElement.querySelector(`[data-testid="${component.testIds.editBtn}"]`);
+      expect(editBtn).toBeTruthy();
+    });
+
+    it('should not show Edit button when readOnly', () => {
+      component.mode = 'view';
+      component.rule = makeRuleGroup();
+      component.readOnly = true;
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector(`[data-testid="${component.testIds.editBtn}"]`)).toBeNull();
+    });
+
+    it('should show Cancel and Done buttons in edit mode', () => {
+      component.mode = 'edit';
+      component.rule = makeRuleGroup();
+      component.readOnly = false;
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector(`[data-testid="${component.testIds.cancelBtn}"]`)).toBeTruthy();
+      expect(fixture.nativeElement.querySelector(`[data-testid="${component.testIds.doneBtn}"]`)).toBeTruthy();
+    });
+
+    it('should not show Cancel/Done buttons when readOnly in edit mode', () => {
+      component.mode = 'edit';
+      component.rule = makeRuleGroup();
+      component.readOnly = true;
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector(`[data-testid="${component.testIds.cancelBtn}"]`)).toBeNull();
+      expect(fixture.nativeElement.querySelector(`[data-testid="${component.testIds.doneBtn}"]`)).toBeNull();
+    });
+
+    it('should show Add grouping and Add condition buttons when showConditionAdders is true', () => {
+      component.mode = 'edit';
+      component.rule = makeRuleGroup({ ApplyAlways: false });
+      component.readOnly = false;
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector(`[data-testid="${component.testIds.addGroupingBtn}"]`)).toBeTruthy();
+      expect(fixture.nativeElement.querySelector(`[data-testid="${component.testIds.addConditionBtn}"]`)).toBeTruthy();
+    });
+
+    it('should hide Add buttons when applyAlways is true', () => {
+      component.mode = 'edit';
+      component.rule = makeRuleGroup({ ApplyAlways: true });
+      component.readOnly = false;
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector(`[data-testid="${component.testIds.addGroupingBtn}"]`)).toBeNull();
+      expect(fixture.nativeElement.querySelector(`[data-testid="${component.testIds.addConditionBtn}"]`)).toBeNull();
+    });
+
+    it('should add clickable class to logic container in view mode when not readOnly', () => {
+      component.mode = 'view';
+      component.rule = makeRuleGroup();
+      component.readOnly = false;
+      fixture.detectChanges();
+
+      const container = fixture.nativeElement.querySelector('.cm-fd-logic-container');
+      expect(container.classList).toContain('cm-fd-logic-container--clickable');
+    });
+
+    it('should not add clickable class in edit mode', () => {
+      component.mode = 'edit';
+      component.rule = makeRuleGroup();
+      component.readOnly = false;
+      fixture.detectChanges();
+
+      const container = fixture.nativeElement.querySelector('.cm-fd-logic-container');
+      expect(container.classList).not.toContain('cm-fd-logic-container--clickable');
+    });
+
+    it('should not add clickable class when readOnly in view mode', () => {
+      component.mode = 'view';
+      component.rule = makeRuleGroup();
+      component.readOnly = true;
+      fixture.detectChanges();
+
+      const container = fixture.nativeElement.querySelector('.cm-fd-logic-container');
+      expect(container.classList).not.toContain('cm-fd-logic-container--clickable');
     });
   });
 
