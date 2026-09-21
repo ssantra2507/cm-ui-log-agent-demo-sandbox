@@ -17,7 +17,7 @@ import { CmCaseManagementService } from 'src/cm-case-management/cm-case-manageme
 import { QuestionPreviewComponent } from '../question-preview/question-preview.component';
 import { DefinitionDetailComponent, DefinitionDetailData } from './definition-detail.component';
 
-fdescribe('DefinitionDetailComponent', () => {
+describe('DefinitionDetailComponent', () => {
   let component: DefinitionDetailComponent;
   let fixture: ComponentFixture<DefinitionDetailComponent>;
   let mockReportingService: jasmine.SpyObj<ReportingService>;
