@@ -15,7 +15,7 @@
 -->
 <div class="display-jobs-page position-relative">
   <div class="display-jobs-layout-container">
-    <div class="display-jobs-content-area">
+    <div class="display-jobs-content-area" [class.with-sidebar]="showSessionPanel() && !isFavoritesPanelOpen()">
       <div class="d-flex flex-column pt-4 scrollbar display-jobs-content">
         <div class="flex-grow-1 d-flex flex-column col-md-12 padding-content">
       <div class="container-fluid form-top-bar">
@@ -155,13 +155,17 @@
     </div>
 
     <!--
-      Docked sidebar — mirrors Move Encounter's structure. Standalone child component with no `@if`
-      popping it in/out of the DOM (the width/opacity transition needs the wrapper to stay mounted at
-      `width: 0`), gated on the Users tab being active AND a session being selected. `usersTab` is only
-      set once `cm-display-jobs-users-tab` is rendered — the `@if` guard keeps the bindings from
-      evaluating against `undefined` before that.
+      Docked sidebar — mirrors Move Encounter's structure. When favorites opens, the session panel
+      auto-closes via an effect() that watches isFavoritesPanelOpen() (matches Avoidable Denied Days).
+      Standalone child component with no `@if` popping it in/out of the DOM (the width/opacity transition
+      needs the wrapper to stay mounted at `width: 0`), gated on the Users tab being active AND a session
+      being selected. `usersTab` is only set once `cm-display-jobs-users-tab` is rendered — the `@if`
+      guard keeps the bindings from evaluating against `undefined` before that.
     -->
-    <div class="display-jobs-sidebar-area" [class.visible]="showSessionPanel()">
+    <div
+      class="display-jobs-sidebar-area"
+      [class.visible]="showSessionPanel()"
+    >
       @if (usersTab) {
         <cm-display-jobs-session-panel
           [session]="usersTab.selectedSession()"

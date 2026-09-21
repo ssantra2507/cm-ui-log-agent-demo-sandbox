@@ -32,16 +32,15 @@
 
     <div class="sidebar-body">
       <div class="session-panel__heading">
-        <span class="session-panel__name">{{ session.UserName }}</span>
-        <span class="session-panel__idle-time">{{ session.IdleTimeDisplay || '—' }}</span>
-      </div>
-
-      <!--
-        Hidden, not disabled, when the target form's function code is unknown or not held (CF-026): a
-        permanently disabled link advertises a capability that is not there.
-      -->
-      <div class="session-panel__actions-row">
-        @if (canOpenUserDefinition)  {
+        <div class="session-panel__heading-info">
+          <span class="session-panel__name">{{ session.UserName }}</span>
+          <span class="session-panel__idle-time">{{ session.IdleTimeDisplay || '—' }}</span>
+        </div>
+        <!--
+          Hidden, not disabled, when the target form's function code is unknown or not held (CF-026): a
+          permanently disabled link advertises a capability that is not there.
+        -->
+        @if (!canOpenUserDefinition) {
           <sympl-tertiary-button
             type="button"
             text="Open User Definition"
@@ -50,8 +49,10 @@
             [attr.data-testid]="'display-jobs-session-panel-user-definition'"
           ></sympl-tertiary-button>
         }
+      </div>
 
-        <!-- D-7: the two message scopes side by side, so "this user" vs "everyone" is a visible choice. -->
+      <!-- D-7: the two message scopes side by side, so "this user" vs "everyone" is a visible choice. -->
+      <div class="session-panel__actions-row session-panel__actions-row--right">
         <sympl-secondary-button
           type="button"
           icon="si-message-square"
@@ -71,30 +72,51 @@
         ></sympl-secondary-button>
       </div>
 
-      <dl class="session-panel__details">
-        <dt>Session ID</dt>
-        <dd>{{ session.SessionID }}</dd>
+      <div class="session-panel__details">
+        <!-- Column 1: Session ID, Login time, IP address -->
+        <div class="session-panel__details-column">
+          <div class="session-panel__field">
+            <span class="session-panel__label">Session ID</span>
+            <span class="session-panel__value">{{ session.SessionID }}</span>
+          </div>
 
-        <!-- Legacy's column label for Namespace is "Area"; kept, so the two clients read the same. -->
-        <dt>Area</dt>
-        <dd>{{ session.Namespace || '—' }}</dd>
+          <!-- D-10: legacy returns LoginTime and renders it nowhere. -->
+          <div class="session-panel__field">
+            <span class="session-panel__label">Login time</span>
+            <span class="session-panel__value" [attr.data-testid]="'display-jobs-session-panel-logintime'">{{ session.LoginTime || '—' }}</span>
+          </div>
 
-        <!-- D-10: legacy returns LoginTime and renders it nowhere. -->
-        <dt>Login time</dt>
-        <dd [attr.data-testid]="'display-jobs-session-panel-logintime'">{{ session.LoginTime || '—' }}</dd>
+          <div class="session-panel__field">
+            <span class="session-panel__label">IP address</span>
+            <span class="session-panel__value">{{ session.IPAddress || '—' }}</span>
+          </div>
+        </div>
 
-        <dt>PID</dt>
-        <dd>{{ session.PID || '—' }}</dd>
+        <!-- Column 2: Area, PID, Workstation -->
+        <div class="session-panel__details-column">
+          <!-- Legacy's column label for Namespace is "Area"; kept, so the two clients read the same. -->
+          <div class="session-panel__field">
+            <span class="session-panel__label">Area</span>
+            <span class="session-panel__value">{{ session.Namespace || '—' }}</span>
+          </div>
 
-        <dt>IP address</dt>
-        <dd>{{ session.IPAddress || '—' }}</dd>
+          <div class="session-panel__field">
+            <span class="session-panel__label">PID</span>
+            <span class="session-panel__value">{{ session.PID || '—' }}</span>
+          </div>
 
-        <dt>Workstation</dt>
-        <dd>{{ session.Workstation || '—' }}</dd>
+          <div class="session-panel__field">
+            <span class="session-panel__label">Workstation</span>
+            <span class="session-panel__value">{{ session.Workstation || '—' }}</span>
+          </div>
+        </div>
 
-        <dt>Server</dt>
-        <dd>{{ session.Server || '—' }}</dd>
-      </dl>
+        <!-- Server spans both columns -->
+        <div class="session-panel__field session-panel__server-field">
+          <span class="session-panel__label">Server</span>
+          <span class="session-panel__value">{{ session.Server || '—' }}</span>
+        </div>
+      </div>
 
       <div class="session-panel__danger">
         <sympl-tertiary-button

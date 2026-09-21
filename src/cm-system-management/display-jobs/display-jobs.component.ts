@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit, ViewChild, computed, signal } from '@angular/core';
+import { AfterViewInit, Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit, ViewChild, computed, effect, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -89,7 +89,7 @@ export const USER_DEFINITION_FUNCTION_CODE_TODO: MidasFunctions = null;
   standalone: true,
   imports: [CommonModule, AlloyFormsModule, TooltipModule, UsersTabComponent, JobsTabComponent, SessionPanelComponent],
 })
-export class DisplayJobsComponent extends OpenComponent<DisplayJobsStorageEntity> implements OnInit, OnDestroy {
+export class DisplayJobsComponent extends OpenComponent<DisplayJobsStorageEntity> implements OnInit, AfterViewInit, OnDestroy {
   title = 'Display Jobs';
 
   functionCode: MidasFunctions;
@@ -144,6 +144,14 @@ export class DisplayJobsComponent extends OpenComponent<DisplayJobsStorageEntity
     () => this.activeTab() === DISPLAY_JOBS_TABS.users && this.selectedSessionId() !== 0
   );
 
+  /**
+   * True when the favorites panel (`.side-bar`) is open. Manually tracked via subscription to
+   * `sideBarVisibilityChanged` EventEmitter. Initialized from the DOM (`sidebar-is-open` class on body)
+   * rather than localStorage to avoid a race condition where localStorage holds stale state from a
+   * previous session.
+   */
+  protected readonly isFavoritesPanelOpen = signal(document.body.classList.contains('sidebar-is-open'));
+
   /** Restored from session storage before the Users tab is created, so it can re-select after its fetch. */
   protected restoredSessionId = 0;
 
@@ -171,6 +179,24 @@ export class DisplayJobsComponent extends OpenComponent<DisplayJobsStorageEntity
     private encounterService: EncounterService
   ) {
     super(openItemsService, modalService, router, fieldRulesService, sessionStorage);
+
+    // Auto-close session panel when favorites panel opens (transitions from false to true) — matches
+    // Avoidable Denied Days behavior. Tracks the previous state so it only fires on the open transition,
+    // not when favorites is already open and the user selects a different session.
+    let previousFavoritesPanelState = this.isFavoritesPanelOpen();
+    effect(() => {
+      const currentFavoritesPanelState = this.isFavoritesPanelOpen();
+      // Only close session panel when favorites transitions from closed to open
+      if (!previousFavoritesPanelState && currentFavoritesPanelState && this.selectedSessionId() !== 0) {
+        // Update parent signal immediately
+        this.selectedSessionId.set(0);
+        // Clear child selection if ViewChild is initialized
+        if (this.usersTab) {
+          this.usersTab.selectSession(null);
+        }
+      }
+      previousFavoritesPanelState = currentFavoritesPanelState;
+    });
   }
 
   ngOnInit(): void {
@@ -223,6 +249,12 @@ export class DisplayJobsComponent extends OpenComponent<DisplayJobsStorageEntity
       }
     });
 
+    // Track favorites panel state changes to enable reactive shrinking/overlay behavior
+    this.subSink.sink = this.authenticationService.sideBarVisibilityChanged.subscribe((isOpen) => {
+      console.log('[Display Jobs] Favorites panel state changed:', isOpen);
+      this.isFavoritesPanelOpen.set(isOpen);
+    });
+
     // CF-034, Access-on-load half: legacy posts an entry log on open (`FormDataLoad`) and an exit log
     // on close (`btnClose_Click`, `JobStatus.vb:667-693`). Unconditional on a fresh pill — no `OID !== 0` gate, which
     // is the shape ModuleComponent.onAssignedField() uses.
@@ -231,6 +263,20 @@ export class DisplayJobsComponent extends OpenComponent<DisplayJobsStorageEntity
     }
 
     this.loadLockOutStatus(false);
+  }
+
+  ngAfterViewInit(): void {
+    // TODO --> Check this after the edge case confirmation to keep or remove
+    // Temporary fix for the fav panel edge case: Re-sync favorites panel state from the DOM after the
+    // layout component has had time to initialize and apply the body classes. The layout's
+    // `updateSideBarState()` runs in a `setTimeout(..., 10)`, so we delay slightly to ensure the DOM
+    // classes have been applied before we read them.
+    setTimeout(() => {
+      const actualState = document.body.classList.contains('sidebar-is-open');
+      if (this.isFavoritesPanelOpen() !== actualState) {
+        this.isFavoritesPanelOpen.set(actualState);
+      }
+    }, 20);
   }
 
   /**

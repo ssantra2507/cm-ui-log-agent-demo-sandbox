@@ -17,20 +17,23 @@
 }
 
 /*
- * Docked sidebar layout — positioned to OVERLAP the favorites panel (`.side-bar`) rather than narrowing
- * the content area. Matches Avoidable Denied Days' comments sidebar behavior, where the session panel
- * takes precedence over the favorites with `position: absolute` and `z-index`, and closing the session
- * panel leaves the favorites panel intact.
+ * Docked sidebar layout — dual-mode behavior based on whether the favorites panel is open:
+ * - Favorites closed: session panel narrows the content area (Move Encounter pattern)
+ * - Favorites open: session panel overlays on top of favorites (Avoidable Denied Days pattern)
  */
 .display-jobs-layout-container {
   display: flex;
   flex: 1 1 auto;
   min-height: 0;
+  min-width: 0;
+  width: 100%;
   position: relative;
 }
 
 /*
- * Content area stays full width — the sidebar overlays on top rather than narrowing this area.
+ * Content area — when session panel is visible AND favorites is closed (`.with-sidebar`), reduce the
+ * width so the fixed-positioned sidebar doesn't overlap the grid. The layout's `.left-container` is
+ * already at 75% when favorites is open, so the sidebar naturally overlays in that case.
  */
 .display-jobs-content-area {
   width: 100%;
@@ -39,21 +42,25 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
+  transition: width 0.3s ease;
+
+  &.with-sidebar {
+    width: 75%;
+  }
 }
 
 /*
- * Fixed positioned sidebar — overlays on top of the favorites panel (`.side-bar`) at the right edge of
- * the viewport. `position: fixed` with `right: 0` positions it at the same location as the favorites
- * panel, which is mounted at the layout level outside this component. `z-index: 1001` ensures it appears
- * above the favorites (which uses `z-index: 999` in sidebar.component.scss for mobile). Matches Avoidable
- * Denied Days' comments sidebar behavior.
+ * Session panel sidebar — always fixed positioned at `right: 0` (viewport edge). When favorites is
+ * closed, the content area gets a right margin to make room. When favorites opens, the session panel
+ * auto-closes (effect in the component watches `isFavoritesPanelOpen()` and closes via
+ * `usersTab.selectSession(null)`) to match Avoidable Denied Days behavior.
  */
 .display-jobs-sidebar-area {
   position: fixed;
   top: 48px;
   right: 0;
-  height: calc(100vh - 48px - 38px);
   width: 0;
+  height: calc(100vh - 48px - 38px);
   overflow: hidden;
   display: none;
   opacity: 0;

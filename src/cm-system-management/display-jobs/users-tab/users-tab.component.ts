@@ -175,7 +175,7 @@ export class UsersTabComponent extends CleanUpComponent implements OnInit {
     this.selectSession(this.selectedSession()?.SessionID === row?.SessionID ? null : row);
   }
 
-  protected selectSession(row: DisplayJobsUserRow): void {
+  public selectSession(row: DisplayJobsUserRow): void {
     this.selectedSession.set(row);
     this.selectedSessionChange.emit(row?.SessionID ?? 0);
   }
