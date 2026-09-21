@@ -35,6 +35,7 @@ describe('Navigation', () => {
       'obstetricsLockCheck',
       'bloodBankLockCheck',
       'criticalCareLockCheck',
+      'neonatalLockCheck',
       'getFocusLockedTitle',
       'getFocusLockedMessage',
     ]);
@@ -473,23 +474,30 @@ describe('Navigation', () => {
         MessageIcon.warning,
         jasmine.any(Array)
       );
-      expect(lockingService.lockCheck).not.toHaveBeenCalled();
+      expect(lockingService.neonatalLockCheck).not.toHaveBeenCalled();
       expect(router.navigate).not.toHaveBeenCalled();
     });
 
     it('should run the lock check and navigate when the gate is clear (empty message)', () => {
       neonatalService.neonatalEncounterInOB.and.returnValue(of(''));
-      lockingService.lockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+      lockingService.neonatalLockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
       navigation.navigate('NNE', 100, 200, 0, 'name', {} as BsModalRef);
-      expect(lockingService.lockCheck).toHaveBeenCalled();
+      expect(lockingService.neonatalLockCheck).toHaveBeenCalledWith(200);
       expect(router.navigate).toHaveBeenCalled();
     });
 
     it('should fall back to lock-check-and-navigate when the gate errors', () => {
       neonatalService.neonatalEncounterInOB.and.returnValue(throwError(() => new Error('x')));
-      lockingService.lockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+      lockingService.neonatalLockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
       navigation.navigate('NNE', 100, 200, 0, 'name', {} as BsModalRef);
-      expect(lockingService.lockCheck).toHaveBeenCalled();
+      expect(lockingService.neonatalLockCheck).toHaveBeenCalled();
+      expect(router.navigate).toHaveBeenCalled();
+    });
+
+    it('should navigate anyway when the neonatal lock check itself errors', () => {
+      neonatalService.neonatalEncounterInOB.and.returnValue(of(''));
+      lockingService.neonatalLockCheck.and.returnValue(throwError(() => new Error('x')));
+      navigation.navigate('NNE', 100, 200, 0, 'name', {} as BsModalRef);
       expect(router.navigate).toHaveBeenCalled();
     });
 
@@ -505,9 +513,9 @@ describe('Navigation', () => {
         lockingService,
         encounterService
       );
-      lockingService.lockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+      lockingService.neonatalLockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
       navigation.navigate('NNE', 100, 200, 0, 'name', {} as BsModalRef);
-      expect(lockingService.lockCheck).toHaveBeenCalled();
+      expect(lockingService.neonatalLockCheck).toHaveBeenCalled();
       expect(router.navigate).toHaveBeenCalled();
     });
   });
