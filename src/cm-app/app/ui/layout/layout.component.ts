@@ -40,6 +40,8 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
 
   private scheduleEnabled: boolean = false;
 
+  public moveEncounterEnabled: boolean = false;
+
   private pendingFavouritesOpen: boolean = false;
 
   public isQualityManagementRoute: boolean = false;
@@ -186,6 +188,34 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
       )
       .subscribe();
 
+    this.subSink.sink = this.sidebarCommentService
+      ?.getMoveEncounterSidebarStatus()
+      ?.pipe(
+        map((status: boolean) => {
+          this.moveEncounterEnabled = status;
+
+          if (status) {
+            // When Move Encounter's panel opens, close the favourites bar if it's open
+            if (this.authenticationService.getSideBarState()) {
+              this.authenticationService.setSideBarState(false, false);
+              this.sidebarPrevEnabled = false;
+            }
+          } else {
+            // When it closes after favourites toggler click, open the favourites bar
+            if (this.pendingFavouritesOpen) {
+              this.pendingFavouritesOpen = false;
+              this.sidebarPrevEnabled = true;
+              this.authenticationService.setSideBarState(true, false);
+            } else if (!this.sidebarPrevEnabled) {
+              // Only close favourites if it wasn't previously enabled
+              this.authenticationService.setSideBarState(false, false);
+            }
+          }
+          return status;
+        })
+      )
+      .subscribe();
+
     this.updateRouteFlags();
 
     this.subSink.add(
@@ -270,6 +300,9 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
     } else if (this.scheduleEnabled) {
       this.pendingFavouritesOpen = true;
       this.sidebarCommentService.requestCloseScheduleSidebar();
+    } else if (this.moveEncounterEnabled) {
+      this.pendingFavouritesOpen = true;
+      this.sidebarCommentService.requestCloseMoveEncounterSidebar();
     } else {
       this.toggleSideNav();
       this.sidebarPrevEnabled = !this.sidebarPrevEnabled;
