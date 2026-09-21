@@ -335,6 +335,48 @@ describe('RuleBuilderComponent', () => {
   });
 
   // =========================================================================
+  // onLogicClick
+  // =========================================================================
+
+  describe('onLogicClick', () => {
+    it('should enter edit mode when clicked in view mode and not read-only', () => {
+      component.readOnly = false;
+      component.mode = 'view';
+      component.rule = makeRuleGroup({ Name: 'Test' });
+      const spy = spyOn(component.modeChange, 'emit');
+
+      component.onLogicClick();
+
+      expect(component.mode).toBe('edit');
+      expect(spy).toHaveBeenCalledWith('edit');
+    });
+
+    it('should do nothing when clicked in edit mode', () => {
+      component.readOnly = false;
+      component.mode = 'edit';
+      component.rule = makeRuleGroup({ Name: 'Test' });
+      const spy = spyOn(component.modeChange, 'emit');
+
+      component.onLogicClick();
+
+      expect(component.mode).toBe('edit');
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    it('should do nothing when read-only', () => {
+      component.readOnly = true;
+      component.mode = 'view';
+      component.rule = makeRuleGroup({ Name: 'Test' });
+      const spy = spyOn(component.modeChange, 'emit');
+
+      component.onLogicClick();
+
+      expect(component.mode).toBe('view');
+      expect(spy).not.toHaveBeenCalled();
+    });
+  });
+
+  // =========================================================================
   // onDone
   // =========================================================================
 

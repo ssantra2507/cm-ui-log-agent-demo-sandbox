@@ -66,10 +66,16 @@
         </div>
       }
 
+      <!-- In view mode the whole logic area is a click target that opens Edit (mirrors the Edit button),
+           so the user doesn't have to hunt for the header button. The handler is a no-op in edit mode and
+           when read-only, so clicking a control mid-edit never re-triggers it. -->
       <cm-fd-logic-container
+        class="cm-fd-logic-container"
+        [class.cm-fd-logic-container--clickable]="mode === 'view' && !readOnly"
         [rule]="rule"
         [criteria]="criteria"
         [readOnly]="mode !== 'edit' || readOnly"
+        (click)="onLogicClick()"
         (treeChanged)="treeChanged.emit()"
       ></cm-fd-logic-container>
     }
