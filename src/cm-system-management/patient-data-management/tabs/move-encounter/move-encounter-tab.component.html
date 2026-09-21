@@ -35,14 +35,18 @@
       <span class="patient-info-sep">|</span>
       <sympl-tertiary-button
         type="button"
+        size="xs"
         text="Open in Patient Explorer"
+        class="patient-info-link"
         (click)="openPatientExplorer()"
         [attr.data-testid]="testIds.patientExplorerLink"
       ></sympl-tertiary-button>
     </div>
     <sympl-tertiary-button
       type="button"
+      size="xs"
       text="Change patient"
+      class="change-patient-link"
       [disabled]="isInquiry"
       (click)="openSourcePatientLookup()"
       [attr.data-testid]="testIds.changeSourcePatientBtn"
