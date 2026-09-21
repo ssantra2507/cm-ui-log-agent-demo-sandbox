@@ -141,7 +141,6 @@
                   [showMaxLengthError]="false"
                   [setTooltip]="false"
                   class="inputstyle"
-                  [Isdisabled]="isRowReadOnly(cell.rowIndex) ? true : null"
                   [cmclass]="hasError(cell.data?.get('Name')) ? 'form-icon-field-invalid' : ''"
                   (blur)="onNameBlur(cell.rowIndex)"
                 ></cm-text>
