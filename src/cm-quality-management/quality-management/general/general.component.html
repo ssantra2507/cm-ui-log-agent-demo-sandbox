@@ -357,7 +357,7 @@
                       >
                         Template
                       </div>
-                      <div class="col-sm-1 grid-header py-1 px-sm-2 min-w-50-px">Review</div>
+                      <div class="col-sm-1 grid-header py-1 px-sm-2 min-w-50-px">Actions</div>
                     </div>
                   </div>
                 </div>
@@ -503,26 +503,15 @@
                               "
                             ></cm-dictionarylocal>
                           </div>
-                          <div class="col-sm-1 px-sm-0 border-rounded form-icon-wrapper my-1">
-                            <div name="openFlag" class="w-100">
-                              <button
-                                type="button"
-                                class="btn text text-decoration-none open-button"
-                                [disabled]="
-                                     !(
-                                    physiciansGroup.get('ServiceCommittee')?.value?.Name &&
-                                    this.eventsObj?.[eventIndex]?.[childi]
-                                  ) || isNavigateToQR
-                                "
-                                (click)="openQrReview(true, childi)"
-                              >
-                                <span
-                                  class="open-label"
-                                  [ngClass]="!templateFlagStatus(childi, eventItem) ? 'openBtnColor' : ''"
-                                  >Open</span
-                                >
-                              </button>
-                            </div>
+                          <div class="col-sm-1 px-sm-0 my-1 d-flex align-items-center justify-content-center">
+                            <!-- Deliberately NOT gated on isInquiry for the InterQual item: the panel itself
+                                 is read-only in inquiry mode, and an inquiry user must still be able to view
+                                 a review. -->
+                            <sympl-quick-menu
+                              [id]="'qmProviderActions_' + eventIndex + '_' + childi"
+                              [items]="providerActionsMenu(physiciansGroup, eventIndex, childi)"
+                              (selected)="onProviderActionSelected($event.detail, eventIndex, childi)"
+                            ></sympl-quick-menu>
                           </div>
                         </div>
                         }

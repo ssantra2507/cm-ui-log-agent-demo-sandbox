@@ -15,6 +15,12 @@ export interface QualityManagementEventPhysician {
     ActionDate?: string;
     ExpectedDate?: string;
     FinalDisposition?: DictTerm;
+    InterQualReviewID?: string;
+    InterQualCriteriaSubset?: DictTerm;
+    InterQualCriteriaStatus?: DictTerm;
+    InterQualComments?: string;
+    InterQualReviewResults?: string;
+    InterQualReviewStatus?: DictTerm;
     MajorIssue?: DictTerm;
     Physician?: DictTerm;
     PhysType?: DictTerm;

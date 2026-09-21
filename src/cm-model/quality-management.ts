@@ -131,6 +131,7 @@ export interface QMEventStorageEntity extends PillEntity {
   secureOverride: boolean;
   secureAbstract: boolean;
   secureComments: boolean;
+  secureInterQualComments: boolean;
   qmNo: string;
   originalQMNo: string;
   dateOfReference: string;
@@ -143,6 +144,8 @@ export interface QMEventStorageEntity extends PillEntity {
   hasMandatoryField: boolean;
   isInvalidUf: boolean;
   hasMandatoryUserFieldsRules: boolean;
+  interQualSidebarOpen?: boolean;
+  interQualOpenDetails?: OpenButtonDetails;
 }
 
 /** DrugTherapyTabs enum for validation checking and navigation */

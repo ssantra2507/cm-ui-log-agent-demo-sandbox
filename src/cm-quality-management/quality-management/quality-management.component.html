@@ -1,59 +1,65 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
 <div class="d-flex flex-column scrollbar fill-available">
   <div class="flex-grow-1 d-flex flex-column">
-    <!-- top button bar -->
-    <div class="container-fluid form-top-bar">
-      <div class="row">
-        <div class="col-md-12">
-          <div class="button-section float-end qm-icon-align ipad-button-section">
-            <cm-app-generate-documents
-              [Inquiry]="isInquiryMode"
-              (isFormValid)="validateForm($event)"
-              [moduleInfo]="moduleInfo"
-              [GenerateDocument]="isInquiryMode"
-            >
-            </cm-app-generate-documents>
-            <sympl-tertiary-button
-              icon="si-folder-open"
-              [text]="'Document list (' + documentLength + ')'"
-              class="mirror-sympl-tools-menu"
-              (click)="documentListToast()"
-            >
-            </sympl-tertiary-button>
-            @if (hasDeletePermission()) {
-            <sympl-tertiary-button
-              icon="si-trash-2"
-              text="Delete"
-              class="mirror-sympl-tools-menu"
-              (click)="deleteEntry()"
-              [disabled]="isQMReviewExists"
-            >
-            </sympl-tertiary-button>
-            }
-            <sympl-tertiary-button
-              icon="si-message-square"
-              [text]="'Comments'"
-              class="mirror-sympl-tools-menu -mx-1"
-              (click)="toggleCommentSidebar()"
-              aria-label="Open Comments Panel"
-            >
-            </sympl-tertiary-button>
-            <sympl-tertiary-button
-              icon="si-help-circle"
-              text="Help"
-              class="mirror-sympl-tools-menu"
-              (click)="loadHelpDocument()"
-            >
-            </sympl-tertiary-button>
+    <!-- main form pane + InterQual split-pane sidebar. Same right-dock split as the app's own
+         Comments sidebar (.left-container/.side-bar in layout.component.html): the top button
+         bar lives INSIDE the content column (not spanning full width above both columns), and
+         the sidebar column starts at the very top of this screen's render area so it fills full
+         height like the Comments panel - not shifted below the toolbar row. -->
+    <div class="d-flex flex-row flex-grow-1 qm-content-row">
+      <div
+        #mainform
+        class="container-fluid no-padding fill-available alloybody form-background quality-mgmt-form ipad-container-padding qm-content-area"
+        [class.with-sidebar]="interQualSidebarOpen()"
+      >
+      <!-- top button bar -->
+      <div class="container-fluid form-top-bar">
+        <div class="row">
+          <div class="col-md-12">
+            <div class="button-section float-end qm-icon-align ipad-button-section">
+              <cm-app-generate-documents
+                [Inquiry]="isInquiryMode"
+                (isFormValid)="validateForm($event)"
+                [moduleInfo]="moduleInfo"
+                [GenerateDocument]="isInquiryMode"
+              >
+              </cm-app-generate-documents>
+              <sympl-tertiary-button
+                icon="si-folder-open"
+                [text]="'Document list (' + documentLength + ')'"
+                class="mirror-sympl-tools-menu"
+                (click)="documentListToast()"
+              >
+              </sympl-tertiary-button>
+              @if (hasDeletePermission()) {
+              <sympl-tertiary-button
+                icon="si-trash-2"
+                text="Delete"
+                class="mirror-sympl-tools-menu"
+                (click)="deleteEntry()"
+                [disabled]="isQMReviewExists"
+              >
+              </sympl-tertiary-button>
+              }
+              <sympl-tertiary-button
+                icon="si-message-square"
+                [text]="'Comments'"
+                class="mirror-sympl-tools-menu -mx-1"
+                (click)="toggleCommentSidebar()"
+                aria-label="Open Comments Panel"
+              >
+              </sympl-tertiary-button>
+              <sympl-tertiary-button
+                icon="si-help-circle"
+                text="Help"
+                class="mirror-sympl-tools-menu"
+                (click)="loadHelpDocument()"
+              >
+              </sympl-tertiary-button>
+            </div>
           </div>
         </div>
       </div>
-    </div>
-    <!-- main form pane -->
-    <div
-      #mainform
-      class="container-fluid no-padding fill-available alloybody form-background quality-mgmt-form ipad-container-padding"
-    >
       <div class="row h-100">
         <div class="col d-sm-none d-xs-none d-md-flex"></div>
         @if (displayTabs) {
@@ -193,6 +199,8 @@
                   [surgeFlagStatus]="qmEventService.surgeFlagStatus"
                   [isNavigateToQR]="isNavigateToQR"
                   [IsDefaultPhysServiceAllowed]="qmEventService.IsDefaultPhysServiceAllowed"
+                  [showInterQualColumn]="qmEventService.isInterQualEnabled"
+                  (interQualClicked)="interQualClicked($event)"
                 ></cm-quality-management-general>
               </div>
             </tab>
@@ -224,6 +232,20 @@
         <div class="col d-sm-none d-xs-none d-md-flex"></div>
       </div>
     </div>
+    <!-- InterQual Criteria Review split-pane sidebar - true right-dock, same pattern as
+         Reporting's cross-tab/schedule sidebar (indicator-sidebar-area), not an Alloy sympl-sheet. -->
+    @if (qmEventService.isInterQualEnabled) {
+    <div class="qm-interqual-sidebar-area" [class.visible]="interQualSidebarOpen()">
+      <cm-quality-management-interqual-review
+        [encounterOID]="encounterOID"
+        [patient]="patient"
+        [isInquiry]="isInquiryMode || disableGeneralForm"
+        [secureComments]="secureInterQualComments"
+        [secureOverride]="secureOverride ?? false"
+        (reviewSaved)="onInterQualReviewSaved()"
+      ></cm-quality-management-interqual-review>
+    </div>
+    }
   </div>
 </div>
 <!-- bottom bar (save) -->
@@ -271,4 +293,5 @@
       </div>
     </div>
   </div>
+</div>
 </div>
