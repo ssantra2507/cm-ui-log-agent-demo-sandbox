@@ -13,6 +13,15 @@
 .fixed-header-padding {
   padding-top: 48px;
 }
+
+// Positioning context for the InterQual sidebar so it can break out of the QM
+// flex row and cover the right 30% from top to bottom (same as the comment
+// sidebar being in a separate column that does not show the patient header).
+.interqual-sidebar-active {
+  position: relative;
+  width:70%;
+}
+
 .isHCM-active {
   height: calc(100% - 5.25rem) !important;
 }

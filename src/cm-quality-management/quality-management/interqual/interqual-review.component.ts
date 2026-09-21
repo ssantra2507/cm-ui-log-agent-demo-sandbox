@@ -127,6 +127,25 @@ export class InterqualReviewComponent implements OnDestroy {
     this.cdRef.detectChanges();
   }
 
+  /** openWithReview launches the InterQual review modal first, then opens the sidebar after successful completion.
+   * If a review already exists, opens the sidebar directly to view it.
+   * @param physicianGroup the Events[].Physicians[] form group to review
+   */
+  public openWithReview(physicianGroup: UntypedFormGroup): void {
+    this.physicianGroup = physicianGroup;
+    const hasExistingReview = !!this.physicianGroup?.get('InterQualReviewID')?.value;
+
+    if (hasExistingReview) {
+      // Review already exists, open the sidebar to view it
+      this.sidebarCommentService.setInterQualSidebarStatus(true);
+      this.cdRef.detectChanges();
+    } else {
+      // No review exists, launch the InterQual modal to create one
+      // Don't open sidebar yet - it will open after successful save
+      this.generateNewReview();
+    }
+  }
+
   /** close hides the panel. The row keeps whatever the user typed - nothing is discarded here,
    * because the panel never owned a copy of the data.
    */
@@ -218,6 +237,7 @@ export class InterqualReviewComponent implements OnDestroy {
 
   /** Posts the CERMe review XML to the QM save endpoint, then folds the parsed values back onto the
    * row's form group. Book View emits no review, so this is never reached for that mode.
+   * After successful save, opens the sidebar to show the review results.
    * @param data the review id and XML CERMe emitted
    */
   private onReviewSaved(data: InterqualSaveReview): void {
@@ -229,6 +249,9 @@ export class InterqualReviewComponent implements OnDestroy {
         this.applyReviewResult(res);
         this.modalRef?.hide();
         this.reviewSaved.emit();
+        // Open the sidebar to show the completed review results
+        this.sidebarCommentService.setInterQualSidebarStatus(true);
+        this.cdRef.detectChanges();
       },
       error: (err) => {
         this.isSaving = false;

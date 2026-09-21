@@ -40,6 +40,8 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
 
   private scheduleEnabled: boolean = false;
 
+  public interQualEnabled: boolean = false;
+
   private pendingFavouritesOpen: boolean = false;
 
   public isQualityManagementRoute: boolean = false;
@@ -186,6 +188,33 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
       )
       .subscribe();
 
+    this.subSink.sink = this.sidebarCommentService
+      ?.getInterQualSidebarStatus()
+      ?.pipe(
+        map((status: boolean) => {
+          this.interQualEnabled = status;
+
+          if (status) {
+            // When InterQual sidebar opens, close the global sidebar (patient details)
+            if (this.authenticationService.getSideBarState()) {
+              this.authenticationService.setSideBarState(false, false);
+              this.sidebarPrevEnabled = false;
+            }
+          } else {
+            // When InterQual sidebar closes, restore previous sidebar state
+            if (this.pendingFavouritesOpen) {
+              this.pendingFavouritesOpen = false;
+              this.sidebarPrevEnabled = true;
+              this.authenticationService.setSideBarState(true, false);
+            } else if (!this.sidebarPrevEnabled) {
+              this.authenticationService.setSideBarState(false, false);
+            }
+          }
+          return status;
+        })
+      )
+      .subscribe();
+
     this.updateRouteFlags();
 
     this.subSink.add(
@@ -273,6 +302,9 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
     } else if (this.scheduleEnabled) {
       this.pendingFavouritesOpen = true;
       this.sidebarCommentService.requestCloseScheduleSidebar();
+    } else if (this.interQualEnabled) {
+      // Do not open favourites sidebar while InterQual panel is active
+      return;
     } else {
       this.toggleSideNav();
       this.sidebarPrevEnabled = !this.sidebarPrevEnabled;

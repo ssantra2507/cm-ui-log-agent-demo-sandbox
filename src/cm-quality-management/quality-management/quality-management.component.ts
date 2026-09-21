@@ -32,7 +32,7 @@ import {
   ReporTrackDocumentListItem,
   ReporTrackDocumentListQuery,
 } from 'projects/cm-midas-api';
-import { forkJoin, Observable, of, Subscription, EMPTY } from 'rxjs';
+import { Observable, of, Subscription, EMPTY } from 'rxjs';
 import { catchError, filter, map, switchMap, take, tap } from 'rxjs/operators';
 import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
@@ -475,6 +475,7 @@ export class QualityManagementComponent
     if (this.documentSidebarEnabled && !this.qualityManagementForm?.get('documentList')?.valid) return;
     this.isDocumentSidebarOpen = false;
     this.sidebarCommentService.setDocumentSidebarStatus(false);
+    this.interQualPanel?.close();
     this.sidebarCommentService.setCommentSidebarStatus(!this.commentSidebarEnabled);
   }
 
@@ -561,29 +562,18 @@ export class QualityManagementComponent
   /** get URL Query and QMNo site parameter values */
   private loadParameters(): void {
     // Get all other QMNo parameters if ENABLE QMNo is true.
-    // The InterQual column is gated on BOTH the QM-level IsInterQualEnabled flag and the
-    // system-wide INTERQUALMRS? site parameter, so both are resolved together before the General
-    // tab decides whether to render the column at all.
-    this.subSink.sink = forkJoin([
-      this.qmEventService.getSiteParameter().pipe(
-        catchError((err) => {
-          console.error('Failed to load the QM site parameter.', err);
-          return of({} as QualityManagementSiteParameter);
-        })
-      ),
-      this.coreService.getSiteParameter('INTERQUALMRS?').pipe(
-        catchError((err) => {
-          console.error('Failed to load the INTERQUALMRS? site parameter.', err);
-          return of('N');
-        })
-      ),
-    ]).subscribe(([parameter, interQualMRS]: [QualityManagementSiteParameter, string]) => {
+    this.subSink.sink = this.qmEventService.getSiteParameter().pipe(
+      catchError((err) => {
+        console.error('Failed to load the QM site parameter.', err);
+        return of({} as QualityManagementSiteParameter);
+      })
+    ).subscribe((parameter: QualityManagementSiteParameter) => {
       if (parameter.CanUserEditQMNumber) {
         this.isQMAllowTOEdit = true;
       }
       this.qmEventService.surgeFlagStatus = parameter.SurgicalProcedureDictionary;
       this.qmEventService.IsDefaultPhysServiceAllowed = parameter.IsDefaultPhysServiceAllowed;
-      this.qmEventService.isInterQualEnabled = !!parameter.IsInterQualEnabled && interQualMRS === 'Y';
+      this.qmEventService.isInterQualEnabled = !!parameter.IsInterQualEnabled;
       if (this.qmEventService.isInterQualEnabled) {
         // Only pay for the CERMe client bundle on sites that actually have InterQual licensed.
         this.scriptLoader
@@ -824,7 +814,9 @@ export class QualityManagementComponent
     });
   }
 
-  /** Opens the InterQual Criteria Review panel for the clicked provider-attribution row.
+  /** Opens the InterQual Criteria Review for the clicked provider-attribution row.
+   * If no review exists, launches the InterQual modal first. After successful completion,
+   * or if a review already exists, opens the sidebar panel to display the results.
    * @param details identifies the Events row and the Physicians row within it
    */
   public interQualClicked(details: OpenButtonDetails): void {
@@ -835,7 +827,6 @@ export class QualityManagementComponent
     if (!physicianGroup) {
       return;
     }
-    this.interQualOpenDetails = details;
     this.interQualPanel?.open(physicianGroup);
   }
 

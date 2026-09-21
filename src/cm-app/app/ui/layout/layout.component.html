@@ -22,7 +22,8 @@
               'content-wrapper-sidebar-open': isAuthenticated() && authenticationService.getSideBarState(),
               'content-wrapper-sidebar-closed': !isAuthenticated() || !authenticationService.getSideBarState(),
               'rde-scroll': !this.authenticationService.isAppModeCM() && this.authenticationService.isUserLoggedIn(),
-              'rde-content-wrapper': this.authenticationService.isAppModeRDE()
+              'rde-content-wrapper': this.authenticationService.isAppModeRDE(),
+              'interqual-sidebar-active': interQualEnabled
             }"
           >
             @if (isPatientSelected() && !hidePatientHeader) {

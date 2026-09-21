@@ -469,6 +469,67 @@ describe('SidebarCommentsService', () => {
       });
     });
 
+  // ─── INTERQUAL SIDEBAR ────────────────────────────────────────────────
+
+  describe('INTERQUAL SIDEBAR', () => {
+    describe('initial state', () => {
+      it('should initialize showInterQualSidebar as false', (done) => {
+        service.getInterQualSidebarStatus().subscribe((status) => {
+          expect(status).toBeFalse();
+          done();
+        });
+      });
+    });
+
+    describe('getInterQualSidebarStatus', () => {
+      it('should return an observable of showInterQualSidebar', (done) => {
+        service.getInterQualSidebarStatus().subscribe((status) => {
+          expect(status).toBeFalse();
+          done();
+        });
+      });
+    });
+
+    describe('setInterQualSidebarStatus', () => {
+      it('should set showInterQualSidebar to true', (done) => {
+        service.setInterQualSidebarStatus(true);
+        service.getInterQualSidebarStatus().subscribe((status) => {
+          expect(status).toBeTrue();
+          done();
+        });
+      });
+
+      it('should set showInterQualSidebar to false after being true', (done) => {
+        service.setInterQualSidebarStatus(true);
+        service.setInterQualSidebarStatus(false);
+        service.getInterQualSidebarStatus().subscribe((status) => {
+          expect(status).toBeFalse();
+          done();
+        });
+      });
+    });
+
+    describe('independence from other sidebars', () => {
+      it('should not affect comment sidebar when InterQual sidebar is toggled', (done) => {
+        service.setCommentSidebarStatus(true);
+        service.setInterQualSidebarStatus(false);
+        service.getCommentSidebarStatus().subscribe((status) => {
+          expect(status).toBeTrue();
+          done();
+        });
+      });
+
+      it('should not affect InterQual sidebar when comment sidebar is toggled', (done) => {
+        service.setInterQualSidebarStatus(true);
+        service.setCommentSidebarStatus(false);
+        service.getInterQualSidebarStatus().subscribe((status) => {
+          expect(status).toBeTrue();
+          done();
+        });
+      });
+    });
+  });
+
     describe('independence from graph sidebar', () => {
       it('should not affect graph sidebar when profile sidebar is toggled', (done) => {
         service.setGraphScheduleSidebarStatus(true);

@@ -19,6 +19,7 @@ describe('LayoutComponent', () => {
   const documentSidebar$ = new BehaviorSubject<boolean>(false);
   const crossTabSidebar$ = new BehaviorSubject<boolean>(false);
   const scheduleSidebar$ = new BehaviorSubject<boolean>(false);
+  const interQualSidebar$ = new BehaviorSubject<boolean>(false);
 
   const authServiceMock: any = {
     isAuthenticated: jasmine.createSpy('isAuthenticated').and.returnValue(true),
@@ -57,6 +58,8 @@ describe('LayoutComponent', () => {
     getScheduleSidebarStatus: jasmine.createSpy('getScheduleSidebarStatus').and.returnValue(scheduleSidebar$.asObservable()),
     setScheduleSidebarStatus: jasmine.createSpy('setScheduleSidebarStatus'),
     requestCloseScheduleSidebar: jasmine.createSpy('requestCloseScheduleSidebar'),
+    getInterQualSidebarStatus: jasmine.createSpy('getInterQualSidebarStatus').and.returnValue(interQualSidebar$.asObservable()),
+    setInterQualSidebarStatus: jasmine.createSpy('setInterQualSidebarStatus'),
   };
 
   const coreServiceMock = {};
