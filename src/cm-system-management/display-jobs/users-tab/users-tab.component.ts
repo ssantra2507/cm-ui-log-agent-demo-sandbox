@@ -92,6 +92,16 @@ export class UsersTabComponent extends CleanUpComponent implements OnInit {
    */
   protected readonly canOpenUserDefinition = false;
 
+  /**
+   * Tracks the grid's current sort so the header icons (`si-arrow-up`/`-down`/`-up-down`) can be driven
+   * from `[ngClass]` — the codebase convention (certifications-tab, dictionary-maintenance) for a sort
+   * icon anchored to the column's trailing edge via `float-end`, rather than PrimeNG's own `p-sortIcon`,
+   * which renders immediately after the label.
+   */
+  protected readonly sortField = signal('UserName');
+
+  protected readonly sortOrder = signal(1);
+
   /** Total logged-in sessions (all statuses), read by the shell's lock-out confirm (D-15). */
   public readonly sessionCount = computed(() => this.rows().length);
 
@@ -305,4 +315,9 @@ export class UsersTabComponent extends CleanUpComponent implements OnInit {
 
   /** PrimeNG row-identity. Keyed on SessionID so a re-fetch does not rebuild every row. */
   protected trackBySessionId = (index: number, row: DisplayJobsUserRow): number => row?.SessionID ?? index;
+
+  protected onSort(event: { field: string; order: number }): void {
+    this.sortField.set(event.field);
+    this.sortOrder.set(event.order);
+  }
 }

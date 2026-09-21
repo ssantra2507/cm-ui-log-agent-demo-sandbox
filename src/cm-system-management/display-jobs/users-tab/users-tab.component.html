@@ -58,21 +58,84 @@
         scrollHeight="flex"
         sortField="UserName"
         [sortOrder]="1"
+        (onSort)="onSort($event)"
         [attr.data-testid]="'display-jobs-users-grid'"
       >
         <ng-template pTemplate="header">
+          <!--
+            Sort icon is anchored to the column's trailing edge via `float-end`, matching the
+            certifications-tab/dictionary-maintenance convention — NOT `<p-sortIcon>`, which PrimeNG
+            renders immediately after the label (reported: icon sitting right next to the column name
+            instead of at the column end).
+          -->
           <tr>
-            <th pSortableColumn="UserName">User<p-sortIcon field="UserName"></p-sortIcon></th>
-            <th pSortableColumn="status">Status<p-sortIcon field="status"></p-sortIcon></th>
+            <th pSortableColumn="UserName">
+              User
+              <i class="si-sm float-end" [ngClass]="{
+                'si-arrow-up-down': sortField() !== 'UserName',
+                'si-arrow-up': sortField() === 'UserName' && sortOrder() === 1,
+                'si-arrow-down': sortField() === 'UserName' && sortOrder() === -1
+              }"></i>
+            </th>
+            <th pSortableColumn="status">
+              Status
+              <i class="si-sm float-end" [ngClass]="{
+                'si-arrow-up-down': sortField() !== 'status',
+                'si-arrow-up': sortField() === 'status' && sortOrder() === 1,
+                'si-arrow-down': sortField() === 'status' && sortOrder() === -1
+              }"></i>
+            </th>
             <!-- Legacy's label for Namespace is "Area". Kept, so the two clients read the same. -->
-            <th pSortableColumn="Namespace">Area<p-sortIcon field="Namespace"></p-sortIcon></th>
+            <th pSortableColumn="Namespace">
+              Area
+              <i class="si-sm float-end" [ngClass]="{
+                'si-arrow-up-down': sortField() !== 'Namespace',
+                'si-arrow-up': sortField() === 'Namespace' && sortOrder() === 1,
+                'si-arrow-down': sortField() === 'Namespace' && sortOrder() === -1
+              }"></i>
+            </th>
             <!-- D-19: sorts on the NUMERIC IdleTime while displaying the server's formatted string. -->
-            <th pSortableColumn="IdleTime">Idle time<p-sortIcon field="IdleTime"></p-sortIcon></th>
-            <th pSortableColumn="Workstation">Workstation<p-sortIcon field="Workstation"></p-sortIcon></th>
-            <th pSortableColumn="IPAddress">IP address<p-sortIcon field="IPAddress"></p-sortIcon></th>
-            <th pSortableColumn="Server">Server<p-sortIcon field="Server"></p-sortIcon></th>
+            <th pSortableColumn="IdleTime">
+              Idle time
+              <i class="si-sm float-end" [ngClass]="{
+                'si-arrow-up-down': sortField() !== 'IdleTime',
+                'si-arrow-up': sortField() === 'IdleTime' && sortOrder() === 1,
+                'si-arrow-down': sortField() === 'IdleTime' && sortOrder() === -1
+              }"></i>
+            </th>
+            <th pSortableColumn="Workstation">
+              Workstation
+              <i class="si-sm float-end" [ngClass]="{
+                'si-arrow-up-down': sortField() !== 'Workstation',
+                'si-arrow-up': sortField() === 'Workstation' && sortOrder() === 1,
+                'si-arrow-down': sortField() === 'Workstation' && sortOrder() === -1
+              }"></i>
+            </th>
+            <th pSortableColumn="IPAddress">
+              IP address
+              <i class="si-sm float-end" [ngClass]="{
+                'si-arrow-up-down': sortField() !== 'IPAddress',
+                'si-arrow-up': sortField() === 'IPAddress' && sortOrder() === 1,
+                'si-arrow-down': sortField() === 'IPAddress' && sortOrder() === -1
+              }"></i>
+            </th>
+            <th pSortableColumn="Server">
+              Server
+              <i class="si-sm float-end" [ngClass]="{
+                'si-arrow-up-down': sortField() !== 'Server',
+                'si-arrow-up': sortField() === 'Server' && sortOrder() === 1,
+                'si-arrow-down': sortField() === 'Server' && sortOrder() === -1
+              }"></i>
+            </th>
             <!-- Same again: PID is a String on the wire, so sorting uses the parsed pidNumber. -->
-            <th pSortableColumn="pidNumber">PID<p-sortIcon field="pidNumber"></p-sortIcon></th>
+            <th pSortableColumn="pidNumber">
+              PID
+              <i class="si-sm float-end" [ngClass]="{
+                'si-arrow-up-down': sortField() !== 'pidNumber',
+                'si-arrow-up': sortField() === 'pidNumber' && sortOrder() === 1,
+                'si-arrow-down': sortField() === 'pidNumber' && sortOrder() === -1
+              }"></i>
+            </th>
           </tr>
         </ng-template>
 
