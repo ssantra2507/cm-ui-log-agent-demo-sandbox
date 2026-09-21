@@ -1,0 +1,60 @@
+@import 'src/cm-app/commonmixins.scss';
+
+#duplicateReportDocumentScreen {
+  display: flex;
+  flex-direction: column;
+  padding: 1rem;
+  box-sizing: border-box;
+
+  .popup-header {
+    gap: 0.5rem;
+
+    .mainTitle {
+      @include typography-content('headingsm', --alloy-alias-color-text-strong);
+      margin: 0;
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow-wrap: break-word;
+      word-break: break-word;
+    }
+
+    sympl-icon {
+      flex: 0 0 auto;
+    }
+  }
+
+  .dialog-body {
+    margin: 1rem 0 1.5rem;
+  }
+
+  // Confirmation copy carries sentence breaks the browser must keep.
+  .dialog-message {
+    @include typography-content('bodysm', --alloy-alias-color-text-default);
+    margin: 0 0 0.75rem;
+    white-space: pre-line;
+  }
+
+  .field-label {
+    @include typography-content('bodysm', --alloy-alias-color-text-default);
+    display: block;
+    margin-bottom: 0.25rem;
+  }
+
+  .field-hint {
+    @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+    display: block;
+    margin-top: 0.25rem;
+  }
+
+  .field-error,
+  .dialog-error {
+    display: block;
+    margin-top: 0.5rem;
+    white-space: pre-line;
+  }
+
+  // `is-invalid` on a wrapper, not on `.form-control`, so Bootstrap's own red + icon never apply.
+  .is-invalid .form-control {
+    border-color: var(--alloy-alias-color-status-critical-strong) !important;
+  }
+}

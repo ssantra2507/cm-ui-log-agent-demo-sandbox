@@ -18,6 +18,10 @@ import {
   ImportReportDocumentComponent,
   ImportReportDocumentOutcome,
 } from './import-report-document/import-report-document.component';
+import {
+  DuplicateReportDocumentComponent,
+  DuplicateReportDocumentOutcome,
+} from './duplicate-report-document/duplicate-report-document.component';
 
 describe('ReportDocumentDefinitionComponent', () => {
   let component: ReportDocumentDefinitionComponent;
@@ -359,17 +363,8 @@ describe('ReportDocumentDefinitionComponent', () => {
   describe('stubbed actions', () => {
     beforeEach(() => fixture.detectChanges());
 
-    it('should warn rather than fail for each unimplemented row action', () => {
-      // 'delete' and 'export' are implemented now — covered separately, not in this stub loop.
-      (['duplicate'] as const).forEach((action) => {
-        mockToastService.genericToast.calls.reset();
-        component.onRowAction({ action, row: rows[0] });
-        expect(mockToastService.genericToast).toHaveBeenCalled();
-        expect(mockToastService.ErrorToast).not.toHaveBeenCalled();
-      });
-    });
-
-    // Import is implemented now (it opens the import dialog) — only the two Create options are stubs.
+    // Every row action is implemented now (open lands on the Create Definition stub) — only the two Create
+    // options remain stubs.
     it('should warn for each Create option', () => {
       component.onCreateOptionSelected(new CustomEvent('selected', { detail: 'report' }));
       component.onCreateOptionSelected(new CustomEvent('selected', { detail: 'document' }));
@@ -471,6 +466,100 @@ describe('ReportDocumentDefinitionComponent', () => {
     it('should not throw when the modal ref has no content', () => {
       mockModalService.show.and.returnValue({ content: undefined } as any);
       expect(() => component.onImport()).not.toThrow();
+    });
+  });
+
+  describe('duplicate', () => {
+    let duplicated: EventEmitter<DuplicateReportDocumentOutcome>;
+
+    beforeEach(() => {
+      duplicated = new EventEmitter<DuplicateReportDocumentOutcome>();
+      mockModalService.show.and.returnValue({ content: { duplicated } } as any);
+      fixture.detectChanges();
+      mockReportingService.loadReportDocumentList.calls.reset();
+      mockToastService.genericToast.calls.reset();
+    });
+
+    it('should open the duplicate dialog seeded with the clicked row', () => {
+      component.onRowAction({ action: 'duplicate', row: rows[0] });
+
+      expect(mockModalService.show).toHaveBeenCalledWith(
+        DuplicateReportDocumentComponent,
+        jasmine.objectContaining({
+          class: 'duplicate-report-document-dialog',
+          initialState: { source: rows[0] },
+        })
+      );
+      expect(mockToastService.genericToast).not.toHaveBeenCalled();
+    });
+
+    /** CF-008 — nothing refreshes or toasts while the dialog is open. */
+    it('should not refresh or toast before the dialog emits', () => {
+      component.onRowAction({ action: 'duplicate', row: rows[0] });
+
+      expect(mockReportingService.loadReportDocumentList).not.toHaveBeenCalled();
+      expect(mockToastService.genericToast).not.toHaveBeenCalled();
+    });
+
+    it('should toast success and refresh the list on a clean duplicate', () => {
+      component.onRowAction({ action: 'duplicate', row: rows[0] });
+
+      duplicated.emit({
+        duplicatedAs: 'ZEBRA_REPORT_COPY',
+        sourceName: 'Zebra report',
+        isDocument: false,
+        unresolvedElements: [],
+        message: '',
+      });
+
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(
+        'Zebra report has been duplicated as ZEBRA_REPORT_COPY.',
+        jasmine.any(String),
+        'success'
+      );
+      expect(mockReportingService.loadReportDocumentList).toHaveBeenCalled();
+    });
+
+    it('should warn with the unresolved elements and still refresh', () => {
+      component.onRowAction({ action: 'duplicate', row: rows[1] });
+
+      duplicated.emit({
+        duplicatedAs: 'ALPHA_DOCUMENT_COPY',
+        sourceName: 'Alpha document',
+        isDocument: true,
+        unresolvedElements: ['Field A', 'Field B'],
+        message: '',
+      });
+
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(
+        'Document duplicated with unresolved elements.',
+        'Field A, Field B',
+        'warning'
+      );
+      expect(mockReportingService.loadReportDocumentList).toHaveBeenCalled();
+    });
+
+    /** `take(1)` — a second emission must not queue a second refresh. */
+    it('should react to the first emission only', () => {
+      component.onRowAction({ action: 'duplicate', row: rows[0] });
+
+      const outcome: DuplicateReportDocumentOutcome = {
+        duplicatedAs: 'ONE',
+        sourceName: 'Zebra report',
+        isDocument: false,
+        unresolvedElements: [],
+        message: '',
+      };
+      duplicated.emit(outcome);
+      duplicated.emit({ ...outcome, duplicatedAs: 'TWO' });
+
+      expect(mockToastService.genericToast).toHaveBeenCalledTimes(1);
+      expect(mockReportingService.loadReportDocumentList).toHaveBeenCalledTimes(1);
+    });
+
+    it('should not throw when the modal ref has no content', () => {
+      mockModalService.show.and.returnValue({ content: undefined } as any);
+      expect(() => component.onRowAction({ action: 'duplicate', row: rows[0] })).not.toThrow();
     });
   });
 

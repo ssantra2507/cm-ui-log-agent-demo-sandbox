@@ -34,6 +34,10 @@ import {
   ImportReportDocumentOutcome,
 } from './import-report-document/import-report-document.component';
 import {
+  DuplicateReportDocumentComponent,
+  DuplicateReportDocumentOutcome,
+} from './duplicate-report-document/duplicate-report-document.component';
+import {
   ReportDocumentListComponent,
   ReportDocumentRowActionEvent,
 } from './report-document-list/report-document-list.component';
@@ -381,6 +385,41 @@ export class ReportDocumentDefinitionComponent
     this.loadList();
   }
 
+  /**
+   * Duplicate (`RPD`) — opens the copy-name confirm dialog. No legacy counterpart; the endpoint behind it
+   * carries the same `RPD` gate, so a user who never sees the button cannot reach it another way.
+   */
+  private onDuplicate(row: ReportDocumentRow): void {
+    const modalOptions = Utilities.getModalOptions<DuplicateReportDocumentComponent>(
+      { source: row },
+      'duplicate-report-document-dialog'
+    );
+    const modalRef = this.modalService.show(DuplicateReportDocumentComponent, modalOptions);
+    modalRef.content?.duplicated
+      ?.pipe(take(1), takeUntilDestroyed(this.destroyRef))
+      ?.subscribe((outcome: DuplicateReportDocumentOutcome) => this.afterDuplicate(outcome));
+  }
+
+  /** The re-fetch re-primes the session-scoped dictionary sets, which is what makes the copy appear. */
+  private afterDuplicate(outcome: DuplicateReportDocumentOutcome): void {
+    const entity = outcome.isDocument ? 'Document' : 'Report';
+    if (outcome.unresolvedElements.length) {
+      // PARTIAL success — the copy IS stored, so this is a warning and the list still refreshes.
+      this.toastService.genericToast(
+        outcome.message || `${entity} duplicated with unresolved elements.`,
+        outcome.unresolvedElements.join(', '),
+        'warning'
+      );
+    } else {
+      this.toastService.genericToast(
+        `${outcome.sourceName} has been duplicated as ${outcome.duplicatedAs}.`,
+        'The list is being refreshed.',
+        'success'
+      );
+    }
+    this.loadList();
+  }
+
   // ---- Create menu
   //
   // Two options, matching the two dictionary sets this list unions. Legacy's third ReporTrack type
@@ -421,7 +460,7 @@ export class ReportDocumentDefinitionComponent
         );
         break;
       case 'duplicate':
-        this.notAvailable('Duplicate');
+        this.onDuplicate(event.row);
         break;
       case 'export':
         this.exportRow(event.row);

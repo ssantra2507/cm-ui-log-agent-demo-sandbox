@@ -155,6 +155,19 @@ export interface ReportDocumentImportResult {
   Message: string;
 }
 
+/** Duplicate result — `ReporTrackController.ReportDocumentDuplicateResult`; status vocabulary shared with import. */
+export interface ReportDocumentDuplicateResult {
+  Status: ReportDocumentImportStatus;
+  Duplicated: boolean;
+  IsDocument: boolean;
+  SourceName: string;
+  /** Name the copy was stored under. */
+  DuplicatedAs: string;
+  /** Populated only for `UnresolvedElements`, where the copy IS stored. */
+  UnresolvedElements: string[];
+  Message: string;
+}
+
 /**
  * Wrapper service for the ReporTrack Report Group definition screen (17.15).
  *
@@ -858,6 +871,26 @@ export class ReportingService {
     return this.httpClient.post<ReportDocumentImportResult>(
       `${this.configuration?.basePath ?? ''}/api/ReporTrack/ReporTrackReportDocumentImport`,
       form
+    );
+  }
+
+  /**
+   * Duplicates one landing-list row under `newName` (`ReporTrackReportDocumentDuplicate`, gated `RPD`).
+   *
+   * Hand-written for the same reason as the two import calls above: `projects/cm-midas-api` predates the
+   * endpoint and a regeneration rewrites every file in that project.
+   */
+  public duplicateReportDocument(
+    row: ReportDocumentRow,
+    newName: string
+  ): Observable<ReportDocumentDuplicateResult> {
+    return this.httpClient.post<ReportDocumentDuplicateResult>(
+      `${this.configuration?.basePath ?? ''}/api/ReporTrack/ReporTrackReportDocumentDuplicate`,
+      {
+        SourceName: row?.name ?? '',
+        IsDocument: row?.reportType === 'ReporTrack Document',
+        NewName: (newName ?? '').trim(),
+      }
     );
   }
 

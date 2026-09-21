@@ -10,7 +10,13 @@ import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleRepo
 import { Dictionary } from 'projects/cm-midas-api/model/dictionary';
 import { ReporTrackGroupItemList } from 'projects/cm-midas-api/model/reporTrackGroupItemList';
 import { UserReportDefn } from 'projects/cm-midas-api/model/userReportDefn';
-import { LEGACY_REPORTRACK_LITERAL, ReportingService, UserReportDefnRow } from './reporting.service';
+import {
+  LEGACY_REPORTRACK_LITERAL,
+  ReportDocumentImportStatus,
+  ReportDocumentRow,
+  ReportingService,
+  UserReportDefnRow,
+} from './reporting.service';
 
 describe('ReportingService (17.15 Report Group definition + 17.1 User Report Definition)', () => {
   let service: ReportingService;
@@ -1376,6 +1382,75 @@ describe('ReportingService (17.15 Report Group definition + 17.1 User Report Def
       const req = httpMock.expectOne('/api/ReporTrack/ReporTrackReportDocumentImport');
       expect((req.request.body as FormData).get('confirmOverride')).toBe('false');
       req.flush({ Status: 'Success', Imported: true });
+    });
+  });
+
+  describe('duplicateReportDocument (17.13 Duplicate)', () => {
+    const duplicateUrl = '/api/ReporTrack/ReporTrackReportDocumentDuplicate';
+
+    it('should POST the source name, the new name and IsDocument=false for a report row', () => {
+      const row: ReportDocumentRow = { oid: 7, name: 'MONTHLY_CENSUS', reportType: 'ReporTrack Report' };
+
+      service.duplicateReportDocument(row, '  MONTHLY_CENSUS_COPY  ').subscribe();
+
+      const req = httpMock.expectOne(duplicateUrl);
+      expect(req.request.method).toBe('POST');
+      // The whole definition stays server-side (export-then-import), so the body is only these three fields.
+      expect(req.request.body).toEqual({
+        SourceName: 'MONTHLY_CENSUS',
+        IsDocument: false,
+        NewName: 'MONTHLY_CENSUS_COPY',
+      });
+      req.flush({ Status: 'Success', Duplicated: true });
+    });
+
+    it('should send IsDocument=true for a document row', () => {
+      const row: ReportDocumentRow = { oid: 8, name: 'DISCHARGE_LTR', reportType: 'ReporTrack Document' };
+
+      service.duplicateReportDocument(row, 'DISCHARGE_LTR_COPY').subscribe();
+
+      const req = httpMock.expectOne(duplicateUrl);
+      expect(req.request.body.IsDocument).toBeTrue();
+      req.flush({ Status: 'Success', Duplicated: true });
+    });
+
+    it('should send empty strings rather than undefined when row and name are missing', () => {
+      service.duplicateReportDocument(null as unknown as ReportDocumentRow, null as unknown as string).subscribe();
+
+      const req = httpMock.expectOne(duplicateUrl);
+      expect(req.request.body).toEqual({ SourceName: '', IsDocument: false, NewName: '' });
+      req.flush({ Status: 'Failed', Duplicated: false });
+    });
+
+    it('should pass the partial-success result through untouched', (done) => {
+      const row: ReportDocumentRow = { oid: 7, name: 'MONTHLY_CENSUS', reportType: 'ReporTrack Report' };
+
+      service.duplicateReportDocument(row, 'MONTHLY_CENSUS_COPY').subscribe((result) => {
+        expect(result.Status).toBe(ReportDocumentImportStatus.UnresolvedElements);
+        expect(result.UnresolvedElements).toEqual(['Field A']);
+        done();
+      });
+
+      httpMock.expectOne(duplicateUrl).flush({
+        Status: 'UnresolvedElements',
+        Duplicated: false,
+        UnresolvedElements: ['Field A'],
+        Message: 'This report has unresolved elements that cannot be displayed in ReporTrack.',
+      });
+    });
+
+    it('should propagate the underlying HTTP error', () => {
+      const row: ReportDocumentRow = { oid: 7, name: 'MONTHLY_CENSUS', reportType: 'ReporTrack Report' };
+      let caught: unknown;
+
+      service.duplicateReportDocument(row, 'MONTHLY_CENSUS_COPY').subscribe({ error: (err) => (caught = err) });
+
+      httpMock.expectOne(duplicateUrl).flush('A valid report/document name is required.', {
+        status: 400,
+        statusText: 'Bad Request',
+      });
+
+      expect(caught).toBeTruthy();
     });
   });
 

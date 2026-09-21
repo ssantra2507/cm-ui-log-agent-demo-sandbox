@@ -202,7 +202,8 @@ modal-container .document-details {
 }
 
 // Wider than the rename dialog: it also carries the server's multi-sentence version and error messages.
-.import-report-document-dialog .modal-content {
+.import-report-document-dialog .modal-content,
+.duplicate-report-document-dialog .modal-content {
   resize: none;
   border-radius: 10px;
   opacity: 1;
@@ -547,7 +548,8 @@ cm-core-grid-comment {
 .infection-details-modal,
 .payer-info-inner-modal, .indicator-support-service-modal,
 .rename-file-dialog,
-.import-report-document-dialog {
+.import-report-document-dialog,
+.duplicate-report-document-dialog {
   @extend .modal-dialog-align-center;
 }
 .risk-event-inner-modal {

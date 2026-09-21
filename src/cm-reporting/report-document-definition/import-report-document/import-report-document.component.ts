@@ -28,6 +28,7 @@ import {
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { normalizeReportDocumentName, stripTrailingUnderscores } from '../report-document-name';
 import { ImportReportDocumentTestIds } from './import-report-document.testids';
 
 /** What the caller receives once — and only once — the server has actually imported the definition. */
@@ -243,7 +244,7 @@ export class ImportReportDocumentComponent implements OnDestroy {
    * (`GetNewName`, `:945-949`); `NameInFile` is the fallback when the strip left nothing.
    */
   private enterNameStep(result: ReportDocumentImportInspectResult): void {
-    const seeded = ImportReportDocumentComponent.normalizeName(
+    const seeded = normalizeReportDocumentName(
       (result?.SuggestedName || result?.NameInFile || '').trim()
     );
     this.newName.set(seeded);
@@ -279,34 +280,6 @@ export class ImportReportDocumentComponent implements OnDestroy {
 
   // ---- Step 3: name and import
 
-  /** Max length of the imported name, per legacy `ReportName.vb:111` (`txtReportName.MaxLength = 25`). */
-  private static readonly MaxNameLength = 25;
-
-  /**
-   * Punctuation/symbols `ReportName.vb`'s `CheckReport()` substitutes to `_` (`:322`). Whitespace gets the
-   * same treatment there and in the `KeyPress` handler (`:812-818`).
-   */
-  private static readonly SubstitutedChars = new Set('~`@#$%^&*()-{};\':"/<>,.=|\\!?[]'.split(''));
-
-  /**
-   * Legacy forces uppercase and restricts to letters/digits/underscore in real time via `txtReportName`'s
-   * `KeyPress` handler (`ReportName.vb:791-834`), then re-applies the same substitution on Save via
-   * `CheckReport()` (`:315-401`) — identical for Report and Document modes. Ported as one transform run on
-   * every input event: uppercase, punctuation/whitespace to `_`, anything else dropped, capped at 25 chars.
-   */
-  private static normalizeName(value: string): string {
-    let result = '';
-    for (const char of value) {
-      if (/[a-zA-Z0-9]/.test(char)) {
-        result += char.toUpperCase();
-      } else if (char === '_' || /\s/.test(char) || ImportReportDocumentComponent.SubstitutedChars.has(char)) {
-        result += '_';
-      }
-      // Anything else (e.g. control characters) is dropped, matching `KeyPress`'s `e.Handled = True`.
-    }
-    return result.slice(0, ImportReportDocumentComponent.MaxNameLength);
-  }
-
   onNameChange(event: Event): void {
     // Blank-ness is checked on the RAW input, before normalizing: `normalizeName` turns whitespace into
     // `_`, so a whitespace-only value must not reach it — it would stop looking blank ("___") and both
@@ -318,7 +291,7 @@ export class ImportReportDocumentComponent implements OnDestroy {
       this.checkingName.set(false);
       return;
     }
-    const value = ImportReportDocumentComponent.normalizeName(raw);
+    const value = normalizeReportDocumentName(raw);
     this.newName.set(value);
     this.checkingName.set(true);
     this.nameInput$.next(value.trim());
@@ -348,9 +321,7 @@ export class ImportReportDocumentComponent implements OnDestroy {
     if (!this.canConfirm) {
       return;
     }
-    // Trailing underscores are stripped only at save time in legacy (`CheckReport`, `ReportName.vb:334-336`),
-    // not while typing.
-    this.newName.set(this.newName().trim().replace(/_+$/, ''));
+    this.newName.set(stripTrailingUnderscores(this.newName()));
     if (!this.newName()) {
       return;
     }

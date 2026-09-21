@@ -1,0 +1,557 @@
+/// <reference types="jasmine" />
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { BsModalRef } from 'ngx-bootstrap/modal';
+import { NgxSpinnerService } from 'ngx-spinner';
+import { Subject, of, throwError } from 'rxjs';
+import {
+  ReportDocumentDuplicateResult,
+  ReportDocumentImportStatus,
+  ReportDocumentRow,
+  ReportingService,
+} from 'src/cm-services/reporting/reporting.service';
+import {
+  DuplicateReportDocumentComponent,
+  DuplicateReportDocumentOutcome,
+} from './duplicate-report-document.component';
+
+describe('DuplicateReportDocumentComponent', () => {
+  let component: DuplicateReportDocumentComponent;
+  let fixture: ComponentFixture<DuplicateReportDocumentComponent>;
+  let modalRef: jasmine.SpyObj<BsModalRef>;
+  let reportingService: jasmine.SpyObj<ReportingService>;
+  let spinner: jasmine.SpyObj<NgxSpinnerService>;
+
+  const reportRow: ReportDocumentRow = { oid: 1, name: 'MONTHLY_CENSUS', reportType: 'ReporTrack Report' };
+  const documentRow: ReportDocumentRow = { oid: 2, name: 'DISCHARGE_LTR', reportType: 'ReporTrack Document' };
+
+  const duplicateResult = (
+    overrides: Partial<ReportDocumentDuplicateResult> = {}
+  ): ReportDocumentDuplicateResult => ({
+    Status: ReportDocumentImportStatus.Success,
+    Duplicated: true,
+    IsDocument: false,
+    SourceName: 'MONTHLY_CENSUS',
+    DuplicatedAs: 'MONTHLY_CENSUS_COPY',
+    UnresolvedElements: [],
+    Message: '',
+    ...overrides,
+  });
+
+  /** An `input` event carrying `value`, as the native field emits it. */
+  const inputEvent = (value: string): Event => ({ target: { value } }) as unknown as Event;
+
+  /** Creates the component with `source` already set, as `initialState` does at runtime. */
+  const create = (source: ReportDocumentRow | null = reportRow) => {
+    fixture = TestBed.createComponent(DuplicateReportDocumentComponent);
+    component = fixture.componentInstance;
+    component.source = source;
+    fixture.detectChanges();
+  };
+
+  beforeEach(async () => {
+    modalRef = jasmine.createSpyObj('BsModalRef', ['hide']);
+    reportingService = jasmine.createSpyObj('ReportingService', [
+      'duplicateReportDocument',
+      'reportDocumentNameIsUnique',
+    ]);
+    reportingService.duplicateReportDocument.and.returnValue(of(duplicateResult()));
+    reportingService.reportDocumentNameIsUnique.and.returnValue(of(true));
+    spinner = jasmine.createSpyObj('NgxSpinnerService', ['show', 'hide']);
+    spinner.show.and.returnValue(Promise.resolve(true));
+    spinner.hide.and.returnValue(Promise.resolve(true));
+
+    await TestBed.configureTestingModule({
+      imports: [DuplicateReportDocumentComponent],
+      providers: [
+        { provide: BsModalRef, useValue: modalRef },
+        { provide: ReportingService, useValue: reportingService },
+        { provide: NgxSpinnerService, useValue: spinner },
+      ],
+      schemas: [NO_ERRORS_SCHEMA],
+    }).compileComponents();
+  });
+
+  describe('seeding', () => {
+    it('should seed {NAME}_COPY from the source row', () => {
+      create();
+      expect(component.newName()).toBe('MONTHLY_CENSUS_COPY');
+    });
+
+    it('should normalize a source name that legacy rules would rewrite', () => {
+      create({ oid: 3, name: 'monthly census', reportType: 'ReporTrack Report' });
+      expect(component.newName()).toBe('MONTHLY_CENSUS_COPY');
+    });
+
+    /** The 25-char cap must never eat the suffix — a clipped `_CO` reads as part of the name. */
+    it('should truncate the base so _COPY survives the 25-char cap', () => {
+      create({ oid: 4, name: 'ABCDEFGHIJKLMNOPQRSTUVWXY', reportType: 'ReporTrack Report' });
+      expect(component.newName()).toBe('ABCDEFGHIJKLMNOPQRST_COPY');
+      expect(component.newName().length).toBe(25);
+    });
+
+    it('should seed nothing and block the action when the row carries no name', () => {
+      create({ oid: 5, name: '', reportType: 'ReporTrack Report' });
+      expect(component.newName()).toBe('');
+      expect(component.canConfirm).toBeFalse();
+    });
+
+    /** The seed is a name like any other — an already-taken seed has to surface, not be trusted. */
+    it('should check the seeded name for uniqueness', fakeAsync(() => {
+      reportingService.reportDocumentNameIsUnique.and.returnValue(of(false));
+      create();
+      tick(300);
+
+      expect(reportingService.reportDocumentNameIsUnique).toHaveBeenCalledWith('MONTHLY_CENSUS_COPY');
+      expect(component.nameError()).toBe('MONTHLY_CENSUS_COPY already exists.  Enter a different name.');
+      expect(component.canConfirm).toBeFalse();
+    }));
+  });
+
+  describe('title and message', () => {
+    it('should word both for a report', () => {
+      create();
+      expect(component.title()).toBe('Duplicate Report');
+      expect(component.confirmMessage()).toContain('copy of MONTHLY_CENSUS');
+      expect(component.confirmMessage()).toContain('new report');
+      expect(component.confirmMessage()).toContain('Are you sure you wish to proceed?');
+    });
+
+    it('should word both for a document', () => {
+      create(documentRow);
+      expect(component.title()).toBe('Duplicate Document');
+      expect(component.confirmMessage()).toContain('new document');
+    });
+  });
+
+  describe('name field', () => {
+    // Created inside fake time so the seed's debounce timer belongs to this zone and `tick` can flush it.
+    beforeEach(fakeAsync(() => {
+      create();
+      tick(300);
+      reportingService.reportDocumentNameIsUnique.calls.reset();
+    }));
+
+    it('should uppercase, substitute punctuation and cap at 25 characters', () => {
+      component.onNameChange(inputEvent('my report/name*with-lots-of-extra-text'));
+
+      expect(component.newName()).toBe('MY_REPORT_NAME_WITH_LOTS_'.slice(0, 25));
+      expect(component.newName().length).toBe(25);
+    });
+
+    /** Whitespace-only must read as blank: normalizing it first would turn it into "___". */
+    it('should treat a whitespace-only value as blank and run no check', fakeAsync(() => {
+      component.onNameChange(inputEvent('   '));
+      tick(300);
+
+      expect(component.newName()).toBe('');
+      expect(component.canConfirm).toBeFalse();
+      expect(reportingService.reportDocumentNameIsUnique).not.toHaveBeenCalled();
+    }));
+
+    it('should surface a taken name and block the action (CF-001)', fakeAsync(() => {
+      reportingService.reportDocumentNameIsUnique.and.returnValue(of(false));
+      component.onNameChange(inputEvent('TAKEN'));
+      tick(300);
+
+      expect(component.nameError()).toBe('TAKEN already exists.  Enter a different name.');
+      expect(component.canConfirm).toBeFalse();
+    }));
+
+    it('should clear the error and allow the action once the name is free', fakeAsync(() => {
+      reportingService.reportDocumentNameIsUnique.and.returnValue(of(false));
+      component.onNameChange(inputEvent('TAKEN'));
+      tick(300);
+
+      reportingService.reportDocumentNameIsUnique.and.returnValue(of(true));
+      component.onNameChange(inputEvent('FREE'));
+      tick(300);
+
+      expect(component.nameError()).toBe('');
+      expect(component.canConfirm).toBeTrue();
+    }));
+
+    /** A failed check must not block the user — the server checks again and is the authority. */
+    it('should not block on a failed uniqueness check', fakeAsync(() => {
+      reportingService.reportDocumentNameIsUnique.and.returnValue(throwError(() => new Error('down')));
+      component.onNameChange(inputEvent('ANYTHING'));
+      tick(300);
+
+      expect(component.nameError()).toBe('');
+      expect(component.canConfirm).toBeTrue();
+    }));
+
+    it('should ignore a stale result for a name already edited past', fakeAsync(() => {
+      reportingService.reportDocumentNameIsUnique.and.returnValue(of(false));
+      component.onNameChange(inputEvent('FIRST'));
+      component.onNameChange(inputEvent('SECOND'));
+      tick(300);
+
+      expect(component.nameError()).toBe('SECOND already exists.  Enter a different name.');
+    }));
+
+    it('should block while a check is still in flight', fakeAsync(() => {
+      component.onNameChange(inputEvent('PENDING'));
+
+      expect(component.checkingName()).toBeTrue();
+      expect(component.canConfirm).toBeFalse();
+      tick(300);
+      expect(component.canConfirm).toBeTrue();
+    }));
+
+    /** A synthetic/native event can arrive with no target — it must read as blank, not throw. */
+    it('should treat an event with no target as blank', fakeAsync(() => {
+      component.onNameChange({} as Event);
+      tick(300);
+
+      expect(component.newName()).toBe('');
+      expect(reportingService.reportDocumentNameIsUnique).not.toHaveBeenCalled();
+    }));
+
+    it('should clear a dialog-level error as soon as the name is edited', fakeAsync(() => {
+      reportingService.duplicateReportDocument.and.returnValue(
+        of(duplicateResult({ Status: ReportDocumentImportStatus.Failed, Duplicated: false, Message: 'boom' }))
+      );
+      component.confirm();
+      expect(component.errorMessage()).toBe('boom');
+
+      component.onNameChange(inputEvent('ANOTHER'));
+      tick(300);
+
+      expect(component.errorMessage()).toBe('');
+    }));
+  });
+
+  /** No `initialState`: every `source?.` fallback has to hold, and the action stays blocked. */
+  describe('without a source row', () => {
+    beforeEach(() => create(null));
+
+    it('should seed nothing and block the action', () => {
+      expect(component.newName()).toBe('');
+      expect(component.canConfirm).toBeFalse();
+    });
+
+    it('should still word the title and message as a report', () => {
+      expect(component.title()).toBe('Duplicate Report');
+      expect(component.confirmMessage()).toContain('You are about to create a copy of .');
+      expect(component.confirmMessage()).toContain('new report');
+    });
+
+    it('should call no endpoint on confirm', () => {
+      component.confirm();
+
+      expect(reportingService.duplicateReportDocument).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('confirm', () => {
+    beforeEach(fakeAsync(() => {
+      create();
+      tick(300);
+    }));
+
+    it('should send the source row and the edited name', () => {
+      component.confirm();
+
+      expect(reportingService.duplicateReportDocument).toHaveBeenCalledWith(reportRow, 'MONTHLY_CENSUS_COPY');
+    });
+
+    it('should strip trailing underscores before sending', fakeAsync(() => {
+      component.onNameChange(inputEvent('NEW NAME '));
+      tick(300);
+      component.confirm();
+
+      expect(component.newName()).toBe('NEW_NAME');
+      expect(reportingService.duplicateReportDocument).toHaveBeenCalledWith(reportRow, 'NEW_NAME');
+    }));
+
+    /** `X_` strips to `X`; if that IS the source name, no request should go out. */
+    it('should reject a name that collides with the source after stripping', fakeAsync(() => {
+      component.onNameChange(inputEvent('MONTHLY_CENSUS_'));
+      tick(300);
+      component.confirm();
+
+      expect(reportingService.duplicateReportDocument).not.toHaveBeenCalled();
+      expect(component.nameError()).toBe('MONTHLY_CENSUS already exists.  Enter a different name.');
+    }));
+
+    it('should do nothing while the name is blank', fakeAsync(() => {
+      component.onNameChange(inputEvent(''));
+      tick(300);
+      component.confirm();
+
+      expect(reportingService.duplicateReportDocument).not.toHaveBeenCalled();
+    }));
+
+    it('should emit the outcome and close on success', () => {
+      const emitted: DuplicateReportDocumentOutcome[] = [];
+      component.duplicated.subscribe((outcome) => emitted.push(outcome));
+
+      component.confirm();
+
+      expect(emitted.length).toBe(1);
+      expect(emitted[0]).toEqual({
+        duplicatedAs: 'MONTHLY_CENSUS_COPY',
+        sourceName: 'MONTHLY_CENSUS',
+        isDocument: false,
+        unresolvedElements: [],
+        message: '',
+      });
+      expect(modalRef.hide).toHaveBeenCalled();
+    });
+
+    /** A partial duplicate IS stored, so it emits and closes — it is not a failure. */
+    it('should emit the unresolved elements and still close', () => {
+      reportingService.duplicateReportDocument.and.returnValue(
+        of(
+          duplicateResult({
+            Status: ReportDocumentImportStatus.UnresolvedElements,
+            Duplicated: false,
+            UnresolvedElements: ['Field A'],
+            Message: 'This report has unresolved elements that cannot be displayed in ReporTrack.',
+          })
+        )
+      );
+      const emitted: DuplicateReportDocumentOutcome[] = [];
+      component.duplicated.subscribe((outcome) => emitted.push(outcome));
+
+      component.confirm();
+
+      expect(emitted[0].unresolvedElements).toEqual(['Field A']);
+      expect(modalRef.hide).toHaveBeenCalled();
+    });
+
+    it('should stay open on the field when the server reports the name taken', () => {
+      reportingService.duplicateReportDocument.and.returnValue(
+        of(
+          duplicateResult({
+            Status: ReportDocumentImportStatus.NameNotUnique,
+            Duplicated: false,
+            Message: 'MONTHLY_CENSUS_COPY already exists.  Enter a different name.',
+          })
+        )
+      );
+      const emitted: DuplicateReportDocumentOutcome[] = [];
+      component.duplicated.subscribe((outcome) => emitted.push(outcome));
+
+      component.confirm();
+
+      expect(emitted.length).toBe(0);
+      expect(modalRef.hide).not.toHaveBeenCalled();
+      expect(component.nameError()).toBe('MONTHLY_CENSUS_COPY already exists.  Enter a different name.');
+    });
+
+    it('should surface a failure inline and stay open', () => {
+      reportingService.duplicateReportDocument.and.returnValue(
+        of(
+          duplicateResult({
+            Status: ReportDocumentImportStatus.Failed,
+            Duplicated: false,
+            Message: 'There was a problem duplicating the report/document.',
+          })
+        )
+      );
+
+      component.confirm();
+
+      expect(component.errorMessage()).toBe('There was a problem duplicating the report/document.');
+      expect(modalRef.hide).not.toHaveBeenCalled();
+    });
+
+    it('should surface a 400 string body verbatim', () => {
+      reportingService.duplicateReportDocument.and.returnValue(
+        throwError(() => new HttpErrorResponse({ status: 400, error: 'A valid report/document name is required.' }))
+      );
+
+      component.confirm();
+
+      expect(component.errorMessage()).toBe('A valid report/document name is required.');
+      expect(modalRef.hide).not.toHaveBeenCalled();
+    });
+
+    it('should fall back to its own wording for a non-string error body', () => {
+      reportingService.duplicateReportDocument.and.returnValue(
+        throwError(() => new HttpErrorResponse({ status: 500, error: { detail: 'boom' } }))
+      );
+
+      component.confirm();
+
+      expect(component.errorMessage()).toBe('The duplicate could not be completed.');
+    });
+
+    /** A blank string body is no message at all — it must not leave the dialog silently errored. */
+    it('should fall back to its own wording for a whitespace-only error body', () => {
+      reportingService.duplicateReportDocument.and.returnValue(
+        throwError(() => new HttpErrorResponse({ status: 500, error: '   ' }))
+      );
+
+      component.confirm();
+
+      expect(component.errorMessage()).toBe('The duplicate could not be completed.');
+    });
+
+    it('should fall back to its own wording when the error is not an HTTP response at all', () => {
+      reportingService.duplicateReportDocument.and.returnValue(throwError(() => new Error('offline')));
+
+      component.confirm();
+
+      expect(component.errorMessage()).toBe('The duplicate could not be completed.');
+    });
+
+    /** A name of only underscores strips to nothing after `stripTrailingUnderscores`. */
+    it('should send nothing when the name strips down to empty', fakeAsync(() => {
+      component.onNameChange(inputEvent('___'));
+      tick(300);
+      component.confirm();
+
+      expect(component.newName()).toBe('');
+      expect(reportingService.duplicateReportDocument).not.toHaveBeenCalled();
+    }));
+
+    /** Busy gate — a second click while the first request is in flight must not post twice. */
+    it('should ignore a second confirm while the first is still in flight', () => {
+      reportingService.duplicateReportDocument.and.returnValue(new Subject<ReportDocumentDuplicateResult>());
+
+      component.confirm();
+      expect(component.canConfirm).toBeFalse();
+      component.confirm();
+
+      expect(reportingService.duplicateReportDocument).toHaveBeenCalledTimes(1);
+      expect(spinner.show).toHaveBeenCalledTimes(1);
+    });
+
+    it('should hide the spinner on both the success and the error path', () => {
+      component.confirm();
+      expect(spinner.hide).toHaveBeenCalledTimes(1);
+
+      reportingService.duplicateReportDocument.and.returnValue(throwError(() => new Error('down')));
+      component.confirm();
+
+      expect(spinner.hide).toHaveBeenCalledTimes(2);
+    });
+
+    it('should report the dialog wording when the server sends no body at all', () => {
+      reportingService.duplicateReportDocument.and.returnValue(of(null as unknown as ReportDocumentDuplicateResult));
+
+      component.confirm();
+
+      expect(component.errorMessage()).toBe('The duplicate could not be completed.');
+      expect(modalRef.hide).not.toHaveBeenCalled();
+    });
+
+    it('should build its own taken-name error when NameNotUnique carries no message', () => {
+      reportingService.duplicateReportDocument.and.returnValue(
+        of(duplicateResult({ Status: ReportDocumentImportStatus.NameNotUnique, Duplicated: false, Message: '' }))
+      );
+
+      component.confirm();
+
+      expect(component.nameError()).toBe('MONTHLY_CENSUS_COPY already exists.  Enter a different name.');
+    });
+
+    it('should report the dialog wording when Failed carries no message', () => {
+      reportingService.duplicateReportDocument.and.returnValue(
+        of(duplicateResult({ Status: ReportDocumentImportStatus.Failed, Duplicated: false, Message: '' }))
+      );
+
+      component.confirm();
+
+      expect(component.errorMessage()).toBe('The duplicate could not be completed.');
+    });
+
+    /** A success body missing its echo fields must still emit what the dialog itself knows. */
+    it('should fall back to its own name and source when the result omits them', () => {
+      reportingService.duplicateReportDocument.and.returnValue(
+        of({ Status: ReportDocumentImportStatus.Success } as ReportDocumentDuplicateResult)
+      );
+      const emitted: DuplicateReportDocumentOutcome[] = [];
+      component.duplicated.subscribe((outcome) => emitted.push(outcome));
+
+      component.confirm();
+
+      expect(emitted[0]).toEqual({
+        duplicatedAs: 'MONTHLY_CENSUS_COPY',
+        sourceName: 'MONTHLY_CENSUS',
+        isDocument: false,
+        unresolvedElements: [],
+        message: '',
+      });
+    });
+
+    it('should emit an empty list when a partial result omits its unresolved elements', () => {
+      reportingService.duplicateReportDocument.and.returnValue(
+        of({ Status: ReportDocumentImportStatus.UnresolvedElements } as ReportDocumentDuplicateResult)
+      );
+      const emitted: DuplicateReportDocumentOutcome[] = [];
+      component.duplicated.subscribe((outcome) => emitted.push(outcome));
+
+      component.confirm();
+
+      expect(emitted[0].unresolvedElements).toEqual([]);
+      expect(modalRef.hide).toHaveBeenCalled();
+    });
+  });
+
+  describe('confirm for a document row', () => {
+    beforeEach(fakeAsync(() => {
+      create(documentRow);
+      tick(300);
+    }));
+
+    it('should send the document row and emit isDocument', () => {
+      reportingService.duplicateReportDocument.and.returnValue(
+        of(duplicateResult({ IsDocument: true, SourceName: 'DISCHARGE_LTR', DuplicatedAs: 'DISCHARGE_LTR_COPY' }))
+      );
+      const emitted: DuplicateReportDocumentOutcome[] = [];
+      component.duplicated.subscribe((outcome) => emitted.push(outcome));
+
+      component.confirm();
+
+      expect(reportingService.duplicateReportDocument).toHaveBeenCalledWith(documentRow, 'DISCHARGE_LTR_COPY');
+      expect(emitted[0].isDocument).toBeTrue();
+    });
+
+    /** With `IsDocument` absent the row's own type decides, so a document never reports as a report. */
+    it('should fall back to the row type when the result omits IsDocument', () => {
+      reportingService.duplicateReportDocument.and.returnValue(
+        of({ Status: ReportDocumentImportStatus.Success } as ReportDocumentDuplicateResult)
+      );
+      const emitted: DuplicateReportDocumentOutcome[] = [];
+      component.duplicated.subscribe((outcome) => emitted.push(outcome));
+
+      component.confirm();
+
+      expect(emitted[0].isDocument).toBeTrue();
+      expect(emitted[0].sourceName).toBe('DISCHARGE_LTR');
+    });
+  });
+
+  /** CF-008 — cancel/close emit nothing and call no endpoint, so no caller can mistake an abort for a copy. */
+  describe('cancel', () => {
+    beforeEach(fakeAsync(() => {
+      create();
+      tick(300);
+    }));
+
+    it('should close without emitting or calling the server', () => {
+      const emitted: DuplicateReportDocumentOutcome[] = [];
+      component.duplicated.subscribe((outcome) => emitted.push(outcome));
+
+      component.close();
+
+      expect(emitted.length).toBe(0);
+      expect(reportingService.duplicateReportDocument).not.toHaveBeenCalled();
+      expect(modalRef.hide).toHaveBeenCalled();
+    });
+
+    it('should complete the emitter on destroy so a caller subscription cannot leak', () => {
+      let completed = false;
+      component.duplicated.subscribe({ complete: () => (completed = true) });
+
+      fixture.destroy();
+
+      expect(completed).toBeTrue();
+    });
+  });
+});
