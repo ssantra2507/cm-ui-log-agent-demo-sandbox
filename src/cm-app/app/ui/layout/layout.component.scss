@@ -125,19 +125,11 @@ body.no-fixed-header-padding {
   }
 }
 
-// Message Board sidebar needs more width and height for the form
+// Message Board sidebar sits on a shorter page header, so it needs less height subtracted to reach the footer
 .sidebar-section-visible:has(.messageboard-template-section) {
   .side-bar {
-    width: 35% !important;
-    min-width: 450px !important;
-    overflow: hidden !important;
     height: calc(100dvh - 6.4rem) !important;
   }
-  .left-container {
-    width: 65% !important;
-  }
-
-  // Increase sidenav-section height for message board
   .sidenav-section {
     height: calc(100% - 10px) !important;
     overflow: hidden !important;

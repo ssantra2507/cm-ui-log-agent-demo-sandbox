@@ -10,7 +10,7 @@
   <div class="form-content">
   <!-- Subject -->
   <div class="mb-3">
-    <label class="form-label">Subject</label>
+    <label class="form-label pb-1">Subject</label>
     <cm-text
       formControlName="subject"
       [required]="true"
@@ -24,7 +24,7 @@
 
   <!-- Message (rich text) -->
   <div class="mb-3 message-section">
-    <label class="form-label">Message</label>
+    <label class="form-label pb-1">Message</label>
     <cm-comment
       formControlName="message"
       id="messageBoardMessage"
@@ -43,7 +43,7 @@
   <!-- Start Date / Time -->
   <div class="date-time-row d-flex gap-2 mb-3">
     <div class="date-field">
-      <label class="form-label">Start Date</label>
+      <label class="form-label pb-1">Start Date</label>
       <cm-date
         formControlName="startDate"
         [required]="true"
@@ -55,7 +55,7 @@
       }
     </div>
     <div class="time-field">
-      <label class="form-label">Start Time</label>
+      <label class="form-label pb-1">Start Time</label>
       <cm-time
         formControlName="startTime"
         [required]="true"
@@ -71,7 +71,7 @@
   <!-- End Date / Time -->
   <div class="date-time-row d-flex gap-2 mb-3">
     <div class="date-field">
-      <label class="form-label">End Date</label>
+      <label class="form-label pb-1">End Date</label>
       <cm-date
         formControlName="endDate"
         [required]="true"
@@ -83,7 +83,7 @@
       }
     </div>
     <div class="time-field">
-      <label class="form-label">End Time</label>
+      <label class="form-label pb-1">End Time</label>
       <cm-time
         formControlName="endTime"
         [required]="true"
@@ -114,7 +114,7 @@
   <!-- Recipients section (visible when sendToAll is unchecked) -->
   @if (!sendToAll()) {
   <div class="mb-3">
-    <label class="form-label">Recipients</label>
+    <label class="form-label pb-1">Recipients</label>
 
     <!-- Recipients search field -->
     @if (!isReadOnly()) {
