@@ -33,24 +33,26 @@
       } @else {
       <!-- The CERMe-owned display fields. Read-only in every mode: CERMe is the only writer. Plain
       label/value pairs, not input boxes - this is read-only reference content, not an editable
-      field. Each carries a title so a value wider than the column is still readable on hover. -->
+      field. Each value truncates with an ellipsis and carries an Alloy tooltip (anchored to the
+      value div by default, no [target] needed) so a value wider than the column is still
+      readable on hover/focus. -->
       <div class="row mb-3">
-        <div
-          class="col-sm-6 mb-2 text-truncate"
-          [title]="physicianGroup.get('InterQualCriteriaSubset')?.value?.Name || ''"
-        >
+        <div class="col-sm-6 mb-2">
           <div class="qm-interqual-panel__label">Criteria Subset</div>
-          <div class="qm-interqual-panel__value">
+          <div class="qm-interqual-panel__value text-truncate">
             {{ physicianGroup.get('InterQualCriteriaSubset')?.value?.Name || '' }}
+            <sympl-tooltip
+              [text]="physicianGroup.get('InterQualCriteriaSubset')?.value?.Name || ''"
+            ></sympl-tooltip>
           </div>
         </div>
-        <div
-          class="col-sm-6 mb-2 text-truncate"
-          [title]="physicianGroup.get('InterQualCriteriaStatus')?.value?.Name || ''"
-        >
+        <div class="col-sm-6 mb-2">
           <div class="qm-interqual-panel__label">Criteria status</div>
-          <div class="qm-interqual-panel__value">
+          <div class="qm-interqual-panel__value text-truncate">
             {{ physicianGroup.get('InterQualCriteriaStatus')?.value?.Name || '' }}
+            <sympl-tooltip
+              [text]="physicianGroup.get('InterQualCriteriaStatus')?.value?.Name || ''"
+            ></sympl-tooltip>
           </div>
         </div>
       </div>
