@@ -2645,6 +2645,152 @@ describe('IndicatorLandingComponent', () => {
     });
   });
 
+  // ─── buildProfilePayloadForSchedule - type-specific ServiceParam/SpecialityParam/
+  //     ProviderParam/ProviderGrpParam (schedule-only payload, mirrors legacy
+  //     IndicatorProfiles.vb GetTypeData) ─────────────────────────────────────
+  describe('buildProfilePayloadForSchedule - type params', () => {
+    beforeEach(() => {
+      spyOn(component, 'isProfileFormValid').and.returnValue(true);
+      component['profileTabComponent'] = { selectedProfileOID: 99 } as any;
+    });
+
+    it('should set ServiceParam from selected services when Service type is not select-all', fakeAsync(() => {
+      component['indicatorService'] = {
+        smarTrackCompileIndicatorsGet: () => of({ Indicators: [], TargetValue: false }),
+      } as any;
+      const profileTab = component.theForm.get('ProfileTab');
+      profileTab?.patchValue({ profileType: 'Service', selectAllServicesCheckBox: false });
+      (profileTab?.get('services') as FormArray).at(0).patchValue({ service: { OID: 5, Name: 'Lab', Code: 'LAB' } });
+
+      component['buildProfilePayloadForSchedule']();
+      tick();
+
+      expect(component.scheduleProfilePayload?.ServiceParam).toEqual({
+        AllServices: false,
+        Services: [{ Service: { OID: 5, Name: 'Lab', Code: 'LAB' }, ServiceCode: 'LAB' }],
+      });
+    }));
+
+    it('should set ServiceParam.AllServices true and use server items when select-all services is checked', fakeAsync(() => {
+      component['indicatorService'] = {
+        smarTrackCompileIndicatorsGet: () => of({ Indicators: [], TargetValue: false }),
+        smarTrackCompileAllServicesGet: () =>
+          of({ AllServices: true, Services: [{ Service: { OID: 7, Name: 'Rad' }, ServiceCode: 'RAD' }] }),
+      } as any;
+      const profileTab = component.theForm.get('ProfileTab');
+      profileTab?.patchValue({ profileType: 'Service', selectAllServicesCheckBox: true });
+
+      component['buildProfilePayloadForSchedule']();
+      tick();
+
+      expect(component.scheduleProfilePayload?.ServiceParam).toEqual({
+        AllServices: true,
+        Services: [{ Service: { OID: 7, Name: 'Rad', Code: 'RAD' }, ServiceCode: 'RAD' }],
+      });
+    }));
+
+    it('should set SpecialityParam from selected specialties when Specialty type is not select-all', fakeAsync(() => {
+      component['indicatorService'] = {
+        smarTrackCompileIndicatorsGet: () => of({ Indicators: [], TargetValue: false }),
+      } as any;
+      const profileTab = component.theForm.get('ProfileTab');
+      profileTab?.patchValue({ profileType: 'Specialty', selectAllSpecialitiesCheckBox: false });
+      (profileTab?.get('specialty') as FormArray)
+        .at(0)
+        .patchValue({ specialty: { OID: 3, Name: 'Cardiology', Code: 'CARD' } });
+
+      component['buildProfilePayloadForSchedule']();
+      tick();
+
+      expect(component.scheduleProfilePayload?.SpecialityParam).toEqual({
+        AllSpecialties: false,
+        Specialties: [{ Specialty: { OID: 3, Name: 'Cardiology', Code: 'CARD' }, SpecialtyCode: 'CARD' }],
+      });
+    }));
+
+    it('should set ProviderGrpParam from selected provider groups when Provider Group type is not select-all', fakeAsync(() => {
+      component['indicatorService'] = {
+        smarTrackCompileIndicatorsGet: () => of({ Indicators: [], TargetValue: false }),
+      } as any;
+      const profileTab = component.theForm.get('ProfileTab');
+      profileTab?.patchValue({ profileType: 'Provider Group', selectAllProviderGroupsCheckBox: false });
+      (profileTab?.get('providerGroups') as FormArray)
+        .at(0)
+        .patchValue({ providerGroup: { OID: 9, Name: 'Surgeons', Code: 'SURG' } });
+
+      component['buildProfilePayloadForSchedule']();
+      tick();
+
+      expect(component.scheduleProfilePayload?.ProviderGrpParam).toEqual({
+        AllProviderGroups: false,
+        ProviderGroups: [{ ProviderGroup: { OID: 9, Name: 'Surgeons', Code: 'SURG' }, ProviderGroupCode: 'SURG' }],
+      });
+    }));
+
+    it('should set ProviderParam plus the specialty/service filter rows for a specific-provider selection', fakeAsync(() => {
+      component['indicatorService'] = {
+        smarTrackCompileIndicatorsGet: () => of({ Indicators: [], TargetValue: false }),
+        smarTrackCompileProviderDataGet: () =>
+          of({ Providers: [{ Provider: { OID: 11, Name: 'Dr Smith' }, ProviderCode: 'SMITH' }] }),
+      } as any;
+      const profileTab = component.theForm.get('ProfileTab');
+      profileTab?.patchValue({
+        profileType: 'Provider',
+        includeAllProvidersCheckBox: false,
+        selectAllServicesCheckBox: false,
+        selectAllSpecialitiesCheckBox: false,
+      });
+      (profileTab?.get('provider') as FormArray).at(0).patchValue({ provider: { OID: 11, Name: 'Dr Smith', Code: 'SMITH' } });
+      (profileTab?.get('specialty') as FormArray)
+        .at(0)
+        .patchValue({ specialty: { OID: 3, Name: 'Cardiology', Code: 'CARD' } });
+      (profileTab?.get('services') as FormArray).at(0).patchValue({ service: { OID: 5, Name: 'Lab', Code: 'LAB' } });
+
+      component['buildProfilePayloadForSchedule']();
+      tick();
+
+      const payload = component.scheduleProfilePayload;
+      expect(payload?.ProviderParam).toEqual({
+        AllProviders: false,
+        Providers: [{ Provider: { OID: 11, Name: 'Dr Smith', Code: 'SMITH' }, ProviderCode: 'SMITH' }],
+      });
+      expect(payload?.SpecialityParam).toEqual({
+        AllSpecialties: false,
+        Specialties: [{ Specialty: { OID: 3, Name: 'Cardiology', Code: 'CARD' } }],
+      });
+      expect(payload?.ServiceParam).toEqual({
+        AllServices: false,
+        Services: [{ Service: { OID: 5, Name: 'Lab', Code: 'LAB' } }],
+      });
+    }));
+
+    // Regression test for the fix: "Include all providers" cascades selectAllServices/
+    // SpecialitiesCheckBox to true (see profile-tab.component.ts handleProviderSelection),
+    // so AllServices/AllSpecialties must follow those flags rather than being hardcoded false.
+    it('should propagate AllServices/AllSpecialties true when all providers are included', fakeAsync(() => {
+      component['indicatorService'] = {
+        smarTrackCompileIndicatorsGet: () => of({ Indicators: [], TargetValue: false }),
+        smarTrackCompileAllProvidersGet: () =>
+          of({ Providers: [{ Provider: { OID: 11, Name: 'Dr Smith' }, ProviderCode: 'SMITH' }] }),
+      } as any;
+      const profileTab = component.theForm.get('ProfileTab');
+      profileTab?.patchValue({
+        profileType: 'Provider',
+        includeAllProvidersCheckBox: true,
+        selectAllServicesCheckBox: true,
+        selectAllSpecialitiesCheckBox: true,
+      });
+
+      component['buildProfilePayloadForSchedule']();
+      tick();
+
+      const payload = component.scheduleProfilePayload;
+      expect(payload?.ProviderParam?.AllProviders).toBeTrue();
+      expect(payload?.SpecialityParam?.AllSpecialties).toBeTrue();
+      expect(payload?.ServiceParam?.AllServices).toBeTrue();
+    }));
+  });
+
   // ---------------------------
   // MANUAL ENTRY TAB
   // ---------------------------

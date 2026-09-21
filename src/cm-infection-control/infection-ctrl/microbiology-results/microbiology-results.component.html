@@ -1,0 +1,96 @@
+<div class="row over-flow-x-hidden h-100" [attr.data-testid]="testIds.microbiologyResultsTab">
+  <div class="microbiology-results-container h-100">
+    <!-- Section header + right-aligned Import -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <span class="modal-title">Microbiology reports</span>
+      @if (!isInquiry) {
+        <sympl-secondary-button
+          text="Import"
+          [disabled]="!canImportSelected()"
+          (click)="onImportClick(selectedRow())"
+          [attr.data-testid]="testIds.importBtn"
+        ></sympl-secondary-button>
+      }
+    </div>
+
+    <p-table
+      [value]="rows()"
+      styleClass="p-datatable-sm p-datatable-striped"
+      selectionMode="single"
+      [selection]="selectedRow()"
+      (selectionChange)="selectedRow.set($event)"
+      (onRowSelect)="onRowSelect($event.data)"
+      [scrollable]="true"
+      scrollHeight="flex"
+      [attr.data-testid]="testIds.resultsTable"
+    >
+      <ng-template pTemplate="header">
+        <tr>
+          <th>ID</th>
+          <th>Test</th>
+          <th>Date</th>
+          <th>Source</th>
+          <th>Last update</th>
+          <th>Last import</th>
+          <th>Review status</th>
+          <th class="text-center">Attach</th>
+          <th class="text-center">More</th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-row>
+        <tr [pSelectableRow]="row">
+          <td>{{ row.result?.Result?.ResultID || '—' }}</td>
+          <td
+            class="text-ellipsis"
+            [tooltip]="displayValue(row, 'Test')"
+            container="body"
+            [adaptivePosition]="false"
+            triggers="mouseenter:mouseleave"
+          >
+            {{ displayValue(row, 'Test') }}
+          </td>
+          <td>{{ (row.result?.Result?.CollectDate | date: 'MM/dd/yyyy') || '—' }}</td>
+          <td
+            class="text-ellipsis"
+            [tooltip]="displayValue(row, 'Source')"
+            container="body"
+            [adaptivePosition]="false"
+            triggers="mouseenter:mouseleave"
+          >
+            {{ displayValue(row, 'Source') }}
+          </td>
+          <td>{{ row.result?.Result?.LastUpdateDate | dateTimeOrDash: row.result?.Result?.LastUpdateTime }}</td>
+          <td>{{ row.result?.LastImportDate | dateTimeOrDash: row.result?.LastImportTime }}</td>
+          <td
+            class="text-ellipsis"
+            [tooltip]="displayValue(row, 'ReviewStatus')"
+            container="body"
+            [adaptivePosition]="false"
+            triggers="mouseenter:mouseleave"
+          >
+            {{ displayValue(row, 'ReviewStatus') }}
+          </td>
+          <td class="text-center" (click)="$event.stopPropagation()">
+            <form [formGroup]="row.group">
+              <sympl-check-box formControlName="Attached" [disabled]="isInquiry" aria-label="Attach"></sympl-check-box>
+            </form>
+          </td>
+          <td class="text-center">
+            <sympl-icon
+              name="si-chevron-right"
+              size="sm"
+              class="clickable"
+              aria-label="Open microbiology result"
+              (click)="onMoreClick(row)"
+            ></sympl-icon>
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="9" class="text-center empty-grid-message">{{ emptyMessage }}</td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+</div>

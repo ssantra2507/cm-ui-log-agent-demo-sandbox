@@ -1,0 +1,153 @@
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+<form
+  id="mh_history_ref"
+  [formGroup]="theForm"
+  autocomplete="off"
+  autocorrect="off"
+  autocapitalize="off"
+  spellcheck="false"
+  class="ipad-form-mb position-relative"
+>
+  <div
+    class="d-flex flex-column pt-4 pb-1 scrollbar"
+    [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'"
+  >
+    <div class="flex-grow-1 d-flex flex-column col-md-12 pb-4" [ngClass]="isTabDevice ? 'px-3' : 'padding-content'">
+      <cm-mh-header [attr.data-testid]="testIds.cmMhHeader"></cm-mh-header>
+      <div
+        class="container-fluid no-padding alloybody form-background"
+        [(appSelectFirstInvalid)]="focusInvalidField"
+        [delay]="100"
+      >
+        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border mt-2">
+          <div class="p-3">
+            <sympl-tabs
+              has-separator="false"
+              active-index="0"
+              has-extended-separator="false"
+              #cmAlloyTabs
+              (selectedTabWithInfo)="selectedTabWithInfo($event)"
+              [attr.data-testid]="testIds.cmAlloyTabs"
+            >
+              <sympl-tab
+                name="General"
+                disabled="false"
+                [selected]="selectedTabIndex === 1"
+                [icon]="isTabValid('General') ? '' : 'si-alert-triangle'"
+                [attr.data-testid]="testIds.general"
+              >
+                @if (theData) {
+                <div class="pt-3">
+                  <div class="pb-2"><span class="modal-title">Allergy Details</span></div>
+                  <cm-mh-allergies
+                    [theForm]="theForm?.get('Allergies')"
+                    [isInquiry]="isInquiryMode"
+                    [expandedRowIndex]="gridState.Allergies"
+                    [allergyDict]="allergyDict"
+                    [reactionDict]="reactionDict"
+                    (expandedRowIndexChange)="setGridState('Allergies', $event)"
+                    (blockedRowErrors)="onBlockedRowErrors($event)"
+                    [attr.data-testid]="testIds.cmMhAllergies"
+                  ></cm-mh-allergies>
+
+                  <div class="pb-2 pt-4"><span class="modal-title">Immunization History</span></div>
+                  <cm-mh-immunizations
+                    [theForm]="theForm?.get('Immunizations')"
+                    [isInquiry]="isInquiryMode"
+                    [expandedRowIndex]="gridState.Immunizations"
+                    [immunizationDict]="immunizationDict"
+                    (expandedRowIndexChange)="setGridState('Immunizations', $event)"
+                    (blockedRowErrors)="onBlockedRowErrors($event)"
+                    [attr.data-testid]="testIds.cmMhImmunizations"
+                  ></cm-mh-immunizations>
+
+                  <div class="pb-2 pt-4"><span class="modal-title">Patient Reported Illness</span></div>
+                  <cm-mh-patient-illnesses
+                    [theForm]="theForm?.get('PatientIdentifiedIllnesses')"
+                    [isInquiry]="isInquiryMode"
+                    [expandedRowIndex]="gridState.PatientIdentifiedIllnesses"
+                    (expandedRowIndexChange)="setGridState('PatientIdentifiedIllnesses', $event)"
+                    (blockedRowErrors)="onBlockedRowErrors($event)"
+                    [attr.data-testid]="testIds.cmMhPatientIllnesses"
+                  ></cm-mh-patient-illnesses>
+                </div>
+                }
+              </sympl-tab>
+              <sympl-tab
+                name="Medications / Diagnostic Tests"
+                disabled="false"
+                [selected]="selectedTabIndex === 2"
+                [icon]="isTabValid('MedicationsDiagnosticTests') ? '' : 'si-alert-triangle'"
+                [attr.data-testid]="testIds.medicationsDiagnosticTests"
+              >
+                @if (theData) {
+                <div class="pt-3">
+                  <div class="pb-2"><span class="modal-title">Medications</span></div>
+                  <cm-mh-medications
+                    [theForm]="theForm?.get('Medications')"
+                    [isInquiry]="isInquiryMode"
+                    [expandedRowIndex]="gridState.Medications"
+                    [medicationDict]="medicationDict"
+                    [frequencyDict]="frequencyDict"
+                    [routeDict]="routeDict"
+                    (expandedRowIndexChange)="setGridState('Medications', $event)"
+                    (blockedRowErrors)="onBlockedRowErrors($event)"
+                    [PhysicianLookup]="PhysicianLookup"
+                    [functionCode]="functionCode"
+                    [UserOID]="UserOID"
+                    [submittedInvalid]="submittedInvalid"
+                    [attr.data-testid]="testIds.cmMhMedications"
+                  ></cm-mh-medications>
+
+                  <div class="pb-2 pt-4"><span class="modal-title">Diagnostic Test History</span></div>
+                  <cm-mh-diagnostic-tests
+                    [theForm]="theForm?.get('DiagnosticTests')"
+                    [isInquiry]="isInquiryMode"
+                    [expandedRowIndex]="gridState.DiagnosticTests"
+                    [diagnosticTestDict]="diagnosticTestDict"
+                    (expandedRowIndexChange)="setGridState('DiagnosticTests', $event)"
+                    (blockedRowErrors)="onBlockedRowErrors($event)"
+                    [attr.data-testid]="testIds.cmMhDiagnosticTests"
+                  ></cm-mh-diagnostic-tests>
+                </div>
+                }
+              </sympl-tab>
+              <!-- User fields tab renders only when the function has an extended screen (legacy appends
+                   nothing when ExtScreenID is empty). Angular's @defer is not used here - the codebase
+                   standard is @if + [deferRenderUntilSelected]. -->
+              @if (extScreenData?.RootField) {
+              <sympl-tab
+                name="User fields"
+                disabled="false"
+                [selected]="selectedTabIndex === 3"
+                [icon]="isTabValid('UserFields') ? '' : 'si-alert-triangle'"
+                [attr.data-testid]="testIds.userFields"
+              >
+                <div class="px-1 pb-2 pt-3">
+                  <cm-tab-user-fields
+                    [formRawData]="extScreenData"
+                    [isInquiry]="isInquiryMode"
+                    [deferRenderUntilSelected]="true"
+                    [tabIsSelected]="activeTabHeading === 'User fields'"
+                    #UserFieldsTab
+                    [attr.data-testid]="testIds.userFieldsTab"
+                  ></cm-tab-user-fields>
+                </div>
+              </sympl-tab>
+              }
+            </sympl-tabs>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- CPT/AMA notice is entry-only: PMHE is a CPT function (StartFunction.vb:122). -->
+  <cm-mh-footer
+    [isInquiry]="isInquiryMode"
+    [disabledStatus]="saveBtnDisabledStatus"
+    [cptCopyright]="isInquiryMode ? null : (cptCopyright$ | async)"
+    (saveCallback)="saveForm($event)"
+    (cancelCallback)="cancelForm(this.theForm, this.theData, this.accessLog)"
+    [attr.data-testid]="testIds.cmMhFooter"
+  ></cm-mh-footer>
+</form>

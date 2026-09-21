@@ -1,0 +1,130 @@
+/* Member Relations page shell.  Matches the canonical R2 form shell
+ * (see common-layout-pattern.md section 6 - scroll/height contract). */
+
+// Scroll lives on the outer patientdetails-* div (matches medical-history / discharge-planning pattern).
+.scrollbar {
+  scrollbar-gutter: stable;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.form-section-nonmodal-expanded {
+  min-height: calc(100dvh - 21rem);
+}
+
+.form-section-nonmodal {
+  min-height: calc(100dvh - 19rem);
+}
+
+.form-top-bar {
+  height: auto;
+  min-height: 2.5rem;
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+}
+
+.main-title-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.title-container {
+  display: flex;
+  align-items: center;
+}
+
+.button-group {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+// height: auto !important cancels the global fixed height from styles.scss
+// (.form-section-nonmodal { height: calc(100dvh - 20rem) }) so the element grows
+// with content. Without it the element still has a fixed height and the JS inline
+// overflow: auto set by user-fields.component.ts creates an inner scrollbar.
+.form-section-nonmodal,
+.form-section-nonmodal-expanded {
+  overflow: visible;
+  height: auto !important;
+}
+
+// Break the fill-available fixed-height chain on the inner container only.
+// The outer patientdetails-* div (no .container-fluid class) is NOT affected.
+.container-fluid.fill-available {
+  height: auto !important;
+}
+
+// Prevent flex-grow-1 from capping the content at the patientdetails-* height.
+.flex-grow-1 {
+  flex-grow: 0 !important;
+  flex-shrink: 0 !important;
+}
+
+.form-area {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 8px 16px;
+  border-radius: 4px;
+  border: 1px solid var(--Alias-Border-subtle, #C0C7CF)
+}
+
+// sympl-tabs is the Alloy tabset (replacing the ngx-bootstrap pill tabset).
+::ng-deep sympl-tabs {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+// Panels grow with content — no fixed height, no visual overflow outside the card.
+// (overflow: visible was wrong: with fixed-height panels it let rows spill outside the border.)
+::ng-deep .sympl-tabs__panels {
+  height: auto !important;
+}
+
+::ng-deep sympl-tab {
+  height: auto !important;
+}
+
+// The Alloy tab panel carries its own padding; the section cards inside already provide it.
+.sympl-tab--selected {
+  padding: 0;
+}
+
+// Underline the header row only as wide as the tabs themselves, per avoidable-denied.
+::ng-deep .sympl-tabs__header {
+  border-bottom: 0.063rem solid var(--alloy-alias-color-border-subtle);
+  display: inline-flex;
+}
+
+// User Fields tab: extra bottom padding for the Formly form footer clearance.
+// overflow and min-height are intentionally omitted — .form-section-nonmodal on the
+// same element already provides them, and re-declaring overflow-y: auto here (after
+// the shared rule) would override overflow: visible and re-create the inner scrollbar.
+.userfields-tab-overflow {
+  padding-bottom: 5rem;
+}
+
+// Height reserves room for the fixed footer band.
+:host .patientdetails-collapsed {
+  height: calc(100dvh - 14.2rem);
+}
+
+:host .patientdetails-expanded {
+  height: calc(100dvh - 14rem);
+}
+
+.lower-button-bar.global-actions {
+  background: var(--alloy-alias-color-background-default);
+  border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
+}
+:host ::ng-deep .sympl-checkbox__label {
+    padding-top:unset !Important;
+}
+
+::ng-deep .sympl-tab--selected {
+  padding: 0px;
+}

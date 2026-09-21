@@ -79,9 +79,9 @@ import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { HelpService } from 'src/cm-help/service/help.service';
+import { RulesTabComponent } from '../rules-tab/rules-tab.component';
 import { FieldsTabV2Component } from '../fields-tab-v2/fields-tab-v2.component';
 import { QualifyingCreteriaModalComponent } from '../qualifying-creteria-modal/qualifying-creteria-modal.component';
-import { RulesTabComponent } from '../rules-tab/rules-tab.component';
 import {
   StudyDetailsModalComponent,
   StudyDetailsResult,
