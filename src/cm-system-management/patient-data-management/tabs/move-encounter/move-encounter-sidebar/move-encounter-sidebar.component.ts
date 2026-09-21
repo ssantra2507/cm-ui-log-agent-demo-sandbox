@@ -1,6 +1,8 @@
 import { CommonModule } from '@angular/common';
 import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, Output, ViewEncapsulation } from '@angular/core';
+import { TooltipModule } from 'ngx-bootstrap/tooltip';
 
+import { BLOCKED_FIELD_TOOLTIP } from '../move-encounter.constants';
 import { MoveEncounterTestIds } from '../move-encounter.testids';
 
 /** The panel's "Encounter" summary — three plain lines, read from the selected table row. */
@@ -8,6 +10,16 @@ export interface MoveEncounterSourceSummary {
   date: string;
   typeAndFacility: string;
   diagnosis: string;
+  /**
+   * True when the user's privacy profile hides the diagnosis. Then `diagnosis` is `''` and the line
+   * renders as the lock glyph alone.
+   *
+   * A separate flag rather than letting the template test `diagnosis === '<Blocked>'` itself: this
+   * component is presentational and the sentinel is the *parent's* payload concern, and the emptied
+   * `diagnosis` alone cannot be told apart from "this encounter has no diagnosis" — which is a line the
+   * panel deliberately omits entirely.
+   */
+  diagnosisBlocked: boolean;
 }
 
 /**
@@ -28,11 +40,14 @@ export interface MoveEncounterSourceSummary {
   encapsulation: ViewEncapsulation.Emulated,
   templateUrl: './move-encounter-sidebar.component.html',
   styleUrls: ['./move-encounter-sidebar.component.scss'],
-  imports: [CommonModule],
+  imports: [CommonModule, TooltipModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class MoveEncounterSidebarComponent {
   readonly testIds = MoveEncounterTestIds;
+
+  /** Tooltip for the blocked-diagnosis line, matching the encounters grid and the patient-lookup modal. */
+  readonly blockedTooltip = BLOCKED_FIELD_TOOLTIP;
 
   @Input() panelTitle = '';
   @Input() lockBanner = '';

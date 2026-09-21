@@ -19,144 +19,178 @@
 -->
 <div class="move-encounter-content-area" [class.with-sidebar]="panelOpen()" [attr.data-testid]="testIds.tab">
   <!-- ── Stage 1: source patient ─────────────────────────────────────────── -->
-    <p class="instruction-text">Select a patient to view their encounters</p>
+  <p class="instruction-text">Select a patient to view their encounters</p>
 
-    <div class="field-label">Patient</div>
-    @if (sourcePatientOID() > 0) {
-    <div class="d-flex align-items-center flex-wrap gap-3 mb-3" [attr.data-testid]="testIds.sourcePatientCard">
-      <div class="patient-info-card">
-        <span class="patient-info-name">{{ sourcePatientLabel() || 'Selected patient' }}</span>
-        <span class="patient-info-sep">|</span>
-        <span class="patient-info-field">DOB: {{ sourcePatientDOB() || '—' }}</span>
-        <span class="patient-info-sep">|</span>
-        <span class="patient-info-field">MRN&nbsp;/&nbsp;ID: {{ sourcePatientMRN() || '—' }}</span>
-        <span class="patient-info-sep">|</span>
-        <a
-          href="javascript:void(0)"
-          class="patient-info-link"
-          (click)="openPatientExplorer()"
-          [attr.data-testid]="testIds.patientExplorerLink"
-        >
-          Open in Patient Explorer
-        </a>
-      </div>
+  <div class="field-label">Patient</div>
+  @if (sourcePatientOID() > 0) {
+  <div class="d-flex align-items-center flex-wrap gap-3 mb-3" [attr.data-testid]="testIds.sourcePatientCard">
+    <div class="patient-info-card">
+      <span class="patient-info-name">{{ sourcePatientLabel() || 'Selected patient' }}</span>
+      <span class="patient-info-sep">|</span>
+      <span class="patient-info-field">DOB: {{ sourcePatientDOB() || '—' }}</span>
+      <span class="patient-info-sep">|</span>
+      <span class="patient-info-field">MRN&nbsp;/&nbsp;ID: {{ sourcePatientMRN() || '—' }}</span>
+      <span class="patient-info-sep">|</span>
       <a
         href="javascript:void(0)"
-        class="change-patient-link"
-        [class.disabled]="isInquiry"
-        (click)="!isInquiry && openSourcePatientLookup()"
-        [attr.data-testid]="testIds.changeSourcePatientBtn"
+        class="patient-info-link"
+        (click)="openPatientExplorer()"
+        [attr.data-testid]="testIds.patientExplorerLink"
       >
-        Change patient
+        Open in Patient Explorer
       </a>
     </div>
-    } @else {
-    <div class="mb-3">
-      <sympl-primary-button
-        type="button"
-        size="sm"
-        text="Select patient"
-        [disabled]="isInquiry"
-        (click)="openSourcePatientLookup()"
-        [attr.data-testid]="testIds.selectSourcePatientBtn"
-      ></sympl-primary-button>
-    </div>
-    }
-
-    <!-- ── Stage 2: that patient's encounters ──────────────────────────────── -->
-    @if (sourcePatientOID() > 0) {
-    <div class="encounters-heading" [attr.data-testid]="testIds.encountersHeading">
-      Encounters for {{ sourcePatientLabel() }} ({{ encounters().length }})
-    </div>
-    <p-table
-      [value]="encounters()"
-      [loading]="loadingEncounter()"
-      dataKey="OID"
-      styleClass="p-datatable-sm move-encounter-grid"
-      [attr.data-testid]="testIds.encountersTable"
+    <a
+      href="javascript:void(0)"
+      class="change-patient-link"
+      [class.disabled]="isInquiry"
+      (click)="!isInquiry && openSourcePatientLookup()"
+      [attr.data-testid]="testIds.changeSourcePatientBtn"
     >
-      <ng-template pTemplate="header">
-        <tr>
-          <th pSortableColumn="StartDate">Start date <p-sortIcon field="StartDate"></p-sortIcon></th>
-          <th pSortableColumn="EncounterType">Enc. type <p-sortIcon field="EncounterType"></p-sortIcon></th>
-          <th pSortableColumn="FacilityName">Facility <p-sortIcon field="FacilityName"></p-sortIcon></th>
-          <th pSortableColumn="Diagnosis">Diagnosis <p-sortIcon field="Diagnosis"></p-sortIcon></th>
-          <th pSortableColumn="AdmittingPhys">Admitting phys. <p-sortIcon field="AdmittingPhys"></p-sortIcon></th>
-          <th pSortableColumn="AttendingPhys">Attending phys. <p-sortIcon field="AttendingPhys"></p-sortIcon></th>
-          <th pSortableColumn="EndDate">End date <p-sortIcon field="EndDate"></p-sortIcon></th>
-          <th></th>
-        </tr>
-      </ng-template>
-      <!--
-          CF-022: every text cell truncates and carries its own full value as a body-container tooltip,
-          so a long facility, diagnosis or physician name stays readable without widening the grid.
+      Change patient
+    </a>
+  </div>
+  } @else {
+  <div class="mb-3">
+    <sympl-primary-button
+      type="button"
+      size="sm"
+      text="Select patient"
+      [disabled]="isInquiry"
+      (click)="openSourcePatientLookup()"
+      [attr.data-testid]="testIds.selectSourcePatientBtn"
+    ></sympl-primary-button>
+  </div>
+  }
+
+  <!-- ── Stage 2: that patient's encounters ──────────────────────────────── -->
+  @if (sourcePatientOID() > 0) {
+  <div class="encounters-heading" [attr.data-testid]="testIds.encountersHeading">
+    Encounters for {{ sourcePatientLabel() }} ({{ encounters().length }})
+  </div>
+  <p-table
+    [value]="encounters()"
+    [loading]="loadingEncounter()"
+    dataKey="OID"
+    styleClass="p-datatable-sm move-encounter-grid"
+    [attr.data-testid]="testIds.encountersTable"
+  >
+    <ng-template pTemplate="header">
+      <tr>
+        <th pSortableColumn="StartDate">Start date <p-sortIcon field="StartDate"></p-sortIcon></th>
+        <th pSortableColumn="EncounterType">Enc. type <p-sortIcon field="EncounterType"></p-sortIcon></th>
+        <th pSortableColumn="FacilityName">Facility <p-sortIcon field="FacilityName"></p-sortIcon></th>
+        <th pSortableColumn="Diagnosis">Diagnosis <p-sortIcon field="Diagnosis"></p-sortIcon></th>
+        <th pSortableColumn="AdmittingPhys">Admitting phys. <p-sortIcon field="AdmittingPhys"></p-sortIcon></th>
+        <th pSortableColumn="AttendingPhys">Attending phys. <p-sortIcon field="AttendingPhys"></p-sortIcon></th>
+        <th pSortableColumn="EndDate">End date <p-sortIcon field="EndDate"></p-sortIcon></th>
+        <th></th>
+      </tr>
+    </ng-template>
+    <!--
+          CF-022: every data cell carries its own full value as a body-container tooltip, so a long
+          facility, diagnosis or physician name stays readable without widening the grid — and so the
+          short columns (dates, encounter type) read the same way on hover as the truncating ones.
+          `cellTooltip` returns '' for an empty value, which is what suppresses a tooltip on the em-dash
+          placeholder rather than hovering an empty box.
+
+          Every cell also goes through `cellText` + `.private`, because ANY of these fields can arrive as
+          the `<Blocked>` sentinel when the user's privacy profile hides it: the text is dropped, the
+          shared lock glyph (cm-core/styles/privacy.scss) takes its place, and the tooltip reads
+          "Private" — exactly how the patient-lookup modal renders the same payload
+          (patientlookup.component.html), and never the literal sentinel plain interpolation would show.
         -->
-      <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
-        <tr
-          class="encounter-row"
-          [class.selected-encounter-row]="row.OID === selectedEncounterOID() && panelOpen()"
-          (click)="selectEncounter(row.OID)"
-          [attr.data-testid]="testIds.encounterRow + '-' + rowIndex"
+    <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
+      <tr
+        class="encounter-row"
+        [class.selected-encounter-row]="row.OID === selectedEncounterOID() && panelOpen()"
+        (click)="selectEncounter(row.OID)"
+        [attr.data-testid]="testIds.encounterRow + '-' + rowIndex"
+      >
+        <!-- "Start date" shows the date only — `dateText` drops any time the payload appended to it. -->
+        <td
+          class="p-2 text-nowrap"
+          [tooltip]="dateTooltip(row.StartDate)"
+          container="body"
+          [adaptivePosition]="false"
+          triggers="mouseenter:mouseleave"
         >
-          <td class="p-2 text-nowrap">{{ row.StartDate || '—' }}</td>
-          <td class="p-2 text-nowrap">{{ row.EncounterType || '—' }}</td>
-          <td
-            class="p-2 text-ellipsis"
-            [tooltip]="row.FacilityName"
-            container="body"
-            [adaptivePosition]="false"
-            triggers="mouseenter:mouseleave"
+          <span [ngClass]="isBlocked(row.StartDate) ? 'private' : ''">{{ dateText(row.StartDate) }}</span>
+        </td>
+        <td
+          class="p-2 text-nowrap"
+          [tooltip]="cellTooltip(row.EncounterType)"
+          container="body"
+          [adaptivePosition]="false"
+          triggers="mouseenter:mouseleave"
+        >
+          <span [ngClass]="isBlocked(row.EncounterType) ? 'private' : ''">{{ cellText(row.EncounterType) }}</span>
+        </td>
+        <td
+          class="p-2 text-ellipsis"
+          [tooltip]="cellTooltip(row.FacilityName)"
+          container="body"
+          [adaptivePosition]="false"
+          triggers="mouseenter:mouseleave"
+        >
+          <span [ngClass]="isBlocked(row.FacilityName) ? 'private' : ''">{{ cellText(row.FacilityName) }}</span>
+        </td>
+        <td
+          class="p-2 text-ellipsis"
+          [tooltip]="cellTooltip(row.Diagnosis)"
+          container="body"
+          [adaptivePosition]="false"
+          triggers="mouseenter:mouseleave"
+        >
+          <span [ngClass]="isBlocked(row.Diagnosis) ? 'private' : ''">{{ cellText(row.Diagnosis) }}</span>
+        </td>
+        <td
+          class="p-2 text-ellipsis"
+          [tooltip]="cellTooltip(row.AdmittingPhys)"
+          container="body"
+          [adaptivePosition]="false"
+          triggers="mouseenter:mouseleave"
+        >
+          <span [ngClass]="isBlocked(row.AdmittingPhys) ? 'private' : ''">{{ cellText(row.AdmittingPhys) }}</span>
+        </td>
+        <td
+          class="p-2 text-ellipsis"
+          [tooltip]="cellTooltip(row.AttendingPhys)"
+          container="body"
+          [adaptivePosition]="false"
+          triggers="mouseenter:mouseleave"
+        >
+          <span [ngClass]="isBlocked(row.AttendingPhys) ? 'private' : ''">{{ cellText(row.AttendingPhys) }}</span>
+        </td>
+        <td
+          class="p-2 text-nowrap"
+          [tooltip]="cellTooltip(row.EndDate)"
+          container="body"
+          [adaptivePosition]="false"
+          triggers="mouseenter:mouseleave"
+        >
+          <span [ngClass]="isBlocked(row.EndDate) ? 'private' : ''">{{ cellText(row.EndDate) }}</span>
+        </td>
+        <td class="p-2 text-nowrap text-end">
+          <button
+            type="button"
+            class="move-encounter-link"
+            [disabled]="isInquiry || loadingEncounter()"
+            (click)="$event.stopPropagation(); selectEncounter(row.OID)"
+            [attr.data-testid]="testIds.encounterMoveLink + '-' + rowIndex"
           >
-            {{ row.FacilityName || '—' }}
-          </td>
-          <td
-            class="p-2 text-ellipsis"
-            [tooltip]="row.Diagnosis"
-            container="body"
-            [adaptivePosition]="false"
-            triggers="mouseenter:mouseleave"
-          >
-            {{ row.Diagnosis || '—' }}
-          </td>
-          <td
-            class="p-2 text-ellipsis"
-            [tooltip]="row.AdmittingPhys"
-            container="body"
-            [adaptivePosition]="false"
-            triggers="mouseenter:mouseleave"
-          >
-            {{ row.AdmittingPhys || '—' }}
-          </td>
-          <td
-            class="p-2 text-ellipsis"
-            [tooltip]="row.AttendingPhys"
-            container="body"
-            [adaptivePosition]="false"
-            triggers="mouseenter:mouseleave"
-          >
-            {{ row.AttendingPhys || '—' }}
-          </td>
-          <td class="p-2 text-nowrap">{{ row.EndDate || '—' }}</td>
-          <td class="p-2 text-nowrap text-end">
-            <button
-              type="button"
-              class="move-encounter-link"
-              [disabled]="isInquiry || loadingEncounter()"
-              (click)="$event.stopPropagation(); selectEncounter(row.OID)"
-              [attr.data-testid]="testIds.encounterMoveLink + '-' + rowIndex"
-            >
-              Move Encounter
-            </button>
-          </td>
-        </tr>
-      </ng-template>
-      <ng-template pTemplate="emptymessage">
-        <tr>
-          <td colspan="8" class="p-3" [attr.data-testid]="testIds.encountersEmpty">
-            This patient has no encounters to move.
-          </td>
-        </tr>
-      </ng-template>
-    </p-table>
-    }
+            Move Encounter
+          </button>
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="emptymessage">
+      <tr>
+        <td colspan="8" class="p-3" [attr.data-testid]="testIds.encountersEmpty">
+          This patient has no encounters to move.
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+  }
 </div>

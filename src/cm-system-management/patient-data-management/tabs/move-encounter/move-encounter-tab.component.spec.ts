@@ -1,7 +1,9 @@
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
+import { TooltipDirective } from 'ngx-bootstrap/tooltip';
 import { BehaviorSubject, defer, of, Subject, throwError } from 'rxjs';
 
 import { AccessLogAction, MidasFunctions } from 'projects/cm-midas-api';
@@ -289,6 +291,7 @@ describe('MoveEncounterTabComponent', () => {
           date: '6/16/2010',
           typeAndFacility: 'I · Midas Medical Center',
           diagnosis: 'Delayed delivery',
+          diagnosisBlocked: false,
         });
       });
 
@@ -307,6 +310,17 @@ describe('MoveEncounterTabComponent', () => {
         component.selectedEncounterOID.set(sourceRow.OID);
 
         expect(component.sourceSummary()?.diagnosis).toBe('');
+        expect(component.sourceSummary()?.diagnosisBlocked).toBeFalse();
+      });
+
+      // The sentinel must never reach the screen, but the line still has to render — the lock glyph is
+      // all that is left of it, and the sidebar keeps the line on this flag, not on the emptied text.
+      it('should empty a blocked diagnosis and flag it, so the panel shows the lock and not the sentinel', () => {
+        component.encounters.set([{ ...sourceRow, Diagnosis: '<Blocked>' }]);
+        component.selectedEncounterOID.set(sourceRow.OID);
+
+        expect(component.sourceSummary()?.diagnosis).toBe('');
+        expect(component.sourceSummary()?.diagnosisBlocked).toBeTrue();
       });
 
       it('should join type and facility with only the parts that are present', () => {
@@ -1063,6 +1077,122 @@ describe('MoveEncounterTabComponent', () => {
   describe('trackRow', () => {
     it('should return the row OID for p-table tracking', () => {
       expect(component.trackRow(0, sourceRow)).toBe(sourceRow.OID);
+    });
+  });
+
+  // CF-022: the requirement is every column, not just the truncating ones — a cell with no tooltip
+  // binding is the regression these two guard against.
+  describe('TEMPLATE — encounters grid cells', () => {
+    /** Renders one row and returns each data cell's bound tooltip text, in column order. */
+    function renderRowTooltips(row: MoveEncounterRow): string[] {
+      component.sourcePatientOID.set(100);
+      component.encounters.set([row]);
+      fixture.detectChanges();
+
+      return fixture.debugElement
+        .queryAll(By.directive(TooltipDirective))
+        .map((cell) => cell.injector.get(TooltipDirective).tooltip as string);
+    }
+
+    it('should bind every data cell its own full value as a tooltip', () => {
+      // AttendingPhys is '' on this row: an empty tooltip is what suppresses the popup over the em dash.
+      expect(renderRowTooltips(sourceRow)).toEqual([
+        '6/16/2010',
+        'I',
+        'Midas Medical Center',
+        'Delayed delivery',
+        'Young,Marcus',
+        '',
+        '6/18/2010',
+      ]);
+    });
+
+    it('should render the Start date column as the date alone when the payload carries a time', () => {
+      const tooltips = renderRowTooltips({ ...sourceRow, StartDate: '6/16/2010 14:30' });
+      const firstCell = (fixture.nativeElement as HTMLElement).querySelector('tr.encounter-row td');
+
+      expect(firstCell?.textContent?.trim()).toBe('6/16/2010');
+      expect(tooltips[0]).toBe('6/16/2010');
+    });
+
+    it('should render every blocked field as the lock glyph and a Private tooltip, never the sentinel', () => {
+      const tooltips = renderRowTooltips({
+        OID: sourceRow.OID,
+        StartDate: '<Blocked>',
+        EndDate: '<Blocked>',
+        EncounterType: '<Blocked>',
+        FacilityName: '<Blocked>',
+        Diagnosis: '<Blocked>',
+        AdmittingPhys: '<Blocked>',
+        AttendingPhys: '<Blocked>',
+      });
+      const host = fixture.nativeElement as HTMLElement;
+
+      expect(tooltips).toEqual(['Private', 'Private', 'Private', 'Private', 'Private', 'Private', 'Private']);
+      expect(host.querySelectorAll('tr.encounter-row span.private').length).toBe(7);
+      expect(host.textContent).not.toContain('Blocked');
+    });
+  });
+
+  describe('BLOCKED (privacy-profile) CELLS', () => {
+    it('should recognise the lookup payload sentinel, and nothing else', () => {
+      expect(component.isBlocked('<Blocked>')).toBeTrue();
+      expect(component.isBlocked('Pneumonia')).toBeFalse();
+      expect(component.isBlocked('')).toBeFalse();
+    });
+
+    it('should render no text for a blocked cell, so only the .private lock glyph shows', () => {
+      expect(component.cellText('<Blocked>')).toBe('');
+    });
+
+    it('should render an em dash for an empty cell and the value for a readable one', () => {
+      expect(component.cellText('')).toBe('—');
+      expect(component.cellText('Pneumonia')).toBe('Pneumonia');
+    });
+
+    it('should tooltip a blocked cell as Private rather than leaking the sentinel', () => {
+      expect(component.cellTooltip('<Blocked>')).toBe('Private');
+      expect(component.cellTooltip('Pneumonia')).toBe('Pneumonia');
+    });
+
+    // Every field on the lookup payload is optional and `applyState` restores rows from client-writable
+    // session storage, so a null must never reach `[tooltip]` — ngx-bootstrap would hover "null".
+    it('should tooltip a null or undefined value as empty, never as the literal text', () => {
+      expect(component.cellTooltip(null)).toBe('');
+      expect(component.cellTooltip(undefined)).toBe('');
+      expect(component.cellTooltip('')).toBe('');
+    });
+
+    it('should treat a null or undefined value as neither blocked nor displayable text', () => {
+      expect(component.isBlocked(null)).toBeFalse();
+      expect(component.isBlocked(undefined)).toBeFalse();
+      expect(component.cellText(null)).toBe('—');
+      expect(component.cellText(undefined)).toBe('—');
+    });
+  });
+
+  describe('DATE CELLS', () => {
+    it('should drop a time component from the payload value', () => {
+      expect(component.dateText('6/16/2010 14:30')).toBe('6/16/2010');
+      expect(component.dateText('2010-06-16T14:30:00')).toBe('2010-06-16');
+    });
+
+    it('should leave a date-only value untouched', () => {
+      expect(component.dateText('6/16/2010')).toBe('6/16/2010');
+    });
+
+    it('should show the em dash for an empty date and nothing for a blocked one', () => {
+      expect(component.dateText('')).toBe('—');
+      expect(component.dateText(null)).toBe('—');
+      expect(component.dateText('<Blocked>')).toBe('');
+    });
+
+    // The tooltip must not reveal the time the column deliberately drops.
+    it('should tooltip the date only, and Private for a blocked date', () => {
+      expect(component.dateTooltip('6/16/2010 14:30')).toBe('6/16/2010');
+      expect(component.dateTooltip('<Blocked>')).toBe('Private');
+      expect(component.dateTooltip('')).toBe('');
+      expect(component.dateTooltip(null)).toBe('');
     });
   });
 });
