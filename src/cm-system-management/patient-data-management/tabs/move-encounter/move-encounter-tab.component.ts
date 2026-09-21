@@ -16,6 +16,7 @@ import {
 import { Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
+import { SortEvent } from 'primeng/api';
 import { TableModule } from 'primeng/table';
 import { Subscription } from 'rxjs';
 import { filter, retry, skip, take } from 'rxjs/operators';
@@ -886,4 +887,51 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
   private datePart(value: string | null | undefined): string {
     return (value ?? '').split(/[ T]/)[0];
   }
+
+  /**
+   * `p-table`'s `[customSort]="true"` handler (`(sortFunction)`).
+   *
+   * `StartDate`/`EndDate` are pre-formatted display strings (e.g. `"11/6/2023 3:35 PM"`, `"9/15/2026"`)
+   * — the lookup payload never sends a raw/ISO date, only what the info card and this grid both render
+   * verbatim. PrimeNG's own default sort (`value.sort()` in `sortSingle()`) falls back to
+   * `String.localeCompare` for two strings, which orders those chronologically ONLY by coincidence
+   * (lexicographic order agrees with calendar order only within the same month-and-day-width — it
+   * reliably breaks across different months, e.g. `"10/30/2023"` sorts before `"9/15/2026"` because
+   * `'1' < '9'`). Every other column is a plain string and keeps that same `localeCompare` behavior;
+   * only the two date fields are parsed to real timestamps first.
+   */
+  sortEncounters = (event: SortEvent): void => {
+    const field = event.field;
+    const order = event.order ?? 1;
+    const isDateField = field === 'StartDate' || field === 'EndDate';
+    // `''` (e.g. an open encounter's `EndDate`) is the actual "no value" for these string-typed rows,
+    // not `null`/`undefined` — `== null` alone let it fall through to `new Date('').getTime()`, which
+    // is `NaN`, and any comparator that can return `NaN` breaks `Array.sort`'s ordering (the whole
+    // reason EndDate sorting looked broken: rows with no end date scrambled the rest of the column).
+    const isEmpty = (value: unknown): boolean => value == null || value === '';
+
+    event.data?.sort((rowA, rowB) => {
+      const value1 = field ? rowA?.[field] : null;
+      const value2 = field ? rowB?.[field] : null;
+      const empty1 = isEmpty(value1);
+      const empty2 = isEmpty(value2);
+      let result: number;
+
+      if (empty1 && !empty2) {
+        result = -1;
+      } else if (!empty1 && empty2) {
+        result = 1;
+      } else if (empty1 && empty2) {
+        result = 0;
+      } else if (isDateField) {
+        result = new Date(value1).getTime() - new Date(value2).getTime();
+      } else if (typeof value1 === 'string' && typeof value2 === 'string') {
+        result = value1.localeCompare(value2);
+      } else {
+        result = value1 < value2 ? -1 : value1 > value2 ? 1 : 0;
+      }
+
+      return order * result;
+    });
+  };
 }

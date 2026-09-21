@@ -11,11 +11,13 @@
   Save/Save & Close pair; the Move action lives in the panel's own footer.
 
   Layout matches the confirmed design screenshots: instruction line, bordered patient-info card with
-  an "Open in Patient Explorer" link, a "Change patient" link outside the card, an "Encounters for
-  <name> (<count>)" heading, sortable columns, and a plain text "Move Encounter" link per row (not a
-  button) — see divergence D-1/D-9. Contention is announced twice, per the System Security precedent
-  ("the modal is once; the bar is always"): a one-button modal fires the moment a locked row is
-  selected, and a persistent inline banner stays up for as long as the panel is open.
+  an "Open in Patient Explorer" action, a "Change patient" action outside the card, an "Encounters for
+  <name> (<count>)" heading, sortable columns, and a "Move Encounter" action per row — all four now
+  `sympl-tertiary-button` (design-system), superseding the original divergence D-1/D-9 note that the
+  per-row action was a plain text link/`<button>`, not a component. Contention is announced twice, per
+  the System Security precedent ("the modal is once; the bar is always"): a one-button modal fires the
+  moment a locked row is selected, and a persistent inline banner stays up for as long as the panel is
+  open.
 -->
 <div class="move-encounter-content-area" [class.with-sidebar]="panelOpen()" [attr.data-testid]="testIds.tab">
   <!-- ── Stage 1: source patient ─────────────────────────────────────────── -->
@@ -23,32 +25,32 @@
 
   <div class="field-label">Patient</div>
   @if (sourcePatientOID() > 0) {
-  <div class="d-flex align-items-center flex-wrap gap-3 mb-3" [attr.data-testid]="testIds.sourcePatientCard">
+  <div class="d-flex align-items-center flex-wrap mb-3" [attr.data-testid]="testIds.sourcePatientCard">
     <div class="patient-info-card">
       <span class="patient-info-name">{{ sourcePatientLabel() || 'Selected patient' }}</span>
       <span class="patient-info-sep">|</span>
-      <span class="patient-info-field">DOB: {{ sourcePatientDOB() || '—' }}</span>
+      <span class="patient-info-field"><span class="fw-bold patient-info-key">DOB: </span> {{ sourcePatientDOB() || '—' }}</span>
       <span class="patient-info-sep">|</span>
-      <span class="patient-info-field">MRN&nbsp;/&nbsp;ID: {{ sourcePatientMRN() || '—' }}</span>
+      <span class="patient-info-field"><span class="fw-bold patient-info-key">MRN&nbsp;/&nbsp;ID: </span> {{ sourcePatientMRN() || '—' }}</span>
       <span class="patient-info-sep">|</span>
-      <a
-        href="javascript:void(0)"
+      <sympl-tertiary-button
+        type="button"
+        size="xs"
+        text="Open in Patient Explorer"
         class="patient-info-link"
         (click)="openPatientExplorer()"
         [attr.data-testid]="testIds.patientExplorerLink"
-      >
-        Open in Patient Explorer
-      </a>
+      ></sympl-tertiary-button>
     </div>
-    <a
-      href="javascript:void(0)"
+    <sympl-tertiary-button
+      type="button"
+      size="xs"
+      text="Change patient"
       class="change-patient-link"
-      [class.disabled]="isInquiry"
-      (click)="!isInquiry && openSourcePatientLookup()"
+      [disabled]="isInquiry"
+      (click)="openSourcePatientLookup()"
       [attr.data-testid]="testIds.changeSourcePatientBtn"
-    >
-      Change patient
-    </a>
+    ></sympl-tertiary-button>
   </div>
   } @else {
   <div class="mb-3">
@@ -172,15 +174,13 @@
           <span [ngClass]="isBlocked(row.EndDate) ? 'private' : ''">{{ cellText(row.EndDate) }}</span>
         </td>
         <td class="p-2 text-nowrap text-end">
-          <button
+          <sympl-tertiary-button
             type="button"
-            class="move-encounter-link"
+            text="Move Encounter"
             [disabled]="isInquiry || loadingEncounter()"
             (click)="$event.stopPropagation(); selectEncounter(row.OID)"
             [attr.data-testid]="testIds.encounterMoveLink + '-' + rowIndex"
-          >
-            Move Encounter
-          </button>
+          ></sympl-tertiary-button>
         </td>
       </tr>
     </ng-template>
