@@ -895,19 +895,26 @@ export class ReportingService {
   }
 
   /**
-   * Live name-uniqueness check for the Import dialog's rename field — the same
-   * `ReporTrackReportIsNameUnique` endpoint legacy's `GetNewName` loop calls (`:955-957`) and the same one
-   * `schedule-report.component.ts`'s async validator uses, so the two surfaces can never disagree.
+   * Live name-uniqueness check for the Import/Duplicate dialogs' name field — the same
+   * `ReporTrackReportIsNameUnique` endpoint legacy's `GetNewName` loop calls (`ReportName.vb`:337) and the
+   * same one `schedule-report.component.ts`'s async validator uses, so the surfaces can never disagree.
    *
-   * `ReportOID = 0` with empty `NewOrSaveAs`/`ReportType` is the "brand new name" form of the call, exactly
-   * as the server's own import path invokes it (`ReporTrackController.cs:1526`).
+   * `NewOrSaveAs` is NOT a free-text/logging field — legacy passes the actual dialog title (`ReportName.vb`
+   * `Me.Text = "New Report"` / `"New Document"` etc., :653-702) as the 3rd positional argument, and the
+   * server-side default (`ServerFactory.vb`:11984, `Optional … = ""`) is only what a caller gets who never
+   * supplies it — legacy's own name-uniqueness call site never actually leaves it blank. `ReportType` is
+   * genuinely omitted by that call site (its default, `""`, is legacy-correct here).
+   *
+   * `isDocument` selects "New Report" vs "New Document" — Duplicate and Import both create a brand-new
+   * record, never a Save-As, so those are the only two legacy titles that apply.
    */
-  public reportDocumentNameIsUnique(name: string): Observable<boolean> {
+  public reportDocumentNameIsUnique(name: string, isDocument: boolean): Observable<boolean> {
     const candidate = (name ?? '').trim();
     if (!candidate) {
       return of(false);
     }
-    return this.scheduleReportingService.reporTrackReportIsNameUnique(candidate, 0, '', '');
+    const newOrSaveAs = isDocument ? 'New Document' : 'New Report';
+    return this.scheduleReportingService.reporTrackReportIsNameUnique(candidate, 0, newOrSaveAs, '');
   }
 
   /** Maps a dictionary lookup result set onto document rows carrying Name + OID. */

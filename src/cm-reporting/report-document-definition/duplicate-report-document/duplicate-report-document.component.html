@@ -14,27 +14,31 @@
   <div class="dialog-body">
     <p class="dialog-message" [attr.data-testid]="testIds.message">{{ confirmMessage() }}</p>
 
-    <label class="field-label" for="duplicateReportDocumentName">Name</label>
-    <!-- A native input: one free-text field with no dictionary, validation set or secure-comment behaviour. -->
-    <div [class.is-invalid]="!!nameError()">
-      <input
-        id="duplicateReportDocumentName"
-        type="text"
-        class="form-control"
-        autocomplete="off"
-        [attr.maxlength]="maxNameLength"
+    <!-- `sympl-text-field`: one free-text field with no dictionary, validation set or secure-comment behaviour.
+         `errorMessage` deliberately not bound — the CF-001 span below already carries `testIds.nameError`
+         and is the single rendered error; binding both would show the same message twice. The red border is
+         wired separately via `.is-invalid` (see the component's `.scss`), matching the same wrapper-class
+         convention `report-selection-criteria`/`user-report-processing` already use for `sympl-input`-backed
+         fields, rather than routing it through `errorMessage`. `maxchar` is left unbound — its "x/25
+         characters" counter is not wanted here. `(input)`, not `(symplvalue)` — the native `input` event
+         bubbles up from the unshadowed inner input, and `onNameInput` clamps it back to 25 chars directly
+         on that DOM node, synchronously; the `[value]` round-trip alone was not visibly capping it. -->
+    <div [class.is-invalid]="!!nameFieldError">
+      <sympl-text-field
+        label="Name"
         [value]="newName()"
         [attr.data-testid]="testIds.nameInput"
-        (input)="onNameChange($event)"
+        (input)="onNameInput($event)"
         (keyup.enter)="confirm()"
-      />
+      ></sympl-text-field>
     </div>
     @if (checkingName()) {
       <span class="field-hint">Checking name…</span>
     }
-    <!-- CF-001 — the error is rendered next to the field, not merely wired. -->
-    @if (nameError()) {
-      <span class="text-invalid field-error" [attr.data-testid]="testIds.nameError">{{ nameError() }}</span>
+    <!-- CF-001 — the error is rendered next to the field, not merely wired; a blank field reads as
+         `nameFieldError`'s `'Required'` rather than only blocking Save silently. -->
+    @if (nameFieldError) {
+      <span class="text-invalid field-error" [attr.data-testid]="testIds.nameError">{{ nameFieldError }}</span>
     }
 
     @if (errorMessage()) {

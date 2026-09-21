@@ -52,9 +52,14 @@
     margin-top: 0.5rem;
     white-space: pre-line;
   }
+}
 
-  // `is-invalid` on a wrapper, not on `.form-control`, so Bootstrap's own red + icon never apply.
-  .is-invalid .form-control {
+// `sympl-text-field` renders unshadowed (`shadow: false` on `sympl-input`), so its inner `.sympl-input-field`
+// is reachable from here but only through `::ng-deep` — Angular's view encapsulation does not stamp the
+// host's scoping attribute onto markup a child custom element renders itself. `is-invalid` on the wrapper,
+// not on the input directly, matches `report-selection-criteria`/`user-report-processing`'s own convention.
+:host ::ng-deep {
+  .is-invalid .sympl-input-field {
     border-color: var(--alloy-alias-color-status-critical-strong) !important;
   }
 }

@@ -1454,21 +1454,35 @@ describe('ReportingService (17.15 Report Group definition + 17.1 User Report Def
     });
   });
 
-  describe('reportDocumentNameIsUnique (17.13 Import — live/pre-flight name check)', () => {
+  describe('reportDocumentNameIsUnique (17.13 Import/Duplicate — live/pre-flight name check)', () => {
     it('should short-circuit a blank name to false without calling the server', (done) => {
-      service.reportDocumentNameIsUnique('   ').subscribe((isUnique) => {
+      service.reportDocumentNameIsUnique('   ', false).subscribe((isUnique) => {
         expect(isUnique).toBeFalse();
         expect(scheduleReporting.reporTrackReportIsNameUnique).not.toHaveBeenCalled();
         done();
       });
     });
 
-    it('should check a trimmed, non-blank name as a brand-new name (OID 0)', (done) => {
+    /**
+     * `NewOrSaveAs` is the legacy dialog TITLE (`ReportName.vb` `Me.Text = "New Report"`, :653), not a
+     * free-text/logging value — a blank `NewOrSaveAs` here is not what any legacy uniqueness check ever
+     * actually sends, and passing it broke the live check (AB#1755478 follow-up: always reported "taken").
+     */
+    it('should check a trimmed, non-blank name as a brand-new name (OID 0), tagged "New Report"', (done) => {
       scheduleReporting.reporTrackReportIsNameUnique.and.returnValue(of(true) as never);
 
-      service.reportDocumentNameIsUnique('  MY_REPORT  ').subscribe((isUnique) => {
+      service.reportDocumentNameIsUnique('  MY_REPORT  ', false).subscribe((isUnique) => {
         expect(isUnique).toBeTrue();
-        expect(scheduleReporting.reporTrackReportIsNameUnique).toHaveBeenCalledWith('MY_REPORT', 0, '', '');
+        expect(scheduleReporting.reporTrackReportIsNameUnique).toHaveBeenCalledWith('MY_REPORT', 0, 'New Report', '');
+        done();
+      });
+    });
+
+    it('should tag a document check "New Document"', (done) => {
+      scheduleReporting.reporTrackReportIsNameUnique.and.returnValue(of(true) as never);
+
+      service.reportDocumentNameIsUnique('MY_DOC', true).subscribe(() => {
+        expect(scheduleReporting.reporTrackReportIsNameUnique).toHaveBeenCalledWith('MY_DOC', 0, 'New Document', '');
         done();
       });
     });

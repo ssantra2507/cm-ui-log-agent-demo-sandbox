@@ -39,9 +39,6 @@ describe('DuplicateReportDocumentComponent', () => {
     ...overrides,
   });
 
-  /** An `input` event carrying `value`, as the native field emits it. */
-  const inputEvent = (value: string): Event => ({ target: { value } }) as unknown as Event;
-
   /** Creates the component with `source` already set, as `initialState` does at runtime. */
   const create = (source: ReportDocumentRow | null = reportRow) => {
     fixture = TestBed.createComponent(DuplicateReportDocumentComponent);
@@ -97,15 +94,29 @@ describe('DuplicateReportDocumentComponent', () => {
       expect(component.canConfirm).toBeFalse();
     });
 
+    /** CF-001 — a blank field must say why it blocks Save, not just block it. */
+    it('should surface "Required" for a blank name', () => {
+      create({ oid: 5, name: '', reportType: 'ReporTrack Report' });
+      expect(component.nameFieldError).toBe('Required');
+    });
+
     /** The seed is a name like any other — an already-taken seed has to surface, not be trusted. */
     it('should check the seeded name for uniqueness', fakeAsync(() => {
       reportingService.reportDocumentNameIsUnique.and.returnValue(of(false));
       create();
       tick(300);
 
-      expect(reportingService.reportDocumentNameIsUnique).toHaveBeenCalledWith('MONTHLY_CENSUS_COPY');
+      expect(reportingService.reportDocumentNameIsUnique).toHaveBeenCalledWith('MONTHLY_CENSUS_COPY', false);
       expect(component.nameError()).toBe('MONTHLY_CENSUS_COPY already exists.  Enter a different name.');
       expect(component.canConfirm).toBeFalse();
+    }));
+
+    /** A document's copy must check uniqueness tagged as a document, not silently as a report. */
+    it('should tag the uniqueness check as a document for a document row', fakeAsync(() => {
+      create(documentRow);
+      tick(300);
+
+      expect(reportingService.reportDocumentNameIsUnique).toHaveBeenCalledWith('DISCHARGE_LTR_COPY', true);
     }));
   });
 
@@ -134,7 +145,7 @@ describe('DuplicateReportDocumentComponent', () => {
     }));
 
     it('should uppercase, substitute punctuation and cap at 25 characters', () => {
-      component.onNameChange(inputEvent('my report/name*with-lots-of-extra-text'));
+      component.onNameChange('my report/name*with-lots-of-extra-text');
 
       expect(component.newName()).toBe('MY_REPORT_NAME_WITH_LOTS_'.slice(0, 25));
       expect(component.newName().length).toBe(25);
@@ -142,7 +153,7 @@ describe('DuplicateReportDocumentComponent', () => {
 
     /** Whitespace-only must read as blank: normalizing it first would turn it into "___". */
     it('should treat a whitespace-only value as blank and run no check', fakeAsync(() => {
-      component.onNameChange(inputEvent('   '));
+      component.onNameChange('   ');
       tick(300);
 
       expect(component.newName()).toBe('');
@@ -150,22 +161,30 @@ describe('DuplicateReportDocumentComponent', () => {
       expect(reportingService.reportDocumentNameIsUnique).not.toHaveBeenCalled();
     }));
 
+    /** CF-001 — the field's own error, not just `nameError`, must flip to "Required" once cleared. */
+    it('should surface "Required" once the name is cleared', () => {
+      component.onNameChange('');
+
+      expect(component.nameFieldError).toBe('Required');
+    });
+
     it('should surface a taken name and block the action (CF-001)', fakeAsync(() => {
       reportingService.reportDocumentNameIsUnique.and.returnValue(of(false));
-      component.onNameChange(inputEvent('TAKEN'));
+      component.onNameChange('TAKEN');
       tick(300);
 
       expect(component.nameError()).toBe('TAKEN already exists.  Enter a different name.');
+      expect(component.nameFieldError).toBe('TAKEN already exists.  Enter a different name.');
       expect(component.canConfirm).toBeFalse();
     }));
 
     it('should clear the error and allow the action once the name is free', fakeAsync(() => {
       reportingService.reportDocumentNameIsUnique.and.returnValue(of(false));
-      component.onNameChange(inputEvent('TAKEN'));
+      component.onNameChange('TAKEN');
       tick(300);
 
       reportingService.reportDocumentNameIsUnique.and.returnValue(of(true));
-      component.onNameChange(inputEvent('FREE'));
+      component.onNameChange('FREE');
       tick(300);
 
       expect(component.nameError()).toBe('');
@@ -175,7 +194,7 @@ describe('DuplicateReportDocumentComponent', () => {
     /** A failed check must not block the user — the server checks again and is the authority. */
     it('should not block on a failed uniqueness check', fakeAsync(() => {
       reportingService.reportDocumentNameIsUnique.and.returnValue(throwError(() => new Error('down')));
-      component.onNameChange(inputEvent('ANYTHING'));
+      component.onNameChange('ANYTHING');
       tick(300);
 
       expect(component.nameError()).toBe('');
@@ -184,15 +203,15 @@ describe('DuplicateReportDocumentComponent', () => {
 
     it('should ignore a stale result for a name already edited past', fakeAsync(() => {
       reportingService.reportDocumentNameIsUnique.and.returnValue(of(false));
-      component.onNameChange(inputEvent('FIRST'));
-      component.onNameChange(inputEvent('SECOND'));
+      component.onNameChange('FIRST');
+      component.onNameChange('SECOND');
       tick(300);
 
       expect(component.nameError()).toBe('SECOND already exists.  Enter a different name.');
     }));
 
     it('should block while a check is still in flight', fakeAsync(() => {
-      component.onNameChange(inputEvent('PENDING'));
+      component.onNameChange('PENDING');
 
       expect(component.checkingName()).toBeTrue();
       expect(component.canConfirm).toBeFalse();
@@ -200,9 +219,9 @@ describe('DuplicateReportDocumentComponent', () => {
       expect(component.canConfirm).toBeTrue();
     }));
 
-    /** A synthetic/native event can arrive with no target — it must read as blank, not throw. */
-    it('should treat an event with no target as blank', fakeAsync(() => {
-      component.onNameChange({} as Event);
+    /** A bubbled native event can arrive with no target — it must read as blank, not throw. */
+    it('should treat an undefined value as blank', fakeAsync(() => {
+      component.onNameChange(undefined as unknown as string);
       tick(300);
 
       expect(component.newName()).toBe('');
@@ -216,11 +235,42 @@ describe('DuplicateReportDocumentComponent', () => {
       component.confirm();
       expect(component.errorMessage()).toBe('boom');
 
-      component.onNameChange(inputEvent('ANOTHER'));
+      component.onNameChange('ANOTHER');
       tick(300);
 
       expect(component.errorMessage()).toBe('');
     }));
+  });
+
+  describe('onNameInput (DOM-level 25-char clamp)', () => {
+    /**
+     * `sympl-text-field` never reflects `maxchar` onto its inner input as a real `maxlength`, so nothing
+     * stops the browser from accepting more than 25 keystrokes. `onNameInput` has to write the clamped
+     * value straight back onto the native input, not just onto the `newName` signal.
+     */
+    it('should clamp the native input value to 25 characters', () => {
+      create();
+      const inputEl = { value: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' } as HTMLInputElement;
+
+      component.onNameInput({ target: inputEl } as unknown as Event);
+
+      expect(inputEl.value.length).toBe(25);
+      expect(inputEl.value).toBe(component.newName());
+    });
+
+    it('should also apply the uppercase/substitution transform live', () => {
+      create();
+      const inputEl = { value: 'my name' } as HTMLInputElement;
+
+      component.onNameInput({ target: inputEl } as unknown as Event);
+
+      expect(inputEl.value).toBe('MY_NAME');
+    });
+
+    it('should not throw on an event with no target', () => {
+      create();
+      expect(() => component.onNameInput({} as Event)).not.toThrow();
+    });
   });
 
   /** No `initialState`: every `source?.` fallback has to hold, and the action stays blocked. */
@@ -258,7 +308,7 @@ describe('DuplicateReportDocumentComponent', () => {
     });
 
     it('should strip trailing underscores before sending', fakeAsync(() => {
-      component.onNameChange(inputEvent('NEW NAME '));
+      component.onNameChange('NEW NAME ');
       tick(300);
       component.confirm();
 
@@ -268,7 +318,7 @@ describe('DuplicateReportDocumentComponent', () => {
 
     /** `X_` strips to `X`; if that IS the source name, no request should go out. */
     it('should reject a name that collides with the source after stripping', fakeAsync(() => {
-      component.onNameChange(inputEvent('MONTHLY_CENSUS_'));
+      component.onNameChange('MONTHLY_CENSUS_');
       tick(300);
       component.confirm();
 
@@ -277,7 +327,7 @@ describe('DuplicateReportDocumentComponent', () => {
     }));
 
     it('should do nothing while the name is blank', fakeAsync(() => {
-      component.onNameChange(inputEvent(''));
+      component.onNameChange('');
       tick(300);
       component.confirm();
 
@@ -401,7 +451,7 @@ describe('DuplicateReportDocumentComponent', () => {
 
     /** A name of only underscores strips to nothing after `stripTrailingUnderscores`. */
     it('should send nothing when the name strips down to empty', fakeAsync(() => {
-      component.onNameChange(inputEvent('___'));
+      component.onNameChange('___');
       tick(300);
       component.confirm();
 

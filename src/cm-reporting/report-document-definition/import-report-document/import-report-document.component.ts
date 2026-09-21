@@ -134,7 +134,7 @@ export class ImportReportDocumentComponent implements OnDestroy {
         debounceTime(NAME_CHECK_DEBOUNCE_MS),
         distinctUntilChanged(),
         switchMap((name) =>
-          this.reportingService.reportDocumentNameIsUnique(name).pipe(
+          this.reportingService.reportDocumentNameIsUnique(name, this.isDocument).pipe(
             map((isUnique) => ({ name, isUnique })),
             // A failed check must not block the user: the server checks again on import and is the
             // authority, so an unreachable check clears the inline error rather than inventing one.
@@ -280,11 +280,11 @@ export class ImportReportDocumentComponent implements OnDestroy {
 
   // ---- Step 3: name and import
 
-  onNameChange(event: Event): void {
+  onNameChange(rawValue: string): void {
     // Blank-ness is checked on the RAW input, before normalizing: `normalizeName` turns whitespace into
     // `_`, so a whitespace-only value must not reach it — it would stop looking blank ("___") and both
     // wrongly fire a uniqueness check and leave `canConfirm` gated on a non-empty string of underscores.
-    const raw = (event.target as HTMLInputElement)?.value ?? '';
+    const raw = rawValue ?? '';
     this.nameError.set('');
     if (!raw.trim()) {
       this.newName.set('');
@@ -295,6 +295,30 @@ export class ImportReportDocumentComponent implements OnDestroy {
     this.newName.set(value);
     this.checkingName.set(true);
     this.nameInput$.next(value.trim());
+  }
+
+  /**
+   * `sympl-text-field` has no native `maxlength` reflected onto its inner input (`maxchar` only drives its
+   * own counter/validity, never truncates), so `[value]="newName()"` re-clamping through the Stencil prop
+   * round-trip is the only signal-side enforcement — not visible fast enough while typing. Writing the
+   * ALREADY-normalized (25-char-capped) value straight back onto the real native input here, synchronously
+   * in the same `input` event, clamps what is on screen immediately rather than waiting on that round-trip.
+   */
+  onNameInput(event: Event): void {
+    const inputEl = event.target as HTMLInputElement | null;
+    this.onNameChange(inputEl?.value ?? '');
+    if (inputEl) {
+      inputEl.value = this.newName();
+    }
+  }
+
+  /**
+   * CF-001 — a blank name was already blocking `canConfirm` with no error affordance saying why. `nameError`
+   * itself stays reserved for the async taken-name check, so a blank field does not need to wait on that
+   * check (or its debounce) before showing anything.
+   */
+  get nameFieldError(): string {
+    return this.newName().trim() ? this.nameError() : 'Required';
   }
 
   /**
