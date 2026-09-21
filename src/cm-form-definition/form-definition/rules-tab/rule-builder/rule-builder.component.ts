@@ -18,8 +18,9 @@ import { SymplBindingModule, SymplFormBindingModule } from '@symplr-ux/alloy-ng'
 import { FocusCriteriaDefnCriteria, RuleOperator, UserFormDefnRule } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { showUnresolvedErrorsModal } from 'src/cm-core/classes/grid-messages';
-import { RuleBuilderMode, RulesTabService } from 'src/cm-services/core/rules-tab.service';
+import { RuleBuilderMode, RuleMessages, RulesTabService } from 'src/cm-services/core/rules-tab.service';
 import { LogicContainerComponent } from './logic-container/logic-container.component';
+import { RuleBuilderTestIds } from './rule-builder.testids';
 
 export { RuleBuilderMode };
 
@@ -72,6 +73,12 @@ export class RuleBuilderComponent implements OnChanges {
   /** Emitted when Cancel discards; the parent decides whether that also removes a brand-new row. */
   @Output() cancelled = new EventEmitter<void>();
   @Output() treeChanged = new EventEmitter<void>();
+  /** Emitted when Done is blocked. The grid-column validators (Rule Name, Apply Rule) are surfaced
+   * inline on the grid row rather than in this pane's banner, so the parent reveals the row's inline
+   * errors (`blockedRowErrors`) in response. */
+  @Output() blocked = new EventEmitter<void>();
+
+  readonly testIds: Readonly<Record<string, string>> = RuleBuilderTestIds;
 
   /** The first blocking message from legacy's row-change gate, shown inline above the actions. */
   public blockMessage: string = '';
@@ -210,31 +217,49 @@ export class RuleBuilderComponent implements OnChanges {
    * first only puts a step between them and the fix. */
   public onDone(): void {
     const responseTypes = this.rulesTabService.buildResponseTypeMap(this.criteria);
-    this.blockMessage = this.rulesTabService.getRowChangeBlockMessage(this.rule, responseTypes);
+    const gateMessage = this.rulesTabService.getRowChangeBlockMessage(this.rule, responseTypes);
     // Legacy's row-change gate validates the conditions and the action, but NOT the mandatory grid
     // fields (`Rule Name`, `Apply Rule`). Without this check a rule with an empty name passed Done and
     // sat in View while its `required` control kept the whole definition form Angular-invalid — the
     // "Cannot Save Form / a problem was found" with no cue but the blank grid cell. Blocking Done here
-    // keeps the rule in Edit until the name is supplied, so it can never become an unsaveable View row.
-    if (!this.blockMessage && this.rule?.get('Name')?.invalid) {
-      this.blockMessage = this.rule.get('Name')?.hasError('duplicate')
-        ? `A rule named ${this.rule.get('Name')?.value} already exists.`
-        : 'A Rule Name is required.';
-    }
-    if (!this.blockMessage && this.rule?.get('EventType')?.invalid) {
-      this.blockMessage = 'An Apply Rule value is required.';
-    }
-    if (this.blockMessage) {
+    // keeps the rule in Edit until those are supplied, so it can never become an unsaveable View row.
+    const nameInvalid = !!this.rule?.get('Name')?.invalid;
+    const eventInvalid = !!this.rule?.get('EventType')?.invalid;
+
+    if (gateMessage || nameInvalid || eventInvalid) {
       this.rule?.markAllAsTouched();
+      // The banner carries only builder-level problems that have no inline home of their own. The Rule
+      // Name and Apply Rule live in the *grid*, so they surface as inline errors on their row (the parent
+      // reveals them via `blocked`); the Set Value value surfaces inline beside the Value control. Those
+      // are stripped from the banner so a problem is never shown twice, in two places.
+      this.blockMessage = this.bannerMessageFor(gateMessage);
+      this.blocked.emit();
       this.scrollFirstProblemIntoView();
       this.cdRef.markForCheck();
       return;
     }
+    this.blockMessage = '';
     this.snapshot = null;
     this.mode = 'view';
     this.modeChange.emit('view');
     this.done.emit();
   }
+
+  /** The banner text for a blocked Done, given the row-change gate's first failing message. Messages
+   * that have their own inline home are stripped so they aren't shown twice: the Set Value value
+   * ("An Action value is mandatory for Focus Field …") renders beside the Value control, and the grid
+   * fields (Rule Name / Apply Rule) render on the grid row. Everything else — the structural condition
+   * problems — has no inline home and stays in the banner. */
+  private bannerMessageFor(gateMessage: string): string {
+    if (gateMessage && gateMessage.startsWith(RuleBuilderComponent.SET_VALUE_VALUE_PREFIX)) {
+      return '';
+    }
+    return gateMessage;
+  }
+
+  /** Stable prefix of `RuleMessages.actionValueMandatory` (which interpolates the field name), used to
+   * recognise the Set Value value-mandatory message so it can be routed inline instead of to the banner. */
+  private static readonly SET_VALUE_VALUE_PREFIX = RuleMessages.actionValueMandatory('').replace(/\s*\.?\s*$/, '');
 
   /** Cancel — restore the entry snapshot and drop back to View. */
   public onCancel(): void {
