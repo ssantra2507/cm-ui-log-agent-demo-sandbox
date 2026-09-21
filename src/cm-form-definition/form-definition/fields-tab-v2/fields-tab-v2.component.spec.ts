@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
-import { FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -65,7 +65,7 @@ describe('FieldsTabV2Component', () => {
 
   const realRow = (values: RowSeed = {}): FormGroup =>
     new FormGroup({
-      Criteria: new FormControl(values.Criteria ?? ''),
+      Criteria: new FormControl(values.Criteria ?? '', Validators.required),
       Active: new FormControl(values.Active ?? true),
       Mandatory: new FormControl(values.Mandatory ?? false),
       Edited: new FormControl(false),
@@ -553,18 +553,20 @@ describe('FieldsTabV2Component', () => {
       expect(copied?.errors).toBeNull();
     });
 
-    // Two separate specs rather than one: `seedRows` *appends*, so a second seed in the same spec
-    // would duplicate the ' Copy' row produced by the first and read back ' Copy Copy'.
-    it('handles an empty name when duplicating', () => {
-      seedRows({ Criteria: '', FieldID: 1 });
+    // An empty Criteria is invalid (Field Name is required), and `duplicateRow` refuses to copy an
+    // invalid source row — so these assert the block, not a copied name.
+    it('refuses to duplicate a row with an empty name', () => {
+      const [row] = seedRows({ Criteria: '', FieldID: 1 });
       component.duplicateRow(0);
-      expect(component.fieldsTab.at(1).get('Criteria')?.value).toBe(' Copy');
+      expect(component.fieldsTab.length).toBe(1);
+      expect(row.get('Criteria')?.touched).toBeTrue();
     });
 
-    it('handles a null name when duplicating', () => {
-      seedRows({ Criteria: null as never, FieldID: 2 });
+    it('refuses to duplicate a row with a null name', () => {
+      const [row] = seedRows({ Criteria: null as never, FieldID: 2 });
       component.duplicateRow(0);
-      expect(component.fieldsTab.at(1).get('Criteria')?.value).toBe(' Copy');
+      expect(component.fieldsTab.length).toBe(1);
+      expect(row.get('Criteria')?.touched).toBeTrue();
     });
 
     it('clears LocationToStore so the copy is a new field, not a second reference', () => {
@@ -2280,10 +2282,6 @@ describe('FieldsTabV2Component', () => {
       const getRDEFormTypeMandatoryFields = spyOn(TestBed.inject(RdeService), 'getRDEFormTypeMandatoryFields').and.returnValue(
         [] as never,
       );
-      // realRow (the test's stand-in for populateFieldTable) carries no Validators.required, so the
-      // "reveals rows that hydrate already invalid" half of this is asserted at the revealInvalidRows
-      // call site instead of through a real control's .invalid — the validators themselves are the
-      // shared service's concern, covered separately.
       const revealInvalidRows = spyOn<any>(component, 'revealInvalidRows').and.callThrough();
 
       component.getFieldsData(false);
