@@ -58,8 +58,23 @@
       @if (sourceSummary) {
         <div class="summary-date">{{ sourceSummary.date }}</div>
         <div class="summary-line">{{ sourceSummary.typeAndFacility }}</div>
-        @if (sourceSummary.diagnosis) {
-          <div class="summary-line">{{ sourceSummary.diagnosis }}</div>
+        <!--
+          A diagnosis the privacy profile hides has no text left to render, so the line is kept on the
+          `diagnosisBlocked` flag instead of on the text — otherwise it would fail this `@if` and the lock
+          would vanish, reading as "this encounter has no diagnosis". The glyph and tooltip are the shared
+          `.private` treatment (cm-core/styles/privacy.scss) the encounters grid's Diagnosis cell uses.
+        -->
+        @if (sourceSummary.diagnosis || sourceSummary.diagnosisBlocked) {
+          <div
+            class="summary-line"
+            [ngClass]="sourceSummary.diagnosisBlocked ? 'private' : ''"
+            [tooltip]="sourceSummary.diagnosisBlocked ? blockedTooltip : ''"
+            container="body"
+            [adaptivePosition]="false"
+            triggers="mouseenter:mouseleave"
+          >
+            {{ sourceSummary.diagnosis }}
+          </div>
         }
       }
     </div>

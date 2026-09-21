@@ -30,7 +30,7 @@
       } @else {
       <form
         [formGroup]="theForm"
-        class="container-fluid no-padding alloybody form-background"
+        class="container-fluid no-padding alloybody form-background p-0"
         [(appSelectFirstInvalid)]="focusInvalidField"
         [delay]="100"
       >
@@ -115,7 +115,7 @@
             <sympl-tertiary-button
               icon="si-help-circle"
               text="Help"
-              class="help-action"
+              class="help-action pe-2"
               aria-label="Open Help Document"
               (click)="onHelpRequested()"
             ></sympl-tertiary-button>
