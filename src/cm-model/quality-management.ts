@@ -126,6 +126,8 @@ export interface QMEventStorageEntity extends PillEntity {
   hasMandatoryField: boolean;
   isInvalidUf: boolean;
   hasMandatoryUserFieldsRules: boolean;
+  interQualSidebarOpen?: boolean;
+  interQualOpenDetails?: OpenButtonDetails;
 }
 
 export interface DrugTherapyStorageEntity extends PillEntity {

@@ -19,9 +19,10 @@
     @include typography-content('bodymd', --alloy-alias-color-text-default);
   }
 
+  // sympl-separator draws its own rule; this only adds the spacing around it.
   &__divider {
-    border-top: 0.063rem solid var(--alloy-alias-color-border-subtle, #c0c7cf);
-    margin: 1rem 0;
+    padding-top: 20px;
+    padding-bottom: 20px;
   }
 
   // CERMe's Review Detail text is fixed-width source content (criteria text with its own line

@@ -108,6 +108,15 @@ export class QualityManagementComponent
   public interQualSidebarOpen = toSignal(this.sidebarCommentService.getInterQualSidebarStatus(), {
     initialValue: false,
   });
+  /** The row the InterQual panel is currently showing (or was showing when the pill was stored),
+   * so a restore from session storage can reopen the panel against the right physician group. */
+  public interQualOpenDetails: OpenButtonDetails = null;
+  /** True when the stored pill had the InterQual panel open - consumed once in afterUserFieldsLoaded,
+   * after the Events form array has been rebuilt from qmEvent, so interQualClicked has a real group to open. */
+  private restoreInterQualSidebarOpen = false;
+  /** Snapshot of interQualSidebarOpen() taken in ngOnDestroy before that same method forces the
+   * service flag to false - see getDataToStore(), which mirrors lastCommentStatus's reason. */
+  private lastInterQualSidebarOpen = false;
   public storageKey: string;
   public isInvalidDocSidebar: boolean;
   public isDocumentSidebarOpen: boolean = false;
@@ -529,8 +538,13 @@ export class QualityManagementComponent
       this.qrLockSubscription.unsubscribe();
     }
     this.lastCommentStatus = this.commentSidebarEnabled;
+    // Snapshot before resetting the service - super.ngOnDestroy() below calls
+    // saveDataToSessionStorage()/getDataToStore(), which needs the panel's open state as it was
+    // when the user navigated away, not the closed state we are about to force it to.
+    this.lastInterQualSidebarOpen = this.interQualSidebarOpen();
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.sidebarCommentService.setDocumentSidebarStatus(false);
+    this.sidebarCommentService.setInterQualSidebarStatus(false);
     this.commentSidebarEnabled = false;
     this.documentSidebarEnabled = false;
     super.ngOnDestroy();
@@ -569,9 +583,7 @@ export class QualityManagementComponent
       }
       this.qmEventService.surgeFlagStatus = parameter.SurgicalProcedureDictionary;
       this.qmEventService.IsDefaultPhysServiceAllowed = parameter.IsDefaultPhysServiceAllowed;
-      // TEMP — hardcoded on for local testing. REVERT before commit:
-      // this.qmEventService.isInterQualEnabled = !!parameter.IsInterQualEnabled && interQualMRS === 'Y';
-      this.qmEventService.isInterQualEnabled = true;
+      this.qmEventService.isInterQualEnabled = !!parameter.IsInterQualEnabled && interQualMRS === 'Y';
       if (this.qmEventService.isInterQualEnabled) {
         // Only pay for the CERMe client bundle on sites that actually have InterQual licensed.
         this.scriptLoader
@@ -708,6 +720,8 @@ export class QualityManagementComponent
         this.qrRoute = storedData.qrRoute;
         this.commentSidebarEnabled = storedData?.commentSidebarState ?? false;
         this.documentSidebarEnabled = storedData?.documentSidebarState ?? false;
+        this.restoreInterQualSidebarOpen = storedData?.interQualSidebarOpen ?? false;
+        this.interQualOpenDetails = storedData?.interQualOpenDetails ?? null;
         this.qmEventCreatedFromRisk = storedData.qmEventCreatedFromRisk;
         this.isDocumentSidebarOpen = storedData.isDocumentSidebarOpen ?? false;
         this.documentLength = storedData.documentLength;
@@ -821,6 +835,7 @@ export class QualityManagementComponent
     if (!physicianGroup) {
       return;
     }
+    this.interQualOpenDetails = details;
     this.interQualPanel?.open(physicianGroup);
   }
 
@@ -1480,6 +1495,8 @@ export class QualityManagementComponent
       hasMandatoryField: this.hasMandatory,
       isInvalidUf: this.isInvalidUF,
       hasMandatoryUserFieldsRules: this.hasMandatoryUserFields,
+      interQualSidebarOpen: this.lastInterQualSidebarOpen,
+      interQualOpenDetails: this.interQualOpenDetails,
     };
   }
 
@@ -1575,6 +1592,13 @@ export class QualityManagementComponent
     if (this.qmEvent && this.patient?.Info.PatientOID) {
       this.uiControlComponentService.formPatchCompleted.set(true);
     }
+    // Reopen the InterQual panel against the just-rebuilt Events form array - restoring the flag
+    // alone (without a live physician group to open) is what left the panel showing blank on
+    // return-from-navigation, so this only fires once the row it targets actually exists.
+    if (this.restoreInterQualSidebarOpen && this.interQualOpenDetails) {
+      this.interQualClicked(this.interQualOpenDetails);
+    }
+    this.restoreInterQualSidebarOpen = false;
     this.createQmReview();
     this.setFormStatus();
 
@@ -2019,6 +2043,7 @@ export class QualityManagementComponent
           this.documentSidebarEnabled = false;
           this.sidebarCommentService.setDocumentSidebarStatus(false);
           this.sidebarCommentService.setCommentSidebarStatus(false);
+          this.sidebarCommentService.setInterQualSidebarStatus(false);
           //this.openItemsService.pillCloseEvent.emit(this.qrPillIndex);
           this.openItemsService.closePill(this.qrPillIndex);
           this.isDisableCopyQMBtn();
