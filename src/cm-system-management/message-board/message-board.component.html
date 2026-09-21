@@ -103,52 +103,60 @@
       >
         <ng-template pTemplate="header">
           <tr>
-            <th class="border-gap end-date-width position-relative" pSortableColumn="EndDate">
-              End date
-              <i
-                class="si-sm float-end"
-                [ngClass]="{
-                  'si-arrow-up-down': sortField !== 'EndDate' || sortOrder === null,
-                  'si-arrow-up': sortField === 'EndDate' && sortOrder === 1,
-                  'si-arrow-down': sortField === 'EndDate' && sortOrder === -1
-                }"
-              ></i>
+            <th class="border-gap end-date-width" pSortableColumn="EndDate">
+              <div class="th-content">
+                End date
+                <i
+                  class="si-sm"
+                  [ngClass]="{
+                    'si-arrow-up-down': sortField !== 'EndDate' || sortOrder === null,
+                    'si-arrow-up': sortField === 'EndDate' && sortOrder === 1,
+                    'si-arrow-down': sortField === 'EndDate' && sortOrder === -1
+                  }"
+                ></i>
+              </div>
               <span class="border-space-between"></span>
             </th>
-            <th class="border-gap end-time-width position-relative" pSortableColumn="EndTime">
-              End time
-              <i
-                class="si-sm float-end"
-                [ngClass]="{
-                  'si-arrow-up-down': sortField !== 'EndTime' || sortOrder === null,
-                  'si-arrow-up': sortField === 'EndTime' && sortOrder === 1,
-                  'si-arrow-down': sortField === 'EndTime' && sortOrder === -1
-                }"
-              ></i>
+            <th class="border-gap end-time-width" pSortableColumn="EndTime">
+              <div class="th-content">
+                End time
+                <i
+                  class="si-sm"
+                  [ngClass]="{
+                    'si-arrow-up-down': sortField !== 'EndTime' || sortOrder === null,
+                    'si-arrow-up': sortField === 'EndTime' && sortOrder === 1,
+                    'si-arrow-down': sortField === 'EndTime' && sortOrder === -1
+                  }"
+                ></i>
+              </div>
               <span class="border-space-between"></span>
             </th>
-            <th class="border-gap from-width position-relative" pSortableColumn="From.DisplayValue">
-              From
-              <i
-                class="si-sm float-end"
-                [ngClass]="{
-                  'si-arrow-up-down': sortField !== 'From.DisplayValue' || sortOrder === null,
-                  'si-arrow-up': sortField === 'From.DisplayValue' && sortOrder === 1,
-                  'si-arrow-down': sortField === 'From.DisplayValue' && sortOrder === -1
-                }"
-              ></i>
+            <th class="border-gap from-width" pSortableColumn="From.DisplayValue">
+              <div class="th-content">
+                From
+                <i
+                  class="si-sm"
+                  [ngClass]="{
+                    'si-arrow-up-down': sortField !== 'From.DisplayValue' || sortOrder === null,
+                    'si-arrow-up': sortField === 'From.DisplayValue' && sortOrder === 1,
+                    'si-arrow-down': sortField === 'From.DisplayValue' && sortOrder === -1
+                  }"
+                ></i>
+              </div>
               <span class="border-space-between"></span>
             </th>
-            <th class="border-gap position-relative" pSortableColumn="Subject">
-              Subject
-              <i
-                class="si-sm float-end"
-                [ngClass]="{
-                  'si-arrow-up-down': sortField !== 'Subject' || sortOrder === null,
-                  'si-arrow-up': sortField === 'Subject' && sortOrder === 1,
-                  'si-arrow-down': sortField === 'Subject' && sortOrder === -1
-                }"
-              ></i>
+            <th class="border-gap" pSortableColumn="Subject">
+              <div class="th-content">
+                Subject
+                <i
+                  class="si-sm"
+                  [ngClass]="{
+                    'si-arrow-up-down': sortField !== 'Subject' || sortOrder === null,
+                    'si-arrow-up': sortField === 'Subject' && sortOrder === 1,
+                    'si-arrow-down': sortField === 'Subject' && sortOrder === -1
+                  }"
+                ></i>
+              </div>
               <span class="border-space-between"></span>
             </th>
             <th class="actions-width">Actions</th>
