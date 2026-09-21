@@ -20,6 +20,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { showUnresolvedErrorsModal } from 'src/cm-core/classes/grid-messages';
 import { RuleBuilderMode, RuleMessages, RulesTabService } from 'src/cm-services/core/rules-tab.service';
 import { LogicContainerComponent } from './logic-container/logic-container.component';
+import { RuleBuilderTestIds } from './rule-builder.testids';
 
 export { RuleBuilderMode };
 
@@ -76,6 +77,8 @@ export class RuleBuilderComponent implements OnChanges {
    * inline on the grid row rather than in this pane's banner, so the parent reveals the row's inline
    * errors (`blockedRowErrors`) in response. */
   @Output() blocked = new EventEmitter<void>();
+
+  readonly testIds: Readonly<Record<string, string>> = RuleBuilderTestIds;
 
   /** The first blocking message from legacy's row-change gate, shown inline above the actions. */
   public blockMessage: string = '';

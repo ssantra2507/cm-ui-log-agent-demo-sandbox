@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { LOGICAL_AND, LOGICAL_OR } from 'src/cm-services/core/rules-tab.service';
+import { LogicOperatorTestIds } from './logic-operator.testids';
 
 /**
  * The `And` / `Or` connective that sits above each non-first sibling condition. Prototype parity: it
@@ -32,6 +33,7 @@ export class LogicOperatorComponent {
   @Output() operatorChange = new EventEmitter<string>();
 
   public readonly logicalOr = LOGICAL_OR;
+  readonly testIds: Readonly<Record<string, string>> = LogicOperatorTestIds;
 
   public get isOr(): boolean {
     return this.operator === LOGICAL_OR;

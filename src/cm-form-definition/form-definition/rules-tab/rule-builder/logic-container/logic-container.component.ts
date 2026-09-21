@@ -23,6 +23,7 @@ import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { RuleOption, RulesTabService } from 'src/cm-services/core/rules-tab.service';
 import { LogicGroupComponent } from '../logic-group/logic-group.component';
 import { LogicPillComponent } from '../logic-pill/logic-pill.component';
+import { LogicContainerTestIds } from './logic-container.testids';
 
 /**
  * The `If … Then …` shell: the condition tree on top, the single action card below.
@@ -62,6 +63,8 @@ export class LogicContainerComponent implements OnChanges {
   @Input() readOnly: boolean = false;
 
   @Output() treeChanged = new EventEmitter<void>();
+
+  readonly testIds: Readonly<Record<string, string>> = LogicContainerTestIds;
 
   public actionOptions: RuleOption[] = [];
   public actionFieldOptions: RuleOption[] = [];

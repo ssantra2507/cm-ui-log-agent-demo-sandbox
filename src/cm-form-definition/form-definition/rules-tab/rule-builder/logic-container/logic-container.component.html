@@ -13,6 +13,7 @@
       </p>
     } @else {
       <cm-fd-logic-group
+        [attr.data-testid]="testIds.logicGroup"
         [group]="rootCondition"
         [criteria]="criteria"
         [eventType]="eventType"
@@ -37,26 +38,27 @@
         <div class="cm-fd-then-row">
           <span class="cm-fd-then-label">Then</span>
           <div class="cm-fd-action-summary">
-            <cm-fd-logic-pill [text]="actionLabel" treatment="field"></cm-fd-logic-pill>
+            <cm-fd-logic-pill [attr.data-testid]="testIds.actionPill" [text]="actionLabel" treatment="field"></cm-fd-logic-pill>
 
           @if (isFieldListAction) {
             @for (name of actionFieldPills; track $index) {
               <!-- A Focus-field reference — teal, per the pill spec (only literals/values are grey). -->
-              <cm-fd-logic-pill [text]="name" treatment="field"></cm-fd-logic-pill>
+              <cm-fd-logic-pill [attr.data-testid]="testIds.fieldPill + '-' + $index" [text]="name" treatment="field"></cm-fd-logic-pill>
             }
           }
           @if (isMessageAction && actionGroup?.get('Message')?.value) {
-            <cm-fd-logic-pill [text]="actionGroup?.get('Message')?.value" treatment="value"></cm-fd-logic-pill>
+            <cm-fd-logic-pill [attr.data-testid]="testIds.messagePill" [text]="actionGroup?.get('Message')?.value" treatment="value"></cm-fd-logic-pill>
           }
           @if (isSetValueAction) {
             <!-- Set Value's target is a Focus-field reference — teal; its literal value below stays grey.
                  Read from `FieldIDs[0]` (via `setValueFieldTerm`), the slot legacy actually persists. -->
             <cm-fd-logic-pill
+              [attr.data-testid]="testIds.setValueFieldPill"
               [text]="setValueFieldTerm.Name || ''"
               treatment="field"
             ></cm-fd-logic-pill>
             <span class="cm-fd-action-operator-text">to</span>
-            <cm-fd-logic-pill [text]="setValueDisplay" treatment="value"></cm-fd-logic-pill>
+            <cm-fd-logic-pill [attr.data-testid]="testIds.setValuePill" [text]="setValueDisplay" treatment="value"></cm-fd-logic-pill>
           }
           </div>
         </div>
@@ -107,6 +109,7 @@
               <cm-text
                 type="text"
                 formControlName="Message"
+                [attr.data-testid]="testIds.message"
                 [placeholder]="'Message'"
                 maxlength="240"
                 [showMaxLengthError]="false"
@@ -169,6 +172,7 @@
                 <cm-text
                   type="text"
                   formControlName="Value"
+                  [attr.data-testid]="testIds.value"
                   [placeholder]="'Value'"
                   maxlength="240"
                   [showMaxLengthError]="false"

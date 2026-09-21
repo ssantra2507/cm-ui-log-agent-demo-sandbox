@@ -28,6 +28,7 @@ import {
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
 import { RuleBuilderMode, RuleMessages, RULE_EVENT_OPTIONS, RulesTabService } from 'src/cm-services/core/rules-tab.service';
+import { RulesTabTestIds } from './rules-tab.testids';
 
 /**
  * The property each row FormGroup is stamped with so the DevExtreme grid has a **JSON-serialisable**
@@ -113,6 +114,7 @@ export class RulesTabComponent
   /** Grid column headers, left to right. `SystemRule` is intentionally not a column — it is carried on
    * the row group and surfaced as the lock affordance instead (D-5). */
   public readonly columns = ['Rule Name', 'Apply Rule', 'Active', 'Always Apply'];
+  readonly testIds: Readonly<Record<string, string>> = RulesTabTestIds;
   public readonly eventOptions = RULE_EVENT_OPTIONS;
 
   // -------------------------------------------------------------------------------------------
