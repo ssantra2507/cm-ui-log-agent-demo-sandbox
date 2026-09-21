@@ -66,7 +66,7 @@ cm-patient-data-management {
       position: static !important;
     }
     sympl-primary-button {
-      margin-right: 1.5rem;
+      margin-right: 1rem;
     }
     /*
      * `.lower-button-bar` also carries `styles.scss`'s global `body.sidebar-is-open` rule
@@ -151,19 +151,25 @@ cm-patient-data-management {
     }
   }
 
-  /* The single scroll container for the screen. Everything below grows to its natural height so the
-     only scrollbar is this one, at the page edge. */
+  /*
+   * No longer a scroll container: the page's height is bounded by `cm-patient-data-management`'s own
+   * `height: 100%; max-height: calc(100dvh - 85px)`, and every container between here and the Move
+   * Encounter tab's own table is now `flex: 1 1 auto; min-height: 0` (NOT the `flex: 1 0 auto` this
+   * used to be, which had `flex-shrink: 0` and so refused to give up any space) so that bound propagates
+   * all the way down instead of stopping here. The one scrollbar left is the table's own — see
+   * `move-encounter-tab.component.scss`'s `.encounters-section`/`p-table` rules.
+   */
   .patient-data-management-content {
     flex: 1 1 auto;
     min-height: 0;
     display: flex;
     flex-direction: column;
     scrollbar-gutter: stable;
-    overflow-x: hidden;
-    overflow-y: auto;
+    overflow: hidden;
 
     .padding-content {
-      flex: 1 0 auto;
+      flex: 1 1 auto;
+      min-height: 0;
       display: flex;
       flex-direction: column;
     }
@@ -174,19 +180,22 @@ cm-patient-data-management {
   }
 
   .form-background {
-    flex: 1 0 auto;
+    flex: 1 1 auto;
+    min-height: 0;
     display: flex;
     flex-direction: column;
 
     .form-area {
-      flex: 1 0 auto;
+      flex: 1 1 auto;
+      min-height: 0;
       display: flex;
       flex-direction: column;
     }
   }
 
   .tabs-container {
-    flex: 1 0 auto;
+    flex: 1 1 auto;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     padding: 0.5rem 0px;
@@ -221,7 +230,8 @@ cm-patient-data-management {
   sympl-tabs {
     display: flex;
     flex-direction: column;
-    flex: 1 0 auto;
+    flex: 1 1 auto;
+    min-height: 0;
 
     .sympl-tabs__header__container {
       padding-left: 1rem;
@@ -229,17 +239,21 @@ cm-patient-data-management {
     }
 
     /*
-     * No scroll here — the page-level container owns the scrollbar. `display: flex; flex-direction:
-     * column` is REQUIRED here, not just `flex: 1 0 auto` — a `flex: ...` declaration on a child only
-     * takes effect when the child's own PARENT is a flex container. Without `display: flex` on this
-     * element, `sympl-tab`'s `flex: 1 1 auto` below is inert (its parent isn't flex), `sympl-tab` sizes
-     * to its content instead of stretching, and the whole chain dead-ends here even though every rule
-     * from this point down looks correct in isolation.
+     * The page-level container no longer owns a scrollbar (see `.patient-data-management-content`
+     * above) — the Move Encounter tab's own table does instead, so this and everything below it needs
+     * `flex: 1 1 auto; min-height: 0`, not the old `flex: 1 0 auto` (`flex-shrink: 0`), or the bounded
+     * height from `cm-patient-data-management` has nowhere to land and the reserved tabs' content would
+     * just overflow silently. `display: flex; flex-direction: column` is REQUIRED here, not just
+     * `flex: ...` — a `flex: ...` declaration on a child only takes effect when the child's own PARENT
+     * is a flex container. Without `display: flex` on this element, `sympl-tab`'s `flex: 1 1 auto` below
+     * is inert (its parent isn't flex), `sympl-tab` sizes to its content instead of stretching, and the
+     * whole chain dead-ends here even though every rule from this point down looks correct in isolation.
      */
     .sympl-tabs__content {
       display: flex;
       flex-direction: column;
-      flex: 1 0 auto;
+      flex: 1 1 auto;
+      min-height: 0;
       overflow: visible;
     }
 
@@ -252,6 +266,25 @@ cm-patient-data-management {
      * correctly the ancestors above it are set up.
      */
     sympl-tab {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+
+    /*
+     * `sympl-tab`'s own render() (Stencil, shadow-less) wraps its projected content in a `<sympl-segment>`
+     * BEFORE it ever reaches `cm-move-encounter-tab` — a light-DOM element the rule above doesn't reach.
+     * Alloy's own `sympl-segment.css` makes the active one `display: block` with no `flex`/`min-height`
+     * of its own, so as a flex item it falls back to the flexbox default `min-height: auto`, which for a
+     * non-scrolling block resolves to its CONTENT's height — the classic flexbox "won't shrink below
+     * content" trap. That's what actually broke the height chain: every rule down to `p-table` could be
+     * correct and it wouldn't matter, because this one link back up never gets told it has to shrink, so
+     * nothing downstream is ever bounded — the table grows to full content height instead of scrolling,
+     * and the excess is silently clipped by `.content-outer-inner { overflow: clip }` further up the
+     * app shell, which is where the missing rows and missing scrollbar actually came from.
+     */
+    sympl-segment.sympl-segment-selected {
       display: flex;
       flex-direction: column;
       flex: 1 1 auto;
