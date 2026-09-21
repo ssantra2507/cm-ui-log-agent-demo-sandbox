@@ -78,8 +78,8 @@ import { FocusService as coreFocusService } from 'src/cm-services/core/focus.ser
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
-import { RulesTabComponent } from '../rules-tab/rules-tab.component';
 import { HelpService } from 'src/cm-help/service/help.service';
+import { RulesTabComponent } from '../rules-tab/rules-tab.component';
 import { FieldsTabV2Component } from '../fields-tab-v2/fields-tab-v2.component';
 import { QualifyingCreteriaModalComponent } from '../qualifying-creteria-modal/qualifying-creteria-modal.component';
 import {
@@ -994,20 +994,7 @@ export class FormDefinitionComponent
     this.cdRef.detectChanges();
   }
 
-  /**
-   * Flips the render gate the Fields tab sits behind, once the cache write has committed.
-   *
-   * Guarded on the view still being alive: the write is asynchronous, so the pill can be closed
-   * while it is in flight, and this callback would then touch a change detector belonging to a
-   * destroyed view.
-   */
-  private revealLoadedForm(): void {
-    if ((this.cdRef as ViewRef).destroyed) {
-      return;
-    }
-    this.isDataLoaded = true;
-    this.cdRef.detectChanges();
-  }
+
 
 
   /*
