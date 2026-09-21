@@ -14,6 +14,11 @@
   font-size: 0.75rem;
   font-weight: 600;
   color: var(--alloy-alias-color-text-strong, #1a1a1a);
+
+  .text-danger {
+    color: var(--alloy-alias-color-text-critical, #d32f2f);
+    margin-left: 0.125rem;
+  }
 }
 
 // The filter bar is bottom-aligned so Load Cases sits level with the inputs. An inline validation
