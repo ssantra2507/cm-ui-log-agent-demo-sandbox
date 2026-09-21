@@ -926,10 +926,23 @@ describe('FormDefinitionService', () => {
       expect(result.OID).toBe(999);
     });
 
-    it('should set Rules to rulesTabData or empty string when null', () => {
+    it('should set Rules to an empty array when rulesTabData is null', () => {
       const form = makeForm('Risk');
       const result = service.saveFocusDefinition(mockTheData, form, null);
-      expect(result.Rules as any).toBe('');
+      expect(result.Rules as any).toEqual([]);
+    });
+
+    it('should set Rules to an empty array when rulesTabData is an empty array', () => {
+      const form = makeForm('Risk');
+      const result = service.saveFocusDefinition(mockTheData, form, []);
+      expect(result.Rules as any).toEqual([]);
+    });
+
+    it('should pass rulesTabData through when it has entries', () => {
+      const form = makeForm('Risk');
+      const rules = [{ ruleId: 1 }] as any;
+      const result = service.saveFocusDefinition(mockTheData, form, rules);
+      expect(result.Rules as any).toBe(rules);
     });
   });
 
