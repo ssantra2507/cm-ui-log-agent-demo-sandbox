@@ -183,9 +183,10 @@ export class InterqualReviewComponent implements OnDestroy {
   private buildPatientInfo(): PatientInfo {
     const info = this.patient?.Info;
     const name = info?.Name ?? '';
+    const commaIdx = name.indexOf(',');
     return {
-      FirstName: name.slice(name.indexOf(',') + 1),
-      LastName: name.slice(0, name.indexOf(',')),
+      FirstName: commaIdx >= 0 ? name.slice(commaIdx + 1).trim() : '',
+      LastName: commaIdx >= 0 ? name.slice(0, commaIdx).trim() : name,
       Gender: info?.Sex === 'M' ? 'MALE' : info?.Sex === 'F' ? 'FEMALE' : 'OTHER',
       DOB: Utilities.formatDOBDate(info?.DOB),
       UID: info?.EncLevelID,
@@ -233,7 +234,6 @@ export class InterqualReviewComponent implements OnDestroy {
         this.isSaving = false;
         this.toastService.ErrorToast();
         this.cdRef.detectChanges();
-        console.error('Failed to save the InterQual review.', err);
       },
     });
   }
