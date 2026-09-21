@@ -98,7 +98,7 @@
               alignment="center"
             ></dxi-column>
             <dxi-column
-              caption="Always Apply"
+              caption="Apply Always"
               cellTemplate="alwaysCell"
               cssClass="rules-tab__col-checkbox"
               [width]="100"
@@ -233,6 +233,7 @@
             (modeChange)="onBuilderModeChange($event)"
             (done)="onBuilderDone()"
             (cancelled)="onBuilderCancelled()"
+            (blocked)="onBuilderBlocked()"
             (treeChanged)="onTreeChanged()"
           ></cm-fd-rule-builder>
         </div>

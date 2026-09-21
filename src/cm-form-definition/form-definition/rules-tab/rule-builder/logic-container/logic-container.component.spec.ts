@@ -54,6 +54,9 @@ describe('LogicContainerComponent', () => {
       'getActionLabel',
       'responseTypeHasFixedValueList',
       'getFixedValueOptions',
+      'allowsBlankSetValue',
+      'setValueUsesLocalCodedList',
+      'getCategoricalValueOptions',
     ]);
 
     svc.getActionsForEventType.and.returnValue([]);
@@ -65,6 +68,9 @@ describe('LogicContainerComponent', () => {
     svc.getActionLabel.and.returnValue('');
     svc.responseTypeHasFixedValueList.and.returnValue(false);
     svc.getFixedValueOptions.and.returnValue([]);
+    svc.allowsBlankSetValue.and.returnValue(false);
+    svc.setValueUsesLocalCodedList.and.returnValue(false);
+    svc.getCategoricalValueOptions.and.returnValue([]);
 
     await TestBed.configureTestingModule({
       imports: [LogicContainerComponent, ReactiveFormsModule],
@@ -200,19 +206,20 @@ describe('LogicContainerComponent', () => {
   });
 
   describe('setValueFieldTerm getter', () => {
-    it('should return the FieldTerm when OID is set', () => {
+    // Legacy holds a Set Value target in FieldIDs[0], not FieldTerm — this reads the same slot.
+    it('should return the first FieldIDs entry when OID is set', () => {
       const term: DictTerm = { OID: 5, Code: 'C', Name: 'Field' };
-      component.rule = makeRule({ FieldTerm: term });
+      component.rule = makeRule({ FieldIDs: [term] });
       expect(component.setValueFieldTerm).toEqual(term);
     });
 
-    it('should return empty dict when FieldTerm is null', () => {
-      component.rule = makeRule({ FieldTerm: null });
+    it('should return empty dict when FieldIDs is empty', () => {
+      component.rule = makeRule({ FieldIDs: [] });
       expect(component.setValueFieldTerm).toEqual({ OID: 0, Code: '', Name: '' });
     });
 
-    it('should return empty dict when OID is 0', () => {
-      component.rule = makeRule({ FieldTerm: { OID: 0, Code: '', Name: '' } });
+    it('should return empty dict when first entry OID is 0', () => {
+      component.rule = makeRule({ FieldIDs: [{ OID: 0, Code: '', Name: '' }] });
       expect(component.setValueFieldTerm).toEqual({ OID: 0, Code: '', Name: '' });
     });
   });
@@ -288,19 +295,20 @@ describe('LogicContainerComponent', () => {
   // =========================================================================
 
   describe('setValueResponseType getter', () => {
-    it('should return empty when FieldTerm has no OID', () => {
-      component.rule = makeRule({ FieldTerm: null });
+    // Resolves the response type from the field held in FieldIDs[0] (the legacy Set Value slot).
+    it('should return empty when FieldIDs is empty', () => {
+      component.rule = makeRule({ FieldIDs: [] });
       component.criteria = [];
       expect(component.setValueResponseType).toBe('');
     });
 
-    it('should return empty when FieldTerm OID is 0', () => {
-      component.rule = makeRule({ FieldTerm: { OID: 0, Code: '', Name: '' } });
+    it('should return empty when first FieldIDs OID is 0', () => {
+      component.rule = makeRule({ FieldIDs: [{ OID: 0, Code: '', Name: '' }] });
       expect(component.setValueResponseType).toBe('');
     });
 
     it('should return the response type uppercased when field is found in criteria', () => {
-      component.rule = makeRule({ FieldTerm: { OID: 5, Code: '', Name: 'F' } });
+      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }] });
       component.criteria = [
         { FieldID: 5, ResponseValidation: { Name: 'Checkbox' } } as any,
       ];
@@ -308,7 +316,7 @@ describe('LogicContainerComponent', () => {
     });
 
     it('should return empty when field is not found in criteria', () => {
-      component.rule = makeRule({ FieldTerm: { OID: 99, Code: '', Name: 'X' } });
+      component.rule = makeRule({ FieldIDs: [{ OID: 99, Code: '', Name: 'X' }] });
       component.criteria = [{ FieldID: 1, ResponseValidation: { Name: 'Text' } } as any];
       expect(component.setValueResponseType).toBe('');
     });
@@ -316,7 +324,7 @@ describe('LogicContainerComponent', () => {
 
   describe('setValueHasFixedOptions getter', () => {
     it('should delegate to service with the resolved response type', () => {
-      component.rule = makeRule({ FieldTerm: { OID: 5, Code: '', Name: 'F' } });
+      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }] });
       component.criteria = [{ FieldID: 5, ResponseValidation: { Name: 'CHECKBOX' } } as any];
       svc.responseTypeHasFixedValueList.and.returnValue(true);
       expect(component.setValueHasFixedOptions).toBeTrue();
@@ -326,11 +334,199 @@ describe('LogicContainerComponent', () => {
 
   describe('setValueFixedOptions getter', () => {
     it('should delegate to service', () => {
-      component.rule = makeRule({ FieldTerm: { OID: 5, Code: '', Name: 'F' } });
+      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }] });
       component.criteria = [{ FieldID: 5, ResponseValidation: { Name: 'CHECKBOX' } } as any];
       const opts = [{ key: 'True', text: 'True' }, { key: 'False', text: 'False' }];
       svc.getFixedValueOptions.and.returnValue(opts);
       expect(component.setValueFixedOptions).toBe(opts);
+    });
+  });
+
+  // =========================================================================
+  // Set Value coded (RADIO GROUP) value — local coded dropdown; legacy round-trip is FieldTerm + Value
+  // =========================================================================
+
+  describe('setValueUsesLocalCodedList getter', () => {
+    it('should delegate to service with the resolved response type', () => {
+      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }] });
+      component.criteria = [{ FieldID: 5, ResponseValidation: { Name: 'RADIO GROUP' } } as any];
+      svc.setValueUsesLocalCodedList.and.returnValue(true);
+      expect(component.setValueUsesLocalCodedList).toBeTrue();
+      expect(svc.setValueUsesLocalCodedList).toHaveBeenCalledWith('RADIO GROUP');
+    });
+  });
+
+  describe('setValueCodedOptions getter', () => {
+    it('should return the field\'s coded options from the service', () => {
+      const opts = [{ key: '1', text: 'One' }, { key: '2', text: 'Two' }];
+      svc.getCategoricalValueOptions.and.returnValue(opts);
+      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }] });
+      component.criteria = [{ FieldID: 5, ResponseValidation: { Name: 'RADIO GROUP' } } as any];
+      expect(component.setValueCodedOptions).toEqual(opts);
+      expect(svc.getCategoricalValueOptions).toHaveBeenCalledWith(5, component.criteria);
+    });
+
+    it('should be empty when no focus field is selected', () => {
+      component.rule = makeRule({ FieldIDs: [] });
+      expect(component.setValueCodedOptions).toEqual([]);
+      expect(svc.getCategoricalValueOptions).not.toHaveBeenCalled();
+    });
+
+    it('should fold a held coded value (FieldTerm) not in the option list so it still renders', () => {
+      svc.getCategoricalValueOptions.and.returnValue([{ key: '1', text: 'One' }]);
+      component.rule = makeRule({
+        FieldIDs: [{ OID: 5, Code: '', Name: 'F' }],
+        FieldTerm: { OID: 0, Code: '9', Name: 'Legacy' },
+      });
+      expect(component.setValueCodedOptions).toEqual([
+        { key: '1', text: 'One' },
+        { key: '9', text: 'Legacy' },
+      ]);
+    });
+  });
+
+  describe('setValueCodedDict getter', () => {
+    it('should map coded options to a synthetic local lookup result', () => {
+      svc.getCategoricalValueOptions.and.returnValue([{ key: 'a', text: 'Alpha' }]);
+      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }] });
+      const dict = component.setValueCodedDict;
+      expect(dict.Results.NumResults).toBe(1);
+      expect(dict.Results.Results).toEqual([{ OID: 1, Code: 'a', Name: 'Alpha' }]);
+    });
+  });
+
+  describe('setValueCodedTerm getter', () => {
+    it('should return an empty term when no coded value is held', () => {
+      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }] });
+      expect(component.setValueCodedTerm).toEqual({ OID: 0, Code: '', Name: '' });
+    });
+
+    it('should resolve the held FieldTerm code to its option and carry the synthetic OID', () => {
+      svc.getCategoricalValueOptions.and.returnValue([{ key: 'x', text: 'Ex' }, { key: 'y', text: 'Why' }]);
+      component.rule = makeRule({
+        FieldIDs: [{ OID: 5, Code: '', Name: 'F' }],
+        FieldTerm: { OID: 0, Code: 'y', Name: 'Why' },
+      });
+      expect(component.setValueCodedTerm).toEqual({ OID: 2, Code: 'y', Name: 'Why' });
+    });
+  });
+
+  describe('onSetValueCodedChange', () => {
+    // Legacy RADIO GROUP contract (UserFormDefinition.vb:13038-13052): FieldTerm = re-display helper,
+    // Value = the text stored in Cache. Both must be written or the value disappears on save-and-reopen.
+    it('should write FieldTerm (with Code) and mirror the display text into Value', () => {
+      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }], Value: 'stale' });
+      component.onSetValueCodedChange({ OID: 3, Code: 'k', Name: 'Kilo' });
+      expect(component.actionGroup.get('FieldTerm')?.value).toEqual({ OID: 3, Code: 'k', Name: 'Kilo' });
+      expect(component.actionGroup.get('Value')?.value).toBe('Kilo');
+      expect(component.rule.dirty).toBeTrue();
+    });
+
+    it('should ignore an echo of the already-held code (no dirtying)', () => {
+      component.rule = makeRule({
+        FieldIDs: [{ OID: 5, Code: '', Name: 'F' }],
+        FieldTerm: { OID: 0, Code: 'k', Name: 'Kilo' },
+      });
+      component.rule.markAsPristine();
+      component.onSetValueCodedChange({ OID: 1, Code: 'k', Name: 'Kilo' });
+      expect(component.rule.dirty).toBeFalse();
+    });
+  });
+
+  describe('setValueDisplay getter (read-only summary pill)', () => {
+    it('should show the persisted Value display text', () => {
+      component.rule = makeRule({ Value: 'Yes', FieldTerm: { OID: 0, Code: '1', Name: 'Yes' } });
+      expect(component.setValueDisplay).toBe('Yes');
+    });
+
+    it('should fall back to FieldTerm.Name when Value is blank', () => {
+      component.rule = makeRule({ Value: '', FieldTerm: { OID: 0, Code: '1', Name: 'Yes' } });
+      expect(component.setValueDisplay).toBe('Yes');
+    });
+
+    it('should be empty when neither is set', () => {
+      component.rule = makeRule({ Value: '', FieldTerm: null });
+      expect(component.setValueDisplay).toBe('');
+    });
+  });
+
+  describe('setValueValueMissing for a coded (RADIO GROUP) value', () => {
+    beforeEach(() => svc.isSetValueAction.and.returnValue(true));
+
+    it('should be false when a coded FieldTerm.Code is held even with a blank Value', () => {
+      component.rule = makeRule({
+        FieldIDs: [{ OID: 5, Code: '', Name: 'F' }],
+        Value: '',
+        FieldTerm: { OID: 0, Code: '7', Name: 'Seven' },
+      });
+      component.criteria = [{ FieldID: 5, ResponseValidation: { Name: 'RADIO GROUP' } } as any];
+      expect(component.setValueValueMissing).toBeFalse();
+    });
+
+    // Deliberate divergence from legacy: a RADIO GROUP value is mandatory even though allowsBlankSetValue
+    // returns true for it, so an empty coded value fires the inline error on Done.
+    it('should be true for an empty RADIO GROUP value despite allowsBlankSetValue being true', () => {
+      svc.allowsBlankSetValue.and.returnValue(true);
+      svc.setValueUsesLocalCodedList.and.returnValue(true);
+      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }], Value: '', FieldTerm: null });
+      component.criteria = [{ FieldID: 5, ResponseValidation: { Name: 'RADIO GROUP' } } as any];
+      expect(component.setValueValueMissing).toBeTrue();
+    });
+  });
+
+  // =========================================================================
+  // setValueValueMissing — inline mandatory-value gate beside the Value control
+  // =========================================================================
+
+  describe('setValueValueMissing getter', () => {
+    beforeEach(() => {
+      svc.isSetValueAction.and.returnValue(true);
+      // By default the response type is not exempt from the mandatory-value check.
+      svc.allowsBlankSetValue.and.returnValue(false);
+    });
+
+    it('should be false when the action is not Set Value', () => {
+      svc.isSetValueAction.and.returnValue(false);
+      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }], Value: '' });
+      expect(component.setValueValueMissing).toBeFalse();
+    });
+
+    it('should be false when no focus field is selected', () => {
+      component.rule = makeRule({ FieldIDs: [], Value: '' });
+      expect(component.setValueValueMissing).toBeFalse();
+    });
+
+    it('should be true when a focus field is selected but value is blank and blank is not allowed', () => {
+      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }], Value: '' });
+      component.criteria = [{ FieldID: 5, ResponseValidation: { Name: 'TEXT' } } as any];
+      expect(component.setValueValueMissing).toBeTrue();
+      expect(svc.allowsBlankSetValue).toHaveBeenCalledWith('TEXT');
+    });
+
+    it('should be false when a value is present', () => {
+      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }], Value: 'X' });
+      expect(component.setValueValueMissing).toBeFalse();
+    });
+
+    it('should treat a whitespace-only value as blank', () => {
+      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }], Value: '   ' });
+      expect(component.setValueValueMissing).toBeTrue();
+    });
+
+    it('should be false when a DictionaryTerm is selected even with a blank value', () => {
+      component.rule = makeRule({
+        FieldIDs: [{ OID: 5, Code: '', Name: 'F' }],
+        Value: '',
+        DictionaryTerm: { OID: 9, Code: '', Name: 'D' },
+      });
+      expect(component.setValueValueMissing).toBeFalse();
+    });
+
+    it('should be false when the response type allows a blank value', () => {
+      svc.allowsBlankSetValue.and.returnValue(true);
+      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }], Value: '' });
+      component.criteria = [{ FieldID: 5, ResponseValidation: { Name: 'CHECKBOX' } } as any];
+      expect(component.setValueValueMissing).toBeFalse();
     });
   });
 
@@ -504,35 +700,50 @@ describe('LogicContainerComponent', () => {
   // =========================================================================
 
   describe('onSetValueFieldChange', () => {
+    // Legacy persists a Set Value target in FieldIDs[0], so the field is pushed there (round-trip), the
+    // stale FieldTerm is nulled out, and Value is cleared.
     beforeEach(() => {
-      component.rule = makeRule({ FieldTerm: null });
+      component.rule = makeRule({ FieldIDs: [] });
     });
 
-    it('should return early when OID matches the existing FieldTerm OID (echo guard)', () => {
-      component.rule = makeRule({ FieldTerm: { OID: 5, Code: '', Name: 'F' } });
+    it('should return early when OID matches the existing FieldIDs[0] OID (echo guard)', () => {
+      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }] });
       const spy = spyOn(component.treeChanged, 'emit');
       component.onSetValueFieldChange({ OID: 5, Code: '', Name: 'F' });
       expect(spy).not.toHaveBeenCalled();
     });
 
     it('should return early when both OIDs are 0', () => {
-      component.rule = makeRule({ FieldTerm: null });
+      component.rule = makeRule({ FieldIDs: [] });
       const spy = spyOn(component.treeChanged, 'emit');
       component.onSetValueFieldChange({ OID: 0, Code: '', Name: '' });
       expect(spy).not.toHaveBeenCalled();
     });
 
-    it('should set FieldTerm with the new OID and Name', () => {
+    it('should push the field into FieldIDs[0] with the new OID and Name', () => {
       const spy = spyOn(component.treeChanged, 'emit');
       component.onSetValueFieldChange({ OID: 8, Code: 'C', Name: 'New' });
-      const term = component.actionGroup.get('FieldTerm')!.value;
+      expect(component.fieldIds.length).toBe(1);
+      const term = component.fieldIds.at(0).value as DictTerm;
       expect(term.OID).toBe(8);
       expect(term.Name).toBe('New');
       expect(spy).toHaveBeenCalled();
     });
 
+    it('should null out the stale FieldTerm slot', () => {
+      component.rule = makeRule({ FieldTerm: { OID: 1, Code: '', Name: 'stale' }, FieldIDs: [] });
+      component.onSetValueFieldChange({ OID: 8, Code: '', Name: 'New' });
+      expect(component.actionGroup.get('FieldTerm')!.value).toBeNull();
+    });
+
+    it('should clear FieldIDs when OID is 0 (deselect)', () => {
+      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }] });
+      component.onSetValueFieldChange({ OID: 0, Code: '', Name: '' });
+      expect(component.fieldIds.length).toBe(0);
+    });
+
     it('should clear Value when field changes', () => {
-      component.rule = makeRule({ FieldTerm: null, Value: 'old value' });
+      component.rule = makeRule({ FieldIDs: [], Value: 'old value' });
       component.onSetValueFieldChange({ OID: 3, Code: '', Name: 'F' });
       expect(component.actionGroup.get('Value')!.value).toBe('');
     });
@@ -540,6 +751,17 @@ describe('LogicContainerComponent', () => {
     it('should mark rule dirty', () => {
       component.onSetValueFieldChange({ OID: 3, Code: '', Name: 'F' });
       expect(component.rule.dirty).toBeTrue();
+    });
+
+    it('should clear a stale coded value (FieldTerm + DictionaryTerm) from the previous field', () => {
+      component.rule = makeRule({
+        FieldIDs: [{ OID: 5, Code: '', Name: 'F' }],
+        FieldTerm: { OID: 0, Code: '7', Name: 'Seven' },
+        DictionaryTerm: { OID: 0, Code: '7', Name: 'Seven' },
+      });
+      component.onSetValueFieldChange({ OID: 8, Code: '', Name: 'New' });
+      expect(component.actionGroup.get('FieldTerm')!.value).toBeNull();
+      expect(component.actionGroup.get('DictionaryTerm')!.value).toBeNull();
     });
   });
 
@@ -635,9 +857,9 @@ describe('LogicContainerComponent', () => {
   // =========================================================================
 
   describe('null-fallback branches', () => {
-    // setValueResponseType: criteria is null → ?? [] fallback (line 169)
+    // setValueResponseType: criteria is null → ?? [] fallback
     it('setValueResponseType should use empty array when criteria is null', () => {
-      component.rule = makeRule({ FieldTerm: { OID: 5, Code: '', Name: 'F' } });
+      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }] });
       component.criteria = null as any;
       expect(component.setValueResponseType).toBe('');
     });
@@ -656,11 +878,11 @@ describe('LogicContainerComponent', () => {
       expect(term.Name).toBe('');
     });
 
-    // onSetValueFieldChange: term.Name is undefined → ?? '' fallback (line 249)
+    // onSetValueFieldChange: term.Name is undefined → ?? '' fallback
     it('onSetValueFieldChange should use empty Name when term Name is undefined', () => {
-      component.rule = makeRule({ FieldTerm: null });
+      component.rule = makeRule({ FieldIDs: [] });
       component.onSetValueFieldChange({ OID: 8, Code: '', Name: undefined as any });
-      const term = component.actionGroup.get('FieldTerm')!.value;
+      const term = component.fieldIds.at(0).value as DictTerm;
       expect(term.Name).toBe('');
     });
   });

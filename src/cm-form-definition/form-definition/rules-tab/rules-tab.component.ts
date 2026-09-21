@@ -697,6 +697,17 @@ export class RulesTabComponent
     this.detectChanges();
   }
 
+  /** Done was blocked in the builder. The mandatory grid-column fields (Rule Name, Apply Rule) have no
+   * home in the builder pane — they live on the grid row — so the builder drops them from its banner and
+   * relies on this to surface them inline on the row instead. `blockedRowErrors` is what makes a lone
+   * `required` render before any save attempt (matching `blockOnInvalidRow`); marking the selected row
+   * touched + a change-detection pass paints the row's inline Name/Apply-Rule errors. */
+  public onBuilderBlocked(): void {
+    this.blockedRowErrors = true;
+    this.selectedRule?.markAllAsTouched();
+    this.detectChanges();
+  }
+
   /** Cancel discarded the edit. A rule that was never named is a rule the user abandoned before it
    * existed, so it is removed rather than left as a nameless row failing validation forever. */
   public onBuilderCancelled(): void {
@@ -798,7 +809,7 @@ export class RulesTabComponent
     const action = (row.get('Actions') as FormArray)?.at(0)?.get('Action')?.value;
     if (this.rulesTabService.applyAlwaysConflictsWithAction(checked, action)) {
       this.revertApplyAlways(row, index);
-      this.openMessage('Always Apply', RuleMessages.applyAlwaysVsPreventSave, MessageIcon.warning);
+      this.openMessage('Apply Always', RuleMessages.applyAlwaysVsPreventSave, MessageIcon.warning);
       this.detectChanges();
       return;
     }
@@ -807,7 +818,7 @@ export class RulesTabComponent
     if (this.rulesTabService.ruleHasRealConditions(row)) {
       const ruleName = row.get('Name')?.value || '';
       this.subSink.sink = this.openMessage(
-        'Always Apply',
+        'Apply Always',
         RuleMessages.applyAlwaysDeletesConditions(ruleName),
         MessageIcon.warning,
         [

@@ -72,7 +72,9 @@ export class DictionaryService {
         DictNum: dictNum,
         Input: addlParameters?.Input ?? '?',
         MaxToReturn: addlParameters?.MaxToReturn ?? 10000,
-        PageSize: 500,
+        // Page the results at the app-wide default (Config.DictLookupDefaultPageSize, 50) like every other
+        // lookup, not the former hardcoded 500 — an explicit caller-supplied PageSize still wins.
+        PageSize: addlParameters?.PageSize ?? this.authenticationService.Config.DictLookupDefaultPageSize,
         DisplayFields: addlParameters?.DisplayFields ?? DictDisplayFields.Name,
         LookupID: addlParameters?.LookupID,
         Filter: DictFilter.DefaultValue,
