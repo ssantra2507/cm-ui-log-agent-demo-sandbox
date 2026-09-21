@@ -439,6 +439,7 @@
           [maxlength]="descriptionMaxLength"
           [readonly]="sidebarReadOnly"
           (blur)="onSidebarDescriptionBlur()"
+          (input)="updatePillDirtyFlag()"
           [attr.data-testid]="'dict-maint-sidebar-description'"
         />
         @if (sidebarDescriptionError) {
@@ -460,6 +461,7 @@
           [maxlength]="codeMaxLength"
           [readonly]="sidebarReadOnly"
           (blur)="onSidebarCodeBlur()"
+          (input)="updatePillDirtyFlag(); onSidebarCodeInput()"
           [attr.data-testid]="'dict-maint-sidebar-code'"
         />
         @if (sidebarCodeError) {
