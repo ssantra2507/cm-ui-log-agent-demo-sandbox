@@ -92,15 +92,16 @@
   font-size: 0.6875rem;
   font-weight: 600;
   white-space: nowrap;
+  text-transform: uppercase;
 
   &--running {
-    background-color: var(--alloy-alias-color-status-success-subtle);
-    color: var(--alloy-alias-color-status-success-strong);
+    background-color: #edf7f6;
+    color: #3d9c8e;
   }
 
   &--waiting {
-    background-color: var(--alloy-alias-color-status-warning-subtle);
-    color: var(--alloy-alias-color-status-warning-strong);
+    background-color: var(--alloy-alias-color-background-primary-subtle);
+    color: var(--alloy-alias-color-text-primary-default);
   }
 
   &--idle {

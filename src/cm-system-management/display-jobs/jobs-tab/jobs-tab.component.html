@@ -64,20 +64,76 @@
       scrollHeight="flex"
       sortField="Routine"
       [sortOrder]="1"
+      (onSort)="onSort($event)"
       [attr.data-testid]="'display-jobs-jobs-grid'"
     >
       <ng-template pTemplate="header">
+        <!--
+          Sort icon is anchored to the column's trailing edge via `float-end`, matching the
+          certifications-tab/dictionary-maintenance convention — NOT `<p-sortIcon>`, which PrimeNG
+          renders immediately after the label (reported: icon sitting right next to the column name
+          instead of at the column end).
+        -->
         <tr>
-          <th pSortableColumn="Routine">Routine<p-sortIcon field="Routine"></p-sortIcon></th>
+          <th pSortableColumn="Routine">
+            Routine
+            <i class="si-sm float-end" [ngClass]="{
+              'si-arrow-up-down': sortField() !== 'Routine',
+              'si-arrow-up': sortField() === 'Routine' && sortOrder() === 1,
+              'si-arrow-down': sortField() === 'Routine' && sortOrder() === -1
+            }"></i>
+          </th>
           <!-- Sorts on the derived bucket; the cell shows the bucket with the raw code in its tooltip. -->
-          <th pSortableColumn="bucket">State<p-sortIcon field="bucket"></p-sortIcon></th>
+          <th pSortableColumn="bucket">
+            State
+            <i class="si-sm float-end" [ngClass]="{
+              'si-arrow-up-down': sortField() !== 'bucket',
+              'si-arrow-up': sortField() === 'bucket' && sortOrder() === 1,
+              'si-arrow-down': sortField() === 'bucket' && sortOrder() === -1
+            }"></i>
+          </th>
           <!-- Legacy's label for Namespace is "Area". -->
-          <th pSortableColumn="Namespace">Area<p-sortIcon field="Namespace"></p-sortIcon></th>
+          <th pSortableColumn="Namespace">
+            Area
+            <i class="si-sm float-end" [ngClass]="{
+              'si-arrow-up-down': sortField() !== 'Namespace',
+              'si-arrow-up': sortField() === 'Namespace' && sortOrder() === 1,
+              'si-arrow-down': sortField() === 'Namespace' && sortOrder() === -1
+            }"></i>
+          </th>
           <!-- D-19: sorts on the parsed kB, never on the "12 MB" display string. -->
-          <th pSortableColumn="memoryKb">Memory<p-sortIcon field="memoryKb"></p-sortIcon></th>
-          <th pSortableColumn="OpenDevices">Open devices<p-sortIcon field="OpenDevices"></p-sortIcon></th>
-          <th pSortableColumn="IPAddress">IP address<p-sortIcon field="IPAddress"></p-sortIcon></th>
-          <th pSortableColumn="PID">PID<p-sortIcon field="PID"></p-sortIcon></th>
+          <th pSortableColumn="memoryKb">
+            Memory
+            <i class="si-sm float-end" [ngClass]="{
+              'si-arrow-up-down': sortField() !== 'memoryKb',
+              'si-arrow-up': sortField() === 'memoryKb' && sortOrder() === 1,
+              'si-arrow-down': sortField() === 'memoryKb' && sortOrder() === -1
+            }"></i>
+          </th>
+          <th pSortableColumn="OpenDevices">
+            Open devices
+            <i class="si-sm float-end" [ngClass]="{
+              'si-arrow-up-down': sortField() !== 'OpenDevices',
+              'si-arrow-up': sortField() === 'OpenDevices' && sortOrder() === 1,
+              'si-arrow-down': sortField() === 'OpenDevices' && sortOrder() === -1
+            }"></i>
+          </th>
+          <th pSortableColumn="IPAddress">
+            IP address
+            <i class="si-sm float-end" [ngClass]="{
+              'si-arrow-up-down': sortField() !== 'IPAddress',
+              'si-arrow-up': sortField() === 'IPAddress' && sortOrder() === 1,
+              'si-arrow-down': sortField() === 'IPAddress' && sortOrder() === -1
+            }"></i>
+          </th>
+          <th pSortableColumn="PID">
+            PID
+            <i class="si-sm float-end" [ngClass]="{
+              'si-arrow-up-down': sortField() !== 'PID',
+              'si-arrow-up': sortField() === 'PID' && sortOrder() === 1,
+              'si-arrow-down': sortField() === 'PID' && sortOrder() === -1
+            }"></i>
+          </th>
         </tr>
       </ng-template>
 

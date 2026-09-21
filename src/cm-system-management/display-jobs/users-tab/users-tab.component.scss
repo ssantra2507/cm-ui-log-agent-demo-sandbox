@@ -100,17 +100,17 @@
   white-space: nowrap;
 
   &--active {
-    background-color: var(--alloy-alias-color-status-success-subtle);
-    color: var(--alloy-alias-color-status-success-strong);
+    background-color: #edf7f6;
+    color: #3d9c8e;
   }
 
   &--idle {
-    background-color: var(--alloy-alias-color-status-warning-subtle);
-    color: var(--alloy-alias-color-status-warning-strong);
+    background-color: var(--alloy-alias-color-background-subtle);
+    color:  var(--alloy-alias-color-text-default);
   }
 
   &--inactive {
-    background-color: var(--alloy-alias-color-background-subtle);
-    color: var(--alloy-alias-color-text-subtle);
+    background-color: #fef2f2;
+    color: #b91c1c;
   }
 }

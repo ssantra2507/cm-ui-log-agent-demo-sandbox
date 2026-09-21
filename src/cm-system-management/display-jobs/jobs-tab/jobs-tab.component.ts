@@ -47,6 +47,16 @@ export class JobsTabComponent extends CleanUpComponent implements OnInit {
 
   protected readonly messages = DISPLAY_JOBS_MESSAGES;
 
+  /**
+   * Tracks the grid's current sort so the header icons (`si-arrow-up`/`-down`/`-up-down`) can be driven
+   * from `[ngClass]` — the codebase convention (certifications-tab, dictionary-maintenance) for a sort
+   * icon anchored to the column's trailing edge via `float-end`, rather than PrimeNG's own `p-sortIcon`,
+   * which renders immediately after the label.
+   */
+  protected readonly sortField = signal('Routine');
+
+  protected readonly sortOrder = signal(1);
+
   protected readonly runningCount = computed(() => this.countByBucket(DisplayJobsJobStateBucket.running));
 
   protected readonly waitingCount = computed(() => this.countByBucket(DisplayJobsJobStateBucket.waiting));
@@ -116,4 +126,9 @@ export class JobsTabComponent extends CleanUpComponent implements OnInit {
 
   /** PrimeNG row-identity. PID is unique per Cache process. */
   protected trackByPid = (index: number, row: DisplayJobsJobRow): number => row?.PID ?? index;
+
+  protected onSort(event: { field: string; order: number }): void {
+    this.sortField.set(event.field);
+    this.sortOrder.set(event.order);
+  }
 }

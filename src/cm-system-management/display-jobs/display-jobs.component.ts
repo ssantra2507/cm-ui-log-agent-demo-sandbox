@@ -186,25 +186,44 @@ export class DisplayJobsComponent extends OpenComponent<DisplayJobsStorageEntity
     // favorites panel, which also put it on top of the app header's mega-menu). Whichever one opens
     // SECOND closes the other; tracking both previous states means each rule only fires on its own open
     // transition, not on every re-selection while its counterpart is already open.
+    //
+    // `favoritesWasOpenBeforeSession` mirrors LayoutComponent's own `sidebarPrevEnabled` memory for
+    // Move Encounter (`layout.component.ts:191-226`): closing Favorites to make room for this panel is
+    // not the user closing Favorites, so Favorites must come back once the session panel closes ON ITS
+    // OWN (the panel's own ✕, not the Favorites toggler). Without this, Favorites stays closed forever
+    // after the very first session selection — which reads as "closing the session panel also closes
+    // Favorites."
     let previousFavoritesPanelState = this.isFavoritesPanelOpen();
     let previousSelectedSessionId = this.selectedSessionId();
+    let favoritesWasOpenBeforeSession = false;
     effect(() => {
       const currentFavoritesPanelState = this.isFavoritesPanelOpen();
       const currentSelectedSessionId = this.selectedSessionId();
 
-      // Favorites opened while the session panel was showing: close the session panel.
       if (!previousFavoritesPanelState && currentFavoritesPanelState && currentSelectedSessionId !== 0) {
+        // Favorites opened while the session panel was showing: close the session panel. This is a
+        // fresh state, not the "reopen Favorites" case below, so drop any stale memory from an earlier
+        // cycle.
+        favoritesWasOpenBeforeSession = false;
         this.selectedSessionId.set(0);
         if (this.usersTab) {
           this.usersTab.selectSession(null);
         }
-      } else if (
-        // A session was selected while favorites was already open: close favorites instead.
-        previousSelectedSessionId === 0 &&
-        currentSelectedSessionId !== 0 &&
-        currentFavoritesPanelState
-      ) {
+      } else if (previousSelectedSessionId === 0 && currentSelectedSessionId !== 0 && currentFavoritesPanelState) {
+        // A session was selected while favorites was already open: close favorites instead, and
+        // remember it was open so it can be restored once the session panel closes on its own.
+        favoritesWasOpenBeforeSession = true;
         this.authenticationService.setSideBarState(false, false);
+      } else if (
+        previousSelectedSessionId !== 0 &&
+        currentSelectedSessionId === 0 &&
+        favoritesWasOpenBeforeSession &&
+        !currentFavoritesPanelState
+      ) {
+        // The session panel just closed on its own (not because Favorites forced it closed above) and
+        // Favorites was open before the session panel took over: reopen it.
+        favoritesWasOpenBeforeSession = false;
+        this.authenticationService.setSideBarState(true, false);
       }
 
       previousFavoritesPanelState = currentFavoritesPanelState;
