@@ -1,5 +1,5 @@
 <div class="qm-interqual-panel d-flex flex-column h-100">
-  <div class="row ms-1 me-3 mb-1 review-heading-border d-flex align-items-center qm-interqual-panel__header">
+  <div class="review-heading-border d-flex align-items-center qm-interqual-panel__header pb-3">
     <div class="col px-0 pb-1">
       <div class="qm-interqual-panel__title mb-0 review-comments">Retrospective review</div>
     </div>
@@ -13,7 +13,7 @@
     </div>
   </div>
 
-  <div class="qm-interqual-panel__content flex-grow-1 overflow-auto container-fluid p-3">
+  <div class="qm-interqual-panel__content flex-grow-1 overflow-auto">
     @if (physicianGroup) {
     <div [formGroup]="physicianGroup">
       @if (!hasReview) {
@@ -67,7 +67,7 @@
       <!-- CERMe launch actions. Book View is reference-only, writes nothing back, and is offered
       only for a completed review. -->
       <div class="row mb-3">
-        <div class="col d-flex gap-3">
+        <div class="col d-flex gap-3 justify-content-end">
           <sympl-secondary-button
             text="Edit Review"
             icon="si-edit"
