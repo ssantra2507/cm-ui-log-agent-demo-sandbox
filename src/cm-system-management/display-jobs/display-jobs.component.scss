@@ -280,4 +280,32 @@
       background-color: var(--alloy-alias-color-background-primary-subtle) !important;
     }
   }
+
+  /*
+   * Display Jobs modal sizing overrides. Both License Info and Send Message modals use narrower widths
+   * (500px) than the default modal size, and are capped at 90vh so oversized content scrolls internally
+   * rather than leaking into the page scrollbar.
+   */
+  .license-info-modal {
+    max-width: 95vw;
+
+    .modal-content {
+      width: 500px;
+      min-width: 500px;
+      max-height: 90vh;
+      resize: none;
+    }
+  }
+
+  .send-message-modal {
+    max-width: 95vw;
+
+    .modal-content {
+      width: 500px;
+      min-width: 500px;
+      min-height: unset;
+      max-height: 90vh;
+      resize: none;
+    }
+  }
 }

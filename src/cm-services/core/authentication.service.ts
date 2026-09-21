@@ -453,7 +453,7 @@ export class AuthenticationService {
 
     this.sessionMessageModalRef = this.modalService.show(MessageComponent, modalOptions);
 
-    const hiddenSubscriber = this.modalService.onHidden.subscribe(() => {
+    const hiddenSubscriber = this.sessionMessageModalRef.onHidden.subscribe(() => {
       hiddenSubscriber.unsubscribe();
       this.sessionMessageModalRef = null;
     });

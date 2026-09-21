@@ -45,7 +45,7 @@
 
 /*
  * The body scrolls internally so an oversized blob never leaks into the page's own scrollbar — the
- * modal's outer .modal-content already caps height (see .license-info-modal in cm-core/styles/modal.scss).
+ * modal's outer .modal-content already caps height (see .license-info-modal in display-jobs.component.scss).
  */
 .license-body {
   max-height: calc(90vh - 9rem);
