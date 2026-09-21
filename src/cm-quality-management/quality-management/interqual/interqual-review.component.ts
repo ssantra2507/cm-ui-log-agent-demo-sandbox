@@ -253,7 +253,7 @@ export class InterqualReviewComponent implements OnDestroy {
         this.sidebarCommentService.setInterQualSidebarStatus(true);
         this.cdRef.detectChanges();
       },
-      error: (err) => {
+      error: () => {
         this.isSaving = false;
         this.toastService.ErrorToast();
         this.cdRef.detectChanges();
