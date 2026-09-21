@@ -310,6 +310,13 @@ $dx-hovered-row: '.dx-data-row.dx-state-hover:not(.dx-selection):not(.dx-row-ins
  * inline in the grid's light DOM, so DevExtreme ancestors with `overflow: hidden|auto` clip it. Lifting
  * the clip while the callout is open lets it escape.
  *
+ * Only `overflow-y` is lifted — the callout opens *downward*, so vertical clipping is all that needs to
+ * give way. Lifting the shorthand `overflow` (both axes) also lifted horizontal clipping on these same
+ * containers, which is what keeps a horizontally-scrolled grid's off-screen columns (and, past the grid's
+ * own edge, the rule-builder pane to its right) hidden — with both axes visible, that content spilled into
+ * view for as long as the dropdown stayed open. `overflow-x` is left alone so DevExtreme's own horizontal
+ * scroll/clip behaviour is untouched.
+ *
  * The row kebab (`sympl-quick-menu`) is NOT included: its contextual-menu popup renders via Floating UI
  * into a portal outside the grid DOM and is never clipped. Including it caused DevExtreme's virtual-scroll
  * layout to collapse (overflow: visible breaks its row measurement), making the grid content flash away
@@ -325,7 +332,7 @@ $dx-hovered-row: '.dx-data-row.dx-state-hover:not(.dx-selection):not(.dx-row-ins
   .dx-scrollable-wrapper,
   .dx-scrollable-container,
   .dx-scrollable-content {
-    overflow: visible !important;
+    overflow-y: visible !important;
   }
 
   .dx-data-row:has([aria-expanded='true']) {

@@ -3,12 +3,14 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
+  HostListener,
   Input,
   OnChanges,
   OnInit,
   SimpleChanges,
   ViewChild,
   computed,
+  inject,
   signal,
 } from '@angular/core';
 import { FormArray, FormGroup } from '@angular/forms';
@@ -27,6 +29,7 @@ import {
   MessageButtonType,
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
+import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { RuleBuilderMode, RuleMessages, RULE_EVENT_OPTIONS, RulesTabService } from 'src/cm-services/core/rules-tab.service';
 import { RulesTabTestIds } from './rules-tab.testids';
 
@@ -110,6 +113,8 @@ export class RulesTabComponent
   @Input() fieldsCriteria: FocusCriteriaDefnCriteria[] = [];
 
   @ViewChild(DxDataGridComponent) private grid: DxDataGridComponent;
+
+  private readonly authService = inject(AuthenticationService);
 
   /** Grid column headers, left to right. `SystemRule` is intentionally not a column — it is carried on
    * the row group and surfaced as the lock affordance instead (D-5). */
@@ -209,6 +214,17 @@ export class RulesTabComponent
         this.detectChanges();
       });
     }
+    // The Favorites Tray narrows the page purely via a `body` CSS class (see `repaintGrid`'s doc), which
+    // DevExtreme never observes on its own — only a genuine `window resize` or an explicit
+    // `updateDimensions()` call remeasures it. Without this, opening/closing the tray leaves the grid's
+    // cached width stale and its horizontal scrollbar unusable/disabled even though columns now overflow.
+    this.subSink.sink = this.authService.sideBarVisibilityChanged.subscribe(() => this.repaintGrid());
+  }
+
+  /** Genuine browser resize — same stale-width problem as the Favorites Tray toggle. See `ngOnInit`. */
+  @HostListener('window:resize')
+  public onWindowResize(): void {
+    this.repaintGrid();
   }
 
   public ngAfterViewInit(): void {
@@ -1007,6 +1023,7 @@ export class RulesTabComponent
         return;
       }
       const invalidEl = builderEl.querySelector<HTMLElement>(
+        'input.form-icon-field-invalid, select.form-icon-field-invalid, ' +
         '.form-icon-field-invalid input, .form-icon-field-invalid select, ' +
         '.ng-invalid input, .ng-invalid select, ' +
         'input.ng-invalid, select.ng-invalid'
