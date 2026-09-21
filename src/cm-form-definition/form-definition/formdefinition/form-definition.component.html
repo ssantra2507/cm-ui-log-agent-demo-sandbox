@@ -407,7 +407,32 @@
                       ></cm-app-fields-tab-v2>
                       }
                     </sympl-tab>
-                    <sympl-tab [selected]="activeIndex === 'Rules'" name="Rules" [attr.data-testid]="testIds.rules"> Rules </sympl-tab>
+                    <sympl-tab [selected]="activeIndex === 'Rules'" name="Rules">
+                      @if (isDataLoaded) {
+                      <cm-app-rules-tab
+                        #rulesTab
+                        [theForm]="theForm"
+                        [theModel]="rulesTabData"
+                        [fieldsCriteria]="fieldsTabData"
+                        [systemFocus]="systemFocus"
+                        [displayDeactivatedItems]="displayDeactivatedItems"
+                        [isInquiry]="isInquiryMode"
+                        [screenModeValue]="screenMode"
+                        [storeName]="storeName"
+                        [ngClass]="{
+                          'edit-info': formDefinitionService?.enableEditInfo,
+                          'fieldstab-Esd-small':
+                            (draft || displayDeactivatedItems || preview) &&
+                            !formDefinitionService?.enableEditInfo &&
+                            isEsd,
+                          'fieldstab-header-small':
+                            (draft || authentication || displayDeactivatedItems || preview) &&
+                            !formDefinitionService?.enableEditInfo &&
+                            !isEsd
+                        }"
+                      ></cm-app-rules-tab>
+                      }
+                    </sympl-tab>
                     @if (isFD) {
                     <sympl-tab [selected]="activeIndex === 'Qualifying Criteria'" name="Qualifying Criteria" [attr.data-testid]="testIds.qualifyingCriteria">
                       <cm-app-qualifying-criteria-tab

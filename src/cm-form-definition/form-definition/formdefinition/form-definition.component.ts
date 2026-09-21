@@ -78,10 +78,10 @@ import { FocusService as coreFocusService } from 'src/cm-services/core/focus.ser
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
-import { RulesTabComponent } from '../rules-tab/rules-tab.component';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { FieldsTabV2Component } from '../fields-tab-v2/fields-tab-v2.component';
 import { QualifyingCreteriaModalComponent } from '../qualifying-creteria-modal/qualifying-creteria-modal.component';
+import { RulesTabComponent } from '../rules-tab/rules-tab.component';
 import {
   StudyDetailsModalComponent,
   StudyDetailsResult,
@@ -213,8 +213,8 @@ export class FormDefinitionComponent
   cmFunctions;
   maxcount: number = 35;
   @ViewChild('headerheight', { static: true }) myElementRef: ElementRef;
-  @ViewChild(FieldsTabV2Component) fieldsTabComponent: FieldsTabV2Component;
   @ViewChild(RulesTabComponent) rulesTab: RulesTabComponent;
+  @ViewChild(FieldsTabV2Component) fieldsTabComponent: FieldsTabV2Component;
   /**
    * The `Settings` popover. `sympl-overlay-panel` is a web component, so it is driven through its
    * own `show()`/`hide()`/`visible` rather than an Angular binding — same as the Scheduled Reports
@@ -977,21 +977,6 @@ export class FormDefinitionComponent
     return persisted
       .catch(() => undefined) // a cache-write failure still has to reveal the tab (empty) and drop the spinner
       .then(() => this.revealLoadedForm());
-  }
-
-  /**
-   * Flips the render gate the Fields tab sits behind, once the cache write has committed.
-   *
-   * Guarded on the view still being alive: the write is asynchronous, so the pill can be closed
-   * while it is in flight, and this callback would then touch a change detector belonging to a
-   * destroyed view.
-   */
-  private revealLoadedForm(): void {
-    if ((this.cdRef as ViewRef).destroyed) {
-      return;
-    }
-    this.isDataLoaded = true;
-    this.cdRef.detectChanges();
   }
 
   /**

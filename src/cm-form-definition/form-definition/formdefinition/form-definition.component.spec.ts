@@ -143,15 +143,6 @@ const theData: UserFormForm = {
  */
 const settle = (): Promise<void> => new Promise<void>((resolve) => setTimeout(resolve));
 
-
-/**
- * Drains the microtask queue, so an IndexedDB write chain the screen only `void`s has fully settled.
- *
- * The Criteria write and the Fields-tab reveal are now ordered by a promise rather than by both
- * happening in one synchronous frame, so anything asserting `isDataLoaded` has to wait for it.
- */
-const settle = (): Promise<void> => new Promise<void>((resolve) => setTimeout(resolve));
-
 describe('FormDefinitionComponent', () => {
   let component: FormDefinitionComponent;
   let fixture: ComponentFixture<FormDefinitionComponent>;
@@ -298,9 +289,6 @@ describe('FormDefinitionComponent', () => {
     beforeEach(() => {
       spyOn(component.cdRef, 'detectChanges');
       spyOn(component['spinner'], 'hide');
-      // `loadData` writes the Criteria into this pill's store and these specs let it run for real,
-      // so the write is stubbed out — otherwise every one of them leaves a live database behind.
-      spyOn(component['indexDbService'], 'addDataIntoStore').and.resolveTo();
       // `loadData` writes the Criteria into this pill's store and these specs let it run for real,
       // so the write is stubbed out — otherwise every one of them leaves a live database behind.
       spyOn(component['indexDbService'], 'addDataIntoStore').and.resolveTo();
@@ -1495,7 +1483,6 @@ describe('FormDefinitionComponent', () => {
     spyOn(fieldTabService.tabvalid, 'next');
     spyOn(fieldTabService.CriteriaInvalid, 'next');
     const deleteDatabase = spyOn(component['indexDbService'], 'deleteDatabase').and.resolveTo();
-    const deleteDatabase = spyOn(component['indexDbService'], 'deleteDatabase').and.resolveTo();
 
     component.deleteDataFromStorage();
 
@@ -1503,9 +1490,6 @@ describe('FormDefinitionComponent', () => {
     expect(openService.userSelectedValue).toBe('');
     expect(fieldTabService.tabvalid.next).toHaveBeenCalledWith(false);
     expect(fieldTabService.CriteriaInvalid.next).toHaveBeenCalledWith(false);
-    // Drops this pill's own database, not the shared function-code one — `footerItemIndex` is
-    // reused inside a session, so a stale record here is the next definition's rows.
-    expect(deleteDatabase).toHaveBeenCalledWith(component.storeName);
     // Drops this pill's own database, not the shared function-code one — `footerItemIndex` is
     // reused inside a session, so a stale record here is the next definition's rows.
     expect(deleteDatabase).toHaveBeenCalledWith(component.storeName);
@@ -1518,12 +1502,10 @@ describe('FormDefinitionComponent', () => {
     const openService = TestBed.inject(OpenitemsService);
     openService.userSelectedValue = 'Value';
     const updateStore = spyOn(component['indexDbService'], 'updateStore').and.resolveTo();
-    const updateStore = spyOn(component['indexDbService'], 'updateStore').and.resolveTo();
 
     component.updateIndexDBData();
 
     expect(component.getSessionData).toHaveBeenCalled();
-    expect(updateStore).toHaveBeenCalledWith(component.storeName, {} as any);
     expect(updateStore).toHaveBeenCalledWith(component.storeName, {} as any);
     expect(formDefinitionService.formNameRef).toBe('');
     expect(openService.userSelectedValue).toBe('');
@@ -1572,43 +1554,16 @@ describe('FormDefinitionComponent', () => {
     });
 
     it('should set isEdit false and create default theData when formOID is 0', async () => {
-    it('should set isEdit false and create default theData when formOID is 0', async () => {
       (route.snapshot as any).paramMap = convertToParamMap({
         FormOID: '0', FunctionCode: 'FD', PatientOID: '1', EncounterOID: '1', EpisodeOID: '1',
       });
       const seeded = spyOn(component['indexDbService'], 'addDataIntoStore').and.resolveTo();
-      const seeded = spyOn(component['indexDbService'], 'addDataIntoStore').and.resolveTo();
       component.isRDE = false;
 
-
       component.assignFormValue();
-
 
       expect(component.isEdit).toBe(false);
       expect(component.theData.OID).toBe(0);
-      // The empty-Criteria seed has to commit before the Fields tab is revealed — revealing it is
-      // what makes the tab read the store — so the flag is deliberately not set synchronously.
-      expect(seeded).toHaveBeenCalledWith(component.storeName, { Criteria: [] });
-      expect(component.isDataLoaded).toBe(false);
-
-      await settle();
-
-      expect(component.isDataLoaded).toBe(true);
-    });
-
-    it('still reveals the Fields tab when seeding the new definition into IndexedDB fails', async () => {
-      (route.snapshot as any).paramMap = convertToParamMap({
-        FormOID: '0', FunctionCode: 'FD', PatientOID: '1', EncounterOID: '1', EpisodeOID: '1',
-      });
-      const seeded = spyOn(component['indexDbService'], 'addDataIntoStore').and.rejectWith(new Error('quota'));
-      component.isRDE = false;
-
-      component.assignFormValue();
-      // A cache-write failure must still drop the spinner and show the (empty) tab rather than
-      // leaving the screen stuck on "loading" forever.
-      await settle();
-
-      expect(seeded).toHaveBeenCalled();
       // The empty-Criteria seed has to commit before the Fields tab is revealed — revealing it is
       // what makes the tab read the store — so the flag is deliberately not set synchronously.
       expect(seeded).toHaveBeenCalledWith(component.storeName, { Criteria: [] });
@@ -1965,13 +1920,11 @@ describe('FormDefinitionComponent', () => {
   // ====== saveAndContinueMessage ======
   describe('saveAndContinueMessage', () => {
     it('should handle save and continue when saveAnCancelStatus is true', async () => {
-    it('should handle save and continue when saveAnCancelStatus is true', async () => {
       component['saveAnCancelStatus'] = true;
       component.name = 'Test';
       component.formOID = 100;
       component.fieldsTabComponent = { getFieldsData: jasmine.createSpy() } as any;
       spyOn(component['openItemsService'], 'setItemIsDirty');
-      spyOn(component as any, 'loadData').and.resolveTo();
       spyOn(component as any, 'loadData').and.resolveTo();
       spyOn(component['toastService'], 'successToast');
 
@@ -1986,28 +1939,7 @@ describe('FormDefinitionComponent', () => {
 
       await settle();
 
-      // The tab is re-read only after `loadData`'s write has committed; before that it must not
-      // have been asked to load, or it would read the pre-save Criteria back.
-      expect(component.fieldsTabComponent.getFieldsData).not.toHaveBeenCalled();
-
-      await settle();
-
       expect(component.fieldsTabComponent.getFieldsData).toHaveBeenCalledWith(true);
-    });
-
-    it('does not blow up on save and continue when the Fields tab is not rendered', async () => {
-      component['saveAnCancelStatus'] = true;
-      component.name = 'Test';
-      component.formOID = 100;
-      component.fieldsTabComponent = undefined as any;
-      spyOn(component['openItemsService'], 'setItemIsDirty');
-      spyOn(component as any, 'loadData').and.resolveTo();
-      spyOn(component['toastService'], 'successToast');
-
-      component['saveAndContinueMessage']({ OID: 100 });
-      await settle();
-
-      expect(component['toastService'].successToast).toHaveBeenCalled();
     });
 
     it('does not blow up on save and continue when the Fields tab is not rendered', async () => {
@@ -2040,20 +1972,14 @@ describe('FormDefinitionComponent', () => {
   describe('loadData', () => {
     let addDataIntoStore: jasmine.Spy;
 
-    let addDataIntoStore: jasmine.Spy;
-
     beforeEach(() => {
       spyOn(component.cdRef, 'detectChanges');
       spyOn(component['spinner'], 'hide');
       // Neutralised rather than left real: `loadData` now awaits this write, and the tests below
       // assert what happens on either side of it.
       addDataIntoStore = spyOn(component['indexDbService'], 'addDataIntoStore').and.resolveTo();
-      // Neutralised rather than left real: `loadData` now awaits this write, and the tests below
-      // assert what happens on either side of it.
-      addDataIntoStore = spyOn(component['indexDbService'], 'addDataIntoStore').and.resolveTo();
     });
 
-    it('should populate component properties from response', async () => {
     it('should populate component properties from response', async () => {
       const response = {
         Type: 'Process',
@@ -2080,7 +2006,6 @@ describe('FormDefinitionComponent', () => {
       component.functionCode = MidasFunctions.ESD;
 
       await component['loadData'](response);
-      await component['loadData'](response);
 
       expect(component.type).toBe('Process');
       expect(component.name).toBe('Test Form');
@@ -2093,54 +2018,6 @@ describe('FormDefinitionComponent', () => {
       expect(component.isDataLoaded).toBe(true);
     });
 
-    /**
-     * The whole point of the promise: the Fields tab sits behind `@if (isDataLoaded)` and loads
-     * itself from IndexedDB when it renders, so the flag may only flip once the Criteria write has
-     * committed. Flipping it first is the "empty Fields grid after opening a definition" race.
-     */
-    it('reveals the Fields tab only after the Criteria write has committed', async () => {
-      let commit: () => void;
-      addDataIntoStore.and.returnValue(new Promise<void>((resolve) => (commit = resolve)));
-      spyOn(formDefinitionService, 'getFormDefinitionType').and.returnValue('Process');
-      component.functionCode = MidasFunctions.FD;
-
-      const loaded = component['loadData'](minimalResponse());
-      await settle();
-
-      expect(addDataIntoStore).toHaveBeenCalled();
-      expect(component.isDataLoaded).toBe(false);
-
-      commit();
-      await loaded;
-
-      expect(component.isDataLoaded).toBe(true);
-    });
-
-    it('resolves and still reveals the Fields tab when the Criteria write fails', async () => {
-      addDataIntoStore.and.rejectWith(new Error('quota exceeded'));
-      spyOn(formDefinitionService, 'getFormDefinitionType').and.returnValue('Process');
-      component.functionCode = MidasFunctions.FD;
-
-      // A rejection must not propagate — the screen would be left with the spinner up and the tab
-      // never revealed.
-      await expectAsync(component['loadData'](minimalResponse())).toBeResolved();
-
-      expect(component.isDataLoaded).toBe(true);
-    });
-
-    /** Keeps the ordering tests free of the response fields they do not care about. */
-    function minimalResponse() {
-      return {
-        Type: 'Process', Name: 'Test', OID: 100, Rules: [], Criteria: [],
-        QualifyingCriteria: '', RDESaveLinkUrl: '', RDESaveLinkLabel: '',
-        RDESaveButtonDisplay: false, RDESaveText: '', RDESaveLinkPtName: '',
-        FocusRestriction: { Code: '', Name: '', OID: '' }, PromptColumnWidth: 120,
-        AllowLoadFromLastEntry: false, DisplayDeactivatedItems: false,
-        Draft: true, AuthenticationRequired: false, Preview: false,
-      };
-    }
-
-    it('should disable draft control for ESD when not draft', async () => {
     /**
      * The whole point of the promise: the Fields tab sits behind `@if (isDataLoaded)` and loads
      * itself from IndexedDB when it renders, so the flag may only flip once the Criteria write has
@@ -2215,7 +2092,6 @@ describe('FormDefinitionComponent', () => {
       spyOn(formDefinitionService, 'getFormDefinitionType').and.returnValue('User');
       component.functionCode = MidasFunctions.ESD;
 
-      await component['loadData'](response);
       await component['loadData'](response);
 
       expect(component.theForm.get('draft').disabled).toBe(true);
@@ -2569,7 +2445,6 @@ describe('FormDefinitionComponent', () => {
     component.fieldsTabComponent = { getFieldsData: jasmine.createSpy() } as any;
     spyOn(component['openItemsService'], 'setItemIsDirty');
     spyOn(component as any, 'loadData').and.resolveTo();
-    spyOn(component as any, 'loadData').and.resolveTo();
     spyOn(component as any, 'rewriteURL');
     spyOn(component['toastService'], 'successToast');
     component['saveAndContinueMessage']({ OID: 50 });
@@ -2706,7 +2581,6 @@ describe('FormDefinitionComponent', () => {
 
   // ====== loadData with saveAnCancelStatus true ======
   it('should call indexDbService.updateStore when saveAnCancelStatus is true in loadData', async () => {
-  it('should call indexDbService.updateStore when saveAnCancelStatus is true in loadData', async () => {
     spyOn(component.cdRef, 'detectChanges');
     spyOn(component['spinner'], 'hide');
     spyOn(formDefinitionService, 'getFormDefinitionType').and.returnValue('Process');
@@ -2717,8 +2591,6 @@ describe('FormDefinitionComponent', () => {
     // doc comment.
     component.footerItemIndex = 3;
     const indexDbService = component['indexDbService'];
-    const updateStore = spyOn(indexDbService, 'updateStore').and.resolveTo();
-    const addDataIntoStore = spyOn(indexDbService, 'addDataIntoStore').and.resolveTo();
     const updateStore = spyOn(indexDbService, 'updateStore').and.resolveTo();
     const addDataIntoStore = spyOn(indexDbService, 'addDataIntoStore').and.resolveTo();
     const response = {
@@ -2735,22 +2607,14 @@ describe('FormDefinitionComponent', () => {
     // which would leave the pre-save definition in the store alongside it.
     expect(addDataIntoStore).not.toHaveBeenCalled();
     expect(component.isDataLoaded).toBe(true);
-    await component['loadData'](response);
-    expect(updateStore).toHaveBeenCalledWith(`${MidasFunctions.FD}|3`, { Criteria: [{ field: 1 }] });
-    // Re-loading after a save updates the existing record; it must not go through the add path,
-    // which would leave the pre-save definition in the store alongside it.
-    expect(addDataIntoStore).not.toHaveBeenCalled();
-    expect(component.isDataLoaded).toBe(true);
   });
 
   // ====== loadData with isEdit true ======
-  it('should call assignFields when isEdit is true in loadData', async () => {
   it('should call assignFields when isEdit is true in loadData', async () => {
     spyOn(component.cdRef, 'detectChanges');
     spyOn(component['spinner'], 'hide');
     spyOn(formDefinitionService, 'getFormDefinitionType').and.returnValue('Process');
     spyOn(component as any, 'assignFields');
-    const addDataIntoStore = spyOn(component['indexDbService'], 'addDataIntoStore').and.resolveTo();
     const addDataIntoStore = spyOn(component['indexDbService'], 'addDataIntoStore').and.resolveTo();
     component.functionCode = MidasFunctions.FD;
     component.isEdit = true;
@@ -2763,10 +2627,7 @@ describe('FormDefinitionComponent', () => {
       Draft: true, AuthenticationRequired: false, Preview: false,
     };
     await component['loadData'](response);
-    await component['loadData'](response);
     expect(component['assignFields']).toHaveBeenCalledWith(false);
-    // First load of a definition seeds the record; there is nothing there to update yet.
-    expect(addDataIntoStore).toHaveBeenCalledWith(component.storeName, response as any);
     // First load of a definition seeds the record; there is nothing there to update yet.
     expect(addDataIntoStore).toHaveBeenCalledWith(component.storeName, response as any);
   });
@@ -3907,7 +3768,6 @@ describe('FormDefinitionComponent', () => {
     component.formOID = 200;
     component.fieldsTabComponent = { getFieldsData: jasmine.createSpy() } as any;
     spyOn(component['openItemsService'], 'setItemIsDirty');
-    spyOn(component as any, 'loadData').and.resolveTo();
     spyOn(component as any, 'loadData').and.resolveTo();
     spyOn(component['toastService'], 'successToast');
     const notifySpy = spyOn(formDefinitionService, 'notifyDefinitionUpdated');
