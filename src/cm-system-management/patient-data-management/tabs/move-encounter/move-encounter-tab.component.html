@@ -7,8 +7,9 @@
   — the exact `.content-area`(`.with-sidebar`)/`.sidebar-area`(`.visible`) mechanism
   `indicator-landing.component.html`/`.scss` use for its crosstab sidebar, with `<cm-app-crosstab-sidebar>`
   mounted the same way, one level up from its own tab. This tab owns the sidebar's underlying
-  signals/methods; the shell reads them through a `ViewChild` reference. There is no page footer and no
-  Save/Save & Close pair; the Move action lives in the panel's own footer.
+  signals/methods; the shell reads them through a `ViewChild` reference. The page footer carries the
+  exit action only (Cancel / Close) — there is no Save/Save & Close pair, and the Move action itself
+  lives in the panel's own footer, next to the destination patient it acts on.
 
   Layout matches the confirmed design screenshots: instruction line, bordered patient-info card with
   an "Open in Patient Explorer" action, a "Change patient" action outside the card, an "Encounters for

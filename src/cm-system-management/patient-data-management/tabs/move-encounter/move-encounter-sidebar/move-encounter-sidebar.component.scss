@@ -32,12 +32,37 @@
     }
   }
 
-  /* No `.sidebar-footer` — Cancel/Move Encounter moved to the shell's page-level `cm-form-footer`. */
+  /* `flex: 1` against the two `flex-shrink: 0` bands (header, footer) is what pins the footer to the
+     bottom of the panel: the body absorbs all the slack and scrolls, the footer never moves. */
   .sidebar-body {
     flex: 1;
     overflow-y: auto;
     overflow-x: hidden;
     padding: 1rem;
+  }
+
+  /*
+   * The panel's own action band (Move Encounter). `justify-content: flex-end` right-aligns the button,
+   * and the padding is the body's own 1rem so its right edge lands on the same vertical line as
+   * everything above it in the panel — the warning banner, the encounter summary and the destination
+   * card all end at that edge. Aligning to the panel's content, NOT to the page footer's Cancel one
+   * band below (which sits further in, behind `--cm-form-footer-padding-right` plus its own
+   * `.button-pad` margin): the button belongs to this panel's column, so it reads as the last item in
+   * it rather than as a stray member of the footer strip.
+   */
+  .sidebar-footer {
+    padding: 0.5rem 1rem;
+    border-top: 0.063rem solid var(--alloy-alias-color-border-subtle, #dee2e6);
+    background: var(--alloy-alias-color-background-default, #fff);
+    flex-shrink: 0;
+    min-height: 50px;
+
+    .footer-buttons {
+      display: flex;
+      gap: 0.75rem;
+      justify-content: flex-end;
+      align-items: center;
+    }
   }
 }
 
