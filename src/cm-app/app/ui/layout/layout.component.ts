@@ -42,6 +42,8 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
 
   private messageBoardEnabled: boolean = false;
 
+  public moveEncounterEnabled: boolean = false;
+
   private pendingFavouritesOpen: boolean = false;
 
   public isQualityManagementRoute: boolean = false;
@@ -189,6 +191,43 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
       .subscribe();
 
     this.subSink.sink = this.sidebarCommentService
+      ?.getMoveEncounterSidebarStatus()
+      ?.pipe(
+        map((status: boolean) => {
+          this.moveEncounterEnabled = status;
+
+          if (status) {
+            // When Move Encounter's panel opens, close the favourites bar if it's open — but, unlike
+            // the old code here, don't clear `sidebarPrevEnabled`. This panel has its own close
+            // affordance (Cancel/X) independent of the favourites toggler, so closing it is not
+            // guaranteed to route through the `pendingFavouritesOpen` toggler-click flow below — losing
+            // this memory left Favorites stuck closed after such a close, in every module, until the
+            // toggler was clicked again.
+            if (this.authenticationService.getSideBarState()) {
+              this.authenticationService.setSideBarState(false, false);
+            }
+          } else {
+            // When it closes after favourites toggler click, open the favourites bar
+            if (this.pendingFavouritesOpen) {
+              this.pendingFavouritesOpen = false;
+              this.sidebarPrevEnabled = true;
+              this.authenticationService.setSideBarState(true, false);
+            } else if (!this.sidebarPrevEnabled) {
+              // Only close favourites if it wasn't previously enabled
+              this.authenticationService.setSideBarState(false, false);
+            } else {
+              // Panel closed on its own (Cancel/X), not via the toggler — Favorites was open before
+              // this panel took over the sidebar, so it reopens now, matching the comment/document
+              // sidebars' own-close behavior.
+              this.authenticationService.setSideBarState(true, false);
+            }
+          }
+          return status;
+        })
+      )
+      .subscribe();
+
+     this.subSink.sink = this.sidebarCommentService
       ?.getMessageBoardSidebarStatus()
       ?.pipe(
         map((status: boolean) => {
@@ -217,7 +256,10 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
   }
 
   private updateRouteFlags(): void {
-    this.isQualityManagementRoute = this.router.url.includes('qualitymanagement');
+    // Drug Therapy moved from /qualitymanagement to /clinicaldatamanagement — keep it on the
+    // same sidebar-height treatment it had under the QM prefix.
+    this.isQualityManagementRoute =
+      this.router.url.includes('qualitymanagement') || this.router.url.includes('drug-therapy');
     this.isQualityReviewRoute = this.router.url.includes('qualityreview');
     this.isHCMRoute =
       this.router.url.includes('avoidable-denied') ||
@@ -295,6 +337,9 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
         this.authenticationService.setSideBarState(true, false);
       }
       this.sidebarCommentService.setMessageBoardSidebarStatus(false);
+    } else if (this.moveEncounterEnabled) {
+      this.pendingFavouritesOpen = true;
+      this.sidebarCommentService.requestCloseMoveEncounterSidebar();
     } else {
       this.toggleSideNav();
       this.sidebarPrevEnabled = !this.sidebarPrevEnabled;

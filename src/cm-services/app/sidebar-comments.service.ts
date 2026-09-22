@@ -46,6 +46,15 @@ export class SidebarCommentsService {
 
   showCrossTabSidebar = new BehaviorSubject<boolean>(false);
 
+  /** Move Encounter's own confirm side panel (Patient/Encounter Data Management), coordinated with
+   * the Favorites/Notifications flyout the same bidirectional way CrossTab/Schedule already are:
+   * opening this panel force-closes Favorites, and opening Favorites requests this panel close
+   * itself (via `moveEncounterCloseRequest$`), reopening Favorites once it has. */
+  showMoveEncounterSidebar = new BehaviorSubject<boolean>(false);
+
+  readonly #moveEncounterCloseRequest = new Subject<void>();
+  readonly moveEncounterCloseRequest$ = this.#moveEncounterCloseRequest.asObservable();
+
   crossTabDetails = new BehaviorSubject<CrossTabObj | null>(null);
 
   crossTabCheckedCount = signal<number>(0);
@@ -115,6 +124,18 @@ export class SidebarCommentsService {
 
   setDocumentDetails(commentsData): void {
     this.DocumentDetails.next(commentsData);
+  }
+
+  getMoveEncounterSidebarStatus(): Observable<boolean> {
+    return this.showMoveEncounterSidebar.asObservable();
+  }
+
+  setMoveEncounterSidebarStatus(state: boolean): void {
+    this.showMoveEncounterSidebar.next(state);
+  }
+
+  requestCloseMoveEncounterSidebar(): void {
+    this.#moveEncounterCloseRequest.next();
   }
 
   getCrossTabSidebarStatus(): Observable<boolean> {

@@ -1,0 +1,64 @@
+<div class="selection-grid-container">
+  <div class="grid-header d-flex justify-content-between align-items-center mb-3">
+    <h6 class="mb-0">Microbiology results - {{ results()?.length || 0 }}</h6>
+    <div class="d-flex gap-2">
+      <sympl-secondary-button
+        text="Select"
+        [disabled]="!selectedRow()"
+        (click)="selectResult()">
+      </sympl-secondary-button>
+      @if (!isInquiryMode()) {
+        <sympl-secondary-button
+          text="Add"
+          (click)="addNewResult()">
+        </sympl-secondary-button>
+      }
+      <sympl-tertiary-button
+        text="Close"
+        (click)="closeForm()">
+      </sympl-tertiary-button>
+    </div>
+  </div>
+
+  <p-table
+    [value]="results()"
+    selectionMode="single"
+    [selection]="selectedRow()"
+    (onRowSelect)="onRowSelect($event.data)"
+    (onRowDblClick)="onRowDblClick($event.data)"
+    [scrollable]="true"
+    scrollHeight="400px"
+    [sortField]="'CollectDate'"
+    [sortOrder]="-1"
+    styleClass="p-datatable-sm p-datatable-striped">
+    <ng-template pTemplate="header">
+      <tr>
+        <th pSortableColumn="CollectDate">Collect date/time <p-sortIcon field="CollectDate"></p-sortIcon></th>
+        <th pSortableColumn="DiagnosticTest.Name">Test <p-sortIcon field="DiagnosticTest.Name"></p-sortIcon></th>
+        <th>Culture source</th>
+        <th>Organism</th>
+        <th>Status</th>
+        <th pSortableColumn="LastUpdateDate">Last update <p-sortIcon field="LastUpdateDate"></p-sortIcon></th>
+        <th>Review status</th>
+        <th>Flag</th>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-row>
+      <tr [pSelectableRow]="row">
+        <td>{{ (row.CollectDate ? row.CollectDate + ' ' + row.CollectTime : null) || '—' }}</td>
+        <td>{{ row.DiagnosticTest?.Name || '—' }}</td>
+        <td>{{ row.CultureSource?.Name || '—' }}</td>
+        <td>{{ getOrganismDisplay(row) || '—' }}</td>
+        <td>{{ row.ResultStatus || '—' }}</td>
+        <td>{{ row.LastUpdateDate || '—' }}</td>
+        <td>{{ row.ResultReviewStatus?.Name || '—' }}</td>
+        <td>{{ row.AttachImportFlag || '—' }}</td>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="emptymessage">
+      <tr>
+        <td colspan="8" class="text-center">No microbiology results found for this encounter.</td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>

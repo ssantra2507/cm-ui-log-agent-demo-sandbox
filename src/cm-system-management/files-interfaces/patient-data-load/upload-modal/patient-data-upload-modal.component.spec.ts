@@ -248,7 +248,8 @@ describe('PatientDataUploadModalComponent', () => {
       });
       const event = { target: mockFileInput } as unknown as Event;
       component.onFileSelected(event);
-      expect(component['pendingFileToUpload']).toBe(txtFile);
+      expect(component['pendingFileToUpload']).toBeTruthy();
+      expect(component['pendingFileToUpload'].name).toBe('test.txt');
       expect(component.theForm.get('DiskFile').value).toBe('test.txt');
     });
 
@@ -260,7 +261,53 @@ describe('PatientDataUploadModalComponent', () => {
       });
       const event = { target: mockFileInput } as unknown as Event;
       component.onFileSelected(event);
-      expect(component['pendingFileToUpload']).toBe(csvFile);
+      expect(component['pendingFileToUpload']).toBeTruthy();
+      expect(component['pendingFileToUpload'].name).toBe('data.csv');
+    });
+
+    it('should sanitize filename with tilde character', () => {
+      const fileWithTilde = new File(['content'], 'test~data.txt');
+      Object.defineProperty(mockFileInput, 'files', {
+        value: [fileWithTilde],
+        writable: false,
+      });
+      const event = { target: mockFileInput } as unknown as Event;
+      component.onFileSelected(event);
+      expect(component['pendingFileToUpload']).toBeTruthy();
+      // File object sent to API has sanitized name
+      expect(component['pendingFileToUpload'].name).toBe('testdata.txt');
+      // User sees original filename in the text box
+      expect(component.theForm.get('DiskFile').value).toBe('test~data.txt');
+    });
+
+    it('should sanitize filename with caret character', () => {
+      const fileWithCaret = new File(['content'], 'export^final.csv');
+      Object.defineProperty(mockFileInput, 'files', {
+        value: [fileWithCaret],
+        writable: false,
+      });
+      const event = { target: mockFileInput } as unknown as Event;
+      component.onFileSelected(event);
+      expect(component['pendingFileToUpload']).toBeTruthy();
+      // File object sent to API has sanitized name
+      expect(component['pendingFileToUpload'].name).toBe('exportfinal.csv');
+      // User sees original filename in the text box
+      expect(component.theForm.get('DiskFile').value).toBe('export^final.csv');
+    });
+
+    it('should sanitize filename with multiple invalid characters', () => {
+      const fileWithMultiple = new File(['content'], 'report~2024^Q1.txt');
+      Object.defineProperty(mockFileInput, 'files', {
+        value: [fileWithMultiple],
+        writable: false,
+      });
+      const event = { target: mockFileInput } as unknown as Event;
+      component.onFileSelected(event);
+      expect(component['pendingFileToUpload']).toBeTruthy();
+      // File object sent to API has sanitized name
+      expect(component['pendingFileToUpload'].name).toBe('report2024Q1.txt');
+      // User sees original filename in the text box
+      expect(component.theForm.get('DiskFile').value).toBe('report~2024^Q1.txt');
     });
 
     it('should clear uploadedFileMessage', () => {
@@ -299,13 +346,6 @@ describe('PatientDataUploadModalComponent', () => {
       const confirmSpy = spyOn<any>(component, 'confirmProcessing');
       component.processNow();
       expect(confirmSpy).not.toHaveBeenCalled();
-    });
-
-    it('should show error for invalid cache characters', () => {
-      component.theForm.get('DiskFile').setValue('test~file.txt');
-      const showMessageSpy = spyOn<any>(component, 'showMessage');
-      component.processNow();
-      expect(showMessageSpy).toHaveBeenCalledWith(PATIENT_DATA_LOAD_MESSAGES.invalidFileName, MessageIcon.error);
     });
 
     it('should call confirmProcessing when validation passes', () => {

@@ -1,16 +1,22 @@
-/* Read-only field labels and values styling */
+// Alloy bodysm/bodymd type tokens shared by .field-label/.field-value below, kept local to this file
+// (matches the same values used by cm-encounter/emergency-room/general/general.component.scss's
+// .field-label, without importing/altering shared files for a single-component tweak).
+@mixin alloy-field-type($size, $weight, $size-fallback) {
+  color: var(--alloy-alias-color-text-strong, #2d4460);
+  font-family: var(--alloy-alias-type-#{$size}-font, Lato, sans-serif);
+  font-size: var(--alloy-alias-type-#{$size}-size, $size-fallback);
+  font-weight: $weight;
+  line-height: var(--alloy-alias-type-#{$size}-height, 20px);
+}
+
 .field-label {
-  font-size: 0.75rem;
-  color: #6c757d;
-  font-weight: 400;
-  margin-bottom: 0.25rem;
+  @include alloy-field-type(bodysm, 700, 12px);
   display: block;
+  margin-bottom: 0.25rem;
 }
 
 .field-value {
-  font-size: 1rem;
-  color: #212529;
-  font-weight: 600;
+  @include alloy-field-type(bodymd, var(--alloy-alias-type-bodymdbold-weight, 700), 14px);
 }
 
 ::ng-deep sympl-check-box {
@@ -18,6 +24,14 @@
   label {
     padding-top: 0rem !important;
   }
+}
+
+/* Right panel — a default height matching the Facilities list's own cap (below), so an empty/unloaded
+   state doesn't look like a short sliver next to it. Independent of that panel: growing the mapping
+   grid must not stretch the Facilities list along with it, so this is a min-height on this panel alone
+   rather than a shared flex-stretch across the row. */
+.mapping-panel {
+  min-height: 720px;
 }
 
 /* Facility list */
@@ -37,15 +51,6 @@
       background-color: #8ceabd;
     }
 
-    &.disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-
-      &:hover {
-        background-color: transparent;
-      }
-    }
-
     .facility-name {
       font-size: 0.875rem;
       color: #333;
@@ -55,6 +60,19 @@
   .cursor-pointer {
     cursor: pointer;
   }
+}
+
+/*
+  `.p-datatable-loading-overlay` (table.css) is `position: absolute`, sized to 100% of `.p-datatable`
+  itself — with no cap on the grid's own height, `.p-datatable` grows as tall as all its rows, so the
+  spinner (centered *within that box*) can land well below the fold for a grid with many "Add Mapping"
+  rows. Capping the scrollable wrapper's height (same max-height + overflow-y idiom as .facility-list
+  above) caps `.p-datatable`'s height to match, so the overlay — and the spinner centered inside it —
+  stays within the visible grid area instead of the full row count.
+*/
+::ng-deep .interface-mapping-grid .p-datatable-wrapper {
+  max-height: 450px;
+  overflow-y: auto;
 }
 
 /* PrimeNG table - override default vertical centering */

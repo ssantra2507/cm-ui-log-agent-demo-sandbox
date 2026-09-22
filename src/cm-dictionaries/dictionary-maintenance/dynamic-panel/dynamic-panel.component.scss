@@ -71,6 +71,14 @@
   }
 }
 
+/* PrivacyProfile's "Care Management"/"Seeker" checklists are two separate `sympl-tree-list` rows
+   (buildPrivacyProfileTreeRows splits them per branch), so the grid's own 8px row gap stacks on top of
+   each tree's own row padding between them — visibly looser than the near-zero gap between sibling rows
+   *inside* one tree. Cancels that one gap so consecutive checklists read as tightly as their own children. */
+.dict-maint-panel-row--checklist + .dict-maint-panel-row--checklist {
+  margin-top: -16px;
+}
+
 .dict-maint-panel-label {
   flex: 0 0 auto;
   padding-top: 6px;
@@ -83,6 +91,7 @@
   min-width: 0;
   width: 100%;
   overflow: hidden;
+  font-size: 0.875rem;
 
   /* Add right padding to prevent text/content from overlapping with clear icons */
   cm-text {
@@ -123,8 +132,8 @@
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: 16px;
-  padding-top: 6px;
+  gap: 1.5rem;
+  padding-top: 0.25rem;
 
   .form-check {
     align-items: center;
@@ -135,14 +144,29 @@
   }
 
   .form-check-input {
+    width: 1.125rem !important;
+    height: 1.125rem !important;
+    min-width: 1.125rem !important;
+    min-height: 1.125rem !important;
     cursor: pointer;
     flex: 0 0 auto;
-    margin: 0;
+    margin: 0 !important;
+    padding: 0 !important;
+    accent-color: var(--alloy-alias-color-background-strong, #2d4460);
+
+    &:checked,
+    &:focus,
+    &:active {
+      width: 1.125rem !important;
+      height: 1.125rem !important;
+    }
   }
 
   .form-check-label {
     cursor: pointer;
-    margin: 0;
+    margin: 0 !important;
+    margin-bottom: 0 !important;
+    padding: 0;
   }
 }
 
@@ -164,6 +188,28 @@
   //   border: 1px solid var(--alloy-alias-color-border-subtle, #d3d8de);
   //   border-radius: 0.25rem;
   // }
+
+  /*
+   * Both `cm-dictionarymultr` and `cm-multitext` share the same row shrink on focus: the global
+   * `.form-icon-wrapper:focus-within button.fa-times` rule (src/cm-core/styles/controls.scss) flips
+   * their own clear "X" from `display: none` to `display: inline-block` — a brand-new flex item
+   * entering `.input-group` (both controls' own `flex-wrap: nowrap`), which reflows every other item in
+   * the row, including the text input itself, to make room for it. Reserving that button's layout space
+   * unconditionally and toggling only `visibility` instead keeps the row's width stable regardless of
+   * focus. Scoped to this component's own usage (`::ng-deep` on a child selector, not either shared
+   * control's own file or the global stylesheet), so no other feature using those same global classes
+   * is affected.
+   */
+  ::ng-deep cm-dictionarymultr,
+  ::ng-deep cm-multitext {
+    .form-icon.fa-times {
+      display: inline-block !important;
+      visibility: hidden;
+    }
+    .form-icon-wrapper:focus-within .form-icon.fa-times {
+      visibility: visible;
+    }
+  }
 }
 
 /*
@@ -209,6 +255,26 @@
   gap: 1rem;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   width: 100%;
+
+  /* A long value (e.g. a Payer ID) otherwise overflows its column and runs into — or past — the
+     chevron, rather than truncating the way `.dict-maint-grid-summary-header`'s own header labels
+     already fit their width. `minmax(0, 1fr)` on the grid above is what lets each span shrink to less
+     than its content's width in the first place. */
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* The chevron below is absolutely positioned, deliberately out of this grid's flow (see that rule's
+     own comment — kept that way so this grid's columns still line up with the plain header row above,
+     which has no icon). Out of flow means this grid is never actually narrowed to make room for it, so
+     an ellipsis-truncated value in the last column can still render right up to — and behind — the
+     icon. Padding only that column, rather than the grid or the button, reserves just enough room for
+     the icon without touching the column alignment the out-of-flow choice exists to protect. */
+  span:last-child {
+    padding-right: 1.75rem;
+  }
 }
 
 /* The header's own `border-bottom` is the one divider rule needed: it separates a collapsed row from
@@ -342,44 +408,35 @@
 }
 
 /*
- * A `'checklist'` field's rows — one item per row, label on the left and its own checkbox pushed to the
- * right (`margin-left: auto`), rather than the label-above/paired-columns layout the rest of the drawer
- * uses: PrivacyProfile's own request, since this list can run to dozens of items and reads as a list, not
- * a form.
+ * A `'checklist'` field — PrivacyProfile's own "Block the following:" tree (Care Management, Seeker),
+ * handed to Alloy's own `sympl-tree-list` (`multiselect`) rather than hand-rolled rows: that component's
+ * own parent/child rollup (checking a branch or group checks every leaf beneath it, and checking any
+ * leaf reflects back up as checked/indeterminate) is legacy's own tree behaviour, already built in.
  */
-.dict-maint-checklist {
-  display: flex;
-  flex-direction: column;
-}
 
-.dict-maint-checklist-row {
-  align-items: center;
-  // border-bottom: 1px solid var(--alloy-alias-color-border-subtle, #e0e0e0);
-  display: flex;
-  gap: 1rem;
-  padding: 0.5rem 0;
-
-  &:last-of-type {
-    border-bottom: none;
-  }
-
-  sympl-check-box {
-    flex: 0 0 auto;
-    margin-left: auto;
-  }
-}
-
-/* One checklist's own sub-heading — the tree's immediate parent for the run of rows below it (e.g.
-   "Patient Lookup", "Patient Header"), not a divider from the server. */
-.dict-maint-checklist-group {
-  color: var(--alloy-alias-color-text-subtle, #5b6b7f);
-  font-size: 0.875rem;
+/* Legacy's own "Block the following:" caption, above both PrivacyProfile trees — printed once, by
+   `showChecklistBlockHeading`, not once per field. */
+.dict-maint-checklist-block-heading {
+  color: var(--alloy-alias-color-text-strong);
+  font-size: 1rem;
   font-weight: 600;
-  margin: 0.75rem 0 0.25rem;
+  margin: 0 0 0.5rem;
+}
 
-  &:first-child {
-    margin-top: 0;
-  }
+/* `sympl-tree-list-item--selected` paints its own row with this variable (its own stylesheet, not this
+   one's) — a solid fill legacy never had, and reads as a highlight rather than "this is checked" once a
+   run of rows are all selected. Overridden to transparent on the host: a CSS custom property still
+   inherits down into a component's shadow tree even though this rule itself can't reach inside it. */
+sympl-tree-list {
+  --alloy-alias-color-background-secondary-default: transparent;
+}
+
+/* `sympl-tree-list` has no `disabled`/`readOnly` input of its own — inquiry mode and `BaseField.ReadOnly`
+   are enforced by blocking the click in `onChecklistTreeSelect` instead, with this as the visual match:
+   the tree would otherwise still look interactive. */
+.dict-maint-checklist-readonly {
+  pointer-events: none;
+  opacity: 0.7;
 }
 
 .dict-maint-computed,

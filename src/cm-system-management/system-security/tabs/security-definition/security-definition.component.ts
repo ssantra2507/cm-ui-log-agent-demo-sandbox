@@ -9,10 +9,8 @@ import { PopoverModule } from 'ngx-bootstrap/popover';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { HelpService } from 'src/cm-help/service/help.service';
-import {
-  SECURITY_DEFINITION_CONTROLS,
-  SECURITY_DEFINITION_GROUP_ERRORS,
-} from './security-definition.validators';
+import { isIOSDevice } from 'src/cm-core/classes/utilities';
+import { SECURITY_DEFINITION_CONTROLS, SECURITY_DEFINITION_GROUP_ERRORS } from './security-definition.validators';
 import { SecurityDefinitionTestIds } from './security-definition.testids';
 
 /**
@@ -42,7 +40,7 @@ export class SecurityDefinitionComponent extends MidasTabComponent<SecurityDefn>
 
   /** Control names, shared with the validators so one set of names serves both. */
   readonly controls = SECURITY_DEFINITION_CONTROLS;
-
+  protected isTabDevice: boolean = false;
   /**
    * Maps VB control names (as returned by FieldHelpGet) to Angular reactive-form control names.
    * The VB class name is `SecurityDefn`, function code is `SD`.
@@ -82,6 +80,7 @@ export class SecurityDefinitionComponent extends MidasTabComponent<SecurityDefn>
 
   constructor(protected modalService: BsModalService) {
     super(modalService);
+    this.isTabDevice = isIOSDevice();
     const destroyRef = inject(DestroyRef);
     // Both services must be resolved here, synchronously during construction — `inject()` throws
     // NG0203 if called later from inside an async `.subscribe()` callback, which is exactly where
@@ -94,18 +93,18 @@ export class SecurityDefinitionComponent extends MidasTabComponent<SecurityDefn>
       .getFunctionDefn('SD')
       .pipe(takeUntilDestroyed(destroyRef))
       .subscribe({
-        next: funcDef => {
+        next: (funcDef) => {
           const functionText = funcDef?.FunctionText;
           if (!functionText) return;
           helpService
             .getTopicMapIDMultiple(functionText, 'SecurityDefn', MidasPlusProduct.CareMgmt)
             .pipe(takeUntilDestroyed(destroyRef))
             .subscribe({
-              next: help => this.mergeFieldHelp(help),
-              error: err => console.error('[SecurityDefinition] FieldHelpGet error:', err),
+              next: (help) => this.mergeFieldHelp(help),
+              error: (err) => console.error('[SecurityDefinition] FieldHelpGet error:', err),
             });
         },
-        error: err => console.error('[SecurityDefinition] FunctionDefnGet error:', err),
+        error: (err) => console.error('[SecurityDefinition] FunctionDefnGet error:', err),
       });
   }
 
@@ -113,7 +112,7 @@ export class SecurityDefinitionComponent extends MidasTabComponent<SecurityDefn>
     if (!help?.Fields?.length) return;
     for (const field of help.Fields) {
       const controlName = field.Field ? SecurityDefinitionComponent.VB_TO_CONTROL[field.Field] : undefined;
-      if (controlName && field.HelpText) this.fieldInfo[controlName] = field.HelpText;
+      if (controlName && field.HelpText) this.fieldInfo[controlName] = field.HelpText.replaceAll(/[\r\n]/g, ' ').split('Note:').join('\n\n Note:');
     }
   }
 
@@ -157,15 +156,12 @@ export class SecurityDefinitionComponent extends MidasTabComponent<SecurityDefn>
    */
   errorText(controlName: string): string {
     const control = this.theForm?.get(controlName);
-    const label = this.labels[controlName] ?? '';
 
     if (control?.errors) {
       // `required` follows `Utilities.hasError`'s rule: hidden until a save has been attempted, so a
       // freshly loaded form is not covered in red before the user has done anything.
       if (control.hasError('required')) {
-        if (this.submittedInvalid) {
-          return `You must make an entry in the ${label} field before data can be saved.`;
-        }
+          return `Required`;
       } else if (control.hasError('invalidNonNegativeInteger')) {
         return 'Enter a valid non-negative integer.';
       } else if (control.hasError('integer')) {

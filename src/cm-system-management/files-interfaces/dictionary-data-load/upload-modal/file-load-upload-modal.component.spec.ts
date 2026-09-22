@@ -402,14 +402,6 @@ describe('FileLoadUploadModalComponent', () => {
       expect(confirmSpy).not.toHaveBeenCalled();
     });
 
-    /** preview shows error when diskFile contains invalid characters */
-    it('should show error for invalid cache characters', () => {
-      component.theForm.get('DiskFile').setValue('test~file.txt');
-      const showMessageSpy = spyOn<any>(component, 'showMessage');
-      component.preview();
-      expect(showMessageSpy).toHaveBeenCalledWith('Midas', FILE_LOAD_MESSAGES.invalidFileName, MessageIcon.error);
-    });
-
     /** preview shows error when versionRequired but form invalid */
     it('should show error when version required but not selected', () => {
       component.versionRequired = true;
@@ -774,7 +766,8 @@ describe('FileLoadUploadModalComponent', () => {
       });
       const event = { target: mockFileInput } as unknown as Event;
       component.onFileSelected(event);
-      expect(component['pendingFileToUpload']).toBe(mockFile);
+      expect(component['pendingFileToUpload']).toBeTruthy();
+      expect(component['pendingFileToUpload'].name).toBe('test.txt');
       expect(component.theForm.get('DiskFile').value).toBe('test.txt');
       expect(component.uploadedFileMessage).toBe('');
     });
@@ -788,8 +781,57 @@ describe('FileLoadUploadModalComponent', () => {
       });
       const event = { target: mockFileInput } as unknown as Event;
       component.onFileSelected(event);
-      expect(component['pendingFileToUpload']).toBe(csvFile);
+      expect(component['pendingFileToUpload']).toBeTruthy();
+      expect(component['pendingFileToUpload'].name).toBe('data.csv');
       expect(component.theForm.get('DiskFile').value).toBe('data.csv');
+    });
+
+    /** onFileSelected sanitizes filenames by removing ~ characters */
+    it('should sanitize filename with tilde character', () => {
+      const fileWithTilde = new File(['content'], 'test~data.txt');
+      Object.defineProperty(mockFileInput, 'files', {
+        value: [fileWithTilde],
+        writable: false,
+      });
+      const event = { target: mockFileInput } as unknown as Event;
+      component.onFileSelected(event);
+      expect(component['pendingFileToUpload']).toBeTruthy();
+      // File object sent to API has sanitized name
+      expect(component['pendingFileToUpload'].name).toBe('testdata.txt');
+      // User sees original filename in the text box
+      expect(component.theForm.get('DiskFile').value).toBe('test~data.txt');
+    });
+
+    /** onFileSelected sanitizes filenames by removing ^ characters */
+    it('should sanitize filename with caret character', () => {
+      const fileWithCaret = new File(['content'], 'export^final.csv');
+      Object.defineProperty(mockFileInput, 'files', {
+        value: [fileWithCaret],
+        writable: false,
+      });
+      const event = { target: mockFileInput } as unknown as Event;
+      component.onFileSelected(event);
+      expect(component['pendingFileToUpload']).toBeTruthy();
+      // File object sent to API has sanitized name
+      expect(component['pendingFileToUpload'].name).toBe('exportfinal.csv');
+      // User sees original filename in the text box
+      expect(component.theForm.get('DiskFile').value).toBe('export^final.csv');
+    });
+
+    /** onFileSelected sanitizes filenames by removing both ~ and ^ characters */
+    it('should sanitize filename with multiple invalid characters', () => {
+      const fileWithMultiple = new File(['content'], 'report~2024^Q1.txt');
+      Object.defineProperty(mockFileInput, 'files', {
+        value: [fileWithMultiple],
+        writable: false,
+      });
+      const event = { target: mockFileInput } as unknown as Event;
+      component.onFileSelected(event);
+      expect(component['pendingFileToUpload']).toBeTruthy();
+      // File object sent to API has sanitized name
+      expect(component['pendingFileToUpload'].name).toBe('report2024Q1.txt');
+      // User sees original filename in the text box
+      expect(component.theForm.get('DiskFile').value).toBe('report~2024^Q1.txt');
     });
 
     /** onFileSelected resets input value after selection */
@@ -813,7 +855,8 @@ describe('FileLoadUploadModalComponent', () => {
       });
       const event = { target: mockFileInput } as unknown as Event;
       component.onFileSelected(event);
-      expect(component['pendingFileToUpload']).toBe(upperFile);
+      expect(component['pendingFileToUpload']).toBeTruthy();
+      expect(component['pendingFileToUpload'].name).toBe('TEST.TXT');
     });
   });
 

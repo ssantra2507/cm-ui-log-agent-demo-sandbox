@@ -1,0 +1,201 @@
+<!--
+  Background jobs tab (legacy JobStatus tab 2, lvJobs). Read-only: legacy offers no action on a job, so
+  there is no row selection and no detail panel here.
+
+  Three cards, not four: the prototype's `Error` card has no source — `DisplayJobs_Job` carries no error
+  member (D-4). Note that the bucketing itself is convention-derived, not legacy-verified: legacy writes
+  `State` raw into the cell (JobStatus.vb:988) and enumerates no state vocabulary. See JOB_STATE_BUCKETS.
+
+  No Total card here — Total is a count, not a bucket, and the design instead surfaces the aggregate as
+  the "<n> MB running" line beside the last card rather than as a fourth card.
+-->
+<div class="jobs-tab">
+  <div class="jobs-tab__cards">
+    <cm-display-jobs-summary-card
+      label="Running"
+      accent="running"
+      indicatorColor="#3D9C8E"
+      [count]="runningCount()"
+      [selected]="selectedBucket() === buckets.running"
+      testId="display-jobs-jobs-card-running"
+      (cardClick)="onCardClick(buckets.running)"
+      (clearClick)="clearFilter()"
+    ></cm-display-jobs-summary-card>
+
+    <cm-display-jobs-summary-card
+      label="Waiting"
+      accent="waiting"
+      indicatorColor="#3D9C8E"
+      [count]="waitingCount()"
+      [selected]="selectedBucket() === buckets.waiting"
+      testId="display-jobs-jobs-card-waiting"
+      (cardClick)="onCardClick(buckets.waiting)"
+      (clearClick)="clearFilter()"
+    ></cm-display-jobs-summary-card>
+
+    <cm-display-jobs-summary-card
+      label="Idle"
+      accent="idle"
+      indicatorColor="var(--alloy-alias-color-border-strong)"
+      [count]="idleCount()"
+      [selected]="selectedBucket() === buckets.idle"
+      testId="display-jobs-jobs-card-idle"
+      (cardClick)="onCardClick(buckets.idle)"
+      (clearClick)="clearFilter()"
+    ></cm-display-jobs-summary-card>
+
+    @if (runningMemory()) {
+      <span class="jobs-tab__memory" [attr.data-testid]="'display-jobs-jobs-total-memory'">
+        <i class="si si-cpu jobs-tab__memory-icon" aria-hidden="true"></i>
+        {{ runningMemory() }}
+      </span>
+    }
+  </div>
+
+  <div class="jobs-tab__grid">
+    <!-- Scrollable grid with fixed header. -->
+    <p-table
+      [value]="filteredRows()"
+      [loading]="isLoading()"
+      dataKey="PID"
+      [rowTrackBy]="trackByPid"
+      styleClass="p-datatable-sm display-jobs-jobs-grid"
+      [scrollable]="true"
+      scrollHeight="flex"
+      sortField="Routine"
+      [sortOrder]="1"
+      (onSort)="onSort($event)"
+      [attr.data-testid]="'display-jobs-jobs-grid'"
+    >
+      <ng-template pTemplate="header">
+        <!--
+          Sort icon is anchored to the column's trailing edge via `float-end`, matching the
+          certifications-tab/dictionary-maintenance convention — NOT `<p-sortIcon>`, which PrimeNG
+          renders immediately after the label (reported: icon sitting right next to the column name
+          instead of at the column end).
+        -->
+        <tr>
+          <th pSortableColumn="Routine">
+            Routine
+            <i class="si-sm float-end" [ngClass]="{
+              'si-arrow-up-down': sortField() !== 'Routine',
+              'si-arrow-up': sortField() === 'Routine' && sortOrder() === 1,
+              'si-arrow-down': sortField() === 'Routine' && sortOrder() === -1
+            }"></i>
+          </th>
+          <!-- Sorts on the derived bucket; the cell shows the bucket with the raw code in its tooltip. -->
+          <th pSortableColumn="bucket">
+            State
+            <i class="si-sm float-end" [ngClass]="{
+              'si-arrow-up-down': sortField() !== 'bucket',
+              'si-arrow-up': sortField() === 'bucket' && sortOrder() === 1,
+              'si-arrow-down': sortField() === 'bucket' && sortOrder() === -1
+            }"></i>
+          </th>
+          <!-- Legacy's label for Namespace is "Area". -->
+          <th pSortableColumn="Namespace">
+            Area
+            <i class="si-sm float-end" [ngClass]="{
+              'si-arrow-up-down': sortField() !== 'Namespace',
+              'si-arrow-up': sortField() === 'Namespace' && sortOrder() === 1,
+              'si-arrow-down': sortField() === 'Namespace' && sortOrder() === -1
+            }"></i>
+          </th>
+          <!-- D-19: sorts on the parsed kB, never on the "12 MB" display string. -->
+          <th pSortableColumn="memoryKb">
+            Memory
+            <i class="si-sm float-end" [ngClass]="{
+              'si-arrow-up-down': sortField() !== 'memoryKb',
+              'si-arrow-up': sortField() === 'memoryKb' && sortOrder() === 1,
+              'si-arrow-down': sortField() === 'memoryKb' && sortOrder() === -1
+            }"></i>
+          </th>
+          <th pSortableColumn="OpenDevices">
+            Open devices
+            <i class="si-sm float-end" [ngClass]="{
+              'si-arrow-up-down': sortField() !== 'OpenDevices',
+              'si-arrow-up': sortField() === 'OpenDevices' && sortOrder() === 1,
+              'si-arrow-down': sortField() === 'OpenDevices' && sortOrder() === -1
+            }"></i>
+          </th>
+          <th pSortableColumn="IPAddress">
+            IP address
+            <i class="si-sm float-end" [ngClass]="{
+              'si-arrow-up-down': sortField() !== 'IPAddress',
+              'si-arrow-up': sortField() === 'IPAddress' && sortOrder() === 1,
+              'si-arrow-down': sortField() === 'IPAddress' && sortOrder() === -1
+            }"></i>
+          </th>
+          <th pSortableColumn="PID">
+            PID
+            <i class="si-sm float-end" [ngClass]="{
+              'si-arrow-up-down': sortField() !== 'PID',
+              'si-arrow-up': sortField() === 'PID' && sortOrder() === 1,
+              'si-arrow-down': sortField() === 'PID' && sortOrder() === -1
+            }"></i>
+          </th>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
+        <tr [attr.data-testid]="'display-jobs-jobs-row-' + rowIndex">
+          <!-- CF-022: ellipsis plus a tooltip carrying the full value, on every column that can overflow. -->
+          <td class="p-2 text-ellipsis" [tooltip]="row.Routine" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">
+            {{ row.Routine }}
+          </td>
+
+          <!--
+            The bucket is what is shown, but the RAW Cache state code stays reachable in the tooltip: the
+            three-bucket mapping is a reading aid, and support diagnoses from `HANGW` vs `SEMW`, not from
+            "Waiting". Nothing the server sent is hidden.
+          -->
+          <td class="p-2">
+            <span
+              class="state-pill"
+              [ngClass]="'state-pill--' + row.bucket.toLowerCase()"
+              [tooltip]="row.State"
+              container="body"
+              [adaptivePosition]="false"
+              triggers="mouseenter:mouseleave"
+            >
+              {{ row.bucket }}
+            </span>
+          </td>
+
+          <td class="p-2 text-ellipsis" [tooltip]="row.Namespace" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">
+            {{ row.Namespace }}
+          </td>
+
+          <!-- D-5: MB is the display unit; the server's own kB string is kept in the tooltip. -->
+          <td class="p-2 text-ellipsis" [tooltip]="row.MemoryUsed" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">
+            {{ row.memoryDisplay }}
+          </td>
+
+          <td class="p-2 text-ellipsis" [tooltip]="row.OpenDevices" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">
+            {{ row.OpenDevices }}
+          </td>
+
+          <td class="p-2 text-ellipsis" [tooltip]="row.IPAddress" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">
+            {{ row.IPAddress }}
+          </td>
+
+          <td class="p-2 text-ellipsis">{{ row.PID }}</td>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="7" class="p-2 text-center">
+            @if (loadFailed()) {
+              <span [attr.data-testid]="'display-jobs-jobs-error'">{{ messages.jobsReadFailed }}</span>
+            } @else if (selectedBucket()) {
+              <span [attr.data-testid]="'display-jobs-jobs-empty-filtered'">No jobs match this filter.</span>
+            } @else {
+              <span [attr.data-testid]="'display-jobs-jobs-empty'">No background jobs were found.</span>
+            }
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+</div>

@@ -53,13 +53,17 @@ export interface PayerVersionsResponse {
 
 /**
  * PayerVersionDataSet's own request shape — the save call paired with `PayerVersionsGet`. Named
- * "...DataSet" rather than "...Save" in the API itself; `obj.Versions` round-trips the same nested shape
- * `PayerVersionsGet` returns, not the flattened rows the panel displays (`buildPayerVersionSavePayload`
- * regroups them back).
+ * "...DataSet" rather than "...Save" in the API itself. `Data.Versions` is confirmed live as the real
+ * wrapper key — the generated Swagger model (`PayerVersionDataSetRequest`) only declares
+ * `{ PayerOID?, Versions?: Array<any> }` with `[key: string]: any` alongside it, loose enough to miss
+ * this: neither a flat body nor one wrapped under `obj` (both tried and confirmed live to silently save
+ * nothing) actually reaches the server's own `Versions` — only `Data.Versions` does. `Versions` here is
+ * the same nested per-dictionary shape `PayerVersionsGet` returns, not the flattened rows the panel
+ * displays (`buildPayerVersionSavePayload` regroups them back).
  */
 export interface PayerVersionSaveRequest {
-  obj: { Versions: PayerVersionData[] };
   PayerOID: number;
+  Data: { Versions: PayerVersionData[] };
 }
 
 /** PayerVersionDataSet's response — a bare success flag, not data. */

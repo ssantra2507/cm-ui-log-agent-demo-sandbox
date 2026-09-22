@@ -26,6 +26,7 @@ import {
   PatientService,
   WorklistService,
 } from 'src/cm-services/public-api';
+import { MicrobiologyService } from 'src/cm-services/microbiology/microbiology.service';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
@@ -62,6 +63,7 @@ describe('WorklistComponent', () => {
     getEpisodes: jasmine.createSpy('getEpisodes').and.returnValue(of({ Episodes: [] })),
     doesFunctionEpisodeExist: jasmine.createSpy('doesFunctionEpisodeExist').and.returnValue(of(true)),
     doesFocusEpisodeExist: jasmine.createSpy('doesFocusEpisodeExist').and.returnValue(of(true)),
+    doesDictionaryOIDExist: jasmine.createSpy('doesDictionaryOIDExist').and.returnValue(of(true)),
     requestUserFormGet: jasmine.createSpy('requestUserFormGet').and.returnValue(of({})),
     requestUserFormInit: jasmine.createSpy('requestUserFormInit').and.returnValue(of({})),
   };
@@ -74,6 +76,7 @@ describe('WorklistComponent', () => {
 
   const lockingServiceMock = {
     removeLock: jasmine.createSpy('removeLock'),
+    lockCheck: jasmine.createSpy('lockCheck').and.returnValue(of(true)),
   };
 
   const pillCloseEventSubject = new Subject<any>();
@@ -168,6 +171,25 @@ describe('WorklistComponent', () => {
     genericToast: jasmine.createSpy('genericToast'),
   };
 
+  const microbiologyServiceMock = {
+    getMicroResults: jasmine.createSpy('getMicroResults').and.returnValue(of({
+      Results: [
+        {
+          OID: 1001,
+          CollectDate: '2026-08-10',
+          CollectTime: '14:30',
+          DiagnosticTest: { OID: 1, Code: 'BC', Name: 'Blood Culture' },
+          CultureSource: { OID: 2, Code: 'BLD', Name: 'Blood' },
+          Organisms: [{ Organism: { OID: 3, Code: 'ECOLI', Name: 'E. coli' } }],
+          ResultStatus: 'Final',
+          ResultStatusDate: '2026-08-12',
+          ResultStatusTime: '10:00',
+          ResultReviewStatus: { OID: 1, Code: 'REV', Name: 'Reviewed' },
+        },
+      ],
+    })),
+  };
+
   const routerMock = {
     navigate: jasmine.createSpy('navigate'),
     routeReuseStrategy: { shouldReuseRoute: null as any },
@@ -221,6 +243,7 @@ describe('WorklistComponent', () => {
     Object.values(worklistServiceMock).forEach((s) => {
       if (s && (s as jasmine.Spy).calls) (s as jasmine.Spy).calls.reset();
     });
+    Object.values(microbiologyServiceMock).forEach((s) => (s as jasmine.Spy).calls?.reset());
 
     await TestBed.configureTestingModule({
       declarations: [WorklistComponent],
@@ -246,6 +269,7 @@ describe('WorklistComponent', () => {
         { provide: CommonPropertiesService, useValue: commonPropertiesServiceMock },
         { provide: HCMService, useValue: hcmApiServiceMock },
         { provide: ToastNotificationService, useValue: toastServiceMock },
+        { provide: MicrobiologyService, useValue: microbiologyServiceMock },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).overrideComponent(WorklistComponent, {
@@ -2568,6 +2592,261 @@ describe('WorklistComponent', () => {
 
       expect(component.getEpisodes).toHaveBeenCalled();
     });
+
+    // ── Microbiology (MICE/MICI) episode selection tests ──
+
+    it('should fetch micro results and open episode selection for MICE with existing results', fakeAsync(() => {
+      (component.cmFunctions.getFunctionFromFunctionCode as jasmine.Spy).and.returnValue({
+        FeatureLevel: FeatureLevel.Encounter,
+      });
+      microbiologyServiceMock.getMicroResults.and.returnValue(of({
+        Results: [
+          {
+            OID: 1001,
+            CollectDate: '2026-08-10',
+            CollectTime: '14:30',
+            DiagnosticTest: { OID: 1, Code: 'BC', Name: 'Blood Culture' },
+            CultureSource: { OID: 2, Code: 'BLD', Name: 'Blood' },
+            Organisms: [
+              { Organism: { OID: 3, Code: 'ECOLI', Name: 'E. coli' } },
+              { Organism: { OID: 4, Code: 'STAPH', Name: 'Staph aureus' } },
+            ],
+            ResultStatus: 'Final',
+            ResultStatusDate: '2026-08-12',
+            ResultStatusTime: '10:00',
+            ResultReviewStatus: { OID: 1, Code: 'REV', Name: 'Reviewed' },
+          },
+          {
+            OID: 1002,
+            CollectDate: '2026-08-11',
+            CollectTime: null,
+            DiagnosticTest: { OID: 5, Code: 'UC', Name: 'Urine Culture' },
+            CultureSource: { OID: 6, Code: 'URN', Name: 'Urine' },
+            Organisms: [],
+            ResultStatus: 'Pending',
+            ResultStatusDate: null,
+            ResultStatusTime: null,
+            ResultReviewStatus: null,
+          },
+        ],
+      }));
+      patientServiceMock.lookUp.and.returnValue(of({
+        Patients: [
+          {
+            OID: 500,
+            Name: 'Doe,Jane',
+            Encounters: [{ OID: 100, StartDate: '08/01/2026' }],
+          },
+        ],
+      }));
+      spyOn(component, 'openEpisodeLookup');
+
+      component.launchLookupOrEpisode(
+        MidasFunctions.MICE, 500, 100, 0, null, 1, [], '', null, null, {} as any
+      );
+
+      tick();
+
+      expect(microbiologyServiceMock.getMicroResults).toHaveBeenCalledWith(100);
+      expect(patientServiceMock.lookUp).toHaveBeenCalledWith({
+        FunctionCode: MidasFunctions.MICE,
+        MaxToReturn: 100,
+        PatientOID: 500,
+        UserOID: 1,
+      });
+      expect(component.openEpisodeLookup).toHaveBeenCalled();
+
+      const episodeLUResults = (component.openEpisodeLookup as jasmine.Spy).calls.mostRecent().args[0];
+      expect(episodeLUResults.FunctionCode).toBe(MidasFunctions.MICE);
+      expect(episodeLUResults.PatientOID).toBe(500);
+      expect(episodeLUResults.EncounterOID).toBe(100);
+      expect(episodeLUResults.Caption).toBe('Microbiology results');
+      expect(episodeLUResults.ColumnHeaders).toEqual([
+        'Collect date/time',
+        'Test',
+        'Culture source',
+        'Organism',
+        'Status',
+        'Last update',
+        'Review status',
+      ]);
+      expect(episodeLUResults.Episodes.length).toBe(2);
+      expect(episodeLUResults.Episodes[0].OID).toBe(1001);
+      expect(episodeLUResults.Episodes[0].Fields[0]).toBe('2026-08-10 14:30');
+      expect(episodeLUResults.Episodes[0].Fields[1]).toBe('Blood Culture');
+      expect(episodeLUResults.Episodes[0].Fields[2]).toBe('Blood');
+      expect(episodeLUResults.Episodes[0].Fields[3]).toBe('E. coli, Staph aureus');
+      expect(episodeLUResults.Episodes[0].Fields[4]).toBe('Final');
+      expect(episodeLUResults.Episodes[0].Fields[5]).toBe('2026-08-12 10:00');
+      expect(episodeLUResults.Episodes[0].Fields[6]).toBe('Reviewed');
+      expect(episodeLUResults.Episodes[1].OID).toBe(1002);
+      expect(episodeLUResults.Episodes[1].Fields[3]).toBe(''); // No organisms
+    }));
+
+    it('should fetch micro results and open episode selection for MICI with existing results', fakeAsync(() => {
+      (component.cmFunctions.getFunctionFromFunctionCode as jasmine.Spy).and.returnValue({
+        FeatureLevel: FeatureLevel.Encounter,
+      });
+      microbiologyServiceMock.getMicroResults.and.returnValue(of({
+        Results: [
+          {
+            OID: 2001,
+            CollectDate: '2026-08-09',
+            CollectTime: '08:15',
+            DiagnosticTest: { OID: 7, Code: 'SC', Name: 'Sputum Culture' },
+            CultureSource: { OID: 8, Code: 'SPT', Name: 'Sputum' },
+            Organisms: [{ Organism: { OID: 9, Code: 'PSEUDO', Name: 'Pseudomonas' } }],
+            ResultStatus: 'Preliminary',
+            ResultStatusDate: '2026-08-09',
+            ResultStatusTime: '16:00',
+            ResultReviewStatus: { OID: 2, Code: 'PEND', Name: 'Pending Review' },
+          },
+        ],
+      }));
+      patientServiceMock.lookUp.and.returnValue(of({
+        Patients: [{ OID: 600, Name: 'Smith,John', Encounters: [{ OID: 200 }] }],
+      }));
+      spyOn(component, 'openEpisodeLookup');
+
+      component.launchLookupOrEpisode(
+        MidasFunctions.MICI, 600, 200, 0, null, 1, [], '', null, null, {} as any
+      );
+
+      tick();
+
+      expect(microbiologyServiceMock.getMicroResults).toHaveBeenCalledWith(200);
+      expect(component.openEpisodeLookup).toHaveBeenCalled();
+
+      const episodeLUResults = (component.openEpisodeLookup as jasmine.Spy).calls.mostRecent().args[0];
+      expect(episodeLUResults.FunctionCode).toBe(MidasFunctions.MICI);
+      expect(episodeLUResults.Episodes.length).toBe(1);
+    }));
+
+    it('should create new microbiology result when MICE has no existing results', fakeAsync(() => {
+      (component.cmFunctions.getFunctionFromFunctionCode as jasmine.Spy).and.returnValue({
+        FeatureLevel: FeatureLevel.Encounter,
+      });
+      microbiologyServiceMock.getMicroResults.and.returnValue(of({ Results: [] }));
+      (component.loadFeature as jasmine.Spy).calls.reset();
+
+      component.launchLookupOrEpisode(
+        MidasFunctions.MICE, 500, 100, 0, null, 1, [], '', null, null, {} as any
+      );
+
+      tick();
+
+      expect(microbiologyServiceMock.getMicroResults).toHaveBeenCalledWith(100);
+      expect(component.loadFeature).toHaveBeenCalledWith(500, 100, 0, null, MidasFunctions.MICE, '');
+    }));
+
+    it('should create new microbiology result when MICI has no existing results', fakeAsync(() => {
+      (component.cmFunctions.getFunctionFromFunctionCode as jasmine.Spy).and.returnValue({
+        FeatureLevel: FeatureLevel.Encounter,
+      });
+      microbiologyServiceMock.getMicroResults.and.returnValue(of({ Results: [] }));
+      (component.loadFeature as jasmine.Spy).calls.reset();
+
+      component.launchLookupOrEpisode(
+        MidasFunctions.MICI, 600, 200, 0, null, 1, [], '', null, null, {} as any
+      );
+
+      tick();
+
+      expect(microbiologyServiceMock.getMicroResults).toHaveBeenCalledWith(200);
+      expect(component.loadFeature).toHaveBeenCalledWith(600, 200, 0, null, MidasFunctions.MICI, '');
+    }));
+
+    it('should show error toast when MICE getMicroResults fails', fakeAsync(() => {
+      (component.cmFunctions.getFunctionFromFunctionCode as jasmine.Spy).and.returnValue({
+        FeatureLevel: FeatureLevel.Encounter,
+      });
+      microbiologyServiceMock.getMicroResults.and.returnValue(throwError(() => new Error('API Error')));
+
+      component.launchLookupOrEpisode(
+        MidasFunctions.MICE, 500, 100, 0, null, 1, [], '', null, null, {} as any
+      );
+
+      tick();
+
+      expect(microbiologyServiceMock.getMicroResults).toHaveBeenCalledWith(100);
+      expect(toastServiceMock.genericToast).toHaveBeenCalledWith(
+        'Unable to get microbiology results.',
+        '',
+        'warning'
+      );
+    }));
+
+    it('should show error toast when MICI getMicroResults fails', fakeAsync(() => {
+      (component.cmFunctions.getFunctionFromFunctionCode as jasmine.Spy).and.returnValue({
+        FeatureLevel: FeatureLevel.Encounter,
+      });
+      microbiologyServiceMock.getMicroResults.and.returnValue(throwError(() => new Error('Network Error')));
+
+      component.launchLookupOrEpisode(
+        MidasFunctions.MICI, 600, 200, 0, null, 1, [], '', null, null, {} as any
+      );
+
+      tick();
+
+      expect(microbiologyServiceMock.getMicroResults).toHaveBeenCalledWith(200);
+      expect(toastServiceMock.genericToast).toHaveBeenCalledWith(
+        'Unable to get microbiology results.',
+        '',
+        'warning'
+      );
+    }));
+
+    it('should handle microbiology results with null/undefined fields gracefully', fakeAsync(() => {
+      (component.cmFunctions.getFunctionFromFunctionCode as jasmine.Spy).and.returnValue({
+        FeatureLevel: FeatureLevel.Encounter,
+      });
+      microbiologyServiceMock.getMicroResults.and.returnValue(of({
+        Results: [
+          {
+            OID: 3001,
+            CollectDate: null,
+            CollectTime: null,
+            DiagnosticTest: null,
+            CultureSource: null,
+            Organisms: null,
+            ResultStatus: null,
+            ResultStatusDate: null,
+            ResultStatusTime: null,
+            ResultReviewStatus: null,
+          },
+        ],
+      }));
+      patientServiceMock.lookUp.and.returnValue(of({
+        Patients: [{ OID: 700, Encounters: [{ OID: 300 }] }],
+      }));
+      spyOn(component, 'openEpisodeLookup');
+
+      component.launchLookupOrEpisode(
+        MidasFunctions.MICE, 700, 300, 0, null, 1, [], '', null, null, {} as any
+      );
+
+      tick();
+
+      expect(component.openEpisodeLookup).toHaveBeenCalled();
+      const episodeLUResults = (component.openEpisodeLookup as jasmine.Spy).calls.mostRecent().args[0];
+      expect(episodeLUResults.Episodes[0].Fields).toEqual(['', '', '', '', '', '', '']);
+    }));
+
+    it('should not trigger microbiology logic for non-MICE/MICI functions in Encounter level', fakeAsync(() => {
+      (component.cmFunctions.getFunctionFromFunctionCode as jasmine.Spy).and.returnValue({
+        FeatureLevel: FeatureLevel.Encounter,
+      });
+      (component.loadFeature as jasmine.Spy).calls.reset();
+
+      component.launchLookupOrEpisode(
+        MidasFunctions.PRE, 500, 100, 0, null, 1, ['MIDUR'], 'MIDUR', null, null, {} as any
+      );
+
+      tick();
+
+      expect(microbiologyServiceMock.getMicroResults).not.toHaveBeenCalled();
+      expect(component.loadFeature).toHaveBeenCalledWith(500, 100, 0, null, MidasFunctions.PRE, null);
+    }));
   });
 
   // ═══════════════════════════════════════════
@@ -5408,9 +5687,9 @@ describe('WorklistComponent', () => {
   });
 
   // ═══════════════════════════════════════════
-  // openPatientHeader - doesFunctionEpisodeExist error & false
+  // openPatientHeader - doesDictionaryOIDExist error & false (for PRE rule)
   // ═══════════════════════════════════════════
-  describe('openPatientHeader - doesFunctionEpisodeExist paths', () => {
+  describe('openPatientHeader - doesDictionaryOIDExist paths', () => {
     beforeEach(() => {
       spyOn(component as any, 'openMessage').and.callFake(() => {});
       component.worklists = [
@@ -5425,17 +5704,17 @@ describe('WorklistComponent', () => {
       (component.selectInstance as jasmine.Spy).and.callFake(() => {});
     });
 
-    it('should call selectInstance on doesFunctionEpisodeExist error', () => {
-      coreServiceMock.doesFunctionEpisodeExist.and.returnValue(throwError(() => new Error('fail')));
+    it('should call selectInstance on doesDictionaryOIDExist error', () => {
+      coreServiceMock.doesDictionaryOIDExist.and.returnValue(throwError(() => new Error('fail')));
 
       component['openPatientHeader'](0, true, 'PRE', true);
 
-      expect(coreServiceMock.doesFunctionEpisodeExist).toHaveBeenCalled();
+      expect(coreServiceMock.doesDictionaryOIDExist).toHaveBeenCalled();
       expect(component.selectInstance).toHaveBeenCalled();
     });
 
-    it('should call openMessage when doesFunctionEpisodeExist returns false', () => {
-      coreServiceMock.doesFunctionEpisodeExist.and.returnValue(of(false));
+    it('should call openMessage when doesDictionaryOIDExist returns false', () => {
+      coreServiceMock.doesDictionaryOIDExist.and.returnValue(of(false));
       component.wlUtilities = {
         matchingPatients: jasmine.createSpy('matchingPatients').and.returnValue(false),
         matchingNonPatients: jasmine.createSpy('matchingNonPatients').and.returnValue(false),

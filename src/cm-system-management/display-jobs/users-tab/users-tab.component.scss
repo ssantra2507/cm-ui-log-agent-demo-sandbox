@@ -1,0 +1,116 @@
+@use 'src/cm-app/commonmixins' as *;
+
+/*
+ * Users tab layout. The flex chain continues the shell's (D-21): cards fixed, grid+panel row taking the
+ * rest, grid body scrolling inside itself. `height: 100%` resolves because `display-jobs.component.scss`
+ * extends the same chain into the Alloy `.sympl-tab--selected` wrapper this component is projected into
+ * (that wrapper is otherwise a plain `display: block` box with no height of its own).
+ */
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+}
+
+.users-tab {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  gap: 0.75rem;
+  padding-bottom: 0.5rem;
+
+  &__cards {
+    display: flex;
+    gap: 0.75rem;
+    flex: 0 0 auto;
+  }
+
+  &__body {
+    display: flex;
+    gap: 0.75rem;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  /*
+   * The grid narrows when the sidebar opens (D-14) — now driven by the shell-level
+   * `.display-jobs-content-area.with-sidebar`, not by an inline panel. The grid takes the full width of
+   * its container (`.users-tab__body`), and that container is inside `.display-jobs-content-area` which
+   * narrows to 75% when the sidebar is visible.
+   */
+  &__grid {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+}
+
+/*
+ * Apply the base scrollable grid layout (flex/height chain for scrollHeight="flex").
+ * No virtual scroll, so we use scrollableGrid instead of virtualScrollGrid.
+ */
+.users-tab__grid {
+  @include scrollableGrid('display-jobs-users-grid');
+}
+
+/*
+ * D-22. Hover and the selected (`p-highlight`) row share the same tint (display-jobs.component.scss)
+ * — distinguished instead by the left `box-shadow` edge below, which only the selected row carries.
+ * `cursor: pointer` stays local to this tab: users-tab has row selection, jobs-tab does not (see its
+ * own D-22 comment).
+ */
+.users-tab__grid ::ng-deep .display-jobs-users-grid {
+  /*
+    CF-022: the template marks these td's "text-ellipsis" to prevent long values (e.g., IPv6 addresses)
+    from wrapping.
+  */
+  td.text-ellipsis {
+    max-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .p-datatable-tbody > tr {
+    cursor: pointer;
+
+    &.p-highlight {
+      box-shadow:
+        inset 0 -1px 0 var(--sympl-color-border-subtle, #e0e0e0),
+        inset 3px 0 0 0 var(--alloy-alias-color-border-focus) !important;
+    }
+  }
+}
+
+/* Status pill (D-3). A styled span, not `sympl-tag` — see display-jobs.component.scss for why. */
+.status-pill {
+  display: inline-block;
+  padding: 0.0625rem 0.5rem;
+  border-radius: 1rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+
+  &--active {
+    background-color: #edf7f6;
+    color: #3d9c8e;
+  }
+
+  &--idle {
+    background-color: var(--alloy-alias-color-background-subtle);
+    color:  var(--alloy-alias-color-text-default);
+  }
+
+  &--inactive {
+    background-color: #fef2f2;
+    color: #b91c1c;
+  }
+}

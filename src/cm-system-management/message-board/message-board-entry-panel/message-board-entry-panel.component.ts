@@ -93,6 +93,12 @@ export class MessageBoardEntryPanelComponent implements OnInit {
   protected readonly hasError = Utilities.hasError;
   protected readonly validationError = Utilities.validationError;
 
+  // Surfaced under End Date - alongside its own required error - so the two never show in
+  // different spots. Not a computed(): form errors don't invalidate the entryForm signal.
+  protected dateRangeError(): string {
+    return (this.entryForm()?.getError('dateRangeInvalid') as string) ?? '';
+  }
+
   // OIDs already selected, so cm-dictionary's typeahead excludes them from further results
   selectedIds = computed(() =>
     this.recipientList()
@@ -135,7 +141,13 @@ export class MessageBoardEntryPanelComponent implements OnInit {
     const createMode = this.isCreateMode();
 
     const groupValidators = [
-      this.customValidators.startNotAfterEndValidator('startDate', 'endDate', 'End Date cannot be before Start Date.'),
+      this.customValidators.startDateTimeNotAfterEndDateTimeValidator(
+        'startDate',
+        'startTime',
+        'endDate',
+        'endTime',
+        'End Date/Time cannot be before Start Date/Time.'
+      ),
     ];
 
     if (createMode) {
