@@ -249,7 +249,6 @@ export class InterfaceStatusComponent
     // Apply expansion filtering (hide children of collapsed DAY rows)
     // Interface rows are always visible (just section headers, not collapsible)
     const result: InterfaceTreeRow[] = [];
-    let currentDay: string | null = null;
     let dayExpanded = false;
 
     for (const row of allRows) {
@@ -258,7 +257,6 @@ export class InterfaceStatusComponent
         result.push(row);
       } else if (row.kind === 'day') {
         // Day row: collapsible
-        currentDay = row.key;
         dayExpanded = expanded.has(row.key);
         result.push(row);
       } else if (row.kind === 'txn') {

@@ -425,7 +425,7 @@
       [transactionTime]="selectedTxnRow() ? txnTime(selectedTxnRow()!) : ''"
       [loading]="transactionLoading()"
       (closed)="closeDetail()"
-      (numberSearch)="onTransactionSearch($event)"
+      (numberSearch)="onNumberSearch($event)"
     ></cm-interface-transaction-detail>
   </div>
   }
