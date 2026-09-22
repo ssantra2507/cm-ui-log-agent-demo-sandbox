@@ -230,18 +230,13 @@ export class MessageBoardComponent
   }
 
   openEditPanel(definition: MsgBoardMessageDefinition): void {
-    this.messageBoardService
-      .getMessageBoardRecipient(definition.ReferenceID)
-      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
-      .subscribe((recipient) => {
-        this.sidebarCommentService.setMessageBoardSidebarStatus(true);
-        this.sidebarCommentService.setMessageBoardDetails({
-          message: definition,
-          recipients: recipient ? [recipient] : [],
-          isCreateMode: false,
-          id: 'sidebarMessageBoard',
-        });
-      });
+    this.sidebarCommentService.setMessageBoardSidebarStatus(true);
+    this.sidebarCommentService.setMessageBoardDetails({
+      message: definition,
+      recipients: definition.Recipients ?? [],
+      isCreateMode: false,
+      id: 'sidebarMessageBoard',
+    });
   }
 
   deleteMessage(definition: MsgBoardMessageDefinition): void {

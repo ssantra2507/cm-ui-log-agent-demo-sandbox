@@ -108,8 +108,6 @@ export class MessageBoardEntryPanelComponent implements OnInit {
   }
 
   private initForm(): void {
-    const now = new Date();
-    const endDefault = new Date(now.getTime() + 24 * 60 * 60 * 1000); // +24 hours
     const currentMessageData = this.messageData();
     const currentRecipients = this.recipients();
     const createMode = this.isCreateMode();
@@ -141,22 +139,10 @@ export class MessageBoardEntryPanelComponent implements OnInit {
             this.customValidators.noInvalidCacheCharacters(),
           ]),
           message: new FormControl(currentMessageData?.Message ?? ''),
-          startDate: new FormControl(
-            currentMessageData?.StartDate ? new Date(currentMessageData.StartDate) : now,
-            [Validators.required]
-          ),
-          startTime: new FormControl(
-            currentMessageData?.StartTime ? new Date(currentMessageData.StartTime) : now,
-            [Validators.required]
-          ),
-          endDate: new FormControl(
-            currentMessageData?.EndDate ? new Date(currentMessageData.EndDate) : endDefault,
-            [Validators.required]
-          ),
-          endTime: new FormControl(
-            currentMessageData?.EndTime ? new Date(currentMessageData.EndTime) : endDefault,
-            [Validators.required]
-          ),
+          startDate: new FormControl(currentMessageData?.StartDate ?? null, [Validators.required]),
+          startTime: new FormControl(currentMessageData?.StartTime ?? null, [Validators.required]),
+          endDate: new FormControl(currentMessageData?.EndDate ?? null, [Validators.required]),
+          endTime: new FormControl(currentMessageData?.EndTime ?? null, [Validators.required]),
           sendToAll: new FormControl(currentMessageData?.SendToAll ?? false),
         },
         { validators: groupValidators }
