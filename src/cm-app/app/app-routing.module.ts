@@ -118,6 +118,10 @@ export const routes: Routes = [
     loadChildren: () =>
       import('src/cm-system-management/interface-status/interface-status-routing.module').then(
         (m) => m.interfaceStatusRoutes
+      ),
+    canActivate: [AuthenticationGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+  },
    * Monitor Processor Status (System Manager -> Monitor Processor Status). Top-level for the same
    * reason system-security, files-interfaces and patient-data-management are: 'system-management'
    * children are a bare ':FunctionCode' catch-all owned by the dictionaries screen, so MPS would be
