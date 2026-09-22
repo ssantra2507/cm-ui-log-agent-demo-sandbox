@@ -32,7 +32,7 @@ import {
   ReporTrackDocumentListItem,
   ReporTrackDocumentListQuery,
 } from 'projects/cm-midas-api';
-import { Observable, of, Subscription, EMPTY } from 'rxjs';
+import { forkJoin, Observable, of, Subscription, EMPTY } from 'rxjs';
 import { catchError, filter, map, switchMap, take, tap } from 'rxjs/operators';
 import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
@@ -562,18 +562,29 @@ export class QualityManagementComponent
   /** get URL Query and QMNo site parameter values */
   private loadParameters(): void {
     // Get all other QMNo parameters if ENABLE QMNo is true.
-    this.subSink.sink = this.qmEventService.getSiteParameter().pipe(
-      catchError((err) => {
-        console.error('Failed to load the QM site parameter.', err);
-        return of({} as QualityManagementSiteParameter);
-      })
-    ).subscribe((parameter: QualityManagementSiteParameter) => {
+    // The InterQual column is gated on BOTH the QM-level IsInterQualEnabled flag and the
+    // system-wide INTERQUALMRS? site parameter, so both are resolved together before the General
+    // tab decides whether to render the column at all.
+    this.subSink.sink = forkJoin([
+      this.qmEventService.getSiteParameter().pipe(
+        catchError((err) => {
+          console.error('Failed to load the QM site parameter.', err);
+          return of({} as QualityManagementSiteParameter);
+        })
+      ),
+      this.coreService.getSiteParameter('INTERQUALMRS?').pipe(
+        catchError((err) => {
+          console.error('Failed to load the INTERQUALMRS? site parameter.', err);
+          return of('N');
+        })
+      ),
+    ]).subscribe(([parameter, interQualMRS]: [QualityManagementSiteParameter, string]) => {
       if (parameter.CanUserEditQMNumber) {
         this.isQMAllowTOEdit = true;
       }
       this.qmEventService.surgeFlagStatus = parameter.SurgicalProcedureDictionary;
       this.qmEventService.IsDefaultPhysServiceAllowed = parameter.IsDefaultPhysServiceAllowed;
-      this.qmEventService.isInterQualEnabled = !!parameter.IsInterQualEnabled;
+      this.qmEventService.isInterQualEnabled = !!parameter.IsInterQualEnabled && interQualMRS === 'Y';
       if (this.qmEventService.isInterQualEnabled) {
         // Only pay for the CERMe client bundle on sites that actually have InterQual licensed.
         this.scriptLoader
