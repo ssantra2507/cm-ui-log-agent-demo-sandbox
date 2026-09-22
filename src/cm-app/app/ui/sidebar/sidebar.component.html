@@ -389,7 +389,7 @@
         <div class="body-lg--bold mb-0 review-comments" [id]="'sidebarMessageBoard'">
           {{ messageBoardDetails?.isCreateMode ? 'New Message' : 'Edit Message' }}
         </div>
-        <sympl-tertiary-button type="button" icon="si-x" aria-label="close" (click)="closeSideBar()">
+        <sympl-tertiary-button type="button" icon="si-x" aria-label="close" (click)="onMessageBoardClose()">
         </sympl-tertiary-button>
       </div>
       <div class="messageboard-content">
@@ -400,6 +400,7 @@
           [isCreateMode]="messageBoardDetails.isCreateMode"
           (saved)="onMessageBoardSaved()"
           (cancelled)="closeSideBar()"
+          (closeDeclined)="onMessageBoardCloseDeclined()"
         ></cm-app-message-board-entry-panel>
         }
       </div>

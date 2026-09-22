@@ -202,5 +202,18 @@
         </ng-template>
       </p-table>
     </div>
+
+    <!-- bottom bar (page actions) -->
+    <div class="message-board-footer bottom-buttons global-actions">
+      <div class="button-section d-flex justify-content-end">
+        <sympl-tertiary-button
+          type="button"
+          text="Cancel"
+          class="text-nowrap"
+          aria-label="Close Message Board"
+          (click)="onCancel()"
+        ></sympl-tertiary-button>
+      </div>
+    </div>
   </div>
 </div>

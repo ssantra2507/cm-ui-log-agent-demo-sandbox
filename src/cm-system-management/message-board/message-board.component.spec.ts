@@ -1,24 +1,29 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { EventEmitter } from '@angular/core';
-import { of, Subject, throwError } from 'rxjs';
+import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 import { MessageBoardComponent } from './message-board.component';
 import { MessageBoardService } from 'src/cm-services/message-board/message-board.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { AuthenticationService, PatientService, OpenitemsService } from 'src/cm-services/public-api';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
+import { HelpService } from 'src/cm-help/service/help.service';
 
 describe('MessageBoardComponent', () => {
   let component: MessageBoardComponent;
   let fixture: ComponentFixture<MessageBoardComponent>;
   let mockMessageBoardService: jasmine.SpyObj<MessageBoardService>;
-  let mockSidebarCommentService: jasmine.SpyObj<SidebarCommentsService>;
+  let mockSidebarCommentService: any;
+  let sidebarStatus: BehaviorSubject<boolean>;
+  let messageBoardSaved: Subject<void>;
+  let messageBoardCloseDeclined: Subject<void>;
   let mockAuthService: any;
   let mockPatientService: any;
   let mockModalService: jasmine.SpyObj<BsModalService>;
   let mockRouter: jasmine.SpyObj<Router>;
+  let mockOpenItems: any;
 
   const mockDefinitions = {
     Definitions: [
@@ -48,10 +53,24 @@ describe('MessageBoardComponent', () => {
       'getMessageBoardRecipient',
       'setupMessageBoardRecipientDLU',
     ]);
-    mockSidebarCommentService = jasmine.createSpyObj('SidebarCommentsService', [
-      'setMessageBoardSidebarStatus',
-      'setMessageBoardDetails',
-    ]);
+    sidebarStatus = new BehaviorSubject<boolean>(false);
+    messageBoardSaved = new Subject<void>();
+    messageBoardCloseDeclined = new Subject<void>();
+    mockSidebarCommentService = {
+      showMessageBoardSidebar: sidebarStatus,
+      messageBoardSaved$: messageBoardSaved.asObservable(),
+      messageBoardCloseDeclined$: messageBoardCloseDeclined.asObservable(),
+      getMessageBoardSidebarStatus: jasmine
+        .createSpy('getMessageBoardSidebarStatus')
+        .and.callFake(() => sidebarStatus.asObservable()),
+      setMessageBoardSidebarStatus: jasmine
+        .createSpy('setMessageBoardSidebarStatus')
+        .and.callFake((state: boolean) => sidebarStatus.next(state)),
+      setMessageBoardDetails: jasmine.createSpy('setMessageBoardDetails'),
+      requestCloseMessageBoardSidebar: jasmine.createSpy('requestCloseMessageBoardSidebar'),
+      notifyMessageBoardSaved: jasmine.createSpy('notifyMessageBoardSaved'),
+      notifyMessageBoardCloseDeclined: jasmine.createSpy('notifyMessageBoardCloseDeclined'),
+    };
     mockAuthService = {
       getUser: jasmine.createSpy('getUser').and.returnValue({ OID: 100 }),
       hasFunctionOrWorklistFunctionSecurity: jasmine.createSpy('hasFunctionOrWorklistFunctionSecurity').and.returnValue(true),
@@ -64,10 +83,11 @@ describe('MessageBoardComponent', () => {
     mockModalService.onHidden = new EventEmitter<any>();
     mockRouter = jasmine.createSpyObj('Router', ['navigate', 'navigateByUrl']);
     (mockRouter as any).currentNavigation = jasmine.createSpy().and.returnValue(null);
+    (mockRouter as any).routeReuseStrategy = { shouldReuseRoute: () => true };
 
-    const mockOpenItemsService: any = {
+    mockOpenItems = {
       getItemList: jasmine.createSpy('getItemList').and.returnValue([]),
-      registerItem: jasmine.createSpy('registerItem'),
+      registerItem: jasmine.createSpy('registerItem').and.returnValue(5),
       setItemRoute: jasmine.createSpy('setItemRoute'),
       removeItem: jasmine.createSpy('removeItem'),
       getItemIndexByProp: jasmine.createSpy('getItemIndexByProp').and.returnValue(-1),
@@ -97,8 +117,21 @@ describe('MessageBoardComponent', () => {
         { provide: PatientService, useValue: mockPatientService },
         { provide: BsModalService, useValue: mockModalService },
         { provide: Router, useValue: mockRouter },
-        { provide: OpenitemsService, useValue: mockOpenItemsService },
-        { provide: SessionStorageService, useValue: {} },
+        { provide: OpenitemsService, useValue: mockOpenItems },
+        {
+          provide: HelpService,
+          useValue: { loadHelpDocument: jasmine.createSpy('loadHelpDocument') },
+        },
+        {
+          provide: SessionStorageService,
+          useValue: {
+            getItem: jasmine.createSpy('getItem'),
+            getItemAsValue: jasmine.createSpy('getItemAsValue'),
+            getItemAsString: jasmine.createSpy('getItemAsString'),
+            setItem: jasmine.createSpy('setItem'),
+            removeItem: jasmine.createSpy('removeItem'),
+          },
+        },
         {
           provide: ActivatedRoute,
           useValue: {
@@ -127,7 +160,7 @@ describe('MessageBoardComponent', () => {
     });
 
     it('should default searchText to empty', () => {
-      expect(component.searchText()).toBe('');
+      expect(component.searchInputValue()).toBe('');
     });
   });
 
@@ -187,16 +220,18 @@ describe('MessageBoardComponent', () => {
       component.onFilterChange('all');
       expect(component.selectedFilter()).toBe('all');
       expect(mockMessageBoardService.getMessageBoardDefinitions).toHaveBeenCalledWith(
-        true, false, false, undefined
+        true, false, false
       );
     });
 
-    it('should pass sentToYou=true when filter is sentToYou', () => {
+    it('should fetch all messages then narrow client-side when filter is sentToYou', () => {
       mockMessageBoardService.getMessageBoardDefinitions.calls.reset();
       component.onFilterChange('sentToYou');
       expect(mockMessageBoardService.getMessageBoardDefinitions).toHaveBeenCalledWith(
-        false, true, false, undefined
+        true, false, false
       );
+      expect(component.messages().length).toBe(1);
+      expect(component.messages()[0].Subject).toBe('Test Message 1');
     });
 
     it('should update includeExpired and reload', () => {
@@ -206,11 +241,11 @@ describe('MessageBoardComponent', () => {
       expect(mockMessageBoardService.getMessageBoardDefinitions).toHaveBeenCalled();
     });
 
-    it('should update searchText and reload', () => {
+    it('should update searchText and filter client-side without refetching', () => {
       mockMessageBoardService.getMessageBoardDefinitions.calls.reset();
-      component.onSearchChange('test');
-      expect(component.searchText()).toBe('test');
-      expect(mockMessageBoardService.getMessageBoardDefinitions).toHaveBeenCalled();
+      component.onSearchInputChange('test');
+      expect(component.searchInputValue()).toBe('test');
+      expect(mockMessageBoardService.getMessageBoardDefinitions).not.toHaveBeenCalled();
     });
   });
 
@@ -228,11 +263,16 @@ describe('MessageBoardComponent', () => {
       });
     });
 
-    it('should fetch recipients then open edit panel', () => {
-      const testDef = mockDefinitions.Definitions[0];
+    it('should open the edit panel with the selected message and its recipients', () => {
+      const testDef = { ...mockDefinitions.Definitions[0], Recipients: [] };
       component.openEditPanel(testDef);
-      expect(mockMessageBoardService.getMessageBoardRecipient).toHaveBeenCalledWith(1);
       expect(mockSidebarCommentService.setMessageBoardSidebarStatus).toHaveBeenCalledWith(true);
+      expect(mockSidebarCommentService.setMessageBoardDetails).toHaveBeenCalledWith({
+        message: testDef,
+        recipients: [],
+        isCreateMode: false,
+        id: 'sidebarMessageBoard',
+      });
     });
   });
 
@@ -266,10 +306,60 @@ describe('MessageBoardComponent', () => {
     });
   });
 
-  describe('Close form', () => {
-    it('should navigate to home on closeForm', () => {
-      component.closeForm();
+  describe('Module exit', () => {
+    beforeEach(() => fixture.detectChanges());
+
+    it('should exit immediately when the entry panel is closed', fakeAsync(() => {
+      component.onCancel();
+      tick(100);
+      expect(mockSidebarCommentService.requestCloseMessageBoardSidebar).not.toHaveBeenCalled();
+      expect(mockSidebarCommentService.setMessageBoardSidebarStatus).toHaveBeenCalledWith(false);
       expect(mockRouter.navigate).toHaveBeenCalledWith(['/home']);
-    });
+    }));
+
+    it('should ask the entry panel to close first and not exit until it does', fakeAsync(() => {
+      component.openCreatePanel();
+      mockRouter.navigate.calls.reset();
+
+      component.onCancel();
+      tick(100);
+      expect(mockSidebarCommentService.requestCloseMessageBoardSidebar).toHaveBeenCalled();
+      expect(mockRouter.navigate).not.toHaveBeenCalled();
+
+      sidebarStatus.next(false);
+      tick(100);
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['/home']);
+    }));
+
+    it('should abandon the exit when the entry panel declines to close', fakeAsync(() => {
+      component.openCreatePanel();
+      mockRouter.navigate.calls.reset();
+
+      component.onCancel();
+      messageBoardCloseDeclined.next();
+      tick(100);
+      expect(mockRouter.navigate).not.toHaveBeenCalled();
+    }));
+
+    it('should not exit when the panel is closed by its own X after a declined exit', fakeAsync(() => {
+      component.openCreatePanel();
+      mockRouter.navigate.calls.reset();
+
+      component.onCancel();
+      messageBoardCloseDeclined.next();
+      sidebarStatus.next(false);
+      tick(100);
+      expect(mockRouter.navigate).not.toHaveBeenCalled();
+    }));
+
+    it('should route the footer pill X through the same exit path', fakeAsync(() => {
+      component.openCreatePanel();
+      mockRouter.navigate.calls.reset();
+
+      mockOpenItems.pillCloseEvent.next({ id: component.footerItemIndex, closeDirtyForm: false });
+      tick(100);
+      expect(mockSidebarCommentService.requestCloseMessageBoardSidebar).toHaveBeenCalled();
+      expect(mockRouter.navigate).not.toHaveBeenCalled();
+    }));
   });
 });

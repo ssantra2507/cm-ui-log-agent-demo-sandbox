@@ -111,7 +111,7 @@ form {
 // validation message appearing/disappearing never shifts the fields below it. Sized for
 // up to two lines - narrow columns like the time fields can wrap a longer message.
 .field-error {
-  height: 2.25rem;
+  height: 1rem;
   margin-top: 0.25rem;
   overflow: hidden;
 }

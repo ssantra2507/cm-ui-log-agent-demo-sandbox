@@ -55,6 +55,7 @@ export class MessageBoardEntryPanelComponent implements OnInit {
 
   saved = output<void>();
   cancelled = output<void>();
+  closeDeclined = output<void>();
 
   // Services with inject()
   private destroyRef = inject(DestroyRef);
@@ -92,12 +93,7 @@ export class MessageBoardEntryPanelComponent implements OnInit {
   constructor() {
     // Angular 21 effect - react to input changes (must be in injection context)
     effect(() => {
-      // Track input changes
-      const data = this.messageData();
-      const mode = this.isCreateMode();
-      const recipientData = this.recipients();
-
-      // Re-initialize when inputs change
+      // initForm() reads all three inputs, which is what registers them as dependencies here
       this.initForm();
       this.checkAuthorization();
       this.initializeCommentComponent();
@@ -234,19 +230,24 @@ export class MessageBoardEntryPanelComponent implements OnInit {
   }
 
   onSave(): void {
+    this.submitEntry();
+  }
+
+  // Returns false when validation kept the panel open.
+  private submitEntry(): boolean {
     this.submittedInvalid.set(false);
     const form = this.entryForm();
 
     if (form.invalid) {
       this.submittedInvalid.set(true);
       form.markAllAsTouched();
-      return;
+      return false;
     }
 
     // Validate recipients when sendToAll is unchecked
     if (!this.sendToAll() && this.recipientList().length === 0) {
       this.submittedInvalid.set(true);
-      return;
+      return false;
     }
 
     const formValue = form.getRawValue();
@@ -271,9 +272,11 @@ export class MessageBoardEntryPanelComponent implements OnInit {
           this.saved.emit();
         },
         error: () => {
-          // Error handling
+          this.closeDeclined.emit();
         },
       });
+
+    return true;
   }
 
   onCancel(): void {
@@ -301,11 +304,15 @@ export class MessageBoardEntryPanelComponent implements OnInit {
         .subscribe(() => {
           const result = modalRef.content?.value;
           if (result === 'Yes') {
-            this.onSave();
+            if (!this.submitEntry()) {
+              this.closeDeclined.emit();
+            }
           } else if (result === 'No') {
             this.cancelled.emit();
+          } else {
+            // 'Cancel' or Escape/backdrop => stay in panel
+            this.closeDeclined.emit();
           }
-          // 'Cancel' or Escape/backdrop => stay in panel, do nothing
         });
     } else {
       this.cancelled.emit();

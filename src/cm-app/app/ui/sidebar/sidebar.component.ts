@@ -44,6 +44,7 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 import { DOCUMENT } from '@angular/common';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
+import { MessageBoardEntryPanelComponent } from 'src/cm-system-management/message-board/message-board-entry-panel/message-board-entry-panel.component';
 import { FavoritelookupComponent } from './favoritelookup/favoritelookup.component';
 
 type UICMFunction = FunctionListItem & CMFunction;
@@ -120,6 +121,8 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   // eslint-disable-next-line no-undef
   @ViewChild('listDashboards') listRefDashboards!: ElementRef<HTMLSymplListElement>;
+
+  @ViewChild(MessageBoardEntryPanelComponent) messageBoardPanel?: MessageBoardEntryPanelComponent;
 
   /** Constructor for Sidebar Component
    * @param authenticationService is the authentication service
@@ -699,11 +702,30 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
         tap((details: MessageBoardEntryObj) => (this.messageBoardDetails = details))
       )
       .subscribe();
+
+    this.subSink.sink = this.sidebarCommentStatus.messageBoardCloseRequest$.subscribe(() => {
+      if (this.showMessageBoard) {
+        this.onMessageBoardClose();
+      }
+    });
   }
 
   public onMessageBoardSaved() {
     this.sidebarCommentStatus.notifyMessageBoardSaved();
     this.closeSideBar();
+  }
+
+  // Every close goes through the panel so its unsaved-changes prompt runs.
+  public onMessageBoardClose() {
+    if (this.messageBoardPanel) {
+      this.messageBoardPanel.onCancel();
+    } else {
+      this.closeSideBar();
+    }
+  }
+
+  public onMessageBoardCloseDeclined() {
+    this.sidebarCommentStatus.notifyMessageBoardCloseDeclined();
   }
 
   private toggleSidebarVisibility(show: boolean): void {

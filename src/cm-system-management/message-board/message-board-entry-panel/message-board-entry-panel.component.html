@@ -176,16 +176,12 @@
   </div>
 
   <!-- Footer buttons -->
+  @if (!isReadOnly()) {
   <div class="footer-buttons d-flex justify-content-end gap-2">
-    <sympl-secondary-button
-      text="Cancel"
-      (click)="onCancel()"
-    ></sympl-secondary-button>
-    @if (!isReadOnly()) {
     <sympl-primary-button
       text="Send Message"
       type="submit"
     ></sympl-primary-button>
-    }
   </div>
+  }
 </form>
