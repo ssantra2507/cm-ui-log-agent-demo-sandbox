@@ -155,6 +155,19 @@ export interface ReportDocumentImportResult {
   Message: string;
 }
 
+/** Duplicate result — `ReporTrackController.ReportDocumentDuplicateResult`; status vocabulary shared with import. */
+export interface ReportDocumentDuplicateResult {
+  Status: ReportDocumentImportStatus;
+  Duplicated: boolean;
+  IsDocument: boolean;
+  SourceName: string;
+  /** Name the copy was stored under. */
+  DuplicatedAs: string;
+  /** Populated only for `UnresolvedElements`, where the copy IS stored. */
+  UnresolvedElements: string[];
+  Message: string;
+}
+
 /**
  * Wrapper service for the ReporTrack Report Group definition screen (17.15).
  *
@@ -862,19 +875,46 @@ export class ReportingService {
   }
 
   /**
-   * Live name-uniqueness check for the Import dialog's rename field — the same
-   * `ReporTrackReportIsNameUnique` endpoint legacy's `GetNewName` loop calls (`:955-957`) and the same one
-   * `schedule-report.component.ts`'s async validator uses, so the two surfaces can never disagree.
+   * Duplicates one landing-list row under `newName` (`ReporTrackReportDocumentDuplicate`, gated `RPD`).
    *
-   * `ReportOID = 0` with empty `NewOrSaveAs`/`ReportType` is the "brand new name" form of the call, exactly
-   * as the server's own import path invokes it (`ReporTrackController.cs:1526`).
+   * Hand-written for the same reason as the two import calls above: `projects/cm-midas-api` predates the
+   * endpoint and a regeneration rewrites every file in that project.
    */
-  public reportDocumentNameIsUnique(name: string): Observable<boolean> {
+  public duplicateReportDocument(
+    row: ReportDocumentRow,
+    newName: string
+  ): Observable<ReportDocumentDuplicateResult> {
+    return this.httpClient.post<ReportDocumentDuplicateResult>(
+      `${this.configuration?.basePath ?? ''}/api/ReporTrack/ReporTrackReportDocumentDuplicate`,
+      {
+        SourceName: row?.name ?? '',
+        IsDocument: row?.reportType === 'ReporTrack Document',
+        NewName: (newName ?? '').trim(),
+      }
+    );
+  }
+
+  /**
+   * Live name-uniqueness check for the Import/Duplicate dialogs' name field — the same
+   * `ReporTrackReportIsNameUnique` endpoint legacy's `GetNewName` loop calls (`ReportName.vb`:337) and the
+   * same one `schedule-report.component.ts`'s async validator uses, so the surfaces can never disagree.
+   *
+   * `NewOrSaveAs` is NOT a free-text/logging field — legacy passes the actual dialog title (`ReportName.vb`
+   * `Me.Text = "New Report"` / `"New Document"` etc., :653-702) as the 3rd positional argument, and the
+   * server-side default (`ServerFactory.vb`:11984, `Optional … = ""`) is only what a caller gets who never
+   * supplies it — legacy's own name-uniqueness call site never actually leaves it blank. `ReportType` is
+   * genuinely omitted by that call site (its default, `""`, is legacy-correct here).
+   *
+   * `isDocument` selects "New Report" vs "New Document" — Duplicate and Import both create a brand-new
+   * record, never a Save-As, so those are the only two legacy titles that apply.
+   */
+  public reportDocumentNameIsUnique(name: string, isDocument: boolean): Observable<boolean> {
     const candidate = (name ?? '').trim();
     if (!candidate) {
       return of(false);
     }
-    return this.scheduleReportingService.reporTrackReportIsNameUnique(candidate, 0, '', '');
+    const newOrSaveAs = isDocument ? 'New Document' : 'New Report';
+    return this.scheduleReportingService.reporTrackReportIsNameUnique(candidate, 0, newOrSaveAs, '');
   }
 
   /** Maps a dictionary lookup result set onto document rows carrying Name + OID. */

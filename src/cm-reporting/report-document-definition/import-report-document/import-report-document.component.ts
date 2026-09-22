@@ -28,6 +28,7 @@ import {
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { normalizeReportDocumentName, stripTrailingUnderscores } from '../report-document-name';
 import { ImportReportDocumentTestIds } from './import-report-document.testids';
 
 /** What the caller receives once — and only once — the server has actually imported the definition. */
@@ -133,7 +134,7 @@ export class ImportReportDocumentComponent implements OnDestroy {
         debounceTime(NAME_CHECK_DEBOUNCE_MS),
         distinctUntilChanged(),
         switchMap((name) =>
-          this.reportingService.reportDocumentNameIsUnique(name).pipe(
+          this.reportingService.reportDocumentNameIsUnique(name, this.isDocument).pipe(
             map((isUnique) => ({ name, isUnique })),
             // A failed check must not block the user: the server checks again on import and is the
             // authority, so an unreachable check clears the inline error rather than inventing one.
@@ -243,7 +244,7 @@ export class ImportReportDocumentComponent implements OnDestroy {
    * (`GetNewName`, `:945-949`); `NameInFile` is the fallback when the strip left nothing.
    */
   private enterNameStep(result: ReportDocumentImportInspectResult): void {
-    const seeded = ImportReportDocumentComponent.normalizeName(
+    const seeded = normalizeReportDocumentName(
       (result?.SuggestedName || result?.NameInFile || '').trim()
     );
     this.newName.set(seeded);
@@ -279,49 +280,45 @@ export class ImportReportDocumentComponent implements OnDestroy {
 
   // ---- Step 3: name and import
 
-  /** Max length of the imported name, per legacy `ReportName.vb:111` (`txtReportName.MaxLength = 25`). */
-  private static readonly MaxNameLength = 25;
-
-  /**
-   * Punctuation/symbols `ReportName.vb`'s `CheckReport()` substitutes to `_` (`:322`). Whitespace gets the
-   * same treatment there and in the `KeyPress` handler (`:812-818`).
-   */
-  private static readonly SubstitutedChars = new Set('~`@#$%^&*()-{};\':"/<>,.=|\\!?[]'.split(''));
-
-  /**
-   * Legacy forces uppercase and restricts to letters/digits/underscore in real time via `txtReportName`'s
-   * `KeyPress` handler (`ReportName.vb:791-834`), then re-applies the same substitution on Save via
-   * `CheckReport()` (`:315-401`) — identical for Report and Document modes. Ported as one transform run on
-   * every input event: uppercase, punctuation/whitespace to `_`, anything else dropped, capped at 25 chars.
-   */
-  private static normalizeName(value: string): string {
-    let result = '';
-    for (const char of value) {
-      if (/[a-zA-Z0-9]/.test(char)) {
-        result += char.toUpperCase();
-      } else if (char === '_' || /\s/.test(char) || ImportReportDocumentComponent.SubstitutedChars.has(char)) {
-        result += '_';
-      }
-      // Anything else (e.g. control characters) is dropped, matching `KeyPress`'s `e.Handled = True`.
-    }
-    return result.slice(0, ImportReportDocumentComponent.MaxNameLength);
-  }
-
-  onNameChange(event: Event): void {
+  onNameChange(rawValue: string): void {
     // Blank-ness is checked on the RAW input, before normalizing: `normalizeName` turns whitespace into
     // `_`, so a whitespace-only value must not reach it — it would stop looking blank ("___") and both
     // wrongly fire a uniqueness check and leave `canConfirm` gated on a non-empty string of underscores.
-    const raw = (event.target as HTMLInputElement)?.value ?? '';
+    const raw = rawValue ?? '';
     this.nameError.set('');
     if (!raw.trim()) {
       this.newName.set('');
       this.checkingName.set(false);
       return;
     }
-    const value = ImportReportDocumentComponent.normalizeName(raw);
+    const value = normalizeReportDocumentName(raw);
     this.newName.set(value);
     this.checkingName.set(true);
     this.nameInput$.next(value.trim());
+  }
+
+  /**
+   * `sympl-text-field` has no native `maxlength` reflected onto its inner input (`maxchar` only drives its
+   * own counter/validity, never truncates), so `[value]="newName()"` re-clamping through the Stencil prop
+   * round-trip is the only signal-side enforcement — not visible fast enough while typing. Writing the
+   * ALREADY-normalized (25-char-capped) value straight back onto the real native input here, synchronously
+   * in the same `input` event, clamps what is on screen immediately rather than waiting on that round-trip.
+   */
+  onNameInput(event: Event): void {
+    const inputEl = event.target as HTMLInputElement | null;
+    this.onNameChange(inputEl?.value ?? '');
+    if (inputEl) {
+      inputEl.value = this.newName();
+    }
+  }
+
+  /**
+   * CF-001 — a blank name was already blocking `canConfirm` with no error affordance saying why. `nameError`
+   * itself stays reserved for the async taken-name check, so a blank field does not need to wait on that
+   * check (or its debounce) before showing anything.
+   */
+  get nameFieldError(): string {
+    return this.newName().trim() ? this.nameError() : 'Required';
   }
 
   /**
@@ -348,9 +345,7 @@ export class ImportReportDocumentComponent implements OnDestroy {
     if (!this.canConfirm) {
       return;
     }
-    // Trailing underscores are stripped only at save time in legacy (`CheckReport`, `ReportName.vb:334-336`),
-    // not while typing.
-    this.newName.set(this.newName().trim().replace(/_+$/, ''));
+    this.newName.set(stripTrailingUnderscores(this.newName()));
     if (!this.newName()) {
       return;
     }

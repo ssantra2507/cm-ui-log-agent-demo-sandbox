@@ -322,7 +322,7 @@ describe('ImportReportDocumentComponent', () => {
       reportingService.inspectReportDocumentImport.and.returnValue(of(inspect()));
 
       component.onFileChosen(fileEvent());
-      component.onNameChange({ target: { value: '___' } } as unknown as Event);
+      component.onNameChange('___');
       tick(300);
       expect(component.canConfirm).toBeTrue();
 
@@ -362,13 +362,13 @@ describe('ImportReportDocumentComponent', () => {
 
     /** Verifies the debounced re-check clears a collision as soon as a free name is typed. */
     it('should clear the collision when the edited name is unique', fakeAsync(() => {
-      component.onNameChange({ target: { value: 'Fresh name' } } as unknown as Event);
+      component.onNameChange('Fresh name');
       expect(component.checkingName()).toBeTrue();
       expect(component.canConfirm).toBeFalse();
 
       tick(300);
 
-      expect(reportingService.reportDocumentNameIsUnique).toHaveBeenCalledWith('FRESH_NAME');
+      expect(reportingService.reportDocumentNameIsUnique).toHaveBeenCalledWith('FRESH_NAME', false);
       expect(component.checkingName()).toBeFalse();
       expect(component.nameError()).toBe('');
       expect(component.canConfirm).toBeTrue();
@@ -378,32 +378,79 @@ describe('ImportReportDocumentComponent', () => {
     it('should surface a taken edited name and keep Import gated', fakeAsync(() => {
       reportingService.reportDocumentNameIsUnique.and.returnValue(of(false));
 
-      component.onNameChange({ target: { value: 'Taken name' } } as unknown as Event);
+      component.onNameChange('Taken name');
       tick(300);
 
       expect(component.nameError()).toContain('already exists');
+      expect(component.nameFieldError).toContain('already exists');
       expect(component.canConfirm).toBeFalse();
     }));
 
     /** Verifies a blank name gates Import without firing a pointless uniqueness call. */
     it('should gate Import on a blank name without calling the server', fakeAsync(() => {
-      component.onNameChange({ target: { value: '   ' } } as unknown as Event);
+      component.onNameChange('   ');
       tick(300);
 
       expect(reportingService.reportDocumentNameIsUnique).not.toHaveBeenCalled();
       expect(component.canConfirm).toBeFalse();
     }));
 
+    /** CF-001 — a blank name must say why it blocks Import, not just block it. */
+    it('should surface "Required" for a blank name', fakeAsync(() => {
+      component.onNameChange('');
+      tick(300);
+
+      expect(component.nameFieldError).toBe('Required');
+    }));
+
+    /** A document import must check uniqueness tagged as a document, not silently as a report. */
+    it('should tag the uniqueness check as a document for a document import', fakeAsync(() => {
+      reportingService.inspectReportDocumentImport.and.returnValue(of(inspect({ IsDocument: true })));
+      component.onFileChosen(fileEvent());
+      component.onNameChange('Fresh name');
+      tick(300);
+
+      expect(reportingService.reportDocumentNameIsUnique).toHaveBeenCalledWith('FRESH_NAME', true);
+    }));
+
     /** Verifies an unreachable check does not strand the user behind a stale error. */
     it('should not block on a failed uniqueness check', fakeAsync(() => {
       reportingService.reportDocumentNameIsUnique.and.returnValue(throwError(() => new Error('500')));
 
-      component.onNameChange({ target: { value: 'Fresh name' } } as unknown as Event);
+      component.onNameChange('Fresh name');
       tick(300);
 
       expect(component.nameError()).toBe('');
       expect(component.canConfirm).toBeTrue();
     }));
+  });
+
+  describe('onNameInput (DOM-level 25-char clamp)', () => {
+    /**
+     * `sympl-text-field` never reflects `maxchar` onto its inner input as a real `maxlength`, so nothing
+     * stops the browser from accepting more than 25 keystrokes. `onNameInput` has to write the clamped
+     * value straight back onto the native input, not just onto the `newName` signal.
+     */
+    it('should clamp the native input value to 25 characters', () => {
+      const inputEl = { value: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' } as HTMLInputElement;
+
+      component.onNameInput({ target: inputEl } as unknown as Event);
+
+      expect(inputEl.value.length).toBe(25);
+      expect(inputEl.value).toBe(component.newName());
+    });
+
+    it('should also apply the uppercase/substitution transform live', () => {
+      const inputEl = { value: 'my name' } as HTMLInputElement;
+
+      component.onNameInput({ target: inputEl } as unknown as Event);
+
+      expect(inputEl.value).toBe('MY_NAME');
+    });
+
+    it('should not throw on an event with no target', () => {
+      expect(() => component.onNameInput({} as Event)).not.toThrow();
+    });
   });
 
   describe('ReportDocumentImportStatus branches — import', () => {

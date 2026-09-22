@@ -10,7 +10,13 @@ import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleRepo
 import { Dictionary } from 'projects/cm-midas-api/model/dictionary';
 import { ReporTrackGroupItemList } from 'projects/cm-midas-api/model/reporTrackGroupItemList';
 import { UserReportDefn } from 'projects/cm-midas-api/model/userReportDefn';
-import { LEGACY_REPORTRACK_LITERAL, ReportingService, UserReportDefnRow } from './reporting.service';
+import {
+  LEGACY_REPORTRACK_LITERAL,
+  ReportDocumentImportStatus,
+  ReportDocumentRow,
+  ReportingService,
+  UserReportDefnRow,
+} from './reporting.service';
 
 describe('ReportingService (17.15 Report Group definition + 17.1 User Report Definition)', () => {
   let service: ReportingService;
@@ -1379,21 +1385,104 @@ describe('ReportingService (17.15 Report Group definition + 17.1 User Report Def
     });
   });
 
-  describe('reportDocumentNameIsUnique (17.13 Import — live/pre-flight name check)', () => {
+  describe('duplicateReportDocument (17.13 Duplicate)', () => {
+    const duplicateUrl = '/api/ReporTrack/ReporTrackReportDocumentDuplicate';
+
+    it('should POST the source name, the new name and IsDocument=false for a report row', () => {
+      const row: ReportDocumentRow = { oid: 7, name: 'MONTHLY_CENSUS', reportType: 'ReporTrack Report' };
+
+      service.duplicateReportDocument(row, '  MONTHLY_CENSUS_COPY  ').subscribe();
+
+      const req = httpMock.expectOne(duplicateUrl);
+      expect(req.request.method).toBe('POST');
+      // The whole definition stays server-side (export-then-import), so the body is only these three fields.
+      expect(req.request.body).toEqual({
+        SourceName: 'MONTHLY_CENSUS',
+        IsDocument: false,
+        NewName: 'MONTHLY_CENSUS_COPY',
+      });
+      req.flush({ Status: 'Success', Duplicated: true });
+    });
+
+    it('should send IsDocument=true for a document row', () => {
+      const row: ReportDocumentRow = { oid: 8, name: 'DISCHARGE_LTR', reportType: 'ReporTrack Document' };
+
+      service.duplicateReportDocument(row, 'DISCHARGE_LTR_COPY').subscribe();
+
+      const req = httpMock.expectOne(duplicateUrl);
+      expect(req.request.body.IsDocument).toBeTrue();
+      req.flush({ Status: 'Success', Duplicated: true });
+    });
+
+    it('should send empty strings rather than undefined when row and name are missing', () => {
+      service.duplicateReportDocument(null as unknown as ReportDocumentRow, null as unknown as string).subscribe();
+
+      const req = httpMock.expectOne(duplicateUrl);
+      expect(req.request.body).toEqual({ SourceName: '', IsDocument: false, NewName: '' });
+      req.flush({ Status: 'Failed', Duplicated: false });
+    });
+
+    it('should pass the partial-success result through untouched', (done) => {
+      const row: ReportDocumentRow = { oid: 7, name: 'MONTHLY_CENSUS', reportType: 'ReporTrack Report' };
+
+      service.duplicateReportDocument(row, 'MONTHLY_CENSUS_COPY').subscribe((result) => {
+        expect(result.Status).toBe(ReportDocumentImportStatus.UnresolvedElements);
+        expect(result.UnresolvedElements).toEqual(['Field A']);
+        done();
+      });
+
+      httpMock.expectOne(duplicateUrl).flush({
+        Status: 'UnresolvedElements',
+        Duplicated: false,
+        UnresolvedElements: ['Field A'],
+        Message: 'This report has unresolved elements that cannot be displayed in ReporTrack.',
+      });
+    });
+
+    it('should propagate the underlying HTTP error', () => {
+      const row: ReportDocumentRow = { oid: 7, name: 'MONTHLY_CENSUS', reportType: 'ReporTrack Report' };
+      let caught: unknown;
+
+      service.duplicateReportDocument(row, 'MONTHLY_CENSUS_COPY').subscribe({ error: (err) => (caught = err) });
+
+      httpMock.expectOne(duplicateUrl).flush('A valid report/document name is required.', {
+        status: 400,
+        statusText: 'Bad Request',
+      });
+
+      expect(caught).toBeTruthy();
+    });
+  });
+
+  describe('reportDocumentNameIsUnique (17.13 Import/Duplicate — live/pre-flight name check)', () => {
     it('should short-circuit a blank name to false without calling the server', (done) => {
-      service.reportDocumentNameIsUnique('   ').subscribe((isUnique) => {
+      service.reportDocumentNameIsUnique('   ', false).subscribe((isUnique) => {
         expect(isUnique).toBeFalse();
         expect(scheduleReporting.reporTrackReportIsNameUnique).not.toHaveBeenCalled();
         done();
       });
     });
 
-    it('should check a trimmed, non-blank name as a brand-new name (OID 0)', (done) => {
+    /**
+     * `NewOrSaveAs` is the legacy dialog TITLE (`ReportName.vb` `Me.Text = "New Report"`, :653), not a
+     * free-text/logging value — a blank `NewOrSaveAs` here is not what any legacy uniqueness check ever
+     * actually sends, and passing it broke the live check (AB#1755478 follow-up: always reported "taken").
+     */
+    it('should check a trimmed, non-blank name as a brand-new name (OID 0), tagged "New Report"', (done) => {
       scheduleReporting.reporTrackReportIsNameUnique.and.returnValue(of(true) as never);
 
-      service.reportDocumentNameIsUnique('  MY_REPORT  ').subscribe((isUnique) => {
+      service.reportDocumentNameIsUnique('  MY_REPORT  ', false).subscribe((isUnique) => {
         expect(isUnique).toBeTrue();
-        expect(scheduleReporting.reporTrackReportIsNameUnique).toHaveBeenCalledWith('MY_REPORT', 0, '', '');
+        expect(scheduleReporting.reporTrackReportIsNameUnique).toHaveBeenCalledWith('MY_REPORT', 0, 'New Report', '');
+        done();
+      });
+    });
+
+    it('should tag a document check "New Document"', (done) => {
+      scheduleReporting.reporTrackReportIsNameUnique.and.returnValue(of(true) as never);
+
+      service.reportDocumentNameIsUnique('MY_DOC', true).subscribe(() => {
+        expect(scheduleReporting.reporTrackReportIsNameUnique).toHaveBeenCalledWith('MY_DOC', 0, 'New Document', '');
         done();
       });
     });

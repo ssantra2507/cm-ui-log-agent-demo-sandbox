@@ -54,29 +54,30 @@
     <!-- Step 3 — the name. Legacy prompts for one in `GetNewName` (`:945-959`) and loops until it is
          unique; here the field is live-checked and Import stays gated until it is. -->
     @if (step() === 'name') {
-      <label class="field-label" for="importReportDocumentName">Name</label>
-      <!-- A native input: one free-text field with no dictionary, validation set or secure-comment
-           behaviour behind it, which is what the `cm-core` controls exist to carry. -->
-      <div [class.is-invalid]="!!nameError()">
-        <input
-          id="importReportDocumentName"
-          type="text"
-          class="form-control"
-          autocomplete="off"
-          maxlength="25"
+      <!-- `errorMessage` deliberately not bound — the CF-001 span below already carries `testIds.nameError`
+           and is the single rendered error; binding both would show the same message twice. The red border
+           is wired separately via `.is-invalid` (see the component's `.scss`), matching the same
+           wrapper-class convention `report-selection-criteria`/`user-report-processing` already use for
+           `sympl-input`-backed fields. `maxchar` is left unbound — its "x/25 characters" counter is not
+           wanted here. `(input)`, not `(symplvalue)` — the native `input` event bubbles up from the
+           unshadowed inner input, and `onNameInput` clamps it back to 25 chars directly on that DOM node,
+           synchronously; the `[value]` round-trip alone was not visibly capping it. -->
+      <div [class.is-invalid]="!!nameFieldError">
+        <sympl-text-field
+          label="Name"
           [value]="newName()"
           [attr.data-testid]="testIds.nameInput"
-          (input)="onNameChange($event)"
+          (input)="onNameInput($event)"
           (keyup.enter)="goToConfirm()"
-        />
+        ></sympl-text-field>
       </div>
       @if (checkingName()) {
         <span class="field-hint">Checking name…</span>
       }
       <!-- CF-001 — the error is rendered next to the field, not merely wired: `canConfirm` blocks the
-           action AND this span says why. -->
-      @if (nameError()) {
-        <span class="text-invalid field-error" [attr.data-testid]="testIds.nameError">{{ nameError() }}</span>
+           action AND this span says why, a blank field included via `nameFieldError`'s `'Required'`. -->
+      @if (nameFieldError) {
+        <span class="text-invalid field-error" [attr.data-testid]="testIds.nameError">{{ nameFieldError }}</span>
       }
     }
 
