@@ -23,8 +23,8 @@
           <label class="search-label">Search by subject</label>
           <div class="search-input-wrapper">
             <cm-text
-              [value]="searchText()"
-              (valueChange)="onSearchChange($event)"
+              [value]="searchInputValue()"
+              (changed)="onSearchInputChange($event)"
               placeholder="Filter by subject..."
             ></cm-text>
           </div>
@@ -70,8 +70,8 @@
         <div class="checkbox-wrapper">
           <sympl-check-box
             label="Include Expired Messages"
-            [checked]="includeExpired()"
-            (checkedChange)="onIncludeExpiredChange($event.detail)"
+            [value]="includeExpired()"
+            (symplvalue)="onIncludeExpiredChange($event.detail)"
           ></sympl-check-box>
         </div>
       </div>
@@ -90,7 +90,7 @@
     <div class="message-board-table">
       <p-table
         class="overflow-class table-selector"
-        [value]="messages()"
+        [value]="filteredMessages()"
         [sortMode]="'single'"
         [loading]="isLoading()"
         [scrollable]="true"

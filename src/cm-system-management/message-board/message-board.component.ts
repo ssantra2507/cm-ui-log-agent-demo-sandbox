@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
+  computed,
   CUSTOM_ELEMENTS_SCHEMA,
   DestroyRef,
   HostListener,
@@ -75,8 +76,14 @@ export class MessageBoardComponent
   /** Display filter: 'all' | 'sentByYou' | 'sentToYou' */
   selectedFilter = signal<string>('sentByYou');
   includeExpired = signal<boolean>(false);
-  searchText = signal<string>('');
+  /** Current subject search text — filters the grid client-side as the user types */
+  searchInputValue = signal<string>('');
   messages = signal<MsgBoardMessageDefinition[]>([]);
+  filteredMessages = computed(() => {
+    const term = this.searchInputValue().trim().toLowerCase();
+    if (!term) return this.messages();
+    return this.messages().filter(m => m.Subject?.toLowerCase().includes(term));
+  });
   isLoading = signal<boolean>(false);
   hasMBALL = signal<boolean>(false);
 
@@ -155,15 +162,37 @@ export class MessageBoardComponent
   loadMessages(): void {
     this.isLoading.set(true);
     const filter = this.selectedFilter();
-    const getAll = filter === 'all';
-    const sentToYou = filter === 'sentToYou';
+    // 'sentToYou' requires fetching all messages; client-side filtering narrows to recipient matches
+    const getAll = filter === 'all' || filter === 'sentToYou';
 
     this.messageBoardService
-      .getMessageBoardDefinitions(getAll, sentToYou, this.includeExpired(), this.searchText() || undefined)
+      .getMessageBoardDefinitions(getAll, false, this.includeExpired())
       .pipe(take(1), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (response) => {
-          this.messages.set(response?.Definitions ?? []);
+          let definitions = response?.Definitions ?? [];
+
+          // getAll=true causes the backend to ignore includeExpired for both 'all' and 'sentToYou'.
+          // Re-apply the expired rule client-side for those two filters.
+          if (getAll && !this.includeExpired()) {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            definitions = definitions.filter(m =>
+              !m.EndDate || new Date(m.EndDate) >= today
+            );
+          }
+
+          // For 'sentToYou': keep only messages where the logged-in user is an explicit recipient
+          // or the message was broadcast to all users.
+          if (filter === 'sentToYou') {
+            const currentUserOID = this.authenticationService.getUser()?.OID;
+            definitions = definitions.filter(m =>
+              m.SendToAll === true ||
+              m.Recipients?.some(r => r.Recipient?.OID === currentUserOID)
+            );
+          }
+
+          this.messages.set(definitions);
           this.isLoading.set(false);
         },
         error: () => {
@@ -185,9 +214,8 @@ export class MessageBoardComponent
     this.saveDataToSessionStorage();
   }
 
-  onSearchChange(value: string): void {
-    this.searchText.set(value);
-    this.loadMessages();
+  onSearchInputChange(value: string): void {
+    this.searchInputValue.set(value);
     this.saveDataToSessionStorage();
   }
 
@@ -335,7 +363,7 @@ export class MessageBoardComponent
         this.includeExpired.set(storedData.includeExpired);
       }
       if (storedData.searchText) {
-        this.searchText.set(storedData.searchText);
+        this.searchInputValue.set(storedData.searchText);
       }
     }
   }
@@ -345,7 +373,7 @@ export class MessageBoardComponent
     return {
       selectedFilter: this.selectedFilter(),
       includeExpired: this.includeExpired(),
-      searchText: this.searchText(),
+      searchText: this.searchInputValue(),
     };
   }
 
