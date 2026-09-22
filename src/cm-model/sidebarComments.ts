@@ -2,6 +2,8 @@ import {
   DictFilter,
   Dictionary,
   MidasFunctions,
+  MsgBoardMessageDefinition,
+  MsgBoardMessageRecipient,
   ReporTrackDocumentListQuery,
   SmarTrackCompileCrossTab,
 } from 'projects/cm-midas-api';
@@ -59,4 +61,11 @@ export interface CrossTabObj {
   facilities?: string;
   byFiscalYear?: boolean;
   indicators?: Array<{ OID: number; Name: string; Code?: string }>; // Payload indicators for OID lookup
+}
+
+export interface MessageBoardEntryObj {
+  message?: MsgBoardMessageDefinition;
+  recipients?: Array<MsgBoardMessageRecipient>;
+  isCreateMode?: boolean;
+  id?: string; // 'sidebarMessageBoard' — used for filtering in the subscription
 }

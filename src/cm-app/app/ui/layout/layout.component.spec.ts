@@ -21,6 +21,7 @@ describe('LayoutComponent', () => {
   const scheduleSidebar$ = new BehaviorSubject<boolean>(false);
   const moveEncounterSidebar$ = new BehaviorSubject<boolean>(false);
   const displayJobsSessionSidebar$ = new BehaviorSubject<boolean>(false);
+  const messageBoardSidebar$ = new BehaviorSubject<boolean>(false);
 
   const authServiceMock: any = {
     isAuthenticated: jasmine.createSpy('isAuthenticated').and.returnValue(true),
@@ -69,6 +70,10 @@ describe('LayoutComponent', () => {
       .and.returnValue(displayJobsSessionSidebar$.asObservable()),
     setDisplayJobsSessionSidebarStatus: jasmine.createSpy('setDisplayJobsSessionSidebarStatus'),
     requestCloseDisplayJobsSessionSidebar: jasmine.createSpy('requestCloseDisplayJobsSessionSidebar'),
+    getMessageBoardSidebarStatus: jasmine
+      .createSpy('getMessageBoardSidebarStatus')
+      .and.returnValue(messageBoardSidebar$.asObservable()),
+    setMessageBoardSidebarStatus: jasmine.createSpy('setMessageBoardSidebarStatus'),
   };
 
   const coreServiceMock = {};
@@ -105,6 +110,7 @@ describe('LayoutComponent', () => {
     sidebarCommentServiceMock.requestCloseMoveEncounterSidebar.calls.reset();
     sidebarCommentServiceMock.setDisplayJobsSessionSidebarStatus.calls.reset();
     sidebarCommentServiceMock.requestCloseDisplayJobsSessionSidebar.calls.reset();
+    sidebarCommentServiceMock.setMessageBoardSidebarStatus.calls.reset();
     routerMock.url = '/home';
 
     // Reset BehaviorSubjects
@@ -114,6 +120,7 @@ describe('LayoutComponent', () => {
     scheduleSidebar$.next(false);
     moveEncounterSidebar$.next(false);
     displayJobsSessionSidebar$.next(false);
+    messageBoardSidebar$.next(false);
 
     await TestBed.configureTestingModule({
       declarations: [LayoutComponent],

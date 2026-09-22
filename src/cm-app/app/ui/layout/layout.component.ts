@@ -40,6 +40,8 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
 
   private scheduleEnabled: boolean = false;
 
+  private messageBoardEnabled: boolean = false;
+
   public moveEncounterEnabled: boolean = false;
 
   public displayJobsSessionPanelEnabled: boolean = false;
@@ -260,6 +262,23 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
       )
       .subscribe();
 
+    this.subSink.sink = this.sidebarCommentService
+      ?.getMessageBoardSidebarStatus()
+      ?.pipe(
+        map((status: boolean) => {
+          this.messageBoardEnabled = status;
+          if (!status && !this.sidebarPrevEnabled) {
+            this.authenticationService.setSideBarState(false, false);
+            this.sidebarPrevEnabled = false;
+          } else {
+            this.authenticationService.setSideBarState(true, false);
+            this.sidebarPrevEnabled = (status && this.sidebarPrevEnabled) || (!status && this.sidebarPrevEnabled);
+          }
+          return status;
+        })
+      )
+      .subscribe();
+
     this.updateRouteFlags();
 
     this.subSink.add(
@@ -347,6 +366,12 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
     } else if (this.scheduleEnabled) {
       this.pendingFavouritesOpen = true;
       this.sidebarCommentService.requestCloseScheduleSidebar();
+    } else if (this.messageBoardEnabled) {
+      if (!this.sidebarPrevEnabled) {
+        this.sidebarPrevEnabled = true;
+        this.authenticationService.setSideBarState(true, false);
+      }
+      this.sidebarCommentService.setMessageBoardSidebarStatus(false);
     } else if (this.moveEncounterEnabled) {
       this.pendingFavouritesOpen = true;
       this.sidebarCommentService.requestCloseMoveEncounterSidebar();

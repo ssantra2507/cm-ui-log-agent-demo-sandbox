@@ -129,4 +129,31 @@
       }
     </div>
   </div>
+
+  <!--
+    The panel's own action bar. Move Encounter lives here, next to the destination patient it acts on,
+    and is the only button in it — page exit (Cancel in edit mode, Close in inquiry mode) stays in the
+    shell's page-level `cm-form-footer`, which is the one thing that runs the dirty-check flow.
+
+    Right-aligned and pinned to the bottom of the panel by `.sidebar-footer`/`.footer-buttons` (the
+    `.sidebar-body` above it takes the slack and scrolls), on the same right edge as the panel content
+    above it — the warning banner, the encounter summary and the destination card.
+
+    Deliberately NOT gated on the parent's `canMove()`: clicking with a prerequisite missing (no
+    encounter selected, no destination, same patient) falls through to the parent's `moveEncounter()`,
+    which raises the specific legacy-worded message for whichever check failed — disabling the button up
+    front would hide that messaging. `isPanelInquiry` is the one thing that does disable it, honouring
+    the lock-contention modal's own promise that "Every action in this panel is disabled except Cancel".
+  -->
+  <div class="sidebar-footer">
+    <div class="footer-buttons">
+      <sympl-primary-button
+        type="button"
+        text="Move Encounter"
+        [disabled]="isPanelInquiry"
+        (click)="move.emit()"
+        [attr.data-testid]="testIds.moveBtn"
+      ></sympl-primary-button>
+    </div>
+  </div>
 </div>
