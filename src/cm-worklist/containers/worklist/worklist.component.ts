@@ -1303,12 +1303,8 @@ export class WorklistComponent
           if (pRule !== 'FPRE' && pRule !== 'FPRI') {
             episodeOID = nonPatientOID;
           }
-          if (dbAccessReferenceArrayCondition) {
-            // The same trigger is launching the access function, and we have all information. Load the form directly.
-            this.loadFeature(0, 0, episodeOID, focusDefn, pRule, nonPatientName);
-          } else {
-            this.getEpisodes(pRule, 0, 0, userOID, episodeOID, nonPatientID, nonPatientName, focusDefn, addlParams);
-          }
+          // For non-patient, always load directly without modal (same behavior as patient)
+          this.loadFeature(0, 0, episodeOID, focusDefn, pRule, nonPatientName);
         }
     }
   }
