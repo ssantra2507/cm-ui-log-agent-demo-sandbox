@@ -55,6 +55,15 @@ export class SidebarCommentsService {
   readonly #moveEncounterCloseRequest = new Subject<void>();
   readonly moveEncounterCloseRequest$ = this.#moveEncounterCloseRequest.asObservable();
 
+  /** Display Jobs' docked session panel (Users tab), coordinated with Favorites/Notifications the same
+   * bidirectional way Move Encounter's panel is: opening this panel force-closes Favorites, and opening
+   * Favorites requests this panel close itself (via `displayJobsSessionCloseRequest$`), reopening
+   * Favorites once it has. */
+  showDisplayJobsSessionSidebar = new BehaviorSubject<boolean>(false);
+
+  readonly #displayJobsSessionCloseRequest = new Subject<void>();
+  readonly displayJobsSessionCloseRequest$ = this.#displayJobsSessionCloseRequest.asObservable();
+
   crossTabDetails = new BehaviorSubject<CrossTabObj | null>(null);
 
   crossTabCheckedCount = signal<number>(0);
@@ -122,6 +131,18 @@ export class SidebarCommentsService {
 
   requestCloseMoveEncounterSidebar(): void {
     this.#moveEncounterCloseRequest.next();
+  }
+
+  getDisplayJobsSessionSidebarStatus(): Observable<boolean> {
+    return this.showDisplayJobsSessionSidebar.asObservable();
+  }
+
+  setDisplayJobsSessionSidebarStatus(state: boolean): void {
+    this.showDisplayJobsSessionSidebar.next(state);
+  }
+
+  requestCloseDisplayJobsSessionSidebar(): void {
+    this.#displayJobsSessionCloseRequest.next();
   }
 
   getCrossTabSidebarStatus(): Observable<boolean> {

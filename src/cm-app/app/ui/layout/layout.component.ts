@@ -42,6 +42,8 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
 
   public moveEncounterEnabled: boolean = false;
 
+  public displayJobsSessionPanelEnabled: boolean = false;
+
   private pendingFavouritesOpen: boolean = false;
 
   public isQualityManagementRoute: boolean = false;
@@ -225,6 +227,39 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
       )
       .subscribe();
 
+    this.subSink.sink = this.sidebarCommentService
+      ?.getDisplayJobsSessionSidebarStatus()
+      ?.pipe(
+        map((status: boolean) => {
+          this.displayJobsSessionPanelEnabled = status;
+
+          if (status) {
+            // Same rule as Move Encounter: opening the session panel closes Favorites if it was open,
+            // without clearing `sidebarPrevEnabled` — this panel has its own close affordance (the
+            // panel's own ✕) independent of the favourites toggler.
+            if (this.authenticationService.getSideBarState()) {
+              this.authenticationService.setSideBarState(false, false);
+            }
+          } else {
+            // When it closes after favourites toggler click, open the favourites bar
+            if (this.pendingFavouritesOpen) {
+              this.pendingFavouritesOpen = false;
+              this.sidebarPrevEnabled = true;
+              this.authenticationService.setSideBarState(true, false);
+            } else if (!this.sidebarPrevEnabled) {
+              // Only close favourites if it wasn't previously enabled
+              this.authenticationService.setSideBarState(false, false);
+            } else {
+              // Panel closed on its own (its own ✕, or session cleared), not via the toggler —
+              // Favorites was open before this panel took over the sidebar, so it reopens now.
+              this.authenticationService.setSideBarState(true, false);
+            }
+          }
+          return status;
+        })
+      )
+      .subscribe();
+
     this.updateRouteFlags();
 
     this.subSink.add(
@@ -315,6 +350,9 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
     } else if (this.moveEncounterEnabled) {
       this.pendingFavouritesOpen = true;
       this.sidebarCommentService.requestCloseMoveEncounterSidebar();
+    } else if (this.displayJobsSessionPanelEnabled) {
+      this.pendingFavouritesOpen = true;
+      this.sidebarCommentService.requestCloseDisplayJobsSessionSidebar();
     } else {
       this.toggleSideNav();
       this.sidebarPrevEnabled = !this.sidebarPrevEnabled;
