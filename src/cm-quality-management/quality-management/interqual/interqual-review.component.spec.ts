@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { ChangeDetectorRef, EventEmitter, NO_ERRORS_SCHEMA } from '@angular/core';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { of, Subject, throwError } from 'rxjs';
@@ -9,12 +9,13 @@ import { InterQualIntegrationService, CERMEReviewDone } from 'projects/cm-midas-
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { INTERQUAL_COMMENTS_MAX_LENGTH } from './interqual-form';
+import { CMValidators } from 'src/cm-core/classes/validators';
 
 describe('InterqualReviewComponent', () => {
   let component: InterqualReviewComponent;
   let fixture: ComponentFixture<InterqualReviewComponent>;
   let fb: UntypedFormBuilder;
+  let customValidators: CMValidators;
   let mockInterQualService: jasmine.SpyObj<InterQualIntegrationService>;
   let mockModalService: jasmine.SpyObj<BsModalService>;
   let mockRulesService: jasmine.SpyObj<RulesService>;
@@ -28,7 +29,10 @@ describe('InterqualReviewComponent', () => {
       InterQualReviewID: [overrides.InterQualReviewID || ''],
       InterQualCriteriaSubset: [overrides.InterQualCriteriaSubset || ''],
       InterQualCriteriaStatus: [overrides.InterQualCriteriaStatus || ''],
-      InterQualComments: [overrides.InterQualComments || '', [Validators.maxLength(INTERQUAL_COMMENTS_MAX_LENGTH)]],
+      InterQualComments: [
+        overrides.InterQualComments || '',
+        [customValidators.noInvalidCacheCharacters()],
+      ],
       InterQualReviewResults: [overrides.InterQualReviewResults || ''],
       InterQualReviewStatus: [overrides.InterQualReviewStatus || ''],
     });
@@ -36,6 +40,7 @@ describe('InterqualReviewComponent', () => {
 
   beforeEach(async () => {
     fb = new UntypedFormBuilder();
+    customValidators = new CMValidators();
 
     mockInterQualService = jasmine.createSpyObj('InterQualIntegrationService', ['saveInterQualQMReview']);
     mockModalService = jasmine.createSpyObj('BsModalService', ['show']);
@@ -107,10 +112,6 @@ describe('InterqualReviewComponent', () => {
       expect(component.physicianGroup).toBeNull();
     });
 
-    it('should have commentsMaxLength set from constant', () => {
-      expect(component.commentsMaxLength).toBe(INTERQUAL_COMMENTS_MAX_LENGTH);
-    });
-
     it('should have isSaving as false', () => {
       expect(component.isSaving).toBeFalse();
     });
@@ -166,7 +167,7 @@ describe('InterqualReviewComponent', () => {
     });
 
     it('should do nothing when InterQualComments is invalid', () => {
-      const group = buildPhysicianGroup({ InterQualComments: 'x'.repeat(INTERQUAL_COMMENTS_MAX_LENGTH + 1) });
+      const group = buildPhysicianGroup({ InterQualComments: 'bad~value' });
       component.physicianGroup = group;
       component.close();
       expect(component.physicianGroup).toBe(group);
@@ -266,28 +267,6 @@ describe('InterqualReviewComponent', () => {
         InterQualReviewStatus: { Name: 'In Progress' },
       });
       expect(component.isReviewCompleted).toBeFalse();
-    });
-  });
-
-  // === commentsMaxLengthError getter ===
-  describe('commentsMaxLengthError', () => {
-    it('should return empty string when no error', () => {
-      component.physicianGroup = buildPhysicianGroup();
-      expect(component.commentsMaxLengthError).toBe('');
-    });
-
-    it('should return error message when maxlength error exists', () => {
-      component.physicianGroup = buildPhysicianGroup();
-      component.physicianGroup.get('InterQualComments').setValue('x'.repeat(INTERQUAL_COMMENTS_MAX_LENGTH + 1));
-      component.physicianGroup.get('InterQualComments').updateValueAndValidity();
-      expect(component.commentsMaxLengthError).toBe(
-        `Cannot exceed ${INTERQUAL_COMMENTS_MAX_LENGTH} characters.`
-      );
-    });
-
-    it('should return empty string when physicianGroup is null', () => {
-      component.physicianGroup = null;
-      expect(component.commentsMaxLengthError).toBe('');
     });
   });
 

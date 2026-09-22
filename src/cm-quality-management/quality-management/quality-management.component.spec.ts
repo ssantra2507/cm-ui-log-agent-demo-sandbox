@@ -1245,6 +1245,41 @@ describe('QualityManagementComponent', () => {
     }));
   });
 
+  // === checkPhysicians ===
+  describe('checkPhysicians', () => {
+    it('should return of(true) when no cleared physician rows carry InterQual data', fakeAsync(() => {
+      let result: boolean | undefined;
+      component.checkPhysicians().subscribe((val) => (result = val));
+      tick();
+      expect(result).toBeTrue();
+    }));
+
+    it('should show modal when a cleared physician row still carries an InterQual review', fakeAsync(() => {
+      const fa = component.qualityManagementForm.get('Events') as UntypedFormArray;
+      const fb = TestBed.inject(UntypedFormBuilder);
+      fa.clear();
+      const eventGroup = fb.group({
+        Physicians: fb.array([
+          fb.group({
+            OriginalIndexValue: ['someValue'],
+            Physician: [{ OID: 0 }],
+            PhysType: [{ OID: 0 }],
+            ServiceCommittee: [{ OID: 0 }],
+            QMDisposition: [{ OID: 0 }],
+            Template: [{ OID: 0 }],
+            InterQualReviewID: ['abc123'],
+            InterQualComments: [''],
+          }),
+        ]),
+      });
+      fa.push(eventGroup);
+      let result: boolean | undefined;
+      component.checkPhysicians().subscribe((val) => (result = val));
+      tick();
+      expect(mockModalService.show).toHaveBeenCalled();
+    }));
+  });
+
   // === clearEmptyEvents ===
   describe('clearEmptyEvents', () => {
     it('should do nothing when qmEvent.Events is null', () => {

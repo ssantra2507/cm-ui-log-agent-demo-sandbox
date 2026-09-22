@@ -465,6 +465,7 @@ export class QualityManagementComponent
     )
       return;
     this.sidebarCommentService.setCommentSidebarStatus(false);
+    this.sidebarCommentService.setInterQualSidebarStatus(false);
     const docListSidebarState = !this.documentSidebarEnabled;
     this.sidebarCommentService.setDocumentSidebarStatus(docListSidebarState);
     if (docListSidebarState) {
@@ -839,6 +840,20 @@ export class QualityManagementComponent
    * @param details identifies the Events row and the Physicians row within it
    */
   public interQualClicked(details: OpenButtonDetails): void {
+    // Re-selecting "Open Retrospective Review" on the row that is already open closes the panel,
+    // the same toggle behaviour toggleCommentSidebar() gives Comments - blocked by the same invalid-
+    // InterQualComments rule close()/toggleCommentSidebar() already apply, so an error can't be
+    // hidden by toggling the panel shut.
+    if (
+      this.interQualSidebarOpen() &&
+      this.interQualOpenDetails?.eventIndex === details.eventIndex &&
+      this.interQualOpenDetails?.physicianIndex === details.physicianIndex &&
+      !this.sidebarCommentService.isInterQualCommentInvalid()
+    ) {
+      this.sidebarCommentService.setInterQualSidebarStatus(false);
+      this.interQualOpenDetails = null;
+      return;
+    }
     const events = this.qualityManagementForm.get('Events') as UntypedFormArray;
     const eventGroup = events?.controls[details.eventIndex] as UntypedFormGroup;
     const physicians = eventGroup?.get('Physicians') as UntypedFormArray;
@@ -1260,8 +1275,10 @@ export class QualityManagementComponent
 
   /** after Event number is validated, continue the save process.  Otherwise bail. */
   private finishSave(qualityReview?: QualityReview, saveAndCloseStatus: boolean = true): void {
-    // Check for orphaned physician data
-    this.qmEventSubscription = this.checkEvents().subscribe((continueSaving) => {
+    // Check for orphaned physician data, then for cleared Physicians rows carrying InterQual data.
+    this.qmEventSubscription = this.checkEvents()
+      .pipe(switchMap((continueSaving) => (continueSaving ? this.checkPhysicians() : of(false))))
+      .subscribe((continueSaving) => {
       // This particular subscription can be hit multiple times before the page closes, so we need to unsub on call.
       if (this.qmEventSubscription) {
         this.qmEventSubscription.unsubscribe();
@@ -1446,6 +1463,67 @@ export class QualityManagementComponent
         switchMap(() => {
           if (this.saveWarningRef.content.value === 'Save') {
             // User selected "Continue" in modal. Save code will remove child data.
+            return of(true);
+          } else {
+            return of(false);
+          }
+        })
+      );
+    }
+    return of(true);
+  }
+
+  /** checkPhysicians determines if any row within a Physicians (provider-attribution) grid has had
+   * all its attribution fields manually removed - there is no delete-row control for Physicians rows,
+   * so clearing every field is the only way a user has to remove one - while the row still carries a
+   * linked InterQual review/comment. If so, prompt the user to confirm that saving will delete the row
+   * and that linked InterQual data, rather than dropping it silently.
+   * @return boolean value representing user continuing to save.
+   */
+  public checkPhysicians(): Observable<boolean> {
+    const fa = this.qualityManagementForm.get('Events') as UntypedFormArray;
+    let confirmPhysicianDelete = false;
+
+    for (let i = 0; i < fa.length; i++) {
+      for (const action of fa.value[i]?.Physicians ?? []) {
+        // Deliberately not gated on OriginalIndexValue (previously-saved) - a row can pick up a real
+        // InterQual review/comment in the same session, before it is ever persisted, and that data
+        // would be lost just as silently if the attribution fields are cleared before the first save.
+        if (
+          action?.Physician?.OID === 0 &&
+          action?.PhysType?.OID === 0 &&
+          action?.ServiceCommittee?.OID === 0 &&
+          action?.QMDisposition?.OID === 0 &&
+          (action?.Template?.OID === 0 || Object.values(action?.Template ?? {}).join('').length === 0) &&
+          (action?.InterQualReviewID || action?.InterQualComments)
+        ) {
+          confirmPhysicianDelete = true;
+        }
+      }
+    }
+
+    if (confirmPhysicianDelete) {
+      // At least one Physicians row has been cleared of its attribution fields while still
+      // carrying a linked InterQual review/comment.
+      const modalOptions = Utilities.getModalOptions<MessageComponent>(
+        {
+          title: 'One or More Empty Rows With Associated InterQual Data',
+          message:
+            'Data associated with the empty rows in the provider attributions grid, including any linked InterQual review, will be deleted. Continue saving?',
+          icon: MessageIcon.warning,
+          responseButtons: [
+            { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+            { text: 'Continue', value: 'Save', buttonType: MessageButtonType.primary, action: MessageAction.save },
+          ],
+        },
+        'message-dialog'
+      );
+      this.saveWarningRef = this.modalService.show(MessageComponent, modalOptions);
+
+      return this.modalService.onHide.asObservable().pipe(
+        switchMap(() => {
+          if (this.saveWarningRef.content.value === 'Save') {
+            // User selected "Continue" in modal. Save code will remove the row and its InterQual data.
             return of(true);
           } else {
             return of(false);
@@ -1866,17 +1944,15 @@ export class QualityManagementComponent
                 // This is a special sceneario where user clears the Physician row/rows manually
                 // (because we don't have delete row function for  Physician rows)
                 // In this scenario, OriginalIndexValue has still value, so do not send this data to backend.
-                // An InterQual review (or an InterQual comment) is real data that lives only on this
-                // row, so a row carrying one is NOT a cleared row - dropping it here would silently
-                // discard the review the user just generated.
+                // checkPhysicians() has already warned the user (before this point) that clearing a
+                // row's attribution fields deletes it - and any InterQual review/comment on it - so a
+                // row carrying InterQual data is dropped here too, not kept silently.
                 if (
                   action?.Physician?.OID === 0 &&
                   action?.PhysType?.OID === 0 &&
                   action?.ServiceCommittee?.OID === 0 &&
                   action?.QMDisposition?.OID === 0 &&
-                  (action?.Template?.OID === 0 || Object.values(action?.Template).join('').length === 0) &&
-                  !action?.InterQualReviewID &&
-                  !action?.InterQualComments
+                  (action?.Template?.OID === 0 || Object.values(action?.Template).join('').length === 0)
                 ) {
                   // Don't Push this row to the back end
                 }

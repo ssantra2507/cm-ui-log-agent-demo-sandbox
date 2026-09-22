@@ -402,7 +402,11 @@
        afterwards the same way showComments/showDocument do. The panel component is
        self-contained (own header/title/close button/content), unlike Comments/Document which
        need this template to supply their header. -->
-  <div [hidden]="!showInterQual">
+  <div
+    class="qm-interqual-panel-transition"
+    [class.qm-interqual-panel-transition--visible]="interQualVisible"
+    [hidden]="!interQualRendered"
+  >
     <ng-container #interQualHost></ng-container>
   </div>
 

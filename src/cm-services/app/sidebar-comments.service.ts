@@ -203,6 +203,17 @@ export class SidebarCommentsService {
     return this.#showInterQualSidebar.value && !!this.#lastInterQualPhysicianGroup?.get('InterQualComments')?.invalid;
   }
 
+  /** True while the InterQual sidebar is open against this exact row (reference equality against
+   * the same physicianGroup instance last passed to setInterQualDetails()). Used to close the
+   * sidebar when its underlying row's InterQual data is cleared out from under it - e.g. by
+   * manually clearing every field of a Provider Attributions row - so the sidebar doesn't keep
+   * showing review/comment content that no longer exists.
+   * @param physicianGroup the row's form group to test against the currently-open sidebar's row
+   */
+  isInterQualSidebarOpenFor(physicianGroup: UntypedFormGroup): boolean {
+    return this.#showInterQualSidebar.value && this.#lastInterQualPhysicianGroup === physicianGroup;
+  }
+
   notifyInterQualReviewSaved(): void {
     this.#interQualReviewSaved.next();
   }

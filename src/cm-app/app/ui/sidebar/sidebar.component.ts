@@ -101,6 +101,23 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
    * gates whether the section renders (mirrors showComments/showDocument). */
   public showInterQual: boolean = false;
 
+  /** True while the InterQual panel's wrapping div is kept in the DOM. Stays true for
+   * INTERQUAL_PANEL_TRANSITION_MS past showInterQual going false so the closing CSS transition
+   * (interQualVisible dropping first) has time to play before [hidden] removes the div from
+   * layout - otherwise the panel would vanish instantly with no closing animation. */
+  public interQualRendered = false;
+  /** Drives the actual open/close transition (opacity/slide). Kept one animation frame behind
+   * interQualRendered on open so the browser paints the panel's hidden starting state before the
+   * transition to visible begins - flipping [hidden] and the transition class in the same change
+   * detection pass would make the enter transition jump straight to its end state instead of
+   * animating.
+   */
+  public interQualVisible = false;
+  private interQualHideTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Must match the CSS transition duration in sidebar.component.scss's
+   * .qm-interqual-panel-transition rule. */
+  private static readonly INTERQUAL_PANEL_TRANSITION_MS = 220;
+
   /** Anchor for dynamically loading cm-quality-management-interqual-review (see
    * loadInterQualPanel()) - it is never referenced statically in this template so that the
    * lazy-loaded CmQualityManagementModule chunk it lives in isn't pulled into this always-eager
@@ -243,6 +260,9 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
     this.subSink.unsubscribe();
     this.interQualPanelRef?.destroy();
+    if (this.interQualHideTimer) {
+      clearTimeout(this.interQualHideTimer);
+    }
   }
 
   /** Determine whether a favorite item has sub-fields
@@ -719,6 +739,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     this.subSink.sink = this.sidebarCommentStatus.getInterQualSidebarStatus().subscribe((status: boolean) => {
       this.showInterQual = status;
       this.toggleSidebarVisibility(status);
+      this.animateInterQualPanel(status);
     });
     // The panel's own open/close decision (whether a row click should just show the sidebar or
     // launch the CERMe modal first) lives inside InterqualReviewComponent, driven by this same
@@ -753,6 +774,35 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     this.interQualPanelRef = this.interQualHost.createComponent(InterqualReviewComponent);
     this.interQualPanelLoading = false;
     this.sidebarCommentStatus.setInterQualDetails(details);
+  }
+
+  /** Plays the InterQual panel's open/close transition. Opening renders the panel immediately in
+   * its hidden starting state, then flips it visible on the next animation frame so the browser
+   * has actually painted that starting state before the transition begins - without the extra
+   * frame, unhiding and applying the "visible" class in the same change-detection pass skips
+   * straight to the end state. Closing flips it invisible first and defers the actual [hidden]
+   * (which would otherwise cut the fade-out off mid-transition) until the transition has had time
+   * to finish.
+   * @param open true to play the open transition, false to play the close transition
+   */
+  private animateInterQualPanel(open: boolean): void {
+    if (this.interQualHideTimer) {
+      clearTimeout(this.interQualHideTimer);
+      this.interQualHideTimer = null;
+    }
+    if (open) {
+      this.interQualRendered = true;
+      this.interQualVisible = false;
+      requestAnimationFrame(() => {
+        this.interQualVisible = true;
+      });
+    } else {
+      this.interQualVisible = false;
+      this.interQualHideTimer = setTimeout(() => {
+        this.interQualRendered = false;
+        this.interQualHideTimer = null;
+      }, SidebarComponent.INTERQUAL_PANEL_TRANSITION_MS);
+    }
   }
 
   private toggleSidebarVisibility(show: boolean): void {
