@@ -891,7 +891,22 @@ export class RulesTabService {
     (dbFields.CombDateTimes ?? []).forEach((cd) => push(cd?.CombDateTime, 'COMBINED DATE/TIME'));
     (dbFields.Numerics ?? []).forEach((n) => push(n?.Numeric, 'NUMERIC'));
     (dbFields.Texts ?? []).forEach((t) => push(t?.Text, 'TEXT'));
-    (dbFields.Dictionaries ?? []).forEach((d) => push(d?.Dictionary, 'CATEGORICAL'));
+    (dbFields.Dictionaries ?? []).forEach((d) => {
+      const term = d?.Dictionary;
+      if (!term?.OID || !term?.Name) {
+        return;
+      }
+      const dictNum = d?.DictionaryNumber;
+      const noMatch = typeof dictNum === 'string' ? dictNum.match(/_(\d+)$/) : null;
+      rows.push({
+        FieldID: term.OID,
+        Criteria: term.Name,
+        ResponseValidation: { OID: 0, Code: '', Name: 'CATEGORICAL' },
+        SystemField: false,
+        DictionaryNumber: dictNum,
+        DictionaryNo: noMatch ? Number(noMatch[1]) : 0,
+      } as FocusCriteriaDefnCriteria);
+    });
     return rows;
   }
 
