@@ -109,6 +109,20 @@ export const routes: Routes = [
     canActivate: [AuthenticationGuard],
     runGuardsAndResolvers: 'pathParamsChange',
   },
+  /*
+   * Interface Status (System Management -> Interface Status). Top-level for the same reason
+   * system-security, files-interfaces and patient-data-management are: 'system-management' children are
+   * a bare ':FunctionCode' catch-all owned by the dictionaries screen, so MPS would be swallowed by it.
+   */
+  {
+    path: 'interface-status',
+    loadChildren: () =>
+      import('src/cm-system-management/interface-status/interface-status-routing.module').then(
+        (m) => m.interfaceStatusRoutes
+      ),
+    canActivate: [AuthenticationGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+  },
   {
     path: 'preview',
     loadChildren: () => import('src/cm-form-preview/cm-form-preview.module').then((m) => m.CmFormPreviewModule),
