@@ -1390,6 +1390,32 @@ describe('RulesTabService', () => {
       service.setCondComparisonFields(fields);
       expect(service.condComparisonFields()[0].ResponseValidation!.Name).toBe('CATEGORICAL');
     });
+
+    it('should carry DictionaryNumber and DictionaryNo for Dictionary entries', () => {
+      const fields = {
+        Dictionaries: [{
+          Dictionary: { OID: 5, Code: '', Name: 'Current User and Role' },
+          DictionaryNumber: 'SmarTrackQualVars_2044',
+        }],
+      } as any;
+      service.setCondComparisonFields(fields);
+      const row = service.condComparisonFields()[0];
+      expect(row.DictionaryNumber).toBe('SmarTrackQualVars_2044');
+      expect(row.DictionaryNo).toBe(2044);
+    });
+
+    it('should set DictionaryNo to 0 when DictionaryNumber has no numeric suffix', () => {
+      const fields = {
+        Dictionaries: [{
+          Dictionary: { OID: 6, Code: '', Name: 'SomeField' },
+          DictionaryNumber: 'NotDefinedInEnum',
+        }],
+      } as any;
+      service.setCondComparisonFields(fields);
+      const row = service.condComparisonFields()[0];
+      expect(row.DictionaryNumber).toBe('NotDefinedInEnum');
+      expect(row.DictionaryNo).toBe(0);
+    });
   });
 
   // =========================================================================
