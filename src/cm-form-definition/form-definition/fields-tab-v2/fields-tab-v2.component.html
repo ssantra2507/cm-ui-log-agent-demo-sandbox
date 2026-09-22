@@ -200,7 +200,7 @@
         <sympl-check-box
           class="fields-tab-v2__checkbox"
           formControlName="Mandatory"
-          [disabled]="isRowReadOnly(cell.data)"
+          [disabled]="isRequiredLocked(cell.data)"
           aria-label="Required"
           [attr.data-testid]="'fields-tab-v2-required-' + cell.rowIndex"
           (symplvalue)="markRowEdited(cell.data)"
