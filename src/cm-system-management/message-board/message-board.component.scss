@@ -11,7 +11,8 @@
   display: flex;
   flex-direction: column;
   height: 100%;
-  padding: 1.5rem 2rem;
+  // No bottom padding: the footer strip owns the bottom edge and bleeds to it.
+  padding: 1.5rem 2rem 0;
   background-color: var(--alloy-alias-color-background-default, #f5f8fa);
 }
 
@@ -447,6 +448,21 @@
         color: var(--alloy-alias-color-text-subtle);
       }
     }
+  }
+}
+
+// In-flow rather than a fixed .lower-button-bar: the host already ends above the pill bar
+// (.content-wrapper is 100dvh - 85px) and the grid's scrollHeight="flex" needs this strip to
+// consume flex space instead of overlaying it.
+.message-board-footer {
+  flex: 0 0 auto;
+  margin: 0 -2rem;
+  padding: 0 2rem;
+
+  // layout.component.scss stretches .global-actions to 100vw for fixed footers; this one is in
+  // flow, and 100vw would push Cancel under the side panel.
+  &.global-actions {
+    width: auto;
   }
 }
 

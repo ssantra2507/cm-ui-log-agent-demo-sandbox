@@ -92,6 +92,9 @@ export class MessageBoardComponent
   sortField: string = '';
   sortOrder: number = 1;
 
+  private sidebarOpen = false;
+  private exitPending = false;
+
   // Header configuration for custom sorting
   headerConfig: { field: string; dataType: 'string' | 'number' | 'date'; isDictionary?: boolean }[] = [
     { field: 'EndDate', dataType: 'date' },
@@ -150,12 +153,29 @@ export class MessageBoardComponent
         this.loadMessages();
       });
 
+    this.sidebarCommentService
+      .getMessageBoardSidebarStatus()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((open) => {
+        this.sidebarOpen = open;
+        if (!open && this.exitPending) {
+          this.exitPending = false;
+          this.finishExit();
+        }
+      });
+
+    this.sidebarCommentService.messageBoardCloseDeclined$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.exitPending = false;
+      });
+
     // Subscribe to pill close events
     this.openItemsService.pillCloseEvent
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((event) => {
         if (event?.id === this.footerItemIndex) {
-          this.closePill();
+          this.requestExit();
         }
       });
   }
@@ -373,12 +393,19 @@ export class MessageBoardComponent
     };
   }
 
-  /** Handle pill close event - called when user clicks X on footer pill */
-  private closePill(): void {
-    // Close sidebar BEFORE navigating away
-    this.sidebarCommentService.setMessageBoardSidebarStatus(false);
+  private requestExit(): void {
+    if (this.sidebarOpen) {
+      this.exitPending = true;
+      this.sidebarCommentService.requestCloseMessageBoardSidebar();
+      return;
+    }
 
-    // Small delay to allow sidebar to close
+    this.sidebarCommentService.setMessageBoardSidebarStatus(false);
+    this.finishExit();
+  }
+
+  /** Small delay to allow the sidebar to finish collapsing before the route changes */
+  private finishExit(): void {
     setTimeout(() => {
       this.cleanupAndNavigate();
     }, 100);
@@ -401,6 +428,10 @@ export class MessageBoardComponent
     // Ensure we have a valid route, default to /home if none found
     const targetRoute = returnRoute && returnRoute !== '' ? returnRoute : '/home';
     this.router.navigate([targetRoute]);
+  }
+
+  onCancel(): void {
+    this.requestExit();
   }
 
   onHelp(): void {

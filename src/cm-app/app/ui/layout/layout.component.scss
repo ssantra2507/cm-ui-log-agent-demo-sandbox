@@ -125,13 +125,14 @@ body.no-fixed-header-padding {
   }
 }
 
-// Message Board sidebar sits on a shorter page header, so it needs less height subtracted to reach the footer
+// Message Board has no patient header, so the panel runs the full height of .content-wrapper
 .sidebar-section-visible:has(.messageboard-template-section) {
   .side-bar {
-    height: calc(100dvh - 6.4rem) !important;
+    height: calc(100dvh - 85px) !important;
   }
   .sidenav-section {
-    height: calc(100% - 10px) !important;
+    height: 100% !important;
+    margin-bottom: 0 !important;
     overflow: hidden !important;
   }
 }
