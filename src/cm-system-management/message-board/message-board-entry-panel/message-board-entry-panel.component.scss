@@ -19,7 +19,11 @@ form {
     flex: 1;
     overflow-y: auto;
     overflow-x: hidden;
-    padding: 1rem 0rem;
+    // overflow-x: hidden clips at this element's own padding-box edge, which padding does NOT
+    // move outward - it only shrinks the content area inside that same fixed boundary. So the
+    // fields themselves need real (uncancelled) breathing room from that edge for the
+    // invalid-state box-shadow to bleed into without being clipped.
+    padding: 1rem 0.25rem;
   }
 
   .mb-3 {
@@ -93,13 +97,23 @@ form {
   margin-bottom: 0;
   padding-top: 0;
   display: block;
+
+  // The shared .required::before asterisk pulls 0.625rem left of the label via a negative
+  // margin, which these fields have no room for since they sit flush against the panel edge.
+  // Shifting the label right by that same amount lands the asterisk at the input's left edge
+  // instead of off the visible area.
+  &.required {
+    margin-left: 0.625rem;
+  }
 }
 
-.validation-error {
-  color: var(--alloy-alias-color-text-danger, #d32f2f);
-  font-size: 0.75rem;
-  margin-top: 0.375rem;
-  display: block;
+// Reserves space for a field's error line whether or not it's currently showing, so a
+// validation message appearing/disappearing never shifts the fields below it. Sized for
+// up to two lines - narrow columns like the time fields can wrap a longer message.
+.field-error {
+  height: 2.25rem;
+  margin-top: 0.25rem;
+  overflow: hidden;
 }
 
 // Message section styling
@@ -123,26 +137,28 @@ form {
     // Target the editable textarea
     .new-comment textarea,
     .new-comment-non-secure textarea {
-      min-height: 150px;
-      max-height: 300px;
-      height: auto;
+      height: 150px;
       border: 1px solid var(--alloy-alias-color-border-default, #d0d7de);
       background-color: var(--alloy-alias-color-background-light, #ffffff);
-      resize: vertical;
+      resize: none;
+      overflow-y: auto;
       width: 100%;
     }
 
-    // Ensure the new comment row displays
+    // Ensure the new comment row displays - zero out bootstrap's row/col gutter so the
+    // textarea spans full width, matching the other fields (e.g. Subject) which have none
     .row.flex-grow-1 {
       display: flex;
       flex-direction: column;
       width: 100%;
+      margin: 0;
     }
 
     // Ensure column displays
     .col {
       display: block;
       width: 100%;
+      padding: 0;
     }
 
     // Ensure error section is visible
@@ -161,7 +177,10 @@ form {
   }
 }
 
-// Input field styling for cm-text, cm-date, cm-time - scoped to this component
+// Input sizing for cm-text, cm-date, cm-time - scoped to this component.
+// Border/focus/invalid colors are deliberately left to the shared .form-control /
+// .form-icon-field / .form-icon-field-invalid classes (cm-core/styles/controls.scss) so
+// this panel's fields match the app-wide valid/invalid styling instead of a local variant.
 :host ::ng-deep {
   cm-text,
   cm-date,
@@ -173,34 +192,15 @@ form {
     .form-control {
       width: 100%;
       height: 36px;
-      border-radius: 4px;
-      border: 1px solid var(--alloy-alias-color-border-default, #d0d7de);
-      font-size: 0.875rem;
       padding: 0.5rem 0.75rem;
-      background-color: var(--alloy-alias-color-background-light, #ffffff);
-      color: var(--alloy-alias-color-text-default, #2d4460);
-      transition: all 0.15s ease;
-
-      &:hover:not(:disabled) {
-        border-color: var(--alloy-alias-color-border-strong, #6b7c93);
-        background-color: var(--alloy-alias-color-background-light, #ffffff);
-      }
-
-      &:focus {
-        border-color: var(--alloy-alias-color-border-focus, #0073b1);
-        outline: none;
-        box-shadow: 0 0 0 2px rgba(0, 115, 177, 0.1);
-        background-color: var(--alloy-alias-color-background-light, #ffffff);
-      }
+      font-size: 0.875rem;
 
       &:disabled {
-        background-color: var(--alloy-alias-color-background-disabled, #e8eef3);
         cursor: not-allowed;
         opacity: 0.6;
       }
 
       &::placeholder {
-        color: var(--alloy-alias-color-text-subtle, #6b7c93);
         font-style: italic;
       }
     }
