@@ -116,6 +116,13 @@ form {
   overflow: hidden;
 }
 
+// The cross-field range message wraps to two lines in a half-width column. Both slots on the End
+// row reserve those two lines up front - rather than growing when the message appears - so nothing
+// below the row ever moves. Derived from the line-height token so it tracks the theme's own metric.
+.end-date-time-row .field-error {
+  height: calc(2 * var(--alloy-alias-type-bodysm-height, 1.25rem));
+}
+
 // Message section styling
 .message-section {
   margin-bottom: 1rem;

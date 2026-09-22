@@ -78,7 +78,7 @@
   </div>
 
   <!-- End Date / Time -->
-  <div class="date-time-row d-flex gap-2 mb-3">
+  <div class="date-time-row end-date-time-row d-flex gap-2 mb-3">
     <div class="date-field">
       <label class="form-label pb-1 required">End Date</label>
       <cm-date
@@ -86,11 +86,13 @@
         [required]="true"
         [disabled]="isReadOnly()"
         placeholder="MM/DD/YYYY"
-        [cmclass]="hasError(entryForm()?.get('endDate'), submittedInvalid()) ? 'form-icon-field-invalid' : ''"
+        [cmclass]="hasError(entryForm()?.get('endDate'), submittedInvalid()) || dateRangeError() ? 'form-icon-field-invalid' : ''"
       ></cm-date>
       <div class="field-error">
         @if (hasError(entryForm()?.get('endDate'), submittedInvalid())) {
         <span class="text-invalid">{{ validationError(entryForm()?.get('endDate'), 'End Date', submittedInvalid()) }}</span>
+        } @else if (dateRangeError()) {
+        <span class="text-invalid">{{ dateRangeError() }}</span>
         }
       </div>
     </div>
@@ -101,7 +103,7 @@
         [required]="true"
         [disabled]="isReadOnly()"
         placeholder="HH:MM PM"
-        [cmclass]="hasError(entryForm()?.get('endTime'), submittedInvalid()) ? 'form-icon-field-invalid' : ''"
+        [cmclass]="hasError(entryForm()?.get('endTime'), submittedInvalid()) || dateRangeError() ? 'form-icon-field-invalid' : ''"
       ></cm-time>
       <div class="field-error">
         @if (hasError(entryForm()?.get('endTime'), submittedInvalid())) {
@@ -109,13 +111,6 @@
         }
       </div>
     </div>
-  </div>
-
-  <!-- Date range validation error -->
-  <div class="field-error mb-3">
-    @if (entryForm()?.hasError('dateRangeInvalid')) {
-    <span class="text-invalid">{{ entryForm()?.getError('dateRangeInvalid') }}</span>
-    }
   </div>
 
   <!-- Send To All -->

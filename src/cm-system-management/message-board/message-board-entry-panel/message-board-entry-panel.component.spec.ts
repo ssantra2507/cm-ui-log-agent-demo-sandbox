@@ -231,6 +231,48 @@ describe('MessageBoardEntryPanelComponent', () => {
       expect(component.entryForm().get('endDate')?.hasError('required')).toBeTrue();
     });
 
+    it('should flag the range when end date is before start date', () => {
+      fillValidEntry();
+      component.entryForm().get('endDate')?.setValue(new Date('2026-08-01'));
+      expect(component.entryForm().hasError('dateRangeInvalid')).toBeTrue();
+    });
+
+    it('should flag the range when end time is before start time on the same date', () => {
+      fillValidEntry();
+      component.entryForm().get('endDate')?.setValue(new Date('2026-09-01'));
+      component.entryForm().get('endTime')?.setValue('7:00 AM');
+      expect(component.entryForm().getError('dateRangeInvalid')).toBe(
+        'End Date/Time cannot be before Start Date/Time.'
+      );
+    });
+
+    it('should not flag the range when end time is after start time on the same date', () => {
+      fillValidEntry();
+      component.entryForm().get('endDate')?.setValue(new Date('2026-09-01'));
+      component.entryForm().get('endTime')?.setValue('9:00 AM');
+      expect(component.entryForm().hasError('dateRangeInvalid')).toBeFalse();
+    });
+
+    it('should expose the range error for the End Date slot and clear it once valid', () => {
+      fillValidEntry();
+      component.entryForm().get('endDate')?.setValue(new Date('2026-09-01'));
+      component.entryForm().get('endTime')?.setValue('7:00 AM');
+      expect(component['dateRangeError']()).toBe('End Date/Time cannot be before Start Date/Time.');
+
+      component.entryForm().get('endTime')?.setValue('9:00 AM');
+      expect(component['dateRangeError']()).toBe('');
+    });
+
+    it('should not save when end time is before start time on the same date', () => {
+      fillValidEntry();
+      component.entryForm().get('endDate')?.setValue(new Date('2026-09-01'));
+      component.entryForm().get('endTime')?.setValue('7:00 AM');
+      component.onSendToAllChange(true);
+      component.onSave();
+      expect(component.submittedInvalid()).toBeTrue();
+      expect(mockMessageBoardService.saveMessageBoardMessage).not.toHaveBeenCalled();
+    });
+
     it('should not save when form is invalid', () => {
       component.entryForm().get('subject')?.setValue('');
       component.onSave();
