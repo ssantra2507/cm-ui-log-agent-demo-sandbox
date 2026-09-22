@@ -14,14 +14,6 @@
   padding-top: 48px;
 }
 
-// Positioning context for the InterQual sidebar so it can break out of the QM
-// flex row and cover the right 30% from top to bottom (same as the comment
-// sidebar being in a separate column that does not show the patient header).
-.interqual-sidebar-active {
-  position: relative;
-  width:70%;
-}
-
 .isHCM-active {
   height: calc(100% - 5.25rem) !important;
 }
@@ -142,22 +134,28 @@ body.no-fixed-header-padding {
 .sidebar-section-visible {
   .side-bar {
     height: calc(100dvh - 8.4rem) !important;
-    .new-comment {
-      opacity: 0;
-    }
-    .error-section {
-      position: absolute;
-      height: 2px;
-      overflow: visible;
-      .text-invalid {
-        padding-top: 0 !important;
+    // Comments-specific: its own .new-comment/.error-section positioning trick (paired with the
+    // absolute-positioned .new-comment in sidebar.component.scss's .sidebar-comment-row rule) -
+    // scoped to :has(.comments-template-section) so it doesn't reach into any other section
+    // (e.g. the InterQual panel's own cm-comment) that happens to share this .side-bar column.
+    &:has(.comments-template-section) {
+      .new-comment {
+        opacity: 0;
+      }
+      .error-section {
+        position: absolute;
+        height: 2px;
+        overflow: visible;
+        .text-invalid {
+          padding-top: 0 !important;
+        }
       }
     }
   }
   .global-actions {
     width: 100vw;
   }
-  .error-section {
+  .side-bar:has(.comments-template-section) .error-section {
     .text-invalid {
       display: block;
     }
@@ -295,19 +293,23 @@ body.no-fixed-header-padding {
           background: var(--alloy-alias-color-background-default);
         }
       }
-      .anchor {
-        position: static;
-        & + .error-section {
-          bottom: 10rem;
+      // Comments-specific (see the .sidebar-section-visible .side-bar comment above) - scoped to
+      // .comments-template-section so it doesn't reach another section's own cm-comment usage.
+      .comments-template-section {
+        .anchor {
+          position: static;
+          & + .error-section {
+            bottom: 10rem;
+          }
         }
-      }
-      div.new-comment {
-        bottom: 10.5rem;
-      }
-      .old-comment {
-        max-height: 70px;
-        &.full-height-comments {
-          max-height: calc(50dvh - 171px);
+        div.new-comment {
+          bottom: 10.5rem;
+        }
+        .old-comment {
+          max-height: 70px;
+          &.full-height-comments {
+            max-height: calc(50dvh - 171px);
+          }
         }
       }
       .sidenav-section,
@@ -360,7 +362,8 @@ body.no-fixed-header-padding {
     height: 55.6rem !important;
   }
   .sidebar-is-open {
-    .sidebar-section-visible {
+    // Comments-specific (see the .sidebar-section-visible .side-bar comment further up).
+    .sidebar-section-visible .comments-template-section {
       .anchor {
         position: static;
         & + .error-section {

@@ -79,7 +79,6 @@ import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents
 import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-checker';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { ScriptLoaderService } from 'src/cm-services/core/script-loader.service';
-import { InterqualReviewComponent } from './interqual/interqual-review.component';
 import { INTERQUAL_COMMENTS_SECURE_FIELD, interQualFormControls } from './interqual/interqual-form';
 
 @Component({
@@ -95,8 +94,6 @@ export class QualityManagementComponent
   implements OnInit, AfterViewInit, DoCheck, OnDestroy, AfterViewChecked
 {
   @ViewChild(DocumentListComponent) documentListComponent!: DocumentListComponent;
-  /** The InterQual Criteria Review side panel, opened from the General tab's provider grid. */
-  @ViewChild(InterqualReviewComponent) interQualPanel!: InterqualReviewComponent;
   /** True when the InterQual Comments field is secured for this user - see
    * INTERQUAL_COMMENTS_SECURE_FIELD for the legacy field id and how it is derived. Paired with the
    * existing `secureOverride` ESCM flag, which is computed in the same place.
@@ -320,6 +317,12 @@ export class QualityManagementComponent
 
   /** Initialize current instance */
   ngOnInit() {
+    // The InterQual review panel now renders inside the shared app-sidebar rather than as a child
+    // of this component, so its completed-review notification comes back through the service
+    // instead of a template (reviewSaved) binding on a @ViewChild.
+    this.subSink.sink = this.sidebarCommentService.interQualReviewSaved$.subscribe(() =>
+      this.onInterQualReviewSaved()
+    );
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.saveClicked = false;
@@ -473,9 +476,14 @@ export class QualityManagementComponent
 
   toggleCommentSidebar() {
     if (this.documentSidebarEnabled && !this.qualityManagementForm?.get('documentList')?.valid) return;
+    // Same rule as InterqualReviewComponent.close() and header.component.ts's
+    // sidebarTogglerChange(): an invalid InterQual comment must not be hideable by switching to a
+    // different sidebar section either, or the error (and the Save block it causes) becomes
+    // invisible to the user.
+    if (this.sidebarCommentService.isInterQualCommentInvalid()) return;
     this.isDocumentSidebarOpen = false;
     this.sidebarCommentService.setDocumentSidebarStatus(false);
-    this.interQualPanel?.close();
+    this.sidebarCommentService.setInterQualSidebarStatus(false);
     this.sidebarCommentService.setCommentSidebarStatus(!this.commentSidebarEnabled);
   }
 
@@ -838,7 +846,19 @@ export class QualityManagementComponent
     if (!physicianGroup) {
       return;
     }
-    this.interQualPanel?.openWithReview(physicianGroup);
+    // Recorded so getDataToStore()/afterUserFieldsLoaded() can round-trip which row was open
+    // across a pill save/restore (e.g. navigating to Home and back) - restoreInterQualSidebarOpen
+    // alone isn't enough to reopen the panel without knowing which row to reopen it against.
+    this.interQualOpenDetails = details;
+    this.sidebarCommentService.setInterQualDetails({
+      id: 'sidebarInterQual',
+      encounterOID: this.encounterOID,
+      patient: this.patient,
+      isInquiry: this.isInquiryMode || this.disableGeneralForm,
+      secureComments: this.secureInterQualComments,
+      secureOverride: this.secureOverride ?? false,
+      physicianGroup,
+    });
   }
 
   /** getDefaultQMForm - Returns the default form, so it can be moved out of the variable declarations above */

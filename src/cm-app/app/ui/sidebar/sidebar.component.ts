@@ -2,6 +2,7 @@
 import {
   AfterContentInit,
   Component,
+  ComponentRef,
   ElementRef,
   EventEmitter,
   Inject,
@@ -10,6 +11,7 @@ import {
   Output,
   Renderer2,
   ViewChild,
+  ViewContainerRef,
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -39,7 +41,7 @@ import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.ser
 import { FormControl } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { SubSink } from 'subsink';
-import { CommentsObj, DocumentObj } from 'src/cm-model/sidebarComments';
+import { CommentsObj, DocumentObj, InterQualObj } from 'src/cm-model/sidebarComments';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { DOCUMENT } from '@angular/common';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
@@ -93,6 +95,20 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   public showDocument: boolean = true;
   public documentDetails: DocumentObj;
+
+  /** Quality Management's Retrospective review (InterQual) sidebar section - the panel component
+   * itself owns all its state via SidebarCommentsService.getInterQualDetails(), so this only
+   * gates whether the section renders (mirrors showComments/showDocument). */
+  public showInterQual: boolean = false;
+
+  /** Anchor for dynamically loading cm-quality-management-interqual-review (see
+   * loadInterQualPanel()) - it is never referenced statically in this template so that the
+   * lazy-loaded CmQualityManagementModule chunk it lives in isn't pulled into this always-eager
+   * component. */
+  @ViewChild('interQualHost', { read: ViewContainerRef }) private interQualHost?: ViewContainerRef;
+
+  private interQualPanelRef?: ComponentRef<unknown>;
+  private interQualPanelLoading = false;
   public commentsForm = new FormControl('', [this.customValidators?.noInvalidCacheCharacters()]);
 
   public commentsDetails: CommentsObj;
@@ -177,6 +193,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     this.cmFunctions = new CareManagementFunctions();
     this.registerSidebarComments();
     this.registerSidebarDocument();
+    this.registerSidebarInterQual();
     this.registerSidebarDashboards();
     this.homeService.holdLatestHomePage.subscribe((response: HomePageUpdate) => this.setHomePageUpdate(response));
     this.renderer.listen(window, 'resize', () => {
@@ -225,6 +242,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     }
 
     this.subSink.unsubscribe();
+    this.interQualPanelRef?.destroy();
   }
 
   /** Determine whether a favorite item has sub-fields
@@ -691,6 +709,52 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       )
       .subscribe();
   }
+  public registerSidebarInterQual(): void {
+    // toggleSidebarVisibility()/'sidebar-section-visible' is also what makes .side-bar's height
+    // track the patient header (layout.component.scss's `.sidebar-section-visible .left-
+    // container:has(cm-quality-management) + .side-bar` and friends) the same way it does for
+    // Favorites - a prior attempt skipped this call to dodge Comments-only CSS
+    // (.anchor/.error-section/.new-comment) that leaked in unscoped; that CSS is now scoped to
+    // .comments-template-section instead, so this call is safe again.
+    this.subSink.sink = this.sidebarCommentStatus.getInterQualSidebarStatus().subscribe((status: boolean) => {
+      this.showInterQual = status;
+      this.toggleSidebarVisibility(status);
+    });
+    // The panel's own open/close decision (whether a row click should just show the sidebar or
+    // launch the CERMe modal first) lives inside InterqualReviewComponent, driven by this same
+    // getInterQualDetails() stream - but that only works once the component exists. On the very
+    // first click, it doesn't yet (it's lazy-loaded), and getInterQualDetails() is a plain
+    // Subject, not a BehaviorSubject, so a payload emitted before anyone is subscribed is lost
+    // for good, not just delayed. So this triggers the load and then re-delivers that specific
+    // payload once the panel's own subscription is live.
+    this.subSink.sink = this.sidebarCommentStatus.getInterQualDetails().subscribe((details) => {
+      if (typeof details !== 'string' && details?.physicianGroup && !this.interQualPanelRef) {
+        this.loadInterQualPanel(details);
+      }
+    });
+  }
+
+  /** Loads cm-quality-management-interqual-review the first time a row's Retrospective review is
+   * opened. Dynamic import keeps CmQualityManagementModule's lazy chunk out of the eager bundle
+   * this component (app-sidebar, always active) ships in - a static import/template reference
+   * would pull it in for every page. Created once and left alive for the rest of the session,
+   * same as Comments/Document (which are always instantiated, just hidden via [hidden]/@if).
+   * @param details the payload that triggered the load - re-delivered below since the panel's own
+   * constructor subscription wasn't live in time to receive the original emission.
+   */
+  private async loadInterQualPanel(details: InterQualObj): Promise<void> {
+    if (this.interQualPanelLoading || this.interQualPanelRef || !this.interQualHost) {
+      return;
+    }
+    this.interQualPanelLoading = true;
+    const { InterqualReviewComponent } = await import(
+      'src/cm-quality-management/quality-management/interqual/interqual-review.component'
+    );
+    this.interQualPanelRef = this.interQualHost.createComponent(InterqualReviewComponent);
+    this.interQualPanelLoading = false;
+    this.sidebarCommentStatus.setInterQualDetails(details);
+  }
+
   private toggleSidebarVisibility(show: boolean): void {
     const elem = this.document.body?.querySelector(show ? '.layout-container-div' : '.sidebar-section-visible');
     if (elem) {

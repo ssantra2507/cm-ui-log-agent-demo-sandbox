@@ -338,11 +338,18 @@ describe('QualityManagementComponent', () => {
       'getCrossTabSidebarStatus',
       'getInterQualSidebarStatus',
       'setInterQualSidebarStatus',
+      'setInterQualDetails',
+      'isInterQualCommentInvalid',
     ]);
+    mockSidebarCommentService.isInterQualCommentInvalid.and.returnValue(false);
     mockSidebarCommentService.getCommentSidebarStatus.and.returnValue(of(false));
     mockSidebarCommentService.getDocumentSidebarStatus.and.returnValue(of(false));
     mockSidebarCommentService.getCommentDetails.and.returnValue(of(''));
     mockSidebarCommentService.getInterQualSidebarStatus.and.returnValue(of(false));
+    // interQualReviewSaved$ is a plain Observable property (not a spied method) on the real
+    // service - the InterQual review panel now lives in the shared app-sidebar and notifies QM
+    // through this instead of a template (reviewSaved) binding, so ngOnInit subscribes to it.
+    (mockSidebarCommentService as any).interQualReviewSaved$ = of();
 
     mockScriptLoaderService = jasmine.createSpyObj('ScriptLoaderService', ['loadScript']);
     mockScriptLoaderService.loadScript.and.returnValue(Promise.resolve());
@@ -861,6 +868,13 @@ describe('QualityManagementComponent', () => {
       expect(component.isDocumentSidebarOpen).toBeFalse();
       expect((component as any).sidebarCommentService.setDocumentSidebarStatus).toHaveBeenCalledWith(false);
       expect((component as any).sidebarCommentService.setCommentSidebarStatus).toHaveBeenCalledWith(true);
+    });
+
+    it('should do nothing when the InterQual sidebar has an invalid comment', () => {
+      mockSidebarCommentService.isInterQualCommentInvalid.and.returnValue(true);
+      component.toggleCommentSidebar();
+      expect((component as any).sidebarCommentService.setCommentSidebarStatus).not.toHaveBeenCalled();
+      expect((component as any).sidebarCommentService.setInterQualSidebarStatus).not.toHaveBeenCalled();
     });
   });
 
@@ -1639,19 +1653,19 @@ describe('QualityManagementComponent', () => {
 
   // === interQualClicked ===
   describe('interQualClicked', () => {
-    it('should not throw when interQualPanel is undefined', () => {
-      (component as any).interQualPanel = undefined;
-      expect(() =>
-        component.interQualClicked({ eventIndex: 0, physicianIndex: 0, isOpenFlagExists: false })
-      ).not.toThrow();
-    });
-
     it('should not throw when physicianGroup is not found', () => {
-      (component as any).interQualPanel = { open: jasmine.createSpy('open') };
       // qualityManagementForm has Events but physicians may not exist at that index
       expect(() =>
         component.interQualClicked({ eventIndex: 99, physicianIndex: 0, isOpenFlagExists: false })
       ).not.toThrow();
+      expect(mockSidebarCommentService.setInterQualDetails).not.toHaveBeenCalled();
+    });
+
+    it('should push the physician group and QM context onto the sidebar service', () => {
+      component.interQualClicked({ eventIndex: 0, physicianIndex: 0, isOpenFlagExists: false });
+      expect(mockSidebarCommentService.setInterQualDetails).toHaveBeenCalledWith(
+        jasmine.objectContaining({ id: 'sidebarInterQual', physicianGroup: jasmine.anything() })
+      );
     });
   });
 

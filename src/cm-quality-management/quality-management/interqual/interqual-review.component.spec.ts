@@ -44,7 +44,12 @@ describe('InterqualReviewComponent', () => {
     mockCdRef = jasmine.createSpyObj('ChangeDetectorRef', ['detectChanges']);
     mockSidebarCommentService = jasmine.createSpyObj('SidebarCommentsService', [
       'setInterQualSidebarStatus',
+      'getInterQualDetails',
+      'notifyInterQualReviewSaved',
     ]);
+    // Non-emitting by default - individual tests still set state directly on the component. The
+    // constructor subscribes to this in place of the old @Input()s/@ViewChild wiring.
+    mockSidebarCommentService.getInterQualDetails.and.returnValue(of());
 
     await TestBed.configureTestingModule({
       imports: [InterqualReviewComponent, ReactiveFormsModule],
@@ -109,11 +114,6 @@ describe('InterqualReviewComponent', () => {
     it('should have isSaving as false', () => {
       expect(component.isSaving).toBeFalse();
     });
-
-    it('should have reviewSaved as an EventEmitter', () => {
-      expect(component.reviewSaved).toBeTruthy();
-      expect(component.reviewSaved instanceof EventEmitter).toBeTrue();
-    });
   });
 
   // === visible getter ===
@@ -163,6 +163,14 @@ describe('InterqualReviewComponent', () => {
     it('should call detectChanges', () => {
       component.close();
       expect(mockCdRef.detectChanges).toHaveBeenCalled();
+    });
+
+    it('should do nothing when InterQualComments is invalid', () => {
+      const group = buildPhysicianGroup({ InterQualComments: 'x'.repeat(INTERQUAL_COMMENTS_MAX_LENGTH + 1) });
+      component.physicianGroup = group;
+      component.close();
+      expect(component.physicianGroup).toBe(group);
+      expect(mockSidebarCommentService.setInterQualSidebarStatus).not.toHaveBeenCalledWith(false);
     });
   });
 
@@ -372,7 +380,6 @@ describe('InterqualReviewComponent', () => {
       } as any;
       mockInterQualService.saveInterQualQMReview.and.returnValue(of(mockResponse) as any);
 
-      spyOn(component.reviewSaved, 'emit');
       component.generateNewReview();
 
       // Simulate CERMe emitting a saved review
@@ -384,7 +391,7 @@ describe('InterqualReviewComponent', () => {
       });
       expect(physGroup.get('InterQualReviewID').value).toBe('review-001');
       expect(physGroup.get('InterQualReviewResults').value).toBe('Review results text');
-      expect(component.reviewSaved.emit).toHaveBeenCalled();
+      expect(mockSidebarCommentService.notifyInterQualReviewSaved).toHaveBeenCalled();
       expect(component.isSaving).toBeFalse();
       expect(mockModalRef.hide).toHaveBeenCalled();
     });
@@ -420,12 +427,11 @@ describe('InterqualReviewComponent', () => {
         hide: jasmine.createSpy('hide'),
       } as any);
 
-      spyOn(component.reviewSaved, 'emit');
       component.generateNewReview();
       reviewSavedEmitter.emit(null);
 
       expect(mockInterQualService.saveInterQualQMReview).not.toHaveBeenCalled();
-      expect(component.reviewSaved.emit).not.toHaveBeenCalled();
+      expect(mockSidebarCommentService.notifyInterQualReviewSaved).not.toHaveBeenCalled();
     });
   });
 

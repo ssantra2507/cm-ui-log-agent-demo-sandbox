@@ -1,7 +1,8 @@
 import { DOCUMENT } from '@angular/common';
 import { Inject, Injectable, signal } from '@angular/core';
+import { UntypedFormGroup } from '@angular/forms';
 import { BehaviorSubject, Observable, Subject } from 'rxjs';
-import { CommentsObj, CrossTabObj, DocumentObj } from 'src/cm-model/sidebarComments';
+import { CommentsObj, CrossTabObj, DocumentObj, InterQualObj } from 'src/cm-model/sidebarComments';
 import { DictTerm } from 'projects/cm-midas-api';
 
 /** Selected item from sidebar (crosstab or provider) */
@@ -61,6 +62,24 @@ export class SidebarCommentsService {
    * show/hide wiring as the crosstab/schedule sidebars above, so the host screen drives its
    * `.visible` class off this service instead of polling a child component's getter. */
   readonly #showInterQualSidebar = new BehaviorSubject<boolean>(false);
+
+  /** The row currently being reviewed, plus the QM-context fields the panel needs, sourced from
+   * whichever QM screen instance triggered the review - mirrors commentsDetails/DocumentDetails. */
+  readonly #interQualDetails = new Subject<InterQualObj | string>();
+
+  /** Last physicianGroup handed to setInterQualDetails() - kept as a live reference (not a
+   * snapshot) purely so isInterQualCommentInvalid() can be checked synchronously from anywhere
+   * that needs to gate a click (the header's Favorites/Notifications toggler, QM's own Comments
+   * toggle) without each call site re-deriving it from the form or asking the panel component,
+   * which by design no longer lives in either of those components' view trees. */
+  #lastInterQualPhysicianGroup: UntypedFormGroup | null = null;
+
+  /** SaveInterQualQMReview persists outside the QM form's own save, so the host screen needs its
+   * own notification to post a Modify audit-log entry (CF-034) - the panel component itself now
+   * lives inside the shared app-sidebar, not as a child of the QM component, so this can no longer
+   * be a plain @Output(). */
+  readonly #interQualReviewSaved = new Subject<void>();
+  readonly interQualReviewSaved$ = this.#interQualReviewSaved.asObservable();
 
   readonly #scheduleCloseRequest = new Subject<void>();
   readonly scheduleCloseRequest$ = this.#scheduleCloseRequest.asObservable();
@@ -162,6 +181,30 @@ export class SidebarCommentsService {
 
   setInterQualSidebarStatus(state: boolean): void {
     this.#showInterQualSidebar.next(state);
+  }
+
+  getInterQualDetails(): Observable<InterQualObj | string> {
+    return this.#interQualDetails.asObservable();
+  }
+
+  setInterQualDetails(details: InterQualObj): void {
+    this.#lastInterQualPhysicianGroup = details?.physicianGroup ?? this.#lastInterQualPhysicianGroup;
+    this.#interQualDetails.next(details);
+  }
+
+  /** True while the InterQual sidebar is open against a row whose InterQualComments control is
+   * currently invalid (e.g. an invalid-character or maxlength error). Used to block switching to
+   * a different sidebar section - Comments, Favorites/Notifications via the header toggler - the
+   * same way InterqualReviewComponent.close() blocks the panel's own close button, so the error
+   * (and the Save block it causes, since InterQualComments carries real form validators) can't be
+   * hidden from the user without being fixed.
+   */
+  isInterQualCommentInvalid(): boolean {
+    return this.#showInterQualSidebar.value && !!this.#lastInterQualPhysicianGroup?.get('InterQualComments')?.invalid;
+  }
+
+  notifyInterQualReviewSaved(): void {
+    this.#interQualReviewSaved.next();
   }
 
   selectIndicatorForCrosstab(indicatorOID: number): void {

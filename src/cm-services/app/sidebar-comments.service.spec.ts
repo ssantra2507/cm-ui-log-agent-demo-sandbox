@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { DOCUMENT } from '@angular/common';
+import { UntypedFormBuilder, Validators } from '@angular/forms';
 
 import { SidebarCommentsService } from './sidebar-comments.service';
 import { CommentsObj, CrossTabObj, DocumentObj } from 'src/cm-model/sidebarComments';
@@ -526,6 +527,49 @@ describe('SidebarCommentsService', () => {
           expect(status).toBeTrue();
           done();
         });
+      });
+    });
+
+    describe('getInterQualDetails/setInterQualDetails', () => {
+      it('should emit the pushed details payload', (done) => {
+        service.getInterQualDetails().subscribe((details) => {
+          expect(details).toEqual({ id: 'sidebarInterQual', encounterOID: 100 } as any);
+          done();
+        });
+        service.setInterQualDetails({ id: 'sidebarInterQual', encounterOID: 100 });
+      });
+    });
+
+    describe('notifyInterQualReviewSaved', () => {
+      it('should emit on interQualReviewSaved$', (done) => {
+        service.interQualReviewSaved$.subscribe(() => done());
+        service.notifyInterQualReviewSaved();
+      });
+    });
+
+    describe('isInterQualCommentInvalid', () => {
+      const fb = new UntypedFormBuilder();
+
+      it('should return false when the sidebar is closed, even with an invalid comment', () => {
+        const physicianGroup = fb.group({ InterQualComments: ['', [Validators.maxLength(5)]] });
+        service.setInterQualDetails({ physicianGroup });
+        physicianGroup.get('InterQualComments').setValue('too long');
+        expect(service.isInterQualCommentInvalid()).toBeFalse();
+      });
+
+      it('should return true when the sidebar is open and the comment is invalid', () => {
+        const physicianGroup = fb.group({ InterQualComments: ['', [Validators.maxLength(5)]] });
+        service.setInterQualSidebarStatus(true);
+        service.setInterQualDetails({ physicianGroup });
+        physicianGroup.get('InterQualComments').setValue('too long');
+        expect(service.isInterQualCommentInvalid()).toBeTrue();
+      });
+
+      it('should return false when the sidebar is open and the comment is valid', () => {
+        const physicianGroup = fb.group({ InterQualComments: ['', [Validators.maxLength(5)]] });
+        service.setInterQualSidebarStatus(true);
+        service.setInterQualDetails({ physicianGroup });
+        expect(service.isInterQualCommentInvalid()).toBeFalse();
       });
     });
   });
