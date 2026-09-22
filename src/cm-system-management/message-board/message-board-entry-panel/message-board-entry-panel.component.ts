@@ -38,6 +38,7 @@ import {
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { MessageBoardService } from 'src/cm-services/message-board/message-board.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { MessageBoardFormSnapshot } from 'src/cm-model/sidebarComments';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
@@ -200,6 +201,16 @@ export class MessageBoardEntryPanelComponent implements OnInit {
 
     this.submittedInvalid.set(false);
 
+    // Restore in-progress edits when returning to this pill after navigating away.
+    const snapshot = this.sidebarCommentsService.getMessageBoardFormSnapshot();
+    if (snapshot && this.snapshotMatchesCurrentMode(snapshot)) {
+      this.applyFormSnapshot(snapshot);
+      this.formDirty.set(true);
+    }
+
+    // Capture current form state immediately so even an untouched-but-open panel is restored.
+    this.pushSnapshot();
+
     // Delay subscription to skip initialization-time emissions (form.enable() in
     // checkAuthorization() and writeValue() calls from Angular binding). Any valueChanges
     // after this tick is a real user edit. Mirrors the setTimeout(10) pattern used in
@@ -213,13 +224,64 @@ export class MessageBoardEntryPanelComponent implements OnInit {
         if (initialized) {
           this.formDirty.set(true);
         }
+        this.pushSnapshot();
       });
+  }
+
+  private snapshotMatchesCurrentMode(snapshot: MessageBoardFormSnapshot): boolean {
+    if (snapshot.isCreateMode !== this.isCreateMode()) {
+      return false;
+    }
+    if (!snapshot.isCreateMode) {
+      return snapshot.messageOID === (this.messageData()?.ReferenceID ?? null);
+    }
+    return true;
+  }
+
+  private applyFormSnapshot(snapshot: MessageBoardFormSnapshot): void {
+    // emitEvent: false so valueChanges doesn't fire — formDirty is set explicitly by the caller.
+    this.entryForm().patchValue(
+      {
+        subject: snapshot.subject,
+        message: snapshot.messageText,
+        startDate: snapshot.startDate ? new Date(snapshot.startDate) : null,
+        startTime: snapshot.startTime,
+        endDate: snapshot.endDate ? new Date(snapshot.endDate) : null,
+        endTime: snapshot.endTime,
+        sendToAll: snapshot.sendToAll,
+      },
+      { emitEvent: false }
+    );
+    this.recipientList.set(snapshot.recipients ? [...snapshot.recipients] : []);
+    this.sendToAll.set(snapshot.sendToAll);
+  }
+
+  private pushSnapshot(): void {
+    const form = this.entryForm();
+    if (!form) {
+      return;
+    }
+    const values = form.getRawValue();
+    this.sidebarCommentsService.setMessageBoardFormSnapshot({
+      isCreateMode: this.isCreateMode(),
+      messageOID: this.messageData()?.ReferenceID ?? null,
+      originalMessage: this.messageData() ?? null,
+      subject: values.subject ?? '',
+      messageText: values.message ?? '',
+      startDate: values.startDate ? new Date(values.startDate).toISOString() : null,
+      startTime: values.startTime ?? null,
+      endDate: values.endDate ? new Date(values.endDate).toISOString() : null,
+      endTime: values.endTime ?? null,
+      sendToAll: values.sendToAll ?? false,
+      recipients: [...this.recipientList()],
+    });
   }
 
   onSendToAllChange(value: boolean): void {
     this.entryForm()?.get('sendToAll')?.setValue(value);
     this.sendToAll.set(value);
     this.formDirty.set(true);
+    this.pushSnapshot();
   }
 
   // cm-time (and CMValidators.validateTime()) work off a "h:mm A" string, not a Date -
@@ -322,6 +384,7 @@ export class MessageBoardEntryPanelComponent implements OnInit {
       .subscribe({
         next: () => {
           this.isSaving.set(false);
+          this.sidebarCommentsService.clearMessageBoardFormSnapshot();
           this.toastService.successToast();
           this.saved.emit();
         },
@@ -365,6 +428,7 @@ export class MessageBoardEntryPanelComponent implements OnInit {
               this.closeDeclined.emit();
             }
           } else if (result === 'Discard') {
+            this.sidebarCommentsService.clearMessageBoardFormSnapshot();
             this.cancelled.emit();
           } else {
             // 'Cancel' or Escape => stay in panel
@@ -372,6 +436,7 @@ export class MessageBoardEntryPanelComponent implements OnInit {
           }
         });
     } else {
+      this.sidebarCommentsService.clearMessageBoardFormSnapshot();
       this.cancelled.emit();
     }
   }
@@ -381,6 +446,7 @@ export class MessageBoardEntryPanelComponent implements OnInit {
     currentList.splice(index, 1);
     this.recipientList.set([...currentList]);
     this.formDirty.set(true);
+    this.pushSnapshot();
   }
 
   onRecipientSelected(term: DictTerm): void {
@@ -398,5 +464,6 @@ export class MessageBoardEntryPanelComponent implements OnInit {
     this.recipientList.update((current) => [...current, { Recipient: term, IsGroup: false }]);
     this.recipientSearch.setValue(null, { emitEvent: false });
     this.formDirty.set(true);
+    this.pushSnapshot();
   }
 }
