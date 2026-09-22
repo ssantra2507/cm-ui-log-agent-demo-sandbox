@@ -22,7 +22,7 @@
             @if (theForm.get('numberOfDays').hasError('required')) {
               Days is required.
             } @else if (theForm.get('numberOfDays').hasError('pattern')) {
-              Enter a positive integer
+              Can't contains ~,^ or \
             } @else if (theForm.get('numberOfDays').hasError('min') || theForm.get('numberOfDays').hasError('max')) {
               Days must be between 1 and 999.
             }

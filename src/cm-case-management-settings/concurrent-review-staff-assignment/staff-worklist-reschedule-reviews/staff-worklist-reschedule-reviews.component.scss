@@ -113,14 +113,19 @@
   text-align: left;
   cursor: pointer;
 
+  // Matches the Pending Reviews grid: the arrow takes the header's own colour at full strength,
+  // so a sorted and an unsorted header differ by the icon's shape rather than by its opacity.
+  // `margin-left: auto` parks it against the cell's trailing edge instead of beside the label.
   sympl-icon {
     flex-shrink: 0;
-    opacity: 0.3;
+    margin-left: auto;
+    color: inherit;
   }
 
-  // The active column's arrow reads as the current state, not an affordance.
-  &.swrr-sorted sympl-icon {
-    opacity: 0.8;
+  &:hover,
+  &:focus,
+  &:active {
+    color: inherit;
   }
 }
 

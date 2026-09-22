@@ -188,6 +188,11 @@ export class StaffWorklistReassignmentProcessingComponent
     return this.batchRows.filter((row) => !this.isProcessed(row));
   }
 
+  /** There is something to sort. Drives the header's sort affordance, which is hidden on an empty grid. */
+  get hasRows(): boolean {
+    return this.batchRows.length > 0;
+  }
+
   /** True once at least one row carries results, which is what the Clear action resets. */
   get hasResults(): boolean {
     return this.batchRows.some((row) => this.isProcessed(row));
@@ -265,6 +270,10 @@ export class StaffWorklistReassignmentProcessingComponent
   }
 
   toggleSort(column: ReassignSortColumn): void {
+    // An empty grid shows no sort affordance, so a click on the header changes nothing.
+    if (!this.hasRows) {
+      return;
+    }
     if (this.sortColumn === column) {
       this.sortAscending = !this.sortAscending;
     } else {

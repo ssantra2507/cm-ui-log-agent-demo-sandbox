@@ -416,6 +416,10 @@ export class CommentsTemplateDefinitionComponent
   }
 
   toggleSort(): void {
+    // An empty grid shows no sort affordance, so there is nothing to re-sort or re-fetch.
+    if (this.totalCount() === 0) {
+      return;
+    }
     this.sortAscending.update((ascending) => !ascending);
     this.currentPage.set(1);
     this.overflowOID.set(null);
