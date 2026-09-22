@@ -121,6 +121,7 @@
       dictionary="MsgBoardRecipients"
       fieldLabelText="Recipients"
       [oidIgnoreList]="selectedIds()"
+      [dictionaryFilter]="selectedIds()"
       [formControl]="recipientSearch"
       (changed)="onRecipientSelected($event)"
       maxToReturn="10000"
@@ -138,12 +139,13 @@
       <div class="recipient-card">
         <span class="recipient-name">{{ recipient?.Recipient?.Name ?? 'Recipient' }}</span>
         @if (!isReadOnly()) {
-        <sympl-icon-button
+        <sympl-icon
           name="si-x"
           size="sm"
           aria-label="Remove recipient"
+          class="remove-recipient-icon"
           (click)="removeRecipient($index)"
-        ></sympl-icon-button>
+        ></sympl-icon>
         }
       </div>
       }

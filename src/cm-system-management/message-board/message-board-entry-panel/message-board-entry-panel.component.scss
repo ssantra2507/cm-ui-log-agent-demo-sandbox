@@ -220,14 +220,6 @@ form {
     flex-direction: column;
   }
 
-  .date-field {
-    flex: 1.3;
-  }
-
-  .time-field {
-    flex: 1;
-  }
-
   // Ensure inputs fill their containers
   cm-date,
   cm-time {
@@ -271,17 +263,11 @@ form {
     white-space: nowrap;
   }
 
-  ::ng-deep sympl-icon-button {
-    button {
-      padding: 0.25rem;
-      min-width: auto;
-      height: auto;
-      border-radius: 4px;
-
-      &:hover {
-        background-color: var(--alloy-alias-color-background-subtle, #e8eef3);
-      }
-    }
+  .remove-recipient-icon {
+    cursor: pointer;
+    border: none;
+    background: none;
+    outline: none;
   }
 }
 
