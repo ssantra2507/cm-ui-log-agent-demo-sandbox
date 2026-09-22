@@ -16,9 +16,9 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
-import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { BsModalService } from 'ngx-bootstrap/modal';
 import {
-  Dictionary,
+  DictTerm,
   MidasFunctions,
   MsgBoardMessageDefinition,
   MsgBoardMessageRecipient,
@@ -32,7 +32,6 @@ import {
   MessageButtonType,
   MessageComponent,
 } from 'src/cm-core/modal/message/message.component';
-import { DictlookupSelectValueComponent } from 'src/cm-core/modal/dictlookup-select-value/dictlookup-select-value.component';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { MessageBoardService } from 'src/cm-services/message-board/message-board.service';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
@@ -70,11 +69,18 @@ export class MessageBoardEntryPanelComponent implements OnInit {
   recipientList = signal<MsgBoardMessageRecipient[]>([]);
   isReadOnly = signal(false);
   submittedInvalid = signal(false);
-  private bsModalRef: BsModalRef;
+  recipientSearch = new FormControl<DictTerm | null>(null);
 
   // Computed signal for sendToAll - replaces getter
   sendToAll = computed(() =>
     (this.entryForm()?.get('sendToAll')?.value as boolean) ?? false
+  );
+
+  // OIDs already selected, so cm-dictionary's typeahead excludes them from further results
+  selectedIds = computed(() =>
+    this.recipientList()
+      .map((r) => Number(r?.Recipient?.OID))
+      .filter((id) => !!id)
   );
 
   constructor() {
@@ -93,7 +99,12 @@ export class MessageBoardEntryPanelComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    // Component initialized
+    // Primes the session-scoped MsgBoardRecipients dictionary; the recipient typeahead
+    // returns nothing until this has run for the current session.
+    this.messageBoardService
+      .setupMessageBoardRecipientDLU()
+      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe();
   }
 
   private initForm(): void {
@@ -288,55 +299,19 @@ export class MessageBoardEntryPanelComponent implements OnInit {
     this.recipientList.set([...currentList]);
   }
 
-  addRecipient(): void {
-    // First set up the recipient DLU on the server, then open the lookup modal
-    this.messageBoardService
-      .setupMessageBoardRecipientDLU()
-      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: () => {
-          this.openRecipientLookup();
-        },
-      });
-  }
+  onRecipientSelected(term: DictTerm): void {
+    if (!term?.OID) {
+      return;
+    }
 
-  private openRecipientLookup(): void {
-    const currentRecipients = this.recipientList();
-    const ignoreList = currentRecipients.map((r) => r?.Recipient?.OID).filter(Boolean);
+    if (this.selectedIds().includes(Number(term.OID))) {
+      this.recipientSearch.setValue(null, { emitEvent: false });
+      return;
+    }
 
-    const modalOptions = Utilities.getModalOptions<DictlookupSelectValueComponent>(
-      {
-        dictionary: Dictionary.MsgBoardRecipients,
-        title: 'Select Recipients',
-        fieldLabelText: 'Message Board Recipients',
-        selectionMode: 'multiple',
-        searchSelectors: ['Code', 'Description'],
-        ignoreList,
-      },
-      'dictionary-lookup-modal',
-      false
-    );
-
-    this.bsModalRef = this.modalService.show(DictlookupSelectValueComponent, modalOptions);
-
-    this.modalService.onHidden
-      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => {
-        if (this.bsModalRef?.content?.selectedData && !this.bsModalRef.content.isClosedByXButton) {
-          const selected = this.bsModalRef.content.selectedData;
-          const updatedList = [...currentRecipients];
-
-          for (const item of selected) {
-            const alreadyExists = updatedList.some(
-              (r) => r?.Recipient?.OID === item.OID
-            );
-            if (!alreadyExists) {
-              updatedList.push({ Recipient: item, IsGroup: false });
-            }
-          }
-
-          this.recipientList.set(updatedList);
-        }
-      });
+    // IsGroup is always false today - the dictionary lookup carries no user/group
+    // discriminator, so group recipients aren't distinguishable yet (pre-existing gap).
+    this.recipientList.update((current) => [...current, { Recipient: term, IsGroup: false }]);
+    this.recipientSearch.setValue(null, { emitEvent: false });
   }
 }

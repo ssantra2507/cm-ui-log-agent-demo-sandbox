@@ -116,19 +116,15 @@
   <div class="mb-3">
     <label class="form-label pb-1">Recipients</label>
 
-    <!-- Recipients search field -->
     @if (!isReadOnly()) {
-    <div class="recipient-search-wrapper">
-      <sympl-icon name="si-search" size="sm" class="search-icon"></sympl-icon>
-      <input
-        type="text"
-        class="form-control recipient-search-input"
-        placeholder="Search recipients..."
-        readonly
-        (click)="addRecipient()"
-        (keydown.enter)="addRecipient()"
-      />
-    </div>
+    <cm-dictionary
+      dictionary="MsgBoardRecipients"
+      fieldLabelText="Recipients"
+      [oidIgnoreList]="selectedIds()"
+      [formControl]="recipientSearch"
+      (changed)="onRecipientSelected($event)"
+      maxToReturn="10000"
+    ></cm-dictionary>
     }
 
     @if (recipientList().length === 0) {
@@ -136,10 +132,11 @@
     <div class="validation-error">At least one recipient is required when Send To All is unchecked.</div>
     }
     } @else {
-    <div class="recipient-list">
+    <div class="count-text">{{ recipientList().length }} selected</div>
+    <div class="recipients-list">
       @for (recipient of recipientList(); track $index) {
-      <div class="recipient-item d-flex align-items-center justify-content-between">
-        <span>{{ recipient?.Recipient?.DisplayValue ?? recipient?.DisplayValue ?? 'Recipient' }}</span>
+      <div class="recipient-card">
+        <span class="recipient-name">{{ recipient?.Recipient?.Name ?? 'Recipient' }}</span>
         @if (!isReadOnly()) {
         <sympl-icon-button
           name="si-x"
