@@ -63,10 +63,17 @@ export class MoveEncounterSidebarComponent {
   /**
    * Emitted when the header's close icon is clicked — this is the panel's own dismiss, never a page
    * close, so it never asks a confirmation (closing the panel abandons an in-progress pick, it does not
-   * lose a saved change). Cancel and Move Encounter moved to the shell's page-level `cm-form-footer`
-   * (which *does* run the dirty-check flow) — this component no longer owns either action.
+   * lose a saved change). Cancel stays on the shell's page-level `cm-form-footer` (which *does* run the
+   * dirty-check flow) — this component owns the Move action only, never the page exit.
    */
   @Output() closed = new EventEmitter<void>();
   @Output() selectDestination = new EventEmitter<void>();
   @Output() clearDestination = new EventEmitter<void>();
+
+  /**
+   * Emitted by the panel's own Move Encounter button. The parent decides whether the move can actually
+   * run — this component never gates the click on its own reading of the inputs, so the parent's
+   * per-check error messaging is what the user sees when a prerequisite is missing.
+   */
+  @Output() move = new EventEmitter<void>();
 }

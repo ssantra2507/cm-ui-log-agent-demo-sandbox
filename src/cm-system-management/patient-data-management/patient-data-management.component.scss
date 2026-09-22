@@ -65,9 +65,12 @@ cm-patient-data-management {
     .global-actions {
       position: static !important;
     }
-    sympl-primary-button {
-      margin-right: 0.4rem;
-    }
+    /*
+     * No `sympl-primary-button` spacing rule: with `[showSaveClose]="false"` this footer renders no
+     * primary button at all — Move Encounter is the sidebar's own footer button now, right-aligned
+     * against that panel's own content edge (see `move-encounter-sidebar.component.scss`'s
+     * `.sidebar-footer`), so nothing here needs to reserve room for it.
+     */
     /*
      * `.lower-button-bar` also carries `styles.scss`'s global `body.sidebar-is-open` rule
      * (`width: 75%; right: 25%; left: 0`), written for a footer that's still `position: absolute`
