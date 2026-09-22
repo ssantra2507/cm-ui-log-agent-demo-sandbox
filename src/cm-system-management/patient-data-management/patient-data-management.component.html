@@ -103,7 +103,10 @@
                     </sympl-tab>
                   }
 
-                  <!-- Tab 4 — Merge Encounter. Reserved scaffolding (D-2). -->
+                  <!-- Tab 4 — Merge Encounter (MGENC, the encounter half of legacy
+                       SystemManager/PatEncMerge.vb). Implemented by 18.26b. Same [restoredState] in /
+                       (stateChange) out contract as Move Encounter; the state it round-trips carries no
+                       PHI, so the tab re-GETs its cards on restore. -->
                   @if (isTabRendered(TabId.MergeEncounter)) {
                     <sympl-tab
                       [name]="tabLabel(TabId.MergeEncounter)"
@@ -111,7 +114,13 @@
                       [selected]="isTabActive(TabId.MergeEncounter)"
                       [attr.data-testid]="testIds.tab + '-' + TabId.MergeEncounter"
                     >
-                      <cm-pdm-reserved-tab [tabLabel]="tabLabel(TabId.MergeEncounter)"></cm-pdm-reserved-tab>
+                      <cm-merge-encounter-tab
+                        [functionCode]="tabDescriptor(TabId.MergeEncounter)?.functionCode"
+                        [isInquiry]="isInquiryMode"
+                        [restoredState]="restoredMergeEncounterState"
+                        (stateChange)="onMergeEncounterStateChange($event)"
+                        (mergeSucceeded)="onMergeEncounterSucceeded()"
+                      ></cm-merge-encounter-tab>
                     </sympl-tab>
                   }
 
@@ -190,13 +199,24 @@
     sidebar's own header "X" icon remains a silent, non-prompting dismiss of the panel only. `(save)`
     stays bound because `cancelForm`'s own Unsaved-Changes "Save Changes" button still routes through
     `saveForm()` -> the tab's `moveEncounter()`; the footer itself no longer has a button that emits it.
+
+    **Merge Encounter (18.26b) shares this footer but not its configuration.** Unlike Move Encounter, its
+    action has no sidebar to live in, so the footer IS its trigger: `[showSaveClose]="true"` with the
+    caption `Merge Encounter`. Still no plain Save (`[showSave]="false"`) — the merge is atomic, there is
+    no "merge and stay editing" state distinct from it. Hence the per-tab `[showSaveClose]`/`[labels]`
+    below rather than the single fixed pair this footer carried when only one tab used it.
   -->
-  @if (isTabActive(TabId.MoveEncounter)) {
+  @if (isTabActive(TabId.MoveEncounter) || isTabActive(TabId.MergeEncounter)) {
     <cm-form-footer
       [mode]="isInquiryMode ? 'inquiry' : 'edit'"
       [showSave]="false"
-      [showSaveClose]="false"
-      [labels]="{ cancel: 'Cancel', save: 'Save', saveClose: 'Move Encounter', close: 'Close' }"
+      [showSaveClose]="isTabActive(TabId.MergeEncounter)"
+      [labels]="{
+        cancel: 'Cancel',
+        save: 'Save',
+        saveClose: isTabActive(TabId.MergeEncounter) ? 'Merge Encounter' : 'Move Encounter',
+        close: 'Close'
+      }"
       (save)="onSave($event)"
       (cancelled)="onCancel()"
       [attr.data-testid]="testIds.footer"

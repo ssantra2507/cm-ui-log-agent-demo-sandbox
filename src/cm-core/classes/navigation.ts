@@ -52,11 +52,12 @@ const PILL_TAB_SWITCH_FUNCTION_CODE_GROUPS: {
       skipPreNavigationLockCheck: true,
     },
     {
-      // Patient / Encounter Data. One code today (MVENC / Move Encounter); the four reserved tabs add
-      // theirs as their tasks land, which is also what makes a Favorite on a sibling switch this
-      // shell's tab in place instead of opening a second pill on the same encounter.
+      // Patient / Encounter Data. Two codes today — MVENC (Move Encounter, 18.27) and MGENC (Merge
+      // Encounter, 18.26b); the three remaining reserved tabs add theirs as their tasks land. Listing
+      // both here is what makes a Favorite or mega-menu click on one switch this shell's tab in place
+      // instead of opening a second pill (and a second lock) over the same records.
       shell: 'PatientDataManagement',
-      codes: [MidasFunctions.MVENC],
+      codes: [MidasFunctions.MVENC, MidasFunctions.MGENC],
       mountedRoutePrefix: '/patient-data-management',
       skipPreNavigationLockCheck: true,
     },

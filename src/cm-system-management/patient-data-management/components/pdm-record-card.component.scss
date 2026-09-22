@@ -1,0 +1,132 @@
+/*
+ * Card chrome reused from the shipped sibling rather than re-authored: the border/background/radius come
+ * from `tabs/move-encounter/move-encounter-tab.component.scss` `.patient-info-card`, and the
+ * label/value text roles from `move-encounter-sidebar.component.scss` `.destination-card-label` /
+ * `-value`. Only the accent top border is new.
+ *
+ * Every colour is an `--alloy-alias-color-*` token. The prototype's `#C0392B` / `#2D7D8E` are its own
+ * palette's measurements and are deliberately NOT transcribed.
+ */
+.pdm-record-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border: 1px solid var(--alloy-alias-color-border-default, #627388);
+  border-top: 3px solid var(--alloy-alias-color-border-default, #627388);
+  border-radius: 0.25rem;
+  padding: 0.75rem 1rem;
+  background-color: var(--alloy-alias-color-background-default, #f2f6fa);
+  min-width: 0;
+}
+
+/* The duplicate card — the record that will be removed. */
+.pdm-record-card--critical {
+  border-top-color: var(--alloy-alias-color-status-critical-strong);
+}
+
+/* The keeper card — the record that survives the merge. */
+.pdm-record-card--success {
+  border-top-color: var(--alloy-alias-color-status-success-strong);
+}
+
+.pdm-record-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+}
+
+.pdm-record-card-title {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--alloy-alias-color-text-strong, #2d4460);
+}
+
+.pdm-record-card-badge {
+  flex-shrink: 0;
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 0.1rem 0.4rem;
+  border-radius: 0.25rem;
+  color: var(--alloy-alias-color-text-strong, #2d4460);
+  background: var(--alloy-alias-color-background-subtle, #e9eef4);
+}
+
+.pdm-record-card-badge--critical {
+  background: var(--alloy-alias-color-status-critical-subtle);
+  color: var(--alloy-alias-color-status-critical-strong);
+}
+
+.pdm-record-card-badge--success {
+  background: var(--alloy-alias-color-status-success-subtle);
+  color: var(--alloy-alias-color-status-success-strong);
+}
+
+.pdm-record-card-lead {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--alloy-alias-color-text-strong, #2d4460);
+  margin-bottom: 0.35rem;
+}
+
+.pdm-record-card-items {
+  margin: 0 0 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.pdm-record-card-item {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.pdm-record-card-key {
+  flex: 0 0 auto;
+  font-size: 0.7rem;
+  font-weight: 600;
+  margin: 0;
+  color: var(--alloy-alias-color-text-subtle, #627388);
+}
+
+.pdm-record-card-value {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--alloy-alias-color-text-strong, #2d4460);
+}
+
+/*
+ * A blocked value renders as empty text (the sentinel must never reach the screen) but still earns a
+ * visible marker, so the row does not read as "this field has no value" — that is a different fact.
+ */
+.pdm-record-card-value--private::before {
+  content: '🔒';
+  font-size: 0.7rem;
+  opacity: 0.6;
+}
+
+/*
+ * CF-022: a long value truncates instead of widening the card, and `cellTooltip` supplies the full text
+ * on hover. Same rule as `move-encounter-tab.component.scss`'s `.text-ellipsis`.
+ */
+.text-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pdm-record-card-actions {
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+}

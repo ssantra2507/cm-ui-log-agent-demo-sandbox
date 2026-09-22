@@ -30,6 +30,7 @@ import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { EncMergeDataService } from 'src/cm-services/system-management/enc-merge.service';
 import { EncMoveDataService } from 'src/cm-services/system-management/enc-move.service';
 
 import { PatientDataManagementComponent } from './patient-data-management.component';
@@ -58,6 +59,7 @@ describe('PatientDataManagementComponent', () => {
   let router: jasmine.SpyObj<Router>;
   let location: jasmine.SpyObj<Location>;
   let encMove: jasmine.SpyObj<EncMoveDataService>;
+  let encMerge: jasmine.SpyObj<EncMergeDataService>;
   let toastService: jasmine.SpyObj<ToastNotificationService>;
   let functionCode = MidasFunctions.MVENC;
 
@@ -145,6 +147,21 @@ describe('PatientDataManagementComponent', () => {
     encMove = jasmine.createSpyObj('EncMoveDataService', ['releaseLock']);
     encMove.releaseLock.and.returnValue(of(true));
 
+    // 18.26b: the shell injects this for the merge-lock release in `cleanupPage`. `releaseLock()` takes
+    // no argument — `PatMergeUnlock` is session-keyed and has no lock id.
+    encMerge = jasmine.createSpyObj('EncMergeDataService', [
+      'releaseLock',
+      'getEncounterMergeInfo',
+      'getEncounterPatientInfo',
+      'checkEligible',
+      'mergeEncounter',
+    ]);
+    encMerge.releaseLock.and.returnValue(of(true));
+    encMerge.getEncounterMergeInfo.and.returnValue(of(null));
+    encMerge.getEncounterPatientInfo.and.returnValue(of(null));
+    encMerge.checkEligible.and.returnValue(of(false));
+    encMerge.mergeEncounter.and.returnValue(of({ Succeeded: true, Message: '' }));
+
     toastService = jasmine.createSpyObj('ToastNotificationService', ['ErrorToast', 'genericToast', 'successToast']);
 
     const modalService = jasmine.createSpyObj('BsModalService', ['show', 'getModalsCount', 'hide'], {
@@ -203,6 +220,7 @@ describe('PatientDataManagementComponent', () => {
         { provide: HelpService, useValue: helpService },
         { provide: ToastNotificationService, useValue: toastService },
         { provide: EncMoveDataService, useValue: encMove },
+        { provide: EncMergeDataService, useValue: encMerge },
         { provide: Location, useValue: location },
         { provide: BsModalRef, useValue: { hide: jasmine.createSpy('hide') } },
         { provide: ChangeDetectorRef, useValue: { detectChanges: jasmine.createSpy(), markForCheck: jasmine.createSpy() } },

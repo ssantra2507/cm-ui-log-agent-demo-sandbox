@@ -1457,6 +1457,49 @@ export class CMFunctionsTree {
   };
 
   /**
+   * Merge Encounter (`MGENC`) — tab 4 of the **same** Patient Data Management shell above, migrating the
+   * encounter half of legacy `SystemManager/PatEncMerge.vb` (task 18.26b).
+   *
+   * Its **own** entry rather than only an `AlternateFunctionCodes` addition, for exactly the reason
+   * `PatientDataManagement`'s comment above sets out: `Navigation.renavigate()` re-resolves the clicked
+   * code through `getFunctionFromFunctionCode` / `dbValues` independently, so a code with no entry of its
+   * own resolves to `undefined` and yields the "Available in desktop application only" toast even though
+   * the shell exists. `SecureCommentMaintenance` / `ConfidentialityStatementDefinition` sit beside
+   * `SystemSecurity` for the same reason.
+   *
+   * Every other field is **deliberately identical** to `PatientDataManagement` — same route, same
+   * `MidFMNumber: 0` (reserved for this whole shell family, not per tab), same `FeatureLevel.System`,
+   * same `GetPillKey` returning the code itself. That is what makes a Favorite or mega-menu click on
+   * `MGENC` while the shell is already open on `MVENC` fall to `renavigate`'s sibling-shell branch and
+   * switch the tab in place (via `PILL_TAB_SWITCH_FUNCTION_CODE_GROUPS` in `navigation.ts`) instead of
+   * opening a second pill over the same patient — which would also mean a second merge lock.
+   *
+   * No `IDView`: `PatEncMerge.vb` has no inquiry sibling and no inquiry code exists for `MGENC`, so
+   * `getViewFromEdit` must keep returning `''`. Read-only here is never inferred from a second code —
+   * contention is *announced* (CF-024), through the message `PatMergeLock` returns.
+   *
+   * `FeatureLevel.System` pins Navigation's `lockCheckID` to the constant 1, so the pre-navigation lock
+   * check always passes. Correct rather than merely tolerated: nothing is lockable at page load. The
+   * lockable thing is a *patient*, resolved after the page is open from the duplicate encounter the user
+   * picks, and its lock is taken inside the merge command itself — never on a selection GET, because
+   * `PatMergeLock` is session-keyed and would then hold that patient for the rest of the session,
+   * including against the legacy WinForms client.
+   */
+  public static EncounterMerge: CMModuleFunction = {
+    IDEdit: MidasFunctions.MGENC,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/patient-data-management/',
+    MidFMNumber: 0,
+    GlobalReference: [MidasFunctions.MGENC],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  /**
    * Display Jobs (`DJB`, legacy `SystemManager/JobStatus.vb`) — the System Manager utility that lists
    * logged-in MIDAS users and Cache background jobs, and carries the lock-out toggle, license display,
    * per-user/broadcast messaging and session terminate.
@@ -2395,10 +2438,10 @@ export class CareManagementFunctions {
     // instead of falling through to the default arm's "... is not a valid function." toast; and the
     // mega-menu leaf below resolves its DisplayName from this list.
     //
-    // No `AlternateFunctionCodes` yet: the other four tabs are reserved scaffolding with no function
-    // code of their own, so there is nothing to substitute. As each sibling task lands it adds its code
-    // here (its own row, plus this row's alternates) so a user holding only that code still reaches the
-    // shell.
+    // `AlternateFunctionCodes` now carries MGENC (Merge Encounter, 18.26b), so a user holding only that
+    // code still reaches the shell through this row. The three remaining reserved tabs have no function
+    // code of their own yet; each sibling task adds its code here (its own row below, plus this row's
+    // alternates) as it lands.
     //
     // No `inDevelopmentStatus`: the Move Encounter tab is implemented, and an absent flag defaults to
     // EnvironmentType.Production (getFunctionStatus), so the entry ships visible.
@@ -2406,6 +2449,20 @@ export class CareManagementFunctions {
       DisplayName: 'Patient Encounter Management',
       FunctionCode: MidasFunctions.MVENC,
       ClickAction: 'openDefaultRouteFunction',
+      AlternateFunctionCodes: [MidasFunctions.MGENC],
+    },
+    // Merge Encounter (MGENC) — its **own** row, not only an alternate on the MVENC row above.
+    // `Navigation.renavigate()` re-resolves the clicked code through `getFunctionFromFunctionCode` /
+    // `dbValues` independently, so a code present only as someone else's alternate resolves to
+    // `undefined` and produces the "Available in desktop application only" toast even though the shell
+    // exists. `openDefaultRouteFunction` is also what gives the Favorites rail's `clickEventHandler` an
+    // explicit case for it, so a Favorite on Merge Encounter launches instead of hitting the default
+    // arm's "... is not a valid function." toast.
+    {
+      DisplayName: 'Merge Encounter',
+      FunctionCode: MidasFunctions.MGENC,
+      ClickAction: 'openDefaultRouteFunction',
+      AlternateFunctionCodes: [MidasFunctions.MVENC],
     },
     // Display Jobs — one row, one code, for the same three reasons the System Security rows above
     // document: `isFunctionSupported(DJB)` must be true or `routeToPage` refuses to navigate;
@@ -2952,20 +3009,22 @@ export class CareManagementFunctions {
       },
       /*
        * Patient / Encounter Data — one group, one submenu entry, because the five legacy data-correction
-       * utilities are five tabs of one screen rather than five destinations. Only MVENC (Move Encounter)
-       * is implemented today, so there are no alternates to declare yet; as each sibling task lands it
-       * adds its code to both the group's and the submenu's `AlternateFunctionCodes`, the way the
-       * System/User Securities group above does, so a user holding only that code still sees the entry
-       * and lands on the right tab (`menu.service.ts` checks the group's codes to decide whether the
-       * group renders and the submenu's to decide whether the leaf does).
+       * utilities are five tabs of one screen rather than five destinations. MVENC (Move Encounter) and
+       * MGENC (Merge Encounter) are implemented today; as each remaining sibling task lands it adds its
+       * code to **both** the group's and the submenu's `AlternateFunctionCodes`, the way the System/User
+       * Securities group above does, because `menu.service.ts` checks the group's codes to decide whether
+       * the group renders and the submenu's to decide whether the leaf does — a code on only one of the
+       * two leaves a user holding it with a group that renders and no leaf inside it, or vice versa.
        */
       {
         FunctionCode: MidasFunctions.MVENC,
         DisplayName: 'Patient Data Management',
         icon: 'si-user-circle',
+        AlternateFunctionCodes: [MidasFunctions.MGENC],
         SubMenus: [
           {
             FunctionCode: MidasFunctions.MVENC,
+            AlternateFunctionCodes: [MidasFunctions.MGENC],
           },
         ],
       },
