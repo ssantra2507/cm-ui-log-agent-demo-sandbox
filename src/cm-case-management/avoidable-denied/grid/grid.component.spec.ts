@@ -247,6 +247,31 @@ describe('GridComponent', () => {
         // called once in ngOnInit + once from the event
         expect(component['updateRouteFlags']).toHaveBeenCalledTimes(2);
       });
+
+      it('should refresh contextMenuList when theForm.statusChanges emits (AB#1730494)', () => {
+        component.ngOnInit();
+        spyOn(component, 'setDefaultMenuItems');
+        (component.theForm as unknown as FormArray).at(0).setErrors({ required: true });
+        (component.theForm as unknown as FormArray).updateValueAndValidity();
+        expect(component.setDefaultMenuItems).toHaveBeenCalled();
+      });
+
+      it('should disable Duplicate once theForm becomes invalid, and re-enable once resolved (AB#1730494)', () => {
+        component.ngOnInit();
+        let dupItem = component.contextMenuList.find((item: any) => item.key === 'Duplicate') as any;
+        expect(dupItem.disabled).toBeFalse();
+
+        const firstControl = (component.theForm as unknown as FormArray).at(0);
+        firstControl.setErrors({ required: true });
+        (component.theForm as unknown as FormArray).updateValueAndValidity();
+        dupItem = component.contextMenuList.find((item: any) => item.key === 'Duplicate') as any;
+        expect(dupItem.disabled).toBeTrue();
+
+        firstControl.setErrors(null);
+        (component.theForm as unknown as FormArray).updateValueAndValidity();
+        dupItem = component.contextMenuList.find((item: any) => item.key === 'Duplicate') as any;
+        expect(dupItem.disabled).toBeFalse();
+      });
     });
 
     describe('updateRouteFlags', () => {
@@ -267,6 +292,12 @@ describe('GridComponent', () => {
         component['updateRouteFlags']();
         expect(component.isQualityManagementRoute).toBeFalse();
         expect(component.isQualityReviewRoute).toBeFalse();
+      });
+
+      it('should set isQualityManagementRoute true when url includes drug-therapy', () => {
+        spyOnProperty(router, 'url', 'get').and.returnValue('/clinicaldatamanagement/drug-therapy');
+        component['updateRouteFlags']();
+        expect(component.isQualityManagementRoute).toBeTrue();
       });
     });
 
@@ -330,6 +361,53 @@ describe('GridComponent', () => {
     });
 
     describe('ngOnChanges', () => {
+      it('should disable Duplicate row / Delete when isInquiry arrives after ngOnInit', fakeAsync(() => {
+        // Hosts with an async ngOnInit resolve isInquiry only after this grid is created, so the
+        // ngOnInit snapshot of contextMenuList is taken with isInquiry still false.
+        component.isInquiry = false;
+        component.theForm = buildFormArray() as unknown as FormGroup;
+        component.ngOnInit();
+        expect(
+          (component.contextMenuList.find((item: any) => item.key === 'Delete') as any).disabled
+        ).toBeFalse();
+
+        component.isInquiry = true;
+        component.expandedRowIndex = { ID: -1, Status: false };
+
+        component.ngOnChanges({
+          isInquiry: { previousValue: false, currentValue: true, firstChange: false, isFirstChange: () => false },
+        });
+
+        tick(200);
+
+        expect(
+          (component.contextMenuList.find((item: any) => item.key === 'Duplicate') as any).disabled
+        ).toBeTrue();
+        expect(
+          (component.contextMenuList.find((item: any) => item.key === 'Delete') as any).disabled
+        ).toBeTrue();
+      }));
+
+      it('should not rebuild the row-actions menu when only expandedRowIndex changes', fakeAsync(() => {
+        // Rebuilding hands a fresh array to every row's sympl-quick-menu [items]; expand/collapse
+        // must not churn it (a popover can be open at the time).
+        component.theForm = buildFormArray() as unknown as FormGroup;
+        component.ngOnInit();
+        const menuBefore = component.contextMenuList;
+
+        component.expandedRowIndex = { ID: 0, Status: true };
+        component.ngOnChanges({
+          expandedRowIndex: {
+            previousValue: { ID: -1, Status: false },
+            currentValue: { ID: 0, Status: true },
+            firstChange: false,
+            isFirstChange: () => false,
+          },
+        });
+        tick(200);
+
+        expect(component.contextMenuList).toBe(menuBefore);
+      }));
       it('should set tableHeight when documentList and theForm valid', fakeAsync(() => {
         component.pTableParam.documentList = true;
         component.pTableParam.tableHeight = '400px';
@@ -389,6 +467,46 @@ describe('GridComponent', () => {
         component.ngOnChanges();
         tick(200);
         expect(component.triggerSearch).not.toHaveBeenCalled();
+      }));
+
+      it('should set initialLoadComplete when pagination, not loading, and documentTotalCount > 0', fakeAsync(() => {
+        component.pTableParam.pagination = true;
+        component.pTableParam.isLoading = false;
+        component.pTableParam.documentTotalCount = 10;
+        component.initialLoadComplete = false;
+        component.expandedRowIndex = { ID: -1, Status: false };
+
+        component.ngOnChanges();
+        tick(200);
+
+        expect(component.initialLoadComplete).toBeTrue();
+      }));
+
+      it('should not set initialLoadComplete when already complete', fakeAsync(() => {
+        component.pTableParam.pagination = true;
+        component.pTableParam.isLoading = false;
+        component.pTableParam.documentTotalCount = 10;
+        component.initialLoadComplete = true;
+        component.expandedRowIndex = { ID: -1, Status: false };
+
+        component.ngOnChanges();
+        tick(200);
+
+        // Still true, but the branch was skipped
+        expect(component.initialLoadComplete).toBeTrue();
+      }));
+
+      it('should not set initialLoadComplete when isLoading is true', fakeAsync(() => {
+        component.pTableParam.pagination = true;
+        component.pTableParam.isLoading = true;
+        component.pTableParam.documentTotalCount = 10;
+        component.initialLoadComplete = false;
+        component.expandedRowIndex = { ID: -1, Status: false };
+
+        component.ngOnChanges();
+        tick(200);
+
+        expect(component.initialLoadComplete).toBeFalse();
       }));
     });
 
@@ -666,6 +784,38 @@ describe('GridComponent', () => {
         component.rowExpand(-1, false);
         expect(component.scrollToTop).toHaveBeenCalled();
       });
+
+      // Bug fix: rowExpand() is called automatically from ngAfterViewInit/ngOnChanges with an
+      // undefined index whenever the consumer never binds [expandedRowIndex] (e.g. Blood Bank). That
+      // is not a real collapse attempt, so it must not pop the "Unresolved errors" modal just because
+      // the form happens to be invalid at that moment (e.g. on every pill re-activation).
+      it('should NOT emit collapseAttempted for an undefined index even when the form is invalid', fakeAsync(() => {
+        const fa = component.theForm as unknown as UntypedFormArray;
+        fa.at(0).get('Name').setValidators(Validators.required);
+        fa.at(0).get('Name').setValue('');
+        fa.at(0).get('Name').setErrors({ required: true });
+        component.selectedRow = 0;
+        component.tableInfo = [];
+
+        spyOn(component.collapseAttempted, 'emit');
+        component.rowExpand(undefined, true);
+        tick(100);
+        expect(component.collapseAttempted.emit).not.toHaveBeenCalled();
+      }));
+
+      it('should NOT emit collapseAttempted for a negative index even when the form is invalid', fakeAsync(() => {
+        const fa = component.theForm as unknown as UntypedFormArray;
+        fa.at(0).get('Name').setValidators(Validators.required);
+        fa.at(0).get('Name').setValue('');
+        fa.at(0).get('Name').setErrors({ required: true });
+        component.selectedRow = 0;
+        component.tableInfo = [];
+
+        spyOn(component.collapseAttempted, 'emit');
+        component.rowExpand(-1, false);
+        tick(100);
+        expect(component.collapseAttempted.emit).not.toHaveBeenCalled();
+      }));
     });
 
     describe('getSelectedRow', () => {
@@ -1028,6 +1178,35 @@ describe('GridComponent', () => {
         const delItem = component.contextMenuList.find((item: any) => item.key === 'Delete') as any;
         expect(delItem.disabled).toBeFalse();
       });
+
+      it('should disable Duplicate when disableDuplicate is true on pTableParam', () => {
+        component.isInquiry = false;
+        component.theForm = buildFormArray() as unknown as FormGroup;
+        component.pTableParam.disableDuplicate = true;
+        component.setDefaultMenuItems();
+        const dupItem = component.contextMenuList.find((item: any) => item.key === 'Duplicate') as any;
+        expect(dupItem.disabled).toBeTrue();
+      });
+
+      it('should check specific row validity when rowIndex is provided', () => {
+        const fa = new UntypedFormArray([
+          new UntypedFormGroup({ Name: new UntypedFormControl('valid') }),
+          new UntypedFormGroup({ Name: new UntypedFormControl('', Validators.required) }),
+        ]);
+        fa.at(1).get('Name').setErrors({ required: true });
+        component.theForm = fa as unknown as FormGroup;
+        component.isInquiry = false;
+
+        // Row 0 is valid — Duplicate should be enabled
+        component.setDefaultMenuItems(0);
+        let dupItem = component.contextMenuList.find((item: any) => item.key === 'Duplicate') as any;
+        expect(dupItem.disabled).toBeFalse();
+
+        // Row 1 is invalid — Duplicate should be disabled
+        component.setDefaultMenuItems(1);
+        dupItem = component.contextMenuList.find((item: any) => item.key === 'Duplicate') as any;
+        expect(dupItem.disabled).toBeTrue();
+      });
     });
 
     describe('customSort', () => {
@@ -1172,7 +1351,10 @@ describe('GridComponent', () => {
 
     describe('tableScrollBar', () => {
       it('should hide context menu on p-datatable-wrapper scroll', fakeAsync(() => {
-        const lastChild = { visible: true };
+        // hide() (not the `visible` property) is what fires sympl-contextual-menu's menuClose event -
+        // setting `visible` directly skips that emit, so sympl-quick-menu never learns the menu closed
+        // and its ellipsis button stays stuck showing the "open"/selected state.
+        const lastChild = { hide: jasmine.createSpy('hide') };
         const currentTable = {};
         component.elementRef = {
           nativeElement: {
@@ -1189,7 +1371,7 @@ describe('GridComponent', () => {
         component.tableScrollBar({ target: { className: 'p-datatable-wrapper' } });
         tick(300);
 
-        expect(lastChild.visible).toBeFalse();
+        expect(lastChild.hide).toHaveBeenCalled();
         expect(component['renderer'].setAttribute).toHaveBeenCalledWith(currentTable, 'style', 'z-index:566 !important;');
       }));
 
@@ -1446,6 +1628,20 @@ describe('GridComponent', () => {
 
         component.removeRow(2);
         expect(component.customGrid.toggleRow).toHaveBeenCalled();
+      });
+
+      it('should NOT toggle the other expanded row when SelectionRequired is false (AB#1742959)', () => {
+        // Deleting row 2 while row 0 is expanded must leave row 0 alone when the consumer opts out of
+        // SelectionRequired - the config Member Relations' referral tabs now use.
+        const fa = buildFormArray(3);
+        component.theForm = fa as unknown as FormGroup;
+        component.customGrid = buildCustomGrid(fa);
+        component.selectedRow = 0;
+        component.isExpanded = true;
+        component.pTableParam.SelectionRequired = false;
+
+        component.removeRow(2);
+        expect(component.customGrid.toggleRow).not.toHaveBeenCalled();
       });
 
       it('should call modelWindow with delete message and true', () => {

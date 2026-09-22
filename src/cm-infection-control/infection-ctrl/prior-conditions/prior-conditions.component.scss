@@ -1,0 +1,38 @@
+@use 'src/cm-app/commonmixins' as *;
+
+.heading-xsmall-grid {
+  @include typography-content('headingxs', --alloy-alias-color-text-default);
+}
+
+.line-divider {
+  border-top: 0.05rem solid var(--alloy-alias-color-border-subtle);
+  margin-top: 2rem;
+  margin-bottom: 2rem;
+}
+
+// Fixed-height card for Risk factor / Diagnostic / Implant so a card with more
+// selected items scrolls internally instead of growing and misaligning its row siblings.
+.prior-cond-card {
+  height: 10.5rem;
+  overflow: auto;
+}
+
+// sympl-check-box renders its label in light DOM, so the global `label { padding-top: 0.5rem }`
+// rule (cm-core/styles/controls.scss) leaks into it. :host-scoped ::ng-deep to override without
+// affecting other sympl-check-box usages elsewhere in the app.
+:host ::ng-deep sympl-check-box .sympl-checkbox__label {
+  padding-top: 0;
+}
+
+// The global `input[type='checkbox']` rule (cm-core/styles/controls.scss) sets position: relative,
+// width: 1.125rem and margin-right: 0.5rem — meant for plain HTML checkboxes. Its specificity beats
+// sympl-check-box's own `.sympl-checkbox--hidden { position: absolute }`, so that hidden input stays
+// in the flex flow and reserves ~26px (its width + margin-right) before the visible checkbox box,
+// shifting it right of the "Risk & Clinical History" heading above. Restore the component's own
+// intended layout here without touching other input[type='checkbox'] usages.
+:host ::ng-deep sympl-check-box .sympl-checkbox--hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin-right: 0 !important;
+}

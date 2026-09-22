@@ -671,6 +671,7 @@ export class RulesTabService {
 
   private static readonly RESPONSE_TYPE_OVERRIDES: Record<string, string> = {
     'CURRENT USER AND ROLE': 'SELECT SINGLE',
+    'NEW EPISODE?': 'YES/NO',
   };
 
   public resolveResponseType(responseType: string, fieldName: string): string {
@@ -890,7 +891,22 @@ export class RulesTabService {
     (dbFields.CombDateTimes ?? []).forEach((cd) => push(cd?.CombDateTime, 'COMBINED DATE/TIME'));
     (dbFields.Numerics ?? []).forEach((n) => push(n?.Numeric, 'NUMERIC'));
     (dbFields.Texts ?? []).forEach((t) => push(t?.Text, 'TEXT'));
-    (dbFields.Dictionaries ?? []).forEach((d) => push(d?.Dictionary, 'CATEGORICAL'));
+    (dbFields.Dictionaries ?? []).forEach((d) => {
+      const term = d?.Dictionary;
+      if (!term?.OID || !term?.Name) {
+        return;
+      }
+      const dictNum = d?.DictionaryNumber;
+      const noMatch = typeof dictNum === 'string' ? dictNum.match(/_(\d+)$/) : null;
+      rows.push({
+        FieldID: term.OID,
+        Criteria: term.Name,
+        ResponseValidation: { OID: 0, Code: '', Name: 'CATEGORICAL' },
+        SystemField: false,
+        DictionaryNumber: dictNum,
+        DictionaryNo: noMatch ? Number(noMatch[1]) : 0,
+      } as FocusCriteriaDefnCriteria);
+    });
     return rows;
   }
 
@@ -1070,6 +1086,16 @@ export class RulesTabService {
    * Checkbox) rather than a coded dictionary or a free text box — legacy's `cboCondValue`. */
   public responseTypeHasFixedValueList(responseType: string): boolean {
     return !!FIXED_VALUE_OPTIONS[(responseType ?? '').toUpperCase()];
+  }
+
+  /** True when a **Set Value** action's value comes from the focus field's own **local coded list**
+   * (its radio buttons), rather than a free-text box. Legacy renders `dicActionValue` with
+   * `UseLocalDataSource = True` for a RADIO GROUP target field (`UserFormDefinition.vb:13355-13366`) —
+   * so the value picker offers exactly the field's defined options. Its coded options come from
+   * {@link getCategoricalValueOptions}. (SELECT-family target fields use a live dictionary lookup in
+   * legacy; that path is not yet wired for actions, so they stay free text here.) */
+  public setValueUsesLocalCodedList(responseType: string): boolean {
+    return (responseType ?? '').toUpperCase() === 'RADIO GROUP';
   }
 
   /** The fixed value-dropdown options for a Yes/No-family or Checkbox field ({@link FIXED_VALUE_OPTIONS}).
@@ -1337,13 +1363,25 @@ export class RulesTabService {
       return RuleMessages.valueMandatoryForAction(this.getActionLabel(action.Action));
     }
     if (this.isSetValueAction(action.Action)) {
-      if (!action?.FieldTerm?.OID) {
+      // Legacy holds a Set Value action's target field in `FieldIDs(0)` (one element), not `FieldTerm`
+      // (`UserFormDefinition.vb:13148-13152`) — read it from the same slot the picker now writes.
+      const field = action?.FieldIDs?.[0];
+      if (!field?.OID) {
         return RuleMessages.setValueFieldMandatory;
       }
-      const responseType = responseTypes?.get(action.FieldTerm.OID);
-      const hasValue = !!action?.Value?.trim() || !!action?.DictionaryTerm?.OID;
-      if (!hasValue && !this.allowsBlankSetValue(responseType)) {
-        return RuleMessages.actionValueMandatory(action.FieldTerm.Name || '');
+      const responseType = responseTypes?.get(field.OID);
+      // Legacy persists the value in `Value` for every Set Value type; a coded (RADIO GROUP) value also
+      // carries a `FieldTerm` re-display helper (`UserFormDefinition.vb:13038-13052`). A SELECT-type value
+      // is a `DictionaryTerm`. Accept any of them as "has value".
+      const hasValue =
+        !!action?.Value?.trim() || !!action?.FieldTerm?.OID || !!action?.DictionaryTerm?.OID;
+      // A coded (RADIO GROUP) focus field always requires a value — deliberate divergence from legacy's
+      // `msAllowBlankSetValue` exemption (a "set the radio to nothing" rule is not useful); other
+      // allow-blank types (Select / Numeric) keep the legacy exemption.
+      const valueRequired =
+        this.setValueUsesLocalCodedList(responseType) || !this.allowsBlankSetValue(responseType);
+      if (!hasValue && valueRequired) {
+        return RuleMessages.actionValueMandatory(field.Name || '');
       }
     }
     return '';

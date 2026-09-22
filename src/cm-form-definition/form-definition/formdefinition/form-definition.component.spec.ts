@@ -47,6 +47,8 @@ import {
   PatientService as ApiPatientService,
   EncounterService as ApiEncounterService,
   FocusService as ApiFocusService,
+  QMService,
+  NeonatalService,
 } from 'projects/cm-midas-api';
 import { FormDefinitionComponent } from './form-definition.component';
 import { BehaviorSubject, Observable, Operator, Subject, async, of } from 'rxjs';
@@ -205,6 +207,10 @@ describe('FormDefinitionComponent', () => {
         ApiPatientService,
         ApiEncounterService,
         ApiFocusService,
+        // LockingService (reached via OpenitemsService) injects both generated services; the
+        // TestBed does not import ApiModule, so they need providing explicitly or DI fails NG0201.
+        QMService,
+        NeonatalService,
         RDEService,
         FocusService,
         DocumentListService,

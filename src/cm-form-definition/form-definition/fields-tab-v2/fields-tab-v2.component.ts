@@ -540,7 +540,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       return;
     }
     this.isFieldsLoading.set(true);
-    this.spinner?.show();
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     const finishLoading = (): void => {
       this.isFieldsLoading.set(false);
       this.spinner?.hide();

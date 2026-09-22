@@ -1,0 +1,28 @@
+.modal-header {
+  cursor: move;
+}
+
+// The dialog height comes from `.infection-details-modal` in cm-core/styles/modal.scss.
+// `min-height: 0` is required on the flex child: without it the row's default
+// `min-height: auto` refuses to shrink below the textarea's intrinsic height, so the
+// footer is pushed out of the dialog instead of the box fitting the space.
+.comment-row {
+  min-height: 0;
+}
+
+// cm-comment renders its read-only body through the "Inquiry Mode Comment" branch, whose
+// textarea inherits `height: 80px` from the control's own stylesheet. Deep selectors are
+// needed because that markup belongs to cm-comment, not this template.
+:host ::ng-deep .comment-row {
+  cm-comment,
+  .default-inquiry-textarea {
+    height: 100%;
+  }
+
+  textarea {
+    height: 100%;
+    // Read-only text: suppress the browser's default resize grabber, which showed up as the
+    // stray handles in the corners of the box.
+    resize: none;
+  }
+}

@@ -177,6 +177,22 @@ $dx-hovered-row: '.dx-data-row.dx-state-hover:not(.dx-selection):not(.dx-row-ins
 // -- DevExtreme grid internals, scoped to this component's grid -----------------------------------
 :host ::ng-deep .rules-tab__grid {
   /**
+   * `dx.light.css` gives the internal `<table>` `.dx-datagrid-table-fixed { table-layout: fixed; width:
+   * 100% }` whenever `columnAutoWidth` is `false` (our case, so each `dxi-column [width]` is obeyed).
+   * `table-layout: fixed` pins the table to exactly the scroll container's width no matter what the
+   * columns' own widths sum to — so the table can never become wider than its container, which is
+   * exactly what the horizontal scrollbar (`dxo-scrolling mode="standard"`) depends on to ever appear.
+   * With it, squeezing the pane (e.g. the Favorites rail) just proportionally crushes the columns —
+   * the right-most ones effectively disappear — instead of the table overflowing and scrolling. `auto`
+   * restores the standard behaviour: the table's rendered width is the sum of the column widths (785px
+   * here), so once the pane narrows below that the table genuinely overflows its scroll wrapper and the
+   * scrollbar appears, exactly as the rest of this file's shrink-chain comments assume it will.
+   */
+  .dx-datagrid-table-fixed {
+    table-layout: auto;
+  }
+
+  /**
    * The header band, matching the sibling Fields tab: `.ControlLabel` type on `table-background-subtle`,
    * boxed in `table-border-light`.
    */
@@ -309,6 +325,13 @@ $dx-hovered-row: '.dx-data-row.dx-state-hover:not(.dx-selection):not(.dx-row-ins
  * The Apply Rule dropdown (`cm-staticdropdown` → `sympl-dropdown` → `sympl-callout`) renders its panel
  * inline in the grid's light DOM, so DevExtreme ancestors with `overflow: hidden|auto` clip it. Lifting
  * the clip while the callout is open lets it escape.
+ *
+ * Only `overflow-y` is lifted — the callout opens *downward*, so vertical clipping is all that needs to
+ * give way. Lifting the shorthand `overflow` (both axes) also lifted horizontal clipping on these same
+ * containers, which is what keeps a horizontally-scrolled grid's off-screen columns (and, past the grid's
+ * own edge, the rule-builder pane to its right) hidden — with both axes visible, that content spilled into
+ * view for as long as the dropdown stayed open. `overflow-x` is left alone so DevExtreme's own horizontal
+ * scroll/clip behaviour is untouched.
  *
  * The row kebab (`sympl-quick-menu`) is NOT included: its contextual-menu popup renders via Floating UI
  * into a portal outside the grid DOM and is never clipped. Including it caused DevExtreme's virtual-scroll

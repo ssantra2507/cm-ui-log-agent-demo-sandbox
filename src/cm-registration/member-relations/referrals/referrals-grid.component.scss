@@ -1,0 +1,80 @@
+@use '@symplr-ux/alloy-theme/dist/scss' as symplr;
+@use 'src/cm-app/variables' as *;
+@use 'src/cm-app/commonmixins' as *;
+@import '@symplr-ux/alloy-icons/dist/icons.css';
+
+/* Member Relations referral tabs on cm-app-grid (Department, Agency).  Tokens only - the section heading tier
+ * matches the General tab's, the expansion chrome matches the certification / avoidable-denied grid family. */
+
+.section-heading {
+  display: block;
+  @include typography-content(headingsm, --alloy-alias-color-text-strong);
+}
+
+.sub-heading {
+  display: block;
+  @include typography-content('headingxs', --alloy-alias-color-text-default);
+  font-weight: var(--alloy-alias-type-headingxs-weight) !important;
+}
+
+.asterisk-text {
+  @include typography-content('bodysm', --alloy-alias-color-graphic-dark);
+  margin-bottom: 0;
+}
+
+.save-reminder {
+  @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+  margin-bottom: 0;
+}
+
+.expandedContainer {
+  border: 0.063rem solid var(--alloy-comp-color-table-border-default);
+  border-radius: 0.125rem;
+  background-color: var(--alloy-alias-color-background-light);
+}
+
+.expandedBackground {
+  background-color: var(--alloy-comp-color-table-background-light);
+}
+
+
+// !important matches the medical-history-grid.scss pattern — PrimeNG sets table-layout on
+// .p-datatable-table itself, so without !important our rule loses the cascade.
+// width: 100% !important and wrapper width: 100% are also needed (same as medical history)
+// to prevent PrimeNG from collapsing the table width when only the expansion row is visible.
+.referrals-grid .p-datatable-table {
+  table-layout: fixed !important;
+  width: 100% !important;
+
+  .p-datatable-wrapper {
+    width: 100%;
+  }
+}
+
+/* Collapsed-row column widths, in the Figma proportions.  key-col is the Department / Agency / Provider column. */
+.referrals-grid {
+  .key-col {
+    width: 38%;
+    min-width: 12rem;
+  }
+  .person-col {
+    width: 25%;
+    min-width: 10rem;
+  }
+  .date-col {
+    width: 16%;
+    min-width: 8.5rem;
+  }
+  .border-gap {
+    border-right-width: 0.125rem !important;
+  }
+}
+
+.table-selector {
+  td:focus {
+    border: 0.063rem dotted var(--alloy-comp-color-action-tertiarycta-border-focus) !important;
+  }
+  .cm-focus:focus {
+    border: 0.063rem dotted var(--alloy-comp-color-action-tertiarycta-border-focus) !important;
+  }
+}
