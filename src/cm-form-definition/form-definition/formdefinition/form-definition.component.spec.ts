@@ -1173,7 +1173,7 @@ describe('FormDefinitionComponent', () => {
       expect(component.showAddRow).toBeTrue();
     });
 
-    ['Rules', 'Qualifying Criteria', 'Description'].forEach((tab) => {
+    ['Rules', 'Qualifying Criteria', 'Description', 'Form'].forEach((tab) => {
       it(`should hide Add Row on the ${tab} tab`, () => {
         component.activeIndex = tab;
         expect(component.showAddRow).toBeFalse();

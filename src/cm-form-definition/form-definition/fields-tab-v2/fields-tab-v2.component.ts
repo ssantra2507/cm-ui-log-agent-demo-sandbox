@@ -1738,28 +1738,51 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    * `sympl-dropdown` is bound with `[value]`/`(symplvalue)`, not `formControlName` (see
    * `onResponseTypeChange`), so `newName` is written onto `MemberOf.Name` here. Optional so the specs,
    * which pre-set `Name` themselves, keep working.
+   *
+   * The container is resolved by name, so both ends of that lookup have to be non-blank and has to be a
+   * *different* row. Without those guards the row found itself — a row whose `MemberOf.Name` somehow
+   * equalled its own `Criteria` matched itself, `target.MemberOf.Name === Criteria` was then trivially
+   * true, and the circular-pairing modal fired reading "X cannot be a member of X, X already a member of
+   * X" on a field the user had never given a container. A blank name was just as bad: it matched the
+   * first unnamed row (an Add Row that has not been typed into yet) and bound that row's `FieldID` into
+   * `MemberOf.OID`, quietly making an empty Member Of point at something. `isMemberChained` in the
+   * legacy tab guards the same two cases (`data?.Criteria !== ''`, `data.MemberOf?.Name !== ''`).
    */
   public onMemberOfChange(row: FormGroup, newName?: string): void {
     if (this.suppressRowEvents > 0) {
       return;
     }
     const memberOfName = row?.get('MemberOf')?.get('Name');
+    const ownName = row?.get('Criteria')?.value;
     if (newName !== undefined) {
+      // A field can never contain itself, so its own name is not a container — it is "no container".
+      // `validateMemberOfList` already keeps the row's own name out of the options, so this only ever
+      // rejects a value the control was never offered.
+      const picked = newName === ownName ? '' : (newName ?? '');
+      // Echo guard, like `onActiveChange`'s: `sympl-dropdown` emits `symplvalue` from a `@Watch('value')`,
+      // so *every* write to the `[value]` binding comes back as a change event — a rename propagating
+      // into the cell, or the grid re-rendering the row, not only a pick. Re-entering on those would
+      // flag the row Edited on a pure re-render, and re-run the container lookup against whichever row
+      // the reused cell context now points at. Nothing changed, so there is nothing to apply.
+      if (picked === (memberOfName?.value ?? '')) {
+        return;
+      }
       this.suppressRowEvents++;
       try {
-        memberOfName?.setValue(newName);
+        memberOfName?.setValue(picked);
       } finally {
         this.suppressRowEvents--;
       }
     }
-    const target = this.fieldsTab?.getRawValue()?.find((value) => value?.Criteria === memberOfName?.value);
+    const selectedName = memberOfName?.value;
+    const target = selectedName
+      ? this.fieldsTab?.getRawValue()?.find((value) => value?.Criteria === selectedName && value?.Criteria !== ownName)
+      : undefined;
 
     if (target) {
       row.get('MemberOf')?.get('OID')?.setValue(target.FieldID);
-      if (target.MemberOf?.Name && target.MemberOf.Name === row.get('Criteria')?.value) {
-        const message = `${row.get('Criteria')?.value} cannot be a member of ${target.Criteria}, ${
-          target.Criteria
-        } already a member of ${row.get('Criteria')?.value}`;
+      if (target.MemberOf?.Name && target.MemberOf.Name === ownName) {
+        const message = `${ownName} cannot be a member of ${target.Criteria}, ${target.Criteria} already a member of ${ownName}`;
         const modalOptions = this.formDefinitionService?.modalWindowConfig(message, false, false);
         modalOptions.ignoreBackdropClick = true;
         this.modalService?.show(MessageComponent, modalOptions);

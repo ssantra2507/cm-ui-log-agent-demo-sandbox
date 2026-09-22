@@ -1780,6 +1780,48 @@ describe('FieldsTabV2Component', () => {
       expect(b.get('MemberOf')?.get('OID')?.value).toBe('');
     });
 
+    /**
+     * The reported bug: the caution fired on a field that had no container at all, reading "Date cannot
+     * be a member of Date, Date already a member of Date" — the row had matched *itself* as its
+     * container, which makes the circular test trivially true.
+     */
+    it('does not treat a row as its own container', () => {
+      const [row] = seedRows({ Criteria: 'Date', FieldID: 1, ResponseType: 'DATE' });
+      modalService.show.calls.reset();
+
+      component.onMemberOfChange(row, 'Date');
+
+      expect(modalService.show).not.toHaveBeenCalled();
+      expect(row.get('MemberOf')?.get('Name')?.value).toBe('');
+      expect(row.get('MemberOf')?.get('OID')?.value).toBe('');
+    });
+
+    /** A blank Member Of used to match the first unnamed row and bind that row's FieldID. */
+    it('does not bind an unnamed row as the container of a field with no Member Of', () => {
+      const [, child] = seedRows({ Criteria: '', FieldID: 7 }, { Criteria: 'Child', FieldID: 2 });
+      child.get('MemberOf')?.get('OID')?.setValue(3);
+
+      component.onMemberOfChange(child);
+
+      expect(child.get('MemberOf')?.get('OID')?.value).toBe('');
+    });
+
+    /**
+     * `sympl-dropdown` emits `symplvalue` from a `@Watch('value')`, so the `[value]` binding's own writes
+     * come back as change events. Re-entering on those would dirty a row the user never touched.
+     */
+    it('ignores a re-emission of the value the control already holds', () => {
+      const [, child] = seedRows(
+        { Criteria: 'Tab A', FieldID: 9, ResponseType: 'TAB' },
+        { Criteria: 'Child', FieldID: 2, MemberOf: 'Tab A' },
+      );
+      child.get('Edited')?.setValue(false);
+
+      component.onMemberOfChange(child, 'Tab A');
+
+      expect(child.get('Edited')?.value).toBeFalse();
+    });
+
     it('scopes the option list from the container list, not from its own previous result', () => {
       const [container, child] = seedRows(
         { Criteria: 'Tab A', FieldID: 1, ResponseType: 'TAB' },

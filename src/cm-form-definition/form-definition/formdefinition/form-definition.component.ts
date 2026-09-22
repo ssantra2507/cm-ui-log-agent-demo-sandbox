@@ -239,8 +239,9 @@ export class FormDefinitionComponent
   public activeIndex = 'Fields';
   /** Tabs that own no row grid, so the "Add Row" button on the tab strip has nothing to act on.
    * Rules has always been excluded; Qualifying Criteria and Description are the same
-   * single-textarea component (`cm-app-qualifying-criteria-tab`) and have no rows either. */
-  private static readonly TABS_WITHOUT_ROWS = ['Rules', 'Qualifying Criteria', 'Description'];
+   * single-textarea component (`cm-app-qualifying-criteria-tab`) and have no rows either. Form is a
+   * plain settings panel (default prompt width, focus restriction, load-from-last-entry). */
+  private static readonly TABS_WITHOUT_ROWS = ['Rules', 'Qualifying Criteria', 'Description', 'Form'];
   private isSaved: boolean = false;
   /** Guards the Rules-tab condition-field seed so it runs only on the *first* Apply that has a valid
    * focus name and type — `initNewFocusDefnCondDict` stages a fresh work-copy and must not re-fire on
