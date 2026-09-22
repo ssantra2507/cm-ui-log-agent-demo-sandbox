@@ -26,6 +26,7 @@ import {
   MessageAction,
   MessageButtonType,
   MessageComponent,
+  MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { HelpService } from 'src/cm-help/service/help.service';
@@ -262,22 +263,22 @@ export class MessageBoardComponent
   deleteMessage(definition: MsgBoardMessageDefinition): void {
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
-        title: 'Delete Message',
-        message: 'Are you sure you want to delete this message?',
+        title: 'Delete message',
+        message: `Are you sure you want to delete <b>"${definition.Subject}"</b>? This action cannot be undone.`,
+        icon: MessageIcon.warning,
         responseButtons: [
-          { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
-          { text: 'No', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          { text: 'Delete', value: 'Delete', buttonType: MessageButtonType.primary, action: MessageAction.save },
         ],
       },
-      'message-modal'
+      'message-dialog'
     );
 
     const modalRef = this.modalService.show(MessageComponent, modalOptions);
     this.modalService.onHidden
       .pipe(take(1), takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
-        // CF-008: Only proceed on explicit 'Yes'
-        if (modalRef.content?.value === 'Yes') {
+        if (modalRef.content?.value === 'Delete') {
           this.messageBoardService
             .deleteMessageBoardMessages([definition])
             .pipe(take(1), takeUntilDestroyed(this.destroyRef))
@@ -348,7 +349,7 @@ export class MessageBoardComponent
     const foundPill = this.getOrInitializePill({
       Name: 'Message Board',
       Description: 'Message Board',
-      Route: `/system-management/message-board/${this.functionCode}`,
+      Route: `/files-interfaces/message-board/${this.functionCode}`,
       componentKey: `${this.functionCode}`,
     });
 
