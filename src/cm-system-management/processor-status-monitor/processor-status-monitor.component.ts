@@ -130,6 +130,17 @@ export class ProcessorStatusMonitorComponent
    */
   private pollSub?: Subscription;
 
+  /**
+   * Holds whichever tab-data request (Processors/Disks/Databases) is currently in flight. Unlike
+   * `subSink`, which only accumulates subscriptions and unsubscribes them all in bulk on destroy, this
+   * is explicitly unsubscribed and replaced on every call to {@link loadActiveTab}/{@link loadDatabases}
+   * — cancelling any still-in-flight request before starting the next one. Without this, a slow older
+   * response could land after a faster newer one and silently overwrite it with stale data (the poll
+   * tick, manual Refresh, tab-switch and visibility-restore paths all funnel through these two methods,
+   * so one shared field covers all of them). Same rationale as {@link pollSub}.
+   */
+  private dataLoadSub?: Subscription;
+
   /** Bound instance so `addEventListener`/`removeEventListener` reference the same function. */
   private readonly onVisibilityChange = (): void => {
     if (document.hidden) {
@@ -260,12 +271,16 @@ export class ProcessorStatusMonitorComponent
   private loadActiveTab(): void {
     switch (this.activeTab) {
       case 'Processors':
-        this.subSink.sink = this.processorStatusService
+        this.dataLoadSub?.unsubscribe();
+        this.dataLoadSub = this.processorStatusService
           .getProcessors()
           .subscribe((r) => (this.processors = r.Processors ?? []));
         break;
       case 'Disks':
-        this.subSink.sink = this.processorStatusService.getDisks().subscribe((r) => (this.disks = r.Drives ?? []));
+        this.dataLoadSub?.unsubscribe();
+        this.dataLoadSub = this.processorStatusService
+          .getDisks()
+          .subscribe((r) => (this.disks = r.Drives ?? []));
         break;
       case 'Databases':
         this.loadDatabases();
@@ -274,7 +289,8 @@ export class ProcessorStatusMonitorComponent
   }
 
   private loadDatabases(): void {
-    this.subSink.sink = this.processorStatusService
+    this.dataLoadSub?.unsubscribe();
+    this.dataLoadSub = this.processorStatusService
       .getDatabases(this.dbSortColumn, this.dbSortOrder)
       .subscribe((r) => (this.databases = r.Databases ?? []));
   }
@@ -302,6 +318,7 @@ export class ProcessorStatusMonitorComponent
   override ngOnDestroy(): void {
     document.removeEventListener('visibilitychange', this.onVisibilityChange);
     this.pollSub?.unsubscribe();
+    this.dataLoadSub?.unsubscribe();
 
     // OpenComponent.ngOnDestroy only unsubscribes subSink — persisting the pill's session-storage
     // state (active tab + interval) is the derived class's job, so it survives navigate-away + reopen.
