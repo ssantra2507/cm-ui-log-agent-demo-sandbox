@@ -1,6 +1,7 @@
 import { Component, OnInit, ViewChild } from '@angular/core';
 import { from } from 'linq-to-typescript';
 import { BsModalRef } from 'ngx-bootstrap/modal';
+import { MidasUser } from 'src/cm-model/user';
 import { Table } from 'primeng/table';
 import {
   EpisodeLUResults,
@@ -12,7 +13,6 @@ import {
 import { AuthenticationService } from 'src/cm-services/public-api';
 import moment from 'moment';
 import { fieldMarkupText } from '../../classes/utilities';
-import { MidasUser } from 'src/cm-model/user';
 
 /** component declarion for Episode Select Component */
 @Component({
