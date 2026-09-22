@@ -14,7 +14,7 @@
   <div class="error-section" [attr.data-testid]="'message-detail-error-section'">
     <h5 class="section-label">Error</h5>
     <div class="error-message" [attr.data-testid]="'message-detail-error-message'">
-      {{ messageDetail?.Message }}
+      {{ messageDetail?.Error || 'No error message available' }}
     </div>
   </div>
 
@@ -24,6 +24,7 @@
 
     <!-- Tab Navigation -->
     <div class="search-tabs" [attr.data-testid]="'message-detail-search-tabs'">
+      <span class="search-label">Search in</span>
       <button
         type="button"
         class="tab-button"
@@ -42,14 +43,7 @@
       >
         Variable data
       </button>
-      <button
-        type="button"
-        class="tab-button"
-        disabled
-        [attr.data-testid]="'message-detail-tab-match'"
-      >
-        Match
-      </button>
+      <span class="search-label">Match</span>
       <button
         type="button"
         class="tab-button active"

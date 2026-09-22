@@ -46,14 +46,14 @@
 
   .error-message {
     padding: 1rem;
-    background-color: var(--alloy-alias-color-background-surface-raised);
-    border: 1px solid var(--alloy-alias-color-border-default);
+    background-color: #f0f2f5;
+    border: 1px solid #d1d5db;
     border-radius: 4px;
-    font-family: monospace;
     font-size: 0.875rem;
-    color: var(--alloy-alias-color-text-default);
+    color: #374151;
     white-space: pre-wrap;
     word-break: break-word;
+    line-height: 1.5;
   }
 }
 
@@ -72,31 +72,40 @@
     gap: 0.5rem;
     margin-bottom: 1rem;
     flex-wrap: wrap;
+    align-items: center;
 
-    .tab-button {
-      padding: 0.5rem 1rem;
-      background-color: var(--alloy-alias-color-background-surface-raised);
-      border: 1px solid var(--alloy-alias-color-border-default);
-      border-radius: 4px;
+    .search-label {
       font-size: 0.875rem;
       font-weight: 500;
       color: var(--alloy-alias-color-text-default);
+      margin-right: 0.25rem;
+    }
+
+    .tab-button {
+      padding: 0.5rem 1rem;
+      background-color: #f9fafb;
+      border: 1px solid #d1d5db;
+      border-radius: 4px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: #374151;
       cursor: pointer;
       transition: all 0.2s ease;
 
       &:hover:not(:disabled) {
-        background-color: var(--alloy-alias-color-background-surface-hovered);
+        background-color: #f3f4f6;
       }
 
       &.active {
-        background-color: var(--alloy-alias-color-background-brand-default);
-        color: var(--alloy-alias-color-text-on-brand);
-        border-color: var(--alloy-alias-color-background-brand-default);
+        background-color: #0f766e;
+        color: white;
+        border-color: #0f766e;
       }
 
       &:disabled {
-        opacity: 0.5;
+        opacity: 0.6;
         cursor: not-allowed;
+        background-color: #f9fafb;
       }
     }
   }

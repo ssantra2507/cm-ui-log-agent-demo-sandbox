@@ -23,6 +23,15 @@ export interface MessageQueueRequest {
   Namespace: string;
 }
 
+/** Request for fetching detailed error information including variables. */
+export interface MessageQueueErrorRequest {
+  Code: string;
+  Namespace: string;
+  ContainsMode: 'ShowAllVariables' | 'VariableNameContains' | 'ValueContains';
+  Contains: boolean;
+  ContainsText: string;
+}
+
 export interface MessageQueueMessage {
   Code: string;
   Message: string;
@@ -37,13 +46,18 @@ export interface MessageQueueVariable {
   Value: string;
 }
 
-/** Detailed message info including variables, returned by getMessageDetail. */
+/**
+ * Detailed error info including variables, returned by getMessageDetail.
+ * Maps to MessageQueueError DTO from the WebAPI.
+ */
 export interface MessageQueueMessageDetail {
   Code: string;
-  Message: string;
-  Queue: string;
   Date: string;
   Time: string;
+  Routine: string;
+  Line: string;
+  Error: string;
+  SourceCode: string;
   Variables: MessageQueueVariable[];
 }
 
@@ -142,12 +156,47 @@ export class MessageQueueService {
   }
 
   /**
-   * Fetches detailed message information including variables for a specific message.
+   * Fetches detailed error information including variables for a specific message.
    * Used when a message row is clicked to display the Error Detail modal.
+   *
+   * Legacy: MsgQueueExam.vb - double-clicking an error message row loads detailed error information
+   * including all variables associated with the error. The variables are displayed in a searchable
+   * grid and can be downloaded as CSV. Uses MsgQueueErrorGet server method (ServerFactory.vb:8750).
+   *
+   * Legacy XML payload structure:
+   * <MsgQueueErrorGet>
+   *   <Code>ANGULAR-4330</Code>
+   *   <Namespace>CMQA3</Namespace>
+   *   <ContainsMode>VariableNameContains</ContainsMode>
+   *   <Contains>true</Contains>
+   *   <ContainsText/>
+   * </MsgQueueErrorGet>
+   *
+   * API Endpoint: POST /api/MessageQueue/error
+   *
+   * @param code - The message code/ID from MessageQueueMessage.Code field
+   * @param options - Optional filter parameters for variables (namespace, containsMode, contains, containsText)
+   * @returns Observable<MessageQueueMessageDetail> containing the full error detail with Variables array
    */
-  getMessageDetail(code: string): Observable<MessageQueueMessageDetail> {
-    const url = `${this.baseUrl}/api/MessageQueue/message/${encodeURIComponent(code)}`;
+  getMessageDetail(
+    code: string,
+    options?: {
+      namespace?: string;
+      containsMode?: 'ShowAllVariables' | 'VariableNameContains' | 'ValueContains';
+      contains?: boolean;
+      containsText?: string;
+    }
+  ): Observable<MessageQueueMessageDetail> {
+    const url = `${this.baseUrl}/api/MessageQueue/error`;
 
-    return this.http.get<MessageQueueMessageDetail>(url);
+    const request: MessageQueueErrorRequest = {
+      Code: code,
+      Namespace: options?.namespace ?? 'CMQA3',
+      ContainsMode: options?.containsMode ?? 'ShowAllVariables',
+      Contains: options?.contains ?? false,
+      ContainsText: options?.containsText ?? '',
+    };
+
+    return this.http.post<MessageQueueMessageDetail>(url, request);
   }
 }
