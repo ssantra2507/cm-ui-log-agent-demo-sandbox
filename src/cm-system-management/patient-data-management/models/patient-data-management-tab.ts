@@ -2,11 +2,13 @@ import { MidasFunctions } from 'projects/cm-midas-api';
 import { EncMove } from 'projects/cm-midas-api/model/encMove';
 import { IDEntity, PillEntity } from 'src/cm-model/core';
 
+import { DeleteScope, DeleteScopeSource } from '../tabs/record-delete/delete-scope';
+
 /**
  * Tabs of the **Patient / Encounter Data** shell (System Management), one per legacy System Manager
- * data-correction utility. Only `MoveEncounter` is implemented by task 18.27; the other four are
- * reserved scaffolding owned by their own tasks (18.28 `EncFacilityChange`, 18.26 `PatEncMerge`,
- * 18.25 `PatDelete`, plus Record Delete), per divergence D-2.
+ * data-correction utility. `MoveEncounter` is implemented by task 18.27 and `RecordDelete` by task
+ * 18.25 (`SystemManager/PatDelete.vb`); the remaining three are reserved scaffolding owned by their own
+ * tasks (18.28 `EncFacilityChange`, 18.26 `PatEncMerge`, and Merge Encounter), per divergence D-2.
  *
  * String values, not a numeric enum: the id is also the session-storage key and the pill's stored
  * `activeTabId`, so a readable, stable literal survives a reorder that renumbering would silently
@@ -77,8 +79,8 @@ export const PATIENT_DATA_MANAGEMENT_TABS: readonly PatientDataManagementTabDesc
   {
     id: PatientDataManagementTabId.RecordDelete,
     label: 'Record Delete',
-    functionCode: null,
-    implemented: false,
+    functionCode: MidasFunctions.PTDEL,
+    implemented: true,
     helpDocumentKey: '',
   },
 ];
@@ -97,6 +99,8 @@ export const PATIENT_DATA_MANAGEMENT_TABS: readonly PatientDataManagementTabDesc
 export interface PatientDataManagementEntity extends IDEntity {
   /** Move Encounter tab state that has to survive a pill round-trip. */
   moveEncounter?: MoveEncounterState;
+  /** Record Delete tab state that has to survive a pill round-trip. */
+  recordDelete?: RecordDeleteState;
 }
 
 /**
@@ -156,6 +160,57 @@ export interface MoveEncounterRow {
   Diagnosis: string;
   AdmittingPhys: string;
   AttendingPhys: string;
+}
+
+/**
+ * The Record Delete tab's restorable state (task 18.25, legacy `SystemManager/PatDelete.vb`).
+ *
+ * Deliberately narrow, and narrower than Move Encounter's: the **tree and episode payloads are not
+ * stored**. They are refetched on restore from `selectedNodeKey`, for two reasons — a patient's whole
+ * record graph is unbounded (an inpatient with years of history runs to thousands of nodes, and session
+ * storage is shared with every other open pill), and a *stale* tree on a delete screen is actively
+ * dangerous: it would offer records a concurrent session may already have deleted.
+ *
+ * `scope` is stored even though the tree is not, so the "Selected for deletion:" line and the Delete
+ * action are correct the instant the pill reopens rather than only after the refetch lands. It is a
+ * flat, small value, and it carries every argument the delete call needs.
+ *
+ * There is **no `lockId`**. `PatMergeLock` is keyed by session id alone, so there is no per-record id to
+ * persist and a release can only ever affect this session's own lock.
+ */
+export interface RecordDeleteState {
+  /** Selected patient OID, 0 when none. */
+  patientOID: number;
+  /** Patient name, as the info card's first field. */
+  patientLabel: string;
+  /** Patient date of birth, as the info card's `DOB:` field. */
+  patientDOB: string;
+  /** Patient MRN/ID, as the info card's `MRN/ID:` field. */
+  patientMRN: string;
+  /**
+   * The `p-tree` key of the selected node (`'n-0-3-1'`), `''` when none.
+   *
+   * Positional, because nothing on `PatExplorerNode` is unique. That makes it valid only against a tree
+   * built from the same payload — which is exactly the restore case, and why a changed record structure
+   * simply fails to re-select rather than selecting the wrong node.
+   */
+  selectedNodeKey: string;
+  /** Index of the selected episode row within the details payload, `-1` when none. */
+  selectedRowIndex: number;
+  /** Which pane the selection came from — legacy's `mbTreeHasFocus`. */
+  source: DeleteScopeSource;
+  /** The resolved scope, restored verbatim. `null` when nothing is selected. */
+  scope: DeleteScope | null;
+  /** The inline refusal currently displayed, `''` when none. */
+  refusalMessage: string;
+  /**
+   * How many deletions this pill has performed.
+   *
+   * Legacy's `iNumberOfDeletions` (`PatDelete.vb:230`, `:257`): the *first* deletion reuses the entry
+   * access log the form's load already wrote, and every subsequent one writes a fresh entry log of its
+   * own. Persisted so a pill round-trip cannot reset the counter and silently drop an entry log.
+   */
+  deletionCount: number;
 }
 
 /** Session-storage shape for the Patient / Encounter Data pill. */

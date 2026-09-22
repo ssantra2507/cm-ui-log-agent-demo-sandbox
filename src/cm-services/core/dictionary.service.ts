@@ -559,6 +559,17 @@ export class DictionaryService {
             if (item[code] === MidasFunctions.CDBM) {
               item[label] = 'Comparative Database Dictionary';
             }
+            // Patient Data Management's Record Delete tab (PTDEL). `PTDEL` has existed in Cache since
+            // long before this tab did, and its FunctionList caption could NOT be read while
+            // implementing task 18.25 (no live Cache instance) — so this override is deliberately
+            // unconditional rather than conditional on a caption we could not observe. That is safe in
+            // both directions: the tab is labelled 'Record Delete'
+            // (patient-data-management-tab.ts, PATIENT_DATA_MANAGEMENT_TABS), so forcing the Favorites
+            // caption to the tab label is a no-op when Cache already agrees and the fix when it does
+            // not. Note MVENC needs no override — its Cache caption already matches its tab.
+            if (item[code] === MidasFunctions.PTDEL) {
+              item[label] = 'Record Delete';
+            }
           }
           // If ENTRY function, do not filter
           // If INQUIRY function - filter only if ENTRY function exists

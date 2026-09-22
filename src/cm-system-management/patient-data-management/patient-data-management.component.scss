@@ -277,6 +277,21 @@ cm-patient-data-management {
       flex: 0 1 auto;
     }
 
+    /*
+     * Same treatment as `cm-move-encounter-tab` above, and for the same reason stated at
+     * `.sympl-tabs__content`: Angular leaves a custom element `display: inline`, so a `flex`
+     * declaration on anything inside it is inert until the host itself is a flex container. Record
+     * Delete needs it more than Move Encounter does — its split pane is `flex: 1 1 auto` and would
+     * otherwise size to content inside an inline host, which is what left the tree and episode panes
+     * sizing independently of each other.
+     */
+    cm-record-delete-tab {
+      display: flex;
+      flex-direction: column;
+      flex: 0 1 auto;
+      min-height: 0;
+    }
+
     button.sympl-tab__header {
       border: none;
       border-bottom: 0.0625rem solid transparent;
@@ -306,4 +321,57 @@ cm-patient-data-management {
       }
     }
   }
+}
+
+/*
+ * Record Delete's footer wrapper — the layout half.
+ *
+ * ⚠ `flex: 0 0 auto` is load-bearing, and its absence was a shipped defect: the red Delete rendered as a
+ * ~15px sliver clipped to the bottom-right corner of the viewport, leaving the page's only mutating
+ * action effectively unreachable.
+ *
+ * Why: `.patient-data-management-page` is a `flex-direction: column` container whose
+ * `.patient-data-management-layout-container` child is `flex: 1 1 auto` and so claims all the free space.
+ * A flex child with no `flex` declaration of its own defaults to `flex: 0 1 auto` — `flex-shrink: 1` —
+ * so this wrapper was the one thing on the page that *would* give up height, and it gave up almost all of
+ * it. The Move Encounter footer escapes this only because it has no wrapper: it is a bare `cm-form-footer`
+ * element, which the `cm-form-footer { flex: 0 0 auto }` rule inside `.patient-data-management-page`
+ * already pins. That rule still applies to the footer *inside* this wrapper — but a non-shrinking child
+ * inside a shrinking parent does not help, because the parent is what gets squeezed.
+ *
+ * The rule is nested under `.patient-data-management-page` for the same reason every other rule in this
+ * file is: this component is `ViewEncapsulation.None`, so an unscoped selector here is emitted globally.
+ */
+.patient-data-management-page .record-delete-footer {
+  flex: 0 0 auto;
+  width: 100%;
+}
+
+/*
+ * Record Delete's destructive footer action — the colour half.
+ *
+ * Alloy publishes no destructive button variant — `sympl-primary-button`'s only knobs are `size`,
+ * `icon`, `count`, `text`, `type` and `disabled` (`components.d.ts`) — so the treatment has to come from
+ * CSS. It **re-points the custom properties the component already reads** rather than overriding its
+ * rules: `sympl-primary-button.css` resolves every colour through
+ * `--alloy-comp-color-action-primarycta-*`, so aliasing those onto the `status-critical` palette leaves
+ * Alloy's own selectors, states and specificity untouched, and an Alloy upgrade that restyles the button
+ * still picks these up. Overriding `.sympl-primary-button--sm` directly would have to be re-checked
+ * against every future release.
+ *
+ * Scoped to `.record-delete-footer`, which only wraps the footer rendered while the Record Delete tab is
+ * active — the Move Encounter footer, and every other primary button on the page, is unaffected.
+ *
+ * Declared on the wrapper, not on `:root`: a custom property set here inherits down to the button and
+ * nowhere else.
+ */
+.record-delete-footer {
+  --alloy-comp-color-action-primarycta-background-default: var(--alloy-alias-color-status-critical-default);
+  --alloy-comp-color-action-primarycta-background-hover: var(--alloy-alias-color-status-critical-strong);
+  --alloy-comp-color-action-primarycta-background-pressed: var(--alloy-alias-color-status-critical-strong);
+  --alloy-comp-color-action-primarycta-border-default: var(--alloy-alias-color-status-critical-default);
+  --alloy-comp-color-action-primarycta-border-focus: var(--alloy-alias-color-status-critical-strong);
+  --alloy-comp-color-action-primarycta-text-default: var(--alloy-alias-color-text-light);
+  --alloy-comp-color-action-primarycta-text-hover: var(--alloy-alias-color-text-light);
+  --alloy-comp-color-action-primarycta-text-pressed: var(--alloy-alias-color-text-light);
 }

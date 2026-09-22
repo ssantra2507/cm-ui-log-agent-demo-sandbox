@@ -1,0 +1,273 @@
+/**
+ * Copy and message strings for the **Record Delete** tab (legacy `SystemManager/PatDelete.vb`,
+ * function code `PTDEL`).
+ *
+ * ## The rule this file exists to enforce
+ *
+ * Every string legacy shows the user is reproduced **character for character**, including its own
+ * irregular spacing (`"…which will "` really does carry that trailing space) and its own choice of
+ * line breaks. The only normalisation applied is `vbCrLf` / `vbLf` → `\n`: a browser has no CR, and
+ * the template renders these with `white-space: pre-line`, so the rendered line structure is
+ * identical while the byte sequence for a line *break* is not. Nothing else is touched.
+ *
+ * Divergence **D-9** is why that matters more here than usual. Two of these refusals say
+ * *"…from the Navigator."*, which in legacy names the Patient Explorer surface but in this UI names a
+ * different module. The wording is a standing question for the product owner, and the whole point of
+ * an open question is that nobody resolves it silently by "improving" the string first. Anything
+ * added rather than reproduced is marked `Authority: Design` / `Codebase standard` in its own doc
+ * block below.
+ */
+
+// ---------------------------------------------------------------------------
+// Titles
+// ---------------------------------------------------------------------------
+
+/** Modal / toast title for everything this tab raises. Legacy's `MessageBox` caption is `"Midas"`,
+ *  which is not a usable title in this codebase — every other module titles its modals after the
+ *  action. `Authority: Codebase standard`. */
+export const RECORD_DELETE_TITLE = 'Record Delete';
+
+// ---------------------------------------------------------------------------
+// Standing warning — added, no legacy counterpart (D-3)
+// ---------------------------------------------------------------------------
+
+/**
+ * The permanence banner. **No legacy counterpart** — legacy relies on the per-action confirmation
+ * alone, because reaching `PatDelete.vb` at all meant navigating the System Manager menu. A tab in a
+ * shell alongside four non-destructive siblings has no such context, so the warning is standing
+ * rather than only per-action. `Authority: Design (D-3, signed off)`.
+ */
+export const RECORD_DELETE_WARNING = 'Deletions on this screen are permanent and cannot be undone.';
+
+// ---------------------------------------------------------------------------
+// Refusals — verbatim from PatDelete.vb
+// ---------------------------------------------------------------------------
+
+/**
+ * `PatDelete.vb:194-201` — `bCanDelete = False` on the selected node or row.
+ *
+ * Legacy source: `"This episode is secured. You do not have the facility security" & vbCrLf &
+ * "necessary to delete it." & vbCrLf & vbLf & "Contact your System Manager."` — note `vbCrLf & vbLf`,
+ * which is *two* line breaks, hence the blank line before the last sentence.
+ */
+export const SECURED_EPISODE_REFUSAL =
+  'This episode is secured. You do not have the facility security\n' +
+  'necessary to delete it.\n' +
+  '\n' +
+  'Contact your System Manager.';
+
+/**
+ * `PatDelete.vb:395-400` — the selected **tree** node is named `Discharge` (compared
+ * `.ToUpper = "DISCHARGE"`, so the match is case-insensitive).
+ *
+ * ⚠ Product **R27**: a `Discharge` folder renders on every Inpatient encounter whether or not
+ * discharge data exists, and this refusal is unconditional. So the node is permanently selectable
+ * and permanently refusing. That is correct behaviour, not a defect — and it is why the tree must
+ * **not** hide empty folders. See D-9 for the "Navigator" wording.
+ */
+export const DISCHARGE_REFUSAL = 'Discharge data is not allowed to be deleted from the Navigator.';
+
+/**
+ * `PatDelete.vb:403-409` — global `MIDQR`.
+ * ⚠ The trailing space in `"…record which will "` is legacy's and is deliberately preserved.
+ */
+export const QM_REVIEW_REFUSAL =
+  'Quality Management Reviews cannot be deleted directly.\n' +
+  'You must delete the Quality Management record which will \n' +
+  'also delete the attached reviews.';
+
+/** `PatDelete.vb:422-426` — global `MPAY`. See D-9 for the "Navigator" wording. */
+export const HCM_CERTIFICATION_REFUSAL =
+  'HCM Certification data is not allowed to be deleted from the Navigator.';
+
+/**
+ * `PatDelete.vb:428-436` — global `MCM` with entry function `CMGRE` (interventions) or `CMGPE`
+ * (problems). Legacy interpolates two different words into the same sentence, and the substituted
+ * fragments carry their **own leading and trailing spaces** (`" Intervention "` / `" interventions "`),
+ * which is why the template below has no spaces of its own around the placeholders.
+ *
+ * @param functionCodeEntry the row's `FunctionCodeEntry` — only `'CMGRE'` and `'CMGPE'` reach here.
+ */
+export const caseManagementRefusal = (functionCodeEntry: string): string => {
+  const isIntervention = functionCodeEntry === 'CMGRE';
+  const singular = isIntervention ? ' Intervention ' : ' Problem ';
+  const plural = isIntervention ? ' interventions ' : ' problems ';
+  return (
+    `Case Management${singular}deletion is not allowed from the Navigator.\n` +
+    `\n` +
+    `Note: The${plural}are deleted if you delete the Case episode.`
+  );
+};
+
+/**
+ * `PatDelete.vb:473` — the unreachable-in-practice fallthrough after the `Select Case`, and the
+ * effective message whenever nothing is selected (legacy gets there by `SelectedNode` being
+ * `Nothing`, which throws into `ProcessError` and returns `False`).
+ *
+ * ⚠ No trailing full stop. That is legacy's, and it is preserved.
+ */
+export const NONE_SELECTED_MESSAGE = 'None selected. Deletion aborted';
+
+// ---------------------------------------------------------------------------
+// Confirmations — verbatim from PatDelete.vb
+// ---------------------------------------------------------------------------
+
+/** `PatDelete.vb:411-413` — global `MMHX` (Medical History and Problem Log). */
+export const MEDICAL_HISTORY_CONFIRM =
+  'This will remove all Problem data and all Medical History data.\n' + 'Are you sure you want to do this?';
+
+/** `PatDelete.vb:442` / `:463` — appended to every non-`MMHX` confirmation. */
+export const CONFIRM_SUFFIX = 'Are you sure you want this deleted?';
+
+/** `PatDelete.vb:440` / `:458` — the tree-selection confirmation's first line. */
+export const allEpisodesConfirmLine = (nodeText: string): string =>
+  `All ${nodeText} episodes will be permanently deleted.`;
+
+/** `PatDelete.vb:460` — the list-selection confirmation's first line. */
+export const singleEpisodeConfirmLine = (rowText: string): string =>
+  `Episode: ${rowText} will be permanently deleted.`;
+
+/**
+ * `PatDelete.vb:455-457`. The one node caption legacy rewrites before interpolating, so the
+ * sentence reads *"All Encounters and their episodes will be permanently deleted."* rather than
+ * *"All Encounters episodes…"*. An **exact, case-sensitive** match on the rendered node caption.
+ */
+export const ENCOUNTERS_NODE_TEXT = 'Encounters';
+/** @see ENCOUNTERS_NODE_TEXT */
+export const ENCOUNTERS_NODE_TEXT_EXPANDED = 'Encounters and their';
+
+// ---------------------------------------------------------------------------
+// Lock and failure — verbatim from PatDelete.vb
+// ---------------------------------------------------------------------------
+
+/**
+ * `PatDelete.vb:189-191` — appended to whatever `PatMergeLock` returned.
+ *
+ * ⚠ **Two spaces after the full stop.** Legacy's literal is `".  The deletion cannot be completed."`
+ * and it is reproduced as-is. This constant is applied **server-side**
+ * (`RecordDeleteLockGuard.LockRefusalSuffix`) so the message is already complete when it reaches the
+ * client; it is duplicated here only as the citation trail, and must not be appended a second time.
+ */
+export const LOCK_REFUSAL_SUFFIX = '.  The deletion cannot be completed.';
+
+/**
+ * `PatDelete.vb:283-284` — the wrapper around a non-empty return from any of the four `PatDel*`
+ * routines. The reason is the server's own string, interpolated verbatim.
+ */
+export const deletionFailedMessage = (reason: string): string =>
+  `Deletion failed.\n` + `Reason: ${reason}\n` + `Notify Midas+ Support of this problem.`;
+
+/** Fallback reason when the server reported failure with no message at all — legacy cannot reach
+ *  this state (`sReturn <> ""` is what selects the failure branch), so the text is this codebase's.
+ *  `Authority: Codebase standard`. */
+export const UNKNOWN_FAILURE_REASON = 'The server did not report a reason.';
+
+/** Transport-level failure (the request never completed). No legacy counterpart — legacy has no
+ *  network between the form and the routine. `Authority: Codebase standard`. */
+export const DELETE_TRANSPORT_ERROR_HEADER = 'Unable to delete';
+export const DELETE_TRANSPORT_ERROR_MESSAGE =
+  'The delete could not be completed. Nothing has been deleted. Try again, or use the desktop application.';
+
+// ---------------------------------------------------------------------------
+// Success — the D-11 / product R34 reset
+// ---------------------------------------------------------------------------
+
+/**
+ * Success toast. Legacy shows **no** success message at all — it refreshes the list (non-patient) or
+ * closes the form (patient), and the absence of an error is the only feedback. A web tab that resets
+ * silently is indistinguishable from one that did nothing, so a toast is added.
+ * `Authority: Codebase standard`.
+ */
+export const DELETE_SUCCEEDED_HEADER = 'Delete Success!';
+/** @param scopeDescription the resolved scope, e.g. `'Episode: 01/02/2026'`. */
+export const deleteSucceededMessage = (scopeDescription: string): string => `${scopeDescription} deleted.`;
+
+// ---------------------------------------------------------------------------
+// Empty state — D-8
+// ---------------------------------------------------------------------------
+
+/**
+ * `PatExplorer.vb:490` sends a single blank zero-width column when a node has no episodes, and the
+ * WinForms `ListView` then supplies this text itself. Reproduced as an **explicit** empty state
+ * (D-8, signed off): a `p-table` with one 0px column renders as a broken table, not as an empty one.
+ * The message text is the framework's, unchanged.
+ */
+export const NO_EPISODES_MESSAGE = 'There are no items to show in this view.';
+
+/**
+ * Shown when the selected node has **no episode list at all** — no globref, so there is nothing to
+ * ask the server for. Deliberately distinct from {@link NO_EPISODES_MESSAGE}: "this folder has no list"
+ * and "this list is empty" are different facts, and on a delete screen collapsing them would leave a
+ * user believing they had confirmed an empty folder holds no records.
+ *
+ * Patient Explorer's own guard skips the request for these nodes too (`pt-explorer.component.ts:346`),
+ * but leaves the *previous* node's rows on screen. That is not carried forward — rows that belong to a
+ * different selection are exactly what must not be offered next to a Delete button.
+ */
+export const NO_EPISODE_LIST_MESSAGE = 'Select an item under this folder to see its records.';
+
+// ---------------------------------------------------------------------------
+// Scope description — added, no legacy counterpart (D-3)
+// ---------------------------------------------------------------------------
+
+/**
+ * Label for the explicit scope line. Legacy leaves the delete scope implicit in *which of two
+ * controls last had focus*, which is exactly how a user deletes an encounter intending to delete an
+ * episode. `Authority: Design (D-3, signed off)`.
+ */
+export const SELECTED_FOR_DELETION_LABEL = 'Selected for deletion:';
+/** The scope line's value when nothing is selected. `Authority: Design (D-3)`. */
+export const NOTHING_SELECTED_DESCRIPTION = 'Nothing selected';
+
+// ---------------------------------------------------------------------------
+// Secured-row indicator — added, no legacy counterpart at this point in the flow (D-3)
+// ---------------------------------------------------------------------------
+
+/**
+ * Tooltip on a row whose `IsSecured` is set. Legacy shows a `SECURED` icon in the list
+ * (`PatExplorer.vb:526+`) but refuses only *after* the delete click; D-3 makes the row visibly
+ * non-deletable beforehand. Text matches `pt-explorer.component.ts`'s `returnSecurityTooltip()` so
+ * the two surfaces read identically. `Authority: Codebase standard`.
+ */
+export const SECURED_ROW_TOOLTIP = '<Secured Entry>';
+
+/** Tooltip on a row or node whose `CanDelete` is `false` for a reason other than security. */
+export const NOT_DELETABLE_TOOLTIP = 'This item cannot be deleted.';
+
+// ---------------------------------------------------------------------------
+// Patient picker
+// ---------------------------------------------------------------------------
+
+/** Title on the shared patient-lookup modal when opened from this tab. */
+export const PATIENT_LOOKUP_TITLE = 'Record Delete — select patient';
+
+/** Raised when the tree could not be read for the chosen patient. `Authority: Codebase standard`. */
+export const TREE_LOAD_ERROR_HEADER = 'Unable to open patient';
+export const TREE_LOAD_ERROR_MESSAGE =
+  'The patient record structure could not be read. Try again, or use the desktop application.';
+
+/** Raised when the episode list could not be read for the selected node. */
+export const DETAILS_LOAD_ERROR_HEADER = 'Unable to read episodes';
+export const DETAILS_LOAD_ERROR_MESSAGE = 'The episode list could not be read. Select the node again.';
+
+// ---------------------------------------------------------------------------
+// Tree filtering
+// ---------------------------------------------------------------------------
+
+/**
+ * The one node `PatExplorer.vb`'s `LoadTreeView` removes when `Me.Name = "PatDelete"` — a base-class
+ * branch that exists solely for this screen. The comparison is `.ToUpper = "MICROBIOLOGY HISTORY"`,
+ * so it is **case-insensitive** and matched on the node's own caption.
+ *
+ * ⚠ This is the **only** node this tab removes, and it is removed **by name**. Product **R27**
+ * forbids an "omit empty folders" filter: a `Discharge` folder must render on every Inpatient
+ * encounter even with nothing under it. `cm-pt-explorer`'s own filter
+ * (`pt-explorer.component.ts:595-597`) compares against the mixed-case `'Microbiology History'`
+ * instead and so would miss a differently-cased caption; this one follows legacy.
+ */
+export const OMITTED_NODE_NAME = 'MICROBIOLOGY HISTORY';
+
+/**
+ * The `Discharge` folder caption, compared case-insensitively — see {@link DISCHARGE_REFUSAL}.
+ */
+export const DISCHARGE_NODE_NAME = 'DISCHARGE';

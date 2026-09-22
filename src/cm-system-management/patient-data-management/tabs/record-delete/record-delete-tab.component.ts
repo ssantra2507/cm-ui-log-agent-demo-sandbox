@@ -1,0 +1,963 @@
+import { CommonModule } from '@angular/common';
+import {
+  ChangeDetectorRef,
+  Component,
+  computed,
+  CUSTOM_ELEMENTS_SCHEMA,
+  EventEmitter,
+  inject,
+  Input,
+  OnInit,
+  Output,
+  signal,
+  ViewChild,
+  ViewEncapsulation,
+} from '@angular/core';
+import { Router } from '@angular/router';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { TooltipModule } from 'ngx-bootstrap/tooltip';
+import { Subscription } from 'rxjs';
+import { filter, skip, take } from 'rxjs/operators';
+
+import { AccessLogAction, MidasFunctions, PatExplorerDetails, PatExplorerNode } from 'projects/cm-midas-api';
+import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
+import { CMFunction } from 'src/cm-model/classes/care-management-functions';
+import { PatientLookupDetails } from 'src/cm-model/patient';
+import { GetDefaultAccessLog } from 'src/cm-model/public-api';
+import { AccessLogService } from 'src/cm-services/core/accesslog.service';
+import { AuthenticationService } from 'src/cm-services/core/authentication.service';
+import { PatientService } from 'src/cm-services/core/patient.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { RecordDeleteDataService } from 'src/cm-services/system-management/record-delete.service';
+
+import {
+  PdmRecordTreeComponent,
+  RecordTreeNodeSelectedEvent,
+  RecordTreeRowSelectedEvent,
+} from '../../components/pdm-record-tree/pdm-record-tree.component';
+import { RecordDeleteState } from '../../models/patient-data-management-tab';
+import {
+  DeleteScope,
+  DeleteScopeSource,
+  EpisodeSelection,
+  NO_DELETE_SCOPE,
+  RecordTreeSelection,
+  checkAllowDelete,
+  composeAuditDesc,
+  resolveAuditGlobal,
+  resolveDeleteScope,
+} from './delete-scope';
+import {
+  DELETE_SUCCEEDED_HEADER,
+  DELETE_TRANSPORT_ERROR_HEADER,
+  DELETE_TRANSPORT_ERROR_MESSAGE,
+  DETAILS_LOAD_ERROR_HEADER,
+  DETAILS_LOAD_ERROR_MESSAGE,
+  NOTHING_SELECTED_DESCRIPTION,
+  PATIENT_LOOKUP_TITLE,
+  RECORD_DELETE_TITLE,
+  RECORD_DELETE_WARNING,
+  SELECTED_FOR_DELETION_LABEL,
+  TREE_LOAD_ERROR_HEADER,
+  TREE_LOAD_ERROR_MESSAGE,
+  UNKNOWN_FAILURE_REASON,
+  deleteSucceededMessage,
+  deletionFailedMessage,
+} from './record-delete.constants';
+import { RecordDeleteTestIds } from './record-delete.testids';
+
+/** An empty tab state — also what a whole-patient delete resets to (D-11). */
+export const emptyRecordDeleteState = (): RecordDeleteState => {
+  return {
+    patientOID: 0,
+    patientLabel: '',
+    patientDOB: '',
+    patientMRN: '',
+    selectedNodeKey: '',
+    selectedRowIndex: -1,
+    source: 'none',
+    scope: null,
+    refusalMessage: '',
+    deletionCount: 0,
+  };
+};
+
+/**
+ * **Record Delete** — the migrated `SystemManager/PatDelete.vb` (function code `PTDEL`), tab 5 of the
+ * Patient Data Management shell. Permanently removes a patient, an encounter, every episode of one
+ * record type, or a single episode.
+ *
+ * ## What this tab is, structurally
+ *
+ * Legacy `PatDelete.vb` **inherits** `Navigator/PatExplorer.vb` and adds a Delete button: the tree, the
+ * episode list, the demographics header and the `PatExplorerGet`/`PatExplorerDetailsGet` plumbing are
+ * all the base form's. Here that inheritance is composition instead — `<cm-pdm-record-tree>` renders
+ * the two panes and emits selections, this component owns the delete decision. `cm-pt-explorer` is
+ * deliberately **not** reused (divergence D-2); see the child component's class doc for why.
+ *
+ * ## The scope is the whole problem (D-3)
+ *
+ * Legacy decides *what* to delete from `mbTreeHasFocus` — which of two controls last had focus. A tree
+ * node means "the patient / this encounter / all episodes of this type"; a list row means "this one
+ * episode". Carried into a web UI unchanged, that is how a user deletes an entire encounter while
+ * believing they are deleting one episode. So the resolved scope is rendered as an explicit
+ * `Selected for deletion: …` line, and the resolution itself lives in the pure, unit-tested
+ * `delete-scope.ts` rather than in a click handler.
+ *
+ * ## The lock (D-4, D-10)
+ *
+ * The lock is `PatMergeLock(patOID, 0, sessionId)` and it is taken **server-side, per delete**, inside
+ * the command handler — so there is no acquire call here and no lock id to hold. It is keyed by
+ * *session*, not by record, and it is **shared with Merge Patient, Merge Encounter and Move Encounter**:
+ * a lock this tab fails to release strands its sibling tabs, not just itself. Three consequences:
+ *
+ * 1. The server releases in a `finally` on **every** outcome — success, refusal, lock rejection,
+ *    failure, exception (D-4 corrects legacy, which leaks it on the failure path).
+ * 2. This component still calls {@link releaseSessionLock} from `ngOnDestroy` and the shell calls it on
+ *    tab-switch-away and page teardown, as a safety net for a response that never arrives.
+ * 3. The whole refusal matrix is evaluated *before* the server is called at all, so a refused delete
+ *    never takes the shared lock. See `checkAllowDelete`'s doc block.
+ *
+ * ## Result shape (CF-008, D-6)
+ *
+ * ⚠ All four `PatDel*` routines return **"null or error message"** — an *empty* string means success,
+ * which is the exact inverse of the Merge Patient family's "always true" boolean. The WebAPI projects
+ * that onto `RecordDeleteResult { Succeeded, Message }` and this component branches on `Succeeded`
+ * only. Testing `!Message` here would read a *failed* delete as a successful one.
+ *
+ * ## Never dirty, and never closing
+ *
+ * This tab deliberately never sets the shell's dirty flag. There is nothing pending — the delete is
+ * immediate and irreversible — and a dirty flag would surface the shared Unsaved-Changes modal whose
+ * "Save Changes" button would then *perform a permanent delete* from a prompt about losing edits. The
+ * cross-tab obligation the shell implements instead is the D-4 lock release on switching away.
+ *
+ * Nor does a success close anything (product **R34** / D-11): every success path clears or refreshes in
+ * place and re-offers Patient Lookup, keeping the pill and the sibling tabs open. There is no
+ * `pillCloseEvent` and no `cancelForm()` on a success path, not even for a whole-patient delete where
+ * legacy calls `btnCancel.PerformClick()`.
+ *
+ * ## No reactive form
+ *
+ * Nothing on this tab is typed, so there is no field-level validation and no save gating: the gate is
+ * the per-node-type `CheckAllowDelete` refusal matrix plus scope resolution. `MidasTabComponent` is
+ * still the base, for `openMessage`, the shared `subSink` and the shell's binding contract.
+ */
+@Component({
+  selector: 'cm-record-delete-tab',
+  standalone: true,
+  encapsulation: ViewEncapsulation.Emulated,
+  templateUrl: './record-delete-tab.component.html',
+  styleUrls: ['./record-delete-tab.component.scss'],
+  imports: [CommonModule, PdmRecordTreeComponent, TooltipModule],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+})
+export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteState> implements OnInit {
+  readonly testIds = RecordDeleteTestIds;
+
+  readonly warningMessage = RECORD_DELETE_WARNING;
+  readonly scopeLabel = SELECTED_FOR_DELETION_LABEL;
+  readonly treeEmptyMessage = TREE_LOAD_ERROR_MESSAGE;
+
+  /**
+   * State restored from the pill, applied once in `ngOnInit`.
+   *
+   * A one-shot `@Input()` rather than a live binding, for the same reason as the sibling tab: the shell
+   * *persists* this state, it does not own it, and a live binding would let a `stateChange` emission
+   * echo back in and overwrite the signals it came from.
+   */
+  @Input() restoredState: RecordDeleteState | null = null;
+
+  /**
+   * The access-log id the **shell** created when this tab was first opened
+   * (`patient-data-management.component.ts logAccessOnce()`), which writes its entry log under this
+   * tab's own `PTDEL` descriptor.
+   *
+   * This is legacy's `PatDelete_load` entry log, and the first deletion in the pill must chain its exit
+   * log off it rather than writing a second entry (`PatDelete.vb:227-230`: *"Initial Entry log is
+   * created in PatDelete_load"*, so `iNumberOfDeletions > 0` is what gates a fresh one).
+   */
+  @Input() entryAccessLogID = 0;
+
+  /** Emitted on every state transition; the shell stores the latest into `theData.recordDelete`. */
+  @Output() stateChange = new EventEmitter<RecordDeleteState>();
+
+  /**
+   * Emitted after each successful delete, so the shell can clear its own dirty/footer state.
+   *
+   * It is explicitly **not** a request to close the page — see the class doc's R34/D-11 note. The
+   * shell's handler must not call `afterSuccessfulSave`, `cancelForm` or `pillCloseEvent`.
+   */
+  @Output() deleteSucceeded = new EventEmitter<void>();
+
+  @ViewChild(PdmRecordTreeComponent) private recordTree?: PdmRecordTreeComponent;
+
+  private readonly router = inject(Router);
+  private readonly recordDelete = inject(RecordDeleteDataService);
+  private readonly patientService = inject(PatientService);
+  private readonly accessLogService = inject(AccessLogService);
+  private readonly authenticationService = inject(AuthenticationService);
+  private readonly toastService = inject(ToastNotificationService);
+  private readonly cd = inject(ChangeDetectorRef);
+
+  /** The one live subscription on the shared patient-lookup result stream, if any. */
+  private lookupResultSubscription?: Subscription;
+
+  // ---------------------------------------------------------------------------
+  // State
+  // ---------------------------------------------------------------------------
+
+  readonly patientOID = signal(0);
+  readonly patientLabel = signal('');
+  readonly patientDOB = signal('');
+  readonly patientMRN = signal('');
+
+  /**
+   * The tree and episode payloads. **Not persisted** — see `RecordDeleteState`'s doc: a patient's whole
+   * record graph is unbounded, and a *stale* tree on a delete screen would offer records another
+   * session may already have removed.
+   */
+  readonly tree = signal<PatExplorerNode | null>(null);
+  readonly details = signal<PatExplorerDetails | null>(null);
+
+  readonly selectedNode = signal<RecordTreeSelection | null>(null);
+  readonly selectedRow = signal<EpisodeSelection | null>(null);
+  /** Legacy's `mbTreeHasFocus`, as a value rather than a focus side effect. */
+  readonly source = signal<DeleteScopeSource>('none');
+  /** The child's key/index for the selection, so a refetch can re-select it. */
+  readonly selectedNodeKey = signal('');
+  readonly selectedRowIndex = signal(-1);
+
+  readonly refusalMessage = signal('');
+  readonly loadingTree = signal(false);
+  readonly loadingDetails = signal(false);
+  /**
+   * The selected node carries no globref, so no episode list was requested. Drives the child's
+   * "select an item under this folder" state, which is kept distinct from D-8's genuinely-empty list —
+   * see {@link loadDetails}.
+   */
+  readonly nodeHasNoEpisodeList = signal(false);
+  /** True between the confirm and the response, so a double-click cannot delete twice. */
+  readonly deleting = signal(false);
+  /** Legacy's `iNumberOfDeletions` — see {@link entryAccessLogID}. */
+  readonly deletionCount = signal(0);
+
+  /**
+   * The scope restored from the pill, used only until a live selection replaces it.
+   *
+   * The tree is refetched rather than persisted, so on restore there is a window with no selection at
+   * all. Without this the scope line would read "Nothing selected" and Delete would abort on a pill the
+   * user left with a node selected — the restore would look like it had silently dropped the selection.
+   */
+  private readonly restoredScope = signal<DeleteScope | null>(null);
+
+  /**
+   * The resolved delete target. One `computed()`, never a template getter, and never resolved inline in
+   * the click handler — every argument of an irreversible call comes from here.
+   */
+  readonly scope = computed<DeleteScope>(() => {
+    const live = resolveDeleteScope({
+      source: this.source(),
+      node: this.selectedNode(),
+      row: this.selectedRow(),
+      // Authoritative when the selected node carries no `PatientOID` of its own, which is the normal
+      // case for the folder nodes — see `resolveDeleteScope`'s own note. Without it `patOID` reaches
+      // `PatMergeLock` as 0 and the D-10 guard refuses a valid delete.
+      patientOID: this.patientOID(),
+    });
+    if (live.kind !== 'none') {
+      return live;
+    }
+    return this.restoredScope() ?? NO_DELETE_SCOPE;
+  });
+
+  /** The D-3 "Selected for deletion:" value. */
+  readonly scopeDescription = computed(() => this.scope().description || NOTHING_SELECTED_DESCRIPTION);
+
+  /** Heading above the episode pane — the selected node's own caption, as legacy's list is captioned. */
+  readonly episodesHeading = computed(() => this.selectedNode()?.nodeText || 'Episodes');
+
+  /**
+   * `Delete`'s enabled state.
+   *
+   * Deliberately **not** gated on having a selection: the layout box is explicit that Delete stays
+   * enabled so the handler can raise the *specific* legacy-worded refusal for whichever gate failed,
+   * including `"None selected. Deletion aborted"`. Disabling it would replace every one of those
+   * messages with silence. Only in-flight and inquiry states disable it.
+   */
+  readonly canAttemptDelete = computed(() => !this.deleting() && !this.isInquiry);
+
+  constructor(modalService: BsModalService) {
+    super(modalService);
+  }
+
+  override ngOnInit(): void {
+    if (this.restoredState) {
+      this.applyState(this.restoredState);
+      this.emitState();
+      // The tree is never persisted, so a restored patient needs a refetch — which then re-selects
+      // `selectedNodeKey` / `selectedRowIndex` once the payloads land (see `loadTree`).
+      if (this.patientOID() > 0) {
+        this.loadTree(this.patientOID(), { reselect: true });
+      }
+    }
+  }
+
+  /**
+   * Safety net only. The server releases the shared merge/delete lock in a `finally` on every delete
+   * outcome, so in the normal case there is nothing held here — but a response lost in transit after
+   * the server locked would otherwise strand Merge Patient, Merge Encounter and Move Encounter for the
+   * rest of the session.
+   */
+  override ngOnDestroy(): void {
+    this.releaseSessionLock();
+    super.ngOnDestroy();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Patient selection
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Opens the shared patient-lookup modal at **patient** level.
+   *
+   * Patient level, not encounter level: this screen's browse surface is the record tree, which is keyed
+   * by patient OID alone (`PatExplorerGet(patOID)`), so an encounter-level pick would carry an
+   * encounter selection nothing here consumes.
+   *
+   * ⚠ Two product constraints bind inside the modal and are **server-side**, verified rather than
+   * implemented here: the patient/encounter set is filtered by `A009` (**R24**) and the fields rendered
+   * in the rows are filtered by the user's privacy profile (**R26**).
+   *
+   * The `CMFunction` shape — `'CMDL'` + `ClickAction: 'reportEncounterLookup'` — is the established
+   * caller-gets-the-result-back path (the same one `move-encounter-tab.component.ts` documents at
+   * length): it makes the modal push its selection onto `patientService.patientLookupDetails` instead
+   * of **navigating away** to the encounter screen, which would abandon this tab. `'CMDL'` rather than
+   * `'PTDEL'` because the modal runs its own patient-level security check against whatever code it is
+   * handed, and `PTDEL` is a system-level code with no patient-level configuration to satisfy it. This
+   * lookup is a search affordance; the authorisation boundary is `[RequiredPermissions(PTDEL)]` on
+   * every endpoint plus the shell's own tab access check.
+   */
+  openPatientLookup(): void {
+    if (this.isInquiry) {
+      return;
+    }
+
+    // Any still-armed subscription from a cancelled lookup is dropped first: two live subscriptions on
+    // the same shared `BehaviorSubject` would both receive the next selection.
+    this.lookupResultSubscription?.unsubscribe();
+
+    const cmFunction: CMFunction = {
+      FunctionCode: 'CMDL' as MidasFunctions,
+      ClickAction: 'reportEncounterLookup',
+      DisplayName: 'Patient',
+      LookupOptions: {
+        LookupTitle: PATIENT_LOOKUP_TITLE,
+        FormLevel: 'Patient',
+        ReadOnly: true,
+        HideOptionOnlyFieldsWithData: true,
+      },
+    };
+
+    const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
+    this.modalService.show(PatientlookupComponent, modalOptions);
+
+    this.lookupResultSubscription = this.patientService.patientLookupDetails
+      .pipe(
+        skip(1),
+        filter((details) => !!(details?.OID || details?.Name)),
+        take(1)
+      )
+      .subscribe((details) => this.applyPatient(details));
+    this.subSink.sink = this.lookupResultSubscription;
+  }
+
+  /**
+   * Applies a patient selection and loads their record tree.
+   *
+   * Changing patient resets the tree, the episode list, the selection and the refusal — which is also
+   * what makes `Change patient` the affordance product **R34** requires for working through successive
+   * patients without leaving the function.
+   */
+  private applyPatient(details: PatientLookupDetails): void {
+    const patientOID = details?.OID ?? 0;
+    this.patientOID.set(patientOID);
+    this.patientLabel.set(details?.Name ?? '');
+    this.patientDOB.set(details?.BirthDate ?? '');
+    this.patientMRN.set(details?.IDNumber1 ?? '');
+    this.clearSelection();
+    this.tree.set(null);
+    this.details.set(null);
+    this.emitState();
+    this.cd?.detectChanges();
+
+    if (patientOID > 0) {
+      this.loadTree(patientOID, { reselect: false });
+    }
+  }
+
+  /**
+   * "Open in Patient Explorer" — the same `/pt-explorer/NAV/<PatientOID>/<EncounterOID>` route
+   * `patheader.component.ts handlePTLink()` uses. No encounter is implied, so `EncounterOID` is `0`.
+   */
+  openPatientExplorer(): void {
+    const patientOID = this.patientOID();
+    if (!(patientOID > 0)) {
+      return;
+    }
+    this.router.navigate(['/pt-explorer/', 'NAV', patientOID, 0]);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Tree / episode loading
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Loads the patient's record structure (`PatExplorerGet`). Takes **no** lock — browsing must not
+   * block the sibling tabs that contend for the same session-scoped globref.
+   *
+   * @param reselect re-apply `selectedNodeKey` once the payload lands. Used by the restore path and by
+   *   the D-11 post-delete refresh; a key that no longer matches simply leaves nothing selected.
+   */
+  private loadTree(patientOID: number, options: { reselect: boolean }): void {
+    this.loadingTree.set(true);
+    const nodeKey = this.selectedNodeKey();
+
+    this.subSink.sink = this.recordDelete.getRecordTree(patientOID).subscribe({
+      next: (payload) => {
+        this.loadingTree.set(false);
+        this.tree.set(payload ?? null);
+        // Detect changes first so the child's `tree` input setter has rebuilt its nodes before the
+        // re-selection below looks for a key inside them.
+        this.cd?.detectChanges();
+        if (options.reselect && nodeKey) {
+          this.selectedNodeKey.set(nodeKey);
+          if (!this.recordTree?.selectNodeByKey(nodeKey)) {
+            // The node is gone (deleted here, or by another session). Drop the stale scope rather than
+            // leaving a description on screen for a record that no longer exists — then fall back to the
+            // default node, so the pane is populated instead of stranded on an empty state.
+            this.clearSelection();
+            this.recordTree?.selectDefaultNode();
+            this.emitState();
+          }
+        } else {
+          // First arrival on this patient. Select the `Encounters` node so the episode pane has content,
+          // which is what `pt-explorer.component.ts:625-645` does eagerly while it builds the tree. Without
+          // it the pane read "There are no items to show in this view." before the user had clicked
+          // anything — reported from the live app as "data not loading". D-8's explicit empty state still
+          // covers the genuinely-empty case; this stops it standing in for "nothing selected yet".
+          this.recordTree?.selectDefaultNode();
+        }
+        this.cd?.detectChanges();
+      },
+      error: (err) => {
+        this.loadingTree.set(false);
+        console.error('Unable to load the patient record tree', err);
+        this.toastService.ErrorToast(TREE_LOAD_ERROR_HEADER, TREE_LOAD_ERROR_MESSAGE);
+        this.cd?.detectChanges();
+      },
+    });
+  }
+
+  /** A tree node was selected in the child pane. */
+  onNodeSelected(event: RecordTreeNodeSelectedEvent): void {
+    const selection = event?.selection ?? null;
+    this.selectedNode.set(selection);
+    this.selectedNodeKey.set(event?.key ?? '');
+    this.selectedRow.set(null);
+    this.selectedRowIndex.set(-1);
+    this.source.set(selection ? 'tree' : 'none');
+    this.restoredScope.set(null);
+    this.refusalMessage.set('');
+    this.details.set(null);
+    // Reset before the load decides: a cleared selection is neither "no list" nor "empty list".
+    this.nodeHasNoEpisodeList.set(false);
+    this.emitState();
+
+    if (selection) {
+      this.loadDetails(selection, { reselectRowIndex: -1 });
+    }
+  }
+
+  /**
+   * Loads the selected node's episode list (`PatExplorerDetailsGet`).
+   *
+   * All six arguments are forwarded from the node. `ListEncOIDs` and `Level` look optional and are
+   * not — dropping either does not error, it silently returns a different, plausible-looking result
+   * set, which on this screen means deleting from the wrong list.
+   *
+   * ## Two guards, both of which were shipped defects
+   *
+   * **`PatOID` falls back to the tab's own patient.** `PatExplorerGet` leaves `PatientOID` unset on the
+   * folder nodes, and the handler returns `null` for `PatOID <= 0`. The result was a 200 with an empty
+   * body on exactly the nodes a user selects first, rendering as D-8's "no items" state with no error
+   * anywhere — reported from the live app as "no details showing". Patient Explorer passes
+   * `this.patientOID` for the same call (`pt-explorer.component.ts:638-644`) rather than the node's.
+   *
+   * **A node with no globref makes no request at all.** Patient Explorer's guard is
+   * `if (patient && encounter >= 0 && level && global)` (`:346`): a node without a globref is one it
+   * never asks about. That is mirrored here, with one deliberate difference — Patient Explorer leaves
+   * the *previous* node's rows on screen, which on a delete screen would offer rows that do not belong
+   * to the selection. {@link NO_EPISODE_LIST_MESSAGE} is shown instead, kept distinct from D-8's
+   * {@link NO_EPISODES_MESSAGE} so "this node has no list" never reads as "this node's list is empty".
+   */
+  private loadDetails(selection: RecordTreeSelection, options: { reselectRowIndex: number }): void {
+    const patOID = selection.patientOID || this.patientOID();
+
+    if (!(patOID > 0) || !selection.global || !selection.level) {
+      this.loadingDetails.set(false);
+      this.details.set(null);
+      this.nodeHasNoEpisodeList.set(true);
+      this.cd?.detectChanges();
+      return;
+    }
+
+    this.nodeHasNoEpisodeList.set(false);
+    this.loadingDetails.set(true);
+
+    this.subSink.sink = this.recordDelete
+      .getRecordTreeDetails({
+        Global: selection.global,
+        PatOID: patOID,
+        EncOID: selection.encounterOID,
+        ListEncOIDs: selection.listOfEncounterOIDs,
+        Level: selection.level,
+        // SessionId is set server-side from the auth token; sending it here would be ignored.
+      })
+      .subscribe({
+        next: (payload) => {
+          this.loadingDetails.set(false);
+          this.details.set(payload ?? null);
+          this.cd?.detectChanges();
+          if (options.reselectRowIndex >= 0) {
+            this.recordTree?.selectRowByIndex(options.reselectRowIndex);
+            this.cd?.detectChanges();
+          }
+        },
+        error: (err) => {
+          this.loadingDetails.set(false);
+          console.error('Unable to load the episode list', err);
+          this.toastService.ErrorToast(DETAILS_LOAD_ERROR_HEADER, DETAILS_LOAD_ERROR_MESSAGE);
+          this.cd?.detectChanges();
+        },
+      });
+  }
+
+  /**
+   * An episode row was selected (or cleared) in the child pane.
+   *
+   * A cleared row falls back to `'tree'` while a node is still selected, rather than to `'none'`: the
+   * tree selection is still a valid, wider scope, and dropping it would silently turn a selected node
+   * into nothing selected.
+   */
+  onRowSelected(event: RecordTreeRowSelectedEvent): void {
+    const selection = event?.selection ?? null;
+    this.selectedRow.set(selection);
+    this.selectedRowIndex.set(selection ? (event?.index ?? -1) : -1);
+    this.source.set(selection ? 'list' : this.selectedNode() ? 'tree' : 'none');
+    this.restoredScope.set(null);
+    this.refusalMessage.set('');
+    this.emitState();
+  }
+
+  /** Drops every selection-derived value, including the restored scope. */
+  private clearSelection(): void {
+    this.selectedNode.set(null);
+    this.selectedRow.set(null);
+    this.selectedNodeKey.set('');
+    this.selectedRowIndex.set(-1);
+    this.source.set('none');
+    this.restoredScope.set(null);
+    this.refusalMessage.set('');
+  }
+
+  // ---------------------------------------------------------------------------
+  // The delete
+  // ---------------------------------------------------------------------------
+
+  /**
+   * `btnDelete` — legacy `DeleteNode()` (`PatDelete.vb:140-290`).
+   *
+   * The refusal matrix runs **client-side first**, which is a deliberate reordering of legacy (which
+   * locks at `:187`, before the `bCanDelete` refusal at `:194`): a refused delete must not take the
+   * session-wide lock that Merge Patient, Merge Encounter and Move Encounter share. The server re-runs
+   * the same checks — this gate is a convenience, never the authority, since `canDelete`/`isSecured`
+   * arrive from the server and a client can always be stale.
+   *
+   * Called by the shell's footer `Delete` action (the tab has no second in-tab trigger — one button for
+   * an irreversible action).
+   */
+  requestDelete(): void {
+    if (!this.canAttemptDelete()) {
+      return;
+    }
+
+    const scope = this.scope();
+    const verdict = checkAllowDelete(scope);
+
+    if (verdict.outcome === 'refuse' || verdict.outcome === 'abort') {
+      // Announced twice, per the sibling tab's precedent: the modal once, the inline bar for as long as
+      // the selection stands. D-9 keeps every one of these strings verbatim, including the two that say
+      // "…from the Navigator."
+      this.refusalMessage.set(verdict.message);
+      this.openMessage(RECORD_DELETE_TITLE, verdict.message, MessageIcon.warning);
+      this.cd?.detectChanges();
+      return;
+    }
+
+    this.refusalMessage.set('');
+
+    if (verdict.outcome === 'allow') {
+      this.performDelete(scope);
+      return;
+    }
+
+    this.confirmThenDelete(scope, verdict.message);
+  }
+
+  /**
+   * The per-node-type confirmation.
+   *
+   * **Defaults to No**, matching legacy's `MessageBoxDefaultButton.Button2` on every one of these
+   * prompts — so the primary (default-focused) button is the one that does nothing. The read-back
+   * follows the codebase's established pattern (`modulecomponent.ts showRecordLockedOnLoadMessage`):
+   * subscribe to the returned emitter, unsubscribe inside the handler, then test
+   * `messageRef.content.value`.
+   *
+   * CF-008: the cancel sentinel is `'no'`, never `''`. An empty-string sentinel is indistinguishable
+   * from "no value read back at all", which on this screen would mean a *dismissed* dialog deleting.
+   */
+  private confirmThenDelete(scope: DeleteScope, message: string): void {
+    const onHide = this.openMessage(RECORD_DELETE_TITLE, message, MessageIcon.warning, [
+      { text: 'No', value: 'no', buttonType: MessageButtonType.primary, action: MessageAction.close },
+      { text: 'Yes', value: 'yes', buttonType: MessageButtonType.secondary, action: MessageAction.save },
+    ]);
+
+    const confirmSubscription = onHide?.subscribe(() => {
+      confirmSubscription?.unsubscribe();
+      if (this.messageRef?.content?.value === 'yes') {
+        this.performDelete(scope);
+      }
+    });
+  }
+
+  /**
+   * Dispatches to one of the four `PatDel*` routines — legacy's `Select Case sGlobalName`
+   * (`PatDelete.vb:259-277`), with the mapping already resolved onto `scope.kind`.
+   *
+   * Two arguments are easy to get wrong and are both taken straight off the scope:
+   *
+   * - **`Global` is the full, unsplit globref** (`'MIDFOC(70,'`). The `MIDFOC` conditional in legacy
+   *   applies to the *audit* field only, never to these arguments — see `resolveAuditGlobal`.
+   * - **`EpInfo` is a string**, and can be a composite subscript (`'67,1,2,'`). Coercing it to a number
+   *   truncates it to `67` and irreversibly deletes a different record.
+   *
+   * The audit entry is written **before** the delete (legacy `:227-239` et al) and the delete is
+   * chained off it, so an audit failure aborts rather than leaving an unrecorded permanent deletion.
+   */
+  private performDelete(scope: DeleteScope): void {
+    this.deleting.set(true);
+    this.cd?.detectChanges();
+
+    this.withEntryAccessLog(scope, (accessLogID) => {
+      const request = this.deleteRequestFor(scope);
+      if (!request) {
+        this.deleting.set(false);
+        this.cd?.detectChanges();
+        return;
+      }
+
+      this.subSink.sink = request.subscribe({
+        next: (result) => {
+          this.deleting.set(false);
+          // CF-008 / D-6: `Succeeded` only. Every `PatDel*` routine signals success with an EMPTY
+          // string, so a `!Message` test would read failure as success.
+          if (result?.Succeeded) {
+            this.onDeleteSucceeded(scope, accessLogID);
+          } else {
+            const reason = result?.Message || UNKNOWN_FAILURE_REASON;
+            const message = deletionFailedMessage(reason);
+            this.refusalMessage.set(message);
+            this.logDeleteOutcome(scope, accessLogID, false);
+            this.openMessage(RECORD_DELETE_TITLE, message, MessageIcon.error);
+          }
+          this.cd?.detectChanges();
+        },
+        error: (err) => {
+          this.deleting.set(false);
+          console.error('Unable to complete the delete', err);
+          this.logDeleteOutcome(scope, accessLogID, false);
+          this.refusalMessage.set(DELETE_TRANSPORT_ERROR_MESSAGE);
+          this.toastService.ErrorToast(DELETE_TRANSPORT_ERROR_HEADER, DELETE_TRANSPORT_ERROR_MESSAGE);
+          // Safety net: the server's `finally` releases the lock, but a request that never reached it
+          // (or whose response was lost) may have left it held.
+          this.releaseSessionLock();
+          this.cd?.detectChanges();
+        },
+      });
+    });
+  }
+
+  /** Builds the command for `scope.kind`. `null` for `'none'`, which `checkAllowDelete` already aborted. */
+  private deleteRequestFor(scope: DeleteScope) {
+    switch (scope.kind) {
+      case 'patient':
+        return this.recordDelete.deletePatient({
+          PatOID: scope.patOID,
+          Level: scope.level,
+        });
+      case 'encounter':
+        // `EncOID: 0` is a documented mode ("all encounters"), not a missing value — it is the branch
+        // the `Encounters` folder node takes, and the confirmation text distinguishes the two.
+        return this.recordDelete.deleteEncounter({
+          PatOID: scope.patOID,
+          EncOID: scope.encOID,
+          Level: scope.level,
+        });
+      case 'episodes':
+        return this.recordDelete.deleteEpisodes({
+          PatOID: scope.patOID,
+          EncOID: scope.encOID,
+          EpInfo: scope.epInfo,
+          Global: scope.global,
+          Level: scope.level,
+        });
+      case 'episode':
+        return this.recordDelete.deleteSingleEpisode({
+          PatOID: scope.patOID,
+          EncOID: scope.encOID,
+          EpInfo: scope.epInfo,
+          Global: scope.global,
+          Level: scope.level,
+          // Client-composed, server-persisted display text. The server cannot re-derive it — it has no
+          // access to the rendered column headers — so an empty value here permanently mis-records an
+          // irreversible deletion.
+          AuditDesc: composeAuditDesc(scope.columnZeroHeader, scope.rowText),
+        });
+      default:
+        return null;
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Audit
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Resolves the entry access-log id this deletion's exit log will point at, then runs `proceed`.
+   *
+   * Legacy `PatDelete.vb:227-230`: *"Initial Entry log is created in PatDelete_load"* — so the **first**
+   * deletion in the pill reuses the shell's own entry log ({@link entryAccessLogID}) and only
+   * `iNumberOfDeletions > 0` writes a fresh one. Reproduced exactly, with `deletionCount` persisted so
+   * a pill round-trip cannot reset the counter and silently drop an entry log.
+   *
+   * An audit **write failure aborts the delete**, matching legacy — there the exception propagates
+   * before the `PatDel*` call is reached. A permanent deletion with no audit record is strictly worse
+   * than a deletion that did not happen.
+   */
+  private withEntryAccessLog(scope: DeleteScope, proceed: (accessLogID: number) => void): void {
+    if (this.deletionCount() === 0 || !this.isLoggedIn()) {
+      proceed(this.entryAccessLogID);
+      return;
+    }
+
+    const accessLog = this.accessLogService.setAccessLogAction(AccessLogAction.Access, 0, GetDefaultAccessLog());
+    accessLog.FunctionCode = MidasFunctions.PTDEL;
+    accessLog.PatientOID = scope.patOID;
+    accessLog.EncounterOID = scope.encOID;
+    accessLog.PatDeleteGlobal = resolveAuditGlobal(scope);
+    accessLog.DataSaved = false;
+    accessLog.EntryLog = true;
+    accessLog.OID = 0;
+
+    this.subSink.sink = this.accessLogService.addAuditLog(accessLog).subscribe({
+      next: (accessLogID) => proceed(Number(accessLogID) > 0 ? Number(accessLogID) : this.entryAccessLogID),
+      error: (err) => {
+        console.error('Unable to write the delete entry audit log; the delete was not attempted', err);
+        this.deleting.set(false);
+        this.toastService.ErrorToast(DELETE_TRANSPORT_ERROR_HEADER, DELETE_TRANSPORT_ERROR_MESSAGE);
+        this.cd?.detectChanges();
+      },
+    });
+  }
+
+  /**
+   * The exit audit log — legacy `:231-256` (failure) and `:240-255` (success), per routine.
+   *
+   * Three field sets, and the differences are legacy's:
+   *
+   * - **failure** → `Action = Access`, `DataSaved = false`, both OIDs from the scope.
+   * - **success, non-patient** → `Action = Delete`, `DataSaved = true`, `EncounterOID = 0` when the
+   *   scope was a whole encounter (`MENC`) because the encounter itself no longer exists.
+   * - **success, patient** → `Action = Delete` with **both** OIDs `0`; the patient is gone, so an OID
+   *   pointing at it would dangle.
+   *
+   * `OID` carries the entry log's id on every one of them, which is what chains exit to entry.
+   * `DataDeletedUsingFunction` is set by `setAccessLogAction(Delete, …)`; legacy does not set it, and it
+   * is kept as this codebase's delete-audit convention.
+   *
+   * Not routed through `subSink`: the record has already been earned by a completed (or definitively
+   * failed) delete, and a teardown that cancelled the POST would lose the audit trail for a change that
+   * did happen.
+   */
+  private logDeleteOutcome(scope: DeleteScope, entryAccessLogID: number, succeeded: boolean): void {
+    if (!this.isLoggedIn()) {
+      return;
+    }
+
+    const isPatientScope = scope.kind === 'patient';
+    const action = succeeded ? AccessLogAction.Delete : AccessLogAction.Access;
+    const accessLog = this.accessLogService.setAccessLogAction(action, entryAccessLogID, GetDefaultAccessLog());
+    accessLog.FunctionCode = MidasFunctions.PTDEL;
+    accessLog.PatDeleteGlobal = resolveAuditGlobal(scope);
+    accessLog.OID = entryAccessLogID;
+    accessLog.EntryLog = false;
+    accessLog.DataSaved = succeeded;
+
+    if (!succeeded) {
+      accessLog.PatientOID = scope.patOID;
+      accessLog.EncounterOID = scope.encOID;
+    } else if (isPatientScope) {
+      accessLog.PatientOID = 0;
+      accessLog.EncounterOID = 0;
+    } else {
+      accessLog.PatientOID = scope.patOID;
+      // `MENC` deleted the encounter itself, so there is no encounter left to point at.
+      accessLog.EncounterOID = scope.kind === 'encounter' ? 0 : scope.encOID;
+    }
+
+    if (accessLog.Action === null) {
+      return;
+    }
+
+    this.accessLogService.addAuditLog(accessLog).subscribe({
+      error: (err) => console.error('Error adding delete audit log', err),
+    });
+  }
+
+  private isLoggedIn(): boolean {
+    return !!(this.authenticationService.isUserLoggedIn() || this.authenticationService.loggedIn);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Post-delete reset (product R34 / D-11)
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Success handling. **Resets, never closes** — see the class doc.
+   *
+   * Legacy ends a whole-patient delete with `btnCancel.PerformClick()`, closing the form. Product
+   * **R34** requires the opposite: the user stays in the function and Patient Lookup is re-offered for
+   * the next patient, so the pill and every sibling tab stay open. Hence no `pillCloseEvent` and no
+   * `cancelForm()` on this path.
+   *
+   * - **patient scope** → the patient is gone, so everything clears and the picker returns.
+   * - **every other scope** → the patient stays loaded and the tree is refetched, re-selecting the same
+   *   node where it still exists. Refetching rather than pruning locally is deliberate: a delete
+   *   cascades server-side (deleting an encounter removes its episodes), so a locally-pruned tree would
+   *   keep offering records that no longer exist.
+   */
+  private onDeleteSucceeded(scope: DeleteScope, entryAccessLogID: number): void {
+    this.logDeleteOutcome(scope, entryAccessLogID, true);
+    this.deletionCount.update((count) => count + 1);
+    this.refusalMessage.set('');
+    this.restoredScope.set(null);
+
+    const patientOID = this.patientOID();
+    this.toastService.genericToast(DELETE_SUCCEEDED_HEADER, deleteSucceededMessage(scope.description), 'success');
+
+    if (scope.kind === 'patient') {
+      const deletionCount = this.deletionCount();
+      this.applyState(emptyRecordDeleteState());
+      // Preserved across the reset: it gates the entry-log branch above, and a reset that zeroed it
+      // would make the next deletion in this pill reuse an entry log it no longer owns.
+      this.deletionCount.set(deletionCount);
+      this.tree.set(null);
+      this.details.set(null);
+      this.emitState();
+      this.deleteSucceeded.emit();
+      this.cd?.detectChanges();
+      return;
+    }
+
+    // Keep the node selection so the refetch can restore it; drop the row, whose index is meaningless
+    // against a list that is about to be re-read.
+    this.selectedRow.set(null);
+    this.selectedRowIndex.set(-1);
+    this.source.set(this.selectedNodeKey() ? 'tree' : 'none');
+    this.details.set(null);
+    this.emitState();
+    this.deleteSucceeded.emit();
+    this.loadTree(patientOID, { reselect: true });
+  }
+
+  /**
+   * Clears this session's shared merge/delete lock.
+   *
+   * Public because the **shell** calls it on tab-switch-away and page teardown (D-4). Needs no lock id:
+   * the server routine is keyed by session, so a caller can only ever clear its own lock and unlocking
+   * a session that holds none is a no-op — which is what makes it safe to call unconditionally.
+   *
+   * Not routed through `subSink`: this also runs during teardown, and a cancelled release would leave
+   * the sibling tabs locked out for the rest of the session.
+   */
+  releaseSessionLock(): void {
+    this.recordDelete.releaseLock().subscribe({
+      error: (err) => console.error('Unable to release the record delete session lock', err),
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // State plumbing
+  // ---------------------------------------------------------------------------
+
+  /** The current state, as the shell persists it. */
+  currentState(): RecordDeleteState {
+    return {
+      patientOID: this.patientOID(),
+      patientLabel: this.patientLabel(),
+      patientDOB: this.patientDOB(),
+      patientMRN: this.patientMRN(),
+      selectedNodeKey: this.selectedNodeKey(),
+      selectedRowIndex: this.selectedRowIndex(),
+      source: this.source(),
+      // The resolved scope, so the D-3 line and Delete are correct the instant the pill reopens rather
+      // than only once the tree refetch lands.
+      scope: this.scope().kind === 'none' ? null : this.scope(),
+      refusalMessage: this.refusalMessage(),
+      deletionCount: this.deletionCount(),
+    };
+  }
+
+  /**
+   * Applies a state snapshot onto the signals.
+   *
+   * Every field is defensively coerced: the restore path's source is session storage, which is
+   * client-writable, and on this screen a tampered `patientOID` or `scope` is a tampered *delete
+   * target*. The scope lands in `restoredScope`, never in `selectedNode`/`selectedRow` — those are
+   * rebuilt from the refetched server payload, so a hand-edited scope cannot survive a selection.
+   */
+  private applyState(state: RecordDeleteState): void {
+    this.patientOID.set(Number(state?.patientOID) > 0 ? Number(state.patientOID) : 0);
+    this.patientLabel.set(`${state?.patientLabel ?? ''}`);
+    this.patientDOB.set(`${state?.patientDOB ?? ''}`);
+    this.patientMRN.set(`${state?.patientMRN ?? ''}`);
+    this.selectedNodeKey.set(`${state?.selectedNodeKey ?? ''}`);
+    this.selectedRowIndex.set(Number(state?.selectedRowIndex) >= 0 ? Number(state.selectedRowIndex) : -1);
+    this.source.set(
+      state?.source === 'tree' || state?.source === 'list' || state?.source === 'none' ? state.source : 'none'
+    );
+    this.selectedNode.set(null);
+    this.selectedRow.set(null);
+    this.restoredScope.set(state?.scope ?? null);
+    this.refusalMessage.set(`${state?.refusalMessage ?? ''}`);
+    this.deletionCount.set(Number(state?.deletionCount) > 0 ? Number(state.deletionCount) : 0);
+  }
+
+  private emitState(): void {
+    this.stateChange.emit(this.currentState());
+  }
+}

@@ -52,11 +52,14 @@ const PILL_TAB_SWITCH_FUNCTION_CODE_GROUPS: {
       skipPreNavigationLockCheck: true,
     },
     {
-      // Patient / Encounter Data. One code today (MVENC / Move Encounter); the four reserved tabs add
-      // theirs as their tasks land, which is also what makes a Favorite on a sibling switch this
-      // shell's tab in place instead of opening a second pill on the same encounter.
+      // Patient / Encounter Data. Two codes: MVENC (Move Encounter, 18.27) and PTDEL (Record Delete,
+      // 18.25); the three reserved tabs add theirs as their tasks land. Registering both here is what
+      // makes a Favorite or mega-menu click on one tab switch the *already open* shell to that tab
+      // instead of opening a second pill — which matters more than cosmetically for this pair: both
+      // tabs contend for the same session-scoped `PatMergeLock` globref, so a second pill on the same
+      // patient would be a second holder of one lock.
       shell: 'PatientDataManagement',
-      codes: [MidasFunctions.MVENC],
+      codes: [MidasFunctions.MVENC, MidasFunctions.PTDEL],
       mountedRoutePrefix: '/patient-data-management',
       skipPreNavigationLockCheck: true,
     },
