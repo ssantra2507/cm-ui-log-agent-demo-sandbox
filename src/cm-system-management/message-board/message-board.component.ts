@@ -158,10 +158,20 @@ export class MessageBoardComponent
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((open) => {
         this.sidebarOpen = open;
+        if (!open) {
+          this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
+        }
         if (!open && this.exitPending) {
           this.exitPending = false;
           this.finishExit();
         }
+      });
+
+    // Drive the pill save indicator from the entry panel's dirty state
+    this.sidebarCommentService.messageBoardDirtyChanged$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((isDirty) => {
+        this.openItemsService.setItemIsDirty(this.footerItemIndex, isDirty);
       });
 
     this.sidebarCommentService.messageBoardCloseDeclined$
@@ -348,14 +358,14 @@ export class MessageBoardComponent
   protected initializePageTracking(): void {
     const foundPill = this.getOrInitializePill({
       Name: 'Message Board',
-      Description: 'Message Board',
+      Description: '',
       Route: `/files-interfaces/message-board/${this.functionCode}`,
       componentKey: `${this.functionCode}`,
     });
 
     // Update footer with current info
     this.updateMyFooter({
-      description: 'Message Board',
+      description: '',
       selected: true,
     });
 

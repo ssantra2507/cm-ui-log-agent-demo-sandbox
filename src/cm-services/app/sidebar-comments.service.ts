@@ -64,6 +64,9 @@ export class SidebarCommentsService {
   readonly #messageBoardCloseDeclined = new Subject<void>();
   readonly messageBoardCloseDeclined$ = this.#messageBoardCloseDeclined.asObservable();
 
+  readonly #messageBoardDirtyChanged = new Subject<boolean>();
+  readonly messageBoardDirtyChanged$ = this.#messageBoardDirtyChanged.asObservable();
+
   readonly #showScheduleSidebar = new BehaviorSubject<boolean>(false);
   readonly #showGraphScheduleSidebar = new BehaviorSubject<boolean>(false);
   readonly #showProfileScheduleSidebar = new BehaviorSubject<boolean>(false);
@@ -160,6 +163,10 @@ export class SidebarCommentsService {
 
   notifyMessageBoardCloseDeclined(): void {
     this.#messageBoardCloseDeclined.next();
+  }
+
+  notifyMessageBoardDirtyChanged(isDirty: boolean): void {
+    this.#messageBoardDirtyChanged.next(isDirty);
   }
 
   getScheduleSidebarStatus(): Observable<boolean> {

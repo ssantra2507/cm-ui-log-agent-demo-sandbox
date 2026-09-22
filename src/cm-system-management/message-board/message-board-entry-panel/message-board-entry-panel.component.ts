@@ -24,7 +24,8 @@ import {
   MsgBoardMessageDefinition,
   MsgBoardMessageRecipient,
 } from 'projects/cm-midas-api';
-import { take } from 'rxjs/operators';
+import { Subject } from 'rxjs';
+import { take, takeUntil } from 'rxjs/operators';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -32,9 +33,11 @@ import {
   MessageAction,
   MessageButtonType,
   MessageComponent,
+  MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { MessageBoardService } from 'src/cm-services/message-board/message-board.service';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
@@ -62,6 +65,7 @@ export class MessageBoardEntryPanelComponent implements OnInit {
   private destroyRef = inject(DestroyRef);
   private messageBoardService = inject(MessageBoardService);
   private authenticationService = inject(AuthenticationService);
+  private sidebarCommentsService = inject(SidebarCommentsService);
   private modalService = inject(BsModalService);
   private customValidators = inject(CMValidators);
   private cdr = inject(ChangeDetectorRef);
@@ -80,6 +84,9 @@ export class MessageBoardEntryPanelComponent implements OnInit {
   // invalidate. onSendToAllChange() keeps this in sync with the control on every toggle.
   sendToAll = signal(false);
   isSaving = signal(false);
+  formDirty = signal<boolean>(false);
+
+  private formResetSubject = new Subject<void>();
 
   // Static validation helpers exposed for template use (hasError/validationError also
   // defer 'required' errors until submittedInvalid, matching the rest of the app)
@@ -101,6 +108,11 @@ export class MessageBoardEntryPanelComponent implements OnInit {
       this.checkAuthorization();
       this.initializeCommentComponent();
     });
+
+    // Propagate dirty state to the message board component so it can update the pill indicator
+    effect(() => {
+      this.sidebarCommentsService.notifyMessageBoardDirtyChanged(this.formDirty());
+    });
   }
 
   ngOnInit(): void {
@@ -113,6 +125,9 @@ export class MessageBoardEntryPanelComponent implements OnInit {
   }
 
   private initForm(): void {
+    this.formResetSubject.next();
+    this.formDirty.set(false);
+
     const now = new Date();
     const endDefault = new Date(now.getTime() + 24 * 60 * 60 * 1000); // +24 hours
     const currentMessageData = this.messageData();
@@ -172,11 +187,27 @@ export class MessageBoardEntryPanelComponent implements OnInit {
     }
 
     this.submittedInvalid.set(false);
+
+    // Delay subscription to skip initialization-time emissions (form.enable() in
+    // checkAuthorization() and writeValue() calls from Angular binding). Any valueChanges
+    // after this tick is a real user edit. Mirrors the setTimeout(10) pattern used in
+    // encounter.component.ts and support-services-entry.component.ts.
+    let initialized = false;
+    setTimeout(() => { initialized = true; }, 0);
+
+    this.entryForm().valueChanges
+      .pipe(takeUntil(this.formResetSubject), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        if (initialized) {
+          this.formDirty.set(true);
+        }
+      });
   }
 
   onSendToAllChange(value: boolean): void {
     this.entryForm()?.get('sendToAll')?.setValue(value);
     this.sendToAll.set(value);
+    this.formDirty.set(true);
   }
 
   // cm-time (and CMValidators.validateTime()) work off a "h:mm A" string, not a Date -
@@ -294,36 +325,37 @@ export class MessageBoardEntryPanelComponent implements OnInit {
 
   onCancel(): void {
     const form = this.entryForm();
-    const isDirty = form.dirty;
+    const isDirty = form.dirty || this.formDirty();
 
-    // D-5: Cancel confirmation — "Save changes before closing?"
     if (isDirty) {
       const modalOptions = Utilities.getModalOptions<MessageComponent>(
         {
           title: 'Unsaved Changes',
-          message: 'Save changes before closing?',
+          message: 'Would you like to save your changes before closing this page?',
+          icon: MessageIcon.warning,
           responseButtons: [
-            { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
-            { text: 'No', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.save },
             { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.tertiary, action: MessageAction.close },
+            { text: 'Discard Changes', value: 'Discard', buttonType: MessageButtonType.secondary, action: MessageAction.save },
+            { text: 'Save Changes', value: 'Save', buttonType: MessageButtonType.primary, action: MessageAction.save },
           ],
         },
-        'message-modal'
+        'message-dialog'
       );
+      modalOptions.ignoreBackdropClick = true;
 
       const modalRef = this.modalService.show(MessageComponent, modalOptions);
       this.modalService.onHidden
         .pipe(take(1), takeUntilDestroyed(this.destroyRef))
         .subscribe(() => {
           const result = modalRef.content?.value;
-          if (result === 'Yes') {
+          if (result === 'Save') {
             if (!this.submitEntry()) {
               this.closeDeclined.emit();
             }
-          } else if (result === 'No') {
+          } else if (result === 'Discard') {
             this.cancelled.emit();
           } else {
-            // 'Cancel' or Escape/backdrop => stay in panel
+            // 'Cancel' or Escape => stay in panel
             this.closeDeclined.emit();
           }
         });
@@ -336,6 +368,7 @@ export class MessageBoardEntryPanelComponent implements OnInit {
     const currentList = this.recipientList();
     currentList.splice(index, 1);
     this.recipientList.set([...currentList]);
+    this.formDirty.set(true);
   }
 
   onRecipientSelected(term: DictTerm): void {
@@ -352,5 +385,6 @@ export class MessageBoardEntryPanelComponent implements OnInit {
     // discriminator, so group recipients aren't distinguishable yet (pre-existing gap).
     this.recipientList.update((current) => [...current, { Recipient: term, IsGroup: false }]);
     this.recipientSearch.setValue(null, { emitEvent: false });
+    this.formDirty.set(true);
   }
 }
