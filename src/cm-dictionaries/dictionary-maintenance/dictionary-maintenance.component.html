@@ -121,11 +121,6 @@
                          takes it out of the table's layout altogether. -->
                     <span class="cell-clamp">{{ row.description || '—' }}</span>
                   </td>
-                  <td>
-                    @if (row.category) {
-                    <span class="category-chip">{{ row.category }}</span>
-                    } @else { — }
-                  </td>
                   <td class="actions-col">
                     <sympl-tertiary-button
                       text="Edit"
@@ -139,7 +134,7 @@
 
               <ng-template pTemplate="emptymessage">
                 <tr>
-                  <td colspan="5" class="text-center">No dictionaries found.</td>
+                  <td colspan="4" class="text-center">No dictionaries found.</td>
                 </tr>
               </ng-template>
             </p-table>
