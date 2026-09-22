@@ -1507,7 +1507,16 @@ export class CMFunctionsTree {
     FeatureLevel: FeatureLevel.System,
     DefaultRoute: '/interface-status/',
     MidFMNumber: 0,
-   * Display Jobs (`DJB`, legacy `SystemManager/JobStatus.vb`) — the System Manager utility that lists
+    GlobalReference: [MidasFunctions.MPS],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+   
+  /** Display Jobs (`DJB`, legacy `SystemManager/JobStatus.vb`) — the System Manager utility that lists
    * logged-in MIDAS users and Cache background jobs, and carries the lock-out toggle, license display,
    * per-user/broadcast messaging and session terminate.
    *
@@ -2486,6 +2495,9 @@ export class CareManagementFunctions {
     // implemented), so any user Favorite with this code was saved from that form, not Interface Status.
     {
       DisplayName: 'Interface Status',
+      FunctionCode: MidasFunctions.MPS,
+      ClickAction: 'openDefaultRouteFunction',
+    },
     // Display Jobs — one row, one code, for the same three reasons the System Security rows above
     // document: `isFunctionSupported(DJB)` must be true or `routeToPage` refuses to navigate;
     // `openDefaultRouteFunction` has an explicit case in `sidebar.component.ts`'s `clickEventHandler`, so
@@ -3086,7 +3098,12 @@ export class CareManagementFunctions {
         icon: 'si-activity',
         SubMenus: [
           {
-       * System Utilities — a NEW top-level group, deliberately, and not a leaf under one of the six above.
+            FunctionCode: MidasFunctions.MPS,
+            ClickAction: 'openDefaultRouteFunction',
+          },
+        ],
+      },
+      /* System Utilities — a NEW top-level group, deliberately, and not a leaf under one of the six above.
        *
        * The task file called for a "System Management Utilities" group; no such group exists in this menu
        * (the six are Form Designer, Hospital Case Management, Reporting, HCM Maintenance, Dictionaries,
