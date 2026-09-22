@@ -707,6 +707,68 @@ describe('DefinitionDetailComponent', () => {
       expect(component.userQuestions.length).toBe(1);
     });
 
+    it('should not re-ask the date-range question on a spurious re-fire for the same row (AB#1755478)', () => {
+      // `cm-dictionary`/`cm-dictionarylocal` fire `changed` on their OWN initial `writeValue`, not just on
+      // a real pick — so the SQLColumnName lookup re-firing for a row that was already asked (e.g. simply
+      // expanding it again) must not re-open the "Date Range" confirm and append another paired row.
+      mockReportingService.getQuestionFieldDataType.and.returnValue(of('DATE'));
+      const hidden = modalRefWith('Yes');
+      const row = addRow('4');
+      row.get('Prompt')?.setValue('Admit date');
+      row.get('SQLViewName')?.setValue({ Name: 'V', Code: '' });
+      row.get('SQLColumnName')?.setValue({ Name: 'C', Code: '' });
+
+      component.onQuestionFieldChanged(row);
+      hidden.next({});
+      expect(component.userQuestions.length).toBe(2);
+      showSpy.calls.reset();
+
+      component.onQuestionFieldChanged(row, 'SQLColumnName');
+      component.onQuestionFieldChanged(row, 'SQLColumnName');
+
+      expect(showSpy).not.toHaveBeenCalled();
+      expect(component.userQuestions.length).toBe(2);
+    });
+
+    it('should not ask the date-range question for a row that already carries a resolved DATE type (duplicated/loaded row)', () => {
+      // `cm-app-grid`'s `duplicateRow` clones control VALUES directly, bypassing `buildQuestionRow` (so
+      // `lastSqlView`/`dateRangeOffered` are never seeded for the clone) — opening the duplicate still
+      // fires `onQuestionFieldChanged` once via the SQLColumnName control's own initial `changed`, but the
+      // row's `DataType` is ALREADY `'DATE'` (copied from the original), which is the signal that this is
+      // not a genuine pick.
+      const row = addRow('4');
+      row.get('SQLViewName')?.setValue({ Name: 'V', Code: '' });
+      row.get('SQLColumnName')?.setValue({ Name: 'C', Code: '' });
+      row.get('DataType')?.setValue('DATE');
+
+      component.onQuestionFieldChanged(row, 'SQLColumnName');
+
+      expect(showSpy).not.toHaveBeenCalled();
+      expect(component.userQuestions.length).toBe(1);
+    });
+
+    it('should offer the date-range question again after a genuine change to a different DATE view', () => {
+      mockReportingService.getQuestionFieldDataType.and.returnValue(of('DATE'));
+      const row = addRow('4');
+      row.get('Prompt')?.setValue('Admit date');
+      row.get('SQLViewName')?.setValue({ Name: 'V1', Code: '' });
+      component.onQuestionFieldChanged(row, 'SQLViewName'); // baselines the row at V1
+      row.get('SQLColumnName')?.setValue({ Name: 'C', Code: '' });
+      const hidden1 = modalRefWith('Yes');
+      component.onQuestionFieldChanged(row);
+      hidden1.next({});
+      expect(component.userQuestions.length).toBe(2);
+
+      row.get('SQLViewName')?.setValue({ Name: 'V2', Code: '' });
+      component.onQuestionFieldChanged(row, 'SQLViewName');
+      row.get('SQLColumnName')?.setValue({ Name: 'C2', Code: '' });
+      const hidden2 = modalRefWith('Yes');
+      component.onQuestionFieldChanged(row);
+      hidden2.next({});
+
+      expect(component.userQuestions.length).toBe(3);
+    });
+
     it('should clear SQL Column Name and re-prime the session when the view actually changes', () => {
       const row = addRow('1');
       row.get('SQLViewName')?.setValue({ Name: 'V1', Code: '' });
