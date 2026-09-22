@@ -390,8 +390,8 @@ export class AuthenticationService {
    * If the keepalive fails, the system will log the current user out of the application.
    */
   public configureKeepAlive(): void {
-    // sets the ping interval to 120 seconds
-    this.keepAlive.interval(120);
+    // sets the ping interval to 60 seconds as per legacy
+    this.keepAlive.interval(60);
     const keepAliveURL = this.Config.ApiUrl + '/api/home/keepsessionalive/';
     const options = {
       headers: new HttpHeaders({ 'Content-Type': 'application/json' }),

@@ -102,9 +102,6 @@ export class UsersTabComponent extends CleanUpComponent implements OnInit {
 
   protected readonly sortOrder = signal(1);
 
-  /** Total logged-in sessions (all statuses), read by the shell's lock-out confirm (D-15). */
-  public readonly sessionCount = computed(() => this.rows().length);
-
   protected readonly activeCount = computed(() => this.countByStatus(DisplayJobsUserStatus.active));
 
   protected readonly idleCount = computed(() => this.countByStatus(DisplayJobsUserStatus.idle));

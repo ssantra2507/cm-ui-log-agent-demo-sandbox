@@ -72,6 +72,7 @@ describe('LoginComponent', () => {
   const mockApiAuthService = {
     getSamlResult: jasmine.createSpy('getSamlResult').and.returnValue(of({ payload: btoa('{}') })),
     validateSSOUser: jasmine.createSpy('validateSSOUser').and.returnValue(of('Valid')),
+    getSystemStatus: jasmine.createSpy('getSystemStatus').and.returnValue(of(false)),
   };
 
   const mockCommonPropertiesService = {
@@ -134,6 +135,7 @@ describe('LoginComponent', () => {
     mockApiAuthService.getSamlResult.calls.reset();
     mockApiAuthService.validateSSOUser.calls.reset();
     mockApiAuthService.validateSSOUser.and.returnValue(of('Valid'));
+    mockApiAuthService.getSystemStatus.and.returnValue(of(false));
   }
 
   beforeEach(async () => {

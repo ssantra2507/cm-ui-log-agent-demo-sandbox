@@ -75,6 +75,13 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
   clearscreen = false;
   /** loadingPage set to true by default */
   loadingPage: boolean;
+  /**
+   * Namespace-wide lock-out (Display Jobs > "Lock out system", open question 9 in the
+   * 18.37-SystemManager-DisplayJobs task). True once {@link checkSystemStatus} confirms the namespace
+   * refuses new logins — the login form is never made interactable in that state, matching legacy
+   * (`MainMDIForm.Login()` fails its first server round-trip before `frmLogin` is even constructed).
+   */
+  systemUnavailable = false;
   /** handle for modal panel */
   messageRef: BsModalRef;
   /** return url default */
@@ -150,6 +157,43 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
   ngOnInit() {
     this.loggingIn = false;
     this.clearscreen = true; // clear the screen we can't determine whethere to show the
+    this.checkSystemStatus();
+  }
+
+  /**
+   * Namespace-wide lock-out gate, checked before the login form is ever made interactable.
+   *
+   * Legacy's `MainMDIForm.Login()` makes its first server round-trip (`SiteParameterGet`) before
+   * `frmLogin` is constructed or shown — if the namespace has logins disabled (Display Jobs > "Lock
+   * out system"), that round-trip fails outright and the user never sees a login form at all
+   * (SysMgr_4_SysMgt Utils.04.10.html: "Unable to start Midas: Midas system is unavailable"). This
+   * mirrors that ordering: `GetSystemStatus` runs first, and only once it confirms the namespace is
+   * open does the rest of the original login flow run.
+   *
+   * Fails open on a transport/endpoint error rather than blocking every login on a check that itself
+   * couldn't be answered.
+   */
+  private checkSystemStatus(): void {
+    this.subSink.sink = this.authservice.getSystemStatus().subscribe({
+      next: (isLockedOut) => {
+        if (isLockedOut) {
+          this.systemUnavailable = true;
+          this.openMessage(
+            'Midas',
+            `Unable to start Midas: Midas system is unavailable.<br/>Server = ${this.server}, Namespace = ${this.namespace}.`,
+            MessageIcon.error,
+            [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close }]
+          );
+          return;
+        }
+        this.initLoginFlow();
+      },
+      error: () => this.initLoginFlow(),
+    });
+  }
+
+  /** The login flow as it ran before the namespace lock-out gate was added. */
+  private initLoginFlow(): void {
     this.loginAsSSOUser();
     this.authenticationService.clearAppMode();
     // Close modals if there are any open. Do not continue past login page until it is complete.
@@ -398,6 +442,23 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
    * @param loginResult: the response from the login request
    */
   private processLogin(loginResult: AuthResult): void {
+    // Namespace-wide lock-out (Display Jobs > "Lock out system", open question 9 in the
+    // 18.37-SystemManager-DisplayJobs task) is gated earlier, in checkSystemStatus() before the login
+    // form is even interactable — matching legacy's check-before-login-form ordering. This is a
+    // narrow race-window fallback only (namespace locked out between page load and submit), reusing
+    // the same AuthResult.SystemUnavailable flag Login() already sets.
+    if (loginResult.SystemUnavailable) {
+      this.loginStatus = 'Failed';
+      this.loginError = false;
+      this.openMessage(
+        'Midas',
+        `Unable to start Midas: Midas system is unavailable.<br/>Server = ${this.server}, Namespace = ${this.namespace}.`,
+        MessageIcon.error,
+        [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close }]
+      );
+      return;
+    }
+
     switch (loginResult.LoginStatus) {
       case 'OK': {
         this.loginError = false;
