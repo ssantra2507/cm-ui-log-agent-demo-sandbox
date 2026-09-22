@@ -1,0 +1,480 @@
+@import 'src/cm-app/variables.scss';
+@import 'src/cm-app/commonmixins.scss';
+@import '@symplr-ux/alloy-icons/dist/icons.css';
+
+:host {
+  display: block;
+  height: 100%;
+}
+
+.message-board-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  // No bottom padding: the footer strip owns the bottom edge and bleeds to it.
+  padding: 1.5rem 2rem 0;
+  background-color: var(--alloy-alias-color-background-default, #f5f8fa);
+}
+
+.message-board-content {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  gap: 0.75rem;
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0;
+
+  .page-title {
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: var(--alloy-alias-color-text-strong);
+    line-height: 1.2;
+    margin: 0;
+  }
+}
+
+.message-board-toolbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+
+  .toolbar-left {
+    display: flex;
+    align-items: flex-end;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    flex: 1;
+  }
+
+  .toolbar-right {
+    align-self: flex-end;
+    flex-shrink: 0;
+  }
+
+  .search-field {
+    min-width: 280px;
+    flex: 0 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .search-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--alloy-alias-color-text-strong);
+    margin: 0;
+  }
+
+  .search-input-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 220px;
+    border-radius: 0.5rem;
+    border: 1px solid var(--alloy-alias-color-border-default, #d0d7de);
+    background: #ffffff;
+    padding: 0.375rem 0.75rem;
+    transition: border-color 0.2s ease;
+
+    &:focus-within {
+      border-color: #2D7D8E;
+    }
+
+    .search-icon {
+      flex-shrink: 0;
+      pointer-events: none;
+      color: var(--alloy-alias-color-text-subtle, #6b7c93);
+    }
+
+    ::ng-deep {
+      cm-text {
+        flex: 1;
+      }
+
+      cm-text input,
+      cm-text .form-control {
+        height: auto;
+        padding: 0;
+        border: none !important;
+        border-radius: 0;
+        background: transparent;
+        font-size: 0.8125rem;
+        box-shadow: none !important;
+        outline: none !important;
+
+        &:focus {
+          border: none !important;
+          box-shadow: none !important;
+          outline: none !important;
+        }
+      }
+    }
+  }
+
+  .filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .filter-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--alloy-alias-color-text-strong);
+    margin: 0;
+  }
+
+  .status-filters {
+    display: flex;
+    gap: 1rem;
+    border-radius: 62.5rem;
+  }
+
+  .status-filter-btn {
+    border: 0;
+    background: transparent;
+    border-radius: 62.5rem;
+    padding: 0.5rem 1.25rem;
+    cursor: pointer;
+    white-space: nowrap;
+    font-family: var(--alloy-alias-type-bodymd-font, Lato);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: var(--alloy-alias-color-text-strong, #2d4460);
+    transition: all 0.2s ease;
+    line-height: 1;
+
+    &:hover:not(.is-active) {
+      background-color: var(--alloy-alias-color-background-subtle, #e8eef3);
+    }
+
+    &.is-active {
+      background-color: var(--alloy-alias-color-background-strong, #2d4460);
+      color: var(--alloy-alias-color-text-light, #ffffff);
+    }
+
+    &:focus {
+      outline: 2px solid var(--alloy-alias-color-border-focus, #0073b1);
+      outline-offset: 2px;
+    }
+  }
+
+  .checkbox-wrapper {
+    display: flex;
+    align-items: center;
+    width: fit-content;
+    padding-bottom: 0.375rem;
+    cursor: pointer;
+    user-select: none;
+
+    ::ng-deep {
+      sympl-check-box {
+        display: inline-flex;
+      }
+
+      .sympl-checkbox {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        gap: 0.5rem !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        width: fit-content !important;
+        input[type=checkbox] {
+          position: absolute !important;
+        }
+      }
+
+      .sympl-checkbox__label {
+        padding-top: 0 !important;
+        font-size: 0.8125rem;
+        color: var(--alloy-alias-color-text-default, #2d4460);
+        cursor: pointer;
+        user-select: none;
+        margin: 0;
+      }
+    }
+  }
+}
+
+// Column width classes matching certification pattern
+.end-date-width {
+  min-width: 7.5rem;
+  width: 7.5rem;
+  max-width: 7.5rem;
+}
+
+.end-time-width {
+  min-width: 6.875rem;
+  width: 6.875rem;
+  max-width: 6.875rem;
+}
+
+.from-width {
+  min-width: 11.25rem;
+  width: 11.25rem;
+  max-width: 11.25rem;
+}
+
+.actions-width {
+  min-width: 11.25rem;
+  width: 11.25rem;
+  text-align: center;
+}
+
+// Border and spacing styles matching certification pattern
+.border-gap {
+  border-right-width: 0.125rem !important;
+}
+
+.border-space-between {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background-color: var(--alloy-comp-color-table-border-light, #e8eef4);
+}
+
+// Overflow and table selector styles matching certification
+.overflow-class {
+  ::ng-deep .p-datatable-wrapper {
+    overflow-x: hidden !important;
+  }
+}
+
+.table-selector {
+  ::ng-deep {
+    td:focus {
+      border: 1px dotted var(--alloy-comp-color-action-tertiarycta-border-focus) !important;
+    }
+  }
+}
+
+// Alignment helper
+.align-top {
+  vertical-align: top;
+}
+
+// Padding utilities (if not available from Bootstrap)
+.p-2 {
+  padding: 0.5rem !important;
+}
+
+// Override .p-2 inside table cells to match reference design padding
+.message-board-table ::ng-deep .p-datatable-tbody > tr > td.p-2 {
+  padding: 0.625rem 0.75rem !important;
+}
+
+.message-board-table {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--alloy-comp-color-table-border-default, #d9e1e9);
+  border-radius: 2px;
+  background-color: var(--alloy-alias-color-background-light, #ffffff);
+
+  // Force the flex chain that PrimeNG's scrollHeight="flex" measures against.
+  // Without this chain the wrapper floats free of the bounded container height.
+  // Same pattern as file-manager.component.scss and term-list.component.scss.
+  p-table {
+    display: flex !important;
+    flex-direction: column !important;
+    height: 100% !important;
+    min-height: 0 !important;
+  }
+
+  ::ng-deep {
+    .p-datatable {
+      display: flex !important;
+      flex-direction: column !important;
+      height: 100% !important;
+      min-height: 0 !important;
+      font-size: 0.875rem;
+
+      .p-datatable-wrapper {
+        display: flex !important;
+        flex-direction: column !important;
+        flex: 1 1 auto !important;
+        height: 100% !important;
+        min-height: 0 !important;
+        border-radius: 4px;
+        overflow-x: auto !important;
+        overflow-y: auto !important;
+      }
+
+      .p-datatable-scrollable-wrapper {
+        height: 100%;
+      }
+
+      .p-datatable-scrollable-body {
+        overflow-y: auto;
+      }
+
+      .p-datatable-thead > tr > th {
+        background-color: var(--alloy-comp-color-table-background-subtle);
+        font-weight: 700;
+        font-size: 0.75rem;
+        color: var(--alloy-comp-color-table-strong, #2d4460);
+        padding: 0;
+        border: none;
+        border-bottom: 1px solid var(--alloy-comp-color-table-border-default, #d9e1e9);
+        vertical-align: middle;
+        position: relative;
+
+        .th-content {
+          display: flex;
+          align-items: center;
+          gap: 0.375rem;
+          padding: 0.625rem 0.75rem;
+          cursor: pointer;
+          user-select: none;
+          transition: background-color 0.2s ease;
+
+          &:hover {
+            background-color: var(--alloy-comp-color-table-background-light, #eef2f6);
+          }
+        }
+
+        // Sort icon styles
+        i.si-sm {
+          font-size: 0.75rem;
+          flex-shrink: 0;
+          transition: opacity 0.2s ease, color 0.2s ease;
+
+          &.si-arrow-up-down {
+            opacity: 0.3;
+            color: var(--alloy-comp-color-table-strong, #2d4460);
+          }
+
+          &.si-arrow-up,
+          &.si-arrow-down {
+            opacity: 1;
+            color: var(--alloy-comp-color-table-strong, #2d4460);
+          }
+        }
+      }
+
+      .p-datatable-tbody > tr {
+        cursor: pointer;
+        background-color: #ffffff;
+        transition: background-color 0.2s ease;
+
+        &:hover {
+          background-color: var(--alloy-alias-color-background-subtle, #e8eef3);
+        }
+
+        > td {
+          border: none;
+          border-bottom: 1px solid var(--alloy-comp-color-table-border-default, #d9e1e9);
+          border-right: 1px solid var(--alloy-comp-color-table-border-light, #e8eef4);
+          color: var(--alloy-comp-color-table-text-default, #2d4460);
+          font-size: 0.8125rem;
+          padding: 0.625rem 0.75rem;
+
+          &:last-child {
+            border-right: none;
+          }
+        }
+
+        &:last-child > td {
+          border-bottom: none;
+        }
+      }
+
+      .actions-col {
+        vertical-align: middle;
+
+        .action-buttons {
+          display: flex;
+          align-items: center;
+          gap: 0.25rem;
+          flex-wrap: nowrap;
+          white-space: nowrap;
+
+          sympl-tertiary-button {
+            ::ng-deep button {
+              display: flex;
+              align-items: center;
+              gap: 0.25rem;
+              font-size: 0.75rem;
+              padding: 0.25rem 0.5rem;
+              min-height: unset;
+              border-radius: 0.25rem;
+              color: var(--alloy-alias-color-text-primary-default);
+
+              .si-sm,
+              [class^='si-'],
+              [class*=' si-'] {
+                font-size: 0.75rem;
+              }
+
+              &:hover {
+                background-color: var(--alloy-alias-color-background-subtle, #e8eef3);
+              }
+            }
+          }
+        }
+      }
+
+      // Word break utility for long text
+      .word-break-all {
+        word-break: break-all;
+      }
+
+      .empty-message {
+        text-align: center;
+        padding: 3rem 1.5rem;
+        font-size: 0.875rem;
+        color: var(--alloy-alias-color-text-subtle, #6b7c93);
+        font-weight: 400;
+      }
+
+      // Loading spinner styles
+      .p-datatable-loading-icon {
+        font-size: 2rem;
+        color: var(--alloy-alias-color-text-subtle);
+      }
+    }
+  }
+}
+
+// In-flow rather than a fixed .lower-button-bar: the host already ends above the pill bar
+// (.content-wrapper is 100dvh - 85px) and the grid's scrollHeight="flex" needs this strip to
+// consume flex space instead of overlaying it.
+.message-board-footer {
+  flex: 0 0 auto;
+  margin: 0 -2rem;
+  padding: 0 2rem;
+
+  // layout.component.scss stretches .global-actions to 100vw for fixed footers; this one is in
+  // flow, and 100vw would push Cancel under the side panel.
+  &.global-actions {
+    width: auto;
+  }
+}
+
+// Responsive adjustments
+@media only screen and (max-width: 768px) {
+  .actions-width {
+    min-width: 9rem;
+    width: 9rem;
+  }
+
+  .from-width {
+    min-width: 9rem;
+    width: 9rem;
+  }
+}

@@ -130,6 +130,18 @@ body.no-fixed-header-padding {
     width: 68.5%;
   }
 }
+
+// Message Board has no patient header, so the panel runs the full height of .content-wrapper
+.sidebar-section-visible:has(.messageboard-template-section) {
+  .side-bar {
+    height: calc(100dvh - 85px) !important;
+  }
+  .sidenav-section {
+    height: 100% !important;
+    margin-bottom: 0 !important;
+    overflow: hidden !important;
+  }
+}
 .sidebar-section-visible {
   .side-bar {
     height: calc(100dvh - 8.4rem) !important;
@@ -193,7 +205,8 @@ body.no-fixed-header-padding {
     }
   }
   div.comments-template-section,
-  div.document-template-section {
+  div.document-template-section,
+  div.messageboard-template-section {
     position: fixed;
     height: calc(100% - 6.25rem);
     width: calc(100% - 6.25rem);

@@ -15,6 +15,12 @@ import { CanDeactivateGuard } from 'src/cm-core/guards/canDeactivate.guard';
  */
 export const systemManagementRoutes: Routes = [
   {
+    path: 'message-board/:FunctionCode',
+    loadComponent: () =>
+      import('./message-board/message-board.component').then((m) => m.MessageBoardComponent),
+    canDeactivate: [CanDeactivateGuard],
+  },
+  {
     path: ':FunctionCode',
     loadComponent: () =>
       import('./files-interfaces/files-and-interfaces.component').then((m) => m.FilesAndInterfacesComponent),

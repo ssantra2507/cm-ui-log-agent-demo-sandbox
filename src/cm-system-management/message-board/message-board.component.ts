@@ -1,0 +1,450 @@
+import { CommonModule } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  computed,
+  CUSTOM_ELEMENTS_SCHEMA,
+  DestroyRef,
+  HostListener,
+  inject,
+  OnInit,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { SortEvent } from 'primeng/api';
+import { TableModule } from 'primeng/table';
+import { MidasFunctions, MsgBoardMessageDefinition } from 'projects/cm-midas-api';
+import { take } from 'rxjs/operators';
+import { OpenComponent } from 'src/cm-core/classes/opencomponent';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { HelpService } from 'src/cm-help/service/help.service';
+import { PillEntity } from 'src/cm-model/public-api';
+import { AuthenticationService, OpenitemsService, PatientService } from 'src/cm-services/public-api';
+import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
+import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { MessageBoardService } from 'src/cm-services/message-board/message-board.service';
+
+interface MessageBoardState extends PillEntity {
+  selectedFilter?: string;
+  includeExpired?: boolean;
+  searchText?: string;
+}
+
+@Component({
+  selector: 'cm-app-message-board',
+  standalone: true,
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    CommonModule,
+    FormsModule,
+    ReactiveFormsModule,
+    AlloyFormsModule,
+    CmCoreModule,
+    TableModule,
+  ],
+  templateUrl: './message-board.component.html',
+  styleUrl: './message-board.component.scss',
+})
+export class MessageBoardComponent
+  extends OpenComponent<MessageBoardState>
+  implements OnInit
+{
+  private destroyRef = inject(DestroyRef);
+  private route = inject(ActivatedRoute);
+  private messageBoardService = inject(MessageBoardService);
+  private sidebarCommentService = inject(SidebarCommentsService);
+  private patientService = inject(PatientService);
+  private authenticationService = inject(AuthenticationService);
+  private helpService = inject(HelpService);
+  private cdr = inject(ChangeDetectorRef);
+
+  functionCode: MidasFunctions = 'MBALL' as MidasFunctions;
+
+  /** Display filter: 'all' | 'sentByYou' | 'sentToYou' */
+  selectedFilter = signal<string>('sentByYou');
+  includeExpired = signal<boolean>(false);
+  /** Current subject search text — filters the grid client-side as the user types */
+  searchInputValue = signal<string>('');
+  messages = signal<MsgBoardMessageDefinition[]>([]);
+  filteredMessages = computed(() => {
+    const term = this.searchInputValue().trim().toLowerCase();
+    if (!term) return this.messages();
+    return this.messages().filter(m => m.Subject?.toLowerCase().includes(term));
+  });
+  isLoading = signal<boolean>(false);
+  hasMBALL = signal<boolean>(false);
+
+  // Custom sorting variables
+  sortField: string = '';
+  sortOrder: number = 1;
+
+  private sidebarOpen = false;
+  private exitPending = false;
+
+  // Header configuration for custom sorting
+  headerConfig: { field: string; dataType: 'string' | 'number' | 'date'; isDictionary?: boolean }[] = [
+    { field: 'EndDate', dataType: 'date' },
+    { field: 'EndTime', dataType: 'string' },
+    { field: 'From.Name', dataType: 'string' },
+    { field: 'Subject', dataType: 'string' },
+  ];
+
+  /** Handler to store data on page close/refresh */
+  @HostListener('window:pagehide')
+  pagehideHandler() {
+    this.saveDataToSessionStorage();
+  }
+
+  constructor(
+    openItemsService: OpenitemsService,
+    modalService: BsModalService,
+    router: Router,
+    fieldRulesService: FieldRulesService = null,
+    sessionStorage: SessionStorageService = new SessionStorageService()
+  ) {
+    super(openItemsService, modalService, router, fieldRulesService, sessionStorage);
+  }
+
+  ngOnInit(): void {
+    // Without this, Angular reuses this instance when a Favorite/mega-menu link re-navigates here
+    // with a different FunctionCode while the route path itself hasn't changed — the URL updates but
+    // ngOnInit never re-runs. MBALL/MBME now each key their own pill entry (see
+    // `CMFunctionsTree.MessageBoard.GetPillKey`), so that re-navigation is the normal same-shell
+    // path. Mirrors system-security.component.ts:472 and files-and-interfaces.component.ts:171.
+    this.router.routeReuseStrategy.shouldReuseRoute = () => false;
+
+    this.functionCode =
+      (this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions) ?? this.functionCode;
+
+    // CF-030: Clear patient context for system-level utility
+    this.patientService.clearPatient();
+
+    // Check MBALL security
+    this.hasMBALL.set(
+      this.authenticationService.hasFunctionOrWorklistFunctionSecurity('MBALL' as MidasFunctions)
+    );
+
+    // Default filter: users without MBALL only see "sentByYou"
+    if (!this.hasMBALL()) {
+      this.selectedFilter.set('sentByYou');
+    }
+
+    // Initialize pill tracking
+    this.initializePageTracking();
+
+    // Subscribe to save events from the sidebar entry panel
+    this.sidebarCommentService.messageBoardSaved$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.loadMessages();
+      });
+
+    this.sidebarCommentService
+      .getMessageBoardSidebarStatus()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((open) => {
+        this.sidebarOpen = open;
+        if (!open) {
+          this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
+        }
+        if (!open && this.exitPending) {
+          this.exitPending = false;
+          this.finishExit();
+        }
+      });
+
+    // Drive the pill save indicator from the entry panel's dirty state
+    this.sidebarCommentService.messageBoardDirtyChanged$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((isDirty) => {
+        this.openItemsService.setItemIsDirty(this.footerItemIndex, isDirty);
+      });
+
+    this.sidebarCommentService.messageBoardCloseDeclined$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.exitPending = false;
+      });
+
+    // Subscribe to pill close events
+    this.openItemsService.pillCloseEvent
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((event) => {
+        if (event?.id === this.footerItemIndex) {
+          this.requestExit();
+        }
+      });
+  }
+
+  loadMessages(): void {
+    this.isLoading.set(true);
+    const filter = this.selectedFilter();
+    // 'sentToYou' requires fetching all messages; client-side filtering narrows to recipient matches
+    const getAll = filter === 'all' || filter === 'sentToYou';
+
+    this.messageBoardService
+      .getMessageBoardDefinitions(getAll, false, this.includeExpired())
+      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (response) => {
+          let definitions = response?.Definitions ?? [];
+
+          // getAll=true causes the backend to ignore includeExpired for both 'all' and 'sentToYou'.
+          // Re-apply the expired rule client-side for those two filters.
+          if (getAll && !this.includeExpired()) {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            definitions = definitions.filter(m =>
+              !m.EndDate || new Date(m.EndDate) >= today
+            );
+          }
+
+          // For 'sentToYou': keep only messages where the logged-in user is an explicit recipient
+          // or the message was broadcast to all users.
+          if (filter === 'sentToYou') {
+            const currentUserOID = this.authenticationService.getUser()?.OID;
+            definitions = definitions.filter(m =>
+              m.SendToAll === true ||
+              m.Recipients?.some(r => r.Recipient?.OID === currentUserOID)
+            );
+          }
+
+          this.messages.set(definitions);
+          this.isLoading.set(false);
+        },
+        error: () => {
+          this.messages.set([]);
+          this.isLoading.set(false);
+        },
+      });
+  }
+
+  onFilterChange(filter: string): void {
+    this.selectedFilter.set(filter);
+    this.loadMessages();
+    this.saveDataToSessionStorage();
+  }
+
+  onIncludeExpiredChange(value: boolean): void {
+    this.includeExpired.set(value);
+    this.loadMessages();
+    this.saveDataToSessionStorage();
+  }
+
+  onSearchInputChange(value: string): void {
+    this.searchInputValue.set(value);
+    this.saveDataToSessionStorage();
+  }
+
+  openCreatePanel(): void {
+    this.sidebarCommentService.setMessageBoardSidebarStatus(true);
+    this.sidebarCommentService.setMessageBoardDetails({
+      message: null,
+      recipients: [],
+      isCreateMode: true,
+      id: 'sidebarMessageBoard',
+    });
+  }
+
+  openEditPanel(definition: MsgBoardMessageDefinition): void {
+    this.sidebarCommentService.setMessageBoardSidebarStatus(true);
+    this.sidebarCommentService.setMessageBoardDetails({
+      message: definition,
+      recipients: definition.Recipients ?? [],
+      isCreateMode: false,
+      id: 'sidebarMessageBoard',
+    });
+  }
+
+  deleteMessage(definition: MsgBoardMessageDefinition): void {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Delete message',
+        message: `Are you sure you want to delete <b>"${definition.Subject}"</b>? This action cannot be undone.`,
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          { text: 'Delete', value: 'Delete', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ],
+      },
+      'message-dialog'
+    );
+
+    const modalRef = this.modalService.show(MessageComponent, modalOptions);
+    this.modalService.onHidden
+      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        if (modalRef.content?.value === 'Delete') {
+          this.messageBoardService
+            .deleteMessageBoardMessages([definition])
+            .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+            .subscribe({
+              next: () => {
+                this.loadMessages();
+              },
+            });
+        }
+      });
+  }
+
+  /** Check if current user is the author of a message */
+  isAuthor(message: MsgBoardMessageDefinition): boolean {
+    const currentUserOID = this.authenticationService.getUser()?.OID;
+    return message?.From?.OID === currentUserOID;
+  }
+
+  /** Check if user can edit/delete a message (author OR has MBALL) */
+  canModify(message: MsgBoardMessageDefinition): boolean {
+    return this.isAuthor(message) || this.hasMBALL();
+  }
+
+  /** Format time string for display */
+  formatTime(timeString?: string): string {
+    if (!timeString) {
+      return '';
+    }
+
+    // If already in 12-hour format (contains 'AM' or 'PM'), return as-is
+    if (timeString.includes('AM') || timeString.includes('PM') || timeString.includes('am') || timeString.includes('pm')) {
+      return timeString;
+    }
+
+    // Parse HH:mm:ss or HH:mm format
+    const timeParts = timeString.split(':');
+    if (timeParts.length < 2) {
+      return timeString; // Return as-is if format is unexpected
+    }
+
+    const hours = parseInt(timeParts[0], 10);
+    const minutes = timeParts[1];
+
+    if (isNaN(hours)) {
+      return timeString; // Return as-is if parsing fails
+    }
+
+    // Convert to 12-hour format
+    const period = hours >= 12 ? 'PM' : 'AM';
+    const displayHours = hours === 0 ? 12 : hours > 12 ? hours - 12 : hours;
+
+    return `${displayHours}:${minutes} ${period}`;
+  }
+
+  /** Custom sort handler matching certification module pattern */
+  customSort(event: SortEvent): void {
+    this.sortField = event.field;
+    this.sortOrder = event.order;
+
+    // Clone the messages array for sorting (Utilities.customSort modifies in place)
+    const messagesToSort = [...this.messages()];
+    Utilities.customSort(event, messagesToSort, this.headerConfig);
+    this.messages.set(messagesToSort as MsgBoardMessageDefinition[]);
+  }
+
+  /** Initialize pill tracking and restore state if returning to existing pill */
+  protected initializePageTracking(): void {
+    const foundPill = this.getOrInitializePill({
+      Name: 'Message Board',
+      Description: '',
+      Route: `/files-interfaces/message-board/${this.functionCode}`,
+      componentKey: `${this.functionCode}`,
+    });
+
+    // Update footer with current info
+    this.updateMyFooter({
+      description: '',
+      selected: true,
+    });
+
+    // Restore state if returning to existing pill
+    if (foundPill) {
+      this.assignDataFromStorage();
+    }
+
+    // Load messages with current filters (either restored or default)
+    this.loadMessages();
+  }
+
+  /** Restore state from session storage */
+  protected assignDataFromStorage(): void {
+    const storedData = this.getStoredData();
+    if (storedData) {
+      if (storedData.selectedFilter) {
+        this.selectedFilter.set(storedData.selectedFilter);
+      }
+      if (storedData.includeExpired !== undefined) {
+        this.includeExpired.set(storedData.includeExpired);
+      }
+      if (storedData.searchText) {
+        this.searchInputValue.set(storedData.searchText);
+      }
+    }
+  }
+
+  /** Save current state to session storage */
+  protected getDataToStore(): MessageBoardState | string {
+    return {
+      selectedFilter: this.selectedFilter(),
+      includeExpired: this.includeExpired(),
+      searchText: this.searchInputValue(),
+    };
+  }
+
+  private requestExit(): void {
+    if (this.sidebarOpen) {
+      this.exitPending = true;
+      this.sidebarCommentService.requestCloseMessageBoardSidebar();
+      return;
+    }
+
+    this.sidebarCommentService.setMessageBoardSidebarStatus(false);
+    this.finishExit();
+  }
+
+  /** Small delay to allow the sidebar to finish collapsing before the route changes */
+  private finishExit(): void {
+    setTimeout(() => {
+      this.cleanupAndNavigate();
+    }, 100);
+  }
+
+  /** Cleanup page and navigate to previously opened pill */
+  private cleanupAndNavigate(): void {
+    // Save current state before closing
+    if (this.authenticationService.getUser()) {
+      this.saveDataToSessionStorage();
+    }
+
+    // Get return route before purging pill (must be called before purgeSelf)
+    const returnRoute = this.getReturnRoute();
+
+    // Close pill and remove pill tracking data from session
+    this.purgeSelf();
+
+    // Navigate to previously accessed pill or home
+    // Ensure we have a valid route, default to /home if none found
+    const targetRoute = returnRoute && returnRoute !== '' ? returnRoute : '/home';
+    this.router.navigate([targetRoute]);
+  }
+
+  onCancel(): void {
+    this.requestExit();
+  }
+
+  onHelp(): void {
+    this.helpService.loadHelpDocument('');
+  }
+}

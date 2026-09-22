@@ -1407,6 +1407,41 @@ export class CMFunctionsTree {
     },
   };
 
+  public static MessageBoard: CMModuleFunction = {
+    IDEdit: MidasFunctions.MBALL,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/files-interfaces/message-board/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.MBALL],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  /**
+   * Message Board - My Entries (MBME) alternate function code entry.
+   * Shares the same routing as MessageBoard (MBALL), but needs its own CMModuleFunction
+   * entry so Navigation.renavigate() can resolve it via getFunctionFromFunctionCode/dbValues.
+   * Without this, users with MBME-only access see "Available in desktop application only"
+   * toast when clicking Message Board favorites.
+   */
+  public static MessageBoardMyEntries: CMModuleFunction = {
+    IDEdit: MidasFunctions.MBME,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/files-interfaces/message-board/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.MBME],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
   /**
    * Patient / Encounter Data — the shared shell behind the five legacy System Manager patient and
    * encounter data-correction utilities. Task 18.27 implements **Move Encounter** (`MVENC`, legacy
@@ -2423,6 +2458,17 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.DJB,
       ClickAction: 'openDefaultRouteFunction',
     },
+    {
+      DisplayName: 'Message Board',
+      FunctionCode: MidasFunctions.MBALL,
+      ClickAction: 'openDefaultRouteFunction',
+      AlternateFunctionCodes: [MidasFunctions.MBME],
+    },
+    {
+      DisplayName: 'Message Board - My Entries',
+      FunctionCode: MidasFunctions.MBME,
+      ClickAction: 'openDefaultRouteFunction',
+    },
   ];
 
   /** Care Management Functions class constructor */
@@ -2513,7 +2559,9 @@ export class CareManagementFunctions {
    * @returns flag indicating whether the code is supported
    */
   public isInList(code: string): boolean {
-    return from(this.functionList).any((f) => f.FunctionCode === code);
+    return from(this.functionList).any(
+      (f) => f.FunctionCode === code || f.AlternateFunctionCodes?.includes(code as MidasFunctions)
+    );
   }
 
   /** Returns which environment the function may be viewed within [where Production < QA < Development] (default = 'Production').
@@ -2990,6 +3038,18 @@ export class CareManagementFunctions {
         SubMenus: [
           {
             FunctionCode: MidasFunctions.DJB,
+          },
+        ],
+      },
+      {
+        FunctionCode: MidasFunctions.MBALL,
+        DisplayName: 'System Management Utilities',
+        icon: 'si-settings',
+        AlternateFunctionCodes: [MidasFunctions.MBME],
+        SubMenus: [
+          {
+            FunctionCode: MidasFunctions.MBALL,
+            AlternateFunctionCodes: [MidasFunctions.MBME],
           },
         ],
       },

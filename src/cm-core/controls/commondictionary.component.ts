@@ -472,7 +472,10 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
     let array = Dictionaries.parseDictionary(dictionaryResponse, undefined, this.preferDisplayValue);
 
     if (this.oidIgnoreList?.length > 0) {
-      array = array.filter((oid) => this.oidIgnoreList.indexOf(oid.OID) < 0);
+      // Compare numerically - some dictionaries (e.g. MsgBoardRecipients) return OID as a string,
+      // and strict indexOf would silently never match against a numeric oidIgnoreList.
+      const ignoreList = this.oidIgnoreList.map(Number);
+      array = array.filter((oid) => ignoreList.indexOf(Number(oid.OID)) < 0);
     }
 
     return array;
