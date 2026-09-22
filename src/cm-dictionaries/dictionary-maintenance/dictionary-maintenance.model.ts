@@ -82,20 +82,19 @@ export const DICTIONARY_FETCH_PAGE_SIZE = 9999;
 /**
  * One row of the Screen A dictionary list (the MidsDictDirectory_0 lookup). Only `dictCode` and `dictName`
  * come from the server — the lookup returns two columns, headed "Description" (which holds the dictionary's
- * *name*) and "Code" — so `description` and `category` exist for the design's grid, not for an endpoint.
+ * *name*) and "Code" — so `description` exists for the design's grid, not for an endpoint.
  */
 export interface DictionaryListRow {
   OID: number;
   dictCode: string;
   dictName: string;
   description: string;
-  category: string;
 }
 
 /** One column of Screen A's named grid. `field` is a DictionaryListRow property. */
 export interface DictionaryGridColumn {
   header: string;
-  field: 'dictCode' | 'dictName' | 'description' | 'category';
+  field: 'dictCode' | 'dictName' | 'description';
   width: string;
   /**
    * False for the columns the directory lookup does not supply. A sort arrow over a column of
@@ -110,9 +109,8 @@ export interface DictionaryGridColumn {
  */
 export const DICTIONARY_GRID_COLUMNS: DictionaryGridColumn[] = [
   { header: 'Code', field: 'dictCode', width: '10%', sortable: true },
-  { header: 'Dictionary name', field: 'dictName', width: '25%', sortable: true },
-  { header: 'Description', field: 'description', width: '35%', sortable: false },
-  { header: 'Category', field: 'category', width: '15%', sortable: false },
+  { header: 'Dictionary name', field: 'dictName', width: '30%', sortable: true },
+  { header: 'Description', field: 'description', width: '60%', sortable: false },
 ];
 
 /**
@@ -3415,6 +3413,14 @@ export const initialValueFor = (renderField: DictMaintRenderField): string | boo
     case 'checkbox':
       // A boolean control over a string field: legacy stores 'Y'/'1'/'True'. Anything else is false.
       return ['Y', '1', 'TRUE'].includes((value?.Name ?? '').toUpperCase());
+    case 'numeric': {
+      // Set default value of 2 for Minimum Characters Required for Last Name Lookup when no value or value is 0
+      const fieldValue = value?.Name ?? '';
+      if (renderField.structuredKey === 'MinCharsForLastnameLookup' && (!fieldValue || fieldValue === '0')) {
+        return '2';
+      }
+      return fieldValue;
+    }
     default:
       return value?.Name ?? '';
   }
@@ -3632,24 +3638,54 @@ const dynamicValidators = (renderField: DictMaintRenderField, validators: CMVali
     }
   }
 
-  // PrivacyProfile's own two "Minimum Characters Required for ... Lookup" fields (`DICT_MISSING_FIELD_MAP`):
-  // legacy's bounds are 2-99 for Last Name, 0-99 for First Name — not the same range, so each needs its
-  // own label match rather than one shared numeric bound. `errors.message` is `Utilities.validationError`'s
-  // own generic fallback, so this needs no new error key wired into that shared function.
-  if (renderField.kind === 'numeric' && label) {
-    const range = /last\s*name/i.test(label) ? { min: 2, max: 99 } : /first\s*name/i.test(label) ? { min: 0, max: 99 } : null;
-    if (range) {
-      result.push((control) => {
-        const val = control.value;
-        if (val === '' || val === null || val === undefined) {
-          return null;
-        }
-        const num = Number(val);
-        return Number.isFinite(num) && num >= range.min && num <= range.max
-          ? null
-          : { message: `Enter a number from ${range.min} to ${range.max}` };
-      });
-    }
+  // Numeric field validation - only allow numeric characters
+  if (renderField.kind === 'numeric') {
+    result.push((control) => {
+      const val = control.value;
+      if (val === '' || val === null || val === undefined) {
+        return null;
+      }
+      const str = String(val).trim();
+      // Check if it contains only numeric characters (and optional decimal point)
+      if (!/^\d+(\.\d+)?$/.test(str)) {
+        return { message: 'Only numeric values are allowed' };
+      }
+      const num = Number(str);
+      return Number.isFinite(num) && num >= 0
+        ? null
+        : { message: 'Negative values are not allowed' };
+    });
+  }
+
+  // PrivacyProfile's own two "Minimum Characters Required for ... Lookup" fields:
+  // MinCharsForLastnameLookup: bounds 2-99, MinCharsForFirstnameLookup: bounds 0-99
+  const structuredKey = renderField.structuredKey ?? '';
+  if (renderField.kind === 'numeric' && /^MinCharsFor(Lastname|Firstname)Lookup$/.test(structuredKey)) {
+    const range = structuredKey === 'MinCharsForLastnameLookup' ? { min: 2, max: 99 } : { min: 0, max: 99 };
+    result.push((control) => {
+      const val = control.value;
+      if (val === '' || val === null || val === undefined) {
+        return null;
+      }
+      const num = Number(val);
+      return Number.isFinite(num) && num >= range.min && num <= range.max
+        ? null
+        : { message: `Enter a number from ${range.min} to ${range.max}` };
+    });
+  }
+
+  // Bed count fields (TotalBeds, MedicareBeds, PrivateBeds) - maxlength 8 characters
+  if (renderField.kind === 'numeric' && /^(TotalBeds|MedicareBeds|PrivateBeds)$/.test(renderField.structuredKey ?? '')) {
+    result.push((control) => {
+      const val = control.value;
+      if (val === '' || val === null || val === undefined) {
+        return null;
+      }
+      const str = String(val);
+      return str.length <= 8
+        ? null
+        : { message: 'Maximum 8 characters allowed' };
+    });
   }
 
   return result;

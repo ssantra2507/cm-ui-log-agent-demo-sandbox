@@ -196,8 +196,12 @@ export class MultitextComponent implements OnChanges {
   /** Create the control */
   buildControl() {
     const validator = this.controlForm.form.get(this.fgName).validator;
-    this.controlForm.form.controls[this.fgName] = this.fb.array([], validator);
-    const fa = this.controlForm.form.get(this.fgName) as UntypedFormArray;
+    const fa = this.fb.array([], validator);
+    // `setControl`, not a raw `controls[name] =` assignment: that leaves the new FormArray's `_parent`
+    // unset, so its rows' value changes never bubble up to the containing form's own `valueChanges` —
+    // the dictionary maintenance pill's dirty-flag tracking (and any other `valueChanges` subscriber)
+    // would then never see a multi-text edit.
+    this.controlForm.form.setControl(this.fgName, fa);
     // Normalize the parent array to handle malformed API responses (e.g., string instead of array)
     const normalizedArray = this.normalizeParentArray(this.parentArray);
     // Always need one empty row in the array
