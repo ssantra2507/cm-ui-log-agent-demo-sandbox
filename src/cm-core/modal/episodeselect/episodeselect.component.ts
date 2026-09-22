@@ -1,6 +1,7 @@
 import { Component, OnInit, ViewChild } from '@angular/core';
 import { from } from 'linq-to-typescript';
 import { BsModalRef } from 'ngx-bootstrap/modal';
+import { MidasUser } from 'src/cm-model/user';
 import { Table } from 'primeng/table';
 import {
   EpisodeLUResults,
@@ -66,6 +67,8 @@ export class EpisodeselectComponent implements OnInit {
   /** Flag to indicate if we are opening a concurrent review */
   public isConcurrentReviewModule: boolean = false;
 
+  public midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
+
   /** grid wrapper view child used for the div to wrap the grid in */
   @ViewChild('episodes') episodesTableWrapper: Table;
 
@@ -96,12 +99,16 @@ export class EpisodeselectComponent implements OnInit {
     );
     // Set isQualityReviewMode boolean to hide 'Add' button. For Quality Review, Add button should not be there
     this.isQualityReviewMode =
-      this.episoderesult.FunctionCode === MidasFunctions.QAR || this.episoderesult.FunctionCode === MidasFunctions.QARI;
+      this.episoderesult.FunctionCode === MidasFunctions.QAR || this.episoderesult.FunctionCode === MidasFunctions.QARI || !this.findUserAccess();
 
     // If all episodes are secured, select first episode if user allowed read-only access
     if (!this.selectedepisode && this.allowLookup && this.episoderesult.Episodes) {
       this.selectedepisode = this.episoderesult.Episodes[0];
     }
+  }
+
+  private findUserAccess(){
+    return this.midasUser.AuthFunctions.some((m) => m.FuncCode === this.episoderesult.FunctionCode);
   }
 
   /**  closes the form without saving  */
