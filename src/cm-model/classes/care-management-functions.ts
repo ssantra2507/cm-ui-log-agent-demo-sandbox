@@ -1515,8 +1515,7 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode];
     },
   };
-   
-  /** 
+  /**
    * Display Jobs (`DJB`, legacy `SystemManager/JobStatus.vb`) — the System Manager utility that lists
    * logged-in MIDAS users and Cache background jobs, and carries the lock-out toggle, license display,
    * per-user/broadcast messaging and session terminate.
@@ -3100,11 +3099,10 @@ export class CareManagementFunctions {
         SubMenus: [
           {
             FunctionCode: MidasFunctions.MPS,
-            ClickAction: 'openDefaultRouteFunction',
           },
         ],
       },
-      /* 
+      /*
        * System Utilities — a NEW top-level group, deliberately, and not a leaf under one of the six above.
        *
        * The task file called for a "System Management Utilities" group; no such group exists in this menu
