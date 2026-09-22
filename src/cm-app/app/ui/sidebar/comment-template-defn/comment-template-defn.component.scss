@@ -258,22 +258,14 @@
     align-items: center;
     gap: 0.5rem;
 
-    // cm-text is the flex child now, so the sizing the bare input used to carry belongs on the host,
-    // and the input's own styling has to pierce cm-text's encapsulation to reach it. The clear button
-    // is suppressed as well: at 3.5rem there is no room for it beside the number.
-    cm-text {
+    // The input is the flex child, so it carries its own sizing - no cm-text host to size, and no
+    // ::ng-deep needed to reach past one.
+    .ctd-lines-input {
       display: block;
       width: 3.5rem;
       flex-shrink: 0;
-
-      ::ng-deep .ctd-lines-input {
-        padding: 0.375rem 0.5rem;
-        font-size: 0.8125rem;
-      }
-
-      ::ng-deep .fa-times {
-        display: none;
-      }
+      padding: 0.375rem 0.5rem;
+      font-size: 0.8125rem;
     }
   }
   .ctd-lines-label {
@@ -292,8 +284,12 @@
     color: var(--alloy-alias-color-text-subtle);
     cursor: pointer;
 
-    &:hover {
-      color: var(--alloy-alias-color-status-critical-default);
+    // Removing one content row is an ordinary edit, not a destructive action, so the label holds its
+    // colour on hover instead of turning red.
+    &:hover,
+    &:focus,
+    &:active {
+      color: var(--alloy-alias-color-text-subtle);
     }
   }
 
