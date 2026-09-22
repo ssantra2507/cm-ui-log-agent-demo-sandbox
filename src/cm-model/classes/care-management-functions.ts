@@ -1406,7 +1406,7 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode];
     },
   };
-  
+
   public static MessageBoard: CMModuleFunction = {
     IDEdit: MidasFunctions.MBALL,
     FeatureLevel: FeatureLevel.System,
@@ -1420,7 +1420,7 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode];
     },
   };
-  
+
   /**
    * Message Board - My Entries (MBME) alternate function code entry.
    * Shares the same routing as MessageBoard (MBALL), but needs its own CMModuleFunction

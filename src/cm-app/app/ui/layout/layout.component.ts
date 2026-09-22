@@ -41,7 +41,7 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
   private scheduleEnabled: boolean = false;
 
   private messageBoardEnabled: boolean = false;
-  
+
   public moveEncounterEnabled: boolean = false;
 
   private pendingFavouritesOpen: boolean = false;
@@ -226,7 +226,7 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
         })
       )
       .subscribe();
-    
+
      this.subSink.sink = this.sidebarCommentService
       ?.getMessageBoardSidebarStatus()
       ?.pipe(
