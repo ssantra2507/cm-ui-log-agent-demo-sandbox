@@ -1,0 +1,62 @@
+<!--
+  License Information (D-1). Legacy's read-only third tab, as a dialog.
+-->
+<div class="container-fluid form-section h-100" id="DisplayJobsLicenseContainer">
+  <div class="row">
+    <div class="col modal-header flex-grow-1" appDraggable>
+      <sympl-icon name="si-shield" size="sm" aria-label="License"></sympl-icon>
+      <span class="license-title">License Info</span>
+    </div>
+    <div class="col-2 modal-header text-end">
+      <sympl-icon
+        name="si-x"
+        size="md"
+        aria-label="Close"
+        (click)="close()"
+        [attr.data-testid]="'display-jobs-license-close-icon'"
+      ></sympl-icon>
+    </div>
+  </div>
+
+  <div class="px-2 pt-2 license-body">
+    @if (captionText) {
+      <p class="license-caption">{{ captionText }}</p>
+    }
+
+    @if (rows.length) {
+      <p-table
+        [value]="rows"
+        styleClass="p-datatable-sm display-jobs-license-grid"
+        [attr.data-testid]="'display-jobs-license-grid'"
+      >
+        <ng-template pTemplate="header">
+          <tr>
+            <th class="license-col-description">Description</th>
+            <th class="license-col-value">Value</th>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
+          <tr [attr.data-testid]="'display-jobs-license-row-' + rowIndex">
+            <td class="p-2">{{ row.description }}</td>
+            <td class="p-2">{{ row.value }}</td>
+          </tr>
+        </ng-template>
+      </p-table>
+    } @else {
+      <p class="license-empty">No license information was returned.</p>
+    }
+  </div>
+
+  <div class="row mt-2 mb-2 btn-footer">
+    <div class="col text-center">
+      <sympl-secondary-button
+        type="button"
+        text="Close"
+        class="m-2 text-nowrap button-pad float-end"
+        (click)="close()"
+        [attr.data-testid]="'display-jobs-license-close-btn'"
+      ></sympl-secondary-button>
+    </div>
+  </div>
+</div>

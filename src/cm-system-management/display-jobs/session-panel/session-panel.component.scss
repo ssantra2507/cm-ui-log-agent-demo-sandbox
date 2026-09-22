@@ -1,0 +1,169 @@
+@import 'src/cm-app/commonmixins.scss';
+
+/*
+ * Session detail panel. Sits beside the grid and scrolls independently of it, so a long detail list
+ * never drags the grid's own scroll position with it.
+ *
+ * Header and body structure match Move Encounter sidebar (`move-encounter-sidebar.component.scss`):
+ * `.sidebar-header` with `1rem` padding all around, a `<sympl-separator>` instead of border-bottom,
+ * and `.sidebar-body` for the scrollable content. Typography uses the same `'headingxs'` mixin for
+ * visual consistency across patient-data-management sidebars.
+ */
+:host {
+  display: block;
+  height: 100%;
+  min-height: 0;
+}
+
+.session-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background-color: var(--alloy-alias-color-background-light);
+  border: 1px solid var(--alloy-alias-color-border-subtle);
+
+  /* Padding and the separator below match `move-encounter-sidebar.component.scss:10-33`'s
+     `.sidebar-header` exactly. */
+  .sidebar-header {
+    padding: 1rem;
+    background-color: #fff;
+    flex-shrink: 0;
+
+    .sidebar-title {
+      @include typography-content('headingxs', --alloy-alias-color-text-strong);
+    }
+
+    sympl-icon {
+      cursor: pointer;
+      color: #6c757d;
+      flex-shrink: 0;
+
+      &:hover {
+        color: #212529;
+      }
+    }
+  }
+
+  &__user-info {
+    margin-top: 0.5rem;
+  }
+
+  &__username {
+    font-size: 0.875rem;
+    color: var(--alloy-alias-color-text-default);
+  }
+
+  .sidebar-body {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  &__heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-width: 0;
+    gap: 0.75rem;
+  }
+
+  &__heading-info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: 0.25rem;
+    flex: 1;
+  }
+
+  &__name {
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: var(--alloy-alias-color-text-strong);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__idle-time {
+    font-size: 0.875rem;
+    color:#b45309;
+    border-radius: 3.40282e38px;
+    background-color:#fffbeb;
+    display: inline-block;
+    width: fit-content;
+  }
+
+  &__code {
+    font-size: 0.75rem;
+    color: var(--alloy-alias-color-text-subtle);
+  }
+
+  &__actions-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+
+    &--right {
+      justify-content: flex-end;
+    }
+  }
+
+  /*
+   * Two-column layout container. Each column holds a vertical stack of label-value pairs.
+   */
+  &__details {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    padding: 1rem;
+    border-top: 1px solid var(--alloy-alias-color-border-subtle);
+    font-size: 0.8125rem;
+  }
+
+  &__details-column {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  &__field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  &__label {
+    font-weight: 400;
+    color: var(--alloy-alias-color-text-subtle);
+    white-space: nowrap;
+  }
+
+  &__value {
+    color: var(--alloy-alias-color-text-default);
+    overflow-wrap: anywhere;
+  }
+
+  /* Server field spans both columns */
+  &__server-field {
+    grid-column: 1 / -1;
+  }
+
+  /*
+   * The destructive action is separated by a rule rather than coloured red: `sympl-*` has no destructive
+   * button variant in the Alloy surface this repo consumes, and hand-colouring one would fork the design
+   * system. Recorded as a divergence rather than faked. Right-aligned per the prototype.
+   */
+  &__danger {
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--alloy-alias-color-border-subtle);
+    display: flex;
+    justify-content: flex-end;
+  }
+}

@@ -596,31 +596,35 @@ export class WorklistColumns {
       AssociatedFunctions: ['URDP', 'URDPI'],
       [SmarTrackWorklistColumnType.DPPlc]: 'DpPlc',
     },
-    // Drug Therapy Module - Will add the SmarTrackWorklistColumnType key when this module is implemented
     {
       ColumnType: SmarTrackWorklistColumnType.DTDate,
       IsPatientRow: false,
       AssociatedFunctions: ['DTE', 'DTI'],
+      [SmarTrackWorklistColumnType.DTDate]: 'DTDate',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.DTDose,
       IsPatientRow: false,
       AssociatedFunctions: ['DTE', 'DTI'],
+      [SmarTrackWorklistColumnType.DTDose]: 'DTDose',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.DTDrug,
       IsPatientRow: false,
       AssociatedFunctions: ['DTE', 'DTI'],
+      [SmarTrackWorklistColumnType.DTDrug]: 'DTDrug',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.DTFreq,
       IsPatientRow: false,
       AssociatedFunctions: ['DTE', 'DTI'],
+      [SmarTrackWorklistColumnType.DTFreq]: 'DTFreq',
     },
     {
       ColumnType: SmarTrackWorklistColumnType.DTRoute,
       IsPatientRow: false,
       AssociatedFunctions: ['DTE', 'DTI'],
+      [SmarTrackWorklistColumnType.DTRoute]: 'DTRoute',
     },
     // will add SmartTrackWorklistColumnType when the relevant module is implemented
     {

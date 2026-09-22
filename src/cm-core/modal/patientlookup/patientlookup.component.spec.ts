@@ -36,7 +36,10 @@ import {
   EncounterService as ApiEncounterService,
   HomeService as ApiHomeService,
   HCMService as ApiHCMService,
+  QMService as ApiQMService,
+  RiskService,
 } from 'projects/cm-midas-api';
+import { InfectionControlService as ApiInfectionControlService } from 'projects/cm-midas-api/api/infectionControl.service';
 import { Utilities } from '../../classes/utilities';
 import { Navigation } from '../../classes/navigation';
 import { TableModule } from 'primeng/table';
@@ -96,6 +99,9 @@ describe('PatientlookupComponent', () => {
         ApiEncounterService,
         ApiHomeService,
         ApiHCMService,
+        ApiInfectionControlService,
+        ApiQMService,
+        RiskService,
         Utilities,
       ],
       teardown: { destroyAfterEach: false },
@@ -2900,6 +2906,65 @@ describe('PatientlookupComponent', () => {
       const openModuleSpy = spyOn(component, 'openModuleForm').and.callFake(() => {});
       component.openEncounterOrFocus(false, true, false);
       expect(component.cmFunction.FunctionCode).toBe('RI' as any);
+    });
+  });
+
+  describe('openEncounterOrFocus - Microbiology (MICE/MICI) episode Fields mapping', () => {
+    let microbiologyService: any;
+
+    beforeEach(() => {
+      component.cmFunction = { FunctionCode: 'MICE', LookupOptions: {} } as any;
+      component.entryFunctionCode = 'MICE' as any;
+      component.inquiryFunctionCode = 'MICI' as any;
+      component.selectedPatient = { OID: 1, Name: 'Test' } as any;
+      component.selectedEncounter = { OID: 2, FacilityName: '' } as any;
+      const th = new TestHarness();
+      const mUser = th.getDefaultUser();
+      component.authservice.setUser(mUser);
+      microbiologyService = component['microbiologyService'];
+      spyOn(component, 'isFacilityRestricted').and.returnValue(of(false));
+      spyOn(component, 'checkPatientSecurity').and.returnValue(of({
+        hasEntryAccess: true,
+        hasInquiryAccess: false,
+        entrySecurityMessage: '',
+        inquirySecurityMessage: '',
+      }));
+    });
+
+    // Regression for the "Last update" column rendering blank: the Fields[5] value must
+    // come from LastUpdateDate/LastUpdateTime, not the unrelated ResultStatusDate/ResultStatusTime.
+    it('should build the last update column from LastUpdateDate/LastUpdateTime', () => {
+      spyOn(microbiologyService, 'getMicroResults').and.returnValue(of({
+        Results: [
+          {
+            OID: 138,
+            CollectDate: '8/12/2026',
+            CollectTime: '11:54 AM',
+            LastUpdateDate: '8/12/2026',
+            LastUpdateTime: '1:25 AM',
+            ResultStatusDate: '',
+            ResultStatusTime: '',
+          },
+        ],
+      } as any));
+      const openEpSpy = spyOn(component, 'openEpisodeSelection').and.callFake(() => {});
+
+      component.openEncounterOrFocus(false, true, false);
+
+      const episodeResults = openEpSpy.calls.mostRecent().args[0] as any;
+      expect(episodeResults.Episodes[0].Fields[5]).toBe('8/12/2026 1:25 AM');
+    });
+
+    it('should render an empty last update column when there is no LastUpdateDate', () => {
+      spyOn(microbiologyService, 'getMicroResults').and.returnValue(of({
+        Results: [{ OID: 139, LastUpdateDate: '', LastUpdateTime: '' }],
+      } as any));
+      const openEpSpy = spyOn(component, 'openEpisodeSelection').and.callFake(() => {});
+
+      component.openEncounterOrFocus(false, true, false);
+
+      const episodeResults = openEpSpy.calls.mostRecent().args[0] as any;
+      expect(episodeResults.Episodes[0].Fields[5]).toBe('');
     });
   });
 
@@ -8075,4 +8140,39 @@ describe('PatientlookupComponent', () => {
       });
     });
   });
+
+  describe('openEpisodeSelection - Microbiology (MICE)', () => {
+    let modalService: BsModalService;
+
+    beforeEach(() => {
+      modalService = TestBed.inject(BsModalService);
+      component.cmFunction = { FunctionCode: 'MICE', LookupOptions: {} } as any;
+      component.hasEntryAccess = true;
+      component.selectedEncounter = { OID: 1 } as any;
+      component.selectedPatient = { OID: 2 } as any;
+      component.existingNPName = { NonPatientName: '' };
+      component.toggleFormsFlag = false;
+      component.isSearchbyQMNo = false;
+      component.inquiryFunctionCode = 'MICI' as any;
+    });
+
+    it('should call openModuleForm directly without microbiology lock check', () => {
+      const episodeModalRef = {
+        content: {
+          episoderesult: { EncounterOID: 5, PatientOID: 6, FunctionCode: 'MICE' },
+          nonpatient: null,
+          formResult: null,
+        },
+      };
+      spyOn(modalService, 'show').and.returnValue(episodeModalRef as any);
+      const openModuleFormSpy = spyOn<any>(component, 'openModuleForm');
+
+      component.openEpisodeSelection({ Episodes: [{ OID: 1 }] } as any);
+      episodeModalRef.content.formResult = { OID: 99 };
+      modalService.onHidden.emit();
+
+      expect(openModuleFormSpy).toHaveBeenCalledWith(5, 6, jasmine.any(Number), jasmine.any(String), 'MICE');
+    });
+  });
+
 });

@@ -65,6 +65,27 @@ cm-patient-data-management {
     .global-actions {
       position: static !important;
     }
+    /*
+     * No `sympl-primary-button` spacing rule: with `[showSaveClose]="false"` this footer renders no
+     * primary button at all — Move Encounter is the sidebar's own footer button now, right-aligned
+     * against that panel's own content edge (see `move-encounter-sidebar.component.scss`'s
+     * `.sidebar-footer`), so nothing here needs to reserve room for it.
+     */
+    /*
+     * `.lower-button-bar` also carries `styles.scss`'s global `body.sidebar-is-open` rule
+     * (`width: 75%; right: 25%; left: 0`), written for a footer that's still `position: absolute`
+     * against the full page. Here the footer is already `position: static` inside
+     * `.patient-data-management-page`, whose own ancestor (`LayoutComponent`'s `.left-container`) is
+     * the thing that actually shrinks to 75% when Favorites is open — so the global rule's 75% was
+     * compounding on top of that (75% of an already-75%-wide box), leaving the buttons well short of
+     * the sidebar edge. Forcing the full width of this component's own (already correctly sized)
+     * container is what every other exit path here relies on already.
+     */
+    .lower-button-bar {
+      width: 100% !important;
+      left: auto !important;
+      right: auto !important;
+    }
   }
 
   /*
@@ -76,24 +97,22 @@ cm-patient-data-management {
    */
   .patient-data-management-content-area {
     /*
-     * `width: 100%` is the base case (sidebar closed, no sibling `.patient-data-management-sidebar-area`
-     * taking any row space) — without it this flex item has no explicit size and no flex-grow, so it
-     * shrinks to its own content width instead of filling the row (the actual bug: on first landing,
-     * with the sidebar closed, the screen showed a narrow content column with dead space beside it).
-     * `.with-sidebar` below overrides this to `flex: 1 1 auto` so the SAME element instead grows to
-     * "whatever's left" once the sidebar's own fixed 384px width is showing.
+     * Uses flex to automatically take available space. No width transitions to prevent layout thrashing.
+     * When sidebar is visible (via transform), this area automatically adjusts via flex-grow.
+     * Performance: Instant layout calculation instead of animating width, eliminates jank when
+     * switching between Move Encounter and Favorites sidebars.
      */
-    width: 100%;
+    flex: 1 1 auto;
     height: auto;
     min-height: 0;
     min-width: 0;
     display: flex;
     flex-direction: column;
-    transition: width 0.3s ease;
+    // Removed width transition - prevents layout recalculation on every animation frame
 
     &.with-sidebar {
+      // Content area automatically shrinks via flex when sidebar is visible
       flex: 1 1 auto;
-      width: auto;
     }
   }
 
@@ -101,6 +120,10 @@ cm-patient-data-management {
    * Fixed width, not a percentage — 384px measured live via `getBoundingClientRect()` against
    * `indicator-landing`'s own `.indicator-sidebar-area.visible`, so both docked sidebars render the
    * same absolute width regardless of how much narrower this page's own card is.
+   *
+   * Performance optimization: No width transitions to prevent layout thrashing. Uses display/opacity
+   * only, letting flex handle layout instantly. This eliminates jank when switching between
+   * Move Encounter and Favorites sidebars.
    */
   .patient-data-management-sidebar-area {
     width: 0;
@@ -108,22 +131,21 @@ cm-patient-data-management {
     min-height: 0;
     overflow: hidden;
     display: none;
-    opacity: 0;
-    transition: width 0.3s ease, opacity 0.3s ease;
     flex-shrink: 0;
+    // No transitions - instant layout for better performance
 
     &.visible {
       display: block;
-      width: 384px;
+      width: 25%;
       max-width: 90vw;
       overflow: hidden;
       background-color: var(--alloy-alias-color-background-light, #fff);
       border-left: 0.063rem solid var(--alloy-alias-color-border-subtle, #dee2e6);
-      opacity: 1;
-      animation: fadeIn 0.3s ease;
+      // Fade in only - no width animation
+      animation: fadeInOnly 0.15s ease-out;
     }
 
-    @keyframes fadeIn {
+    @keyframes fadeInOnly {
       from {
         opacity: 0;
       }
@@ -133,19 +155,23 @@ cm-patient-data-management {
     }
   }
 
-  /* The single scroll container for the screen. Everything below grows to its natural height so the
-     only scrollbar is this one, at the page edge. */
+  /*
+   * No longer a scroll container: the page's height is bounded by `cm-patient-data-management`'s own
+   * `height: 100%; max-height: calc(100dvh - 85px)`, and every container between here and the Move
+   * Encounter tab's own table is now `flex: 1 1 auto; min-height: 0` (NOT the `flex: 1 0 auto` this
+   * used to be, which had `flex-shrink: 0` and so refused to give up any space) so that bound propagates
+   * all the way down instead of stopping here. The one scrollbar left is the table's own — see
+   * `move-encounter-tab.component.scss`'s `.encounters-section`/`p-table` rules.
+   */
   .patient-data-management-content {
-    flex: 1 1 auto;
-    min-height: 0;
+    flex: 0 1 auto;
     display: flex;
     flex-direction: column;
     scrollbar-gutter: stable;
-    overflow-x: hidden;
-    overflow-y: auto;
+    overflow: visible;
 
     .padding-content {
-      flex: 1 0 auto;
+      flex: 0 1 auto;
       display: flex;
       flex-direction: column;
     }
@@ -156,19 +182,19 @@ cm-patient-data-management {
   }
 
   .form-background {
-    flex: 1 0 auto;
+    flex: 0 1 auto;
     display: flex;
     flex-direction: column;
 
     .form-area {
-      flex: 1 0 auto;
+      flex: 0 1 auto;
       display: flex;
       flex-direction: column;
     }
   }
 
   .tabs-container {
-    flex: 1 0 auto;
+    flex: 0 1 auto;
     display: flex;
     flex-direction: column;
     padding: 0.5rem 0px;
@@ -195,7 +221,7 @@ cm-patient-data-management {
    * is what actually pushes that boundary in.
    */
   .tabs-with-help sympl-tabs {
-    max-width: calc(100% - 6rem);
+    max-width: 100%;
   }
 
   /* Tab chrome — Alloy's own tokens, matching System Security exactly so the two System Management
@@ -203,7 +229,8 @@ cm-patient-data-management {
   sympl-tabs {
     display: flex;
     flex-direction: column;
-    flex: 1 0 auto;
+    flex: 1 1 auto;
+    min-height: 0;
 
     .sympl-tabs__header__container {
       padding-left: 1rem;
@@ -211,40 +238,43 @@ cm-patient-data-management {
     }
 
     /*
-     * No scroll here — the page-level container owns the scrollbar. `display: flex; flex-direction:
-     * column` is REQUIRED here, not just `flex: 1 0 auto` — a `flex: ...` declaration on a child only
-     * takes effect when the child's own PARENT is a flex container. Without `display: flex` on this
-     * element, `sympl-tab`'s `flex: 1 1 auto` below is inert (its parent isn't flex), `sympl-tab` sizes
-     * to its content instead of stretching, and the whole chain dead-ends here even though every rule
-     * from this point down looks correct in isolation.
+     * The page-level container no longer owns a scrollbar (see `.patient-data-management-content`
+     * above) — the Move Encounter tab's own table does instead, so this and everything below it needs
+     * `flex: 1 1 auto; min-height: 0`, not the old `flex: 1 0 auto` (`flex-shrink: 0`), or the bounded
+     * height from `cm-patient-data-management` has nowhere to land and the reserved tabs' content would
+     * just overflow silently. `display: flex; flex-direction: column` is REQUIRED here, not just
+     * `flex: ...` — a `flex: ...` declaration on a child only takes effect when the child's own PARENT
+     * is a flex container. Without `display: flex` on this element, `sympl-tab`'s `flex: 1 1 auto` below
+     * is inert (its parent isn't flex), `sympl-tab` sizes to its content instead of stretching, and the
+     * whole chain dead-ends here even though every rule from this point down looks correct in isolation.
      */
     .sympl-tabs__content {
       display: flex;
       flex-direction: column;
-      flex: 1 0 auto;
+      flex: 0 1 auto;
       overflow: visible;
     }
 
     /*
-     * `sympl-tab` (the panel) and `cm-move-encounter-tab` (its content, a custom element) are both left
-     * `display: inline` by Angular/the browser with no rule here — exactly the problem this file's own
-     * top-level `cm-patient-data-management` rule already exists to fix, one level up. Without this,
-     * the flex/height chain established above dead-ends at the tab panel: `cm-move-encounter-tab`'s own
-     * `height: 100%` (or any percentage height) has no sized parent to resolve against, no matter how
-     * correctly the ancestors above it are set up.
+     * Content-based sizing to match Reports module (see reference screenshot).
+     * Tab panels size to their content rather than stretching to fill viewport.
      */
     sympl-tab {
       display: flex;
       flex-direction: column;
-      flex: 1 1 auto;
-      min-height: 0;
+      flex: 0 1 auto;
+    }
+
+    sympl-segment.sympl-segment-selected {
+      display: flex;
+      flex-direction: column;
+      flex: 0 1 auto;
     }
 
     cm-move-encounter-tab {
       display: flex;
       flex-direction: column;
-      flex: 1 1 auto;
-      min-height: 0;
+      flex: 0 1 auto;
     }
 
     button.sympl-tab__header {

@@ -306,6 +306,52 @@ export class CMValidators {
     };
   }
 
+  /** startDateTimeNotAfterEndDateTimeValidator Group-level validator: same contract as
+   *  startNotAfterEndValidator (same `dateRangeInvalid` key), but the paired time-of-day controls are
+   *  folded into the comparison, so a same-day range whose end time precedes its start time fails too.
+   *  A missing or unparseable time degrades that side of the comparison to midnight, which keeps the
+   *  date-only behaviour while the user is still filling the row in.
+   * @param startDateName control name of the start/from date
+   * @param startTimeName control name of the start/from time (an "h:mm A" string, as cm-time emits)
+   * @param endDateName control name of the end/to date
+   * @param endTimeName control name of the end/to time (an "h:mm A" string, as cm-time emits)
+   * @param label optional human label for the range (used in the error payload)
+   * @return a JSON object with the validation error ({ dateRangeInvalid }) or null
+   */
+  startDateTimeNotAfterEndDateTimeValidator(
+    startDateName: string,
+    startTimeName: string,
+    endDateName: string,
+    endTimeName: string,
+    label?: string
+  ): ValidatorFn {
+    return (group: AbstractControl): { dateRangeInvalid: string } | null => {
+      const start = this.toDateWithTimeOfDay(group.get(startDateName)?.value, group.get(startTimeName)?.value);
+      const end = this.toDateWithTimeOfDay(group.get(endDateName)?.value, group.get(endTimeName)?.value);
+      if (!start || !end) {
+        return null;
+      }
+      return end < start ? { dateRangeInvalid: label || 'End date cannot be before start date.' } : null;
+    };
+  }
+
+  /** private toDateWithTimeOfDay combines a date control value with an "h:mm A" time control value into
+   *  a single comparable Date. Returns null when the date is absent or unparseable.
+   */
+  private toDateWithTimeOfDay(dateValue: unknown, timeValue: unknown): Date | null {
+    if (!dateValue) {
+      return null;
+    }
+    const date = new Date(dateValue as string);
+    if (isNaN(date.getTime())) {
+      return null;
+    }
+    const minutes = timeValue && this.isTimeValid(timeValue) ? Number(this.convertToMinutes(timeValue)) : NaN;
+    const combined = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    combined.setMinutes(Number.isFinite(minutes) ? minutes : 0);
+    return combined;
+  }
+
   /** isBeforeBirthDate Validator that checks to see if referenced field is after otherdate text value provided.
    *  Requires access to form at runtime so cannot be refactored into generic validation library.
    * @param patientService is the patient Service to use to reference the DOB.

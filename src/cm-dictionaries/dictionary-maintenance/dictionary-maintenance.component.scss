@@ -105,7 +105,7 @@ cm-dict-maint-term-edit {
   width: 100%;
   min-width: 0;
   min-height: 0;
-  padding: 1rem;
+  padding: 1rem 1.75rem;
   /* No bottom margin: the card is the last thing on the page and its border sits just above the pill
      footer. `.padding-content`'s 1rem is the whole of the gap. */
   margin-bottom: 0;
@@ -499,7 +499,7 @@ cm-form-header {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  padding: 1.5rem 1.25rem;
+  padding: 1rem 1.25rem;
   display: flex;
   flex-direction: column;
   gap: 1.25rem;

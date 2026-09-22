@@ -1,0 +1,544 @@
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+<!-- UX issue #5: no `fill-available` on the outer wrapper either - it pins the page to the parent's
+     height, which is the other half of what forced the inner scrollbar. Mirrors Concurrent Review's
+     outer wrapper (concurrent-review-entry.component.html:10-13). -->
+<div
+  class="d-flex flex-column scrollbar neonatal-scroll pt-2 pb-1"
+  [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'"
+>
+  <!-- UX issue: the card's side gutters must be a FIXED offset, not percentage spacer columns.
+       The footer (`.lower-button-bar` + `.padding-right`, 2.3rem) is offset by a fixed amount, but
+       `body.sidebar-is-open .lower-button-bar { width: 75% }` (styles.scss:55) shrinks the footer
+       band to match `.left-container { width: 75% }`. A percentage gutter (the old `col` spacer +
+       `col-lg-11`) shrinks *with* the narrower content, so the card edge moved left while the
+       footer's fixed 2.3rem did not - the Favorites-sidebar-only misalignment. Obstetrics
+       (obstetrics.component.html:7) uses fixed `.padding-content` for exactly this reason. -->
+  <div
+    class="flex-grow-1 d-flex flex-column col-md-12"
+    [ngClass]="isTabDevice ? 'px-3' : 'padding-content'"
+  >
+    <!-- top button bar. UX issue #6: the title lives here, on the SAME row as the tools, per the
+         Figma render (548:28193) and Concurrent Review's cm-app-header/header.component.html -
+         NOT in a separate row inside the white card below. The flex/space-between behaviour is
+         declared locally (.neonatal-title-row) rather than by borrowing Concurrent Review's
+         `.main-title-container`: that class is defined only in header.component.scss, which is
+         view-encapsulated to HeaderComponent, so reusing the name here resolved to no styling at
+         all and left the title and the tools stacked as two blocks inside form-top-bar's fixed
+         40px height - which is what clipped the tools row.
+         Tools row is exactly: Generate documents / Document list (n) / Help. No Comments
+         (ServerClasses.Neonatal has no comment field, so there is nothing to secure) and no
+         Delete (legacy Neonatal.vb exposes no delete path). -->
+    <div class="container-fluid form-top-bar neonatal-top-bar px-0">
+      <div class="row">
+        <div class="col-12">
+          <div class="neonatal-title-row">
+            <h1 class="page-title mt-0 mb-0">Neonatal</h1>
+            <div class="d-flex align-items-center ipad-button-section">
+              <cm-app-generate-documents
+                [Inquiry]="isInquiryMode"
+                (isFormValid)="validateForm($event)"
+                [moduleInfo]="moduleInfo"
+                [attr.data-testid]="testIds.cmAppGenerateDocuments"
+              >
+              </cm-app-generate-documents>
+              <sympl-tertiary-button
+                icon="si-folder-open"
+                [text]="'Document list (' + documentLength + ')'"
+                class="mirror-sympl-tools-menu"
+                (click)="documentListToast()"
+                [attr.data-testid]="testIds.symplTertiaryButton"
+              >
+              </sympl-tertiary-button>
+              <sympl-tertiary-button
+                icon="si-help-circle"
+                text="Help"
+                class="mirror-sympl-tools-menu"
+                (click)="loadHelpDocument()"
+                [attr.data-testid]="testIds.helpBtn"
+              >
+              </sympl-tertiary-button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- main form pane. UX issue #5: no `fill-available` / `h-100` here and no
+         `form-section-nonmodal*` height class on the tab bodies below. Those pin the pane to a
+         viewport-relative height, which forces the tab body to own its own inset scrollbar. As in
+         Concurrent Review (concurrent-review-entry.component.html), the pane instead sizes to its
+         content and the app shell scrolls it (`.content-outer { overflow: auto }`,
+         cm-app/app/ui/layout/layout.component.scss:29), giving one outer scrollbar. -->
+    <div
+      #mainform
+      class="container-fluid no-padding alloybody form-background neonatal-form"
+    >
+      <div class="row">
+        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area pt-2 px-3 pb-3 bord">
+          <tabset type="pills" justified="true" #formTabs class="tabset-wrapper neonatalmidas-main">
+            <tab
+              heading="General"
+              (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
+            >
+              <!-- UX issue #5: overflow-x only. A `form-section-nonmodal*` height class here would
+                   cap the body at a viewport-relative height and hand it its own vertical scrollbar. -->
+              <div class="container-fluid over-flow-x-auto">
+                <form
+                  [formGroup]="theForm"
+                  autocomplete="off"
+                  autocorrect="off"
+                  autocapitalize="off"
+                  spellcheck="false"
+                >
+                  <!-- ============================ Mother ============================
+                       Bordered card per the Figma render (548:28193): a single box with a
+                       divider line separating the Name/Mother ID row from the button row. -->
+                  <div class="row pt-3 pe-2">
+                    <div class="col-12">
+                      <div class="border-alloy-subtle border-rounded p-3 mother-section">
+                        <div class="row">
+                          <!-- 1. Name - read-only, but still persisted, which is why getPayload()
+                               builds from getRawValue() rather than theForm.value. -->
+                          <div class="col-lg-4 col-md-6 form-icon-wrapper">
+                            <label class="pb-1" for="MomName">Mother</label>
+                            <cm-text
+                              id="MomName"
+                              formControlName="MomName"
+                              [readonly]="true"
+                              [cmclass]="
+                                hasError(theForm.get('MomName')) ? 'form-icon-field-invalid' : 'form-icon-field'
+                              "
+                              [attr.data-testid]="testIds.momName"
+                            ></cm-text>
+                            @if (hasError(theForm.get('MomName'))) {
+                            <div class="text-invalid invalid-error pt-1">
+                              {{ validationError(theForm.get('MomName'), 'Name') }}
+                            </div>
+                            }
+                          </div>
+                          <!-- 2. Mother ID - the label is facility-driven (legacy lblMotherID.Text). -->
+                          <div class="col-lg-4 col-md-6 form-icon-wrapper">
+                            <label class="pb-1" for="MomEncounterId">{{ motherIdLabel() }}</label>
+                            <cm-text
+                              id="MomEncounterId"
+                              formControlName="MomEncounterId"
+                              [readonly]="true"
+                              [cmclass]="
+                                hasError(theForm.get('MomEncounterId')) ? 'form-icon-field-invalid' : 'form-icon-field'
+                              "
+                              [attr.data-testid]="testIds.momEncounterId"
+                            ></cm-text>
+                            @if (hasError(theForm.get('MomEncounterId'))) {
+                            <div class="text-invalid invalid-error pt-1">
+                              {{ validationError(theForm.get('MomEncounterId'), motherIdLabel()) }}
+                            </div>
+                            }
+                          </div>
+                        </div>
+                        <!-- 3/4/5. View mother (link) - Clear Mother - Link Mother.
+                             "View mother" is gated on canViewMother(), which requires a linked
+                             mother AND the mode-matched OB permission (OBI read-only / OBE otherwise).
+                             Obstetrics is migrated, so the link traverses to the mother's OB record. -->
+                        <div class="row border-top pt-3 mt-3">
+                          <div class="col-12 d-flex align-items-center justify-content-end">
+                            @if (canViewMother()) {
+                            <span
+                              class="sympl-link cursor-pointer mr-3"
+                              role="button"
+                              tabindex="0"
+                              (click)="viewMother()"
+                              >View mother</span
+                            >
+                            }
+                            <sympl-secondary-button
+                              type="button"
+                              text="Clear Mother"
+                              class="text-nowrap button-pad"
+                              [disabled]="!canClearMother()"
+                              (click)="clearMother()"
+                              [attr.data-testid]="testIds.clearMotherBtn"
+                            ></sympl-secondary-button>
+                            <sympl-primary-button
+                              type="button"
+                              text="Link Mother"
+                              class="text-nowrap button-pad"
+                              [disabled]="!canLinkMother()"
+                              (click)="linkMother()"
+                              [attr.data-testid]="testIds.linkMother"
+                            ></sympl-primary-button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="row pt-3 pe-2">
+                    <!-- ==================== New Born Summary (left) ==================== -->
+                    <div class="col-lg-8 col-md-12">
+                      <div class="sub-heading pb-2 pt-1">New Born Summary</div>
+                      <div class="row">
+                        <!-- 6. Time of Birth -->
+                        <div class="col-6 form-icon-wrapper">
+                          <label class="pb-1" for="TimeOfBirth">Time of Birth</label>
+                          <cm-time
+                            id="TimeOfBirth"
+                            formControlName="TimeOfBirth"
+                            [readonly]="isInquiryMode"
+                            [cmclass]="
+                              hasError(theForm.get('TimeOfBirth')) ? 'form-icon-field-invalid' : 'form-icon-field'
+                            "
+                            [attr.data-testid]="testIds.timeOfBirth"
+                          ></cm-time>
+                          @if (hasError(theForm.get('TimeOfBirth'))) {
+                          <div class="text-invalid invalid-error pt-1">
+                            {{ validationError(theForm.get('TimeOfBirth'), 'Time of Birth') }}
+                          </div>
+                          }
+                        </div>
+                        <!-- 7. Weight. The cm-text `weight` input is deliberately NOT set: it forces
+                             maxlength 5 and is the lbs,oz display flag, which is not what legacy
+                             does. Legacy txtWeight.MaxLength = 10 and accepts grams OR lbs,oz,
+                             converting lbs,oz to grams on Validating before the value is copied into
+                             the DTO - so (onblur) runs the same normalisation here. -->
+                        <div class="col-6 form-icon-wrapper">
+                          <label class="pb-1" for="Weight">Weight (gms)</label>
+                          <cm-text
+                            id="Weight"
+                            formControlName="Weight"
+                            [readonly]="isInquiryMode"
+                            [maxlength]="10"
+                            (onblur)="normalizeWeightToGrams()"
+                            [cmclass]="hasError(theForm.get('Weight')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                            [attr.data-testid]="testIds.weight"
+                          ></cm-text>
+                          @if (hasError(theForm.get('Weight'))) {
+                          <div class="text-invalid invalid-error pt-1">
+                            {{ validationError(theForm.get('Weight'), 'Weight') }}
+                          </div>
+                          }
+                        </div>
+                      </div>
+                      <!-- 8. Transfer Hospital (legacy dicTransportHospital, Hospital_17).
+                           cm-dictionary renders no label of its own - fieldLabelText only titles the
+                           lookup modal - so each one needs a real sibling <label>. -->
+                      <div class="row pt-2">
+                        <div class="col-12 form-icon-wrapper">
+                          <label class="pb-1" for="TransportHospital">Transfer Hospital</label>
+                          <cm-dictionary
+                            dictionary="Hospital"
+                            fieldLabelText="Transfer Hospital"
+                            lookuptitle="Transfer Hospital"
+                            formControlName="TransportHospital"
+                            [readonly]="isInquiryMode"
+                            [cmclass]="
+                              hasError(theForm.get('TransportHospital')) ? 'form-icon-field-invalid' : 'form-icon-field'
+                            "
+                            [attr.data-testid]="testIds.transportHospital"
+                          ></cm-dictionary>
+                          @if (hasError(theForm.get('TransportHospital'))) {
+                          <div class="text-invalid invalid-error pt-1">
+                            {{ validationError(theForm.get('TransportHospital'), 'Transfer Hospital') }}
+                          </div>
+                          }
+                        </div>
+                      </div>
+                      <!-- 9. Congenital Anomalies -->
+                      <div class="row pt-2">
+                        <div class="col-12 form-icon-wrapper">
+                          <label class="pb-1" for="CongenitalAnomalies">Congenital Anomalies</label>
+                          <cm-text
+                            id="CongenitalAnomalies"
+                            formControlName="CongenitalAnomalies"
+                            [readonly]="isInquiryMode"
+                            [maxlength]="50"
+                            [cmclass]="
+                              hasError(theForm.get('CongenitalAnomalies'))
+                                ? 'form-icon-field-invalid'
+                                : 'form-icon-field'
+                            "
+                            [attr.data-testid]="testIds.congenitalAnomalies"
+                          ></cm-text>
+                          @if (hasError(theForm.get('CongenitalAnomalies'))) {
+                          <div class="text-invalid invalid-error pt-1">
+                            {{ validationError(theForm.get('CongenitalAnomalies'), 'Congenital Anomalies') }}
+                          </div>
+                          }
+                        </div>
+                      </div>
+                      <!-- 10. Disposition - legacy dicDispositions.Dictionary is Locations_5, so the
+                           DictionaryEnum key is Locations, NOT Dispositions. -->
+                      <div class="row pt-2">
+                        <div class="col-12 form-icon-wrapper">
+                          <label class="pb-1" for="Disposition">Disposition</label>
+                          <cm-dictionary
+                            dictionary="Locations"
+                            fieldLabelText="Disposition"
+                            lookuptitle="Disposition"
+                            formControlName="Disposition"
+                            [readonly]="isInquiryMode"
+                            [cmclass]="
+                              hasError(theForm.get('Disposition')) ? 'form-icon-field-invalid' : 'form-icon-field'
+                            "
+                            [attr.data-testid]="testIds.disposition"
+                          ></cm-dictionary>
+                          @if (hasError(theForm.get('Disposition'))) {
+                          <div class="text-invalid invalid-error pt-1">
+                            {{ validationError(theForm.get('Disposition'), 'Disposition') }}
+                          </div>
+                          }
+                        </div>
+                      </div>
+                      <!-- 11. Pediatrician - Providers_1. D-10 (legacy right-click "add to
+                           dictionary") is a COMPONENT GAP: neither cm-dictionary nor
+                           CommonDictionaryComponent exposes an add-to-dictionary affordance (only
+                           cm-dictionarymultr's enableAddToDictionary). Nothing new was built. -->
+                      <div class="row pt-2">
+                        <div class="col-12 form-icon-wrapper">
+                          <label class="pb-1" for="Physician">Pediatrician</label>
+                          <cm-dictionary
+                            dictionary="Providers"
+                            fieldLabelText="Pediatrician"
+                            lookuptitle="Pediatrician"
+                            formControlName="Physician"
+                            [readonly]="isInquiryMode"
+                            [cmclass]="
+                              hasError(theForm.get('Physician')) ? 'form-icon-field-invalid' : 'form-icon-field'
+                            "
+                            [attr.data-testid]="testIds.physician"
+                          ></cm-dictionary>
+                          @if (hasError(theForm.get('Physician'))) {
+                          <div class="text-invalid invalid-error pt-1">
+                            {{ validationError(theForm.get('Physician'), 'Pediatrician') }}
+                          </div>
+                          }
+                        </div>
+                      </div>
+                      <!-- 12. Tracer -->
+                      <div class="row pt-2">
+                        <div class="col-12 form-icon-wrapper">
+                          <label class="pb-1" for="Tracer">Tracer</label>
+                          <cm-text
+                            id="Tracer"
+                            formControlName="Tracer"
+                            [readonly]="isInquiryMode"
+                            [maxlength]="100"
+                          [cmclass]="hasError(theForm.get('Tracer')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                          [attr.data-testid]="testIds.tracer"
+                          ></cm-text>
+                          @if (hasError(theForm.get('Tracer'))) {
+                          <div class="text-invalid invalid-error pt-1">
+                            {{ validationError(theForm.get('Tracer'), 'Tracer') }}
+                          </div>
+                          }
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- ============ APGAR + Newborn Care (right column) ============ -->
+                    <div class="col-lg-4 col-md-12">
+                      <div class="sub-heading pb-2 pt-1">APGAR</div>
+                      <!-- 13/14/15. APGAR 1 / 5 / 10 min -->
+                      <div class="row">
+                        <div class="col-12 form-icon-wrapper">
+                          <label class="pb-1" for="Apgar1Min">1 min</label>
+                          <cm-text
+                            id="Apgar1Min"
+                            formControlName="Apgar1Min"
+                            [readonly]="isInquiryMode"
+                            [maxlength]="2"
+                            [cmclass]="
+                              hasError(theForm.get('Apgar1Min')) ? 'form-icon-field-invalid' : 'form-icon-field'
+                            "
+                            [attr.data-testid]="testIds.apgar1Min"
+                          ></cm-text>
+                          @if (hasError(theForm.get('Apgar1Min'))) {
+                          <div class="text-invalid invalid-error pt-1">
+                            {{ validationError(theForm.get('Apgar1Min'), '1 min') }}
+                          </div>
+                          }
+                        </div>
+                      </div>
+                      <div class="row pt-2">
+                        <div class="col-12 form-icon-wrapper">
+                          <label class="pb-1" for="Apgar5Min">5 min</label>
+                          <cm-text
+                            id="Apgar5Min"
+                            formControlName="Apgar5Min"
+                            [readonly]="isInquiryMode"
+                            [maxlength]="2"
+                            [cmclass]="
+                              hasError(theForm.get('Apgar5Min')) ? 'form-icon-field-invalid' : 'form-icon-field'
+                            "
+                            [attr.data-testid]="testIds.apgar5Min"
+                          ></cm-text>
+                          @if (hasError(theForm.get('Apgar5Min'))) {
+                          <div class="text-invalid invalid-error pt-1">
+                            {{ validationError(theForm.get('Apgar5Min'), '5 min') }}
+                          </div>
+                          }
+                        </div>
+                      </div>
+                      <div class="row pt-2">
+                        <div class="col-12 form-icon-wrapper">
+                          <label class="pb-1" for="Apgar10Min">10 min</label>
+                          <cm-text
+                            id="Apgar10Min"
+                            formControlName="Apgar10Min"
+                            [readonly]="isInquiryMode"
+                            [maxlength]="2"
+                            [cmclass]="
+                              hasError(theForm.get('Apgar10Min')) ? 'form-icon-field-invalid' : 'form-icon-field'
+                            "
+                            [attr.data-testid]="testIds.apgar10Min"
+                          ></cm-text>
+                          @if (hasError(theForm.get('Apgar10Min'))) {
+                          <div class="text-invalid invalid-error pt-1">
+                            {{ validationError(theForm.get('Apgar10Min'), '10 min') }}
+                          </div>
+                          }
+                        </div>
+                      </div>
+
+                      <div class="sub-heading pb-2 pt-3">Newborn Care</div>
+                      <!-- 16/17. Circumcision + Phototherapy share a row. formControlName binds
+                           through AlloyFormsModule's BooleanValueAccessorDirective
+                           (selector 'sympl-check-box,sympl-toggle').
+                           The DISABLED state is driven from the component, never from the template:
+                           applyGenderRules() disables/clears the Circumcision control for a female
+                           baby, and setInquiryMode() disables the whole form. A [disabled] binding
+                           on a formControlName element would hit Angular's FormControlName
+                           isDisabled setter, whose entire body is a dev-mode console.warn - it
+                           disables nothing. Alloy's ValueAccessor.setDisabledState() does propagate
+                           a disabled FormControl onto the web component. -->
+                      <div class="row checkbox-row">
+                        <div class="col-6">
+                          <div class="checkboxinput checkbox-pad">
+                            <input type="checkbox" id="Circumcision" formControlName="Circumcision" [attr.data-testid]="testIds.circumcision" />
+                            <label for="Circumcision" class="check-box-label">Circumcision</label>
+                          </div>
+                        </div>
+                        <div class="col-6">
+                          <div class="checkboxinput checkbox-pad">
+                            <input type="checkbox" id="Phototherapy" formControlName="Phototherapy" [attr.data-testid]="testIds.phototherapy" />
+                            <label for="Phototherapy" class="check-box-label">Phototherapy</label>
+                          </div>
+                        </div>
+                      </div>
+                      <!-- 18. Special Care Nursery on its own row -->
+                      <div class="row pt-2">
+                        <div class="col-12 checkboxinput checkbox-indent checkbox-pad">
+                          <input type="checkbox" id="SpecialCareNursery" formControlName="SpecialCareNursery" [attr.data-testid]="testIds.specialCareNursery" />
+                          <label for="SpecialCareNursery" class="check-box-label">Special Care Nursery</label>
+                        </div>
+                      </div>
+                      <!-- 19. Feeding Method. cm-staticdropdown is NOT a ControlValueAccessor, so it
+                           is bound with [value] + (dropdownValueChanged), never formControlName
+                           (mirrors sociodemographic-info.component.html:8-13). The option keys ARE
+                           the persisted strings (D-12), so no code/label translation is needed. -->
+                      <div class="row pt-2">
+                        <div class="col-12 form-icon-wrapper staticdropdown">
+                          <cm-staticdropdown
+                            Id="FeedingMethod"
+                            labelName="Feeding Method"
+                            [optionList]="feedingMethodOptions"
+                            [value]="theForm?.get('FeedingMethod')?.value"
+                            [Isdisabled]="isInquiryMode ? true : null"
+                            (dropdownValueChanged)="onFeedingMethodChanged($event)"
+                            [attr.data-testid]="testIds.cmStaticdropdown"
+                          ></cm-staticdropdown>
+                        </div>
+                      </div>
+                      <div class="pb-3"></div>
+                    </div>
+                  </div>
+
+                  <!-- 20. Hidden, non-persisted birth date/time. Legacy keeps the same hidden
+                       control purely to feed the User Fields date/time AppVar; there is no
+                       DateTimeBirth property on ServerClasses.Neonatal, so getPayload() destructures
+                       it out of the payload. -->
+                  <input type="hidden" formControlName="DateTimeBirth" [attr.data-testid]="testIds.dateTimeBirth" />
+                  <div class="pb-4"></div>
+                </form>
+              </div>
+            </tab>
+            <tab
+              id="UserFields"
+              heading="User Fields"
+              (selectTab)="onTabSelect($event); loadUFOnSelect($event)"
+              [customClass]="!isTabValid('UserFields') || isInvalidUF ? 'midastab-invalid' : 'midastab'"
+            >
+              <div class="container-fluid userfields-tab-overflow">
+                @if (loadedUserFields) {
+                <cm-tab-user-fields
+                  [formRawData]="extScreenData"
+                  [isInquiry]="isInquiryMode"
+                  [deferRenderUntilSelected]="true"
+                  [tabIsSelected]="activeTabHeading === 'User Fields'"
+                  [attr.data-testid]="testIds.cmTabUserFields"
+                ></cm-tab-user-fields>
+                }
+              </div>
+            </tab>
+          </tabset>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- bottom bar (footer): Cancel -> Save -> Save & close (+ inquiry Close). Every button is float-end,
+     so DOM order Save & close / Save / Cancel renders left-to-right as Cancel - Save - Save & close.
+     Structure, gating and padding classes mirror Obstetrics (obstetrics.component.html:98-146):
+     the buttons are GATED on isInquiryMode with @if rather than hidden with [hidden]. [hidden] only
+     sets the HTML hidden attribute, which Alloy's own `display` rules on the sympl-*-button host
+     outrank - so a lock-forced read-only load still left Save / Save & close occupying the row (and
+     clickable), which is also what pushed Close out of alignment. -->
+<div class="container-fluid lower-button-bar bottom-buttons global-actions">
+  <div class="row">
+    @if (cptCopyright$ | async) {
+    <div class="col lower-btn-row">
+      <div class="cpt-copyright" [innerHtml]="cptCopyright$ | async | sanitizeHtml"></div>
+    </div>
+    }
+    <div class="col">
+      <div class="row">
+        <div class="col-md-12 lower-btn-row form-lower-button-row">
+          <div class="button-section float-end lower-btn-section padding-right">
+            <!-- Gate on isInquiryMode, not functionCode: a lock-forced read-only load flips isInquiryMode
+                 true while functionCode stays NNE, so the Save buttons must hide in that case too. -->
+            @if (!isInquiryMode) {
+            <sympl-primary-button
+              type="button"
+              text="Save &amp; close"
+              class="text-nowrap button-pad float-end"
+              (click)="saveForm(true)"
+              [attr.data-testid]="testIds.saveCloseBtn"
+            ></sympl-primary-button>
+            <sympl-secondary-button
+              type="button"
+              text="Save"
+              class="text-nowrap button-pad float-end"
+              (click)="saveForm(false)"
+              [attr.data-testid]="testIds.saveBtn"
+            ></sympl-secondary-button>
+            <sympl-tertiary-button
+              type="button"
+              text="Cancel"
+              class="text-nowrap button-pad float-end"
+              (click)="cancelForm(theForm, theData, accessLog); onClosePillFromCancel(storageKey)"
+              [attr.data-testid]="testIds.cancelBtn"
+            ></sympl-tertiary-button>
+            } @else {
+            <sympl-secondary-button
+              type="button"
+              text="Close"
+              class="text-nowrap button-pad float-end"
+              (click)="closeForm()"
+              [attr.data-testid]="testIds.closeBtn"
+            ></sympl-secondary-button>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

@@ -361,9 +361,11 @@ describe('PatientDataManagementComponent', () => {
   });
 
   describe('page-level footer: onSave / onCancel', () => {
-    // `cm-form-footer`'s (save) output: `true`/`false` both mean "run the move" (this screen only
-    // shows Save & close, via [showSave]="false"); `null` is a split-button option, which this footer
-    // never configures, so it must be a no-op.
+    // `cm-form-footer`'s (save) output: `true`/`false` both mean "run the move"; `null` is a
+    // split-button option, which this footer never configures, so it must be a no-op. The footer itself
+    // renders no save button at all now (`[showSave]="false" [showSaveClose]="false"` — Move Encounter
+    // is the sidebar's own footer button), so the live caller of this path is `cancelForm`'s
+    // Unsaved-Changes modal, whose "Save Changes" button routes through `saveForm()`.
     it('onSave(true) should call saveForm()', () => {
       create();
       const moveEncounterSpy = jasmine.createSpy('moveEncounter');

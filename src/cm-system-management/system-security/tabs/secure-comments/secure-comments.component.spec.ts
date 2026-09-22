@@ -138,7 +138,13 @@ describe('SecureCommentsComponent', () => {
       expect(findByLabel(component.nodes, 'System')?.expanded).toBeFalse();
     });
 
-    it('still fully expands new branches that did not exist on the previous build', () => {
+    // AB#1755740: an unseen key ("Care Management" is new this build) has no captured snapshot value
+    // to restore, so its default now comes from whether it has any checked/indeterminate descendant
+    // — mirroring legacy `TreeViewTriState.SetTreeNodeState`'s `Expand = (state == Checked ||
+    // Indeterminate)` rule — rather than unconditionally opening every unseen branch. This one is
+    // fully unchecked (`Secured: false`, no children), so it comes back collapsed. The
+    // previously-seen "System" still keeps the collapsed state set above, unrelated to this rule.
+    it('does not expand a new, fully-unchecked branch that did not exist on the previous build', () => {
       component.theModel = buildModel();
       component.ngDoCheck();
       findByLabel(component.nodes, 'System').expanded = false;
@@ -155,10 +161,7 @@ describe('SecureCommentsComponent', () => {
       component.theModel = grown;
       component.ngDoCheck();
 
-      // Unseen key ("Care Management" is new this build): no captured state to restore, so it keeps
-      // buildNode's own default (expanded) rather than silently rendering collapsed with no
-      // explanation. The previously-seen "System" still keeps the collapsed state set above.
-      expect(findByLabel(component.nodes, 'Care Management')?.expanded).toBeTrue();
+      expect(findByLabel(component.nodes, 'Care Management')?.expanded).toBeFalse();
       expect(findByLabel(component.nodes, 'System')?.expanded).toBeFalse();
     });
   });
@@ -250,6 +253,90 @@ describe('SecureCommentsComponent', () => {
       component.onNodeToggle();
 
       expect(emitted[emitted.length - 1][system.key as string]).toBeFalse();
+    });
+  });
+
+  describe('onTreeClickCapture (AB#1755724 checkbox-click-region guard / AB#1755906 regression)', () => {
+    /**
+     * A minimal stand-in for the real DOM `Element.closest()` chain `onTreeClickCapture` walks — no
+     * rendering needed (see the class doc at the top of this file). `nodeKey`, when set, is what the
+     * simulated toggler's own `.closest('[data-id]')` resolves to.
+     */
+    const fakeClickTarget = (config: { insideTree?: boolean; insideCheckbox?: boolean; insideToggler?: boolean; nodeKey?: string }) => {
+      const togglerStandIn = {
+        closest: (selector: string) =>
+          selector === '[data-id]' && config.nodeKey ? { getAttribute: () => config.nodeKey } : null,
+      };
+      return {
+        closest: (selector: string) => {
+          if (selector === '.secure-comments-tree') return config.insideTree ? {} : null;
+          if (selector === '.p-checkbox') return config.insideCheckbox ? {} : null;
+          if (selector === '.p-tree-toggler') return config.insideToggler ? togglerStandIn : null;
+          return null;
+        },
+      };
+    };
+
+    const fakeEvent = (target: unknown) => ({ target, stopPropagation: jasmine.createSpy('stopPropagation') });
+
+    beforeEach(() => {
+      component.theModel = buildModel();
+      component.ngDoCheck();
+    });
+
+    // AB#1755906: this listener is bound to the whole component host, not just the tree — a click on
+    // "Expand all" / "Collapse all" (outside the tree entirely) must be left alone, or their own
+    // (click) handlers never run (this was the regression: both buttons stopped working).
+    it('does nothing for a click outside the tree (e.g. the Expand all / Collapse all buttons)', () => {
+      const event = fakeEvent(fakeClickTarget({ insideTree: false }));
+
+      component['onTreeClickCapture'](event as unknown as MouseEvent);
+
+      expect(event.stopPropagation).not.toHaveBeenCalled();
+    });
+
+    // AB#1755724: a literal checkbox click must reach PrimeNG's own row-level handler untouched, so
+    // its tri-state propagateSelectionUp/Down still runs.
+    it('lets a literal checkbox click proceed untouched', () => {
+      const event = fakeEvent(fakeClickTarget({ insideTree: true, insideCheckbox: true }));
+
+      component['onTreeClickCapture'](event as unknown as MouseEvent);
+
+      expect(event.stopPropagation).not.toHaveBeenCalled();
+    });
+
+    // AB#1755724: clicking the row background/label (inside the tree, not the checkbox, not the
+    // toggler) must not toggle anything — only stop the click from reaching PrimeNG's row handler.
+    it('stops a row-background/label click but does not toggle or expand anything', () => {
+      const root = component.nodes[0];
+      const wasExpanded = root.expanded;
+      const event = fakeEvent(fakeClickTarget({ insideTree: true }));
+
+      component['onTreeClickCapture'](event as unknown as MouseEvent);
+
+      expect(event.stopPropagation).toHaveBeenCalled();
+      expect(root.expanded).toBe(wasExpanded);
+    });
+
+    // AB#1755724: the toggler drives its own expand/collapse directly (not relying on PrimeNG's
+    // internal stopPropagation — see that bug's RCA), resolving the clicked node via its `[data-id]`.
+    it('toggles the resolved node and stops propagation for a toggler click', () => {
+      const root = component.nodes[0];
+      const wasExpanded = root.expanded;
+      const event = fakeEvent(fakeClickTarget({ insideTree: true, insideToggler: true, nodeKey: root.key as string }));
+
+      component['onTreeClickCapture'](event as unknown as MouseEvent);
+
+      expect(event.stopPropagation).toHaveBeenCalled();
+      expect(root.expanded).toBe(!wasExpanded);
+    });
+
+    // A toggler click resolving to an unknown key (e.g. a stale DOM reference) must not throw.
+    it('does nothing when the toggler resolves to no known node', () => {
+      const event = fakeEvent(fakeClickTarget({ insideTree: true, insideToggler: true, nodeKey: 'not-a-real-key' }));
+
+      expect(() => component['onTreeClickCapture'](event as unknown as MouseEvent)).not.toThrow();
+      expect(event.stopPropagation).toHaveBeenCalled();
     });
   });
 

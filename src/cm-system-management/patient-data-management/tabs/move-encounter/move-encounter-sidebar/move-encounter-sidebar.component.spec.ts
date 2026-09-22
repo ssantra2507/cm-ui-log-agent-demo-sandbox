@@ -1,16 +1,15 @@
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { MoveEncounterSidebarComponent, MoveEncounterSourceSummary } from './move-encounter-sidebar.component';
 import { MoveEncounterTestIds } from '../move-encounter.testids';
+import { MoveEncounterSidebarComponent, MoveEncounterSourceSummary } from './move-encounter-sidebar.component';
 
 describe('MoveEncounterSidebarComponent', () => {
   let component: MoveEncounterSidebarComponent;
   let fixture: ComponentFixture<MoveEncounterSidebarComponent>;
 
-  function byTestId(testId: string): HTMLElement | null {
-    return fixture.nativeElement.querySelector(`[data-testid="${testId}"]`);
-  }
+  const byTestId = (testId: string): HTMLElement | null =>
+    (fixture.nativeElement as HTMLElement).querySelector(`[data-testid="${testId}"]`);
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -97,6 +96,13 @@ describe('MoveEncounterSidebarComponent', () => {
       component.clearDestination.emit();
       expect(emitted).toBeTrue();
     });
+
+    it('should emit move', () => {
+      let emitted = false;
+      component.move.subscribe(() => (emitted = true));
+      component.move.emit();
+      expect(emitted).toBeTrue();
+    });
   });
 
   describe('TEMPLATE — header', () => {
@@ -106,7 +112,8 @@ describe('MoveEncounterSidebarComponent', () => {
       expect(fixture.nativeElement.querySelector('.sidebar-title').textContent).toContain('Move Encounter');
     });
 
-    // The close icon in the header emits `closed`, same as the footer Cancel button.
+    // The close icon in the header emits `closed` — the panel's own dismiss, distinct from the page
+    // exit (Cancel/Close), which stays in the shell's `cm-form-footer`.
     it('should emit closed when the header close icon is clicked', () => {
       fixture.detectChanges();
       let emitted = false;
@@ -133,6 +140,19 @@ describe('MoveEncounterSidebarComponent', () => {
       fixture.detectChanges();
       expect(byTestId(MoveEncounterTestIds.lockBanner)).not.toBeNull();
     });
+
+    // Hand-built replacement for `sympl-message-bar` (D-4) — a plain paragraph carrying the icon and
+    // the raw `lockBanner` string, with no bold lead-in (only the static warning banner below has one).
+    it('should render the warning-triangle icon and the plain lockBanner text', () => {
+      component.lockBanner = 'This encounter is in use and cannot be moved right now.';
+      fixture.detectChanges();
+
+      const banner = byTestId(MoveEncounterTestIds.lockBanner);
+      expect(banner?.querySelector('sympl-icon[name="si-alert-triangle"]')).not.toBeNull();
+      const text = banner?.querySelector('.warning-banner-text');
+      expect(text?.textContent?.trim()).toBe('This encounter is in use and cannot be moved right now.');
+      expect(text?.querySelector('strong')).toBeNull();
+    });
   });
 
   describe('TEMPLATE — warning banner', () => {
@@ -141,6 +161,22 @@ describe('MoveEncounterSidebarComponent', () => {
     it('should always render the warning banner', () => {
       fixture.detectChanges();
       expect(byTestId(MoveEncounterTestIds.warningBanner)).not.toBeNull();
+    });
+
+    // Hand-built replacement for `sympl-message-bar` (D-6 revised) — `warningMessageHeader` renders as
+    // a bold `<strong>` lead-in, `warningMessage` as the plain-weight remainder of the same paragraph.
+    it('should render warningMessageHeader bold and warningMessage as the remainder of one paragraph', () => {
+      component.warningMessageHeader = 'This action cannot be undone.';
+      component.warningMessage = 'The encounter will be permanently moved to the destination patient.';
+      fixture.detectChanges();
+
+      const banner = byTestId(MoveEncounterTestIds.warningBanner);
+      expect(banner?.querySelector('sympl-icon[name="si-alert-triangle"]')).not.toBeNull();
+      const strong = banner?.querySelector('.warning-banner-text strong');
+      expect(strong?.textContent).toContain('This action cannot be undone.');
+      expect(banner?.querySelector('.warning-banner-text')?.textContent).toContain(
+        'The encounter will be permanently moved to the destination patient.'
+      );
     });
   });
 
@@ -162,6 +198,7 @@ describe('MoveEncounterSidebarComponent', () => {
         date: '6/16/2010',
         typeAndFacility: 'I · Midas Medical Center',
         diagnosis: 'Delayed delivery after spontaneous rupture of membranes',
+        diagnosisBlocked: false,
       };
       component.sourceSummary = summary;
       fixture.detectChanges();
@@ -181,6 +218,7 @@ describe('MoveEncounterSidebarComponent', () => {
         date: '6/16/2010',
         typeAndFacility: 'I · Midas Medical Center',
         diagnosis: '',
+        diagnosisBlocked: false,
       };
       component.sourceSummary = summary;
       fixture.detectChanges();
@@ -188,6 +226,24 @@ describe('MoveEncounterSidebarComponent', () => {
       const lines = byTestId(MoveEncounterTestIds.sourceSummary)?.querySelectorAll('.summary-line');
       expect(lines?.length).toBe(1);
       expect(lines?.[0].textContent).toContain(summary.typeAndFacility);
+    });
+
+    // Branch: the privacy profile hides the diagnosis. The text is already empty by the time it reaches
+    // here, so the line has to survive on `diagnosisBlocked` alone — `.private` is what puts the lock
+    // glyph in the text's place (cm-core/styles/privacy.scss), the same as the encounters grid's cell.
+    it('should render an empty diagnosis line carrying the .private lock when the diagnosis is blocked', () => {
+      component.sourceSummary = {
+        date: '6/16/2010',
+        typeAndFacility: 'I · Midas Medical Center',
+        diagnosis: '',
+        diagnosisBlocked: true,
+      };
+      fixture.detectChanges();
+
+      const lines = byTestId(MoveEncounterTestIds.sourceSummary)?.querySelectorAll('.summary-line');
+      expect(lines?.length).toBe(2);
+      expect(lines?.[1].classList).toContain('private');
+      expect(lines?.[1].textContent?.trim()).toBe('');
     });
   });
 
@@ -215,6 +271,18 @@ describe('MoveEncounterSidebarComponent', () => {
       expect(card?.textContent).toContain('5/13/1958');
       expect(card?.textContent).toContain('365-44-8699');
       expect(byTestId(MoveEncounterTestIds.selectDestinationBtn)).toBeNull();
+    });
+
+    // Three cells (Moving to / DOB / MRN) are separated by two vertical `sympl-separator`s, and the
+    // "Moving to" value is the one bolded value in the card (`fw-bold`).
+    it('should render two vertical separators between the three destination-card cells', () => {
+      component.destinationPatientOID = 42;
+      component.destinationPatientLabel = 'Dee, Laura';
+      fixture.detectChanges();
+
+      const card = byTestId(MoveEncounterTestIds.destinationCard);
+      expect(card?.querySelectorAll('sympl-separator[type="vertical"]').length).toBe(2);
+      expect(card?.querySelector('.destination-card-value.fw-bold')?.textContent).toContain('Dee, Laura');
     });
 
     // Fallback text when the label/DOB/MRN inputs are empty strings (`|| 'Selected patient'` / `'—'`).
@@ -263,7 +331,15 @@ describe('MoveEncounterSidebarComponent', () => {
       component.isPanelInquiry = true;
       fixture.detectChanges();
 
-      expect((byTestId(MoveEncounterTestIds.selectDestinationBtn) as any)?.disabled).toBeTrue();
+      expect((byTestId(MoveEncounterTestIds.selectDestinationBtn) as HTMLButtonElement)?.disabled).toBeTrue();
+    });
+
+    it('should NOT disable the select-destination trigger when isPanelInquiry is false', () => {
+      component.destinationPatientOID = 0;
+      component.isPanelInquiry = false;
+      fixture.detectChanges();
+
+      expect((byTestId(MoveEncounterTestIds.selectDestinationBtn) as HTMLButtonElement)?.disabled).toBeFalse();
     });
 
     it('should disable the destination card clear button when isPanelInquiry is true', () => {
@@ -280,6 +356,53 @@ describe('MoveEncounterSidebarComponent', () => {
       fixture.detectChanges();
 
       expect((byTestId(MoveEncounterTestIds.clearDestinationBtn) as HTMLButtonElement)?.disabled).toBeFalse();
+    });
+  });
+
+  describe('TEMPLATE — panel footer (Move Encounter)', () => {
+    // The panel owns the screen's one mutating action; the page exit (Cancel/Close) stays in the shell's
+    // `cm-form-footer`, so this footer renders exactly one button.
+    it('should render the Move Encounter button as the footer\'s only button', () => {
+      fixture.detectChanges();
+
+      const footer = (fixture.nativeElement as HTMLElement).querySelector('.sidebar-footer');
+      expect(footer).not.toBeNull();
+      expect(footer?.querySelectorAll('.footer-buttons > *').length).toBe(1);
+      const moveBtn = byTestId(MoveEncounterTestIds.moveBtn);
+      expect(moveBtn?.tagName.toLowerCase()).toBe('sympl-primary-button');
+      expect((moveBtn as HTMLElement & { text?: string })?.text ?? moveBtn?.getAttribute('text')).toBe(
+        'Move Encounter'
+      );
+    });
+
+    it('should emit move when the Move Encounter button is clicked', () => {
+      fixture.detectChanges();
+      let emitted = false;
+      component.move.subscribe(() => (emitted = true));
+
+      byTestId(MoveEncounterTestIds.moveBtn)?.dispatchEvent(new Event('click'));
+
+      expect(emitted).toBeTrue();
+    });
+
+    // Disabled by `isPanelInquiry` only — the lock-contention modal promises "Every action in this panel
+    // is disabled except Cancel", and Cancel is the page footer's, not this one's.
+    it('should disable the Move Encounter button when isPanelInquiry is true', () => {
+      component.isPanelInquiry = true;
+      fixture.detectChanges();
+
+      expect((byTestId(MoveEncounterTestIds.moveBtn) as HTMLButtonElement)?.disabled).toBeTrue();
+    });
+
+    // Deliberately NOT gated on the parent's `canMove()`: with no encounter/destination picked yet the
+    // click still has to reach `moveEncounter()`, which is what raises the specific legacy-worded error.
+    it('should leave the Move Encounter button enabled with no destination selected', () => {
+      component.isPanelInquiry = false;
+      component.destinationPatientOID = 0;
+      component.sourceSummary = null;
+      fixture.detectChanges();
+
+      expect((byTestId(MoveEncounterTestIds.moveBtn) as HTMLButtonElement)?.disabled).toBeFalse();
     });
   });
 });

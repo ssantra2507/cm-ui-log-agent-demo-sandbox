@@ -66,6 +66,22 @@ export class FeatureAccessGuard implements CanActivate {
         if (this.authenticationService.hasFunctionOrWorklistFunctionSecurity('REXQM', true, true, true, false)) {
           return true;
         }
+      }
+      // A user with Infection Control access (IE/II) but no Microbiology Entry/Inquiry access (MICE/MICI)
+      // still needs to open a microbiology result reached via Infection Control's "More…" redirect — the
+      // form is then shown in Read-Only mode (InfectionResultEntryComponent forces isInquiryMode when
+      // MICE/MICI are both missing). Stakeholder decision 2026-08-21: show read-only instead of hiding
+      // the redirect, mirroring the Risk Event -> QM `REXQM` read-only pattern above.
+      else if (state?.url?.toLowerCase().startsWith('/microbiology/microresult')) {
+        if (
+          this.authenticationService.hasFunctionOrWorklistFunctionSecurity('IE', true, useWorkListPermissions) ||
+          this.authenticationService.hasFunctionOrWorklistFunctionSecurity('II', true, useWorkListPermissions)
+        ) {
+          return true;
+        }
+        const securityURL = this.router.parseUrl(GlobalErrorHandler.ErrorPage);
+        securityURL.queryParams = { access: functionCode };
+        return securityURL;
       } else {
         const securityURL = this.router.parseUrl(GlobalErrorHandler.ErrorPage);
         securityURL.queryParams = { access: functionCode };

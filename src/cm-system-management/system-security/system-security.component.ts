@@ -503,24 +503,20 @@ export class SystemSecurityComponent
    */
   protected initializePageTracking(): void {
     const componentKey = this.moduleFunction.GetPillKey(this.functionCode, 0, 0, 0);
-    const routeArr = this.moduleFunction.GetRouteParams(this.moduleFunction.DefaultRoute, this.functionCode, 0, 0, 0);
 
     const fromStorage = this.getOrInitializePill({
       Name: this.title,
       Description: this.activeTabDescriptor?.label ?? '',
-      Route: routeArr.join('/'),
+      // Use the actual router URL (path only, no query params or fragment) rather than
+      // routeArr.join('/') — the latter produces a double slash ('/system-security//SD') because
+      // DefaultRoute ends with '/' and GetRouteParams returns ['/system-security/', functionCode].
+      // The double slash means subsequent route lookups in getOrInitializePill fail when the stored
+      // pill's route was later rewritten to a clean URL by syncPillToTab. Query params and fragments
+      // are stripped so they are not baked into the canonical route, which would break pill matching
+      // when the component is initialised with a URL that carries transient extras.
+      Route: this.router.url.split('?')[0].split('#')[0],
       componentKey,
     });
-
-    // Covers both the live-switch case (this shell already mounted, a different code just clicked —
-    // arrives as a `pillTabSwitch` emission) and the not-mounted case (this instance was just
-    // constructed for the click because `Navigation.renavigate()` had to re-navigate here to the
-    // sibling pill's OWN route, carrying the actually-requested code via nav state instead — replayed
-    // synchronously by `listenForSiblingTabSwitch` itself). Called here, before the access-log call
-    // below reads `activeTabId()`, so a not-mounted-case correction lands before it — otherwise a
-    // Favorite click for e.g. CS while SD's pill was open would log Access against SD. Mirrors
-    // files-and-interfaces.component.ts:220.
-    this.listenForSiblingTabSwitch(this.tabToFunctionCode, (tabId) => this.focusSiblingTab(tabId), this.destroyRef);
 
     // When APIs are slow, a destroyed HomeComponent's async continuation (encryptString resolves
     // after ~7 s) calls initializePageTracking() → selectItem(homeIndex), deselecting this pill,
@@ -544,7 +540,27 @@ export class SystemSecurityComponent
         this.secureOverride = stored.secureOverride ?? false;
         this.assignDataFromStorage(stored);
       }
-    } else {
+    }
+
+    // Set footer AFTER assignDataFromStorage so activeTabDescriptor reflects the restored tab
+    // rather than the stale initial-route tab. Still before listenForSiblingTabSwitch so the sync
+    // not-mounted-case replay (requestedSiblingFunctionCode → syncPillToTab) can override
+    // componentKey without being overwritten by a subsequent updateMyFooter call.
+    this.updateMyFooter({ componentKey, description: this.activeTabDescriptor?.label ?? '' });
+
+    // Covers both the live-switch case (this shell already mounted, a different code just clicked —
+    // arrives as a `pillTabSwitch` emission) and the not-mounted case (this instance was just
+    // constructed for the click because `Navigation.renavigate()` had to re-navigate here to the
+    // sibling pill's OWN route, carrying the actually-requested code via nav state instead — replayed
+    // synchronously by `listenForSiblingTabSwitch` itself). Placed AFTER `assignDataFromStorage` so
+    // the not-mounted-case sync replay wins over the session-stored tab (assignDataFromStorage
+    // restores the last active tab, which would otherwise override the tab the user actually clicked).
+    // Still before the access-log call below, so a not-mounted-case correction lands before it —
+    // otherwise a Favorite click for e.g. CS while SD's pill was open would log Access against SD.
+    // Mirrors files-and-interfaces.component.ts:220.
+    this.listenForSiblingTabSwitch(this.tabToFunctionCode, (tabId) => this.focusSiblingTab(tabId), this.destroyRef);
+
+    if (!fromStorage) {
       // Access audit on first open only (D-16 / the Create-Modify-Access matrix): a pill restore is
       // not a new access. Logged against the tab the user actually landed on (`activeTabId`), which
       // can differ from the requested `functionCode` when that code turned out not to be accessible
@@ -554,8 +570,6 @@ export class SystemSecurityComponent
         this.logTabAccessOnce(landedTab);
       }
     }
-
-    this.updateMyFooter({ componentKey, description: this.activeTabDescriptor?.label ?? '' });
 
     // CF-005: the pill "X" must run the same path as Cancel, and the subscription has to be outside
     // the `fromStorage` branch — the footer only emits for the selected pill, and a freshly opened
@@ -740,9 +754,13 @@ export class SystemSecurityComponent
         // Round-trip contract: the text legacy reads back lives at
         // Facilities[0].ConfidentialityStatement, so it is written onto the control the save payload
         // reads rather than only being displayed.
+        let statementText = (statement?.Facilities?.[0]?.ConfidentialityStatement ?? '').replace(/\r/g, '').replace(/\n+$/, '');
+        if (statementText.charCodeAt(0) === 4) {
+          statementText = statementText.split('\n').slice(1).join('\n');
+        }
         this.tabForm(SystemSecurityTabId.ConfidentialityStatement)
           ?.get(CONFIDENTIALITY_STATEMENT_CONTROL)
-          ?.setValue(statement?.Facilities?.[0]?.ConfidentialityStatement ?? '', { emitEvent: false });
+          ?.setValue(statementText, { emitEvent: false });
         this.applyLockState(SystemSecurityTabId.ConfidentialityStatement, statement?.LockID, statement?.LockMessage);
         this.finishTabLoad(SystemSecurityTabId.ConfidentialityStatement);
       },
@@ -1250,8 +1268,16 @@ export class SystemSecurityComponent
    */
   private buildConfidentialityStatementPayload(): ConfidentialityStatement {
     const existing = this.theData?.ConfidentialityStatement ?? {};
-    const text: string =
-      this.tabForm(SystemSecurityTabId.ConfidentialityStatement)?.get(CONFIDENTIALITY_STATEMENT_CONTROL)?.value ?? '';
+    let text: string = (
+      this.tabForm(SystemSecurityTabId.ConfidentialityStatement)?.get(CONFIDENTIALITY_STATEMENT_CONTROL)?.value ?? ''
+    ).replace(/\r/g, '').replace(/\n+$/, '');
+
+    // cm-comment's updateValues() writes a charCode(4)-prefixed staging value back to the external
+    // control to signal an uncommitted new comment. Strip that internal marker (and its header line)
+    // before sending to the server — cm-comment's own code documents this as a required pre-save step.
+    if (text.charCodeAt(0) === 4) {
+      text = text.split('\n').slice(1).join('\n');
+    }
 
     const facilities: ConfidentialityStatementFacility[] = [...(existing.Facilities ?? [])];
     const existingRow = facilities[0] ?? {};
@@ -1407,9 +1433,15 @@ export class SystemSecurityComponent
       this.enableRestoredTab(SystemSecurityTabId.SecureComments);
     }
     if (this.loadedTabs.has(SystemSecurityTabId.ConfidentialityStatement)) {
+      let restoredText = (
+        this.theData?.ConfidentialityStatement?.Facilities?.[0]?.ConfidentialityStatement ?? ''
+      ).replace(/\r/g, '').replace(/\n+$/, '');
+      if (restoredText.charCodeAt(0) === 4) {
+        restoredText = restoredText.split('\n').slice(1).join('\n');
+      }
       this.tabForm(SystemSecurityTabId.ConfidentialityStatement)
         ?.get(CONFIDENTIALITY_STATEMENT_CONTROL)
-        ?.setValue(this.theData?.ConfidentialityStatement?.Facilities?.[0]?.ConfidentialityStatement ?? '', {
+        ?.setValue(restoredText, {
           emitEvent: false,
         });
       this.enableRestoredTab(SystemSecurityTabId.ConfidentialityStatement);

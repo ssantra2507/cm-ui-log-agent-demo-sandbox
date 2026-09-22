@@ -10,6 +10,7 @@ import {
   EncounterSecurityMessage,
   EpisodeLUParameters,
   EpisodeLUResults,
+  EpisodeLUResultsEpisode,
   FunctionLevel,
   HCMService,
   MidasFunctions,
@@ -47,6 +48,9 @@ import {
 } from 'src/cm-services/public-api';
 import { NavigatePillsService } from 'src/cm-services/app/navigate-pills.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { MicrobiologyService } from 'src/cm-services/microbiology/microbiology.service';
+import { QMService } from 'src/cm-services/qm/qm.service';
+import { NeonatalService } from 'src/cm-services/qm/neonatal.service';
 import { DictionaryEnum } from '../../classes/dictionaries';
 import { fieldMarkupText, Utilities } from '../../classes/utilities';
 import { EpisodeselectComponent } from '../episodeselect/episodeselect.component';
@@ -287,7 +291,14 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     protected route: ActivatedRoute,
     private dictService: DictionaryService,
     private hcmApiService: HCMService,
-    protected toastService: ToastNotificationService
+    protected toastService: ToastNotificationService,
+    private microbiologyService: MicrobiologyService,
+    // Passed into Navigation so the Obstetrics male/baby eligibility gate runs at the lookup, before
+    // the OB form is opened (blocks navigation for a male/newborn patient instead of opening + refusing).
+    private qmService: QMService,
+    // Passed into Navigation so the Neonatal mother eligibility gate runs at the lookup, before the
+    // Neonatal form is opened (blocks navigation for a mother patient instead of opening + refusing).
+    private neonatalService: NeonatalService
   ) {
     super();
   }
@@ -395,6 +406,18 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         this.showButtonCurrentEncounter = false;
         break;
       }
+      case MidasFunctions.BE:
+      case MidasFunctions.BI:
+      case MidasFunctions.DTE:
+      case MidasFunctions.DTI:
+      case MidasFunctions.OBE:
+      case MidasFunctions.OBI:
+      case MidasFunctions.NNE:
+      case MidasFunctions.NNI:
+        // QM sub-modules (Blood Bank/Drug Therapy/Obstetrics/Neonatal) search by Facility, not Event Number.
+        this.hideEventNumberField = true;
+        this.isFacilitySearchShown = true;
+        break;
     }
 
     this.centerButtons = !this.showAddToPatientTypeButtons;
@@ -1159,7 +1182,9 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                     this.modalService,
                     this.openitemsService,
                     this.lockingService,
-                    this.encounterService
+                    this.encounterService,
+                    this.qmService,
+                    this.neonatalService
                   );
                   // Check sub-level securities
                   if (finalResponse.IsSecured) {
@@ -2368,6 +2393,46 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       this.inquiryResponse = undefined;
       this.hasSecurityForEncounter = true;
       this.coreService.focusFunctionCode.next(this.cmFunction.FunctionCode);
+
+      // Infection Control (MICE/MICI) - fetch micro results and show episode selection before navigating
+      if ([MidasFunctions.MICE, MidasFunctions.MICI].includes(this.cmFunction.FunctionCode as MidasFunctions)) {
+        this.subSink.sink = this.microbiologyService.getMicroResults(encounterOID).subscribe({
+          next: (response) => {
+            const results = response?.Results || [];
+            if (results.length > 0) {
+              const episodeLUResults: EpisodeLUResults = {
+                FunctionCode: this.cmFunction.FunctionCode,
+                PatientOID: this.selectedPatient.OID,
+                EncounterOID: encounterOID,
+                Caption: 'Microbiology results',
+                ColumnHeaders: ['Collect date/time', 'Test', 'Culture source', 'Organism', 'Status', 'Last update', 'Review status', 'Attach/Import'],
+                Episodes: results.map((r) => ({
+                  OID: r.OID,
+                  Fields: [
+                    r.CollectDate ? `${r.CollectDate} ${r.CollectTime || ''}`.trim() : '',
+                    r.DiagnosticTest?.Name || '',
+                    r.CultureSource?.Name || '',
+                    r.Organisms?.map((o) => o.Organism?.Name).filter(Boolean).join(', ') || '',
+                    r.ResultStatus || '',
+                    r.LastUpdateDate ? `${r.LastUpdateDate} ${r.LastUpdateTime || ''}`.trim() : '',
+                    r.ResultReviewStatus?.Name || '',
+                    r.AttachImportFlag || '',
+                  ],
+                  IsSecured: false,
+                } as EpisodeLUResultsEpisode)),
+              };
+              this.openEpisodeSelection(episodeLUResults);
+            } else {
+              this.openModuleForm(encounterOID, this.selectedPatient.OID, 0, '');
+            }
+          },
+          error: () => {
+            this.openModuleForm(encounterOID, this.selectedPatient.OID, 0, '');
+          },
+        });
+        return;
+      }
+
       this.subSink.sink = this.coreService
           .getEpisodes(
             this.cmFunction.FunctionCode,
@@ -2419,10 +2484,11 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                   this.openModuleForm(encounterOID, this.selectedPatient.OID, 0, '');
                 }
               } else if (
-                this.functionDefn.AllowSelectEpisode &&
+                (this.functionDefn.AllowSelectEpisode &&
                 (this.functionDefn?.InquireMode ||
                   this.cmFunction.FunctionCode.endsWith('I') ||
-                  this.cmFunction.LookupOptions?.RequireEpisode)
+                  this.cmFunction.LookupOptions?.RequireEpisode))
+                  && (this.functionDefn?.EpisodeLURef)
               ) {
                 if (this.cmFunction.FunctionCode === 'URSI') {
                   let Newepisode;
@@ -2614,21 +2680,19 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           }
           this.openModuleForm(encounterOID, patientOID, 0, nonPatientName);
         } else {
-          let functionCode = null;
-          functionCode = this.cmFunction?.LookupOptions?.ReadOnly
+          const functionCode = this.cmFunction?.LookupOptions?.ReadOnly
             ? this.inquiryFunctionCode
             : episodeModal.content.episoderesult.FunctionCode;
-          this.openModuleForm(
-            episodeModal.content.episoderesult.EncounterOID,
-            episodeModal.content.episoderesult.PatientOID || 0,
-            typeof episodeModal.content.formResult !== 'string' ? episodeModal.content.formResult?.OID : null,
-            nonPatientName,
-            functionCode
-          );
+          const selectedEpisodeOID = typeof episodeModal.content.formResult !== 'string' ? episodeModal.content.formResult?.OID : null;
+          const selectedEncounterOID = episodeModal.content.episoderesult.EncounterOID;
+          const selectedPatientOID = episodeModal.content.episoderesult.PatientOID || 0;
+
+          this.openModuleForm(selectedEncounterOID, selectedPatientOID, selectedEpisodeOID, nonPatientName, functionCode);
         }
       }
     });
   }
+
   isFutureDate(dateString: string): boolean {
     const today = new Date();
     const date = new Date(dateString);
@@ -2718,7 +2782,9 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       this.modalService,
       this.openitemsService,
       this.lockingService,
-      this.encounterService
+      this.encounterService,
+      this.qmService,
+      this.neonatalService
     );
 
     if (this.focusDefn) {
@@ -3044,7 +3110,9 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           this.modalService,
           this.openitemsService,
           this.lockingService,
-          this.encounterService
+          this.encounterService,
+          this.qmService,
+          this.neonatalService
         );
 
         this.navParams = episodeModal.content.formResult;

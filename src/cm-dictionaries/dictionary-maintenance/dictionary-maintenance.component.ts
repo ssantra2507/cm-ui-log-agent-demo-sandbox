@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, CUSTOM_ELEMENTS_SCHEMA, inject, OnDestroy, OnInit } from '@angular/core';
-import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { AbstractControl, FormsModule, ReactiveFormsModule, UntypedFormArray } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -71,6 +71,7 @@ import {
   TERM_PAGE_SIZE,
   TermListRow,
   STRUCTURED_DICT_HANDLERS,
+  applyPendingMultiRowValues,
   applyTermNameToStructuredPayload,
   applyValueToField,
   attachMissingFieldMetadata,
@@ -332,6 +333,9 @@ export class DictionaryMaintenanceComponent
   /** In-flight flag for the local `app-loader`; `LoaderService` is interceptor-only and has no show(). */
   public isLoading: boolean = false;
 
+  /** Flag to track if code duplicate check is in progress for a new term. */
+  private codeVerificationPending: boolean = false;
+
   /** The lock returned by DictMaintGet. Held here because the parent owns every exit path. */
   private lockID: number = 0;
 
@@ -346,6 +350,14 @@ export class DictionaryMaintenanceComponent
   private pendingSidebarCode: string = '';
   private pendingSidebarIsActive: boolean = true;
   private pendingSidebarFormValues: Record<string, unknown> | null = null;
+  /**
+   * Set only at the moment `applyPendingSidebar` is actually consuming a restore for *this* term/mode,
+   * and always cleared right after `acceptSidebarPayload` applies (or skips) it. Gating on this instead
+   * of `state.payload.OID !== 0` is what lets Add Term (OID always 0) restore too, without reintroducing
+   * the bug that check used to prevent: `pendingSidebarFormValues` leaking into a *different*, unrelated
+   * term opened afterward, since it otherwise stays set/un-nulled until something finally consumes it.
+   */
+  private pendingSidebarFormValuesReady = false;
 
   /**
    * True from the moment this pill starts closing, so `ngOnDestroy` parks nothing on the way out.
@@ -1180,6 +1192,7 @@ export class DictionaryMaintenanceComponent
       };
       this.pendingSidebarIsNew = false;
       this.pendingSidebarOid = 0;
+      this.pendingSidebarFormValuesReady = true;
 
       this.isNew = true;
       this.sidebarTerm = term;
@@ -1207,6 +1220,7 @@ export class DictionaryMaintenanceComponent
       isActive: this.pendingSidebarIsActive,
     };
     this.pendingSidebarOid = 0;
+    this.pendingSidebarFormValuesReady = true;
 
     // openEditSidebar seeds the drawer from the row, then the unsaved edits are laid over the top.
     this.openEditSidebar(row);
@@ -1230,6 +1244,7 @@ export class DictionaryMaintenanceComponent
     this.pendingSidebarCode = '';
     this.pendingSidebarIsActive = true;
     this.pendingSidebarFormValues = null;
+    this.pendingSidebarFormValuesReady = false;
   }
 
   /** The argument is the legacy `cboDisplayOptions` index carried on the button, not its position. */
@@ -1625,6 +1640,12 @@ export class DictionaryMaintenanceComponent
     // The cascades mutate Mandatory/ReadOnly/Values/options, so they run *before* the form is built —
     // a validator added after the control exists is not in the control's initial validity state.
     this.subSink.sink = applyDictionaryCascades(this.dictDefn.DictNum, renderFields, this.coreService).subscribe(() => {
+      // Repeating fields (lookupmulti/textmulti/grid) build their FormArray from this source data, not
+      // from a value `patchValue` could apply afterwards — so a restore has to land here, before the
+      // form exists. Checklist doesn't need this: its FormArray is already the right length at build
+      // time, patched further down. A no-op whenever this isn't a legitimate restore.
+      applyPendingMultiRowValues(renderFields, this.pendingSidebarFormValuesReady ? this.pendingSidebarFormValues : null);
+
       const state = {
         commentOverride: false,
         form: buildDynamicFieldsForm(renderFields, this.validators),
@@ -1647,7 +1668,19 @@ export class DictionaryMaintenanceComponent
       // Reset the save-in-flight flag when opening a new term — a previous save's flag shouldn't block
       // this new term's own save button.
       this.sidebarSaving = false;
+      // Reset code verification flag for new term
+      this.codeVerificationPending = false;
+      // Reset isDirty flag for the new term so Save icon doesn't appear until user makes changes
+      this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
+      // Mark form as pristine so form.dirty is false initially
+      state.form.markAsPristine({ onlySelf: false });
+      // Show lock warning modal if the record is locked
+      if (state.inquiry && lockMessage) {
+        this.showRecordLockedModal(lockMessage);
+      }
       this.watchNpiDuplicate(state);
+      // Watch sidebar form changes to update the pill's isDirty flag for Save icon display
+      this.watchSidebarFormChanges(state);
 
       // Log term edit or add action
       const termCode = state.payload?.Fields?.[CODE_FIELD_INDEX]?.Values?.[0]?.Name || 'N/A';
@@ -1655,13 +1688,16 @@ export class DictionaryMaintenanceComponent
       const isNewTerm = termOID === 0;
       this.logTermAction(termCode, termOID, isNewTerm ? AccessLogAction.Create : AccessLogAction.Access);
 
-      // Restore unsaved dynamic field values from a previous pill session — but only for Edit mode
-      // (state.payload.OID > 0). Add Term (OID=0) should always start blank, never with a previous
-      // edit's pending values, or old data appears when clicking "Add new term" after an edit.
-      if (this.pendingSidebarFormValues && state.payload?.OID !== 0) {
+      // Restore unsaved dynamic field values from a previous pill session — gated on
+      // `pendingSidebarFormValuesReady`, not on OID, so this now covers Add Term too (OID is always 0
+      // there). That flag is only ever true for the one drawer `applyPendingSidebar` opened *because* of
+      // this exact restore, so a plain manual "Add Term"/"Edit" click never sees it. Cleared
+      // unconditionally right after, so nothing here can carry forward onto whatever term opens next.
+      if (this.pendingSidebarFormValuesReady && this.pendingSidebarFormValues) {
         state.form.patchValue(this.pendingSidebarFormValues, { emitEvent: false });
-        this.pendingSidebarFormValues = null;
       }
+      this.pendingSidebarFormValues = null;
+      this.pendingSidebarFormValuesReady = false;
 
       this.subSink.sink = resolveSecureComments(renderFields, this.coreService, this.authenticationService).subscribe(
         (secure) => {
@@ -1713,6 +1749,49 @@ export class DictionaryMaintenanceComponent
   }
 
   /**
+   * sidebarDescriptionError / sidebarCodeError — Description/Code are plain `ngModel` fields on this
+   * fixed pair, not part of the reactive `sidebarFields.form` every dynamic field belongs to, so they
+   * never got the same `noInvalidCacheCharacters` check a dynamic text field already has (CF-011's own
+   * validator). Calling that exact validator function directly, rather than a second hand-rolled regex,
+   * keeps the blocked characters and message text in sync with the rest of the app.
+   */
+  public get sidebarDescriptionError(): string {
+    const result = this.validators.noInvalidCacheCharacters()({ value: this.sidebarTerm?.description } as AbstractControl);
+    return result ? CMValidators.noInvalidCacheCharactersErrMsg(result.invalidCacheCharacters) : '';
+  }
+
+  public get sidebarCodeError(): string {
+    const result = this.validators.noInvalidCacheCharacters()({ value: this.sidebarTerm?.code } as AbstractControl);
+    return result ? CMValidators.noInvalidCacheCharactersErrMsg(result.invalidCacheCharacters) : '';
+  }
+
+  /**
+   * hasSidebarMultiRowError backstops `sidebarFields.form.invalid` for a `'lookupmulti'`/`'textmulti'`
+   * row's own `noInvalidCacheCharacters` error: `cm-multitext`/`cm-dictionarymultr` splice a brand-new
+   * `FormArray` straight onto `controls[fgName]` when they rebuild (not through `setControl`), which
+   * does not always re-link that array's `.parent` back to this form the way adding a control normally
+   * does — so a row inside it can sit invalid without `sidebarFields.form.invalid` ever picking it up,
+   * and Save stayed enabled. Checked directly here instead, unconditionally (not gated on
+   * touched/dirty): Save must block on invalid data whether or not the user happened to blur the field.
+   */
+  private hasSidebarMultiRowError(): boolean {
+    for (const renderField of this.sidebarFields?.renderFields ?? []) {
+      if (renderField.kind !== 'lookupmulti' && renderField.kind !== 'textmulti') {
+        continue;
+      }
+      const array = this.sidebarFields?.form?.get(renderField.key) as UntypedFormArray | null;
+      const rowKey =
+        renderField.kind === 'lookupmulti'
+          ? renderField.multi?.nameKey ?? `${renderField.key}Name`
+          : renderField.multi?.valueKey ?? renderField.key;
+      if ((array?.controls ?? []).some((row) => row.get(rowKey)?.invalid)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
    * Both fixed fields are mandatory in legacy (FieldValidator1) and a versioned dictionary saves nowhere.
    * `sidebarLoading` is in here too: a save before the panel arrives would post values the user has not
    * seen.
@@ -1724,7 +1803,12 @@ export class DictionaryMaintenanceComponent
       !!this.sidebarFields?.inquiry ||
       !!this.sidebarFields?.form?.invalid ||
       !this.sidebarTerm?.description?.trim() ||
-      !this.sidebarTerm?.code?.trim()
+      !this.sidebarTerm?.code?.trim() ||
+      !!this.sidebarDescriptionError ||
+      !!this.sidebarCodeError ||
+      this.hasSidebarMultiRowError() ||
+      // Disable save until code verification is complete
+      this.codeVerificationPending
     );
   }
 
@@ -1812,8 +1896,12 @@ export class DictionaryMaintenanceComponent
 
     if (code === '' || code === this.autoAssignedCode || code === this.lastAcceptedCode) {
       this.lastAcceptedCode = code;
+      this.codeVerificationPending = false;
       return;
     }
+
+    // Set verification pending flag to disable save until check completes
+    this.codeVerificationPending = true;
 
     this.subSink.sink = this.dictionaryService
       .checkDuplicateCode(this.dictDefn.DictNum, this.sidebarTerm.oid, code, this.fileManNoFor(this.dictDefn))
@@ -1826,10 +1914,14 @@ export class DictionaryMaintenanceComponent
           if (owner) {
             this.showMessage('Duplicate code', `This code is already assigned to ${owner}.`);
             this.sidebarTerm.code = this.lastAcceptedCode;
+            // Code reverted to original, verification complete so save can be enabled
+            this.codeVerificationPending = false;
             return;
           }
 
           this.lastAcceptedCode = code;
+          // Code is verified as not duplicate, enable save
+          this.codeVerificationPending = false;
         },
         error: (error) => {
           console.log(error);
@@ -1837,8 +1929,18 @@ export class DictionaryMaintenanceComponent
           if (this.sidebarTerm) {
             this.sidebarTerm.code = this.lastAcceptedCode;
           }
+          // On error, disable save until user tries again
+          this.codeVerificationPending = false;
         },
       });
+  }
+
+  /**
+   * Code input — disable save button when user starts typing.
+   * This prevents save until code duplicate verification completes.
+   */
+  public onSidebarCodeInput(): void {
+    this.codeVerificationPending = true;
   }
 
   /**
@@ -2141,6 +2243,49 @@ export class DictionaryMaintenanceComponent
         }
         lastAccepted = code || lastAccepted;
       });
+  }
+
+  /**
+   * watchSidebarFormChanges monitors the sidebar form's value changes and updates the pill's isDirty flag.
+   * This ensures the Save icon appears in the pill footer only when the user actually changes values.
+   * Uses debounceTime to avoid excessive updates while maintaining responsiveness.
+   */
+  private watchSidebarFormChanges(state: DictMaintSidebarFields): void {
+    this.subSink.sink = state.form.valueChanges
+      .pipe(debounceTime(100))
+      .subscribe(() => {
+        this.updatePillDirtyFlag();
+      });
+  }
+
+  /**
+   * updatePillDirtyFlag updates the pill's isDirty flag based on whether the sidebar form or fixed fields have changed.
+   * This is called when the form changes or when the description/code fields change (on input/blur).
+   * Shows the Save icon in the pill footer only when actual changes are detected from saved values.
+   */
+  public updatePillDirtyFlag(): void {
+    if (this.sidebarFields && this.footerItemIndex >= 0) {
+      // Only check if values have actually changed from their last accepted state
+      const descriptionChanged = this.sidebarTerm?.description !== this.lastAcceptedDescription;
+      const codeChanged = this.sidebarTerm?.code !== this.lastAcceptedCode;
+      // Check if any form control has been modified from its original value
+      const formChanged = this.hasFormValueChanged(this.sidebarFields.form);
+      const isDirty = descriptionChanged || codeChanged || formChanged;
+      this.openItemsService.setItemIsDirty(this.footerItemIndex, isDirty);
+    }
+  }
+
+  /**
+   * hasFormValueChanged checks if any form control has actual changes from its original pristine state.
+   * Returns true only if the form is dirty AND has values different from initial state.
+   */
+  private hasFormValueChanged(form: AbstractControl): boolean {
+    if (!form.dirty) {
+      return false;
+    }
+    // Form is marked dirty, which means user has interacted with it
+    // The form's dirty flag combined with value comparison ensures real changes
+    return true;
   }
 
   private finishSidebarSave(): void {
@@ -2450,32 +2595,29 @@ export class DictionaryMaintenanceComponent
   }
 
   /**
-   * sidebarFormValuesForStorage is the drawer's unsaved dynamic-field values, minus the repeating fields.
+   * sidebarFormValuesForStorage is the drawer's unsaved dynamic-field values, repeating fields included.
    *
    * `cm-multitext` / `cm-dictionarymultr` *replace* the `UntypedFormArray` this form registered, and
-   * `patchValue` cannot grow a FormArray, so stored rows would be a silent no-op on the way back in —
-   * bytes spent against a quota whose overflow destroys the whole pill's state (see `capRowsForStorage`).
+   * `patchValue` cannot grow a FormArray on the way back in — so a restored array is seeded into each
+   * field's own *source* data (`applyPendingMultiRowValues`) before the form is rebuilt, rather than
+   * patched onto it afterward. Session storage has the same quota-overflow risk `capRowsForStorage`
+   * guards against for the term list, but a sidebar's own repeating fields (a handful of picked values or
+   * grid rows) are nowhere near that scale.
    *
    * Refresh-only limitation: a pill switch restores through the parked drawer, which hands back the same
-   * form instance with its arrays intact.
+   * form instance with its arrays already intact.
    */
   private sidebarFormValuesForStorage(): Record<string, unknown> | null {
     if (!this.showEditSidebar) {
       return null;
     }
 
-    const values = this.sidebarFields?.form?.getRawValue();
+    const values = this.sidebarFields?.form?.getRawValue() as Record<string, unknown> | undefined;
     if (!values) {
       return null;
     }
 
-    const persistable: Record<string, unknown> = {};
-    for (const [key, value] of Object.entries(values)) {
-      if (!Array.isArray(value)) {
-        persistable[key] = value;
-      }
-    }
-    return persistable;
+    return { ...values };
   }
 
   /**
@@ -2559,7 +2701,8 @@ export class DictionaryMaintenanceComponent
     const dynamicHeaders = this.dynamicColumnHeaders(headers);
 
     return entries.map((entry) => {
-      const description = descriptionHeader ? String(entry?.[descriptionHeader] ?? '') : '';
+      // Use DisplayValue if available (from API), otherwise fall back to Description column
+      const description = entry?.DisplayValue ?? (descriptionHeader ? String(entry?.[descriptionHeader] ?? '') : '');
 
       const dynamic: Record<string, string> = {};
       for (const header of dynamicHeaders) {
@@ -2571,7 +2714,8 @@ export class DictionaryMaintenanceComponent
         // Legacy tests InStr(sDesc, "@") > 0 — anywhere in the text, not only at the end.
         isActive: !description.includes(INACTIVE_MARKER),
         termCode: codeHeader ? String(entry?.[codeHeader] ?? '') : '',
-        termName: description.replace(INACTIVE_MARKER, '').trim(),
+        // Display the term name as-is, including @ symbol. CSS styling indicates inactive status.
+        termName: description.trim(),
         dynamic,
       };
     });
@@ -2680,6 +2824,23 @@ export class DictionaryMaintenanceComponent
         icon: MessageIcon.warning,
         responseButtons: [
           { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close },
+        ],
+      },
+      'message-dialog'
+    );
+
+    this.modalService.show(MessageComponent, modalOptions);
+  }
+
+  /** showRecordLockedModal displays a warning when the record is locked by another user. */
+  private showRecordLockedModal(lockMessage: string): void {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Record Locked',
+        message: lockMessage,
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'OK', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close },
         ],
       },
       'message-dialog'

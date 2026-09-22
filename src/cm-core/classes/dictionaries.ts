@@ -734,6 +734,14 @@ export enum DictionaryEnum {
   // Confirmed live (`DictLookupExecute`'s own `DictNum`) as Payer's own "Version Items" grid's own
   // "Version" column — see `VersionedDictionaries`' own doc comment for the pair these two form.
   DictionaryVersions = 'DictionaryVersions',
+  // Confirmed live (`DictLookupExecute`'s own `DictNum`, matching the generated `Dictionary.MsgBoardRecipients`
+  // API enum) as Message Board's own recipient picker. Session-scoped: the backend only populates this
+  // dictionary's results after `POST /api/MessageBoard/recipientdlusetup` (`MessageBoardService
+  // .setupMessageBoardRecipientDLU()`) has run for the current session — callers must invoke that first.
+  MsgBoardRecipients = 'MsgBoardRecipients',
+  /** Encounter (ICD-9/ICD-10) procedures lookup used by the Infection Control encounter-procedure grid.
+   *  Server-side qualification happens in `SurgBuildProcedureDictLU`, so the lookup name is a literal. */
+  EncounterProcedures = 'EncounterProcedures',
 
   // The following values must be kept in sync with the enums defined in mmEnum.mac and the macro values defined in mmInclude.inc.
   /*
@@ -798,7 +806,6 @@ export enum DictionaryEnum {
   ReporTrackGroupsByProduct
   ReporTrackReportsOnly
   ReporTrackDocumentsOnly
-  MsgBoardRecipients
   CareManagementDocFunctions
   SeekerDocFunctions
   DocumentFunctions

@@ -112,7 +112,7 @@ export class SecurityDefinitionComponent extends MidasTabComponent<SecurityDefn>
     if (!help?.Fields?.length) return;
     for (const field of help.Fields) {
       const controlName = field.Field ? SecurityDefinitionComponent.VB_TO_CONTROL[field.Field] : undefined;
-      if (controlName && field.HelpText) this.fieldInfo[controlName] = field.HelpText;
+      if (controlName && field.HelpText) this.fieldInfo[controlName] = field.HelpText.replaceAll(/[\r\n]/g, ' ').split('Note:').join('\n\n Note:');
     }
   }
 

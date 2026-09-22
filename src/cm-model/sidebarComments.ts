@@ -2,6 +2,8 @@ import {
   DictFilter,
   Dictionary,
   MidasFunctions,
+  MsgBoardMessageDefinition,
+  MsgBoardMessageRecipient,
   ReporTrackDocumentListQuery,
   SmarTrackCompileCrossTab,
 } from 'projects/cm-midas-api';
@@ -22,6 +24,13 @@ export interface CommentsObj {
   disableFields?: boolean;
   hasOldComments?: boolean;
   label?: string;
+  extID? :string;
+  /** Opt-in (CF-001): the host form's comment control carries `Validators.required`, so the sheet renders
+   * the standard inline "<label> is required" message while it is empty and marks the heading `required`.
+   * Undefined for every existing consumer, which renders exactly as before. The sheet deliberately does
+   * NOT add a validator to its own control — that would block `closeSideBar()` and trap the panel open;
+   * the host form still owns the save gating. */
+  isMandatory?: boolean;
 }
 
 export interface DocumentObj {
@@ -34,6 +43,8 @@ export interface DocumentObj {
   functionCode?: MidasFunctions;
   isInquiryMode?: Boolean;
   nonPatientName?: string;
+  extID? : string;
+  discardCleanup?: boolean;
   id?: string;
 }
 
@@ -50,4 +61,11 @@ export interface CrossTabObj {
   facilities?: string;
   byFiscalYear?: boolean;
   indicators?: Array<{ OID: number; Name: string; Code?: string }>; // Payload indicators for OID lookup
+}
+
+export interface MessageBoardEntryObj {
+  message?: MsgBoardMessageDefinition;
+  recipients?: Array<MsgBoardMessageRecipient>;
+  isCreateMode?: boolean;
+  id?: string; // 'sidebarMessageBoard' — used for filtering in the subscription
 }

@@ -1,0 +1,312 @@
+/*
+ * Scroll containment for the Display Jobs shell (D-21).
+ *
+ * Every rule in the first block is load-bearing and copied from the sibling shell
+ * (files-interfaces/files-and-interfaces.component.scss): the page chrome — title row, status chip,
+ * tools links, tab strip — has to stay put while only the grid body scrolls. That needs an unbroken
+ * `flex: 1 1 auto; min-height: 0` chain from the page root down to the `sympl-tabs` content pane,
+ * because a flex child's default `min-height: auto` lets it grow past its parent and hands the
+ * scrollbar to the page instead of the grid. Removing any one link silently reintroduces the
+ * scroll-the-whole-page behaviour.
+ */
+.display-jobs-page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+/*
+ * Docked sidebar layout — the same `.content-area`/`.with-sidebar` + `.sidebar-area`/`.visible`
+ * mechanism Move Encounter uses (`patient-data-management.component.scss`): the session panel is a
+ * plain flex sibling of `.display-jobs-content-area`, never `position: fixed` and never an overlay.
+ * Favorites and the session panel are mutually exclusive (the component closes whichever one is open
+ * when the other one opens, `display-jobs.component.ts`'s constructor effect), so this row never has
+ * to size against a simultaneously-open favorites panel. No dark overlay, no z-index, so nothing here
+ * can end up stacked above the app header's mega-menu dropdown the way a `position: fixed` sidebar would.
+ */
+.display-jobs-layout-container {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+}
+
+/*
+ * Content area — reduce the width when the session panel is visible (`.with-sidebar`) so the docked
+ * sidebar has room in the row instead of shrinking the grid underneath it.
+ */
+.display-jobs-content-area {
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  transition: width 0.3s ease;
+
+  &.with-sidebar {
+    width: 75%;
+  }
+}
+
+/*
+ * Session panel sidebar — docked in normal flow, same as `.patient-data-management-sidebar-area`
+ * (Move Encounter): a flex sibling of `.display-jobs-content-area`, never `position: fixed`. The
+ * component's constructor effect enforces one-side-panel-at-a-time: opening favorites while this is
+ * visible closes this panel, and selecting a session while favorites is already open closes favorites
+ * instead — so this never needs a fixed-position overlay to sit on top of favorites.
+ */
+.display-jobs-sidebar-area {
+  width: 0;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  display: none;
+  opacity: 0;
+  transition: width 0.3s ease, opacity 0.3s ease;
+  flex-shrink: 0;
+
+  &.visible {
+    display: block;
+    width: 25%;
+    max-width: 90vw;
+    overflow: hidden;
+    background-color: var(--alloy-alias-color-background-light, #fff);
+    border-left: 0.063rem solid var(--alloy-alias-color-border-subtle, #dee2e6);
+    opacity: 1;
+    animation: fadeIn 0.3s ease;
+  }
+
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+
+.display-jobs-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+
+  .padding-content {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+
+    // No Save/Close footer band on this screen (Close is the footer pill's own ✕, CF-005), so nothing
+    // else stops the tab body short of the app shell's pinned open-items pill strip
+    // (footer.component.scss: `.bottom-bar { position: fixed; bottom: 0; height: 38px }` at >=768px).
+    // This is the one spot in the flex chain that actually shrinks `.sympl-tabs__content`'s measured
+    // bottom (unlike padding added deeper on `.tabs-container`, which only redistributes space inside
+    // the already-sized card and never moves its edge).
+    padding-bottom: 0.75rem;
+  }
+}
+
+.form-top-bar {
+  // module-form.scss fixes .form-top-bar at height: 40px, which clips row 2 (chip + lock/refresh
+  // buttons) added below the title row. Let it grow with its content instead (same fix as
+  // drug-therapy.component.scss).
+  flex: 0 0 auto;
+  height: auto;
+  min-height: 40px;
+}
+
+.form-background {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+
+  .form-area {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+.main-title-container {
+  justify-content: space-between;
+  display: flex;
+  align-items: center;
+}
+
+.title-container {
+  display: flex;
+  align-items: center;
+}
+
+.button-group {
+  gap: 0.5rem;
+}
+
+.lockout-row {
+  // Uniform gap between chip / lock-out button / refresh button — the chip no longer carries its own
+  // margin (`me-3`), so this is the single source of spacing for the whole row.
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.tabs-container {
+  // Bottom padding, not 0: with no save/close footer band on this screen, the tab content otherwise
+  // sits flush against the app shell's pinned tab-switcher pills below it — every other module gets
+  // that gap for free from its own footer's padding.
+  padding: 1rem 1rem 0.75rem 1.5rem;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/*
+ * Lock-out state chip (D-13). A locally styled span, not `sympl-tag`: that element is not used
+ * anywhere in `src/` and is not part of the `AlloyFormsModule` surface this repo consumes, so
+ * introducing it here would be a new convention rather than a reuse. Colours come from the Alloy
+ * semantic tokens so the chip tracks the theme.
+ */
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.125rem 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+  white-space: nowrap;
+  border-radius: 15px;
+
+  &__icon {
+    font-size: 0.75rem;
+    line-height: 1.25rem;
+  }
+
+  &__area {
+    font-weight: 400;
+  }
+
+  &--open {
+    background-color: #edf7f6;
+    color: #3d9c8e;
+    border: 1px solid #b2e0da;
+  }
+
+  &--locked {
+    background-color: #fee2e2;
+    color: #b91c1c;
+    border: 1px solid #fca5a5;
+  }
+}
+
+/*
+ * The `sympl-tabs` half of the same chain. `::ng-deep` is required and intentional: the tab strip and
+ * its content pane are inside the Alloy web component's own DOM, which this component's emulated view
+ * encapsulation cannot reach. Scoped under `.display-jobs-page` so it cannot leak to another screen's
+ * tabs. `max-height: 100%` pairs with `min-height: 0` — without it the content pane still measures
+ * itself from its children.
+ */
+::ng-deep .display-jobs-page {
+  sympl-tabs {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: 100%;
+
+    .sympl-tabs__header__container {
+      flex: 0 0 auto;
+    }
+
+    // `overflow: hidden`, not `auto`: scrolling belongs to the grid alone (D-21). Each tab fills this
+    // pane via the flex chain below and scrolls internally, so this pane needing its own scrollbar
+    // means that chain is broken somewhere — `auto` was papering over that with a second, page-level
+    // scrollbar instead of surfacing it.
+    .sympl-tabs__content {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: hidden;
+      max-height: 100%;
+    }
+
+    // The chain has to continue INTO the Alloy tab wrapper itself: `sympl-tab.css` ships
+    // `.sympl-tab--selected { display: block; }`, a plain block box with no height of its own, so a
+    // `height: 100%` on the projected tab component below never has anything to resolve against.
+    // Stencil renders this component scoped (not shadow DOM), so its class is reachable and
+    // overridable from here like `.sympl-tabs__content` above — same technique, one link further down.
+    //
+    // `.sympl-tab--selected` actually lands on the internal `<sympl-segment>` element (verified via
+    // DOM inspection), not on `<sympl-tab>` itself. One level below THAT, Stencil's scoped-slot
+    // polyfill wraps the slotted tab component in a bare, class-less `<div>` — the chain has to reach
+    // through that anonymous wrapper too, via `> div`, or it collapses to the projected component's
+    // own content height instead of the space available.
+    .sympl-tab--selected {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 auto;
+      min-height: 0;
+      height: 100%;
+
+      > div {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 auto;
+        min-height: 0;
+        height: 100%;
+      }
+    }
+  }
+
+  /*
+   * Shared styling for both grids (Jobs and Users). Row hover and highlight styling.
+   */
+  .display-jobs-jobs-grid,
+  .display-jobs-users-grid {
+    /*
+     * Shared row-interaction tint (hover on both tabs; also the selected/`p-highlight` row on
+     * users-tab, which has row selection). One color, one place, so jobs-tab and users-tab can't drift
+     * apart the way `--alloy-alias-color-background-subtle` vs. `-primary-subtle` did before. Selected
+     * stays distinguishable from merely-hovered via the left `box-shadow` edge in users-tab.component.scss,
+     * not via a different color.
+     */
+    .p-datatable-tbody > tr:hover > td,
+    .p-datatable-tbody > tr.p-highlight > td {
+      background-color: var(--alloy-alias-color-background-primary-subtle) !important;
+    }
+  }
+
+  /*
+   * Display Jobs modal sizing overrides. Both License Info and Send Message modals use narrower widths
+   * (500px) than the default modal size, and are capped at 90vh so oversized content scrolls internally
+   * rather than leaking into the page scrollbar.
+   */
+  .license-info-modal {
+    max-width: 95vw;
+
+    .modal-content {
+      width: 500px;
+      min-width: 500px;
+      max-height: 90vh;
+      resize: none;
+    }
+  }
+
+  .send-message-modal {
+    max-width: 95vw;
+
+    .modal-content {
+      width: 500px;
+      min-width: 500px;
+      min-height: unset;
+      max-height: 90vh;
+      resize: none;
+    }
+  }
+}

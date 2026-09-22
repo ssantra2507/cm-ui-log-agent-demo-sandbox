@@ -1,5 +1,17 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, DoCheck, EventEmitter, Input, Output, ViewEncapsulation } from '@angular/core';
+import {
+  AfterViewInit,
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  DoCheck,
+  ElementRef,
+  EventEmitter,
+  inject,
+  Input,
+  OnDestroy,
+  Output,
+  ViewEncapsulation,
+} from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -74,9 +86,13 @@ const PRODUCT_LABELS: Readonly<Record<string, string>> = {
   imports: [CommonModule, ReactiveFormsModule, AlloyFormsModule, TreeModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class SecureCommentsComponent extends MidasTabComponent<SecureCommentInfo> implements DoCheck {
+export class SecureCommentsComponent extends MidasTabComponent<SecureCommentInfo> implements DoCheck, AfterViewInit, OnDestroy {
   readonly testIds = SecureCommentsTestIds;
   readonly controlName = SECURE_COMMENTS_CONTROL;
+
+  private readonly hostElement = inject(ElementRef<HTMLElement>);
+  /** Bound once in `ngAfterViewInit`, removed in `ngOnDestroy` — a plain field so both hooks share it. */
+  private treeClickCaptureListener?: (event: MouseEvent) => void;
 
   /**
    * The lock-contention message for **this tab only**. Rendered as a persistent bar so the reason
@@ -162,6 +178,88 @@ export class SecureCommentsComponent extends MidasTabComponent<SecureCommentInfo
   }
 
   /**
+   * Attaches `onTreeClickCapture` in the **capture** phase (native `addEventListener(..., true)` —
+   * `Renderer2.listen` has no capture option), on the component's own host rather than
+   * `.secure-comments-tree` directly, since the tree itself may not exist in the DOM yet at this
+   * point (`nodes` is still empty until `theModel` arrives). A capture-phase listener on any ancestor
+   * still sees every click on a descendant added to the DOM later — capture runs root-to-target on
+   * every dispatch, regardless of when that descendant was inserted.
+   */
+  override ngAfterViewInit(): void {
+    super.ngAfterViewInit();
+    this.treeClickCaptureListener = (event: MouseEvent) => this.onTreeClickCapture(event);
+    this.hostElement.nativeElement.addEventListener('click', this.treeClickCaptureListener, true);
+  }
+
+  override ngOnDestroy(): void {
+    if (this.treeClickCaptureListener) {
+      this.hostElement.nativeElement.removeEventListener('click', this.treeClickCaptureListener, true);
+    }
+    super.ngOnDestroy();
+  }
+
+  /**
+   * Restricts the tree's checkbox toggle to a literal click on the checkbox glyph (AB#1755724).
+   * PrimeNG's own row-level `(click)="onNodeClick($event)"` (`primeng/tree`) toggles selection for a
+   * click anywhere in `.p-treenode-content`, and this screen's own full-row hover fill
+   * (`secure-comments.component.scss`) makes that whole area look like one control.
+   *
+   * Runs in the CAPTURE phase — before PrimeNG's own row-level bubble-phase listener even receives
+   * the event — so it can veto a click before that logic ever runs, for BOTH the row-background/label
+   * case and the toggler-arrow case. It deliberately does not rely on PrimeNG's own `toggle()` calling
+   * `event.stopPropagation()` to isolate the arrow from the row; that internal behavior is not
+   * observed to hold live (see AB#1755724's RCA), so the arrow's expand/collapse is driven directly
+   * here instead of trusting it to fall through correctly on its own.
+   */
+  private onTreeClickCapture(event: MouseEvent): void {
+    const target = event.target as HTMLElement | null;
+    // AB#1755906: this listener is bound to the whole component host (see `ngAfterViewInit`'s docs
+    // on why), not just the tree — without this guard it also swallowed clicks on the "Expand all" /
+    // "Collapse all" buttons above the tree (neither is `.p-checkbox` nor `.p-tree-toggler`, so they
+    // fell through to the unconditional `stopPropagation()` below and their own `(click)` handler
+    // never ran, in both edit and read-only mode). Anything outside the tree is none of this
+    // listener's business.
+    if (!target?.closest('.secure-comments-tree')) {
+      return;
+    }
+    if (target.closest('.p-checkbox')) {
+      // A literal checkbox click — let it proceed untouched; PrimeNG's own tri-state
+      // propagateSelectionUp/Down needs to run via the row's own `onNodeClick`.
+      return;
+    }
+
+    event.stopPropagation();
+
+    const toggler = target.closest('.p-tree-toggler');
+    if (!toggler) {
+      // Row background / label / whitespace — do nothing, per AB#1755724.
+      return;
+    }
+
+    const key = toggler.closest('[data-id]')?.getAttribute('data-id');
+    const node = key ? this.findNodeByKey(this.nodes, key) : undefined;
+    if (node) {
+      node.expanded = !node.expanded;
+      this.nodes = [...this.nodes];
+      this.onNodeToggle({ node });
+    }
+  }
+
+  /** Finds a node by its content-derived `key` (see `buildNode`), anywhere in the tree. */
+  private findNodeByKey(nodes: TreeNode<SecureCommentInfo>[], key: string): TreeNode<SecureCommentInfo> | undefined {
+    for (const node of nodes) {
+      if (node.key === key) {
+        return node;
+      }
+      const found = this.findNodeByKey(node.children ?? [], key);
+      if (found) {
+        return found;
+      }
+    }
+    return undefined;
+  }
+
+  /**
    * The tab loads lazily — `theModel` is undefined until the parent's first GET for this tab
    * resolves, and is replaced wholesale on a pill restore, so the tree is (re)built reactively
    * rather than in `ngOnInit`. Also detects the `active` Input's `false -> true` transition (a
@@ -211,7 +309,14 @@ export class SecureCommentsComponent extends MidasTabComponent<SecureCommentInfo
   private scheduleFullResync(): void {
     this.subSink.sink = timer(RESYNC_DELAY_MS).subscribe(() => {
       const expected = new Map(Object.entries(this.expandedState ?? {}));
-      this.applyExpandedState(this.nodes, expected);
+      // `this.nodes`' own `partialSelected`/selection membership already reflects the current check
+      // state (last build or selection change) — no re-derivation needed, just read the form control.
+      const selectedKeys = new Set<string>(
+        ((this.theForm?.get(this.controlName)?.value as TreeNode<SecureCommentInfo>[]) ?? [])
+          .map((node) => node.key)
+          .filter((key): key is string => !!key)
+      );
+      this.applyExpandedState(this.nodes, expected, selectedKeys);
       this.nodes = [...this.nodes];
     });
   }
@@ -292,6 +397,46 @@ export class SecureCommentsComponent extends MidasTabComponent<SecureCommentInfo
     this.writeSecuredFromTree(this.nodes);
   }
 
+  /**
+   * Ties expand state to check state on a live checkbox toggle (AB#1755740 Issue 2) — mirrors legacy
+   * `TreeViewTriState.SetTreeNodeState`'s per-set-call `Expand = (state == Checked || Indeterminate)`
+   * rule (`Controls/TreeViewTriState.vb:439-484`), which legacy re-applies to every node whose state
+   * changes, not just on load.
+   *
+   * `(onNodeSelect)`/`(onNodeUnselect)` (unlike `(selectionChange)`) carry the exact node that was
+   * clicked, which is what makes this possible: `propagateSelectionDown` just set that node and every
+   * descendant to the SAME new state uniformly (so they can be set directly, no per-node check
+   * needed), and `propagateSelectionUp` just recomputed each ancestor's own `partialSelected` — this
+   * runs after `onSelectionChange` (PrimeNG emits `selectionChange` before `onNodeSelect`/
+   * `onNodeUnselect` for the same click), so `theForm`'s control already holds the new selection.
+   */
+  onNodeCheckToggle(event: { node?: TreeNode<SecureCommentInfo> }, checked: boolean): void {
+    if (this.isInquiry) {
+      return;
+    }
+    const node = event?.node;
+    if (!node) {
+      return;
+    }
+
+    node.expanded = checked;
+    this.setExpanded(node.children ?? [], checked);
+
+    const selectedKeys = new Set<string>(
+      ((this.theForm?.get(this.controlName)?.value as TreeNode<SecureCommentInfo>[]) ?? [])
+        .map((selected) => selected.key)
+        .filter((key): key is string => !!key)
+    );
+    for (let ancestor = node.parent; ancestor; ancestor = ancestor.parent) {
+      if (ancestor.key) {
+        ancestor.expanded = selectedKeys.has(ancestor.key) || ancestor.partialSelected === true;
+      }
+    }
+
+    this.nodes = [...this.nodes];
+    this.emitExpandedState();
+  }
+
   /** Label for one node, following `BuildChildNodes` precisely (see class docs). */
   private nodeLabel(info: SecureCommentInfo, isProductTier: boolean): string {
     if (isProductTier) {
@@ -341,12 +486,19 @@ export class SecureCommentsComponent extends MidasTabComponent<SecureCommentInfo
     this.nodes = [root];
     this.hasBuiltOnce = true;
 
+    // Selection (and, critically, every node's `partialSelected`) must be derived BEFORE
+    // `applyExpandedState` runs below — an unseen node's default expand state is derived from its
+    // own checked/indeterminate state (AB#1755740), which only exists once this has run.
+    const selection = this.deriveSelection(this.nodes);
+    const selectedKeys = new Set<string>(
+      selection.map((node) => node.key).filter((key): key is string => !!key)
+    );
+
     // The root is restored the same way as every individual item — no special-casing — via the
     // same snapshot lookup `applyExpandedState` applies to the whole tree uniformly.
-    this.applyExpandedState(this.nodes, previousExpansion);
+    this.applyExpandedState(this.nodes, previousExpansion, selectedKeys);
     this.emitExpandedState();
 
-    const selection = this.deriveSelection(this.nodes);
     this.theForm?.get(this.controlName)?.setValue(selection, { emitEvent: false });
   }
 
@@ -368,13 +520,27 @@ export class SecureCommentsComponent extends MidasTabComponent<SecureCommentInfo
     return state;
   }
 
-  /** Re-applies a captured `expanded` snapshot onto the freshly rebuilt nodes, matched by key. */
-  private applyExpandedState(nodes: TreeNode<SecureCommentInfo>[], state: Map<string, boolean>): void {
+  /**
+   * Re-applies a captured `expanded` snapshot onto the freshly rebuilt nodes, matched by key.
+   *
+   * A key with no captured snapshot value (a genuine first load, or a branch that did not exist on
+   * the previous build) defaults to expanded **only when it has any checked or indeterminate
+   * descendant** — mirroring legacy `TreeViewTriState.SetTreeNodeState`'s `Expand = (state == Checked
+   * || Indeterminate)` rule (`Controls/TreeViewTriState.vb:439-484`), which legacy applies on every
+   * state-set, including the initial `TreeBuild()`. An all-unchecked branch therefore opens collapsed
+   * by default (AB#1755740 Issue 1), the same as a fresh WinForms `TreeNode` that never had `.Expand()`
+   * called on it.
+   */
+  private applyExpandedState(
+    nodes: TreeNode<SecureCommentInfo>[],
+    state: Map<string, boolean>,
+    selectedKeys: Set<string>
+  ): void {
     nodes.forEach((node) => {
       if (node.key) {
-        node.expanded = state.has(node.key) ? state.get(node.key) : true;
+        node.expanded = state.has(node.key) ? state.get(node.key) : selectedKeys.has(node.key) || node.partialSelected === true;
       }
-      this.applyExpandedState(node.children ?? [], state);
+      this.applyExpandedState(node.children ?? [], state, selectedKeys);
     });
   }
 

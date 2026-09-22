@@ -82,20 +82,19 @@ export const DICTIONARY_FETCH_PAGE_SIZE = 9999;
 /**
  * One row of the Screen A dictionary list (the MidsDictDirectory_0 lookup). Only `dictCode` and `dictName`
  * come from the server — the lookup returns two columns, headed "Description" (which holds the dictionary's
- * *name*) and "Code" — so `description` and `category` exist for the design's grid, not for an endpoint.
+ * *name*) and "Code" — so `description` exists for the design's grid, not for an endpoint.
  */
 export interface DictionaryListRow {
   OID: number;
   dictCode: string;
   dictName: string;
   description: string;
-  category: string;
 }
 
 /** One column of Screen A's named grid. `field` is a DictionaryListRow property. */
 export interface DictionaryGridColumn {
   header: string;
-  field: 'dictCode' | 'dictName' | 'description' | 'category';
+  field: 'dictCode' | 'dictName' | 'description';
   width: string;
   /**
    * False for the columns the directory lookup does not supply. A sort arrow over a column of
@@ -110,9 +109,8 @@ export interface DictionaryGridColumn {
  */
 export const DICTIONARY_GRID_COLUMNS: DictionaryGridColumn[] = [
   { header: 'Code', field: 'dictCode', width: '10%', sortable: true },
-  { header: 'Dictionary name', field: 'dictName', width: '25%', sortable: true },
-  { header: 'Description', field: 'description', width: '35%', sortable: false },
-  { header: 'Category', field: 'category', width: '15%', sortable: false },
+  { header: 'Dictionary name', field: 'dictName', width: '30%', sortable: true },
+  { header: 'Description', field: 'description', width: '60%', sortable: false },
 ];
 
 /**
@@ -1225,7 +1223,7 @@ const DICT_GRID_FIELD_MAP: Partial<Record<Dictionary, GridFieldSpec[]>> = {
 interface MissingFieldSpec {
   label: string;
   structuredKey: string;
-  kind: 'text' | 'checkbox' | 'dropdown' | 'lookup' | 'date';
+  kind: 'text' | 'numeric' | 'checkbox' | 'dropdown' | 'lookup' | 'date';
   /** The structured value is a lookup reference (`{OID, Name, Code}`) — only `.Name` is shown/edited. */
   isTerm?: boolean;
   /** Dropdown options: `{ key: string; text: string }[]` for `kind: 'dropdown'`. */
@@ -1309,8 +1307,10 @@ const DICT_MISSING_FIELD_MAP: Partial<Record<Dictionary, MissingFieldSpec[]>> = 
   // this dictionary. Only the two non-boolean numeric pairs are listed here — the "Block the following:"
   // tree itself is `SystemSecurity` (see `DICT_CHECKLIST_FIELD_MAP`), not a fixed set of scalar fields.
   PrivacyProfile_558: [
-    { label: 'Minimum Characters Required for Last Name Lookup', structuredKey: 'MinCharsForLastnameLookup', kind: 'text' },
-    { label: 'Minimum Characters Required for First Name Lookup', structuredKey: 'MinCharsForFirstnameLookup', kind: 'text' },
+    // 'numeric' (not 'text'): legacy's own bounds are 2-99 for Last Name, 0-99 for First Name — enforced
+    // by label pattern in `dynamicValidators`, since both share this same synthesized `kind`.
+    { label: 'Minimum Characters Required for Last Name Lookup', structuredKey: 'MinCharsForLastnameLookup', kind: 'numeric' },
+    { label: 'Minimum Characters Required for First Name Lookup', structuredKey: 'MinCharsForFirstnameLookup', kind: 'numeric' },
     // The Seeker-qualified pair (`SkrMinCharsFor{Fstnm,Lstnm}Lookup`) removed per explicit request —
     // only the General pair above should show at all, not a second, Seeker-specific pair alongside it.
   ],
@@ -1614,7 +1614,7 @@ export const buildMissingStructuredFields = (
         : extractMissingFieldValue(spec, structuredResponse);
 
       const base = {
-        FieldType: (spec.kind === 'checkbox' ? 'CheckBox' : spec.kind === 'dropdown' ? 'Categorical' : spec.kind === 'lookup' ? 'SelectSingleFromLookup' : spec.kind === 'date' ? 'DateField' : 'TextSingle') as BaseFieldTypes,
+        FieldType: (spec.kind === 'checkbox' ? 'CheckBox' : spec.kind === 'dropdown' ? 'Categorical' : spec.kind === 'lookup' ? 'SelectSingleFromLookup' : spec.kind === 'date' ? 'DateField' : spec.kind === 'numeric' ? 'Numeric' : 'TextSingle') as BaseFieldTypes,
         Label: spec.label,
         Tag: MISSING_FIELD_TAG,
         SQLColumn: spec.structuredKey,
@@ -2400,6 +2400,10 @@ const buildGridRowGroup = (itemKeys: StructuredItemKey[], values?: Record<string
     // Default to 'text' if kind is not specified, since most grid columns are text-based
     const fieldKind = kind ?? 'text';
     if (validators && fieldKind === 'text') {
+      // Every other free-typed field in this panel carries this check (`dynamicValidators`); a grid/
+      // accordion row's own text cell — including a lookup-backed one with no `lookupDictionary`, which
+      // edits `.Name` as plain text too (see the `value` branch above) — had no such thing until now.
+      validators_list.push(validators.noInvalidCacheCharacters());
       if (/zip/i.test(itemKey)) {
         validators_list.push((control) => {
           const val = control.value?.trim();
@@ -3409,6 +3413,14 @@ export const initialValueFor = (renderField: DictMaintRenderField): string | boo
     case 'checkbox':
       // A boolean control over a string field: legacy stores 'Y'/'1'/'True'. Anything else is false.
       return ['Y', '1', 'TRUE'].includes((value?.Name ?? '').toUpperCase());
+    case 'numeric': {
+      // Set default value of 2 for Minimum Characters Required for Last Name Lookup when no value or value is 0
+      const fieldValue = value?.Name ?? '';
+      if (renderField.structuredKey === 'MinCharsForLastnameLookup' && (!fieldValue || fieldValue === '0')) {
+        return '2';
+      }
+      return fieldValue;
+    }
     default:
       return value?.Name ?? '';
   }
@@ -3431,6 +3443,47 @@ const multiRows = (renderField: DictMaintRenderField, valueKey: string, nameKey:
     );
 
 /**
+ * applyPendingMultiRowValues seeds a restored repeating field's *source* data — `field.Values` for
+ * `'lookupmulti'`/`'textmulti'`, `gridRows` for `'grid'` — before `buildDynamicFieldsForm` runs.
+ * `patchValue` alone can't grow the empty `FormArray` these three kinds start with: the rendering control
+ * (`cm-dictionarymultr`/`cm-multitext`) or `buildGridControl` is what actually creates each row's
+ * controls, reading straight from this source data, so the restored rows have to land there first.
+ * `'checklist'` needs no entry here — its `FormArray` is already the right length at build time (one
+ * control per `checklistItems` row, from server metadata), so a plain post-build `patchValue` reaches it.
+ *
+ * Only ever called from a legitimate session-storage restore (`pendingSidebarFormValuesReady` gates the
+ * caller); `pendingValues` is `null` on every other path, in which case this is a no-op.
+ */
+export const applyPendingMultiRowValues = (
+  renderFields: DictMaintRenderField[],
+  pendingValues: Record<string, unknown> | null
+): void => {
+  if (!pendingValues) {
+    return;
+  }
+  for (const renderField of renderFields) {
+    const stored = pendingValues[renderField.key];
+    if (!Array.isArray(stored)) {
+      continue;
+    }
+    const rows = stored as Record<string, unknown>[];
+    if (renderField.kind === 'lookupmulti' || renderField.kind === 'textmulti') {
+      const valueKey = renderField.key;
+      renderField.field = {
+        ...renderField.field,
+        Values: rows.map((row) =>
+          renderField.kind === 'lookupmulti'
+            ? ((row?.[valueKey] as DictTerm | null) ?? { OID: 0, Name: '' })
+            : { OID: 0, Name: (row?.[valueKey] as string) ?? '' }
+        ),
+      };
+    } else if (renderField.kind === 'grid') {
+      renderField.gridRows = rows;
+    }
+  }
+};
+
+/**
  * prepareMultiValue fills in a repeating field's control inputs, once.
  *
  * The cache-character rule sits on the row rather than on the array: it is the same rule the single-value
@@ -3446,8 +3499,12 @@ const prepareMultiValue = (renderField: DictMaintRenderField, validators: CMVali
     rows: multiRows(renderField, valueKey, nameKey),
     template:
       renderField.kind === 'lookupmulti'
-        ? // The whole DictTerm lands in the value column, so it starts null rather than ''.
-          { [valueKey]: [null], [nameKey]: [''] }
+        ? // The whole DictTerm lands in the value column, so it starts null rather than ''. The name
+          // column still needs the cache-character check: it holds whatever the user actually typed
+          // into the picker until a real dictionary term is selected over it (`cm-dictionarymultr`'s own
+          // `dictDisplayValue`, built from this same key — see `DynamicPanelComponent.multiRowError`,
+          // which is where this surfaces, since that control's own file carries no error display today).
+          { [valueKey]: [null], [nameKey]: ['', validators.noInvalidCacheCharacters()] }
         : { [valueKey]: ['', validators.noInvalidCacheCharacters()] },
     valueKey,
   };
@@ -3581,6 +3638,56 @@ const dynamicValidators = (renderField: DictMaintRenderField, validators: CMVali
     }
   }
 
+  // Numeric field validation - only allow numeric characters
+  if (renderField.kind === 'numeric') {
+    result.push((control) => {
+      const val = control.value;
+      if (val === '' || val === null || val === undefined) {
+        return null;
+      }
+      const str = String(val).trim();
+      // Check if it contains only numeric characters (and optional decimal point)
+      if (!/^\d+(\.\d+)?$/.test(str)) {
+        return { message: 'Only numeric values are allowed' };
+      }
+      const num = Number(str);
+      return Number.isFinite(num) && num >= 0
+        ? null
+        : { message: 'Negative values are not allowed' };
+    });
+  }
+
+  // PrivacyProfile's own two "Minimum Characters Required for ... Lookup" fields:
+  // MinCharsForLastnameLookup: bounds 2-99, MinCharsForFirstnameLookup: bounds 0-99
+  const structuredKey = renderField.structuredKey ?? '';
+  if (renderField.kind === 'numeric' && /^MinCharsFor(Lastname|Firstname)Lookup$/.test(structuredKey)) {
+    const range = structuredKey === 'MinCharsForLastnameLookup' ? { min: 2, max: 99 } : { min: 0, max: 99 };
+    result.push((control) => {
+      const val = control.value;
+      if (val === '' || val === null || val === undefined) {
+        return null;
+      }
+      const num = Number(val);
+      return Number.isFinite(num) && num >= range.min && num <= range.max
+        ? null
+        : { message: `Enter a number from ${range.min} to ${range.max}` };
+    });
+  }
+
+  // Bed count fields (TotalBeds, MedicareBeds, PrivateBeds) - maxlength 8 characters
+  if (renderField.kind === 'numeric' && /^(TotalBeds|MedicareBeds|PrivateBeds)$/.test(renderField.structuredKey ?? '')) {
+    result.push((control) => {
+      const val = control.value;
+      if (val === '' || val === null || val === undefined) {
+        return null;
+      }
+      const str = String(val);
+      return str.length <= 8
+        ? null
+        : { message: 'Maximum 8 characters allowed' };
+    });
+  }
+
   return result;
 };
 
@@ -3601,10 +3708,21 @@ const addDynamicControls = (
 
     // A repeating field's FormArray is registered **empty**: both controls replace it with one they build
     // themselves. It still has to exist first (multitext reads `form.get(fgName).validator` with no null
-    // check), and registering it here is what carries the mandatory validator across that rebuild.
+    // check), and registering it here is what carries the mandatory/duplicate validators across that
+    // rebuild — Angular composes the array below into one `.validator` function, which is exactly what
+    // `cm-dictionarymultr`/`cm-multitext` read back and reapply to the FormArray they rebuild.
     if (isMultiKind(renderField.kind)) {
       prepareMultiValue(renderField, validators);
-      group.addControl(renderField.key, new UntypedFormArray([], renderField.field?.Mandatory ? [multiRequired] : []));
+      const multiValidators: ValidatorFn[] = [];
+      if (renderField.field?.Mandatory) {
+        multiValidators.push(multiRequired);
+      }
+      // Only a lookup row carries a DictTerm (`noDuplicateValidator` reads `item[key]?.OID`) — a
+      // `'textmulti'` row is a plain string, so duplicate text entries aren't in scope here.
+      if (renderField.kind === 'lookupmulti') {
+        multiValidators.push(validators.noDuplicateValidator(renderField.key));
+      }
+      group.addControl(renderField.key, new UntypedFormArray([], multiValidators));
       continue;
     }
 

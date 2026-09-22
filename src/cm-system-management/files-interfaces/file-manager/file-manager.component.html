@@ -211,7 +211,7 @@
           [loading]="isLoading"
           dataKey="OID"
           [rowTrackBy]="trackByOID"
-          styleClass="p-datatable-sm file-manager-grid"
+          styleClass="p-datatable-sm file-manager-grid virtual-scroll-grid"
           [attr.data-testid]="'file-manager-grid'"
           [scrollable]="true"
           scrollHeight="flex"
@@ -367,7 +367,6 @@
                     class="dropdown-menu dropdown-menu-right grid-row-actions-menu p-1"
                     [attr.aria-labelledby]="'file-manager-row-actions-toggle-' + rowIndex"
                   >
-                    <li class="dropdown-header text-body">Row Actions</li>
                     <li
                       class="dropdown-item"
                       (click)="openRow(row)"

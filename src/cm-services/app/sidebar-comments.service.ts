@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { Inject, Injectable, signal } from '@angular/core';
 import { BehaviorSubject, Observable, Subject } from 'rxjs';
-import { CommentsObj, CrossTabObj, DocumentObj } from 'src/cm-model/sidebarComments';
+import { CommentsObj, CrossTabObj, DocumentObj, MessageBoardEntryObj } from 'src/cm-model/sidebarComments';
 import { DictTerm } from 'projects/cm-midas-api';
 
 /** Selected item from sidebar (crosstab or provider) */
@@ -46,12 +46,35 @@ export class SidebarCommentsService {
 
   showCrossTabSidebar = new BehaviorSubject<boolean>(false);
 
+  /** Move Encounter's own confirm side panel (Patient/Encounter Data Management), coordinated with
+   * the Favorites/Notifications flyout the same bidirectional way CrossTab/Schedule already are:
+   * opening this panel force-closes Favorites, and opening Favorites requests this panel close
+   * itself (via `moveEncounterCloseRequest$`), reopening Favorites once it has. */
+  showMoveEncounterSidebar = new BehaviorSubject<boolean>(false);
+
+  readonly #moveEncounterCloseRequest = new Subject<void>();
+  readonly moveEncounterCloseRequest$ = this.#moveEncounterCloseRequest.asObservable();
+
   crossTabDetails = new BehaviorSubject<CrossTabObj | null>(null);
 
   crossTabCheckedCount = signal<number>(0);
 
   readonly #crossTabCloseRequest = new Subject<void>();
   readonly crossTabCloseRequest$ = this.#crossTabCloseRequest.asObservable();
+
+  showMessageBoardSidebar = new BehaviorSubject<boolean>(false);
+  messageBoardDetails = new Subject<MessageBoardEntryObj>();
+  readonly #messageBoardSaved = new Subject<void>();
+  readonly messageBoardSaved$ = this.#messageBoardSaved.asObservable();
+
+  readonly #messageBoardCloseRequest = new Subject<void>();
+  readonly messageBoardCloseRequest$ = this.#messageBoardCloseRequest.asObservable();
+
+  readonly #messageBoardCloseDeclined = new Subject<void>();
+  readonly messageBoardCloseDeclined$ = this.#messageBoardCloseDeclined.asObservable();
+
+  readonly #messageBoardDirtyChanged = new Subject<boolean>();
+  readonly messageBoardDirtyChanged$ = this.#messageBoardDirtyChanged.asObservable();
 
   readonly #showScheduleSidebar = new BehaviorSubject<boolean>(false);
   readonly #showGraphScheduleSidebar = new BehaviorSubject<boolean>(false);
@@ -103,6 +126,18 @@ export class SidebarCommentsService {
     this.DocumentDetails.next(commentsData);
   }
 
+  getMoveEncounterSidebarStatus(): Observable<boolean> {
+    return this.showMoveEncounterSidebar.asObservable();
+  }
+
+  setMoveEncounterSidebarStatus(state: boolean): void {
+    this.showMoveEncounterSidebar.next(state);
+  }
+
+  requestCloseMoveEncounterSidebar(): void {
+    this.#moveEncounterCloseRequest.next();
+  }
+
   getCrossTabSidebarStatus(): Observable<boolean> {
     return this.showCrossTabSidebar.asObservable();
   }
@@ -121,6 +156,38 @@ export class SidebarCommentsService {
 
   requestCloseCrossTabSidebar(): void {
     this.#crossTabCloseRequest.next();
+  }
+
+  getMessageBoardSidebarStatus(): Observable<boolean> {
+    return this.showMessageBoardSidebar.asObservable();
+  }
+
+  setMessageBoardSidebarStatus(state: boolean): void {
+    this.showMessageBoardSidebar.next(state);
+  }
+
+  getMessageBoardDetails(): Observable<MessageBoardEntryObj> {
+    return this.messageBoardDetails.asObservable();
+  }
+
+  setMessageBoardDetails(data: MessageBoardEntryObj): void {
+    this.messageBoardDetails.next(data);
+  }
+
+  notifyMessageBoardSaved(): void {
+    this.#messageBoardSaved.next();
+  }
+
+  requestCloseMessageBoardSidebar(): void {
+    this.#messageBoardCloseRequest.next();
+  }
+
+  notifyMessageBoardCloseDeclined(): void {
+    this.#messageBoardCloseDeclined.next();
+  }
+
+  notifyMessageBoardDirtyChanged(isDirty: boolean): void {
+    this.#messageBoardDirtyChanged.next(isDirty);
   }
 
   getScheduleSidebarStatus(): Observable<boolean> {

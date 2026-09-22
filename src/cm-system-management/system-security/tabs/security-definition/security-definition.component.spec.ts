@@ -16,11 +16,7 @@ import { HelpService } from 'src/cm-help/service/help.service';
 
 import { SecurityDefinitionComponent } from './security-definition.component';
 import { SecurityDefinitionTestIds } from './security-definition.testids';
-import {
-  SECURITY_DEFINITION_CONTROLS,
-  SECURITY_DEFINITION_GROUP_ERRORS,
-  securityDefinitionGroupValidators,
-} from './security-definition.validators';
+import { SECURITY_DEFINITION_CONTROLS, securityDefinitionGroupValidators } from './security-definition.validators';
 
 /**
  * Stub for `cm-text` — CmCoreModule pulls in a large dependency tree; this stand-in implements
@@ -521,6 +517,40 @@ describe('SecurityDefinitionComponent', () => {
         fixture = TestBed.createComponent(SecurityDefinitionComponent);
         component = fixture.componentInstance;
       }).not.toThrow();
+    });
+
+    it('should replace carriage returns and newlines in HelpText with a single space', () => {
+      helpServiceSpy.getTopicMapIDMultiple.and.returnValue(
+        of({ Fields: [{ Field: 'txtMinChar', HelpText: 'Line one\r\nLine two\nLine three' }] } as FieldHelp)
+      );
+
+      fixture = TestBed.createComponent(SecurityDefinitionComponent);
+      component = fixture.componentInstance;
+
+      // Each of \r and \n is replaced individually, so the \r\n pair becomes two spaces.
+      expect(component.fieldInfo[c.minNumberChars]).toBe('Line one  Line two Line three');
+    });
+
+    it('should insert a blank line before every "Note:" occurrence in HelpText', () => {
+      helpServiceSpy.getTopicMapIDMultiple.and.returnValue(
+        of({ Fields: [{ Field: 'txtMaxChar', HelpText: 'Main text. Note: watch out. Note: and this too.' }] } as FieldHelp)
+      );
+
+      fixture = TestBed.createComponent(SecurityDefinitionComponent);
+      component = fixture.componentInstance;
+
+      expect(component.fieldInfo[c.maxNumberChars]).toBe('Main text. \n\n Note: watch out. \n\n Note: and this too.');
+    });
+
+    it('should combine the carriage-return replacement and Note: split on the same HelpText', () => {
+      helpServiceSpy.getTopicMapIDMultiple.and.returnValue(
+        of({ Fields: [{ Field: 'txtGraceLogins', HelpText: 'Main text.\r\nNote: watch out.' }] } as FieldHelp)
+      );
+
+      fixture = TestBed.createComponent(SecurityDefinitionComponent);
+      component = fixture.componentInstance;
+
+      expect(component.fieldInfo[c.numberGraceLogins]).toBe('Main text.  \n\n Note: watch out.');
     });
   });
 

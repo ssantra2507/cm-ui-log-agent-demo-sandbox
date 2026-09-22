@@ -18,15 +18,28 @@
 .move-encounter-content-area {
   width: 100%;
   height: auto;
-  min-height: 0;
   min-width: 0;
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
   transition: width 0.3s ease;
-  padding: 1rem;
+
+  /*
+   * Stage 1 (instruction line, patient card/link) keeps its natural content height — only stage 2
+   * below is allowed to flex/shrink, since it's the section whose height varies with row count and
+   * that owns the one scrollbar this tab should have (the table's own, not the page's).
+   */
+  > .instruction-text,
+  > .field-label,
+  > .d-flex,
+  > .mb-3 {
+    flex: 0 0 auto;
+  }
 
   .field-label {
-    font-weight: 600;
+    font-weight: 700;
     margin-bottom: 0.25rem;
+    color: var(--alloy-alias-color-text-strong);
   }
 
   .instruction-text {
@@ -80,38 +93,141 @@
 
 .patient-info-field {
   color: var(--alloy-alias-color-text-strong, #2d4460);
-}
-
-.patient-info-link,
-.change-patient-link {
-  color: var(--alloy-alias-color-text-primary-default, #007793);
-  text-decoration: none;
-  cursor: pointer;
-
-  &.disabled {
-    color: #adb5bd;
-    cursor: not-allowed;
-    text-decoration: none;
-    pointer-events: none;
+  .patient-info-key {
+    font-size: 0.65rem;
+    color: var(--alloy-alias-color-text-subtle);
   }
 }
 
 /* ── Stage 2: encounters table ──────────────────────────────────────────── */
 
+/*
+ * The one flexible region of this tab: grows to fill whatever height is left under the (fixed-height)
+ * stage-1 content, and shrinks when there isn't enough room, so `p-table`'s own `scrollHeight="flex"`
+ * (below) has a bounded parent to measure against instead of growing the whole page past the viewport.
+ */
+.encounters-section {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
 .encounters-heading {
-  font-weight: 600;
+  flex: 0 0 auto;
+  font-weight: 700;
   margin-bottom: 0.5rem;
+  color: var(--alloy-alias-color-text-strong);
 }
 
 /*
  * CF-022: text cells truncate instead of wrapping, and each carries its own full value as a tooltip,
- * so a long facility, diagnosis or physician name never widens the grid past the viewport.
+ * so a long facility, diagnosis or physician name never widens the grid past the viewport. `max-width`
+ * (a fixed px cap) is what forced the table wider than its container and produced the horizontal
+ * scrollbar; `table-layout: fixed` below makes the columns flex to the container's width instead, so
+ * truncation now comes from each `<th>`'s own percentage width rather than a fixed pixel cap.
  */
 .text-ellipsis {
-  max-width: 200px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/*
+ * `<p-table>` (the custom element) is left `display: inline` by the browser, same class of bug as
+ * `cm-patient-data-management`'s own top-level rule — without this it has no sized box to hand down to
+ * its own root `.p-datatable` div, and `[scrollable]="true" scrollHeight="flex"` (which makes that div
+ * `height: 100%`, see PrimeNG's `.p-datatable-flex-scrollable`) has nothing definite to resolve against.
+ * `flex: 1 1 auto; min-height: 0` makes it the one part of `.encounters-section` that grows/shrinks
+ * with the space `.encounters-heading` leaves it, so the table's OWN `.p-datatable-wrapper` ends up
+ * with a bounded height and scrolls internally instead of the whole page growing past the viewport.
+ */
+:host ::ng-deep p-table {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/*
+ * `table-layout: fixed` + a `width: 100%` on the table (no scroll wrapper) makes the grid flex to
+ * whatever width `.move-encounter-content-area` has, instead of growing to its content's natural
+ * (nowrap) width and forcing `.p-datatable-wrapper`'s own horizontal scrollbar. Column widths are
+ * percentages so they still resize together as the container resizes.
+ */
+:host ::ng-deep .move-encounter-grid {
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+
+  /*
+   * Content-based sizing to match Reports module pattern.
+   * Table scrolls internally when needed, but overall page height matches content.
+   */
+  .p-datatable-wrapper {
+    max-height: calc(100vh - 420px);
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  table {
+    width: 100%;
+    table-layout: fixed;
+  }
+
+  /*
+   * `table-layout: fixed` clips a column to its own width, but NOT a cell's overflowing content —
+   * that still needs `overflow: hidden` per cell, or long text (and the "PMPATIENT TYPE..." / "Move
+   * Encount..." bleed seen once the sidebar opens and narrows every column further) paints over the
+   * neighboring cell instead of truncating. Bootstrap's `.text-nowrap` only sets `white-space:
+   * nowrap`, so every `th`/`td` needs this regardless of which nowrap/ellipsis class it also carries.
+   */
+  th,
+  td {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  th:nth-child(1),
+  td:nth-child(1) {
+    width: 11%;
+  }
+
+  th:nth-child(2),
+  td:nth-child(2) {
+    width: 9%;
+  }
+
+  th:nth-child(3),
+  td:nth-child(3) {
+    width: 15%;
+  }
+
+  th:nth-child(4),
+  td:nth-child(4) {
+    width: 15%;
+  }
+
+  th:nth-child(5),
+  td:nth-child(5) {
+    width: 13%;
+  }
+
+  th:nth-child(6),
+  td:nth-child(6) {
+    width: 13%;
+  }
+
+  th:nth-child(7),
+  td:nth-child(7) {
+    width: 11%;
+  }
+
+  th:nth-child(8),
+  td:nth-child(8) {
+    width: 14%;
+  }
 }
 
 /* The whole row opens the panel (not just the "Move Encounter" link), so it must read as clickable. */
@@ -121,26 +237,20 @@
 
 /* The row whose panel is open, so the table and the panel visibly agree on the same encounter. */
 :host ::ng-deep .move-encounter-grid tr.selected-encounter-row {
-  border-left: 3px solid #0d6efd;
+  border-left: 3px solid var(--alloy-alias-color-border-primary-default);
 
   > td {
-    background-color: #e7f1ff;
+    background-color: var(--alloy-comp-color-table-background-light);
   }
 }
 
-/* Rendered as a `<button>` (no `<a>`, per the anti-pattern list) but styled to read as a text link. */
-.move-encounter-link {
-  border: none;
-  background: none;
-  padding: 0;
-  color: #0d6efd;
-  text-decoration: underline;
-  cursor: pointer;
-  font: inherit;
+/* `sympl-tertiary-button` (design-system) now owns its own look/disabled state; nothing left to style here. */
 
-  &:disabled {
-    color: #adb5bd;
-    cursor: not-allowed;
-    text-decoration: none;
-  }
+:host ::ng-deep p-sorticon.p-element {
+  float: right;
+}
+
+::ng-deep .patient-info-link .sympl-tertiary-button--xs,
+.change-patient-link .sympl-tertiary-button--xs {
+  padding: 0px;
 }

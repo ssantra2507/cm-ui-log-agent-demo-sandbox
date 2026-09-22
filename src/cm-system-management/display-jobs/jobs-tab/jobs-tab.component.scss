@@ -1,0 +1,111 @@
+@use 'src/cm-app/commonmixins' as *;
+
+/*
+ * Continues the shell's flex chain (D-21): cards fixed, grid taking the rest and scrolling internally.
+ * `height: 100%` resolves because `display-jobs.component.scss` extends the same chain into the Alloy
+ * `.sympl-tab--selected` wrapper this component is projected into (that wrapper is otherwise a plain
+ * `display: block` box with no height of its own).
+ */
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+}
+
+.jobs-tab {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  gap: 0.75rem;
+  padding-bottom: 0.5rem;
+
+  &__cards {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex: 0 0 auto;
+  }
+
+  /*
+   * The aggregate running-memory figure, NOT a fourth card (D-5) — a flex sibling of the three
+   * bucket cards, `flex: 0 0 auto` so it takes only its own width instead of sharing the cards'
+   * equal `flex: 1 1 0`.
+   */
+  &__memory {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    flex: 0 0 auto;
+    white-space: nowrap;
+    color: var(--alloy-alias-color-text-subtle);
+  }
+
+  &__memory-icon {
+    font-size: 1rem;
+    color: var(--alloy-alias-color-text-subtle);
+  }
+
+  &__grid {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+}
+
+/*
+ * Apply the base scrollable grid layout (flex/height chain for scrollHeight="flex").
+ * No virtual scroll, so we use scrollableGrid instead of virtualScrollGrid.
+ */
+.jobs-tab__grid {
+  @include scrollableGrid('display-jobs-jobs-grid');
+}
+
+/*
+ * CF-022: the template marks these td's "text-ellipsis" to prevent long values from wrapping.
+ */
+.jobs-tab__grid ::ng-deep .display-jobs-jobs-grid td.text-ellipsis {
+  max-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/*
+ * D-22, read-only half. There is no selectable row here, so the default pointer cursor is kept
+ * deliberately — a pointer cursor on a row that cannot be clicked promises an interaction this tab does
+ * not have. Row hover tint and the divider border-bottom are shared with users-tab — see
+ * display-jobs.component.scss.
+ */
+
+/* State bucket pill (D-4). Styled span, not `sympl-tag` — see display-jobs.component.scss. */
+.state-pill {
+  display: inline-block;
+  padding: 0.0625rem 0.5rem;
+  border-radius: 1rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  text-transform: uppercase;
+
+  &--running {
+    background-color: #edf7f6;
+    color: #3d9c8e;
+  }
+
+  &--waiting {
+    background-color: var(--alloy-alias-color-background-primary-subtle);
+    color: var(--alloy-alias-color-text-primary-default);
+  }
+
+  &--idle {
+    background-color: var(--alloy-alias-color-background-subtle);
+    color: var(--alloy-alias-color-text-subtle);
+  }
+}

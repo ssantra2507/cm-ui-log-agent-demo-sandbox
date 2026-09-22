@@ -32,18 +32,75 @@
     }
   }
 
-  /* No `.sidebar-footer` — Cancel/Move Encounter moved to the shell's page-level `cm-form-footer`. */
+  /* `flex: 1` against the two `flex-shrink: 0` bands (header, footer) is what pins the footer to the
+     bottom of the panel: the body absorbs all the slack and scrolls, the footer never moves. */
   .sidebar-body {
     flex: 1;
     overflow-y: auto;
     overflow-x: hidden;
-    padding: 0 1.5rem 1.5rem;
+    padding: 1rem;
+  }
+
+  /*
+   * The panel's own action band (Move Encounter). `justify-content: flex-end` right-aligns the button,
+   * and the padding is the body's own 1rem so its right edge lands on the same vertical line as
+   * everything above it in the panel — the warning banner, the encounter summary and the destination
+   * card all end at that edge. Aligning to the panel's content, NOT to the page footer's Cancel one
+   * band below (which sits further in, behind `--cm-form-footer-padding-right` plus its own
+   * `.button-pad` margin): the button belongs to this panel's column, so it reads as the last item in
+   * it rather than as a stray member of the footer strip.
+   */
+  .sidebar-footer {
+    padding: 0.5rem 1rem;
+    border-top: 0.063rem solid var(--alloy-alias-color-border-subtle, #dee2e6);
+    background: var(--alloy-alias-color-background-default, #fff);
+    flex-shrink: 0;
+    min-height: 50px;
+
+    .footer-buttons {
+      display: flex;
+      gap: 0.75rem;
+      justify-content: flex-end;
+      align-items: center;
+    }
   }
 }
 
 .panel-section {
   margin-bottom: 1.25rem;
 }
+
+/*
+ * Hand-built replacement for `sympl-message-bar` (see the HTML comment for why) — matches that
+ * component's own "warning" palette (`sympl-message-bar--warning` in `sympl-message-bar.cjs.entry.js`)
+ * so the visual weight is the same, just laid out as one running paragraph instead of two flex items.
+ */
+.warning-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--alloy-alias-color-status-warning-strong);
+  border-radius: 0.25rem;
+  background: var(--alloy-alias-color-status-warning-subtle);
+}
+
+.warning-banner-icon {
+  flex-shrink: 0;
+  margin-top: 0.125rem;
+}
+
+.warning-banner-text {
+  margin: 0;
+  font-size: 0.825rem;
+  line-height: 1.25rem;
+  color: var(--alloy-alias-color-text-strong, #2d4460);
+
+  strong {
+    font-weight: 700;
+  }
+}
+
 
 /*
  * Sizes/colors matched to the confirmed design's own literal values
@@ -56,7 +113,7 @@
   font-size: 0.75rem;
   font-weight: 700;
   color: var(--alloy-alias-color-text-strong, #2d4460);
-  margin-bottom: 0.25rem;
+  margin-bottom: 0.35rem;
 }
 
 .summary-date {
@@ -80,31 +137,44 @@
 }
 
 .destination-card {
-  border: 1px solid #ced4da;
+  border: 1px solid var(--alloy-alias-color-border-default, #627388);
   border-radius: 0.25rem;
-  padding: 0.75rem 1rem;
-  background-color: #fff;
+  padding: 0.7rem 1rem;
+  background-color: var(--alloy-alias-color-background-default, #f2f6fa);
 }
 
 .destination-card-row {
   display: flex;
-  align-items: flex-start;
-  gap: 1.5rem;
+  justify-content: space-between;
+}
+
+::ng-deep sympl-separator .sympl-separator.sympl-separator--vertical {
+  margin: 0px;
 }
 
 .destination-card-cell {
-  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  padding: 0 0.5rem;
+  // border-left: 1px solid var(--alloy-alias-color-border-subtle, #c0c7cf);
+
+  &:first-child {
+    padding-left: 0;
+    border-left: none;
+  }
 }
 
 .destination-card-label {
-  font-size: 0.75rem;
+  font-size: 0.70rem;
   font-weight: 600;
+  margin-bottom: 0.2rem;
   text-transform: uppercase;
-  color: #6c757d;
+  color: var(--alloy-alias-color-text-subtle, #627388);
 }
 
 .destination-card-value {
-  font-weight: 500;
+  font-size: 0.82rem;
+  color: var(--alloy-alias-color-text-strong, #2d4460);
 }
 
 .destination-card-clear {
@@ -113,7 +183,8 @@
   color: #6c757d;
   cursor: pointer;
   padding: 0;
-  margin-left: auto;
+  margin-left: 1rem;
+  flex-shrink: 0;
 
   &:disabled {
     color: #ced4da;

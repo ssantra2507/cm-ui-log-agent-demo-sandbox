@@ -1,5 +1,5 @@
 import { TreeNode } from 'primeng/api';
-import { PatExplorerDetails } from 'projects/cm-midas-api';
+import { MidasFunctions, PatExplorerDetails } from 'projects/cm-midas-api';
 import { PillEntity } from './core';
 import { Patient } from './patient';
 
@@ -34,6 +34,16 @@ export interface PtExploreRecord {
   Type?: string;
 }
 
+/** Arguments of the patientExplorerGetDetails call that produced the displayed record list, persisted so
+ * a pill restore can replay the same query rather than re-derive it from the selected node. */
+export interface PtExplorerDetailsQuery {
+  PatientOID: number;
+  EncounterOID: number;
+  Level: string;
+  Global: string;
+  ListOfEncounterOIDs: string;
+}
+
 export interface PatientExplorerStorageEntity extends PillEntity {
   PatientName: string;
   PatientOID: number;
@@ -46,4 +56,11 @@ export interface PatientExplorerStorageEntity extends PillEntity {
   DataTree: TreeNode[];
   IsLegacyOnly: boolean;
   SelectedNode: TreeNode;
+  /** Function code the explorer was opened for. Pins the selected node/row on a pill restore, which
+   * navigates to the bare stored route with no query params. */
+  Functioncode?: MidasFunctions;
+  /** Episode OID of the selected event, persisted for the same reason as Functioncode. */
+  EpisodeOID?: number;
+  /** Arguments of the fetch that produced Records, so a restore can replay the identical query. */
+  DetailsQuery?: PtExplorerDetailsQuery;
 }

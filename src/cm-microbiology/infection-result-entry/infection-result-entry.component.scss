@@ -1,0 +1,70 @@
+@use 'src/cm-app/commonmixins' as *;
+
+.form-area {
+  padding: 1rem;
+}
+
+// Matches Certification/Blood Bank's `.padding-content` (3.5rem left/right) — HCM's left/right
+// page gutter, replacing the col-lg-11/col grid split this screen used before.
+.padding-content {
+  padding-left: 3.5rem !important;
+  padding-right: 3.5rem !important;
+}
+
+.card-border {
+  border: 1px solid var(--alloy-alias-color-border-subtle, #c0c7cf);
+  border-radius: 0.25rem;
+}
+
+.main-title-container {
+  justify-content: space-between;
+  display: flex;
+  padding-left: 0rem !important;
+  padding-right: 0rem !important;
+}
+
+.title-container {
+  display: flex;
+}
+
+.title {
+  position: relative;
+}
+
+.scrollbar {
+  scrollbar-gutter: stable;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+// Placeholder shown while the Organisms/Antibiotics tab's @defer block loads.
+.tab-defer-placeholder {
+  min-height: 1px;
+}
+
+.bottom-buttons {
+  border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
+  background-color: var(--alloy-alias-color-background-default);
+}
+
+.padding-right {
+  padding-right: 1.6rem !important;
+}
+
+// The shared `.lower-button-bar` rule (styles.scss) sets `bottom: 2.38rem` deliberately — that ~38px
+// offset clears the global open-items pill bar (app-footer/.bottom-bar, itself fixed at bottom:0,
+// height 38px) so the two bars don't overlap. Only add what's missing: left/right/width, so the bar
+// spans full width instead of shrinking to its content's width.
+.lower-button-bar {
+  left: 0;
+  right: 0;
+  width: 100%;
+}
+
+// User Fields date controls render their validation error twice: FormlyDateComponent's own
+// inline span AND HorizontalWrapperComponent's formly-validation-message below it, both driven
+// by the same formControl.errors. Suppress the inline span so only the wrapper's message shows.
+:host ::ng-deep app-user-fields-date .text-invalid {
+  display: none;
+}
+

@@ -1,13 +1,17 @@
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
+import { TooltipDirective } from 'ngx-bootstrap/tooltip';
+import { SortEvent } from 'primeng/api';
 import { BehaviorSubject, defer, of, Subject, throwError } from 'rxjs';
 
 import { AccessLogAction, MidasFunctions } from 'projects/cm-midas-api';
 import { EncMove } from 'projects/cm-midas-api/model/encMove';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { PatientLookupDetails } from 'src/cm-model/patient';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
@@ -19,6 +23,7 @@ import { emptyMoveEncounterState, MoveEncounterTabComponent } from './move-encou
 import {
   LOCK_CONTENTION_PREFIX,
   MOVE_ENCOUNTER_TITLE,
+  MOVE_SUCCEEDED_HEADER,
   MOVE_SUCCEEDED_MESSAGE,
   NO_DESTINATION_SELECTED_MESSAGE,
   NO_ENCOUNTER_SELECTED_MESSAGE,
@@ -66,6 +71,19 @@ describe('MoveEncounterTabComponent', () => {
     onHidden: new Subject<void>(),
   };
 
+  let moveEncounterCloseRequest$: Subject<void>;
+  let showMoveEncounterSidebar: BehaviorSubject<boolean>;
+  const mockSidebarCommentsService = {
+    get moveEncounterCloseRequest$() {
+      return moveEncounterCloseRequest$;
+    },
+    get showMoveEncounterSidebar() {
+      return showMoveEncounterSidebar;
+    },
+    setMoveEncounterSidebarStatus: jasmine.createSpy('setMoveEncounterSidebarStatus'),
+    requestCloseMoveEncounterSidebar: jasmine.createSpy('requestCloseMoveEncounterSidebar'),
+  };
+
   function lastMessageArgs(): { title: string; message: string; icon: unknown; responseButtons: unknown } {
     const call = mockBsModalService.show.calls.mostRecent();
     return call.args[1].initialState;
@@ -95,6 +113,8 @@ describe('MoveEncounterTabComponent', () => {
 
   beforeEach(async () => {
     patientLookupDetails = new BehaviorSubject<PatientLookupDetails | null>(null);
+    moveEncounterCloseRequest$ = new Subject<void>();
+    showMoveEncounterSidebar = new BehaviorSubject<boolean>(false);
 
     Object.values(mockEncMove).forEach((spy) => (spy as jasmine.Spy).calls.reset());
     mockEncMove.getEncounter.and.returnValue(of({} as EncMove));
@@ -117,6 +137,9 @@ describe('MoveEncounterTabComponent', () => {
     mockBsModalService.show.calls.reset();
     mockRouter.navigate.calls.reset();
 
+    mockSidebarCommentsService.setMoveEncounterSidebarStatus.calls.reset();
+    mockSidebarCommentsService.requestCloseMoveEncounterSidebar.calls.reset();
+
     await TestBed.configureTestingModule({
       imports: [MoveEncounterTabComponent],
       providers: [
@@ -127,6 +150,7 @@ describe('MoveEncounterTabComponent', () => {
         { provide: AuthenticationService, useValue: mockAuthenticationService },
         { provide: ToastNotificationService, useValue: mockToastService },
         { provide: BsModalService, useValue: mockBsModalService },
+        { provide: SidebarCommentsService, useValue: mockSidebarCommentsService },
       ],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
     }).compileComponents();
@@ -182,7 +206,6 @@ describe('MoveEncounterTabComponent', () => {
 
   describe('COMPUTED SIGNALS', () => {
     describe('isPanelInquiry', () => {
-      // `!!this.lockMessage() || !!this.isInquiry` — both sides of the `||`, and both false.
       it('should be false when there is no lock contention and isInquiry is falsy', () => {
         component.lockMessage.set('');
         component.isInquiry = false;
@@ -289,6 +312,7 @@ describe('MoveEncounterTabComponent', () => {
           date: '6/16/2010',
           typeAndFacility: 'I · Midas Medical Center',
           diagnosis: 'Delayed delivery',
+          diagnosisBlocked: false,
         });
       });
 
@@ -299,14 +323,20 @@ describe('MoveEncounterTabComponent', () => {
         expect(component.sourceSummary()?.date).toBe('—');
       });
 
-      // No placeholder for diagnosis: the confirmed design only renders that line at all when a real
-      // diagnosis exists (`PatientDataManagementPage.tsx`'s panel-encounter block) — an empty encounter
-      // must produce an empty string the sidebar's own `@if` can hide, not a dash it would show.
       it('should leave diagnosis as an empty string, not an em dash, when there is none', () => {
         component.encounters.set([{ ...sourceRow, Diagnosis: '' }]);
         component.selectedEncounterOID.set(sourceRow.OID);
 
         expect(component.sourceSummary()?.diagnosis).toBe('');
+        expect(component.sourceSummary()?.diagnosisBlocked).toBeFalse();
+      });
+
+      it('should empty a blocked diagnosis and flag it, so the panel shows the lock and not the sentinel', () => {
+        component.encounters.set([{ ...sourceRow, Diagnosis: '<Blocked>' }]);
+        component.selectedEncounterOID.set(sourceRow.OID);
+
+        expect(component.sourceSummary()?.diagnosis).toBe('');
+        expect(component.sourceSummary()?.diagnosisBlocked).toBeTrue();
       });
 
       it('should join type and facility with only the parts that are present', () => {
@@ -315,18 +345,48 @@ describe('MoveEncounterTabComponent', () => {
 
         expect(component.sourceSummary()?.typeAndFacility).toBe('Midas Medical Center');
       });
+
+      it("should prefer the full EncType name from encounter() over the row's raw code", () => {
+        component.encounters.set([sourceRow]);
+        component.selectedEncounterOID.set(sourceRow.OID);
+        component.encounter.set({ EncType: { Code: 'I', Name: 'Inpatient' } } as EncMove);
+
+        expect(component.sourceSummary()?.typeAndFacility).toBe('Inpatient · Midas Medical Center');
+      });
+
+      it("should fall back to the row's own value when encounter() has no EncType name", () => {
+        component.encounters.set([sourceRow]);
+        component.selectedEncounterOID.set(sourceRow.OID);
+        component.encounter.set({ EncType: {} } as EncMove);
+
+        expect(component.sourceSummary()?.typeAndFacility).toBe('I · Midas Medical Center');
+      });
+
+      it("should fall back to the row's own value when encounter() is null (GET not yet returned)", () => {
+        component.encounters.set([sourceRow]);
+        component.selectedEncounterOID.set(sourceRow.OID);
+        component.encounter.set(null);
+
+        expect(component.sourceSummary()?.typeAndFacility).toBe('I · Midas Medical Center');
+      });
+    });
+  });
+
+  describe('CONSTRUCTOR & LIFECYCLE', () => {
+    it('should set up the sidebar status effect in constructor', () => {
+      component.panelOpen.set(true);
+      fixture.detectChanges();
+      expect(mockSidebarCommentsService.setMoveEncounterSidebarStatus).toHaveBeenCalledWith(true);
     });
   });
 
   describe('ngOnInit', () => {
-    // Branch: no restoredState — signals stay at their defaults.
     it('should NOT apply any state when restoredState is null', () => {
       component.restoredState = null;
       component.ngOnInit();
       expect(component.sourcePatientOID()).toBe(0);
     });
 
-    // Branch: restoredState present — applyState (private) runs via the public ngOnInit entry point.
     it('should apply restoredState onto the signals', () => {
       const state: MoveEncounterState = {
         sourcePatientOID: 100,
@@ -357,18 +417,90 @@ describe('MoveEncounterTabComponent', () => {
       expect(component.panelOpen()).toBeTrue();
     });
 
-    // applyState's defensive coercion: a tampered/non-positive lockId must never survive the restore.
+    it('should emit stateChange after applying restoredState', () => {
+      const state: MoveEncounterState = {
+        sourcePatientOID: 100,
+        sourcePatientLabel: 'Richards,Irving',
+        sourcePatientDOB: '12/2/1971',
+        sourcePatientMRN: '557-11-8580',
+        encounters: [sourceRow],
+        selectedEncounterOID: 10,
+        encounter: { LockID: 5, LockMessage: '' } as EncMove,
+        lockId: 5,
+        lockMessage: '',
+        destinationPatientOID: 200,
+        destinationPatientLabel: 'Dee,Laura',
+        destinationPatientDOB: '5/13/1958',
+        destinationPatientMRN: '365-44-8699',
+        panelOpen: true,
+      };
+      component.restoredState = state;
+
+      const emissions: MoveEncounterState[] = [];
+      component.stateChange.subscribe((emittedState) => emissions.push(emittedState));
+
+      component.ngOnInit();
+
+      expect(emissions.length).toBe(1);
+      expect(emissions[0].panelOpen).toBeTrue();
+      expect(emissions[0].selectedEncounterOID).toBe(10);
+      expect(emissions[0].destinationPatientOID).toBe(200);
+    });
+
     it('should coerce a non-positive restored lockId to 0', () => {
       component.restoredState = { ...emptyMoveEncounterState(), lockId: -5 };
       component.ngOnInit();
       expect(component.lockId()).toBe(0);
     });
 
-    // applyState's defensive coercion: a non-array restored `encounters` must never reach the table.
     it('should coerce a non-array restored encounters list to an empty array', () => {
       component.restoredState = { ...emptyMoveEncounterState(), encounters: 'not-an-array' as any };
       component.ngOnInit();
       expect(component.encounters()).toEqual([]);
+    });
+
+    it('should subscribe to moveEncounterCloseRequest$ and close panel when it emits', () => {
+      spyOn(component, 'closePanel');
+      component.ngOnInit();
+      moveEncounterCloseRequest$.next();
+      expect(component.closePanel).toHaveBeenCalled();
+    });
+  });
+
+  describe('ngOnDestroy', () => {
+    it('should release the lock when panel is open without clearing state', () => {
+      component.panelOpen.set(true);
+      component.lockId.set(77);
+      const emissions: MoveEncounterState[] = [];
+      component.stateChange.subscribe((state) => emissions.push(state));
+
+      component.ngOnDestroy();
+
+      expect(mockEncMove.releaseLock).toHaveBeenCalledWith(77);
+      expect(mockSidebarCommentsService.setMoveEncounterSidebarStatus).toHaveBeenCalledWith(false);
+      // Should NOT emit state - preserves state for pill restore
+      expect(emissions.length).toBe(0);
+      // Should NOT clear panelOpen - preserves state for pill restore
+      expect(component.panelOpen()).toBeTrue();
+    });
+
+    it('should reset sidebar status even when panel is closed', () => {
+      component.panelOpen.set(false);
+      component.ngOnDestroy();
+      expect(mockSidebarCommentsService.setMoveEncounterSidebarStatus).toHaveBeenCalledWith(false);
+    });
+
+    it('should not release lock when no lock is held', () => {
+      component.panelOpen.set(true);
+      component.lockId.set(0);
+      component.ngOnDestroy();
+      expect(mockEncMove.releaseLock).not.toHaveBeenCalled();
+    });
+
+    it('should call super.ngOnDestroy', () => {
+      spyOn(Object.getPrototypeOf(MoveEncounterTabComponent.prototype), 'ngOnDestroy');
+      component.ngOnDestroy();
+      expect(Object.getPrototypeOf(MoveEncounterTabComponent.prototype).ngOnDestroy).toHaveBeenCalled();
     });
   });
 
@@ -424,19 +556,26 @@ describe('MoveEncounterTabComponent', () => {
       expect(emissions[0].sourcePatientOID).toBe(100);
     });
 
-    // Defensive mapping: a missing OID/StartDate/etc. on an encounter row must not become `undefined`.
     it('should default missing encounter row fields to empty/0', () => {
       component.openSourcePatientLookup();
       patientLookupDetails.next(selectSourcePatientDetails({ Encounters: [{} as any] }));
 
       expect(component.encounters()).toEqual([
-        { OID: 0, StartDate: '', EndDate: '', EncounterType: '', FacilityName: '', Diagnosis: '', AdmittingPhys: '', AttendingPhys: '' },
+        {
+          OID: 0,
+          StartDate: '',
+          EndDate: '',
+          EncounterType: '',
+          FacilityName: '',
+          Diagnosis: '',
+          AdmittingPhys: '',
+          AttendingPhys: '',
+        },
       ]);
     });
   });
 
   describe('openPatientExplorer', () => {
-    // Guard: no source patient selected — must never navigate with a 0 OID.
     it('should NOT navigate when no source patient is selected', () => {
       component.sourcePatientOID.set(0);
       component.openPatientExplorer();
@@ -451,7 +590,6 @@ describe('MoveEncounterTabComponent', () => {
   });
 
   describe('openDestinationPatientLookup / applyDestinationPatient', () => {
-    // Guard: the panel is locked/read-only — the destination picker must not open at all.
     it('should NOT open the modal when isPanelInquiry is true', () => {
       component.lockMessage.set('Locked.');
       component.openDestinationPatientLookup();
@@ -466,9 +604,6 @@ describe('MoveEncounterTabComponent', () => {
     it('should show an error and NOT apply the destination when no patient is picked (OID 0)', () => {
       component.openDestinationPatientLookup();
       patientLookupDetails.next({ OID: 0, Name: '' } as PatientLookupDetails);
-
-      // A `filter` inside `openPatientLookup` rejects an emission with no OID/Name at all, so use a
-      // Name-only pick to reach `applyDestinationPatient`'s own OID<=0 guard specifically.
       patientLookupDetails.next({ OID: 0, Name: 'No OID Patient' } as PatientLookupDetails);
 
       expect(lastMessageArgs().message).toBe(NO_DESTINATION_SELECTED_MESSAGE);
@@ -508,8 +643,6 @@ describe('MoveEncounterTabComponent', () => {
       expect(component.encounter()?.UniversalIDTo).toBe('U1');
     });
 
-    // Security fix: the real SSN must never be merged onto the persisted state, even though the API
-    // response carries it.
     it('should blank SSNTo instead of merging the value the API returns', () => {
       mockEncMove.getDestinationPatient.and.returnValue(of({ SSNTo: '365-44-8699' } as EncMove));
       component.encounter.set({ LockID: 5, LockMessage: '' } as EncMove);
@@ -541,39 +674,31 @@ describe('MoveEncounterTabComponent', () => {
   });
 
   describe('LOOKUP RACE FIX (CF: concurrent take(1) on a shared BehaviorSubject)', () => {
-    // Opening the SOURCE lookup and then, before it ever emits, opening the DESTINATION lookup must
-    // leave only ONE live subscription — otherwise a single pick would satisfy both and apply the same
-    // details as source AND destination.
     it('should unsubscribe the still-armed source-lookup subscription when a destination lookup opens next', () => {
       component.sourcePatientOID.set(0);
       component.openSourcePatientLookup();
-      // The first lookup never emitted (e.g. the user cancelled it without a value the filter accepts).
       component.openDestinationPatientLookup();
 
       patientLookupDetails.next({ OID: 555, Name: 'Only The Destination' } as PatientLookupDetails);
 
-      // Only applyDestinationPatient should have run — the source patient must be untouched.
       expect(component.sourcePatientOID()).toBe(0);
       expect(component.destinationPatientOID()).toBe(555);
     });
   });
 
   describe('selectEncounter', () => {
-    // Guard: inquiry mode — must never call the server, which would take a lock nobody can release.
     it('should do nothing when isInquiry is true', () => {
       component.isInquiry = true;
       component.selectEncounter(10);
       expect(mockEncMove.getEncounter).not.toHaveBeenCalled();
     });
 
-    // Guard: a GET already in flight — a double click must not take two locks.
     it('should do nothing when a GET is already in flight', () => {
       component.loadingEncounter.set(true);
       component.selectEncounter(10);
       expect(mockEncMove.getEncounter).not.toHaveBeenCalled();
     });
 
-    // CF-024: a zero/absent OID must never reach the server call that locks.
     it('should show an error and NOT call the server when encounterOID is 0', () => {
       component.selectEncounter(0);
       expect(mockEncMove.getEncounter).not.toHaveBeenCalled();
@@ -629,7 +754,6 @@ describe('MoveEncounterTabComponent', () => {
       expect(emissions[0].selectedEncounterOID).toBe(10);
     });
 
-    // Branch: LockMessage empty — no contention modal.
     it('should NOT show the lock-contention modal when LockMessage is empty', () => {
       mockEncMove.getEncounter.and.returnValue(of({ LockID: 5, LockMessage: '' } as EncMove));
 
@@ -638,7 +762,6 @@ describe('MoveEncounterTabComponent', () => {
       expect(mockBsModalService.show).not.toHaveBeenCalled();
     });
 
-    // Branch: LockMessage set — the one-time contention modal fires (D-4).
     it('should show the lock-contention modal when LockMessage is set', () => {
       mockEncMove.getEncounter.and.returnValue(
         of({ LockID: 5, LockMessage: 'Record currently being processed by Nijin NT.' } as EncMove)
@@ -663,10 +786,18 @@ describe('MoveEncounterTabComponent', () => {
       expect(component.isPanelInquiry()).toBeTrue();
     });
 
+    it('should clear destination patient when selecting a new encounter', () => {
+      component.destinationPatientOID.set(200);
+      component.destinationPatientLabel.set('Dee,Laura');
+      mockEncMove.getEncounter.and.returnValue(of({ LockID: 5, LockMessage: '' } as EncMove));
+
+      component.selectEncounter(10);
+
+      expect(component.destinationPatientOID()).toBe(0);
+      expect(component.destinationPatientLabel()).toBe('');
+    });
+
     it('should show an error toast and stop loading when the GET fails on both attempts', (done) => {
-      // `retry({ delay: 300 })` waits out the delay before resubscribing, so the final error only
-      // reaches the `error` callback after that — asserting synchronously here would run before either
-      // attempt has actually failed all the way through.
       mockEncMove.getEncounter.and.returnValue(throwError(() => new Error('network error')));
 
       component.selectEncounter(10);
@@ -680,9 +811,6 @@ describe('MoveEncounterTabComponent', () => {
     });
 
     it('should recover via the automatic retry when the first attempt fails and the second succeeds', (done) => {
-      // `retry` resubscribes to the SAME observable `getEncounter` returns — it does not call
-      // `getEncounter` again — so the per-subscription behaviour has to vary via `defer`, not via a
-      // counter on the outer spy call.
       let subscriptionCount = 0;
       mockEncMove.getEncounter.and.returnValue(
         defer(() => {
@@ -729,7 +857,6 @@ describe('MoveEncounterTabComponent', () => {
   });
 
   describe('clearDestinationPatient', () => {
-    // Guard: the panel is locked/read-only — clearing must be a no-op.
     it('should do nothing when isPanelInquiry is true', () => {
       component.lockMessage.set('Locked.');
       component.destinationPatientOID.set(200);
@@ -778,7 +905,6 @@ describe('MoveEncounterTabComponent', () => {
       component.moving.set(false);
     }
 
-    // canMove() false, no encounter selected — the specific message branch fires.
     it('should show NO_ENCOUNTER_SELECTED_MESSAGE when no encounter is selected', () => {
       setMovable();
       component.selectedEncounterOID.set(0);
@@ -789,7 +915,6 @@ describe('MoveEncounterTabComponent', () => {
       expect(mockEncMove.moveEncounter).not.toHaveBeenCalled();
     });
 
-    // canMove() false, no destination selected — the specific message branch fires.
     it('should show NO_DESTINATION_SELECTED_MESSAGE when no destination is selected', () => {
       setMovable();
       component.destinationPatientOID.set(0);
@@ -799,7 +924,6 @@ describe('MoveEncounterTabComponent', () => {
       expect(lastMessageArgs().message).toBe(NO_DESTINATION_SELECTED_MESSAGE);
     });
 
-    // canMove() false, destination === source — the specific message branch fires.
     it('should show SAME_PATIENT_MESSAGE when destination equals source', () => {
       setMovable();
       component.destinationPatientOID.set(100);
@@ -809,8 +933,6 @@ describe('MoveEncounterTabComponent', () => {
       expect(lastMessageArgs().message).toBe(SAME_PATIENT_MESSAGE);
     });
 
-    // canMove() false for a reason NONE of the three explicit checks catch (e.g. no lock held) — no
-    // message opens at all; this documents that fall-through, it does not just assume it.
     it('should show no message when canMove is false for a reason none of the three checks name', () => {
       setMovable();
       component.lockId.set(0);
@@ -837,35 +959,61 @@ describe('MoveEncounterTabComponent', () => {
     it('should set moving to true immediately and back to false on the response', () => {
       setMovable();
       component.moveEncounter();
-      expect(component.moving()).toBeFalse(); // of(...) resolves synchronously in this suite
+      expect(component.moving()).toBeFalse();
     });
 
     describe('on success (Succeeded: true)', () => {
-      it('should reset to the empty state and zero the lock', () => {
+      it('should filter the moved encounter from the table and keep the pill open', () => {
         setMovable();
+        component.encounters.set([
+          { OID: 10, StartDate: '1/1/2024', EncounterType: 'IP' } as MoveEncounterRow,
+          { OID: 20, StartDate: '2/1/2024', EncounterType: 'OP' } as MoveEncounterRow,
+        ]);
+        component.panelOpen.set(true);
+
         component.moveEncounter();
 
+        // The moved encounter (OID 10) should be removed from the table
+        expect(component.encounters().length).toBe(1);
+        expect(component.encounters()[0].OID).toBe(20);
+
+        // Lock should be zeroed
         expect(component.lockId()).toBe(0);
         expect(component.lockMessage()).toBe('');
+
+        // Selection should be cleared
         expect(component.selectedEncounterOID()).toBe(0);
+        expect(component.encounter()).toBeNull();
+
+        // Panel should be closed
+        expect(component.panelOpen()).toBeFalse();
+
+        // Destination patient should be cleared
+        expect(component.destinationPatientOID()).toBe(0);
+        expect(component.destinationPatientLabel()).toBe('');
+
+        // Source patient should remain (NOT reset to empty state)
+        expect(component.sourcePatientOID()).toBe(100);
       });
 
       it('should show the success toast', () => {
         setMovable();
         component.moveEncounter();
-        expect(mockToastService.genericToast).toHaveBeenCalledWith(MOVE_SUCCEEDED_MESSAGE, '', 'success');
+        expect(mockToastService.genericToast).toHaveBeenCalledWith(
+          MOVE_SUCCEEDED_HEADER,
+          MOVE_SUCCEEDED_MESSAGE,
+          'success'
+        );
       });
 
-      // The shell's saveForm()-driven close (Unsaved-Changes modal -> Save) has no other way to learn
-      // that THIS specific attempt succeeded, since stateChange alone looks the same as a plain Cancel.
-      it('should emit moveSucceeded', () => {
+      it('should NOT emit moveSucceeded (pill stays open)', () => {
         setMovable();
         let emitted = false;
         component.moveSucceeded.subscribe(() => (emitted = true));
 
         component.moveEncounter();
 
-        expect(emitted).toBeTrue();
+        expect(emitted).toBeFalse();
       });
 
       it('should log the Modify audit entry with the correct From/To OIDs', () => {
@@ -880,7 +1028,6 @@ describe('MoveEncounterTabComponent', () => {
         expect(logged.IncorrectPatientOID).toBe(100);
       });
 
-      // Guard: not logged in — the audit POST must not fire at all.
       it('should NOT log an audit entry when the user is not logged in', () => {
         mockAuthenticationService.isUserLoggedIn.and.returnValue(false);
         mockAuthenticationService.loggedIn = false;
@@ -901,7 +1048,6 @@ describe('MoveEncounterTabComponent', () => {
         expect(mockAccessLogService.addAuditLog).toHaveBeenCalled();
       });
 
-      // Guard: setAccessLogAction can return an entry with a null Action — the POST must not fire.
       it('should NOT log an audit entry when accessLog.Action is null', () => {
         mockAccessLogService.setAccessLogAction.and.returnValue({ Action: null } as any);
         setMovable();
@@ -997,7 +1143,6 @@ describe('MoveEncounterTabComponent', () => {
       expect(component.lockMessage()).toBe('');
     });
 
-    // A zero/already-released lock id is a server-side no-op — the call must not even be attempted.
     it('should NOT call releaseLock when no lock is held', () => {
       component.lockId.set(0);
       component.closePanel();
@@ -1047,6 +1192,309 @@ describe('MoveEncounterTabComponent', () => {
   describe('trackRow', () => {
     it('should return the row OID for p-table tracking', () => {
       expect(component.trackRow(0, sourceRow)).toBe(sourceRow.OID);
+    });
+  });
+
+  describe('TEMPLATE — encounters grid cells', () => {
+    function renderRowTooltips(row: MoveEncounterRow): string[] {
+      component.sourcePatientOID.set(100);
+      component.encounters.set([row]);
+      fixture.detectChanges();
+
+      return fixture.debugElement
+        .queryAll(By.directive(TooltipDirective))
+        .map((cell) => cell.injector.get(TooltipDirective).tooltip as string);
+    }
+
+    it('should bind every data cell its own full value as a tooltip', () => {
+      expect(renderRowTooltips(sourceRow)).toEqual([
+        '6/16/2010',
+        'I',
+        'Midas Medical Center',
+        'Delayed delivery',
+        'Young,Marcus',
+        '',
+        '6/18/2010',
+      ]);
+    });
+
+    it('should render the Start date column with full date and time when the payload carries a time', () => {
+      const tooltips = renderRowTooltips({ ...sourceRow, StartDate: '6/16/2010 14:30' });
+      const firstCell = (fixture.nativeElement as HTMLElement).querySelector('tr.encounter-row td');
+
+      expect(firstCell?.textContent?.trim()).toBe('6/16/2010 14:30');
+      expect(tooltips[0]).toBe('6/16/2010 14:30');
+    });
+
+    it('should render every blocked field as the lock glyph and a Private tooltip, never the sentinel', () => {
+      const tooltips = renderRowTooltips({
+        OID: sourceRow.OID,
+        StartDate: '<Blocked>',
+        EndDate: '<Blocked>',
+        EncounterType: '<Blocked>',
+        FacilityName: '<Blocked>',
+        Diagnosis: '<Blocked>',
+        AdmittingPhys: '<Blocked>',
+        AttendingPhys: '<Blocked>',
+      });
+      const host = fixture.nativeElement as HTMLElement;
+
+      expect(tooltips).toEqual(['Private', 'Private', 'Private', 'Private', 'Private', 'Private', 'Private']);
+      expect(host.querySelectorAll('tr.encounter-row span.private').length).toBe(7);
+      expect(host.textContent).not.toContain('Blocked');
+    });
+  });
+
+  describe('TEMPLATE — sympl-tertiary-button elements', () => {
+    it('should render sympl-tertiary-button for "Open in Patient Explorer"', () => {
+      component.sourcePatientOID.set(100);
+      fixture.detectChanges();
+
+      const btn = (fixture.nativeElement as HTMLElement).querySelector('sympl-tertiary-button[text="Open in Patient Explorer"]');
+      expect(btn).toBeTruthy();
+      expect(btn?.getAttribute('type')).toBe('button');
+    });
+
+    it('should render sympl-tertiary-button for "Change patient"', () => {
+      component.sourcePatientOID.set(100);
+      fixture.detectChanges();
+
+      const btn = (fixture.nativeElement as HTMLElement).querySelector('sympl-tertiary-button[text="Change patient"]');
+      expect(btn).toBeTruthy();
+      expect(btn?.getAttribute('type')).toBe('button');
+    });
+
+    it('should disable "Change patient" button when isInquiry is true', () => {
+      component.sourcePatientOID.set(100);
+      component.isInquiry = true;
+      fixture.detectChanges();
+
+      const btn = (fixture.nativeElement as HTMLElement).querySelector('sympl-tertiary-button[text="Change patient"]') as any;
+      expect(btn?.disabled).toBe(true);
+    });
+
+    it('should render sympl-tertiary-button for "Move Encounter" in table rows', () => {
+      component.sourcePatientOID.set(100);
+      component.encounters.set([sourceRow]);
+      fixture.detectChanges();
+
+      const btn = (fixture.nativeElement as HTMLElement).querySelector('sympl-tertiary-button[text="Move Encounter"]');
+      expect(btn).toBeTruthy();
+      expect(btn?.getAttribute('type')).toBe('button');
+    });
+
+    it('should disable "Move Encounter" button when isInquiry is true', () => {
+      component.sourcePatientOID.set(100);
+      component.encounters.set([sourceRow]);
+      component.isInquiry = true;
+      fixture.detectChanges();
+
+      const btn = (fixture.nativeElement as HTMLElement).querySelector('sympl-tertiary-button[text="Move Encounter"]') as any;
+      expect(btn?.disabled).toBe(true);
+    });
+
+    it('should disable "Move Encounter" button when loadingEncounter is true', () => {
+      component.sourcePatientOID.set(100);
+      component.encounters.set([sourceRow]);
+      component.loadingEncounter.set(true);
+      fixture.detectChanges();
+
+      const btn = (fixture.nativeElement as HTMLElement).querySelector('sympl-tertiary-button[text="Move Encounter"]') as any;
+      expect(btn?.disabled).toBe(true);
+    });
+  });
+
+  describe('BLOCKED (privacy-profile) CELLS', () => {
+    it('should recognise the lookup payload sentinel, and nothing else', () => {
+      expect(component.isBlocked('<Blocked>')).toBeTrue();
+      expect(component.isBlocked('Pneumonia')).toBeFalse();
+      expect(component.isBlocked('')).toBeFalse();
+    });
+
+    it('should render no text for a blocked cell, so only the .private lock glyph shows', () => {
+      expect(component.cellText('<Blocked>')).toBe('');
+    });
+
+    it('should render an em dash for an empty cell and the value for a readable one', () => {
+      expect(component.cellText('')).toBe('—');
+      expect(component.cellText('Pneumonia')).toBe('Pneumonia');
+    });
+
+    it('should tooltip a blocked cell as Private rather than leaking the sentinel', () => {
+      expect(component.cellTooltip('<Blocked>')).toBe('Private');
+      expect(component.cellTooltip('Pneumonia')).toBe('Pneumonia');
+    });
+
+    it('should tooltip a null or undefined value as empty, never as the literal text', () => {
+      expect(component.cellTooltip(null)).toBe('');
+      expect(component.cellTooltip(undefined)).toBe('');
+      expect(component.cellTooltip('')).toBe('');
+    });
+
+    it('should treat a null or undefined value as neither blocked nor displayable text', () => {
+      expect(component.isBlocked(null)).toBeFalse();
+      expect(component.isBlocked(undefined)).toBeFalse();
+      expect(component.cellText(null)).toBe('—');
+      expect(component.cellText(undefined)).toBe('—');
+    });
+  });
+
+  describe('DATE CELLS', () => {
+    it('should show the full date and time from the payload value', () => {
+      expect(component.dateText('6/16/2010 14:30')).toBe('6/16/2010 14:30');
+      expect(component.dateText('2010-06-16T14:30:00')).toBe('2010-06-16T14:30:00');
+    });
+
+    it('should leave a date-only value untouched', () => {
+      expect(component.dateText('6/16/2010')).toBe('6/16/2010');
+    });
+
+    it('should show the em dash for an empty date and nothing for a blocked one', () => {
+      expect(component.dateText('')).toBe('—');
+      expect(component.dateText(null)).toBe('—');
+      expect(component.dateText('<Blocked>')).toBe('');
+    });
+
+    it('should tooltip the full date and time, and Private for a blocked date', () => {
+      expect(component.dateTooltip('6/16/2010 14:30')).toBe('6/16/2010 14:30');
+      expect(component.dateTooltip('<Blocked>')).toBe('Private');
+      expect(component.dateTooltip('')).toBe('');
+      expect(component.dateTooltip(null)).toBe('');
+    });
+  });
+
+  describe('sortEncounters (p-table [customSort] handler)', () => {
+    function row(overrides: Partial<MoveEncounterRow>): MoveEncounterRow {
+      return { ...sourceRow, ...overrides };
+    }
+
+    describe('date fields (StartDate / EndDate)', () => {
+      it('should sort StartDate chronologically ascending, not lexicographically', () => {
+        const rows = [row({ OID: 1, StartDate: '9/15/2026' }), row({ OID: 2, StartDate: '10/30/2023' })];
+        const event: SortEvent = { data: rows, field: 'StartDate', order: 1 };
+
+        component.sortEncounters(event);
+
+        expect(event.data?.map((r) => r.OID)).toEqual([2, 1]);
+      });
+
+      it('should sort StartDate descending when order is -1', () => {
+        const rows = [row({ OID: 1, StartDate: '10/30/2023' }), row({ OID: 2, StartDate: '9/15/2026' })];
+        const event: SortEvent = { data: rows, field: 'StartDate', order: -1 };
+
+        component.sortEncounters(event);
+
+        expect(event.data?.map((r) => r.OID)).toEqual([2, 1]);
+      });
+
+      it('should sort an empty EndDate to the front on ascending order, without corrupting the rest', () => {
+        const rows = [
+          row({ OID: 1, EndDate: '6/18/2010' }),
+          row({ OID: 2, EndDate: '' }),
+          row({ OID: 3, EndDate: '6/16/2009' }),
+        ];
+        const event: SortEvent = { data: rows, field: 'EndDate', order: 1 };
+
+        component.sortEncounters(event);
+
+        expect(event.data?.map((r) => r.OID)).toEqual([2, 3, 1]);
+      });
+
+      it('should sort an empty EndDate to the back on descending order', () => {
+        const rows = [
+          row({ OID: 1, EndDate: '6/18/2010' }),
+          row({ OID: 2, EndDate: '' }),
+          row({ OID: 3, EndDate: '6/16/2009' }),
+        ];
+        const event: SortEvent = { data: rows, field: 'EndDate', order: -1 };
+
+        component.sortEncounters(event);
+
+        expect(event.data?.map((r) => r.OID)).toEqual([1, 3, 2]);
+      });
+
+      it('should treat two empty EndDates as equal (stable relative order)', () => {
+        const rows = [row({ OID: 1, EndDate: '' }), row({ OID: 2, EndDate: '' })];
+        const event: SortEvent = { data: rows, field: 'EndDate', order: 1 };
+
+        component.sortEncounters(event);
+
+        expect(event.data?.map((r) => r.OID)).toEqual([1, 2]);
+      });
+
+      it('should handle null date values', () => {
+        const rows = [
+          row({ OID: 1, StartDate: '6/18/2010' }),
+          row({ OID: 2, StartDate: null as any }),
+          row({ OID: 3, StartDate: '6/16/2009' }),
+        ];
+        const event: SortEvent = { data: rows, field: 'StartDate', order: 1 };
+
+        component.sortEncounters(event);
+
+        expect(event.data?.map((r) => r.OID)).toEqual([2, 3, 1]);
+      });
+    });
+
+    describe('non-date fields', () => {
+      it('should sort a string field alphabetically ascending', () => {
+        const rows = [row({ OID: 1, FacilityName: 'St. Mary' }), row({ OID: 2, FacilityName: 'Gladden Hospital' })];
+        const event: SortEvent = { data: rows, field: 'FacilityName', order: 1 };
+
+        component.sortEncounters(event);
+
+        expect(event.data?.map((r) => r.OID)).toEqual([2, 1]);
+      });
+
+      it('should sort a string field descending when order is -1', () => {
+        const rows = [row({ OID: 1, FacilityName: 'Gladden Hospital' }), row({ OID: 2, FacilityName: 'St. Mary' })];
+        const event: SortEvent = { data: rows, field: 'FacilityName', order: -1 };
+
+        component.sortEncounters(event);
+
+        expect(event.data?.map((r) => r.OID)).toEqual([2, 1]);
+      });
+
+      it('should sort an empty string field to the front on ascending order', () => {
+        const rows = [row({ OID: 1, Diagnosis: 'Appendicitis' }), row({ OID: 2, Diagnosis: '' })];
+        const event: SortEvent = { data: rows, field: 'Diagnosis', order: 1 };
+
+        component.sortEncounters(event);
+
+        expect(event.data?.map((r) => r.OID)).toEqual([2, 1]);
+      });
+
+      it('should handle non-string values gracefully', () => {
+        const rows = [row({ OID: 1, Diagnosis: 'Appendicitis' }), row({ OID: 2, Diagnosis: null as any })];
+        const event: SortEvent = { data: rows, field: 'Diagnosis', order: 1 };
+
+        component.sortEncounters(event);
+
+        expect(event.data?.map((r) => r.OID)).toEqual([2, 1]);
+      });
+    });
+
+    it('should default to ascending order when event.order is not set', () => {
+      const rows = [row({ OID: 1, StartDate: '9/15/2026' }), row({ OID: 2, StartDate: '10/30/2023' })];
+      const event: SortEvent = { data: rows, field: 'StartDate' };
+
+      component.sortEncounters(event);
+
+      expect(event.data?.map((r) => r.OID)).toEqual([2, 1]);
+    });
+
+    it('should do nothing when event.data is undefined', () => {
+      const event: SortEvent = { field: 'StartDate', order: 1 };
+      expect(() => component.sortEncounters(event)).not.toThrow();
+    });
+
+    it('should handle rows with missing field values', () => {
+      const rows = [row({ OID: 1, Diagnosis: 'Test' }), { OID: 2 } as any];
+      const event: SortEvent = { data: rows, field: 'Diagnosis', order: 1 };
+
+      component.sortEncounters(event);
+
+      expect(event.data?.map((r) => r.OID)).toEqual([2, 1]);
     });
   });
 });

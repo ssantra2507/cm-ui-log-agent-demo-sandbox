@@ -1,0 +1,58 @@
+@use 'src/cm-app/commonmixins' as *;
+
+// Procedure grid — shared by Surgery Procedures and Encounter Procedures. Grid chrome comes from the
+// shared cm-app-grid / p-table styles; only local spacing lives here.
+
+// Section heading matches the Newborn Information pattern and General-tab section titles: headingsm
+// (Header/Small: 20px / 24px line-height / 700).
+.procedure-section-title {
+  @include typography-content(headingsm, --alloy-alias-color-text-strong);
+}
+
+// Hide the cm-app-grid's built-in Add button since we have a custom one in the header
+.surgery-section cm-app-grid sympl-secondary-button.add_icon {
+  display: none;
+}
+
+// Expanded row styling
+.surgery-section cm-app-grid {
+  .expandedContainer {
+    border: 1px solid var(--alloy-comp-color-table-border-default);
+    border-radius: 2px;
+    background-color: var(--alloy-alias-color-background-light);
+  }
+
+  // Ensure proper spacing between action buttons in the expanded row header
+  .text-end.custom-width {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+
+    sympl-tertiary-button,
+    sympl-secondary-button {
+      flex-shrink: 0;
+    }
+  }
+
+  @media only screen and (min-width: 820px) and (max-width: 1106px) {
+    .custom-width {
+      flex: 0 0 auto;
+      width: 60% !important;
+    }
+  }
+}
+
+// "Add" button — keep the border visible on focus/active (matches newborn-grid pattern).
+.surgery-section sympl-secondary-button [class*='sympl-secondary-button--'] {
+  &:focus,
+  &:active {
+    border-color: var(--alloy-comp-color-action-secondarycta-border-focus);
+    box-shadow: none;
+    outline: none;
+  }
+}
+
+.heading-xsmall-grid {
+  font-weight: 600;
+}

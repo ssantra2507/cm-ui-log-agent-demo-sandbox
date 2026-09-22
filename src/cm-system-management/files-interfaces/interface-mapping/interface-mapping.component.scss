@@ -26,6 +26,14 @@
   }
 }
 
+/* Right panel — a default height matching the Facilities list's own cap (below), so an empty/unloaded
+   state doesn't look like a short sliver next to it. Independent of that panel: growing the mapping
+   grid must not stretch the Facilities list along with it, so this is a min-height on this panel alone
+   rather than a shared flex-stretch across the row. */
+.mapping-panel {
+  min-height: 720px;
+}
+
 /* Facility list */
 .facility-list {
   max-height: 600px;
@@ -52,6 +60,19 @@
   .cursor-pointer {
     cursor: pointer;
   }
+}
+
+/*
+  `.p-datatable-loading-overlay` (table.css) is `position: absolute`, sized to 100% of `.p-datatable`
+  itself — with no cap on the grid's own height, `.p-datatable` grows as tall as all its rows, so the
+  spinner (centered *within that box*) can land well below the fold for a grid with many "Add Mapping"
+  rows. Capping the scrollable wrapper's height (same max-height + overflow-y idiom as .facility-list
+  above) caps `.p-datatable`'s height to match, so the overlay — and the spinner centered inside it —
+  stays within the visible grid area instead of the full row count.
+*/
+::ng-deep .interface-mapping-grid .p-datatable-wrapper {
+  max-height: 450px;
+  overflow-y: auto;
 }
 
 /* PrimeNG table - override default vertical centering */

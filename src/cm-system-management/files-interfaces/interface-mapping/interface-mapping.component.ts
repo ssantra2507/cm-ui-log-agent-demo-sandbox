@@ -122,8 +122,10 @@ const INTERFACE_MAPPING_MESSAGES = {
  *
  * | Rule | Authority |
  * | --- | --- |
- * | HIS Code mandatory | **Legacy-verified** — column 0 `<Mandatory>true</Mandatory>` (:267) |
- * | MIDAS Code mandatory | **Legacy-verified** — column 1 `<Mandatory>true</Mandatory>` (:288) |
+ * | HIS Code mandatory | **Legacy-verified**, but only once the row is started — column 0
+ *   `<Mandatory>true</Mandatory>` (:267), narrowed by `hisCodeRequiredIfRowStarted` below. |
+ * | MIDAS Code mandatory | **Legacy-verified**, but only once the row is started — column 1
+ *   `<Mandatory>true</Mandatory>` (:288), narrowed by `midasTermRequiredIfRowStarted` below. |
  * | HIS Code max length 40 | **Legacy-verified** — column 0 `<MaxLength>40</MaxLength>` (:266) |
  * | HIS Code unique, case sensitive | **Legacy-verified** — :735 via Utilities.vb:819-837 |
  * | Facility mandatory | **Legacy-verified** — `dicFacility.SetMandatory(True)` (:189) |
@@ -131,10 +133,49 @@ const INTERFACE_MAPPING_MESSAGES = {
  * | HIS Code rejects `^ ~ \` | **Codebase standard** — `noInvalidCacheCharacters()`. Legacy has no such
  *   check on this column; it is added because the value is stored in a Cache globref where those
  *   characters are structural. Recorded as a divergence, not a legacy rule. |
+ * | Mandatory gated on row being started | **Codebase standard** — legacy's grid has no concept of a
+ *   row surviving in a genuinely blank state; the Angular grid lets a user `Add Mapping` and walk away
+ *   from it, and `collectRows` already drops a fully-blank row rather than saving it, so it must not be
+ *   flagged mandatory either. Only a row with one side filled and the other still blank is a real
+ *   incomplete mapping. |
  *
  * MIDAS Code carries **no** length validator: column 1's `MaxLength` is 32767 (:287), i.e. unbounded,
  * and the value is chosen from a lookup rather than typed.
  */
+/**
+ * True when a Midas Code term is an actual pick, not the untouched {@link EMPTY_DICT_TERM} default.
+ * Shared by both row validators below so "filled" means the same thing on either side of the row.
+ */
+const isMidasTermFilled = (term: DictTermItem | null | undefined): boolean => !!term && +term.OID !== 0;
+
+/**
+ * HIS Code is mandatory only once the row has been **started** — i.e. the Midas Code side already has
+ * a real pick. A row where both sides are still untouched is not an incomplete mapping, it is a row the
+ * user added and hasn't gotten to yet (or decided not to fill in): `collectRows` already drops a row
+ * that is empty on every column rather than saving it, so flagging it mandatory before that would block
+ * Save over a row that was never going to be persisted in the first place.
+ */
+const hisCodeRequiredIfRowStarted = (): ((control: AbstractControl) => ValidationErrors | null) => {
+  return (control: AbstractControl): ValidationErrors | null => {
+    if (((control?.value ?? '') as string) !== '') {
+      return null;
+    }
+    const midasTerm = control?.parent?.get('MidasTerm')?.value as DictTermItem;
+    return isMidasTermFilled(midasTerm) ? { required: true } : null;
+  };
+};
+
+/** Midas Code's half of {@link hisCodeRequiredIfRowStarted} — mandatory only once HIS Code is filled. */
+const midasTermRequiredIfRowStarted = (): ((control: AbstractControl) => ValidationErrors | null) => {
+  return (control: AbstractControl): ValidationErrors | null => {
+    if (isMidasTermFilled(control?.value as DictTermItem)) {
+      return null;
+    }
+    const hisCode = (control?.parent?.get('HISCode')?.value ?? '') as string;
+    return hisCode !== '' ? { required: true } : null;
+  };
+};
+
 const duplicateHisCodeValidator = (): ((control: AbstractControl) => ValidationErrors | null) => {
   return (control: AbstractControl): ValidationErrors | null => {
     const value = (control?.value ?? '') as string;
@@ -425,7 +466,7 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
   private buildRow(row: InterfaceDictMappingRow): UntypedFormGroup {
     return new UntypedFormGroup({
       HISCode: new UntypedFormControl(row?.HISCode ?? '', [
-        Validators.required,
+        hisCodeRequiredIfRowStarted(),
         this.customValidators.noInvalidCacheCharacters(),
         duplicateHisCodeValidator(),
       ]),
@@ -433,7 +474,7 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
         row?.MidasOID
           ? ({ OID: row.MidasOID, Code: row.MidasCode ?? '', Name: row.MidasDescription ?? '' } as DictTermItem)
           : EMPTY_DICT_TERM,
-        [Validators.required, this.customValidators.dictionaryRequiredValidator()]
+        [midasTermRequiredIfRowStarted()]
       ),
       MidasCode: new UntypedFormControl(row?.MidasCode ?? ''),
       MidasDescription: new UntypedFormControl(row?.MidasDescription ?? ''),
@@ -1108,14 +1149,22 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
     row?.get('MidasCode')?.setValue(term?.Code ?? '');
     row?.get('MidasDescription')?.setValue(term?.Name ?? '');
     row?.get('MidasOID')?.setValue(+(term?.OID ?? 0));
+
+    // HIS Code's `hisCodeRequiredIfRowStarted` reads this row's Midas Code, so it must be re-run too —
+    // this is what turns "required" on/off as the row goes from fully empty to started, or back.
+    row?.get('HISCode')?.updateValueAndValidity({ emitEvent: false });
   }
 
   /**
    * A HIS Code edit can make another row's duplicate error appear or disappear, so every row's
-   * `HISCode` is revalidated rather than only the one that changed.
+   * `HISCode` is revalidated rather than only the one that changed. Each row's own `MidasTerm` is
+   * revalidated alongside it, since `midasTermRequiredIfRowStarted` reads that row's HIS Code.
    */
   public onHisCodeChanged(): void {
-    this.mappings.controls.forEach((row) => row.get('HISCode')?.updateValueAndValidity({ emitEvent: false }));
+    this.mappings.controls.forEach((row) => {
+      row.get('HISCode')?.updateValueAndValidity({ emitEvent: false });
+      row.get('MidasTerm')?.updateValueAndValidity({ emitEvent: false });
+    });
   }
 
   /** Suppresses the bare `required` fallback, which `Utilities.validationError` never gates on submit. */

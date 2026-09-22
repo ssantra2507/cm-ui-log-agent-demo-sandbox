@@ -24,16 +24,17 @@
       <div
         class="dict-maint-panel-row"
         [class.dict-maint-panel-row--wide]="isFullRow(renderField)"
+        [class.dict-maint-panel-row--checklist]="renderField.kind === 'checklist'"
         [attr.data-testid]="'dict-maint-field-' + renderField.index"
       >
         @if (renderField.kind !== 'space' && !renderField.gridExpandable && renderField.kind !== 'checklist') {
         <!-- `ControlLabel` is the app's field-label typography, the same class the fixed pair above the
              panel carries on both surfaces. Typography only — it sets no layout (styles.scss:1826). -->
         <label class="dict-maint-panel-label ControlLabel" [style.width]="labelWidth" [attr.for]="renderField.key">
-          {{ renderField.label.replace(/:\s*$/, '') }}
           @if (renderField.field?.Mandatory) {
-          <span class="text-invalid">*</span>
+          <span class="text-invalid">* </span>
           }
+          {{ renderField.label.replace(/:\s*$/, '') }}
         </label>
         }
         <!-- `gridExpandable` renders its own title+Add header inline (below, inside the control area)
@@ -43,7 +44,7 @@
         <div class="dict-maint-grid-header">
           <span class="ControlLabel">{{ gridHeaderTitle(renderField) }}</span>
           @if (!isInquiry && !renderField.field?.ReadOnly) {
-               <sympl-tertiary-button text="Add" icon="si-plus-circle" size="sm"
+               <sympl-tertiary-button text="Add" icon="si-plus" size="sm"
             [attr.data-testid]="'dict-maint-grid-add-' + renderField.index"
             (click)="addGridRow(renderField)"></sympl-tertiary-button>
           }
@@ -67,10 +68,11 @@
           <cm-text
             [id]="renderField.key"
             [formControl]="control(renderField)"
-            [maxlength]="renderField.field?.FieldWidth || null"
+            [maxlength]="getNumericFieldMaxlength(renderField)"
             [readonly]="isInquiry || renderField.field?.ReadOnly"
             [cmclass]="control(renderField)?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-            type="number"
+            type="text"
+            inputmode="numeric"
             class="w-100"
           ></cm-text>
           }
@@ -126,8 +128,12 @@
               [templateItem]="renderField.multi?.template"
               [fieldLabelText]="renderField.field?.Label"
               [disabled]="isInquiry || renderField.field?.ReadOnly"
+              [loadfromform]="true"
             ></cm-dictionarymultr>
           </div>
+          @if (multiRowError(renderField)) {
+          <span class="d-block hasTexError text-invalid">{{ multiRowError(renderField) }}</span>
+          }
           }
 
           <!--
@@ -138,14 +144,16 @@
           <div class="dict-maint-multi multiline-frame">
             <cm-multitext
               [fgName]="renderField.key"
-              [parentArray]="renderField.multi?.rows"
+              [parentArray]="multiParentArray(renderField)"
               [templateItem]="renderField.multi?.template"
               [displayField]="renderField.key"
               [maxlength]="renderField.field?.FieldWidth || null"
               [disabled]="isInquiry || renderField.field?.ReadOnly"
-              [showDeleteButton]="true"
             ></cm-multitext>
           </div>
+          @if (textMultiRowError(renderField)) {
+          <span class="d-block hasTexError text-invalid">{{ textMultiRowError(renderField) }}</span>
+          }
           }
 
           <!-- Server-supplied option list. cm-staticdropdown is not a CVA, hence the manual write. -->
@@ -286,7 +294,7 @@
               <div [formGroupName]="i" class="dict-maint-grid-row dict-maint-grid-row--expandable">
                 <ng-container *ngTemplateOutlet="gridCells; context: { renderField, row, i }"></ng-container>
                 @if (!isInquiry && !renderField.field?.ReadOnly) {
-                <sympl-tertiary-button text="Delete" icon="si-minus-circle" size="sm"
+                <sympl-tertiary-button text="Delete" icon="si-trash-2" size="sm"
                   [attr.data-testid]="'dict-maint-grid-remove-' + renderField.index + '-' + i"
                   (click)="removeGridRow(renderField, i)"></sympl-tertiary-button>
                 }
@@ -299,7 +307,7 @@
             <div [formGroupName]="i" class="dict-maint-grid-row">
               <ng-container *ngTemplateOutlet="gridCells; context: { renderField, row, i }"></ng-container>
               @if (!isInquiry && !renderField.field?.ReadOnly) {
-              <sympl-tertiary-button icon="si-minus-circle" size="sm" aria-label="Remove row"
+              <sympl-tertiary-button icon="si-trash-2" size="sm" aria-label="Remove row"
                 [attr.data-testid]="'dict-maint-grid-remove-' + renderField.index + '-' + i"
                 (click)="removeGridRow(renderField, i)"></sympl-tertiary-button>
               }
@@ -307,7 +315,7 @@
             }
             }
             @if (!isInquiry && !renderField.field?.ReadOnly && !renderField.gridExpandable) {
-            <sympl-tertiary-button text="Add" icon="si-plus-circle" size="sm"
+            <sympl-tertiary-button text="Add" icon="si-plus" size="sm"
               [attr.data-testid]="'dict-maint-grid-add-' + renderField.index"
               (click)="addGridRow(renderField)"></sympl-tertiary-button>
             }

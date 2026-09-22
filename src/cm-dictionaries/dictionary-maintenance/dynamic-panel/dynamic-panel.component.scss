@@ -71,6 +71,14 @@
   }
 }
 
+/* PrivacyProfile's "Care Management"/"Seeker" checklists are two separate `sympl-tree-list` rows
+   (buildPrivacyProfileTreeRows splits them per branch), so the grid's own 8px row gap stacks on top of
+   each tree's own row padding between them — visibly looser than the near-zero gap between sibling rows
+   *inside* one tree. Cancels that one gap so consecutive checklists read as tightly as their own children. */
+.dict-maint-panel-row--checklist + .dict-maint-panel-row--checklist {
+  margin-top: -16px;
+}
+
 .dict-maint-panel-label {
   flex: 0 0 auto;
   padding-top: 6px;
@@ -124,8 +132,8 @@
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: 16px;
-  padding-top: 6px;
+  gap: 1.5rem;
+  padding-top: 0.25rem;
 
   .form-check {
     align-items: center;
@@ -136,14 +144,29 @@
   }
 
   .form-check-input {
+    width: 1.125rem !important;
+    height: 1.125rem !important;
+    min-width: 1.125rem !important;
+    min-height: 1.125rem !important;
     cursor: pointer;
     flex: 0 0 auto;
-    margin: 0;
+    margin: 0 !important;
+    padding: 0 !important;
+    accent-color: var(--alloy-alias-color-background-strong, #2d4460);
+
+    &:checked,
+    &:focus,
+    &:active {
+      width: 1.125rem !important;
+      height: 1.125rem !important;
+    }
   }
 
   .form-check-label {
     cursor: pointer;
-    margin: 0;
+    margin: 0 !important;
+    margin-bottom: 0 !important;
+    padding: 0;
   }
 }
 
@@ -165,6 +188,28 @@
   //   border: 1px solid var(--alloy-alias-color-border-subtle, #d3d8de);
   //   border-radius: 0.25rem;
   // }
+
+  /*
+   * Both `cm-dictionarymultr` and `cm-multitext` share the same row shrink on focus: the global
+   * `.form-icon-wrapper:focus-within button.fa-times` rule (src/cm-core/styles/controls.scss) flips
+   * their own clear "X" from `display: none` to `display: inline-block` — a brand-new flex item
+   * entering `.input-group` (both controls' own `flex-wrap: nowrap`), which reflows every other item in
+   * the row, including the text input itself, to make room for it. Reserving that button's layout space
+   * unconditionally and toggling only `visibility` instead keeps the row's width stable regardless of
+   * focus. Scoped to this component's own usage (`::ng-deep` on a child selector, not either shared
+   * control's own file or the global stylesheet), so no other feature using those same global classes
+   * is affected.
+   */
+  ::ng-deep cm-dictionarymultr,
+  ::ng-deep cm-multitext {
+    .form-icon.fa-times {
+      display: inline-block !important;
+      visibility: hidden;
+    }
+    .form-icon-wrapper:focus-within .form-icon.fa-times {
+      visibility: visible;
+    }
+  }
 }
 
 /*
@@ -210,6 +255,26 @@
   gap: 1rem;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   width: 100%;
+
+  /* A long value (e.g. a Payer ID) otherwise overflows its column and runs into — or past — the
+     chevron, rather than truncating the way `.dict-maint-grid-summary-header`'s own header labels
+     already fit their width. `minmax(0, 1fr)` on the grid above is what lets each span shrink to less
+     than its content's width in the first place. */
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* The chevron below is absolutely positioned, deliberately out of this grid's flow (see that rule's
+     own comment — kept that way so this grid's columns still line up with the plain header row above,
+     which has no icon). Out of flow means this grid is never actually narrowed to make room for it, so
+     an ellipsis-truncated value in the last column can still render right up to — and behind — the
+     icon. Padding only that column, rather than the grid or the button, reserves just enough room for
+     the icon without touching the column alignment the out-of-flow choice exists to protect. */
+  span:last-child {
+    padding-right: 1.75rem;
+  }
 }
 
 /* The header's own `border-bottom` is the one divider rule needed: it separates a collapsed row from

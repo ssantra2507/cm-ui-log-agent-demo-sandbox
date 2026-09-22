@@ -127,9 +127,79 @@ export class DynamicPanelComponent {
     return this.theForm?.get(renderField.key) as UntypedFormControl;
   }
 
+  /**
+   * multiParentArray is `cm-multitext`'s own `[parentArray]`, for a `'textmulti'` field — see the doc
+   * comment on that binding in the template for why: `cm-multitext` always rebuilds from `parentArray`
+   * on mount, so the live control's own rows (preserved by a pill switch's park/restore) are used
+   * whenever there are any, falling back to the field's original snapshot only for a first load.
+   */
+  multiParentArray(renderField: DictMaintRenderField): Record<string, unknown>[] {
+    const current = this.control(renderField)?.value as Record<string, unknown>[] | undefined;
+    return current?.length ? current : renderField.multi?.rows ?? [];
+  }
+
   /** validationError surfaces the same message text the rest of the app uses. */
   validationError(control: UntypedFormControl, label: string): string | boolean {
     return Utilities.validationError(control, label, true);
+  }
+
+  /**
+   * multiRowError is a `'lookupmulti'` field's own error message — its name column carries the same
+   * `noInvalidCacheCharacters` validator every other typed field has (`prepareMultiValue`), but that's a
+   * per-*row* control inside the FormArray, so the array's own `.invalid`/`.errors` never reflects it and
+   * the generic catch-all below every field's control area never shows anything for it. Kept here rather
+   * than inside `cm-dictionarymultr` itself, since that control has no error display of its own and other
+   * features rely on that file staying as it is.
+   */
+  /**
+   * getNumericFieldMaxlength returns the appropriate maxlength for numeric fields based on structuredKey.
+   * Different dictionaries and fields have different restrictions.
+   */
+  getNumericFieldMaxlength(renderField: DictMaintRenderField): number | null {
+    const structuredKey = renderField.structuredKey ?? '';
+    const fieldWidth = renderField.field?.FieldWidth;
+
+    // Agency dict - Bed count fields: TotalBeds, MedicareBeds, PrivateBeds (maxlength 8)
+    if (/^(TotalBeds|MedicareBeds|PrivateBeds)$/.test(structuredKey)) {
+      return 8;
+    }
+
+    // Privacy dict - Minimum Characters fields (maxlength 2)
+    if (/^MinCharsFor(Lastname|Firstname)Lookup$/.test(structuredKey)) {
+      return 2;
+    }
+
+    // Use field width if available, otherwise no restriction
+    return fieldWidth || null;
+  }
+
+  multiRowError(renderField: DictMaintRenderField): string {
+    const nameKey = renderField.multi?.nameKey ?? `${renderField.key}Name`;
+    return this.firstInvalidRowError(renderField, nameKey);
+  }
+
+  /**
+   * textMultiRowError is `multiRowError`'s own counterpart for a `'textmulti'` field: same per-row
+   * `noInvalidCacheCharacters` validator, same reason the array's own `.invalid` never surfaces a message
+   * on its own (`multiRequired`/`noDuplicateValidator` are the only *array*-level validators the generic
+   * catch-all can see). Kept here rather than inside `cm-multitext` itself, for the same reason.
+   */
+  textMultiRowError(renderField: DictMaintRenderField): string {
+    const valueKey = renderField.multi?.valueKey ?? renderField.key;
+    return this.firstInvalidRowError(renderField, valueKey);
+  }
+
+  private firstInvalidRowError(renderField: DictMaintRenderField, rowKey: string): string {
+    const array = this.control(renderField) as unknown as UntypedFormArray;
+    for (const row of array?.controls ?? []) {
+      const rowControl = row.get(rowKey);
+      // `dirty`, not `touched`: typing already marks a control dirty on the first keystroke, while
+      // `touched` only flips on blur — the message showing up only after clicking away read as broken.
+      if (rowControl?.invalid && rowControl?.dirty) {
+        return Utilities.validationError(rowControl) as string;
+      }
+    }
+    return '';
   }
 
   /**
@@ -276,6 +346,12 @@ export class DynamicPanelComponent {
 
   private buildChecklistTree(renderField: DictMaintRenderField): ISymplTree[] {
     const items = renderField.checklistItems ?? [];
+    // The live FormArray, not `item.checked`: `checklistItems` is the server's original snapshot and
+    // never updated after a click (`onChecklistTreeSelect` only ever writes to the FormArray), and this
+    // component itself — the only thing caching this tree — is destroyed and recreated on a pill switch.
+    // Without reading the live value back here, returning to the pill would rebuild the tree from
+    // whatever was checked when the term first loaded, silently discarding the user's own toggles.
+    const liveValues = this.control(renderField)?.value as boolean[] | undefined;
     const groups: ISymplTree[] = [];
     let currentGroupName: string | null = null;
     let currentGroup: ISymplTree | undefined;
@@ -289,11 +365,13 @@ export class DynamicPanelComponent {
       currentGroup.links?.push({
         key: `${renderField.key}-item-${index}`,
         name: item.label,
-        isSelected: item.checked,
+        isSelected: liveValues?.[index] ?? item.checked,
       });
     });
 
-    return [{ key: `${renderField.key}-branch`, name: this.checklistBranchLabel(renderField), isExpanded: true, links: groups }];
+    // Collapsed by default: the drawer opens with every branch ("Care Management", "Seeker") closed,
+    // matching the prototype, rather than dumping every checkbox on screen at once.
+    return [{ key: `${renderField.key}-branch`, name: this.checklistBranchLabel(renderField), isExpanded: false, links: groups }];
   }
 
   /** onChecklistTreeSelect syncs the tree's own leaf selection state — the only state this screen
