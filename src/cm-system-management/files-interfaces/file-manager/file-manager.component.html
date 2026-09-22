@@ -190,13 +190,14 @@
           status strip (below all panes) out of view or grow an outer page scrollbar.
         -->
         <!--
-          No `sortField`/`sortOrder` here on purpose. PrimeNG re-sorts the WHOLE array with
-          `String.prototype.localeCompare` (locale-aware, far slower than a plain comparison) every time
-          `[value]` changes if those are set (table.mjs ngOnChanges -> sortSingle) — for a 2,000-5,000 row
-          folder that ran on every single reload. The WebAPI already returns the list sorted by Name, so
-          there is nothing to gain from PrimeNG re-doing it. `pSortableColumn`/`p-sortIcon` below still let
-          a user click the header to sort (PrimeNG's own comparison, but a deliberate, occasional click
-          rather than an automatic cost on every load).
+          No initial `sortField`/`sortOrder` binding — mirrors ProcessorsTabComponent: PrimeNG re-sorts
+          the WHOLE array with `String.prototype.localeCompare` (locale-aware, far slower than a plain
+          comparison) every time `[value]` changes if those are set (table.mjs ngOnChanges -> sortSingle)
+          — for a 2,000-5,000 row folder that ran on every single reload. The WebAPI already returns the
+          list sorted by Name, so there is nothing to gain from PrimeNG re-doing it. `pSortableColumn`
+          below still lets a user click the header to sort (PrimeNG's own comparison, but a deliberate,
+          occasional click rather than an automatic cost on every load). Sort icons (`si-arrow-up`/
+          `-down`/`-up-down`) are driven by `sortField()`/`sortOrder()` signals.
 
           `[rowTrackBy]="trackByOID"` — `loadFiles()` assigns a brand-new array of brand-new row objects
           on every reload, and PrimeNG's default `rowTrackBy` is reference identity (`(index, item) =>
@@ -217,20 +218,38 @@
           scrollHeight="flex"
           [virtualScroll]="true"
           [virtualScrollItemSize]="38"
+          (onSort)="onSort($event)"
         >
+          <!--
+            Sort icon anchored to each column's trailing edge via `float-end`, matching the processors-tab
+            convention (processor-status-monitor/processors-tab/processors-tab.component.html) — not
+            `<p-sortIcon>`, which PrimeNG renders immediately after the label instead.
+          -->
           <ng-template pTemplate="header">
             <tr>
               <th pSortableColumn="Name">
                 Name
-                <p-sortIcon field="Name"></p-sortIcon>
+                <i class="si-sm float-end" [ngClass]="{
+                  'si-arrow-up-down': sortField() !== 'Name',
+                  'si-arrow-up': sortField() === 'Name' && sortOrder() === 1,
+                  'si-arrow-down': sortField() === 'Name' && sortOrder() === -1
+                }"></i>
               </th>
               <th style="width: 110px" pSortableColumn="FileSize">
                 Size
-                <p-sortIcon field="FileSize"></p-sortIcon>
+                <i class="si-sm float-end" [ngClass]="{
+                  'si-arrow-up-down': sortField() !== 'FileSize',
+                  'si-arrow-up': sortField() === 'FileSize' && sortOrder() === 1,
+                  'si-arrow-down': sortField() === 'FileSize' && sortOrder() === -1
+                }"></i>
               </th>
               <th style="width: 170px" pSortableColumn="DateModifiedDisplay">
                 Date Modified
-                <p-sortIcon field="DateModifiedDisplay"></p-sortIcon>
+                <i class="si-sm float-end" [ngClass]="{
+                  'si-arrow-up-down': sortField() !== 'DateModifiedDisplay',
+                  'si-arrow-up': sortField() === 'DateModifiedDisplay' && sortOrder() === 1,
+                  'si-arrow-down': sortField() === 'DateModifiedDisplay' && sortOrder() === -1
+                }"></i>
               </th>
               <th style="width: 70px" class="text-center">Actions</th>
             </tr>
