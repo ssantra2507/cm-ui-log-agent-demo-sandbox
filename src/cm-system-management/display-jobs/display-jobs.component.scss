@@ -283,9 +283,8 @@
   }
 
   /*
-   * Display Jobs modal sizing overrides. Both License Info and Send Message modals use narrower widths
-   * (500px) than the default modal size, and are capped at 90vh so oversized content scrolls internally
-   * rather than leaking into the page scrollbar.
+   * License Info modal sizing override - narrower width (500px) than the default modal size, capped
+   * at 90vh so oversized content scrolls internally rather than leaking into the page scrollbar.
    */
   .license-info-modal {
     max-width: 95vw;
@@ -297,16 +296,21 @@
       resize: none;
     }
   }
+}
 
-  .send-message-modal {
-    max-width: 95vw;
-
-    .modal-content {
-      width: 500px;
-      min-width: 500px;
-      min-height: unset;
-      max-height: 90vh;
-      resize: none;
-    }
-  }
+/*
+ * Send Message modal sizing override. Deliberately NOT nested inside `::ng-deep .display-jobs-page`
+ * above: ngx-bootstrap renders .modal-content outside this component's own view, so a rule scoped to
+ * an ancestor this component actually renders (`.display-jobs-page`) can never match it - it has to be
+ * a genuinely global rule. `::ng-deep` written standalone like this is how Angular emits one from
+ * inside a component stylesheet; the unique `.send-message-modal` class keeps it from touching any
+ * other dialog. (This is also why the equivalent License Info rule above only "works" by accident -
+ * its content is naturally taller than the base 490px min-height it's still silently subject to.)
+ */
+::ng-deep .send-message-modal .modal-content {
+  width: 500px;
+  min-width: 500px;
+  min-height: unset;
+  max-height: 90vh;
+  resize: none;
 }
