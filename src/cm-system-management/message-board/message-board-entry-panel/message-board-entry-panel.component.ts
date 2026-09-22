@@ -36,6 +36,7 @@ import {
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { MessageBoardService } from 'src/cm-services/message-board/message-board.service';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 @Component({
   selector: 'cm-app-message-board-entry-panel',
@@ -64,6 +65,7 @@ export class MessageBoardEntryPanelComponent implements OnInit {
   private customValidators = inject(CMValidators);
   private cdr = inject(ChangeDetectorRef);
   private uiControlService = inject(UIControlComponentService);
+  private toastService = inject(ToastNotificationService);
 
   // Signal-based component state
   entryForm = signal<FormGroup>(null);
@@ -76,6 +78,7 @@ export class MessageBoardEntryPanelComponent implements OnInit {
   // graph, so a computed() derived from entryForm().get('sendToAll').value would never
   // invalidate. onSendToAllChange() keeps this in sync with the control on every toggle.
   sendToAll = signal(false);
+  isSaving = signal(false);
 
   // Static validation helpers exposed for template use (hasError/validationError also
   // defer 'required' errors until submittedInvalid, matching the rest of the app)
@@ -234,6 +237,10 @@ export class MessageBoardEntryPanelComponent implements OnInit {
   }
 
   onSave(): void {
+    if (this.isSaving()) {
+      return;
+    }
+
     this.submittedInvalid.set(false);
     const form = this.entryForm();
 
@@ -263,15 +270,20 @@ export class MessageBoardEntryPanelComponent implements OnInit {
       Recipients: this.recipientList(),
     };
 
+    this.isSaving.set(true);
+
     this.messageBoardService
       .saveMessageBoardMessage(payload, new Date())
       .pipe(take(1), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
+          this.isSaving.set(false);
+          this.toastService.successToast();
           this.saved.emit();
         },
         error: () => {
-          // Error handling
+          this.isSaving.set(false);
+          this.toastService.ErrorToast();
         },
       });
   }
