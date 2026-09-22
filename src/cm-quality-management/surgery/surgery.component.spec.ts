@@ -2823,6 +2823,32 @@ describe('SurgeryComponent', () => {
       expect(mockLockingService.removeLock).toHaveBeenCalledWith(5);
       expect(component.surgeryForm.disabled).toBeTrue();
     });
+
+    // Verifies ngDoCheck's Inquiry-mode short-circuit: the dirty sweep never runs, so a merely
+    // rendered (never edited) User Fields form can't flag the footer pill and trigger the
+    // Sign Out "Unsaved Changes" toaster.
+    it('should skip the dirty-tracking sweep in inquiry mode', () => {
+      initWithoutTracking();
+      component.theForm.markAsDirty();
+
+      component.ngDoCheck();
+
+      expect(mockOpenItemsService.setItemIsDirty).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('ngDoCheck', () => {
+    beforeEach(() => initWithoutTracking());
+
+    // Verifies non-inquiry mode is unaffected: the base dirty-tracking sweep still runs.
+    it('should run the base dirty-tracking sweep outside inquiry mode', () => {
+      component.isInquiryMode = false;
+      component.theForm.markAsDirty();
+
+      component.ngDoCheck();
+
+      expect(mockOpenItemsService.setItemIsDirty).toHaveBeenCalledWith(component['footerItemIndex'], true);
+    });
   });
 
   // ======== onTabSelect ========
