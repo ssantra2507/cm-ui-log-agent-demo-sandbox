@@ -6,7 +6,8 @@ import { CanDeactivateGuard } from 'src/cm-core/guards/canDeactivate.guard';
  *
  * Keyed on :FunctionCode the same way hcmMaintainenceRoutes is, so one route serves every
  * System-Management screen this module grows: CMModuleFunction.GetRouteParams returns
- * [baseRoute, functionCode], which Navigation turns into /system-management/DE.
+ * [baseRoute, functionCode], which Navigation turns into
+ * /system-management/dictionary-maintenance/DE.
  */
 export const dictionariesRoutes: Routes = [
   {
@@ -21,19 +22,19 @@ export const dictionariesRoutes: Routes = [
    * One dictionary's terms, opened from the picker as its **own** pill.
    *
    * The OID in the path is the whole mechanism: `getOrInitializePill` looks for an existing pill by
-   * route before anything else, so /system-management/DE/76 can never resolve to the picker's
-   * /system-management/DE entry. Each dictionary therefore gets its own tab, the picker stays open
+   * route before anything else, so /system-management/dictionary-maintenance/DE/76 can never resolve to
+   * the picker's /system-management/dictionary-maintenance/DE entry. Each dictionary gets its own tab, the picker stays open
    * behind it, and re-opening a dictionary that is already open re-selects that tab rather than
    * stacking a duplicate.
    */
   {
-    path: ':FunctionCode/:DictionaryOID',
+    path: 'dictionary-maintenance/:FunctionCode/:DictionaryOID',
     loadComponent: () =>
       import('./dictionary-maintenance/dictionary-maintenance.component').then((m) => m.DictionaryMaintenanceComponent),
     canDeactivate: [CanDeactivateGuard],
   },
   {
-    path: ':FunctionCode',
+    path: 'dictionary-maintenance/:FunctionCode',
     loadComponent: () =>
       import('./dictionary-maintenance/dictionary-maintenance.component').then((m) => m.DictionaryMaintenanceComponent),
     canDeactivate: [CanDeactivateGuard],

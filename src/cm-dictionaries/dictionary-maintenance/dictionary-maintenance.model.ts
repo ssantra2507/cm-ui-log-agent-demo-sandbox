@@ -82,20 +82,19 @@ export const DICTIONARY_FETCH_PAGE_SIZE = 9999;
 /**
  * One row of the Screen A dictionary list (the MidsDictDirectory_0 lookup). Only `dictCode` and `dictName`
  * come from the server — the lookup returns two columns, headed "Description" (which holds the dictionary's
- * *name*) and "Code" — so `description` and `category` exist for the design's grid, not for an endpoint.
+ * *name*) and "Code" — so `description` exists for the design's grid, not for an endpoint.
  */
 export interface DictionaryListRow {
   OID: number;
   dictCode: string;
   dictName: string;
   description: string;
-  category: string;
 }
 
 /** One column of Screen A's named grid. `field` is a DictionaryListRow property. */
 export interface DictionaryGridColumn {
   header: string;
-  field: 'dictCode' | 'dictName' | 'description' | 'category';
+  field: 'dictCode' | 'dictName' | 'description';
   width: string;
   /**
    * False for the columns the directory lookup does not supply. A sort arrow over a column of
@@ -110,9 +109,8 @@ export interface DictionaryGridColumn {
  */
 export const DICTIONARY_GRID_COLUMNS: DictionaryGridColumn[] = [
   { header: 'Code', field: 'dictCode', width: '10%', sortable: true },
-  { header: 'Dictionary name', field: 'dictName', width: '25%', sortable: true },
-  { header: 'Description', field: 'description', width: '35%', sortable: false },
-  { header: 'Category', field: 'category', width: '15%', sortable: false },
+  { header: 'Dictionary name', field: 'dictName', width: '30%', sortable: true },
+  { header: 'Description', field: 'description', width: '60%', sortable: false },
 ];
 
 /**
@@ -1025,7 +1023,14 @@ const DICT_GRID_FIELD_MAP: Partial<Record<Dictionary, GridFieldSpec[]>> = {
     // `HCMAssignWorkByRulesRuleDef` was).
     // `lookupItemKey: 'Dictionary'` is confirmed from `buildPayerVersionRows`' own row shape
     // (`{ Dictionary: entry.Dictionary }`) — deliberately not the same word as the structuredKey.
-    { label: 'Versioned Dictionary', labelPattern: /versioned\s*dictionar(y|ies)/i, structuredKey: 'VersionedDictionaries', lookupDictionary: 'VersionedDictionaries' as Dictionary, lookupItemKey: 'Dictionary' },
+    //
+    // `lookupDictionary` was left as `PayerVersionMap_512` here despite the doc comment above already
+    // naming the confirmed value — `PayerVersionMap_512` is `VersionMap`'s own dictionary (a payer-specific
+    // mapping name/code, e.g. "AARP-DRG"/"1-20"), a different concept entirely from which master
+    // dictionary a version belongs to. Searching it here handed the picker payer-mapping entries instead
+    // of master dictionaries, and whichever one the user picked landed in `Dictionary` on save — not
+    // `VersionMap`, which stayed blank. Corrected to the real enum below.
+    { label: 'Versioned Dictionary', labelPattern: /versioned\s*dictionar(y|ies)/i, structuredKey: 'VersionedDictionaries', lookupDictionary: 'PayerVersionMap_512' as Dictionary, lookupItemKey: 'Dictionary' },
     {
       label: 'Version Items',
       labelPattern: /version\s*items?/i,
@@ -1033,13 +1038,26 @@ const DICT_GRID_FIELD_MAP: Partial<Record<Dictionary, GridFieldSpec[]>> = {
       // `Version`'s own value ("Medicare Severity 2009") is a real dictionary term — `DictionaryVersions`,
       // confirmed live (`DictLookupExecute`'s own `DictNum` for this exact column's own picker) — see
       // `VersionedDictionaries`' own doc comment for the pair these two form.
-      columnDictionaries: { Version: 'DictionaryVersions' as Dictionary },
-      columnLabels: { EndDate: 'End Date' },
+      //
       // `Dictionary` on each row is which master dictionary (e.g. "DRG") this version belongs to —
       // internal grouping data `buildPayerVersionSavePayload` needs to reconstruct `PayerVersionDataSet`'s
       // own nested shape, not something a user picks per version row (that's "Versioned Dictionary"
-      // above, one level up). `excludeKeys` still saves it (`StructuredItemKey.hidden`), just hides the
-      // control.
+      // above, one level up). It still needs a real `lookupDictionary` (not just `isTerm`) even though
+      // hidden, or the row control collapses the whole `{OID, Name, Code}` down to a bare `.Name` string
+      // on build (`buildGridRowGroup`'s `isTerm`-without-`lookupDictionary` branch) and
+      // `reconstructGridRow` has to rebuild the object from the *original row at that same array index* —
+      // which desyncs the moment a row is added (`addGridRow` patches the whole object straight onto the
+      // control, bypassing that string-collapse) or the array is reordered, corrupting the OID
+      // `buildPayerVersionSavePayload` groups by and emptying `Versions` on save. Giving it a real
+      // `lookupDictionary` here makes the control hold (and round-trip) the whole object unconditionally,
+      // the same as `Version` above, with no index dependency. Same wrong-enum mixup as `VersionedDictionaries`'
+      // own field just above (`PayerVersionMap_512`, VersionMap's own dictionary, not the master-dictionary
+      // set) — `Dictionary` here is that same master-dictionary picker, so it takes the same corrected enum.
+      // `Version`'s own column was likewise `Versions_514` (version *releases* generically, confirmed wrong —
+      // see `VersionedDictionaries`' own doc comment above), not `DictionaryVersions` (this exact column,
+      // confirmed live).
+      columnDictionaries: { Version: 'Versions_514' as Dictionary, Dictionary: 'VersionedDictionaries' as Dictionary },
+      columnLabels: { EndDate: 'End Date' },
       excludeKeys: ['Dictionary'],
       expandable: true,
       // Same fix as Base Rate above: collapsed header shows only the identifying column (Version);
@@ -1205,7 +1223,7 @@ const DICT_GRID_FIELD_MAP: Partial<Record<Dictionary, GridFieldSpec[]>> = {
 interface MissingFieldSpec {
   label: string;
   structuredKey: string;
-  kind: 'text' | 'checkbox' | 'dropdown' | 'lookup' | 'date';
+  kind: 'text' | 'numeric' | 'checkbox' | 'dropdown' | 'lookup' | 'date';
   /** The structured value is a lookup reference (`{OID, Name, Code}`) — only `.Name` is shown/edited. */
   isTerm?: boolean;
   /** Dropdown options: `{ key: string; text: string }[]` for `kind: 'dropdown'`. */
@@ -1222,6 +1240,13 @@ const DICT_MISSING_FIELD_MAP: Partial<Record<Dictionary, MissingFieldSpec[]>> = 
   // own Fields array, and the address block's real keys are `Insadr1`/`Insadr2`/`Insadr3`/`Inscty`/
   // `Insst`/`Inszip`/`Insphon`/`Insfax`/`PayerUrl` — not `Address`/`City`/`State`/`Zip`/`Phone`/`Fax`/`URL`,
   // which is why the section-pattern-matched labels of those names never had anywhere to write to.
+  //
+  // `Zip` here (not `Zip Code`) has to match the real field's own label exactly, or two things go wrong
+  // at once: `buildMissingStructuredFields`'s existing-label check never sees the real field as already
+  // present, so it synthesizes a *second*, duplicate zip field alongside it; and
+  // `DICT_EXISTING_FIELD_STRUCTURED_MAP.Payer_31`'s own `Zip` entry, which is what actually wires the
+  // real field to `Inszip`, never matches either — so the real field stays unbound and writes nowhere,
+  // while only the synthesized duplicate round-trips (confirmed live: both showed on the panel at once).
   Payer_31: [
     { label: 'Comments', structuredKey: 'Comments', kind: 'text' },
     { label: 'Address', structuredKey: 'Insadr1', kind: 'text' },
@@ -1229,7 +1254,7 @@ const DICT_MISSING_FIELD_MAP: Partial<Record<Dictionary, MissingFieldSpec[]>> = 
     { label: 'Address Line 3', structuredKey: 'Insadr3', kind: 'text' },
     { label: 'City', structuredKey: 'Inscty', kind: 'text' },
     { label: 'State', structuredKey: 'Insst', kind: 'lookup', isTerm: true, dictionaryId: 'StateAbbreviations_163' as Dictionary },
-    { label: 'Zip Code', structuredKey: 'Inszip', kind: 'text' },
+    { label: 'Zip', structuredKey: 'Inszip', kind: 'text' },
     { label: 'Phone', structuredKey: 'Insphon', kind: 'text' },
     { label: 'Fax', structuredKey: 'Insfax', kind: 'text' },
     { label: 'URL', structuredKey: 'PayerUrl', kind: 'text' },
@@ -1282,8 +1307,10 @@ const DICT_MISSING_FIELD_MAP: Partial<Record<Dictionary, MissingFieldSpec[]>> = 
   // this dictionary. Only the two non-boolean numeric pairs are listed here — the "Block the following:"
   // tree itself is `SystemSecurity` (see `DICT_CHECKLIST_FIELD_MAP`), not a fixed set of scalar fields.
   PrivacyProfile_558: [
-    { label: 'Minimum Characters Required for Last Name Lookup', structuredKey: 'MinCharsForLastnameLookup', kind: 'text' },
-    { label: 'Minimum Characters Required for First Name Lookup', structuredKey: 'MinCharsForFirstnameLookup', kind: 'text' },
+    // 'numeric' (not 'text'): legacy's own bounds are 2-99 for Last Name, 0-99 for First Name — enforced
+    // by label pattern in `dynamicValidators`, since both share this same synthesized `kind`.
+    { label: 'Minimum Characters Required for Last Name Lookup', structuredKey: 'MinCharsForLastnameLookup', kind: 'numeric' },
+    { label: 'Minimum Characters Required for First Name Lookup', structuredKey: 'MinCharsForFirstnameLookup', kind: 'numeric' },
     // The Seeker-qualified pair (`SkrMinCharsFor{Fstnm,Lstnm}Lookup`) removed per explicit request —
     // only the General pair above should show at all, not a second, Seeker-specific pair alongside it.
   ],
@@ -1587,7 +1614,7 @@ export const buildMissingStructuredFields = (
         : extractMissingFieldValue(spec, structuredResponse);
 
       const base = {
-        FieldType: (spec.kind === 'checkbox' ? 'CheckBox' : spec.kind === 'dropdown' ? 'Categorical' : spec.kind === 'lookup' ? 'SelectSingleFromLookup' : spec.kind === 'date' ? 'DateField' : 'TextSingle') as BaseFieldTypes,
+        FieldType: (spec.kind === 'checkbox' ? 'CheckBox' : spec.kind === 'dropdown' ? 'Categorical' : spec.kind === 'lookup' ? 'SelectSingleFromLookup' : spec.kind === 'date' ? 'DateField' : spec.kind === 'numeric' ? 'Numeric' : 'TextSingle') as BaseFieldTypes,
         Label: spec.label,
         Tag: MISSING_FIELD_TAG,
         SQLColumn: spec.structuredKey,
@@ -1800,7 +1827,7 @@ const DICT_EXISTING_FIELD_STRUCTURED_MAP: Partial<Record<Dictionary, ExistingFie
     { label: 'Address Line 3', structuredKey: 'Insadr3' },
     { label: 'City', structuredKey: 'Inscty' },
     { label: 'State', structuredKey: 'Insst' },
-    { label: 'Zip Code', structuredKey: 'Inszip' },
+    { label: 'Zip', structuredKey: 'Inszip' },
     { label: 'Phone', structuredKey: 'Insphon' },
     { label: 'Fax', structuredKey: 'Insfax' },
     { label: 'URL', structuredKey: 'PayerUrl' },
@@ -2364,22 +2391,65 @@ const describeItemKeys = (
 
 /** buildGridRowGroup builds one grid row's FormGroup — a lookup column with no configured dictionary
  * edits only `.Name`; one with a dictionary holds the whole term, for `cm-dictionary` to bind to. */
-const buildGridRowGroup = (itemKeys: StructuredItemKey[], values?: Record<string, unknown>): UntypedFormGroup =>
-  new UntypedFormGroup(
-    itemKeys.reduce((controls, { key: itemKey, isTerm, lookupDictionary, kind }) => {
-      const raw = values?.[itemKey];
-      controls[itemKey] = new UntypedFormControl(
-        lookupDictionary
+const buildGridRowGroup = (itemKeys: StructuredItemKey[], values?: Record<string, unknown>, validators?: CMValidators): UntypedFormGroup => {
+  const controls = itemKeys.reduce((acc, { key: itemKey, isTerm, lookupDictionary, kind }) => {
+    const raw = values?.[itemKey];
+    const validators_list: ValidatorFn[] = [];
+
+    // Add field-specific validators for grid columns (text-based fields with email/zip patterns)
+    // Default to 'text' if kind is not specified, since most grid columns are text-based
+    const fieldKind = kind ?? 'text';
+    if (validators && fieldKind === 'text') {
+      // Every other free-typed field in this panel carries this check (`dynamicValidators`); a grid/
+      // accordion row's own text cell — including a lookup-backed one with no `lookupDictionary`, which
+      // edits `.Name` as plain text too (see the `value` branch above) — had no such thing until now.
+      validators_list.push(validators.noInvalidCacheCharacters());
+      if (/zip/i.test(itemKey)) {
+        validators_list.push((control) => {
+          const val = control.value?.trim();
+          return val ? Validators.pattern(/^\d{5}(-\d{4})?$/)(control) : null;
+        });
+      } else if (/e-?mail/i.test(itemKey)) {
+        validators_list.push(validators.emailValidator());
+      }
+    }
+
+    // Date fields: apply syntax validation
+    if (fieldKind === 'date' && validators) {
+      validators_list.push(validators.dateSyntaxValidator(itemKey));
+    }
+
+    acc[itemKey] = new UntypedFormControl(
+      {
+        value: lookupDictionary
           ? (raw ?? null)
           : isTerm
             ? ((raw as { Name?: string })?.Name ?? '')
             : kind === 'checkbox'
               ? !!raw
-              : (raw ?? '')
-      );
-      return controls;
-    }, {} as Record<string, UntypedFormControl>)
-  );
+              : (raw ?? ''),
+        disabled: false,
+      },
+      validators_list
+    );
+    return acc;
+  }, {} as Record<string, UntypedFormControl>);
+
+  // Determine group validators upfront: check if both StartDate and EndDate fields exist in this row
+  let groupValidator: ValidatorFn | undefined;
+  if (validators) {
+    const startDateKey = itemKeys.find((k) => /start\s*date/i.test(k.key))?.key;
+    const endDateKey = itemKeys.find((k) => /end\s*date/i.test(k.key))?.key;
+    if (startDateKey && endDateKey) {
+      groupValidator = validators.startNotAfterEndValidator(startDateKey, endDateKey);
+    }
+  }
+
+  // Create FormGroup with group validator for date range checking
+  // Use updateOn: 'change' to ensure group validators run immediately when any field changes
+  const group = new UntypedFormGroup(controls, { validators: groupValidator, updateOn: 'change' });
+  return group;
+};
 
 /** reconstructGridRow rebuilds one row from its form values. A lookup column with no configured
  * dictionary restores its `term` sub-field's `OID`/`Code` from the original object, since the form only
@@ -2427,18 +2497,41 @@ export const injectStructuredGrids = (
 
     const mapping = mappings.find((m) => m.labelPattern.test(renderField.label));
     if (!mapping) {
+      // A field `DICT_CHECKLIST_FIELD_MAP` already claims for this dictionary (PrivacyProfile's own
+      // "Care Management Block List"/"Seeker Block List", both `SQLColumn: 'SystemSecurity'` — the same
+      // key `mergePrivacyProfileTreeRows` populates) must be left untouched here, or the fallback below
+      // grabs it first and renders it as a raw OID/Label/Group/Code/Checked grid instead of the intended
+      // one-checkbox-per-item list — `injectStructuredChecklists` runs after this and only converts a
+      // field still `'unsupported'`, so once the fallback claims it, the checklist never gets a turn.
+      const checklistSpecs = DICT_CHECKLIST_FIELD_MAP[dictNum];
+      if (checklistSpecs?.some((spec) => spec.labelPattern.test(renderField.label))) {
+        return renderField;
+      }
+
+      // Fallback: if a Grid-type field has no mapping, still try to render it as a grid using
+      // SQLColumn as the structuredKey, so it at least has a form control and can be collected.
+      // This handles edge cases where Grid fields exist but aren't in DICT_GRID_FIELD_MAP.
+      const fallbackStructuredKey = renderField.field?.SQLColumn;
+      if (fallbackStructuredKey && structuredResponse && structuredResponse[fallbackStructuredKey] != null) {
+        const fallbackRows = Array.isArray(structuredResponse[fallbackStructuredKey])
+          ? structuredResponse[fallbackStructuredKey]
+          : [];
+        return {
+          ...renderField,
+          kind: 'grid' as DictMaintRenderKind,
+          hasControl: true,
+          gridItemKeys: fallbackRows.length > 0 ? describeItemKeys(fallbackRows[0]) : [],
+          gridRows: fallbackRows,
+          structuredKey: fallbackStructuredKey,
+          gridExpandable: false,
+        };
+      }
       return renderField;
     }
 
     const rows = (structuredResponse[mapping.structuredKey] as Record<string, unknown>[]) ?? [];
     let itemKeys =
       rows.length > 0 ? describeItemKeys(rows[0], mapping.columnDictionaries, mapping.dropdownColumns) : [];
-    // Marked `hidden`, not dropped: the row still needs a real control for this key so the value travels
-    // with its own row on Add/Remove — see `StructuredItemKey.hidden`'s own doc comment for why.
-    const excludeKeys = mapping.excludeKeys;
-    if (excludeKeys?.length) {
-      itemKeys = itemKeys.map((itemKey) => (excludeKeys.includes(itemKey.key) ? { ...itemKey, hidden: true } : itemKey));
-    }
 
     // `emptyRowKeys` is the mapping's own full column list — always unioned in, not just when there are
     // no rows yet: a real row's own keys can be missing one the *value* happens to be blank/omitted for
@@ -2500,6 +2593,16 @@ export const injectStructuredGrids = (
           options,
         };
       });
+    }
+
+    // Marked `hidden`, not dropped: the row still needs a real control for this key so the value travels
+    // with its own row on Add/Remove — see `StructuredItemKey.hidden`'s own doc comment for why. Applied
+    // last, after every branch above that can add a `missingFromSample`/`emptyRowKeys`-derived entry for
+    // an excluded key — marking earlier left those entries visible on a brand-new (zero-row) grid, since
+    // neither branch re-applies `hidden` to the keys it adds.
+    const excludeKeys = mapping.excludeKeys;
+    if (excludeKeys?.length) {
+      itemKeys = itemKeys.map((itemKey) => (excludeKeys.includes(itemKey.key) ? { ...itemKey, hidden: true } : itemKey));
     }
 
     // A single term-typed column renders as a real lookup multi-select (search + actions) — see
@@ -2614,14 +2717,14 @@ export const injectStructuredChecklists = (
 };
 
 /** buildGridControl builds one `'grid'` field's `UntypedFormArray`, called from `addDynamicControls`. */
-const buildGridControl = (renderField: DictMaintRenderField): UntypedFormArray =>
+const buildGridControl = (renderField: DictMaintRenderField, validators?: CMValidators): UntypedFormArray =>
   new UntypedFormArray(
-    (renderField.gridRows ?? []).map((row) => buildGridRowGroup(renderField.gridItemKeys ?? [], row))
+    (renderField.gridRows ?? []).map((row) => buildGridRowGroup(renderField.gridItemKeys ?? [], row, validators))
   );
 
 /** addGridRow/removeGridRow — `DynamicPanelComponent`'s Add/Remove buttons for a `'grid'` field. */
-export const addGridRow = (array: UntypedFormArray, renderField: DictMaintRenderField): void => {
-  array.push(buildGridRowGroup(renderField.gridItemKeys ?? []));
+export const addGridRow = (array: UntypedFormArray, renderField: DictMaintRenderField, validators?: CMValidators): void => {
+  array.push(buildGridRowGroup(renderField.gridItemKeys ?? [], undefined, validators));
 };
 
 /**
@@ -2654,9 +2757,13 @@ export const collectStructuredPayload = (
     }
 
     if (renderField.kind === 'grid') {
-      const formRows = (form.get(renderField.key)?.value as Record<string, unknown>[]) ?? [];
+      const formControl = form.get(renderField.key);
+      const formRows = (formControl?.value as Record<string, unknown>[]) ?? [];
       const originalRows = renderField.gridRows ?? [];
-      result[renderField.structuredKey] = formRows.map((row, i) =>
+      // Safeguard: if form control doesn't exist and we have original rows, use them.
+      // Otherwise trust the form (even if empty, as user might have intentionally deleted rows).
+      const rowsToSave = !formControl && originalRows.length > 0 ? originalRows : formRows;
+      result[renderField.structuredKey] = rowsToSave.map((row, i) =>
         reconstructGridRow(renderField.gridItemKeys ?? [], originalRows[i] ?? {}, row)
       );
       continue;
@@ -2812,20 +2919,28 @@ export const mergePayerVersionRows = (
  * for the server to assign.
  */
 /**
- * A freshly picked term from a lookup control's own typeahead response comes back with `OID` as a
- * string; a pre-loaded row's `OID`, deserialized from the GET response's own JSON, is a number.
- * `buildPayerVersionSavePayload` groups `VersionedDictionaries`/`VersionItems` rows by `Dictionary.OID`
- * via `Set`/`===` — a numeric `2` and a string `"2"` never match, so a version item whose own
- * `Dictionary` was just picked (string OID) silently formed its own, unmatched group, and a
- * `VersionedDictionaries` row for a *freshly* picked dictionary never found any of its version items at
- * all (confirmed live: `VersionItems` came back `[]` for a dictionary the user had just added).
+ * A freshly picked term from a lookup control's own typeahead response comes back shaped differently
+ * than the same term pre-loaded from a GET response's own JSON: `OID` arrives as a *string* rather than
+ * a number, and the object can carry extra fields the typeahead's own dictionary attaches (confirmed
+ * live: `DictionaryVersions`' own picker returns `VersionedDictionary` — which master dictionary that
+ * version release belongs to — alongside `OID`/`Name`/`Code`, `PayerVersionMap_512` likely does the
+ * same). Neither survives the server's own strict `DictTermRef` deserialization the same way:
+ *  - `buildPayerVersionSavePayload` groups `VersionedDictionaries`/`VersionItems` rows by `Dictionary.OID`
+ *    via `Set`/`===` — a numeric `2` and a string `"2"` never match, so a version item whose own
+ *    `Dictionary` was just picked (string OID) silently formed its own, unmatched group, and a
+ *    `VersionedDictionaries` row for a *freshly* picked dictionary never found any of its version items
+ *    at all (confirmed live: `VersionItems` came back `[]` for a dictionary the user had just added).
+ *  - A `Version` sent with `VersionedDictionary` still attached where the server's own `DictTermRef`
+ *    model expects exactly `{OID, Name, Code}` came back accepted by the client but wrote nothing
+ *    server-side (confirmed live) — normalizing to the bare three fields is what the *pre-loaded* shape
+ *    already was, and what the round trip needs to match again on save.
  */
-const normalizeDictOid = (term: DictTermRef | undefined): DictTermRef | undefined => {
-  if (!term || typeof term.OID !== 'string') {
+const normalizeTermRef = (term: DictTermRef | undefined): DictTermRef | undefined => {
+  if (!term) {
     return term;
   }
-  const numeric = Number(term.OID);
-  return Number.isNaN(numeric) ? term : { ...term, OID: numeric };
+  const numeric = typeof term.OID === 'string' ? Number(term.OID) : term.OID;
+  return { OID: Number.isNaN(numeric) ? term.OID : numeric, Name: term.Name ?? '', Code: term.Code ?? '' };
 };
 
 export const buildPayerVersionSavePayload = (
@@ -2835,12 +2950,12 @@ export const buildPayerVersionSavePayload = (
   const original = (basePayload[PAYER_VERSIONS_ORIGINAL_KEY] as PayerVersionData[]) ?? [];
   const dictionaryRows = ((basePayload.VersionedDictionaries as { Dictionary: DictTermRef }[]) ?? []).map((row) => ({
     ...row,
-    Dictionary: normalizeDictOid(row.Dictionary),
+    Dictionary: normalizeTermRef(row.Dictionary),
   }));
   const itemRows = (
     (basePayload.VersionItems as { Dictionary: DictTermRef; Version: DictTermRef; StartDate?: string; EndDate?: string }[]) ??
     []
-  ).map((row) => ({ ...row, Dictionary: normalizeDictOid(row.Dictionary) }));
+  ).map((row) => ({ ...row, Dictionary: normalizeTermRef(row.Dictionary), Version: normalizeTermRef(row.Version) }));
 
   const dictionaryOids = new Set(
     [...dictionaryRows.map((row) => row.Dictionary?.OID), ...itemRows.map((row) => row.Dictionary?.OID)].filter(
@@ -2848,20 +2963,30 @@ export const buildPayerVersionSavePayload = (
     )
   );
 
-  const versions: PayerVersionData[] = Array.from(dictionaryOids).map((oid) => {
-    const dictionary =
-      dictionaryRows.find((row) => row.Dictionary?.OID === oid)?.Dictionary ??
-      (itemRows.find((row) => row.Dictionary?.OID === oid)?.Dictionary as DictTermRef);
-    return {
-      Dictionary: dictionary,
-      VersionItems: itemRows
+  const versions: PayerVersionData[] = Array.from(dictionaryOids)
+    .map((oid) => {
+      const versionItems = itemRows
         .filter((row) => row.Dictionary?.OID === oid)
-        .map((row) => ({ Version: row.Version, StartDate: row.StartDate ?? '', EndDate: row.EndDate ?? '' })),
-      VersionMap: original.find((entry) => entry.Dictionary?.OID === oid)?.VersionMap ?? { OID: 0, Name: '', Code: '' },
-    };
-  });
+        .map((row) => ({ Version: row.Version, StartDate: row.StartDate ?? '', EndDate: row.EndDate ?? '' }));
 
-  return { obj: { Versions: versions }, PayerOID: payerOid };
+      // Only include dictionaries that have version items — don't send empty VersionItems arrays
+      if (!versionItems.length) {
+        return null as unknown;
+      }
+
+      const dictionary =
+        dictionaryRows.find((row) => row.Dictionary?.OID === oid)?.Dictionary ??
+        (itemRows.find((row) => row.Dictionary?.OID === oid)?.Dictionary as DictTermRef);
+
+      return {
+        Dictionary: dictionary,
+        VersionItems: versionItems,
+        VersionMap: original.find((entry) => entry.Dictionary?.OID === oid)?.VersionMap ?? { OID: 0, Name: '', Code: '' },
+      };
+    })
+    .filter((v) => v !== null) as PayerVersionData[];
+
+  return { PayerOID: payerOid, Data: { Versions: versions } };
 };
 
 /**
@@ -3288,6 +3413,14 @@ export const initialValueFor = (renderField: DictMaintRenderField): string | boo
     case 'checkbox':
       // A boolean control over a string field: legacy stores 'Y'/'1'/'True'. Anything else is false.
       return ['Y', '1', 'TRUE'].includes((value?.Name ?? '').toUpperCase());
+    case 'numeric': {
+      // Set default value of 2 for Minimum Characters Required for Last Name Lookup when no value or value is 0
+      const fieldValue = value?.Name ?? '';
+      if (renderField.structuredKey === 'MinCharsForLastnameLookup' && (!fieldValue || fieldValue === '0')) {
+        return '2';
+      }
+      return fieldValue;
+    }
     default:
       return value?.Name ?? '';
   }
@@ -3310,6 +3443,47 @@ const multiRows = (renderField: DictMaintRenderField, valueKey: string, nameKey:
     );
 
 /**
+ * applyPendingMultiRowValues seeds a restored repeating field's *source* data — `field.Values` for
+ * `'lookupmulti'`/`'textmulti'`, `gridRows` for `'grid'` — before `buildDynamicFieldsForm` runs.
+ * `patchValue` alone can't grow the empty `FormArray` these three kinds start with: the rendering control
+ * (`cm-dictionarymultr`/`cm-multitext`) or `buildGridControl` is what actually creates each row's
+ * controls, reading straight from this source data, so the restored rows have to land there first.
+ * `'checklist'` needs no entry here — its `FormArray` is already the right length at build time (one
+ * control per `checklistItems` row, from server metadata), so a plain post-build `patchValue` reaches it.
+ *
+ * Only ever called from a legitimate session-storage restore (`pendingSidebarFormValuesReady` gates the
+ * caller); `pendingValues` is `null` on every other path, in which case this is a no-op.
+ */
+export const applyPendingMultiRowValues = (
+  renderFields: DictMaintRenderField[],
+  pendingValues: Record<string, unknown> | null
+): void => {
+  if (!pendingValues) {
+    return;
+  }
+  for (const renderField of renderFields) {
+    const stored = pendingValues[renderField.key];
+    if (!Array.isArray(stored)) {
+      continue;
+    }
+    const rows = stored as Record<string, unknown>[];
+    if (renderField.kind === 'lookupmulti' || renderField.kind === 'textmulti') {
+      const valueKey = renderField.key;
+      renderField.field = {
+        ...renderField.field,
+        Values: rows.map((row) =>
+          renderField.kind === 'lookupmulti'
+            ? ((row?.[valueKey] as DictTerm | null) ?? { OID: 0, Name: '' })
+            : { OID: 0, Name: (row?.[valueKey] as string) ?? '' }
+        ),
+      };
+    } else if (renderField.kind === 'grid') {
+      renderField.gridRows = rows;
+    }
+  }
+};
+
+/**
  * prepareMultiValue fills in a repeating field's control inputs, once.
  *
  * The cache-character rule sits on the row rather than on the array: it is the same rule the single-value
@@ -3325,8 +3499,12 @@ const prepareMultiValue = (renderField: DictMaintRenderField, validators: CMVali
     rows: multiRows(renderField, valueKey, nameKey),
     template:
       renderField.kind === 'lookupmulti'
-        ? // The whole DictTerm lands in the value column, so it starts null rather than ''.
-          { [valueKey]: [null], [nameKey]: [''] }
+        ? // The whole DictTerm lands in the value column, so it starts null rather than ''. The name
+          // column still needs the cache-character check: it holds whatever the user actually typed
+          // into the picker until a real dictionary term is selected over it (`cm-dictionarymultr`'s own
+          // `dictDisplayValue`, built from this same key — see `DynamicPanelComponent.multiRowError`,
+          // which is where this surfaces, since that control's own file carries no error display today).
+          { [valueKey]: [null], [nameKey]: ['', validators.noInvalidCacheCharacters()] }
         : { [valueKey]: ['', validators.noInvalidCacheCharacters()] },
     valueKey,
   };
@@ -3445,6 +3623,71 @@ const dynamicValidators = (renderField: DictMaintRenderField, validators: CMVali
     result.push(validators.dateSyntaxValidator(renderField.field?.Label));
   }
 
+  // Field-specific validators based on label patterns — apply only if value is non-empty (allow blanks
+  // for optional fields) and only when there's actual content to validate.
+  const label = renderField.field?.Label ?? '';
+  if (renderField.kind === 'text' && label) {
+    if (/zip\s*code|zip/i.test(label)) {
+      // Zip code: allow empty for optional, validate format when present
+      result.push((control) => {
+        const val = control.value?.trim();
+        return val ? Validators.pattern(/^\d{5}(-\d{4})?$/)(control) : null;
+      });
+    } else if (/e-?mail/i.test(label)) {
+      result.push(validators.emailValidator());
+    }
+  }
+
+  // Numeric field validation - only allow numeric characters
+  if (renderField.kind === 'numeric') {
+    result.push((control) => {
+      const val = control.value;
+      if (val === '' || val === null || val === undefined) {
+        return null;
+      }
+      const str = String(val).trim();
+      // Check if it contains only numeric characters (and optional decimal point)
+      if (!/^\d+(\.\d+)?$/.test(str)) {
+        return { message: 'Only numeric values are allowed' };
+      }
+      const num = Number(str);
+      return Number.isFinite(num) && num >= 0
+        ? null
+        : { message: 'Negative values are not allowed' };
+    });
+  }
+
+  // PrivacyProfile's own two "Minimum Characters Required for ... Lookup" fields:
+  // MinCharsForLastnameLookup: bounds 2-99, MinCharsForFirstnameLookup: bounds 0-99
+  const structuredKey = renderField.structuredKey ?? '';
+  if (renderField.kind === 'numeric' && /^MinCharsFor(Lastname|Firstname)Lookup$/.test(structuredKey)) {
+    const range = structuredKey === 'MinCharsForLastnameLookup' ? { min: 2, max: 99 } : { min: 0, max: 99 };
+    result.push((control) => {
+      const val = control.value;
+      if (val === '' || val === null || val === undefined) {
+        return null;
+      }
+      const num = Number(val);
+      return Number.isFinite(num) && num >= range.min && num <= range.max
+        ? null
+        : { message: `Enter a number from ${range.min} to ${range.max}` };
+    });
+  }
+
+  // Bed count fields (TotalBeds, MedicareBeds, PrivateBeds) - maxlength 8 characters
+  if (renderField.kind === 'numeric' && /^(TotalBeds|MedicareBeds|PrivateBeds)$/.test(renderField.structuredKey ?? '')) {
+    result.push((control) => {
+      const val = control.value;
+      if (val === '' || val === null || val === undefined) {
+        return null;
+      }
+      const str = String(val);
+      return str.length <= 8
+        ? null
+        : { message: 'Maximum 8 characters allowed' };
+    });
+  }
+
   return result;
 };
 
@@ -3465,17 +3708,28 @@ const addDynamicControls = (
 
     // A repeating field's FormArray is registered **empty**: both controls replace it with one they build
     // themselves. It still has to exist first (multitext reads `form.get(fgName).validator` with no null
-    // check), and registering it here is what carries the mandatory validator across that rebuild.
+    // check), and registering it here is what carries the mandatory/duplicate validators across that
+    // rebuild — Angular composes the array below into one `.validator` function, which is exactly what
+    // `cm-dictionarymultr`/`cm-multitext` read back and reapply to the FormArray they rebuild.
     if (isMultiKind(renderField.kind)) {
       prepareMultiValue(renderField, validators);
-      group.addControl(renderField.key, new UntypedFormArray([], renderField.field?.Mandatory ? [multiRequired] : []));
+      const multiValidators: ValidatorFn[] = [];
+      if (renderField.field?.Mandatory) {
+        multiValidators.push(multiRequired);
+      }
+      // Only a lookup row carries a DictTerm (`noDuplicateValidator` reads `item[key]?.OID`) — a
+      // `'textmulti'` row is a plain string, so duplicate text entries aren't in scope here.
+      if (renderField.kind === 'lookupmulti') {
+        multiValidators.push(validators.noDuplicateValidator(renderField.key));
+      }
+      group.addControl(renderField.key, new UntypedFormArray([], multiValidators));
       continue;
     }
 
     // Unlike the repeating kinds above, a `'grid'` field's rows come from `injectStructuredGrids`, not
     // from a control that rebuilds itself — the array is populated here, once, from that data.
     if (renderField.kind === 'grid') {
-      group.addControl(renderField.key, buildGridControl(renderField));
+      group.addControl(renderField.key, buildGridControl(renderField, validators));
       continue;
     }
 

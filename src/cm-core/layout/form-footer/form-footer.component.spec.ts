@@ -41,6 +41,8 @@ describe('FormFooterComponent', () => {
     expect(component.mode()).toBe('edit');
     expect(component.disabled()).toBeFalse();
     expect(component.showCancel()).toBeTrue();
+    expect(component.showSave()).toBeTrue();
+    expect(component.showSaveClose()).toBeTrue();
     expect(component.saveMenuOptions()).toBeNull();
     expect(component.showDivider()).toBeTrue();
   });
@@ -65,6 +67,57 @@ describe('FormFooterComponent', () => {
     fixture.detectChanges();
 
     expect(renderedButtonLabels()).not.toContain(DEFAULT_FORM_FOOTER_LABELS.cancel);
+  });
+
+  // showSave gates the plain Save (stay-open) button only — Save & close and Cancel still render.
+  it('should hide Save when showSave is false', () => {
+    fixture.componentRef.setInput('showSave', false);
+    fixture.detectChanges();
+
+    expect(renderedButtonLabels()).toEqual([DEFAULT_FORM_FOOTER_LABELS.saveClose, DEFAULT_FORM_FOOTER_LABELS.cancel]);
+  });
+
+  it('should still render Save & close and Cancel when showSave is false', () => {
+    fixture.componentRef.setInput('showSave', false);
+    fixture.detectChanges();
+
+    expect(renderedButtonLabels()).toContain(DEFAULT_FORM_FOOTER_LABELS.saveClose);
+    expect(renderedButtonLabels()).toContain(DEFAULT_FORM_FOOTER_LABELS.cancel);
+  });
+
+  // showSaveClose gates the Save & close primary/split button only — Save and Cancel still render.
+  it('should hide Save & close when showSaveClose is false', () => {
+    fixture.componentRef.setInput('showSaveClose', false);
+    fixture.detectChanges();
+
+    expect(renderedButtonLabels()).toEqual([DEFAULT_FORM_FOOTER_LABELS.save, DEFAULT_FORM_FOOTER_LABELS.cancel]);
+  });
+
+  // The Patient Data Management combination: the page footer keeps the exit action only, because the
+  // screen's one mutating action (Move Encounter) lives in its docked sidebar's own footer.
+  it('should render Cancel alone when both showSave and showSaveClose are false', () => {
+    fixture.componentRef.setInput('showSave', false);
+    fixture.componentRef.setInput('showSaveClose', false);
+    fixture.detectChanges();
+
+    expect(renderedButtonLabels()).toEqual([DEFAULT_FORM_FOOTER_LABELS.cancel]);
+  });
+
+  it('should hide the split button too when showSaveClose is false', () => {
+    fixture.componentRef.setInput('saveMenuOptions', [{ key: 'saveAddNew', text: 'Save & add new entry' }]);
+    fixture.componentRef.setInput('showSaveClose', false);
+    fixture.detectChanges();
+
+    expect(fixture.debugElement.query(By.css('sympl-split-button'))).toBeNull();
+  });
+
+  // Inquiry mode never renders a save action at all, so the new input cannot take Close away with it.
+  it('should still render Close in inquiry mode when showSaveClose is false', () => {
+    fixture.componentRef.setInput('mode', 'inquiry');
+    fixture.componentRef.setInput('showSaveClose', false);
+    fixture.detectChanges();
+
+    expect(renderedButtonLabels()).toEqual([DEFAULT_FORM_FOOTER_LABELS.close]);
   });
 
   it('should emit save(true) when Save & close is clicked', () => {

@@ -1,0 +1,184 @@
+// Spacer columns that used to flank the col-lg-11 content (and center it within the row)
+// were removed from the template — center the same content with CSS instead.
+.form-top-bar .row,
+.form-background > .row,
+.lower-button-bar .row {
+  justify-content: center;
+}
+
+// module-form.scss fixes .form-top-bar at height: 40px, which clips the title/buttons row once the
+// buttons wrap to a second line on narrow screens. Let it grow with its content instead.
+.form-top-bar {
+  height: auto;
+  min-height: 40px;
+}
+
+.form-area {
+  // margin-top: 16px;
+  border-radius: 4px !important;
+  border: 0.0625rem solid var(--alloy-alias-color-border-subtle);
+  padding: 1rem 0 1rem 1rem;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+:host ::ng-deep .form-area .container-fluid{
+  padding-left: 7px!important;
+}
+.drug-therapy-form-area-collapsed {
+  height: calc(100dvh - 17rem);
+}
+
+.drug-therapy-form-area-expanded {
+  height: calc(100dvh - 22.7rem);
+}
+
+:host ::ng-deep .qmmidas-main.tabset-wrapper {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+:host ::ng-deep .qmmidas-main .tab-content,
+:host ::ng-deep .qmmidas-main .tab-content > .tab-pane.active {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+:host ::ng-deep .form-section-nonmodal,
+:host ::ng-deep .form-section-nonmodal-expanded {
+  height: auto !important;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden !important;
+  padding: 0 1.75rem 0 1rem;
+  box-sizing: border-box;
+}
+
+
+
+:host ::ng-deep .form-area .container-fluid {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+:host ::ng-deep .userfields-tab-overflow {
+  padding-top: 0 !important;
+}
+
+:host ::ng-deep .userfields-tab-overflow.form-section-nonmodal,
+:host ::ng-deep .userfields-tab-overflow.form-section-nonmodal-expanded {
+  overflow-x: auto !important;
+}
+
+:host ::ng-deep .userfields-tab-overflow .container {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  margin-left: 0;
+  margin-right: 0;
+  max-width: 100%;
+}
+
+:host ::ng-deep .bhorizontal-wrapper, :host ::ng-deep .horizontal-wrapper {
+  padding-left: 7px !important;
+}
+:host ::ng-deep .formly-field-datatable{
+  padding-left: 7px !important;
+}
+:host ::ng-deep {
+  .ng-dropdown-panel.ng-select-multiple {
+    display: none !important;
+  }
+  .dropdown-menu.show {
+    z-index: 1050;
+  }
+}
+
+.lower-button-bar {
+  border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
+  background: var(--alloy-alias-color-background-default)!important;
+  margin: 0;
+  padding:0!important;
+  flex-shrink: 0;
+}
+
+.page-title {
+  color: var(--alloy-alias-color-text-strong) !important;
+  font-weight: var(--alloy-alias-type-headingmd-weight);
+}
+
+.asterisk-text {
+  font-size: 0.75rem;
+  margin: 0;
+}
+.required {
+  padding-left: 10px;
+}
+
+.bottom-buttons-foo {
+  padding: 0rem 2px !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+:host ::ng-deep .lower-button-bar .row {
+  align-items: center;
+}
+
+:host ::ng-deep .lower-button-bar .copyright {
+  display: block !important;
+  font-size: 0.688rem;
+  font-style: italic;
+  color: gray;
+  max-width: 43.75rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:host ::ng-deep .qmmidas-main {
+  max-width: 100%;
+ > ul.nav {
+    border-bottom: 0.063rem solid var(--alloy-alias-color-border-subtle);
+    display: inline-flex;
+    width: fit-content;
+    align-self: flex-start;
+  }
+
+  li {
+    flex-grow: 0 !important;
+  }
+
+  ul li a {
+    padding: 0.35rem 0.75rem !important;
+  }
+
+ .nav-link {
+    display: block;
+    width: 100%;
+    text-align: center;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    color: var(--alloy-alias-color-text-strong) !important;
+    font-size: var(--alloy-alias-type-bodylg-size) !important;
+    font-weight: var(--alloy-alias-type-bodylg-weight) !important;
+  }
+
+  .nav-link:hover {
+    background-color: transparent;
+    border-bottom-color: transparent;
+  }
+
+  .nav-link.active {
+    border-bottom-color: var(--alloy-alias-color-text-strong) !important;
+    color: var(--alloy-alias-color-text-strong) !important;
+    font-weight: 400 !important;
+  }
+}

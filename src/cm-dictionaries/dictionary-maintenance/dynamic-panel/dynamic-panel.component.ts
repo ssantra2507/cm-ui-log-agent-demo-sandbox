@@ -1,9 +1,11 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, CUSTOM_ELEMENTS_SCHEMA, Input, input, NgZone } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, CUSTOM_ELEMENTS_SCHEMA, inject, Input, input, NgZone } from '@angular/core';
 import { AbstractControl, ReactiveFormsModule, UntypedFormArray, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
+import type { ISymplTree } from '@symplr-ux/alloy-components';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { CMValidators } from 'src/cm-core/classes/validators';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import {
   addGridRow,
@@ -47,6 +49,8 @@ const DICTIONARY_KEY_BY_ID: Map<string, string> = Object.keys(DictionaryEnum).re
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DynamicPanelComponent {
+  private readonly validators = inject(CMValidators);
+
   constructor(private cdr: ChangeDetectorRef, private ngZone: NgZone) {}
 
   /** The Screen C form group, keyed by absolute Fields index (CF-017). */
@@ -123,9 +127,79 @@ export class DynamicPanelComponent {
     return this.theForm?.get(renderField.key) as UntypedFormControl;
   }
 
+  /**
+   * multiParentArray is `cm-multitext`'s own `[parentArray]`, for a `'textmulti'` field — see the doc
+   * comment on that binding in the template for why: `cm-multitext` always rebuilds from `parentArray`
+   * on mount, so the live control's own rows (preserved by a pill switch's park/restore) are used
+   * whenever there are any, falling back to the field's original snapshot only for a first load.
+   */
+  multiParentArray(renderField: DictMaintRenderField): Record<string, unknown>[] {
+    const current = this.control(renderField)?.value as Record<string, unknown>[] | undefined;
+    return current?.length ? current : renderField.multi?.rows ?? [];
+  }
+
   /** validationError surfaces the same message text the rest of the app uses. */
   validationError(control: UntypedFormControl, label: string): string | boolean {
     return Utilities.validationError(control, label, true);
+  }
+
+  /**
+   * multiRowError is a `'lookupmulti'` field's own error message — its name column carries the same
+   * `noInvalidCacheCharacters` validator every other typed field has (`prepareMultiValue`), but that's a
+   * per-*row* control inside the FormArray, so the array's own `.invalid`/`.errors` never reflects it and
+   * the generic catch-all below every field's control area never shows anything for it. Kept here rather
+   * than inside `cm-dictionarymultr` itself, since that control has no error display of its own and other
+   * features rely on that file staying as it is.
+   */
+  /**
+   * getNumericFieldMaxlength returns the appropriate maxlength for numeric fields based on structuredKey.
+   * Different dictionaries and fields have different restrictions.
+   */
+  getNumericFieldMaxlength(renderField: DictMaintRenderField): number | null {
+    const structuredKey = renderField.structuredKey ?? '';
+    const fieldWidth = renderField.field?.FieldWidth;
+
+    // Agency dict - Bed count fields: TotalBeds, MedicareBeds, PrivateBeds (maxlength 8)
+    if (/^(TotalBeds|MedicareBeds|PrivateBeds)$/.test(structuredKey)) {
+      return 8;
+    }
+
+    // Privacy dict - Minimum Characters fields (maxlength 2)
+    if (/^MinCharsFor(Lastname|Firstname)Lookup$/.test(structuredKey)) {
+      return 2;
+    }
+
+    // Use field width if available, otherwise no restriction
+    return fieldWidth || null;
+  }
+
+  multiRowError(renderField: DictMaintRenderField): string {
+    const nameKey = renderField.multi?.nameKey ?? `${renderField.key}Name`;
+    return this.firstInvalidRowError(renderField, nameKey);
+  }
+
+  /**
+   * textMultiRowError is `multiRowError`'s own counterpart for a `'textmulti'` field: same per-row
+   * `noInvalidCacheCharacters` validator, same reason the array's own `.invalid` never surfaces a message
+   * on its own (`multiRequired`/`noDuplicateValidator` are the only *array*-level validators the generic
+   * catch-all can see). Kept here rather than inside `cm-multitext` itself, for the same reason.
+   */
+  textMultiRowError(renderField: DictMaintRenderField): string {
+    const valueKey = renderField.multi?.valueKey ?? renderField.key;
+    return this.firstInvalidRowError(renderField, valueKey);
+  }
+
+  private firstInvalidRowError(renderField: DictMaintRenderField, rowKey: string): string {
+    const array = this.control(renderField) as unknown as UntypedFormArray;
+    for (const row of array?.controls ?? []) {
+      const rowControl = row.get(rowKey);
+      // `dirty`, not `touched`: typing already marks a control dirty on the first keystroke, while
+      // `touched` only flips on blur — the message showing up only after clicking away read as broken.
+      if (rowControl?.invalid && rowControl?.dirty) {
+        return Utilities.validationError(rowControl) as string;
+      }
+    }
+    return '';
   }
 
   /**
@@ -226,8 +300,129 @@ export class DynamicPanelComponent {
     return this.arrayFor(renderField)?.at(index) as UntypedFormControl;
   }
 
+  /** checklistBranchLabel strips the "Block List" suffix `DICT_CHECKLIST_FIELD_MAP`'s own label carries
+   * (e.g. "Care Management Block List:") down to the tree root name legacy itself shows ("Care
+   * Management") — the branch node renders this instead of the raw field label. */
+  checklistBranchLabel(renderField: DictMaintRenderField): string {
+    return renderField.label.replace(/:\s*$/, '').replace(/\s*block\s*list\s*$/i, '');
+  }
+
+  /** showChecklistBlockHeading is true only for the first of PrivacyProfile's two checklist fields —
+   * legacy's own "Block the following:" heading sits once above both trees (Care Management, Seeker),
+   * not once per field. Matched by label, not `structuredKey`: `injectStructuredChecklists` overwrites
+   * that with the shared *target* key (`'SystemSecurity'`, `DICT_CHECKLIST_FIELD_MAP`'s own `targetKey`)
+   * once the field becomes a `'checklist'`, so both fields carry the same value there. */
+  showChecklistBlockHeading(renderField: DictMaintRenderField): boolean {
+    return /care\s*management\s*block\s*list/i.test(renderField.label);
+  }
+
+  /**
+   * `sympl-tree-list`'s own tri-state parent/child rollup (`toggleParents`/`toggleChildren`/
+   * `areAllChildrenSelected` in its source) is exactly legacy's own tree behaviour, so the checklist is
+   * built as one three-level `ISymplTree[]` (branch -> group -> item) and handed to that component
+   * instead of the hand-rolled checkbox rows this used to render.
+   *
+   * Cached per `renderField.key`, keyed additionally on the `checklistItems` array's own identity: the
+   * component clones `[links]` into its own internal state on load and on every *new* array reference
+   * (`linksWatcher`), so handing it a fresh array on every change-detection pass — which a plain method
+   * call in the template would — would reset the user's in-progress clicks back to the server's last
+   * snapshot after every click. A new `checklistItems` reference only happens when a different term's
+   * data has actually loaded, which is exactly when the reset is wanted.
+   */
+  private readonly checklistTreeCache = new Map<
+    string,
+    { itemsRef: DictMaintRenderField['checklistItems']; links: ISymplTree[] }
+  >();
+
+  checklistTreeLinks(renderField: DictMaintRenderField): ISymplTree[] {
+    const cached = this.checklistTreeCache.get(renderField.key);
+    if (cached && cached.itemsRef === renderField.checklistItems) {
+      return cached.links;
+    }
+    const links = this.buildChecklistTree(renderField);
+    this.checklistTreeCache.set(renderField.key, { itemsRef: renderField.checklistItems, links });
+    return links;
+  }
+
+  private buildChecklistTree(renderField: DictMaintRenderField): ISymplTree[] {
+    const items = renderField.checklistItems ?? [];
+    // The live FormArray, not `item.checked`: `checklistItems` is the server's original snapshot and
+    // never updated after a click (`onChecklistTreeSelect` only ever writes to the FormArray), and this
+    // component itself — the only thing caching this tree — is destroyed and recreated on a pill switch.
+    // Without reading the live value back here, returning to the pill would rebuild the tree from
+    // whatever was checked when the term first loaded, silently discarding the user's own toggles.
+    const liveValues = this.control(renderField)?.value as boolean[] | undefined;
+    const groups: ISymplTree[] = [];
+    let currentGroupName: string | null = null;
+    let currentGroup: ISymplTree | undefined;
+
+    items.forEach((item, index) => {
+      if (currentGroup == null || item.group !== currentGroupName) {
+        currentGroupName = item.group;
+        currentGroup = { key: `${renderField.key}-group-${groups.length}`, name: item.group, isExpanded: true, links: [] };
+        groups.push(currentGroup);
+      }
+      currentGroup.links?.push({
+        key: `${renderField.key}-item-${index}`,
+        name: item.label,
+        isSelected: liveValues?.[index] ?? item.checked,
+      });
+    });
+
+    // Collapsed by default: the drawer opens with every branch ("Care Management", "Seeker") closed,
+    // matching the prototype, rather than dumping every checkbox on screen at once.
+    return [{ key: `${renderField.key}-branch`, name: this.checklistBranchLabel(renderField), isExpanded: false, links: groups }];
+  }
+
+  /** onChecklistTreeSelect syncs the tree's own leaf selection state — the only state this screen
+   * persists, `checklistControl`'s FormArray — back from whichever node's click cascaded down to it.
+   * `link` is the clicked node itself: a leaf if a leaf was clicked, or a branch/group whose own
+   * `toggleChildren` (inside `sympl-tree-list`) already applied the same new state to every leaf beneath
+   * it, so walking down to the leaves here is enough regardless of which level was actually clicked. */
+  onChecklistTreeSelect(renderField: DictMaintRenderField, link: ISymplTree): void {
+    if (this.isInquiry || renderField.field?.ReadOnly) {
+      return;
+    }
+    this.applyChecklistLeafState(renderField, link);
+  }
+
+  private applyChecklistLeafState(renderField: DictMaintRenderField, link: ISymplTree): void {
+    if (link.links?.length) {
+      link.links.forEach((child) => this.applyChecklistLeafState(renderField, child));
+      return;
+    }
+    const match = /-item-(\d+)$/.exec(link.key);
+    if (!match) {
+      return;
+    }
+    const control = this.checklistControl(renderField, Number(match[1]));
+    control?.setValue(!!link.isSelected);
+    control?.markAsDirty();
+  }
+
   addGridRow(renderField: DictMaintRenderField): void {
-    addGridRow(this.arrayFor(renderField), renderField);
+    // Pass validators so newly added grid rows get the same date range and field validation as initial rows
+    addGridRow(this.arrayFor(renderField), renderField, this.validators);
+
+    // Payer Version Items rows need to be assigned to a Versioned Dictionary. Default to the first one —
+    // read from `VersionedDictionaries`' own **live** FormArray (`arrayFor`), not `gridRows` (see
+    // `cannotAddGridRow`'s own doc comment for why that snapshot is stale): its rows are the native
+    // lookupmulti shape, one DictTerm keyed by the field's own control key, not by `'Dictionary'`.
+    if (renderField.structuredKey === 'VersionItems') {
+      const newRowIndex = this.arrayFor(renderField).length - 1;
+      const newRow = this.arrayFor(renderField).at(newRowIndex) as UntypedFormGroup;
+      const versionedDictField = this.renderFields().find((rf) => rf.structuredKey === 'VersionedDictionaries');
+      const versionedDictRows = versionedDictField
+        ? (this.arrayFor(versionedDictField)?.value as Record<string, unknown>[] | undefined)
+        : undefined;
+      const firstDictEntry = versionedDictField && versionedDictRows?.[0]
+        ? versionedDictRows[0][versionedDictField.key]
+        : null;
+      if (firstDictEntry && newRow) {
+        newRow.patchValue({ Dictionary: firstDictEntry }, { emitEvent: false });
+      }
+    }
+
     if (renderField.gridExpandable) {
       const newIndex = this.arrayFor(renderField).length - 1;
       const indices = this.expandedGridIndices(renderField);
@@ -290,5 +485,21 @@ export class DynamicPanelComponent {
     const itemKey = renderField.gridItemKeys?.find((k) => k.key === key);
     const value = this.gridCellControl(row, key)?.value;
     return itemKey?.lookupDictionary ? ((value as { Name?: string })?.Name ?? '') : String(value ?? '');
+  }
+
+  /** rowErrors returns group-level validation errors for a grid row (e.g., date range validation). */
+  rowErrors(row: AbstractControl): string | null {
+    if (!row.errors) {
+      return null;
+    }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const error = (row.errors as any).dateRangeInvalid;
+    return typeof error === 'string' ? error : null;
+  }
+
+  /** isEndDateKey singles out the End Date column so `rowErrors`' own start/end range message renders
+   * next to the two fields it's actually about, rather than detached at the row's bottom. */
+  isEndDateKey(itemKey: StructuredItemKey): boolean {
+    return /end\s*date/i.test(itemKey.key);
   }
 }

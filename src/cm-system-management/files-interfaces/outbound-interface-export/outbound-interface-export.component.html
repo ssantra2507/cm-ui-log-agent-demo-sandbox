@@ -18,12 +18,23 @@
   <!-- Search field -->
   <div class="row mb-3">
     <div class="col-md-6">
-      <sympl-text-field
-        label="Search interfaces"
-        placeholder="Search..."
-        [(ngModel)]="searchFilter"
-        [attr.data-testid]="'outbound-export-search'"
-      ></sympl-text-field>
+      <div class="position-relative">
+        <sympl-text-field
+          label="Search interfaces"
+          placeholder="Search..."
+          [(ngModel)]="searchFilter"
+          [attr.data-testid]="'outbound-export-search'"
+        ></sympl-text-field>
+        @if (searchFilter) {
+          <button
+            type="button"
+            class="btn-clear-search"
+            (click)="searchFilter = ''"
+            [attr.data-testid]="'outbound-export-search-clear'"
+            aria-label="Clear search"
+          ></button>
+        }
+      </div>
     </div>
   </div>
 
@@ -289,7 +300,7 @@
           <div class="row mb-3">
             <div class="col-md-12">
               <div class="export-result" [attr.data-testid]="'outbound-export-result'">
-                <div class="export-result-heading">The following files have been downloaded to:</div>
+                <div class="export-result-heading">The following files have been created in:</div>
                 <div
                   class="export-result-directory text-ellipsis"
                   [tooltip]="exportedDirectory"

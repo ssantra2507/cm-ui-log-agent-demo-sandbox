@@ -33,6 +33,7 @@
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area mt-2">
           <div class="tabs-container">
             <sympl-tabs
+              #ifiTabsRef
               has-separator="true"
               has-extended-separator="false"
               (selectedTabWithInfo)="onTabSelect($event.detail.name)"
@@ -105,18 +106,21 @@
             <sympl-tertiary-button
               type="button"
               text="Cancel"
-              (click)="cancelInterfaceMapping()"
+              [disabled]="interfaceMappingComponent?.isSaving"
+              (click)="cancelForm()"
               [attr.data-testid]="'files-interfaces-cancel-btn'"
             ></sympl-tertiary-button>
             <sympl-secondary-button
               type="button"
               text="Save"
+              [disabled]="interfaceMappingComponent?.isSaving"
               (click)="saveInterfaceMapping()"
               [attr.data-testid]="'files-interfaces-save-btn'"
             ></sympl-secondary-button>
             <sympl-primary-button
               type="button"
               text="Save & close"
+              [disabled]="interfaceMappingComponent?.isSaving"
               (click)="saveAndCloseInterfaceMapping()"
               [attr.data-testid]="'files-interfaces-save-close-btn'"
             ></sympl-primary-button>

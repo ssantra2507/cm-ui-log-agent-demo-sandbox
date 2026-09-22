@@ -739,6 +739,9 @@ export enum DictionaryEnum {
   // dictionary's results after `POST /api/MessageBoard/recipientdlusetup` (`MessageBoardService
   // .setupMessageBoardRecipientDLU()`) has run for the current session — callers must invoke that first.
   MsgBoardRecipients = 'MsgBoardRecipients',
+  /** Encounter (ICD-9/ICD-10) procedures lookup used by the Infection Control encounter-procedure grid.
+   *  Server-side qualification happens in `SurgBuildProcedureDictLU`, so the lookup name is a literal. */
+  EncounterProcedures = 'EncounterProcedures',
 
   // The following values must be kept in sync with the enums defined in mmEnum.mac and the macro values defined in mmInclude.inc.
   /*

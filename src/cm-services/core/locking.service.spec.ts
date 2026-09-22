@@ -1,11 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
-import { CoreService } from 'projects/cm-midas-api';
+import { CoreService, NeonatalService, QMService } from 'projects/cm-midas-api';
 import { LockingService } from 'src/cm-services/public-api';
 
 describe('LockingService', () => {
   let service: LockingService;
   let apiCoreServiceSpy: jasmine.SpyObj<CoreService>;
+  let apiQMServiceSpy: jasmine.SpyObj<QMService>;
+  let apiNeonatalServiceSpy: jasmine.SpyObj<NeonatalService>;
 
   beforeEach(() => {
     apiCoreServiceSpy = jasmine.createSpyObj<CoreService>('CoreService', [
@@ -13,15 +15,26 @@ describe('LockingService', () => {
       'unlockFunction',
       'checkLockInfo',
     ]);
+    apiQMServiceSpy = jasmine.createSpyObj<QMService>('QMService', ['getObstetricsLockStatus']);
+    apiNeonatalServiceSpy = jasmine.createSpyObj<NeonatalService>('NeonatalService', ['getNeonatalLockStatus']);
+    apiQMServiceSpy = jasmine.createSpyObj<QMService>('QMService', [
+      'getObstetricsLockStatus',
+      'getCriticalCareLockStatus',
+    ]);
 
     apiCoreServiceSpy.lock.and.returnValue(of(null) as any);
     apiCoreServiceSpy.unlockFunction.and.returnValue(of(null) as any);
     apiCoreServiceSpy.checkLockInfo.and.returnValue(of(null) as any);
+    apiQMServiceSpy.getObstetricsLockStatus.and.returnValue(of(null) as any);
+    apiNeonatalServiceSpy.getNeonatalLockStatus.and.returnValue(of(null) as any);
+    apiQMServiceSpy.getCriticalCareLockStatus.and.returnValue(of(null) as any);
 
     TestBed.configureTestingModule({
       providers: [
         LockingService,
         { provide: CoreService, useValue: apiCoreServiceSpy },
+        { provide: QMService, useValue: apiQMServiceSpy },
+        { provide: NeonatalService, useValue: apiNeonatalServiceSpy },
       ],
     });
 
@@ -120,6 +133,72 @@ describe('LockingService', () => {
       const mockObs = of({ IsLocked: true }) as any;
       apiCoreServiceSpy.checkLockInfo.and.returnValue(mockObs);
       expect(service.lockCheck('G', 1)).toBe(mockObs);
+    });
+  });
+
+  // ─── obstetricsLockCheck ──────────────────────────────────────────────────
+
+  describe('obstetricsLockCheck', () => {
+    it('should delegate to apiQMService.getObstetricsLockStatus', () => {
+      service.obstetricsLockCheck(42);
+      expect(apiQMServiceSpy.getObstetricsLockStatus).toHaveBeenCalled();
+    });
+
+    it('should call getObstetricsLockStatus with the encounterOID', () => {
+      service.obstetricsLockCheck(777);
+      expect(apiQMServiceSpy.getObstetricsLockStatus).toHaveBeenCalledWith(777);
+    });
+
+    it('should return the Observable from apiQMService.getObstetricsLockStatus', () => {
+      const mockObs = of({ Result: 'Locked' }) as any;
+      apiQMServiceSpy.getObstetricsLockStatus.and.returnValue(mockObs);
+      expect(service.obstetricsLockCheck(1)).toBe(mockObs);
+    });
+  });
+
+  // ─── criticalCareLockCheck ────────────────────────────────────────────────
+  //
+  // The MIDCC record lock. Mirrors the obstetricsLockCheck block above, with the one difference Critical
+  // Care actually has: it takes BOTH OIDs, because CriticalCareGet is EPISODE-keyed
+  // (ServerFactory.vb:2071 CriticalCareGet(EncOID, EpOID, …)), where Obstetrics and Blood Bank resolve
+  // from the encounter alone.
+  //
+  // This exists at all because of CF-024: the generic lockCheck('MIDCC', episodeOID || encounterOID, …)
+  // would name MIDCC record #episodeOID — a different record — and answer "Not Locked" forever.
+
+  describe('criticalCareLockCheck', () => {
+    it('should delegate to apiQMService.getCriticalCareLockStatus', () => {
+      service.criticalCareLockCheck(42, 7);
+      expect(apiQMServiceSpy.getCriticalCareLockStatus).toHaveBeenCalled();
+    });
+
+    it('should call getCriticalCareLockStatus with BOTH the encounterOID and the episodeOID', () => {
+      service.criticalCareLockCheck(777, 888);
+      expect(apiQMServiceSpy.getCriticalCareLockStatus).toHaveBeenCalledWith(777, 888);
+    });
+
+    it('should return the Observable from apiQMService.getCriticalCareLockStatus', () => {
+      const mockObs = of({ Result: 'Locked' }) as any;
+      apiQMServiceSpy.getCriticalCareLockStatus.and.returnValue(mockObs);
+      expect(service.criticalCareLockCheck(1, 2)).toBe(mockObs);
+    });
+
+    // A NEW episode has no OID yet, so 0 must pass straight through — the server resolves the record.
+    it('should pass an episodeOID of 0 through for a new episode', () => {
+      service.criticalCareLockCheck(777, 0);
+      expect(apiQMServiceSpy.getCriticalCareLockStatus).toHaveBeenCalledWith(777, 0);
+    });
+
+    // Regression: the two QM lock checks must stay distinct endpoints.
+    it('should NOT route through the Obstetrics lock check', () => {
+      service.criticalCareLockCheck(777, 888);
+      expect(apiQMServiceSpy.getObstetricsLockStatus).not.toHaveBeenCalled();
+    });
+
+    // Regression: it must not fall back to the generic record-lock endpoint (CF-024).
+    it('should NOT route through the generic checkLockInfo (CF-024)', () => {
+      service.criticalCareLockCheck(777, 888);
+      expect(apiCoreServiceSpy.checkLockInfo).not.toHaveBeenCalled();
     });
   });
 

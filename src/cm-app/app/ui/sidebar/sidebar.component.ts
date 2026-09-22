@@ -101,6 +101,20 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   public commentsDetails: CommentsObj;
   public spellCheckerInit = false;
 
+  /**
+   * Whether the sheet must show the "<label> is required" message (CF-001).
+   *
+   * Opt-in per host via `commentsDetails.isMandatory` — no existing consumer sets it, so nothing changes
+   * for them. Read off `commentsForm.value` rather than a validator so the message clears as the user
+   * types and, critically, so `closeSideBar()` (which requires `commentsForm.valid`) still lets the user
+   * out of the panel; blocking save is the host form's job, not this sheet's.
+   */
+  public get commentIsMissing(): boolean {
+    if (!this.commentsDetails?.isMandatory) return false;
+    if (this.commentsDetails?.isInquiryMode || this.commentsDetails?.disableFields) return false;
+    return !((this.commentsForm?.value ?? '') as string).trim();
+  }
+
   public sidebarState: boolean = false;
   public takeChange: boolean = true;
 
