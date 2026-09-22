@@ -2396,7 +2396,7 @@ export class IndicatorLandingComponent
         {
           title: '',
           message: 'No facilities are assigned to you. Please contact your system administrator',
-          icon: MessageIcon.info,
+          icon: MessageIcon.warning,
           responseButtons: [
             { text: 'Ok', value: 'ok', buttonType: MessageButtonType.primary, action: MessageAction.close }
           ]
