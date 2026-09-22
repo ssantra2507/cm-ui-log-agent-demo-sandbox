@@ -55,7 +55,7 @@ export const routes: Routes = [
     canActivate: [AuthenticationGuard],
     runGuardsAndResolvers: 'pathParamsChange',
   },
-   {
+  {
     path: 'hcm-maintenance',
     loadChildren: () =>
       import('src/cm-hcm-maintenance/cm-hcm-maintenance-routing.module').then((m) => m.hcmMaintainenceRoutes),
@@ -64,8 +64,7 @@ export const routes: Routes = [
   },
   {
     path: 'system-management',
-    loadChildren: () =>
-      import('src/cm-dictionaries/cm-dictionaries-routing.module').then((m) => m.dictionariesRoutes),
+    loadChildren: () => import('src/cm-dictionaries/cm-dictionaries-routing.module').then((m) => m.dictionariesRoutes),
     canActivate: [AuthenticationGuard],
     runGuardsAndResolvers: 'pathParamsChange',
   },
@@ -110,7 +109,21 @@ export const routes: Routes = [
     runGuardsAndResolvers: 'pathParamsChange',
   },
   /*
-   * Display Jobs (System Management -> Display Jobs). Top-level for the same reason the three above
+   * Monitor Processor Status (System Manager -> Monitor Processor Status). Top-level for the same
+   * reason system-security, files-interfaces and patient-data-management are: 'system-management'
+   * children are a bare ':FunctionCode' catch-all owned by the dictionaries screen, so MPS would be
+   * swallowed by it.
+   */
+  {
+    path: 'processor-status-monitor',
+    loadChildren: () =>
+      import('src/cm-system-management/processor-status-monitor/processor-status-monitor-routing.module').then(
+        (m) => m.processorStatusMonitorRoutes
+      ),
+    canActivate: [AuthenticationGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+  },
+  /* Display Jobs (System Management -> Display Jobs). Top-level for the same reason the three above
    * are: 'system-management' children are a bare ':FunctionCode' catch-all owned by the dictionaries
    * screen, so DJB would be swallowed by it.
    */
