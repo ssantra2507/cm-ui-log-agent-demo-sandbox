@@ -130,15 +130,15 @@
               </div>
               <span class="border-space-between"></span>
             </th>
-            <th class="border-gap from-width" pSortableColumn="From.DisplayValue">
+            <th class="border-gap from-width" pSortableColumn="From.Name">
               <div class="th-content">
                 From
                 <i
                   class="si-sm"
                   [ngClass]="{
-                    'si-arrow-up-down': sortField !== 'From.DisplayValue' || sortOrder === null,
-                    'si-arrow-up': sortField === 'From.DisplayValue' && sortOrder === 1,
-                    'si-arrow-down': sortField === 'From.DisplayValue' && sortOrder === -1
+                    'si-arrow-up-down': sortField !== 'From.Name' || sortOrder === null,
+                    'si-arrow-up': sortField === 'From.Name' && sortOrder === 1,
+                    'si-arrow-down': sortField === 'From.Name' && sortOrder === -1
                   }"
                 ></i>
               </div>
@@ -166,7 +166,7 @@
           <tr class="align-top" (dblclick)="openEditPanel(message)">
             <td class="p-2">{{ message.EndDate ? (message.EndDate | date: 'M/d/yyyy') : '' }}</td>
             <td class="p-2">{{ formatTime(message.EndTime) }}</td>
-            <td class="p-2">{{ message.From?.DisplayValue }}</td>
+            <td class="p-2">{{ message.From?.Name }}</td>
             <td class="p-2">{{ message.Subject }}</td>
             <td class="p-2 actions-col">
               <div class="action-buttons">

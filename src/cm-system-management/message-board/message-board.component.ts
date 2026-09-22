@@ -95,7 +95,7 @@ export class MessageBoardComponent
   headerConfig: { field: string; dataType: 'string' | 'number' | 'date'; isDictionary?: boolean }[] = [
     { field: 'EndDate', dataType: 'date' },
     { field: 'EndTime', dataType: 'string' },
-    { field: 'From.DisplayValue', dataType: 'string' },
+    { field: 'From.Name', dataType: 'string' },
     { field: 'Subject', dataType: 'string' },
   ];
 
