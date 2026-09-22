@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import { AbstractControl, FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-import { debounceTime, distinctUntilChanged } from 'rxjs';
+import { Subscription, debounceTime, distinctUntilChanged } from 'rxjs';
 import { Dictionary, DictTerm } from 'projects/cm-midas-api';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -84,6 +84,18 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
   /** Handle for the applicable-areas lookup. */
   private bsModalRef: BsModalRef;
 
+  /**
+   * The last state this drawer published, held to recognise it coming straight back. The service replays
+   * what it is given to every subscriber including us, and rebuilding the form on that echo would replace
+   * every control mid-edit: the focused input loses focus and `touched` resets, taking the inline
+   * validation message with it. Matched by reference rather than by a flag, so a publish that is never
+   * echoed cannot leave the next genuine template being ignored.
+   */
+  private lastPublishedState: CommentTemplateSidebarDetails | null = null;
+
+  /** Kept apart from `subSink` so a rebuilt form can drop the subscription belonging to the old one. */
+  private formChangesSub?: Subscription;
+
   private readonly subSink = new SubSink();
   private readonly fb = inject(FormBuilder);
   private readonly cdr = inject(ChangeDetectorRef);
@@ -105,6 +117,11 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
           return;
         }
         this.commentTemplateDetails = details;
+        // Our own state on its way back: nothing here that the form does not already hold, and rebuilding
+        // it would throw away what is being typed into it — see `lastPublishedState`.
+        if (details === this.lastPublishedState) {
+          return;
+        }
         this.commentTemplateFunctions = [...details.functions];
         this.commentTemplateForm = this.buildCommentTemplateForm(details);
         // A fresh template is a fresh chance to be assigned a code, whatever happened on the last one.
@@ -136,6 +153,7 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
     // AB#1749793: Final publish on destroy as a safety net
     // (Primary sync happens via subscribeToFormChanges, but this ensures cleanup)
     this.publishCurrentStateToService();
+    this.formChangesSub?.unsubscribe();
     this.subSink.unsubscribe();
   }
 
@@ -149,8 +167,12 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
       return;
     }
 
+    // One subscription per form. The previous one belongs to controls that are no longer on screen, and
+    // left in place it would publish stale values alongside the live form's.
+    this.formChangesSub?.unsubscribe();
+
     // Listen to all form changes (name, code, prompts)
-    this.subSink.sink = this.commentTemplateForm.valueChanges
+    this.formChangesSub = this.commentTemplateForm.valueChanges
       .pipe(
         debounceTime(300), // Wait 300ms after user stops typing
         distinctUntilChanged()
@@ -179,6 +201,7 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
         Lines: (control.get('Lines')?.value as string)?.toString() ?? '',
       })),
     };
+    this.lastPublishedState = currentState;
     this.sidebarCommentStatus.setCommentTemplateDetails(currentState);
   }
 
@@ -214,7 +237,13 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
           this.customValidators.noInvalidCacheCharacters(),
         ],
       ],
-      Code: [details?.code ?? '', Validators.maxLength(COMMENT_TEMPLATE_LIMITS.codeMaxLength), ],
+      Code: [
+        details?.code ?? '',
+        [
+          Validators.maxLength(COMMENT_TEMPLATE_LIMITS.codeMaxLength),
+          this.customValidators.noInvalidCacheCharacters(),
+        ],
+      ],
       Prompts: this.fb.array((details?.prompts ?? []).map((prompt) => this.buildCommentTemplatePrompt(prompt))),
     });
 

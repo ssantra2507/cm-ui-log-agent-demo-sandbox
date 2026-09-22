@@ -63,10 +63,17 @@
           <cm-text
             id="inpTemplateCode"
             formControlName="Code"
+            type="text"
             [maxlength]="commentTemplateLimits.codeMaxLength"
             placeholder="Auto"
           ></cm-text>
-          <p class="ctd-panel-hint">Auto-generated if blank</p>
+          @if (commentTemplateForm.get('Code').touched && commentTemplateForm.get('Code').hasError('invalidCacheCharacters')) {
+            <p class="ctd-panel-error">{{
+              'Remove invalid characters ' + commentTemplateForm.get('Code').errors['invalidCacheCharacters']
+            }}</p>
+          } @else {
+            <p class="ctd-panel-hint">Auto-generated if blank</p>
+          }
         </div>
       </div>
 
@@ -129,7 +136,7 @@
                      attribute is also a validator, so min="1" held the whole form invalid. -->
                 <cm-text
                   [id]="'inpContentLines' + i"
-                  type="text"
+                  type="number"
                   formControlName="Lines"
                   placeholder="1"
                   cmclass="form-control form-icon-field ctd-lines-input"

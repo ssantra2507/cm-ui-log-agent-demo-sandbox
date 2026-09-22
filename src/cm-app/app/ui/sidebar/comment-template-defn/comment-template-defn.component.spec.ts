@@ -349,6 +349,162 @@ describe('CommentTemplateDefnComponent', () => {
     expect(published.prompts[0].Lines).toBe('3');
   }));
 
+  // Cache rejects ~ ^ \ wherever they are typed, and Code was the one field left without the check —
+  // the save went through and failed at the back end instead of saying so under the box.
+  describe('invalid characters in Code', () => {
+    it('holds the save and reports what was typed', () => {
+      openDrawer({ mode: 'new', oid: null, name: 'Advance Directives', code: '', functions: [], prompts: [] });
+      const codeControl = component.commentTemplateForm.get('Code');
+      codeControl.setValue('AD^1');
+
+      component.saveCommentTemplate();
+
+      expect(codeControl.errors['invalidCacheCharacters']).toBe('^');
+      expect(codeControl.touched).withContext('touched is what the inline message is gated on').toBeTrue();
+      expect(sidebarCommentsServiceMock.requestCommentTemplateSave).not.toHaveBeenCalled();
+      expect(dictionaryServiceMock.getAutoAssignCode)
+        .withContext('an invalid code is not blank, so nothing is auto-assigned over it')
+        .not.toHaveBeenCalled();
+    });
+
+    // The message names the offending characters, so all three are reported rather than only the first.
+    it('names every invalid character in the message', () => {
+      openDrawer({ mode: 'new', oid: null, name: 'Advance Directives', code: '', functions: [], prompts: [] });
+      component.commentTemplateForm.get('Code').setValue('A^B~C\\D');
+
+      expect(component.commentTemplateForm.get('Code').errors['invalidCacheCharacters']).toBe('^, ~, or \\');
+    });
+
+    it('leaves an ordinary code alone and saves it', () => {
+      openDrawer({ mode: 'edit', oid: 12, name: 'Advance Directives', code: 'AD-1', functions: [], prompts: [] });
+
+      expect(component.commentTemplateForm.get('Code').valid).toBeTrue();
+
+      component.saveCommentTemplate();
+
+      expect(sidebarCommentsServiceMock.requestCommentTemplateSave.calls.mostRecent().args[0].code).toBe('AD-1');
+    });
+
+    it('accepts the code the screen assigns for a new template', () => {
+      openDrawer({ mode: 'new', oid: null, name: 'Advance Directives', code: '', functions: [], prompts: [] });
+      component.onCommentTemplateNameBlur();
+
+      commentTemplateCodeAssignedSubject.next('99');
+
+      expect(component.commentTemplateForm.get('Code').value).toBe('99');
+      expect(component.commentTemplateForm.valid).withContext('an assigned code never trips the check').toBeTrue();
+    });
+  });
+
+  // The subscription used to be added to the SubSink on every emission, so a drawer reopened for another
+  // template left the previous form's subscription alive alongside the live one.
+  describe('the form-changes subscription', () => {
+    it('follows the form built for the template now on screen', fakeAsync(() => {
+      openDrawer({ mode: 'new', oid: null, name: '', code: '', functions: [], prompts: [] });
+      openDrawer({ mode: 'edit', oid: 12, name: 'CDI Query', code: '9', functions: [], prompts: [] });
+      sidebarCommentsServiceMock.setCommentTemplateDetails.calls.reset();
+
+      component.commentTemplateForm.get('Name').setValue('CDI Query revised');
+      tick(350);
+
+      expect(sidebarCommentsServiceMock.setCommentTemplateDetails).toHaveBeenCalledTimes(1);
+      expect(sidebarCommentsServiceMock.setCommentTemplateDetails.calls.mostRecent().args[0].name).toBe(
+        'CDI Query revised'
+      );
+    }));
+
+    it('is dropped with the drawer, so a torn-down form publishes nothing more', fakeAsync(() => {
+      openDrawer({ mode: 'new', oid: null, name: 'Typed but not saved', code: '', functions: [], prompts: [] });
+      const nameControl = component.commentTemplateForm.get('Name');
+
+      component.ngOnDestroy();
+      sidebarCommentsServiceMock.setCommentTemplateDetails.calls.reset();
+
+      nameControl.setValue('Typed after the drawer went away');
+      tick(350);
+
+      expect(sidebarCommentsServiceMock.setCommentTemplateDetails).not.toHaveBeenCalled();
+    }));
+  });
+
+  // ─── The state published above comes straight back out of the service's replaying subject. Acting on
+  // that echo rebuilt the form under the user: the control they were typing into was replaced, so the
+  // input lost focus and `touched` reset, taking the inline invalid-character message with it. ───
+  describe('its own state echoing back through the service', () => {
+    /** The service is a BehaviorSubject, so whatever the drawer publishes is handed straight back to it. */
+    const echoLastPublish = () => {
+      commentTemplateDetailsSubject.next(sidebarCommentsServiceMock.setCommentTemplateDetails.calls.mostRecent().args[0]);
+    };
+
+    it('keeps the invalid-character error on screen', fakeAsync(() => {
+      openDrawer({ mode: 'edit', oid: 12, name: 'Advance Directives', code: '5', functions: [], prompts: [] });
+      const nameControl = component.commentTemplateForm.get('Name');
+      nameControl.setValue('Advance ~ Directives');
+      nameControl.markAsTouched();
+      tick(350);
+
+      echoLastPublish();
+
+      expect(component.commentTemplateForm.get('Name'))
+        .withContext('same control instance, so the input it is bound to is undisturbed')
+        .toBe(nameControl);
+      expect(nameControl.touched).withContext('touched is what the inline message is gated on').toBeTrue();
+      expect(nameControl.errors['invalidCacheCharacters']).toBe('~');
+    }));
+
+    it('leaves the form group and its prompts in place, so a typed field keeps focus', fakeAsync(() => {
+      openDrawer({ mode: 'new', oid: null, name: '', code: '', functions: [], prompts: [{ Comments: '', Lines: '' }] });
+      const form = component.commentTemplateForm;
+      const promptControl = component.commentTemplatePromptsArray.at(0).get('Comments');
+      promptControl.setValue('Half a sen');
+      tick(350);
+
+      echoLastPublish();
+
+      expect(component.commentTemplateForm).toBe(form);
+      expect(component.commentTemplatePromptsArray.at(0).get('Comments')).toBe(promptControl);
+      expect(promptControl.value).toBe('Half a sen');
+    }));
+
+    it('goes on publishing what is typed afterwards', fakeAsync(() => {
+      openDrawer({ mode: 'new', oid: null, name: '', code: '', functions: [], prompts: [] });
+      component.commentTemplateForm.get('Name').setValue('First');
+      tick(350);
+      echoLastPublish();
+      sidebarCommentsServiceMock.setCommentTemplateDetails.calls.reset();
+
+      component.commentTemplateForm.get('Name').setValue('Second');
+      tick(350);
+
+      expect(sidebarCommentsServiceMock.setCommentTemplateDetails).toHaveBeenCalledTimes(1);
+      expect(sidebarCommentsServiceMock.setCommentTemplateDetails.calls.mostRecent().args[0].name).toBe('Second');
+    }));
+
+    // The echo overwrites `commentTemplateDetails`, which is where the heading, the Save label and the
+    // read-only gate all read the mode from — a publish that dropped it would unlock a locked template.
+    it('keeps a locked template read-only', () => {
+      openDrawer({ mode: 'readonly', oid: 12, name: 'Advance Directives', code: '5', functions: [], prompts: [] });
+      component['publishCurrentStateToService']();
+
+      echoLastPublish();
+
+      expect(component.commentTemplateIsReadOnly).toBeTrue();
+      expect(component.commentTemplateForm.disabled).toBeTrue();
+    });
+
+    it('still builds the form for the next template opened', fakeAsync(() => {
+      openDrawer({ mode: 'new', oid: null, name: '', code: '', functions: [], prompts: [] });
+      component.commentTemplateForm.get('Name').setValue('Abandoned');
+      tick(350);
+      echoLastPublish();
+
+      openDrawer({ mode: 'edit', oid: 12, name: 'CDI Query', code: '9', functions: [], prompts: [] });
+
+      expect(component.commentTemplateForm.get('Name').value).toBe('CDI Query');
+      expect(component.commentTemplateIsNew).toBeFalse();
+    }));
+  });
+
   it('does not crash when publishing state before form is built', () => {
     // Before openDrawer is called, form doesn't exist yet
     expect(() => {
