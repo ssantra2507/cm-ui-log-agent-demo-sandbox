@@ -38,7 +38,7 @@
     // how the comment sidebar (a separate layout column) never shows the
     // patient header above it.
     position: relative;
-    top: -9rem;
+    top: calc(-1 * var(--patient-header-height, 9rem));
     right: 0;
     bottom: 0;
     width: 30%;

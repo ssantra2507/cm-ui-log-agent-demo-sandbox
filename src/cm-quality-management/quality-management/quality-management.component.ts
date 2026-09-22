@@ -827,7 +827,7 @@ export class QualityManagementComponent
     if (!physicianGroup) {
       return;
     }
-    this.interQualPanel?.open(physicianGroup);
+    this.interQualPanel?.openWithReview(physicianGroup);
   }
 
   /** getDefaultQMForm - Returns the default form, so it can be moved out of the variable declarations above */
