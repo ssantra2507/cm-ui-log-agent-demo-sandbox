@@ -96,6 +96,13 @@ describe('MoveEncounterSidebarComponent', () => {
       component.clearDestination.emit();
       expect(emitted).toBeTrue();
     });
+
+    it('should emit move', () => {
+      let emitted = false;
+      component.move.subscribe(() => (emitted = true));
+      component.move.emit();
+      expect(emitted).toBeTrue();
+    });
   });
 
   describe('TEMPLATE — header', () => {
@@ -105,7 +112,8 @@ describe('MoveEncounterSidebarComponent', () => {
       expect(fixture.nativeElement.querySelector('.sidebar-title').textContent).toContain('Move Encounter');
     });
 
-    // The close icon in the header emits `closed`, same as the footer Cancel button.
+    // The close icon in the header emits `closed` — the panel's own dismiss, distinct from the page
+    // exit (Cancel/Close), which stays in the shell's `cm-form-footer`.
     it('should emit closed when the header close icon is clicked', () => {
       fixture.detectChanges();
       let emitted = false;
@@ -348,6 +356,53 @@ describe('MoveEncounterSidebarComponent', () => {
       fixture.detectChanges();
 
       expect((byTestId(MoveEncounterTestIds.clearDestinationBtn) as HTMLButtonElement)?.disabled).toBeFalse();
+    });
+  });
+
+  describe('TEMPLATE — panel footer (Move Encounter)', () => {
+    // The panel owns the screen's one mutating action; the page exit (Cancel/Close) stays in the shell's
+    // `cm-form-footer`, so this footer renders exactly one button.
+    it('should render the Move Encounter button as the footer\'s only button', () => {
+      fixture.detectChanges();
+
+      const footer = (fixture.nativeElement as HTMLElement).querySelector('.sidebar-footer');
+      expect(footer).not.toBeNull();
+      expect(footer?.querySelectorAll('.footer-buttons > *').length).toBe(1);
+      const moveBtn = byTestId(MoveEncounterTestIds.moveBtn);
+      expect(moveBtn?.tagName.toLowerCase()).toBe('sympl-primary-button');
+      expect((moveBtn as HTMLElement & { text?: string })?.text ?? moveBtn?.getAttribute('text')).toBe(
+        'Move Encounter'
+      );
+    });
+
+    it('should emit move when the Move Encounter button is clicked', () => {
+      fixture.detectChanges();
+      let emitted = false;
+      component.move.subscribe(() => (emitted = true));
+
+      byTestId(MoveEncounterTestIds.moveBtn)?.dispatchEvent(new Event('click'));
+
+      expect(emitted).toBeTrue();
+    });
+
+    // Disabled by `isPanelInquiry` only — the lock-contention modal promises "Every action in this panel
+    // is disabled except Cancel", and Cancel is the page footer's, not this one's.
+    it('should disable the Move Encounter button when isPanelInquiry is true', () => {
+      component.isPanelInquiry = true;
+      fixture.detectChanges();
+
+      expect((byTestId(MoveEncounterTestIds.moveBtn) as HTMLButtonElement)?.disabled).toBeTrue();
+    });
+
+    // Deliberately NOT gated on the parent's `canMove()`: with no encounter/destination picked yet the
+    // click still has to reach `moveEncounter()`, which is what raises the specific legacy-worded error.
+    it('should leave the Move Encounter button enabled with no destination selected', () => {
+      component.isPanelInquiry = false;
+      component.destinationPatientOID = 0;
+      component.sourceSummary = null;
+      fixture.detectChanges();
+
+      expect((byTestId(MoveEncounterTestIds.moveBtn) as HTMLButtonElement)?.disabled).toBeFalse();
     });
   });
 });

@@ -68,10 +68,11 @@
           <cm-text
             [id]="renderField.key"
             [formControl]="control(renderField)"
-            [maxlength]="renderField.field?.FieldWidth || null"
+            [maxlength]="getNumericFieldMaxlength(renderField)"
             [readonly]="isInquiry || renderField.field?.ReadOnly"
             [cmclass]="control(renderField)?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-            type="number"
+            type="text"
+            inputmode="numeric"
             class="w-100"
           ></cm-text>
           }
@@ -148,7 +149,6 @@
               [displayField]="renderField.key"
               [maxlength]="renderField.field?.FieldWidth || null"
               [disabled]="isInquiry || renderField.field?.ReadOnly"
-              [showDeleteButton]="true"
             ></cm-multitext>
           </div>
           @if (textMultiRowError(renderField)) {

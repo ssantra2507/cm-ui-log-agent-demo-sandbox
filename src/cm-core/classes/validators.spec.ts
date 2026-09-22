@@ -242,6 +242,73 @@ describe('CMValidators', () => {
     });
   });
 
+  describe('startDateTimeNotAfterEndDateTimeValidator', () => {
+    const buildValidator = () =>
+      cmv.startDateTimeNotAfterEndDateTimeValidator('startDate', 'startTime', 'endDate', 'endTime', 'Range invalid');
+
+    const buildGroup = (startDate, startTime, endDate, endTime) =>
+      fb.group({ startDate, startTime, endDate, endTime });
+
+    it('should return error when end time is before start time on the same date', () => {
+      const form = buildGroup('01/01/2020', '2:00 PM', '01/01/2020', '1:00 PM');
+      expect(buildValidator()(form)).toEqual({ dateRangeInvalid: 'Range invalid' });
+    });
+
+    it('should return null when end time is after start time on the same date', () => {
+      const form = buildGroup('01/01/2020', '1:00 PM', '01/01/2020', '2:00 PM');
+      expect(buildValidator()(form)).toBeNull();
+    });
+
+    it('should return null when start and end date/time are identical', () => {
+      const form = buildGroup('01/01/2020', '1:00 PM', '01/01/2020', '1:00 PM');
+      expect(buildValidator()(form)).toBeNull();
+    });
+
+    it('should return error when end date is before start date regardless of times', () => {
+      const form = buildGroup('01/02/2020', '1:00 AM', '01/01/2020', '11:00 PM');
+      expect(buildValidator()(form)).toEqual({ dateRangeInvalid: 'Range invalid' });
+    });
+
+    it('should return null when end date is after start date even with an earlier time', () => {
+      const form = buildGroup('01/01/2020', '11:00 PM', '01/02/2020', '1:00 AM');
+      expect(buildValidator()(form)).toBeNull();
+    });
+
+    it('should compare Date instances as well as date strings', () => {
+      const form = buildGroup(new Date(2020, 0, 1), '2:00 PM', new Date(2020, 0, 1), '9:00 AM');
+      expect(buildValidator()(form)).toEqual({ dateRangeInvalid: 'Range invalid' });
+    });
+
+    it('should fall back to a date-only comparison when a time is missing', () => {
+      expect(buildValidator()(buildGroup('01/01/2020', null, '01/01/2020', null))).toBeNull();
+      expect(buildValidator()(buildGroup('01/02/2020', null, '01/01/2020', null))).toEqual({
+        dateRangeInvalid: 'Range invalid',
+      });
+    });
+
+    it('should fall back to a date-only comparison when a time is unparseable', () => {
+      const form = buildGroup('01/01/2020', 'not a time', '01/01/2020', '9:00 AM');
+      expect(buildValidator()(form)).toBeNull();
+    });
+
+    it('should return null when either date is missing or unparseable', () => {
+      expect(buildValidator()(buildGroup(null, '2:00 PM', '01/01/2020', '1:00 PM'))).toBeNull();
+      expect(buildValidator()(buildGroup('01/01/2020', '2:00 PM', null, '1:00 PM'))).toBeNull();
+      expect(buildValidator()(buildGroup('01/01/2020', '2:00 PM', 'garbage', '1:00 PM'))).toBeNull();
+    });
+
+    it('should use a default message when no label is supplied', () => {
+      const validator = cmv.startDateTimeNotAfterEndDateTimeValidator(
+        'startDate',
+        'startTime',
+        'endDate',
+        'endTime'
+      );
+      const form = buildGroup('01/01/2020', '2:00 PM', '01/01/2020', '1:00 PM');
+      expect(validator(form)).toEqual({ dateRangeInvalid: 'End date cannot be before start date.' });
+    });
+  });
+
   describe('convertToMinutes', () => {
     it('should convert AM time', () => {
       expect(cmv.convertToMinutes('8:30 AM')).toEqual(510);

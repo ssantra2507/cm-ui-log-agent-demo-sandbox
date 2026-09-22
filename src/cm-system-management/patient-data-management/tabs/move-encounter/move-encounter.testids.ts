@@ -22,4 +22,6 @@ export const MoveEncounterTestIds = {
   destinationCard: 'move-encounter-destination-card',
   selectDestinationBtn: 'move-encounter-select-destination-btn',
   clearDestinationBtn: 'move-encounter-clear-destination-btn',
+  /** The panel's own Move Encounter button — the screen's single mutating action. */
+  moveBtn: 'move-encounter-move-btn',
 } as const;

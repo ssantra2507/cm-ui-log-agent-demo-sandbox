@@ -7,8 +7,9 @@
   — the exact `.content-area`(`.with-sidebar`)/`.sidebar-area`(`.visible`) mechanism
   `indicator-landing.component.html`/`.scss` use for its crosstab sidebar, with `<cm-app-crosstab-sidebar>`
   mounted the same way, one level up from its own tab. This tab owns the sidebar's underlying
-  signals/methods; the shell reads them through a `ViewChild` reference. There is no page footer and no
-  Save/Save & Close pair; the Move action lives in the panel's own footer.
+  signals/methods; the shell reads them through a `ViewChild` reference. The page footer carries the
+  exit action only (Cancel / Close) — there is no Save/Save & Close pair, and the Move action itself
+  lives in the panel's own footer, next to the destination patient it acts on.
 
   Layout matches the confirmed design screenshots: instruction line, bordered patient-info card with
   an "Open in Patient Explorer" action, a "Change patient" action outside the card, an "Encounters for
@@ -81,13 +82,83 @@
   >
     <ng-template pTemplate="header">
       <tr>
-        <th pSortableColumn="StartDate">Start date <p-sortIcon field="StartDate"></p-sortIcon></th>
-        <th pSortableColumn="EncounterType">Enc. type <p-sortIcon field="EncounterType"></p-sortIcon></th>
-        <th pSortableColumn="FacilityName">Facility <p-sortIcon field="FacilityName"></p-sortIcon></th>
-        <th pSortableColumn="Diagnosis">Diagnosis <p-sortIcon field="Diagnosis"></p-sortIcon></th>
-        <th pSortableColumn="AdmittingPhys">Admitting phys. <p-sortIcon field="AdmittingPhys"></p-sortIcon></th>
-        <th pSortableColumn="AttendingPhys">Attending phys. <p-sortIcon field="AttendingPhys"></p-sortIcon></th>
-        <th pSortableColumn="EndDate">End date <p-sortIcon field="EndDate"></p-sortIcon></th>
+        <th pSortableColumn="StartDate">
+          Start date
+          <i
+            class="si-sm float-end"
+            [ngClass]="{
+              'si-arrow-up-down': sortField() !== 'StartDate' || sortOrder() === null,
+              'si-arrow-up': sortField() === 'StartDate' && sortOrder() === 1,
+              'si-arrow-down': sortField() === 'StartDate' && sortOrder() === -1
+            }"
+          ></i>
+        </th>
+        <th pSortableColumn="EncounterType">
+          Enc. type
+          <i
+            class="si-sm float-end"
+            [ngClass]="{
+              'si-arrow-up-down': sortField() !== 'EncounterType' || sortOrder() === null,
+              'si-arrow-up': sortField() === 'EncounterType' && sortOrder() === 1,
+              'si-arrow-down': sortField() === 'EncounterType' && sortOrder() === -1
+            }"
+          ></i>
+        </th>
+        <th pSortableColumn="FacilityName">
+          Facility
+          <i
+            class="si-sm float-end"
+            [ngClass]="{
+              'si-arrow-up-down': sortField() !== 'FacilityName' || sortOrder() === null,
+              'si-arrow-up': sortField() === 'FacilityName' && sortOrder() === 1,
+              'si-arrow-down': sortField() === 'FacilityName' && sortOrder() === -1
+            }"
+          ></i>
+        </th>
+        <th pSortableColumn="Diagnosis">
+          Diagnosis
+          <i
+            class="si-sm float-end"
+            [ngClass]="{
+              'si-arrow-up-down': sortField() !== 'Diagnosis' || sortOrder() === null,
+              'si-arrow-up': sortField() === 'Diagnosis' && sortOrder() === 1,
+              'si-arrow-down': sortField() === 'Diagnosis' && sortOrder() === -1
+            }"
+          ></i>
+        </th>
+        <th pSortableColumn="AdmittingPhys">
+          Admitting phys.
+          <i
+            class="si-sm float-end"
+            [ngClass]="{
+              'si-arrow-up-down': sortField() !== 'AdmittingPhys' || sortOrder() === null,
+              'si-arrow-up': sortField() === 'AdmittingPhys' && sortOrder() === 1,
+              'si-arrow-down': sortField() === 'AdmittingPhys' && sortOrder() === -1
+            }"
+          ></i>
+        </th>
+        <th pSortableColumn="AttendingPhys">
+          Attending phys.
+          <i
+            class="si-sm float-end"
+            [ngClass]="{
+              'si-arrow-up-down': sortField() !== 'AttendingPhys' || sortOrder() === null,
+              'si-arrow-up': sortField() === 'AttendingPhys' && sortOrder() === 1,
+              'si-arrow-down': sortField() === 'AttendingPhys' && sortOrder() === -1
+            }"
+          ></i>
+        </th>
+        <th pSortableColumn="EndDate">
+          End date
+          <i
+            class="si-sm float-end"
+            [ngClass]="{
+              'si-arrow-up-down': sortField() !== 'EndDate' || sortOrder() === null,
+              'si-arrow-up': sortField() === 'EndDate' && sortOrder() === 1,
+              'si-arrow-down': sortField() === 'EndDate' && sortOrder() === -1
+            }"
+          ></i>
+        </th>
         <th></th>
       </tr>
     </ng-template>
@@ -178,7 +249,7 @@
         <td class="p-2">
           <sympl-tertiary-button
             type="button"
-            size="xs"
+            size="sm"
             text="Move Encounter"
             [disabled]="isInquiry || loadingEncounter()"
             (click)="$event.stopPropagation(); selectEncounter(row.OID)"

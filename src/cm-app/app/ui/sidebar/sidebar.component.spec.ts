@@ -102,6 +102,9 @@ describe('SidebarComponent', () => {
   const documentSidebarStatusSubject = new BehaviorSubject<boolean>(false);
   const documentDetailsSubject = new Subject<any>();
   const doclistCommentsSubject = new BehaviorSubject<boolean>(null);
+  const messageBoardSidebarStatusSubject = new BehaviorSubject<boolean>(false);
+  const messageBoardDetailsSubject = new Subject<any>();
+  const messageBoardCloseRequestSubject = new Subject<void>();
 
   const sidebarCommentsServiceMock = {
     getCommentSidebarStatus: jasmine.createSpy('getCommentSidebarStatus').and.returnValue(commentSidebarStatusSubject.asObservable()),
@@ -112,6 +115,16 @@ describe('SidebarComponent', () => {
     setDocumentSidebarStatus: jasmine.createSpy('setDocumentSidebarStatus'),
     getDocumentDetails: jasmine.createSpy('getDocumentDetails').and.returnValue(documentDetailsSubject.asObservable()),
     doclistComments: doclistCommentsSubject,
+    getMessageBoardSidebarStatus: jasmine
+      .createSpy('getMessageBoardSidebarStatus')
+      .and.returnValue(messageBoardSidebarStatusSubject.asObservable()),
+    setMessageBoardSidebarStatus: jasmine.createSpy('setMessageBoardSidebarStatus'),
+    getMessageBoardDetails: jasmine
+      .createSpy('getMessageBoardDetails')
+      .and.returnValue(messageBoardDetailsSubject.asObservable()),
+    messageBoardCloseRequest$: messageBoardCloseRequestSubject.asObservable(),
+    notifyMessageBoardSaved: jasmine.createSpy('notifyMessageBoardSaved'),
+    notifyMessageBoardCloseDeclined: jasmine.createSpy('notifyMessageBoardCloseDeclined'),
     adjustCommentSectionHeight: jasmine.createSpy('adjustCommentSectionHeight').and.returnValue({
       hostElem: null, elemHeight: 100, elemWidth: 200,
     }),

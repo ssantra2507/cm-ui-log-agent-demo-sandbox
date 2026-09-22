@@ -151,6 +151,28 @@ export class DynamicPanelComponent {
    * than inside `cm-dictionarymultr` itself, since that control has no error display of its own and other
    * features rely on that file staying as it is.
    */
+  /**
+   * getNumericFieldMaxlength returns the appropriate maxlength for numeric fields based on structuredKey.
+   * Different dictionaries and fields have different restrictions.
+   */
+  getNumericFieldMaxlength(renderField: DictMaintRenderField): number | null {
+    const structuredKey = renderField.structuredKey ?? '';
+    const fieldWidth = renderField.field?.FieldWidth;
+
+    // Agency dict - Bed count fields: TotalBeds, MedicareBeds, PrivateBeds (maxlength 8)
+    if (/^(TotalBeds|MedicareBeds|PrivateBeds)$/.test(structuredKey)) {
+      return 8;
+    }
+
+    // Privacy dict - Minimum Characters fields (maxlength 2)
+    if (/^MinCharsFor(Lastname|Firstname)Lookup$/.test(structuredKey)) {
+      return 2;
+    }
+
+    // Use field width if available, otherwise no restriction
+    return fieldWidth || null;
+  }
+
   multiRowError(renderField: DictMaintRenderField): string {
     const nameKey = renderField.multi?.nameKey ?? `${renderField.key}Name`;
     return this.firstInvalidRowError(renderField, nameKey);
