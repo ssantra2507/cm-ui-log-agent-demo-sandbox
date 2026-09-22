@@ -28,7 +28,9 @@ export const MOVE_ENCOUNTER_WARNING_HEADER = 'This action cannot be undone.';
 export const MOVE_ENCOUNTER_WARNING =
   'The encounter and all its data will be permanently moved to the destination patient. Indicators may need reprocessing afterward.';
 
-/** Legacy `EncMove.vb:820` success toast text. */
+/** Success toast for a completed move. Header follows the standard success pattern, message preserves
+ * legacy `EncMove.vb:820` text. */
+export const MOVE_SUCCEEDED_HEADER = 'Move Success!';
 export const MOVE_SUCCEEDED_MESSAGE = 'Encounter has been moved.';
 
 /** Legacy `EncMove.vb` `FormDataSave` presence checks. */

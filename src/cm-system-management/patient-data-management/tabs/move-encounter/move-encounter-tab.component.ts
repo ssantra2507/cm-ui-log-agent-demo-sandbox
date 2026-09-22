@@ -46,6 +46,7 @@ import {
   MOVE_ENCOUNTER_TITLE,
   MOVE_ENCOUNTER_WARNING,
   MOVE_ENCOUNTER_WARNING_HEADER,
+  MOVE_SUCCEEDED_HEADER,
   MOVE_SUCCEEDED_MESSAGE,
   NO_DESTINATION_SELECTED_MESSAGE,
   NO_ENCOUNTER_SELECTED_MESSAGE,
@@ -193,6 +194,10 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
   readonly moving = signal(false);
   /** True while a GET is in flight, so a double row-click cannot take two locks. */
   readonly loadingEncounter = signal(false);
+  /** Current sort field name (e.g. 'StartDate', 'FacilityName'), or `null` when unsorted. */
+  readonly sortField = signal<string | null>(null);
+  /** Sort order: 1 for ascending, -1 for descending, null when unsorted. */
+  readonly sortOrder = signal<number | null>(null);
 
   /**
    * Full inquiry mode for the panel: lock contention **or** the shell-level inquiry flag. Not a
@@ -690,19 +695,39 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
    * recycled id afterwards could free another session's lock. `lockId` is zeroed locally so no later
    * teardown path tries either.
    *
-   * The encounter no longer belongs to the source patient, so the whole selection is reset rather than
-   * leaving a stale table row that now points at someone else's record.
+   * Updated behavior (per user requirements):
+   * 1. Keep the pill open (don't emit moveSucceeded, which triggers page close)
+   * 2. Filter out the moved encounter from the table (it now belongs to destination patient)
+   * 3. Close the Move Encounter sidebar
+   * 4. Clear the selected row
+   * 5. Clear the destination patient
+   * 6. Keep the source patient loaded (so user can continue moving other encounters)
    */
   private onMoveSucceeded(encounterOID: number, sourcePatientOID: number, destinationPatientOID: number): void {
     this.logModify(encounterOID, sourcePatientOID, destinationPatientOID);
 
+    // Remove the moved encounter from the table
+    const updatedEncounters = this.encounters().filter((enc) => enc.OID !== encounterOID);
+    this.encounters.set(updatedEncounters);
+
+    // Close the sidebar and clear the selection
+    this.panelOpen.set(false);
+    this.selectedEncounterOID.set(0);
+    this.encounter.set(null);
     this.lockId.set(0);
     this.lockMessage.set('');
-    this.applyState(emptyMoveEncounterState());
+
+    // Clear destination patient
+    this.destinationPatientOID.set(0);
+    this.destinationPatientLabel.set('');
+    this.destinationPatientDOB.set('');
+    this.destinationPatientMRN.set('');
+
+    // Emit updated state (source patient and filtered encounters remain)
     this.emitState();
 
-    this.toastService.genericToast(MOVE_SUCCEEDED_MESSAGE, '', 'success');
-    this.moveSucceeded.emit();
+    this.toastService.genericToast(MOVE_SUCCEEDED_HEADER, MOVE_SUCCEEDED_MESSAGE, 'success');
+    // DO NOT emit moveSucceeded — that triggers pill close via afterSuccessfulSave
   }
 
   /**
@@ -918,6 +943,10 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
     // is `NaN`, and any comparator that can return `NaN` breaks `Array.sort`'s ordering (the whole
     // reason EndDate sorting looked broken: rows with no end date scrambled the rest of the column).
     const isEmpty = (value: unknown): boolean => value == null || value === '';
+
+    // Track sort field and order for custom icon display (matching certification tab pattern).
+    this.sortField.set(field ?? null);
+    this.sortOrder.set(order);
 
     event.data?.sort((rowA, rowB) => {
       const value1 = field ? rowA?.[field] : null;

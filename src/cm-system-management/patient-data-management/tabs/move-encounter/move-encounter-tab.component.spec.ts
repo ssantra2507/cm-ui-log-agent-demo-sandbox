@@ -23,6 +23,7 @@ import { emptyMoveEncounterState, MoveEncounterTabComponent } from './move-encou
 import {
   LOCK_CONTENTION_PREFIX,
   MOVE_ENCOUNTER_TITLE,
+  MOVE_SUCCEEDED_HEADER,
   MOVE_SUCCEEDED_MESSAGE,
   NO_DESTINATION_SELECTED_MESSAGE,
   NO_ENCOUNTER_SELECTED_MESSAGE,
@@ -962,29 +963,57 @@ describe('MoveEncounterTabComponent', () => {
     });
 
     describe('on success (Succeeded: true)', () => {
-      it('should reset to the empty state and zero the lock', () => {
+      it('should filter the moved encounter from the table and keep the pill open', () => {
         setMovable();
+        component.encounters.set([
+          { OID: 10, StartDate: '1/1/2024', EncounterType: 'IP' } as MoveEncounterRow,
+          { OID: 20, StartDate: '2/1/2024', EncounterType: 'OP' } as MoveEncounterRow,
+        ]);
+        component.panelOpen.set(true);
+
         component.moveEncounter();
 
+        // The moved encounter (OID 10) should be removed from the table
+        expect(component.encounters().length).toBe(1);
+        expect(component.encounters()[0].OID).toBe(20);
+
+        // Lock should be zeroed
         expect(component.lockId()).toBe(0);
         expect(component.lockMessage()).toBe('');
+
+        // Selection should be cleared
         expect(component.selectedEncounterOID()).toBe(0);
+        expect(component.encounter()).toBeNull();
+
+        // Panel should be closed
+        expect(component.panelOpen()).toBeFalse();
+
+        // Destination patient should be cleared
+        expect(component.destinationPatientOID()).toBe(0);
+        expect(component.destinationPatientLabel()).toBe('');
+
+        // Source patient should remain (NOT reset to empty state)
+        expect(component.sourcePatientOID()).toBe(100);
       });
 
       it('should show the success toast', () => {
         setMovable();
         component.moveEncounter();
-        expect(mockToastService.genericToast).toHaveBeenCalledWith(MOVE_SUCCEEDED_MESSAGE, '', 'success');
+        expect(mockToastService.genericToast).toHaveBeenCalledWith(
+          MOVE_SUCCEEDED_HEADER,
+          MOVE_SUCCEEDED_MESSAGE,
+          'success'
+        );
       });
 
-      it('should emit moveSucceeded', () => {
+      it('should NOT emit moveSucceeded (pill stays open)', () => {
         setMovable();
         let emitted = false;
         component.moveSucceeded.subscribe(() => (emitted = true));
 
         component.moveEncounter();
 
-        expect(emitted).toBeTrue();
+        expect(emitted).toBeFalse();
       });
 
       it('should log the Modify audit entry with the correct From/To OIDs', () => {
