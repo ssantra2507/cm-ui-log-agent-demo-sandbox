@@ -26,14 +26,15 @@
   border-radius: 4px;
   max-height: calc(10 * 45px + 45px); // 10 rows (~45px each) + header height
   overflow-y: auto;
-  overflow-x: hidden;
+  overflow-x: auto;
   display: block;
 }
 
 .employee-table-container table {
   display: table;
   width: 100%;
-  table-layout: fixed;
+  table-layout: auto;
+  min-width: 100%;
 }
 
 .employee-table-container thead {
@@ -141,6 +142,9 @@
   vertical-align: middle;
   background-color: transparent;
   transition: background-color 0.15s;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .employee-actions-cell {

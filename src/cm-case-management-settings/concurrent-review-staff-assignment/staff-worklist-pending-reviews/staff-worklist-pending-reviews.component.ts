@@ -1,6 +1,6 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, inject, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, FormsModule } from '@angular/forms';
+import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, FormsModule, Validators } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { filter, map, Observable, skip, switchMap, take, takeUntil, tap } from 'rxjs';
 import moment from 'moment';
@@ -123,6 +123,17 @@ export class StaffWorklistPendingReviewsComponent implements OnInit, OnDestroy {
 
   /** save - persist pending review cases via hCMPendingReviewSet */
   save(): Observable<number> {
+    if(this.theForm?.get('Date')?.invalid )  {
+      return;
+    }
+    if(this.isDirty)  {
+    if  (!this.allReviewersAssigned()) {
+      this.toastService.ErrorToast('Unable to save', 'Reviewer must be assigned for all cases before saving.');
+      return;
+    } else if (this.theForm?.get('Date')?.invalid) {
+      this.toastService.ErrorToast('Unable to save', 'The date is invalid.');
+      return;
+    } else  {
     const rawDate: string = this.theForm.get('Date')?.value;
     const reviewDate = rawDate ? rawDate.replace(/\//g, '-') : '';
     const reviewer: DictTerm = this.theForm.get('Reviewer')?.value;
@@ -160,6 +171,9 @@ export class StaffWorklistPendingReviewsComponent implements OnInit, OnDestroy {
         error: () => this.toastService.ErrorToast(),
       })
     );
+  }} else {
+    this.toastService.genericToast('No changes to save', 'There are no unsaved changes to save.');
+  }
   }
 
   constructor(
@@ -172,7 +186,7 @@ export class StaffWorklistPendingReviewsComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     // Date defaults to today so the reviewer is the only thing the user has to pick before loading.
     this.theForm = this.fb.group({
-      Date: [moment().format('MM/DD/YYYY'), this.customValidators.dateSyntaxValidator('Date')],
+      Date: [moment().format('MM/DD/YYYY'), [Validators.required, this.customValidators.dateSyntaxValidator('Date')]],
       Reviewer: [null],
     });
   }
@@ -226,6 +240,13 @@ export class StaffWorklistPendingReviewsComponent implements OnInit, OnDestroy {
 
   /** hasError determines if the field has an error. */
   hasError(field: AbstractControl): boolean {
+    if (!field) {
+      return false;
+    }
+    // Show required error when field is touched or dirty
+    if (field.hasError('required') && (field.touched || field.dirty)) {
+      return true;
+    }
     return Utilities.hasError(field);
   }
 
@@ -235,6 +256,13 @@ export class StaffWorklistPendingReviewsComponent implements OnInit, OnDestroy {
    * @param fieldLabel field label
    */
   validationError(field: AbstractControl, fieldLabel: string = ''): string | boolean {
+    if (!field) {
+      return '';
+    }
+    // Show required error message when field is touched or dirty
+    if (field.hasError('required') && (field.touched || field.dirty)) {
+      return fieldLabel ? `${fieldLabel} is required` : 'Required';
+    }
     return Utilities.validationError(field, fieldLabel);
   }
 
@@ -427,14 +455,9 @@ export class StaffWorklistPendingReviewsComponent implements OnInit, OnDestroy {
       return;
     }
     const reviewer: DictTerm = this.theForm.get('Reviewer')?.value;
-    // hCMPendingReviewAddCase files the new case under this date/reviewer's pool, so both are
-    // required up front - same as Load Cases.
-    if (!reviewer?.OID) {
-      this.theForm.get('Reviewer')?.markAsTouched();
-      return;
-    }
+
     const reviewDate = rawDate.replace(/\//g, '-');
-    const reviewerOID = reviewer.OID;
+    const reviewerOID = reviewer?.OID ?? 0;
 
     const cmFunction: CMFunction = {
       FunctionCode: 'URE' as MidasFunctions,
@@ -602,7 +625,7 @@ export class StaffWorklistPendingReviewsComponent implements OnInit, OnDestroy {
    * indicator (see `hasUnsavedChanges` on the parent), so it must not also gate this button.
    */
   saveDisabled(): boolean {
-    return !this.allReviewersAssigned() || !!this.theForm?.get('Date')?.invalid;
+    return false;
   }
 
   /**
