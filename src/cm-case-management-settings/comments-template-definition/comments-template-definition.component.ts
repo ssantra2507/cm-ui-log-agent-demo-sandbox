@@ -131,6 +131,12 @@ export class CommentsTemplateDefinitionComponent
   readonly panelMode = signal<PanelMode>('new');
   readonly editingOID = signal<number | null>(null);
 
+  /** Track if the sidebar form has unsaved changes */
+  private isDirty = signal(false);
+
+  /** Store the initial template state when panel opens to detect actual changes */
+  private initialTemplateState: CommentTemplateSidebarDetails | null = null;
+
   readonly filteredTemplates = computed(() => {
     const term = this.search().trim().toLowerCase();
     const matches = term
@@ -313,6 +319,8 @@ export class CommentsTemplateDefinitionComponent
       if (details && this.panelOpen()) {
         // Cache the data locally so we have it even if the service clears it later
         this.lastKnownTemplateData = details;
+        // Update dirty flag when sidebar details change
+        this.updatePillDirtyFlag();
         // Save immediately so data is persisted before any unexpected navigation/pill-switching
         this.saveDataToSessionStorage();
       }
@@ -463,8 +471,12 @@ export class CommentsTemplateDefinitionComponent
     this.panelMode.set('new');
     this.editingOID.set(null);
     this.panelOpen.set(true);
+    this.isDirty.set(false);
+    this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
+    const newTemplateState = { mode: 'new' as const, name: '', code: '', functions: [], prompts: [{ Comments: '', Lines: '' }] };
+    this.initialTemplateState = newTemplateState as CommentTemplateSidebarDetails;
     this.panelTarget = { oid: null, isNew: true };
-    this.pushToSidebar({ mode: 'new', name: '', code: '', functions: [], prompts: [{ Comments: '', Lines: '' }] });
+    this.pushToSidebar(newTemplateState);
     // AB#1749793: Save panel state immediately so it persists across navigation
     this.saveDataToSessionStorage();
   }
@@ -486,14 +498,18 @@ export class CommentsTemplateDefinitionComponent
       this.panelMode.set('edit');
       this.editingOID.set(detailed.OID);
       this.panelOpen.set(true);
-      this.panelTarget = { oid: detailed.OID, isNew: false };
-      this.pushToSidebar({
-        mode: 'edit',
+      this.isDirty.set(false);
+      this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
+      const editTemplateState = {
+        mode: 'edit' as const,
         name: detailed.Deactivated ? `${detailed.Name}${DEACTIVATED_SUFFIX}` : detailed.Name,
         code: detailed.Code,
         functions: [...detailed.Functions],
         prompts: detailed.Prompts.map((prompt) => ({ ...prompt })),
-      });
+      };
+      this.initialTemplateState = editTemplateState as CommentTemplateSidebarDetails;
+      this.panelTarget = { oid: detailed.OID, isNew: false };
+      this.pushToSidebar(editTemplateState);
       // AB#1749793: Save panel state immediately so it persists across navigation
       this.saveDataToSessionStorage();
       this.cdr.markForCheck();
@@ -566,6 +582,9 @@ export class CommentsTemplateDefinitionComponent
     this.panelOpen.set(false);
     this.editingOID.set(null);
     this.panelTarget = null;
+    this.isDirty.set(false);
+    // Clear dirty flag from pill
+    this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
     // The drawer is going away with a reserved code still in it, so hand the number back. A save that
     // used it clears `assignedCode` first, which is what stops this releasing a code now in use.
     this.releaseCode(this.assignedCode);
@@ -578,6 +597,16 @@ export class CommentsTemplateDefinitionComponent
     this.lastKnownTemplateData = null;
     // AB#1749793: Save the cleared panel state so it doesn't reopen on return
     this.saveDataToSessionStorage();
+  }
+
+  /** Update the pill's dirty flag based on sidebar form changes */
+  private updatePillDirtyFlag(): void {
+    // Only mark as dirty if there are actual changes from the initial state
+    if (this.lastKnownTemplateData && this.panelOpen() && this.initialTemplateState) {
+      const hasChanges = JSON.stringify(this.lastKnownTemplateData) !== JSON.stringify(this.initialTemplateState);
+      this.isDirty.set(hasChanges);
+      this.openItemsService.setItemIsDirty(this.footerItemIndex, hasChanges);
+    }
   }
 
   /** Validates, resolves the code, checks it for duplicates and persists what the drawer sent. */
@@ -624,14 +653,17 @@ export class CommentsTemplateDefinitionComponent
           reservedCode = resolved.reserved ? resolved.code : '';
           return this.checkDuplicateCode(resolved, oid).pipe(
             switchMap((duplicateMessage: string) => {
+              const userRequestsDeactivation = name.trimEnd().endsWith('@');
               const cleanName = name.replace(/\s*@\s*$/, '');
               return duplicateMessage
                 ? fail(duplicateMessage)
-                : this.persist(oid, this.applyDeactivation(cleanName, oid), resolved.code).pipe(
+                : this.persist(oid, this.applyDeactivation(cleanName, oid, userRequestsDeactivation), resolved.code).pipe(
                     tap(() => {
                       // The code is in use now, so neither the failure path nor closePanel may release it.
                       reservedCode = '';
                       this.assignedCode = '';
+                      this.isDirty.set(false);
+                      this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
                       this.toastService.genericToast(
                         isNew ? 'Template created' : 'Template saved',
                         `"${name}" has been ${isNew ? 'created' : 'updated'}.`,
@@ -817,10 +849,11 @@ export class CommentsTemplateDefinitionComponent
       .pipe(map((code: string) => ({ code, reserved: true })));
   }
 
-  /** Keeps an already-deactivated template deactivated when it is edited and resaved. */
-  private applyDeactivation(name: string, oid: number | null): string {
+  /** Keeps an already-deactivated template deactivated when it is edited and resaved, or applies deactivation if the user explicitly requests it. */
+  private applyDeactivation(name: string, oid: number | null, userRequestsDeactivation: boolean = false): string {
     const wasDeactivated = oid != null && this.templates().find((row) => row.OID === oid)?.Deactivated;
-    return wasDeactivated ? `${name}${DEACTIVATED_SUFFIX}` : name;
+    const shouldDeactivate = userRequestsDeactivation || wasDeactivated;
+    return shouldDeactivate ? `${name}${DEACTIVATED_SUFFIX}` : name;
   }
 
   // ── Loading ─────────────────────────────────────────────────────────────────
