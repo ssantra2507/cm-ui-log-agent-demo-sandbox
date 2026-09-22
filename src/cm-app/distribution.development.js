@@ -28,6 +28,6 @@
   //window._distEnv.apiUrl = 'https://Q97MDHIDBCM32.midasnet.local/MidasWeb/Q97MDHIDBCM32.MIDASNET.LOCAL/CMDEV3/WebAPI';
   //window._distEnv.apiUrl = 'https://q97mdhidbcm20.midasnet.local/MidasWeb/Q97MDHIDBCM20.MIDASNET.LOCAL/QA1122/WebAPI';
   // 11.3.0
-  window._distEnv.apiUrl = 'https://q97mdhidbcm33.midasnet.local/MidasWeb/Q97MDHIDBCM33.MIDASNET.LOCAL/CMQA3/WebAPI';
+  window._distEnv.apiUrl = 'https://Q97MDHIDBCM33.midasnet.local/MidasWeb/Q97MDHIDBCM33.MIDASNET.LOCAL/CMQA3/WebAPI';
   // window._distEnv.apiUrl = 'https://q97mdhidbcm20.midasnet.local/MidasWeb/Q97MDHIDBCM20.MIDASNET.LOCAL/QA/WebAPI';
 })(this);
