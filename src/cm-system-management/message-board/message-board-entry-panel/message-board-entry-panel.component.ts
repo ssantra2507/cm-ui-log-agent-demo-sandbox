@@ -114,8 +114,6 @@ export class MessageBoardEntryPanelComponent implements OnInit {
   }
 
   private initForm(): void {
-    const now = new Date();
-    const endDefault = new Date(now.getTime() + 24 * 60 * 60 * 1000); // +24 hours
     const currentMessageData = this.messageData();
     const currentRecipients = this.recipients();
     const createMode = this.isCreateMode();
