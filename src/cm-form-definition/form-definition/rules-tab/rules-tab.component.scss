@@ -177,6 +177,22 @@ $dx-hovered-row: '.dx-data-row.dx-state-hover:not(.dx-selection):not(.dx-row-ins
 // -- DevExtreme grid internals, scoped to this component's grid -----------------------------------
 :host ::ng-deep .rules-tab__grid {
   /**
+   * `dx.light.css` gives the internal `<table>` `.dx-datagrid-table-fixed { table-layout: fixed; width:
+   * 100% }` whenever `columnAutoWidth` is `false` (our case, so each `dxi-column [width]` is obeyed).
+   * `table-layout: fixed` pins the table to exactly the scroll container's width no matter what the
+   * columns' own widths sum to — so the table can never become wider than its container, which is
+   * exactly what the horizontal scrollbar (`dxo-scrolling mode="standard"`) depends on to ever appear.
+   * With it, squeezing the pane (e.g. the Favorites rail) just proportionally crushes the columns —
+   * the right-most ones effectively disappear — instead of the table overflowing and scrolling. `auto`
+   * restores the standard behaviour: the table's rendered width is the sum of the column widths (785px
+   * here), so once the pane narrows below that the table genuinely overflows its scroll wrapper and the
+   * scrollbar appears, exactly as the rest of this file's shrink-chain comments assume it will.
+   */
+  .dx-datagrid-table-fixed {
+    table-layout: auto;
+  }
+
+  /**
    * The header band, matching the sibling Fields tab: `.ControlLabel` type on `table-background-subtle`,
    * boxed in `table-border-light`.
    */
@@ -332,7 +348,7 @@ $dx-hovered-row: '.dx-data-row.dx-state-hover:not(.dx-selection):not(.dx-row-ins
   .dx-scrollable-wrapper,
   .dx-scrollable-container,
   .dx-scrollable-content {
-    overflow-y: visible !important;
+    overflow: visible !important;
   }
 
   .dx-data-row:has([aria-expanded='true']) {
