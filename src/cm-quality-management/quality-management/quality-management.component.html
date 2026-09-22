@@ -1,17 +1,10 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
 <div class="d-flex flex-column scrollbar fill-available">
   <div class="flex-grow-1 d-flex flex-column">
-    <!-- main form pane + InterQual split-pane sidebar. Same right-dock split as the app's own
-         Comments sidebar (.left-container/.side-bar in layout.component.html): the top button
-         bar lives INSIDE the content column (not spanning full width above both columns), and
-         the sidebar column starts at the very top of this screen's render area so it fills full
-         height like the Comments panel - not shifted below the toolbar row. -->
-    <div class="d-flex flex-row flex-grow-1 qm-content-row">
-      <div
-        #mainform
-        class="container-fluid no-padding fill-available alloybody form-background quality-mgmt-form ipad-container-padding qm-content-area"
-        [class.with-sidebar]="interQualSidebarOpen()"
-      >
+    <div
+      #mainform
+      class="container-fluid no-padding fill-available alloybody form-background quality-mgmt-form ipad-container-padding"
+    >
       <!-- top button bar -->
       <div class="container-fluid form-top-bar">
         <div class="row">
@@ -175,7 +168,7 @@
             >
               <div
                 class="container-fluid over-flow-x-auto"
-                [ngClass]="patientService.expanded && !interQualSidebarOpen() ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
               >
                 <cm-quality-management-general
                   [theForm]="qualityManagementForm"
@@ -213,7 +206,7 @@
               @if (extScreenData?.RootField) {
               <div
                 class="container-fluid userfields-tab-overflow"
-                [ngClass]="patientService.expanded && !interQualSidebarOpen() ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
               >
                 @if (extScreenData?.RootField) {
                 <cm-tab-user-fields
@@ -232,22 +225,7 @@
         <div class="col d-sm-none d-xs-none d-md-flex"></div>
       </div>
     </div>
-    <!-- InterQual Criteria Review split-pane sidebar - true right-dock, same pattern as
-         Reporting's cross-tab/schedule sidebar (indicator-sidebar-area), not an Alloy sympl-sheet. -->
-    @if (qmEventService.isInterQualEnabled) {
-    <div class="qm-interqual-sidebar-area" [class.visible]="interQualSidebarOpen()">
-      <cm-quality-management-interqual-review
-        [encounterOID]="encounterOID"
-        [patient]="patient"
-        [isInquiry]="isInquiryMode || disableGeneralForm"
-        [secureComments]="secureInterQualComments"
-        [secureOverride]="secureOverride ?? false"
-        (reviewSaved)="onInterQualReviewSaved()"
-      ></cm-quality-management-interqual-review>
-    </div>
-    }
   </div>
-</div>
 <!-- bottom bar (save) -->
 <div class="container-fluid lower-button-bar bottom-buttons global-actions">
   <div class="row">

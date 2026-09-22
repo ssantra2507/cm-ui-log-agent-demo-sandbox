@@ -37,6 +37,7 @@ import { CoreService, QMService } from 'src/cm-services/public-api';
 import { Observable, of, Subscription } from 'rxjs';
 import { filter, switchMap, take, tap } from 'rxjs/operators';
 import { TypeaheadService } from 'src/cm-services/core/typeahead.service';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { interQualFormControls } from '../interqual/interqual-form';
 @Component({
   standalone: false,
@@ -140,6 +141,13 @@ export class GeneralComponent
   public procedureDictionary: string;
   /** Subscription */
   public cancelSubscription: Subscription;
+
+  /** Physicians-row indexes (within the currently-selected Event) already warned about losing
+   * their InterQual review/comment - keyed by row index so clearing several rows in a row each
+   * gets its own popup instead of only the first, and re-populating a row clears its entry so a
+   * later re-clear can warn again. Scoped to the current event only, same as attributeErrorCheck's
+   * own row loop - reset implicitly since row indexes are re-evaluated fresh per event selection. */
+  private interQualClearWarnedRows = new Set<number>();
   /** Check if device is smaller than 1024px */
   public isSmallerDeviceWidth = false;
 
@@ -181,7 +189,8 @@ export class GeneralComponent
     private coreService: CoreService,
     public utils: Utilities,
     private cdRef: ChangeDetectorRef,
-    private typeAh: TypeaheadService
+    private typeAh: TypeaheadService,
+    private sidebarCommentService: SidebarCommentsService
   ) {
     super(modalService);
   }
@@ -436,6 +445,7 @@ export class GeneralComponent
     let refmsg = '';
     for (let i = 0; i < ref.length; i++) {
       const physiciansGroup = this.getControls(this.currentFormGroup, 'Physicians')[i] as UntypedFormGroup;
+      this.checkInterQualRowCleared(physiciansGroup, i);
       // doing this additional check not  to trigger conditionally required Validators (inline)
       // in case of Physician rows data being removed manually
       if (
@@ -495,6 +505,91 @@ export class GeneralComponent
     }
     ref.updateValueAndValidity();
     this.attributeErrorMsg = refmsg;
+  }
+
+  /** Warns immediately - at clear time, not deferred to Save - when a provider-attribution row's
+   * attribution fields have all been manually cleared while the row still carries an InterQual
+   * review/comment. There is no delete-row control for Physicians rows, so a user can clear several
+   * rows in a row before ever hitting Save; without a per-row warning they would not know each
+   * clear is about to drop that row's linked InterQual data until the Save-time checkPhysicians()
+   * gate fires for the whole grid at once.
+   * @param physiciansGroup the row's form group
+   * @param rowIndex the row's index within the current event's Physicians array
+   */
+  private checkInterQualRowCleared(physiciansGroup: UntypedFormGroup, rowIndex: number): void {
+    const row = physiciansGroup?.value;
+    if (!row) {
+      return;
+    }
+    const isRowCleared =
+      row?.Physician?.OID === 0 &&
+      row?.PhysType?.OID === 0 &&
+      row?.ServiceCommittee?.OID === 0 &&
+      row?.QMDisposition?.OID === 0 &&
+      (row?.Template?.OID === 0 || Object.values(row?.Template ?? {}).join('').length === 0);
+    const hasInterQualData = !!(row?.InterQualReviewID || row?.InterQualComments);
+
+    if (!isRowCleared || !hasInterQualData) {
+      // Row still has attribution data, or never carried InterQual data - either way it can warn
+      // again the next time it is cleared.
+      this.interQualClearWarnedRows.delete(rowIndex);
+      return;
+    }
+    if (this.interQualClearWarnedRows.has(rowIndex)) {
+      return;
+    }
+    this.interQualClearWarnedRows.add(rowIndex);
+    this.showInterQualRowClearedModal(physiciansGroup);
+  }
+
+  /** showInterQualRowClearedModal - acknowledgement-only (a single OK button, same shape as
+   * showPhysicianChangeModal above), but unlike that dialog this one is no longer purely
+   * informational: acknowledging it immediately clears the row's InterQual data rather than
+   * deferring that to Save, and closes the InterQual sidebar if it is currently showing this
+   * exact row - see removeInterQualData().
+   * @param physiciansGroup the row's form group, carried through so the OK handler knows which
+   * row to clear
+   */
+  private showInterQualRowClearedModal(physiciansGroup: UntypedFormGroup): void {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'InterQual Data Will Be Removed',
+        message:
+          'This row no longer has any provider attribution data.' +
+          '</br>' +
+          'Its linked InterQual review and comments will be removed.',
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close },
+        ],
+      },
+      'message-dialog'
+    );
+    this.messageRef = this.modalService.show(MessageComponent, modalOptions);
+    this.modalService.onHidden.pipe(take(1)).subscribe(() => this.removeInterQualData(physiciansGroup));
+  }
+
+  /** Clears the row's six InterQual controls (review + comment) back to their initial `''` state
+   * and closes the InterQual sidebar if it currently has this exact row open - the sidebar would
+   * otherwise keep showing review/comment content that no longer exists on the row. Runs once the
+   * "InterQual Data Will Be Removed" warning is acknowledged (any dismissal - it carries only the
+   * one OK button).
+   * @param physiciansGroup the row's form group
+   */
+  private removeInterQualData(physiciansGroup: UntypedFormGroup): void {
+    if (this.sidebarCommentService.isInterQualSidebarOpenFor(physiciansGroup)) {
+      this.sidebarCommentService.setInterQualSidebarStatus(false);
+    }
+    physiciansGroup.patchValue({
+      InterQualReviewID: '',
+      InterQualCriteriaSubset: '',
+      InterQualCriteriaStatus: '',
+      InterQualComments: '',
+      InterQualReviewResults: '',
+      InterQualReviewStatus: '',
+    });
+    physiciansGroup.markAsDirty();
+    physiciansGroup.updateValueAndValidity();
   }
 
   /** on Interview changed runs a subscription event which subscribes to changes in the Interview form Array */

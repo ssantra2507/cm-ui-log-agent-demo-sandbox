@@ -188,27 +188,22 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
       )
       .subscribe();
 
+    // InterQual now renders inside the same shared app-sidebar `.side-bar` column Comments/
+    // Document use, so it needs their exact open/close shape - the previous version only ever
+    // closed the favourites bar on open, never actually opened `.side-bar` (getSideBarState()
+    // stayed false, so `.side-bar` stayed [hidden]), which is why the panel had nowhere correct
+    // to render before it was moved out of quality-management.component's own local layout.
     this.subSink.sink = this.sidebarCommentService
       ?.getInterQualSidebarStatus()
       ?.pipe(
         map((status: boolean) => {
           this.interQualEnabled = status;
-
-          if (status) {
-            // When InterQual sidebar opens, close the global sidebar (patient details)
-            if (this.authenticationService.getSideBarState()) {
-              this.authenticationService.setSideBarState(false, false);
-              this.sidebarPrevEnabled = false;
-            }
+          if (!status && !this.sidebarPrevEnabled) {
+            this.authenticationService.setSideBarState(false, false);
+            this.sidebarPrevEnabled = false;
           } else {
-            // When InterQual sidebar closes, restore previous sidebar state
-            if (this.pendingFavouritesOpen) {
-              this.pendingFavouritesOpen = false;
-              this.sidebarPrevEnabled = true;
-              this.authenticationService.setSideBarState(true, false);
-            } else if (!this.sidebarPrevEnabled) {
-              this.authenticationService.setSideBarState(false, false);
-            }
+            this.authenticationService.setSideBarState(true, false);
+            this.sidebarPrevEnabled = (status && this.sidebarPrevEnabled) || (!status && this.sidebarPrevEnabled);
           }
           return status;
         })

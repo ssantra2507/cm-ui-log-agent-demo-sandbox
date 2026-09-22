@@ -12,7 +12,8 @@
       checkRSSFeedEnabled() ||
       showComments ||
       showDashboards ||
-      showDocument
+      showDocument ||
+      showInterQual
     "
     class="sidebar-item me-0 ms-0"
     id="favoritesHeader"
@@ -43,7 +44,8 @@
       isFavoritesCollapsed ||
       showComments ||
       showDashboards ||
-      showDocument
+      showDocument ||
+      showInterQual
     "
     id="collapseFavorites"
     class="collapse show"
@@ -87,7 +89,8 @@
       checkRSSFeedEnabled() ||
       showComments ||
       showDashboards ||
-      showDocument
+      showDocument ||
+      showInterQual
     "
     class="sidebar-item"
     id="notesHeader"
@@ -163,7 +166,8 @@
       checkRSSFeedEnabled() ||
       showComments ||
       showDashboards ||
-      showDocument
+      showDocument ||
+      showInterQual
     "
     id="collapseNotes"
     class="collapse show"
@@ -210,7 +214,8 @@
   </div>
 
   <!-- Notifications section-->
-  @if (checkNotificationsEnabled() && !checkRSSFeedEnabled() && !showComments && !showDashboards && !showDocument) {
+  @if (checkNotificationsEnabled() && !checkRSSFeedEnabled() && !showComments && !showDashboards && !showDocument &&
+  !showInterQual) {
   <div class="sidenav-item mt-0">
     <div>
       <div class="card-body my-1">
@@ -245,7 +250,7 @@
   }
 
   <!-- RSS Feed section-->
-  @if (checkRSSFeedEnabled() && !showDashboards) {
+  @if (checkRSSFeedEnabled() && !showDashboards && !showInterQual) {
   <div class="sidenav-item mt-0">
     <div>
       <div class="card-body my-1">
@@ -387,6 +392,23 @@
     </div>
   </div>
   }
+
+  <!-- Retrospective review (InterQual) section - Quality Management. cm-quality-management-
+       interqual-review lives inside the lazy-loaded CmQualityManagementModule, so it is loaded
+       via dynamic import()/ViewContainerRef (see loadInterQualPanel()) rather than a static
+       template reference - a static reference here would pull the QM feature's chunk into this
+       always-eager UiModule for every page in the app. The host is always in the DOM so the
+       ViewContainerRef is available the first time the status flips true; [hidden] toggles it
+       afterwards the same way showComments/showDocument do. The panel component is
+       self-contained (own header/title/close button/content), unlike Comments/Document which
+       need this template to supply their header. -->
+  <div
+    class="qm-interqual-panel-transition"
+    [class.qm-interqual-panel-transition--visible]="interQualVisible"
+    [hidden]="!interQualRendered"
+  >
+    <ng-container #interQualHost></ng-container>
+  </div>
 
   <!-- Dashboards section-->
   @if (showDashboards) {

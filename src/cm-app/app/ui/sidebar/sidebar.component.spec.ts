@@ -102,6 +102,8 @@ describe('SidebarComponent', () => {
   const documentSidebarStatusSubject = new BehaviorSubject<boolean>(false);
   const documentDetailsSubject = new Subject<any>();
   const doclistCommentsSubject = new BehaviorSubject<boolean>(null);
+  const interQualSidebarStatusSubject = new BehaviorSubject<boolean>(false);
+  const interQualDetailsSubject = new Subject<any>();
 
   const sidebarCommentsServiceMock = {
     getCommentSidebarStatus: jasmine.createSpy('getCommentSidebarStatus').and.returnValue(commentSidebarStatusSubject.asObservable()),
@@ -111,6 +113,9 @@ describe('SidebarComponent', () => {
     getDocumentSidebarStatus: jasmine.createSpy('getDocumentSidebarStatus').and.returnValue(documentSidebarStatusSubject.asObservable()),
     setDocumentSidebarStatus: jasmine.createSpy('setDocumentSidebarStatus'),
     getDocumentDetails: jasmine.createSpy('getDocumentDetails').and.returnValue(documentDetailsSubject.asObservable()),
+    getInterQualSidebarStatus: jasmine.createSpy('getInterQualSidebarStatus').and.returnValue(interQualSidebarStatusSubject.asObservable()),
+    getInterQualDetails: jasmine.createSpy('getInterQualDetails').and.returnValue(interQualDetailsSubject.asObservable()),
+    setInterQualDetails: jasmine.createSpy('setInterQualDetails'),
     doclistComments: doclistCommentsSubject,
     adjustCommentSectionHeight: jasmine.createSpy('adjustCommentSectionHeight').and.returnValue({
       hostElem: null, elemHeight: 100, elemWidth: 200,

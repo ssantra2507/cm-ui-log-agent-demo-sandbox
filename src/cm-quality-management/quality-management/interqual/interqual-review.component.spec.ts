@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { ChangeDetectorRef, EventEmitter, NO_ERRORS_SCHEMA } from '@angular/core';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { of, Subject, throwError } from 'rxjs';
@@ -9,12 +9,13 @@ import { InterQualIntegrationService, CERMEReviewDone } from 'projects/cm-midas-
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { INTERQUAL_COMMENTS_MAX_LENGTH } from './interqual-form';
+import { CMValidators } from 'src/cm-core/classes/validators';
 
 describe('InterqualReviewComponent', () => {
   let component: InterqualReviewComponent;
   let fixture: ComponentFixture<InterqualReviewComponent>;
   let fb: UntypedFormBuilder;
+  let customValidators: CMValidators;
   let mockInterQualService: jasmine.SpyObj<InterQualIntegrationService>;
   let mockModalService: jasmine.SpyObj<BsModalService>;
   let mockRulesService: jasmine.SpyObj<RulesService>;
@@ -28,7 +29,10 @@ describe('InterqualReviewComponent', () => {
       InterQualReviewID: [overrides.InterQualReviewID || ''],
       InterQualCriteriaSubset: [overrides.InterQualCriteriaSubset || ''],
       InterQualCriteriaStatus: [overrides.InterQualCriteriaStatus || ''],
-      InterQualComments: [overrides.InterQualComments || '', [Validators.maxLength(INTERQUAL_COMMENTS_MAX_LENGTH)]],
+      InterQualComments: [
+        overrides.InterQualComments || '',
+        [customValidators.noInvalidCacheCharacters()],
+      ],
       InterQualReviewResults: [overrides.InterQualReviewResults || ''],
       InterQualReviewStatus: [overrides.InterQualReviewStatus || ''],
     });
@@ -36,6 +40,7 @@ describe('InterqualReviewComponent', () => {
 
   beforeEach(async () => {
     fb = new UntypedFormBuilder();
+    customValidators = new CMValidators();
 
     mockInterQualService = jasmine.createSpyObj('InterQualIntegrationService', ['saveInterQualQMReview']);
     mockModalService = jasmine.createSpyObj('BsModalService', ['show']);
@@ -44,7 +49,12 @@ describe('InterqualReviewComponent', () => {
     mockCdRef = jasmine.createSpyObj('ChangeDetectorRef', ['detectChanges']);
     mockSidebarCommentService = jasmine.createSpyObj('SidebarCommentsService', [
       'setInterQualSidebarStatus',
+      'getInterQualDetails',
+      'notifyInterQualReviewSaved',
     ]);
+    // Non-emitting by default - individual tests still set state directly on the component. The
+    // constructor subscribes to this in place of the old @Input()s/@ViewChild wiring.
+    mockSidebarCommentService.getInterQualDetails.and.returnValue(of());
 
     await TestBed.configureTestingModule({
       imports: [InterqualReviewComponent, ReactiveFormsModule],
@@ -102,17 +112,8 @@ describe('InterqualReviewComponent', () => {
       expect(component.physicianGroup).toBeNull();
     });
 
-    it('should have commentsMaxLength set from constant', () => {
-      expect(component.commentsMaxLength).toBe(INTERQUAL_COMMENTS_MAX_LENGTH);
-    });
-
     it('should have isSaving as false', () => {
       expect(component.isSaving).toBeFalse();
-    });
-
-    it('should have reviewSaved as an EventEmitter', () => {
-      expect(component.reviewSaved).toBeTruthy();
-      expect(component.reviewSaved instanceof EventEmitter).toBeTrue();
     });
   });
 
@@ -163,6 +164,14 @@ describe('InterqualReviewComponent', () => {
     it('should call detectChanges', () => {
       component.close();
       expect(mockCdRef.detectChanges).toHaveBeenCalled();
+    });
+
+    it('should do nothing when InterQualComments is invalid', () => {
+      const group = buildPhysicianGroup({ InterQualComments: 'bad~value' });
+      component.physicianGroup = group;
+      component.close();
+      expect(component.physicianGroup).toBe(group);
+      expect(mockSidebarCommentService.setInterQualSidebarStatus).not.toHaveBeenCalledWith(false);
     });
   });
 
@@ -261,28 +270,6 @@ describe('InterqualReviewComponent', () => {
     });
   });
 
-  // === commentsMaxLengthError getter ===
-  describe('commentsMaxLengthError', () => {
-    it('should return empty string when no error', () => {
-      component.physicianGroup = buildPhysicianGroup();
-      expect(component.commentsMaxLengthError).toBe('');
-    });
-
-    it('should return error message when maxlength error exists', () => {
-      component.physicianGroup = buildPhysicianGroup();
-      component.physicianGroup.get('InterQualComments').setValue('x'.repeat(INTERQUAL_COMMENTS_MAX_LENGTH + 1));
-      component.physicianGroup.get('InterQualComments').updateValueAndValidity();
-      expect(component.commentsMaxLengthError).toBe(
-        `Cannot exceed ${INTERQUAL_COMMENTS_MAX_LENGTH} characters.`
-      );
-    });
-
-    it('should return empty string when physicianGroup is null', () => {
-      component.physicianGroup = null;
-      expect(component.commentsMaxLengthError).toBe('');
-    });
-  });
-
   // === generateNewReview ===
   describe('generateNewReview', () => {
     it('should call modalService.show', () => {
@@ -372,7 +359,6 @@ describe('InterqualReviewComponent', () => {
       } as any;
       mockInterQualService.saveInterQualQMReview.and.returnValue(of(mockResponse) as any);
 
-      spyOn(component.reviewSaved, 'emit');
       component.generateNewReview();
 
       // Simulate CERMe emitting a saved review
@@ -384,7 +370,7 @@ describe('InterqualReviewComponent', () => {
       });
       expect(physGroup.get('InterQualReviewID').value).toBe('review-001');
       expect(physGroup.get('InterQualReviewResults').value).toBe('Review results text');
-      expect(component.reviewSaved.emit).toHaveBeenCalled();
+      expect(mockSidebarCommentService.notifyInterQualReviewSaved).toHaveBeenCalled();
       expect(component.isSaving).toBeFalse();
       expect(mockModalRef.hide).toHaveBeenCalled();
     });
@@ -420,12 +406,11 @@ describe('InterqualReviewComponent', () => {
         hide: jasmine.createSpy('hide'),
       } as any);
 
-      spyOn(component.reviewSaved, 'emit');
       component.generateNewReview();
       reviewSavedEmitter.emit(null);
 
       expect(mockInterQualService.saveInterQualQMReview).not.toHaveBeenCalled();
-      expect(component.reviewSaved.emit).not.toHaveBeenCalled();
+      expect(mockSidebarCommentService.notifyInterQualReviewSaved).not.toHaveBeenCalled();
     });
   });
 

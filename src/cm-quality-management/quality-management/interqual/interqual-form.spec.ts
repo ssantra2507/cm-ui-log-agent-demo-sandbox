@@ -1,10 +1,6 @@
 import { UntypedFormBuilder } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
-import {
-  interQualFormControls,
-  INTERQUAL_COMMENTS_MAX_LENGTH,
-  INTERQUAL_COMMENTS_SECURE_FIELD,
-} from './interqual-form';
+import { interQualFormControls, INTERQUAL_COMMENTS_SECURE_FIELD } from './interqual-form';
 
 describe('interqual-form', () => {
   let fb: UntypedFormBuilder;
@@ -13,12 +9,6 @@ describe('interqual-form', () => {
   beforeEach(() => {
     fb = new UntypedFormBuilder();
     customValidators = new CMValidators();
-  });
-
-  describe('INTERQUAL_COMMENTS_MAX_LENGTH', () => {
-    it('should be 245', () => {
-      expect(INTERQUAL_COMMENTS_MAX_LENGTH).toBe(245);
-    });
   });
 
   describe('INTERQUAL_COMMENTS_SECURE_FIELD', () => {
@@ -70,20 +60,12 @@ describe('interqual-form', () => {
       expect(group.valid).toBeTrue();
     });
 
-    it('should invalidate InterQualComments when exceeding max length', () => {
+    it('should invalidate InterQualComments when it contains an invalid cache character', () => {
       const controls = interQualFormControls(customValidators);
       const group = fb.group(controls);
-      group.get('InterQualComments').setValue('x'.repeat(INTERQUAL_COMMENTS_MAX_LENGTH + 1));
+      group.get('InterQualComments').setValue('bad~value');
       group.get('InterQualComments').updateValueAndValidity();
-      expect(group.get('InterQualComments').hasError('maxlength')).toBeTrue();
-    });
-
-    it('should accept InterQualComments at exactly max length', () => {
-      const controls = interQualFormControls(customValidators);
-      const group = fb.group(controls);
-      group.get('InterQualComments').setValue('x'.repeat(INTERQUAL_COMMENTS_MAX_LENGTH));
-      group.get('InterQualComments').updateValueAndValidity();
-      expect(group.get('InterQualComments').hasError('maxlength')).toBeFalse();
+      expect(group.get('InterQualComments').hasError('invalidCacheCharacters')).toBeTrue();
     });
   });
 });

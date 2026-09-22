@@ -355,3 +355,19 @@
     position: relative;
   }
 }
+
+// Smooth open/close for the QM Retrospective review (InterQual) sidebar section - a fade + slight
+// slide-in from the right, matching the panel's own right-docked origin. The duration here must
+// match SidebarComponent.INTERQUAL_PANEL_TRANSITION_MS, which keeps the panel rendered ([hidden]
+// stays false) for this long past close so the fade-out has time to finish before the div drops
+// out of the DOM - toggling [hidden] straight away would cut the closing transition off instantly.
+.qm-interqual-panel-transition {
+  opacity: 0;
+  transform: translateX(12px);
+  transition: opacity 0.22s ease, transform 0.22s ease;
+
+  &--visible {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}

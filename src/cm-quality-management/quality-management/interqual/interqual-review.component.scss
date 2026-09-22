@@ -1,5 +1,14 @@
 @use 'src/cm-app/commonmixins' as *;
 
+// Renders inside the shared app-sidebar's .side-bar column now, alongside Comments/Document -
+// :host defaults to display:inline, which would collapse it. No fixed height here deliberately:
+// the panel's natural content height flows into .sidenav-section (sidebar.component.scss), which
+// is the single scroll region for the whole sidebar - giving this panel its own height/overflow
+// too would nest a second independent scrollbar inside that one.
+:host {
+  display: block;
+}
+
 .qm-interqual-panel {
   padding: 1rem 1.5rem;
 
@@ -27,7 +36,10 @@
 
   // CERMe's Review Detail text is fixed-width source content (criteria text with its own line
   // breaks/alignment), not prose - a proportional font would misalign it. No repo token covers a
-  // monospace stack, so it is set directly here rather than invented as a new token.
+  // monospace stack, so it is set directly here rather than invented as a new token. This box
+  // keeps its own bounded scroll region deliberately - it's the one place in the panel where a
+  // scrollbar belongs (CERMe's review text can run long), while the rest of the panel flows
+  // naturally into .sidenav-section's single outer scroll region rather than nesting another one.
   &__results {
     background-color: var(--alloy-alias-color-background-subtle, #e0e3e7);
     border-radius: 0.125rem;
@@ -36,5 +48,17 @@
     white-space: pre-wrap;
     max-height: 15rem;
     overflow-y: auto;
+  }
+
+  // cm-comment's own textarea only gets a real height from its `inSidebar`-driven `h-100` class
+  // (comment.component.html/.ts) - that flag is set for the app's actual Comments sidebar section
+  // only, not for this panel, so without this the box collapses to whatever the surrounding flow
+  // gives it. encapsulation is None on this component already, so this reaches cm-comment's
+  // internals without needing ::ng-deep.
+  &__comment {
+    .new-comment,
+    textarea {
+      min-height: 12rem;
+    }
   }
 }

@@ -1,10 +1,4 @@
-import { Validators } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
-
-/** Max length of the InterQual Comments field, per the QM store definition. The only user-editable
- * InterQual field, so the only one that needs a validator.
- */
-export const INTERQUAL_COMMENTS_MAX_LENGTH = 245;
 
 /** The legacy secure-comment field id for the InterQual Comments field on the provider-attribution
  * row. The id is a lookup key into the server's secure-comment dictionary (`MIDIC(2077)`), and the
@@ -34,10 +28,7 @@ export const interQualFormControls = (customValidators: CMValidators): Record<st
   InterQualReviewID: [''],
   InterQualCriteriaSubset: [''],
   InterQualCriteriaStatus: [''],
-  InterQualComments: [
-    '',
-    [Validators.maxLength(INTERQUAL_COMMENTS_MAX_LENGTH), customValidators.noInvalidCacheCharacters()],
-  ],
+  InterQualComments: ['', [customValidators.noInvalidCacheCharacters()]],
   InterQualReviewResults: [''],
   InterQualReviewStatus: [''],
 });

@@ -1,14 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  ChangeDetectorRef,
-  Component,
-  CUSTOM_ELEMENTS_SCHEMA,
-  EventEmitter,
-  Input,
-  OnDestroy,
-  Output,
-  ViewEncapsulation,
-} from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, ViewEncapsulation } from '@angular/core';
 import { ReactiveFormsModule, UntypedFormGroup } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -28,7 +18,6 @@ import { PatientInfo } from 'src/cm-model/patient-info.model';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { INTERQUAL_COMMENTS_MAX_LENGTH } from './interqual-form';
 
 /** The InterQual review statuses that identify a review CERMe can still re-open. Anything else
  * (including an absent status) means the stored review id cannot be handed back to CERMe.
@@ -49,10 +38,12 @@ const REOPENABLE_REVIEW_STATUSES = ['Completed', 'In Progress', 'In Primary', 'P
  * injects `BsModalRef` and hides itself through it, so it is launched exactly the way HCM launches
  * it - `BsModalService.show(...)` - rather than being projected into this panel.
  *
- * The panel itself is a plain right-docked sidebar pane (the same pattern as the Comments/
- * Document-list/Reporting-schedule sidebars elsewhere in the app), not an Alloy `sympl-sheet` -
- * the host screen (`quality-management.component.html`) owns the split-pane wrapper and toggles
- * visibility off this component's `visible` getter.
+ * The panel renders inside the shared `app-sidebar` (same as the Comments/Document sections),
+ * not as a QM-local split-pane - that is what makes it a true page-level sidebar column, sized
+ * and positioned exactly like Comments instead of being confined below the QM screen's own patient
+ * header. It has no direct binding to `quality-management.component`: instead it subscribes to
+ * `SidebarCommentsService.getInterQualDetails()` for its row/context data and reports back through
+ * `notifyInterQualReviewSaved()`/`setInterQualSidebarStatus()`.
  */
 @Component({
   standalone: true,
@@ -67,26 +58,18 @@ const REOPENABLE_REVIEW_STATUSES = ['Completed', 'In Progress', 'In Primary', 'P
 })
 export class InterqualReviewComponent implements OnDestroy {
   /** The encounter the review is keyed on. QM reviews are encounter-scoped - there is no episode. */
-  @Input() encounterOID: number = 0;
+  public encounterOID: number = 0;
   /** The loaded patient, used to seed a new CERMe review with patient demographics. */
-  @Input() patient: Patient = null;
+  public patient: Patient = null;
   /** True when the whole screen is read-only (inquiry function code or insufficient permissions). */
-  @Input() isInquiry: boolean = false;
+  public isInquiry: boolean = false;
   /** True when the InterQual Comments field is secured for this user. */
-  @Input() secureComments: boolean = false;
+  public secureComments: boolean = false;
   /** True when this user holds the ESCM override permission. */
-  @Input() secureOverride: boolean = false;
-
-  /** Emits once SaveInterQualQMReview has completed successfully, so the host screen can post its
-   * own audit-log entry - this round trip persists directly to Cache through its own endpoint,
-   * outside the QM form's own save, so it needs its own Create/Modify entry (CF-034).
-   */
-  @Output() reviewSaved = new EventEmitter<void>();
+  public secureOverride: boolean = false;
 
   /** The Events[].Physicians[] form group currently being reviewed. Null while the panel is closed. */
   public physicianGroup: UntypedFormGroup = null;
-  /** Max length of the comments field, surfaced for the template. */
-  public commentsMaxLength = INTERQUAL_COMMENTS_MAX_LENGTH;
   /** Set while the SaveInterQualQMReview round trip is in flight. */
   public isSaving = false;
 
@@ -100,29 +83,43 @@ export class InterqualReviewComponent implements OnDestroy {
     private toastService: ToastNotificationService,
     private cdRef: ChangeDetectorRef,
     private sidebarCommentService: SidebarCommentsService
-  ) {}
+  ) {
+    // Replaces the old @Input() bindings from quality-management.component.html: the QM screen
+    // that triggered the review pushes its context here rather than projecting this component
+    // directly, since it now renders inside the shared app-sidebar. A `physicianGroup` on the
+    // payload is also the open trigger - same role `openWithReview()` played when QM called it
+    // through a @ViewChild.
+    this.subSink.sink = this.sidebarCommentService.getInterQualDetails().subscribe((details) => {
+      if (typeof details === 'string' || !details) {
+        return;
+      }
+      this.encounterOID = details.encounterOID ?? 0;
+      this.patient = details.patient ?? null;
+      this.isInquiry = details.isInquiry ?? false;
+      this.secureComments = details.secureComments ?? false;
+      this.secureOverride = details.secureOverride ?? false;
+      if (details.physicianGroup) {
+        this.openWithReview(details.physicianGroup);
+      }
+    });
+  }
 
   ngOnDestroy(): void {
     this.subSink.unsubscribe();
     this.modalRef?.hide();
   }
 
-  /** The maxlength validation message for InterQualComments, surfaced through cm-comment's
-   * externalErrorMessage input - cm-comment's own built-in error rendering only checks its
-   * internal control for invalidCacheCharacters, not the maxLength validator this app adds on the
-   * outer control (see interqual-form.ts).
-   */
-  public get commentsMaxLengthError(): string {
-    return this.physicianGroup?.get('InterQualComments')?.hasError('maxlength')
-      ? `Cannot exceed ${this.commentsMaxLength} characters.`
-      : '';
-  }
-
-  /** open shows the panel for the given provider-attribution row.
+  /** open shows the panel for the given provider-attribution row. Closes the Comments/Document
+   * sidebar sections first - they render in the same host pane (app-sidebar), so leaving one open
+   * while this one opens stacks both instead of switching, the same mutual-exclusion rule
+   * quality-management.component.ts's toggleCommentSidebar()/toggleDocumentSidebar() already apply
+   * to each other.
    * @param physicianGroup the Events[].Physicians[] form group to review
    */
   public open(physicianGroup: UntypedFormGroup): void {
     this.physicianGroup = physicianGroup;
+    this.sidebarCommentService.setCommentSidebarStatus(false);
+    this.sidebarCommentService.setDocumentSidebarStatus(false);
     this.sidebarCommentService.setInterQualSidebarStatus(true);
     this.cdRef.detectChanges();
   }
@@ -136,7 +133,9 @@ export class InterqualReviewComponent implements OnDestroy {
     const hasExistingReview = !!this.physicianGroup?.get('InterQualReviewID')?.value;
 
     if (hasExistingReview) {
-      // Review already exists, open the sidebar to view it
+      // Review already exists, open the sidebar to view it - same Comments/Document close as open().
+      this.sidebarCommentService.setCommentSidebarStatus(false);
+      this.sidebarCommentService.setDocumentSidebarStatus(false);
       this.sidebarCommentService.setInterQualSidebarStatus(true);
       this.cdRef.detectChanges();
     } else {
@@ -147,9 +146,15 @@ export class InterqualReviewComponent implements OnDestroy {
   }
 
   /** close hides the panel. The row keeps whatever the user typed - nothing is discarded here,
-   * because the panel never owned a copy of the data.
+   * because the panel never owned a copy of the data. Blocked while InterQualComments is invalid
+   * (e.g. an invalid-character error) - same rule the actual Comments sidebar's closeSideBar()
+   * applies to commentsForm, so the user can't hide the error and leave it unresolved (it would
+   * otherwise also silently block Save, per the field's own validators).
    */
   public close(): void {
+    if (this.physicianGroup?.get('InterQualComments')?.invalid) {
+      return;
+    }
     this.physicianGroup = null;
     this.sidebarCommentService.setInterQualSidebarStatus(false);
     this.cdRef.detectChanges();
@@ -248,8 +253,10 @@ export class InterqualReviewComponent implements OnDestroy {
         this.isSaving = false;
         this.applyReviewResult(res);
         this.modalRef?.hide();
-        this.reviewSaved.emit();
-        // Open the sidebar to show the completed review results
+        this.sidebarCommentService.notifyInterQualReviewSaved();
+        // Open the sidebar to show the completed review results - same Comments/Document close as open().
+        this.sidebarCommentService.setCommentSidebarStatus(false);
+        this.sidebarCommentService.setDocumentSidebarStatus(false);
         this.sidebarCommentService.setInterQualSidebarStatus(true);
         this.cdRef.detectChanges();
       },
