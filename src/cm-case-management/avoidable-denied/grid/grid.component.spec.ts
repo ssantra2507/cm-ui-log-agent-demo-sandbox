@@ -248,15 +248,16 @@ describe('GridComponent', () => {
         expect(component['updateRouteFlags']).toHaveBeenCalledTimes(2);
       });
 
-      it('should refresh contextMenuList when theForm.statusChanges emits (AB#1730494)', () => {
+      it('should refresh contextMenuList when theForm.statusChanges emits (AB#1730494)', fakeAsync(() => {
         component.ngOnInit();
         spyOn(component, 'setDefaultMenuItems');
         (component.theForm as unknown as FormArray).at(0).setErrors({ required: true });
         (component.theForm as unknown as FormArray).updateValueAndValidity();
+        tick(0); // the subscription is piped through `debounceTime(0)` (grid.component.ts:167)
         expect(component.setDefaultMenuItems).toHaveBeenCalled();
-      });
+      }));
 
-      it('should disable Duplicate once theForm becomes invalid, and re-enable once resolved (AB#1730494)', () => {
+      it('should disable Duplicate once theForm becomes invalid, and re-enable once resolved (AB#1730494)', fakeAsync(() => {
         component.ngOnInit();
         let dupItem = component.contextMenuList.find((item: any) => item.key === 'Duplicate') as any;
         expect(dupItem.disabled).toBeFalse();
@@ -264,14 +265,16 @@ describe('GridComponent', () => {
         const firstControl = (component.theForm as unknown as FormArray).at(0);
         firstControl.setErrors({ required: true });
         (component.theForm as unknown as FormArray).updateValueAndValidity();
+        tick(0); // the subscription is piped through `debounceTime(0)` (grid.component.ts:167)
         dupItem = component.contextMenuList.find((item: any) => item.key === 'Duplicate') as any;
         expect(dupItem.disabled).toBeTrue();
 
         firstControl.setErrors(null);
         (component.theForm as unknown as FormArray).updateValueAndValidity();
+        tick(0);
         dupItem = component.contextMenuList.find((item: any) => item.key === 'Duplicate') as any;
         expect(dupItem.disabled).toBeFalse();
-      });
+      }));
     });
 
     describe('updateRouteFlags', () => {

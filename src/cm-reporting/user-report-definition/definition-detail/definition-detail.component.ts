@@ -569,6 +569,18 @@ export class DefinitionDetailComponent {
   private readonly lastSqlView = new WeakMap<UntypedFormGroup, string>();
 
   /**
+   * Rows that have already been asked (regardless of Yes/No) "Do you want a range of dates?" for their
+   * CURRENT SQL View. Same root cause as `lastSqlView` above — the SQLColumnName lookup fires `changed`
+   * on its own `writeValue`, not just on a real pick — but here the un-guarded re-fire wasn't just a
+   * wrong clear, it re-ran `offerDateRange`: merely EXPANDING the paired "To: …" row `offerDateRange`
+   * itself creates (`patchValue`'d with the same DATE column) asked the question again, and each `Yes`
+   * appended ANOTHER paired row whose Prompt was built from the row's OWN (already `"To: "`-prefixed)
+   * text — a runaway "To: To: To: …" cascade with one extra row per re-fire. Cleared on a genuine
+   * SQLViewName change so picking a different view can still offer the range once.
+   */
+  private readonly dateRangeOffered = new WeakSet<UntypedFormGroup>();
+
+  /**
    * A persisted SQL view/column name as a DictTermItem the dictionary control can display.
    *
    * **Deliberately no `OID`.** Legacy stores only the text and resolves the OID lazily, on demand, via
@@ -615,6 +627,15 @@ export class DefinitionDetailComponent {
   onQuestionFieldChanged(row: UntypedFormGroup, changedControl?: 'SQLViewName' | 'SQLColumnName'): void {
     const promptTypeOid = this.promptTypeOid(row);
 
+    // A row that ALREADY carries a resolved DATE type before this fire — a duplicated row (`cm-app-grid`'s
+    // `duplicateRow` clones control values directly, bypassing `buildQuestionRow`/`lastSqlView`) or a
+    // loaded row — is not a genuine pick; the fire is the SQLViewName/SQLColumnName control's own initial
+    // `changed` on `writeValue` (same quirk as `lastSqlView` above), not a user action. Mark it answered
+    // so the date-range question below is not re-asked for state that was already there.
+    if (row.get('DataType')?.value === 'DATE' && !this.dateRangeOffered.has(row)) {
+      this.dateRangeOffered.add(row);
+    }
+
     // Legacy blanks the Data Type FIRST, unconditionally (`:1196`), and only re-derives it when both the
     // view and the column are present — so a cleared view leaves no stale type behind.
     row.get('DataType')?.setValue('', { emitEvent: false });
@@ -639,6 +660,8 @@ export class DefinitionDetailComponent {
     // against `lastSqlView` because `cm-dictionary` also fires `changed` on a saved row's initial load.
     if (changedControl === 'SQLViewName' && view !== this.lastSqlView.get(row)) {
       row.get('SQLColumnName')?.setValue(null, { emitEvent: false });
+      // A genuinely different view can legitimately raise the date-range question again.
+      this.dateRangeOffered.delete(row);
     }
     this.lastSqlView.set(row, view);
     // Legacy primes the column session on view change (`UserReportDefn.vb`:1263-1269), not just on focus (AB#1755478).
@@ -672,8 +695,10 @@ export class DefinitionDetailComponent {
           row.get('NewLine')?.setValue(NEW_LINE, { emitEvent: false });
         }
         // Prompt Type 4 over a DATE field offers a range, which legacy implements by appending a
-        // paired "To:" row rather than by widening the one row.
-        if (this.promptTypeOid(row) === '4' && resolved.toUpperCase() === 'DATE') {
+        // paired "To:" row rather than by widening the one row. Asked at most once per row per view
+        // (`dateRangeOffered`) — see its declaration for why the guard is needed.
+        if (this.promptTypeOid(row) === '4' && resolved.toUpperCase() === 'DATE' && !this.dateRangeOffered.has(row)) {
+          this.dateRangeOffered.add(row);
           this.offerDateRange(row);
         }
       });
@@ -819,6 +844,10 @@ export class DefinitionDetailComponent {
       // Legacy puts the SECOND date on a new line and moves the first onto the same line (`:1234-1236`).
       paired.get('NewLine')?.setValue(NEW_LINE, { emitEvent: false });
       row.get('NewLine')?.setValue(SAME_LINE, { emitEvent: false });
+      // The paired row IS the answer to the range question — it must never ask it again for itself once
+      // expanded (it carries the same DATE column, which would otherwise re-fire `offerDateRange` on
+      // this row too and cascade a "To: To: …" row per re-fire).
+      this.dateRangeOffered.add(paired);
       this.userQuestions.push(paired);
       this.afterQuestionsChanged();
       this.theForm.markAsDirty();

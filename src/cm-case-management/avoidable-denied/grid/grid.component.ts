@@ -339,13 +339,19 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
     if (this.pTableParam?.isExpandInError && this.theForm?.controls[index]?.invalid && index >= 0 && !isRowExpanded) {
       this.customGrid?.toggleRow(this.getSelectedGrid(expandRowIndex));
       this.entrySelectedRow = this.getSelectedRow(expandRowIndex);
-      /* CF-021 containment: an invalid row that was just opened is still an *open* row. Without these two
-       * lines the host never learns the row is expanded (so the state is lost on a pill restore) and
-       * `selectedRow` stays -1, which disables both the row-swap guard and `focusFirstInvalidField`.
-       * Gated on `containRowErrors` so `avoidable-denied` / `discharge-planning` keep their behaviour. */
+      /* AB#1755478 issue 3: `selectedRow` must track the row this branch just toggled open REGARDLESS of
+       * `containRowErrors` — it is this grid's own bookkeeping of "which row is actually expanded", read
+       * back by `removeRow`'s own-row guard (`rowExpandedID !== rowIndex`) and by `rowExpand`'s row-swap
+       * guard. Leaving it stale (at whatever it was before this row opened — often another row, or -1)
+       * made `removeRow` on THIS row's own Delete button toggle the STALE row instead: with
+       * `rowExpandMode="single"` that both opened a previously-closed row and, as a side effect, forced
+       * this row closed. Every consumer of `isExpandInError` opens a row that starts out invalid (a
+       * freshly-added row's required fields are blank), so this was never actually optional.
+       * `getExpandedRowIndexFromStore` (telling the HOST) stays `containRowErrors`-gated below — only
+       * the grid's own internal tracking moves out from under the gate. */
+      this.selectedRow = index;
       if (this.containRowErrors) {
         this.getExpandedRowIndexFromStore.emit({ ID: index, Status: true });
-        this.selectedRow = index;
       }
     } else if (
       this.tableInfo?.length > 0 &&
