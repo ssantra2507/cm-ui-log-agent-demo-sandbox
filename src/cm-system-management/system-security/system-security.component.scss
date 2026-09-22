@@ -90,6 +90,21 @@ cm-system-security {
     .global-actions {
       position: static !important;
     }
+    /*
+     * `.lower-button-bar` also carries `styles.scss`'s global `body.sidebar-is-open` rule
+     * (`width: 75%; right: 25%; left: 0`), written for a footer that's still `position: absolute`
+     * against the full page. Here the footer is already `position: static` inside
+     * `.system-security-page`, whose own ancestor (`LayoutComponent`'s `.left-container`) is
+     * the thing that actually shrinks to 75% when Favorites is open — so the global rule's 75% was
+     * compounding on top of that (75% of an already-75%-wide box), leaving the buttons well short of
+     * the sidebar edge. Forcing the full width of this component's own (already correctly sized)
+     * container is what every other exit path here relies on already.
+     */
+    .lower-button-bar {
+      width: 100% !important;
+      left: auto !important;
+      right: auto !important;
+    }
   }
 
   .tabs-container {
