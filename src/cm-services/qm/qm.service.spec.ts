@@ -63,6 +63,10 @@ describe('QMService', () => {
     it('should have IsDefaultPhysServiceAllowed set to false', () => {
       expect(service.IsDefaultPhysServiceAllowed).toBeFalse();
     });
+
+    it('should have isInterQualEnabled set to false', () => {
+      expect(service.isInterQualEnabled).toBeFalse();
+    });
   });
 
   describe('getQMEvent', () => {

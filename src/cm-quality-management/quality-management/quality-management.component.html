@@ -175,7 +175,7 @@
             >
               <div
                 class="container-fluid over-flow-x-auto"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                [ngClass]="patientService.expanded && !interQualSidebarOpen() ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
               >
                 <cm-quality-management-general
                   [theForm]="qualityManagementForm"
@@ -213,7 +213,7 @@
               @if (extScreenData?.RootField) {
               <div
                 class="container-fluid userfields-tab-overflow"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                [ngClass]="patientService.expanded && !interQualSidebarOpen() ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
               >
                 @if (extScreenData?.RootField) {
                 <cm-tab-user-fields

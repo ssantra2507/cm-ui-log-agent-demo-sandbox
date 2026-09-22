@@ -40,6 +40,12 @@ describe('GeneralComponent', () => {
       QMDisposition: [{ ...emptyDictTerm }],
       ExpectedDate: [''],
       Template: [{ OID: '', Code: '', Name: '' }],
+      InterQualReviewID: [''],
+      InterQualCriteriaSubset: [''],
+      InterQualCriteriaStatus: [''],
+      InterQualComments: [''],
+      InterQualReviewResults: [''],
+      InterQualReviewStatus: [''],
     });
   }
 
@@ -1802,6 +1808,128 @@ describe('GeneralComponent', () => {
     it('updateEventObj should be an EventEmitter', () => {
       expect(component.updateEventObj).toBeTruthy();
       expect(component.updateEventObj instanceof EventEmitter).toBe(true);
+    });
+
+    it('interQualClicked should be an EventEmitter', () => {
+      expect(component.interQualClicked).toBeTruthy();
+      expect(component.interQualClicked instanceof EventEmitter).toBe(true);
+    });
+  });
+
+  // ======== showInterQualColumn Input ========
+  describe('showInterQualColumn input', () => {
+    it('should default to false', () => {
+      expect(component.showInterQualColumn).toBe(false);
+    });
+  });
+
+  // ======== openInterQualReview ========
+  describe('openInterQualReview', () => {
+    it('should emit interQualClicked with correct payload', () => {
+      spyOn(component.interQualClicked, 'emit');
+      component.setEventGridCurrentRow(1);
+      component.openInterQualReview(2);
+      expect(component.interQualClicked.emit).toHaveBeenCalledWith({
+        isOpenFlagExists: false,
+        eventIndex: 1,
+        physicianIndex: 2,
+      });
+    });
+  });
+
+  // ======== canOpenInterQual ========
+  describe('canOpenInterQual', () => {
+    it('should return true when physician has OID', () => {
+      const physGroup = (component.currentFormGroup.get('Physicians') as UntypedFormArray).at(0) as UntypedFormGroup;
+      physGroup.get('Physician').setValue({ OID: 5, Code: 'P1', Name: 'Dr. Test' });
+      expect(component.canOpenInterQual(physGroup)).toBe(true);
+    });
+
+    it('should return false when physician has no OID', () => {
+      const physGroup = (component.currentFormGroup.get('Physicians') as UntypedFormArray).at(0) as UntypedFormGroup;
+      physGroup.get('Physician').setValue({ OID: 0, Code: '', Name: '' });
+      expect(component.canOpenInterQual(physGroup)).toBe(false);
+    });
+
+    it('should return false when physiciansGroup is null', () => {
+      expect(component.canOpenInterQual(null)).toBe(false);
+    });
+  });
+
+  // ======== providerActionsMenu ========
+  describe('providerActionsMenu', () => {
+    it('should always include Open Quality Review item', () => {
+      component.showInterQualColumn = false;
+      const physGroup = (component.currentFormGroup.get('Physicians') as UntypedFormArray).at(0) as UntypedFormGroup;
+      const menu = component.providerActionsMenu(physGroup, 0, 0);
+      expect(menu.length).toBe(1);
+      expect(menu[0].key).toBe('OpenQualityReview');
+    });
+
+    it('should include Open Retrospective Review when showInterQualColumn is true', () => {
+      component.showInterQualColumn = true;
+      const physGroup = (component.currentFormGroup.get('Physicians') as UntypedFormArray).at(0) as UntypedFormGroup;
+      const menu = component.providerActionsMenu(physGroup, 0, 0);
+      expect(menu.length).toBe(2);
+      expect(menu[1].key).toBe('OpenRetrospectiveReview');
+    });
+
+    it('should disable Open Quality Review when service committee has no name', () => {
+      component.showInterQualColumn = false;
+      const physGroup = (component.currentFormGroup.get('Physicians') as UntypedFormArray).at(0) as UntypedFormGroup;
+      physGroup.get('ServiceCommittee').setValue({ OID: 0, Code: '', Name: '' });
+      const menu = component.providerActionsMenu(physGroup, 0, 0);
+      expect(menu[0].disabled).toBe(true);
+    });
+
+    it('should disable Open Quality Review when isNavigateToQR is true', () => {
+      component.isNavigateToQR = true;
+      component.eventsObj = { 0: { 0: true } };
+      const physGroup = (component.currentFormGroup.get('Physicians') as UntypedFormArray).at(0) as UntypedFormGroup;
+      physGroup.get('ServiceCommittee').setValue({ OID: 1, Code: 'SC', Name: 'Service' });
+      const menu = component.providerActionsMenu(physGroup, 0, 0);
+      expect(menu[0].disabled).toBe(true);
+    });
+
+    it('should disable Open Retrospective Review when physician has no OID', () => {
+      component.showInterQualColumn = true;
+      const physGroup = (component.currentFormGroup.get('Physicians') as UntypedFormArray).at(0) as UntypedFormGroup;
+      physGroup.get('Physician').setValue({ OID: 0, Code: '', Name: '' });
+      const menu = component.providerActionsMenu(physGroup, 0, 0);
+      expect(menu[1].disabled).toBe(true);
+    });
+
+    it('should enable Open Retrospective Review when physician has OID', () => {
+      component.showInterQualColumn = true;
+      const physGroup = (component.currentFormGroup.get('Physicians') as UntypedFormArray).at(0) as UntypedFormGroup;
+      physGroup.get('Physician').setValue({ OID: 5, Code: 'P1', Name: 'Dr. Test' });
+      const menu = component.providerActionsMenu(physGroup, 0, 0);
+      expect(menu[1].disabled).toBe(false);
+    });
+  });
+
+  // ======== onProviderActionSelected ========
+  describe('onProviderActionSelected', () => {
+    it('should call openQrReview for OpenQualityReview key', () => {
+      spyOn(component, 'openQrReview');
+      component.onProviderActionSelected('OpenQualityReview', 0, 1);
+      expect(component.openQrReview).toHaveBeenCalledWith(true, 1);
+    });
+
+    it('should set currentRow before calling openQrReview', () => {
+      spyOn(component, 'openQrReview');
+      component.onProviderActionSelected('OpenQualityReview', 1, 0);
+      expect(component['currentRow']).toBe(1);
+    });
+
+    it('should call openInterQualReview for OpenRetrospectiveReview key', () => {
+      spyOn(component, 'openInterQualReview');
+      component.onProviderActionSelected('OpenRetrospectiveReview', 0, 2);
+      expect(component.openInterQualReview).toHaveBeenCalledWith(2);
+    });
+
+    it('should not throw for unknown key', () => {
+      expect(() => component.onProviderActionSelected('Unknown', 0, 0)).not.toThrow();
     });
   });
 
