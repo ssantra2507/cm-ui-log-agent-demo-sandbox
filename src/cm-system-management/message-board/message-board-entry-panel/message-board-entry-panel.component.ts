@@ -16,6 +16,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
+import moment from 'moment';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import {
   DictTerm,
@@ -71,10 +72,15 @@ export class MessageBoardEntryPanelComponent implements OnInit {
   submittedInvalid = signal(false);
   recipientSearch = new FormControl<DictTerm | null>(null);
 
-  // Computed signal for sendToAll - replaces getter
-  sendToAll = computed(() =>
-    (this.entryForm()?.get('sendToAll')?.value as boolean) ?? false
-  );
+  // Plain signal, not computed() - FormControl.setValue() doesn't notify Angular's signal
+  // graph, so a computed() derived from entryForm().get('sendToAll').value would never
+  // invalidate. onSendToAllChange() keeps this in sync with the control on every toggle.
+  sendToAll = signal(false);
+
+  // Static validation helpers exposed for template use (hasError/validationError also
+  // defer 'required' errors until submittedInvalid, matching the rest of the app)
+  protected readonly hasError = Utilities.hasError;
+  protected readonly validationError = Utilities.validationError;
 
   // OIDs already selected, so cm-dictionary's typeahead excludes them from further results
   selectedIds = computed(() =>
@@ -124,14 +130,15 @@ export class MessageBoardEntryPanelComponent implements OnInit {
           subject: new FormControl('', [Validators.required, this.customValidators.noInvalidCacheCharacters()]),
           message: new FormControl(''),
           startDate: new FormControl(null, [Validators.required]),
-          startTime: new FormControl(null, [Validators.required]),
+          startTime: new FormControl(null, [Validators.required, this.customValidators.validateTime()]),
           endDate: new FormControl(null, [Validators.required]),
-          endTime: new FormControl(null, [Validators.required]),
+          endTime: new FormControl(null, [Validators.required, this.customValidators.validateTime()]),
           sendToAll: new FormControl(false),
         },
         { validators: groupValidators }
       ));
       this.recipientList.set([]);
+      this.sendToAll.set(false);
     } else {
       // Edit mode: pre-populate from messageData
       this.entryForm.set(new FormGroup(
@@ -146,25 +153,37 @@ export class MessageBoardEntryPanelComponent implements OnInit {
             [Validators.required]
           ),
           startTime: new FormControl(
-            currentMessageData?.StartTime ? new Date(currentMessageData.StartTime) : now,
-            [Validators.required]
+            currentMessageData?.StartTime ?? this.formatTimeValue(now),
+            [Validators.required, this.customValidators.validateTime()]
           ),
           endDate: new FormControl(
             currentMessageData?.EndDate ? new Date(currentMessageData.EndDate) : endDefault,
             [Validators.required]
           ),
           endTime: new FormControl(
-            currentMessageData?.EndTime ? new Date(currentMessageData.EndTime) : endDefault,
-            [Validators.required]
+            currentMessageData?.EndTime ?? this.formatTimeValue(endDefault),
+            [Validators.required, this.customValidators.validateTime()]
           ),
           sendToAll: new FormControl(currentMessageData?.SendToAll ?? false),
         },
         { validators: groupValidators }
       ));
       this.recipientList.set(currentRecipients ? [...currentRecipients] : []);
+      this.sendToAll.set(currentMessageData?.SendToAll ?? false);
     }
 
     this.submittedInvalid.set(false);
+  }
+
+  onSendToAllChange(value: boolean): void {
+    this.entryForm()?.get('sendToAll')?.setValue(value);
+    this.sendToAll.set(value);
+  }
+
+  // cm-time (and CMValidators.validateTime()) work off a "h:mm A" string, not a Date -
+  // MsgBoardMessageDefinition.StartTime/EndTime are already strings when present.
+  private formatTimeValue(date: Date): string {
+    return moment(date).format('h:mm A');
   }
 
   private checkAuthorization(): void {
