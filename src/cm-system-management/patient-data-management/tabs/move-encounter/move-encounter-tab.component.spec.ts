@@ -416,6 +416,36 @@ describe('MoveEncounterTabComponent', () => {
       expect(component.panelOpen()).toBeTrue();
     });
 
+    it('should emit stateChange after applying restoredState', () => {
+      const state: MoveEncounterState = {
+        sourcePatientOID: 100,
+        sourcePatientLabel: 'Richards,Irving',
+        sourcePatientDOB: '12/2/1971',
+        sourcePatientMRN: '557-11-8580',
+        encounters: [sourceRow],
+        selectedEncounterOID: 10,
+        encounter: { LockID: 5, LockMessage: '' } as EncMove,
+        lockId: 5,
+        lockMessage: '',
+        destinationPatientOID: 200,
+        destinationPatientLabel: 'Dee,Laura',
+        destinationPatientDOB: '5/13/1958',
+        destinationPatientMRN: '365-44-8699',
+        panelOpen: true,
+      };
+      component.restoredState = state;
+
+      const emissions: MoveEncounterState[] = [];
+      component.stateChange.subscribe((emittedState) => emissions.push(emittedState));
+
+      component.ngOnInit();
+
+      expect(emissions.length).toBe(1);
+      expect(emissions[0].panelOpen).toBeTrue();
+      expect(emissions[0].selectedEncounterOID).toBe(10);
+      expect(emissions[0].destinationPatientOID).toBe(200);
+    });
+
     it('should coerce a non-positive restored lockId to 0', () => {
       component.restoredState = { ...emptyMoveEncounterState(), lockId: -5 };
       component.ngOnInit();
@@ -437,18 +467,33 @@ describe('MoveEncounterTabComponent', () => {
   });
 
   describe('ngOnDestroy', () => {
-    it('should close the panel and reset sidebar status when panel is open', () => {
+    it('should release the lock when panel is open without clearing state', () => {
       component.panelOpen.set(true);
-      spyOn(component, 'closePanel');
+      component.lockId.set(77);
+      const emissions: MoveEncounterState[] = [];
+      component.stateChange.subscribe((state) => emissions.push(state));
+
       component.ngOnDestroy();
-      expect(component.closePanel).toHaveBeenCalled();
+
+      expect(mockEncMove.releaseLock).toHaveBeenCalledWith(77);
       expect(mockSidebarCommentsService.setMoveEncounterSidebarStatus).toHaveBeenCalledWith(false);
+      // Should NOT emit state - preserves state for pill restore
+      expect(emissions.length).toBe(0);
+      // Should NOT clear panelOpen - preserves state for pill restore
+      expect(component.panelOpen()).toBeTrue();
     });
 
     it('should reset sidebar status even when panel is closed', () => {
       component.panelOpen.set(false);
       component.ngOnDestroy();
       expect(mockSidebarCommentsService.setMoveEncounterSidebarStatus).toHaveBeenCalledWith(false);
+    });
+
+    it('should not release lock when no lock is held', () => {
+      component.panelOpen.set(true);
+      component.lockId.set(0);
+      component.ngOnDestroy();
+      expect(mockEncMove.releaseLock).not.toHaveBeenCalled();
     });
 
     it('should call super.ngOnDestroy', () => {
@@ -1144,12 +1189,12 @@ describe('MoveEncounterTabComponent', () => {
       ]);
     });
 
-    it('should render the Start date column as the date alone when the payload carries a time', () => {
+    it('should render the Start date column with full date and time when the payload carries a time', () => {
       const tooltips = renderRowTooltips({ ...sourceRow, StartDate: '6/16/2010 14:30' });
       const firstCell = (fixture.nativeElement as HTMLElement).querySelector('tr.encounter-row td');
 
-      expect(firstCell?.textContent?.trim()).toBe('6/16/2010');
-      expect(tooltips[0]).toBe('6/16/2010');
+      expect(firstCell?.textContent?.trim()).toBe('6/16/2010 14:30');
+      expect(tooltips[0]).toBe('6/16/2010 14:30');
     });
 
     it('should render every blocked field as the lock glyph and a Private tooltip, never the sentinel', () => {
@@ -1266,9 +1311,9 @@ describe('MoveEncounterTabComponent', () => {
   });
 
   describe('DATE CELLS', () => {
-    it('should drop a time component from the payload value', () => {
-      expect(component.dateText('6/16/2010 14:30')).toBe('6/16/2010');
-      expect(component.dateText('2010-06-16T14:30:00')).toBe('2010-06-16');
+    it('should show the full date and time from the payload value', () => {
+      expect(component.dateText('6/16/2010 14:30')).toBe('6/16/2010 14:30');
+      expect(component.dateText('2010-06-16T14:30:00')).toBe('2010-06-16T14:30:00');
     });
 
     it('should leave a date-only value untouched', () => {
@@ -1281,8 +1326,8 @@ describe('MoveEncounterTabComponent', () => {
       expect(component.dateText('<Blocked>')).toBe('');
     });
 
-    it('should tooltip the date only, and Private for a blocked date', () => {
-      expect(component.dateTooltip('6/16/2010 14:30')).toBe('6/16/2010');
+    it('should tooltip the full date and time, and Private for a blocked date', () => {
+      expect(component.dateTooltip('6/16/2010 14:30')).toBe('6/16/2010 14:30');
       expect(component.dateTooltip('<Blocked>')).toBe('Private');
       expect(component.dateTooltip('')).toBe('');
       expect(component.dateTooltip(null)).toBe('');

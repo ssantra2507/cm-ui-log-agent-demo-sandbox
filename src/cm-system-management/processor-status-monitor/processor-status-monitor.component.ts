@@ -63,15 +63,24 @@ const HELP_DOCUMENT_KEY_TODO = '';
  *
  * ## Auto-refresh (D-4, D-8, D-10)
  *
- * Legacy's `tmrRefresh` re-invokes only the *active* tab on each tick (default 10s), pausing while the
- * MDI child loses focus. The web analogues:
- * - Only the active tab reloads per tick ({@link loadActiveTab}), matching legacy's per-tab lazy-load.
+ * Legacy's `tmrRefresh` ticks continuously, but `TimerEventProcessor` is a no-op unless the Processors
+ * tab is the active one ("refresh only if user is on the processor screen tab") — Disks/Databases never
+ * auto-refresh; they only reload on tab-switch (`SelectedTabPageIndexChanged`) or `btnRefresh_Click`.
+ * The web analogues:
+ * - Each poll tick reloads only if the Processors tab is active ({@link startPolling}); Disks/Databases
+ *   load solely via {@link onTabSelect} (tab-switch) or {@link onRefresh} (explicit Refresh) — matching
+ *   legacy's `TimerEventProcessor` guard exactly, not a per-tab auto-refresh.
  * - The interval is user-selectable (0/10/20/…/60s; 0 = off) via the Processors-tab selector, default
  *   10s (D-4). Changing it restarts the poll ({@link startPolling}).
  * - Polling pauses when the tab/window is hidden and resumes when visible, via the Page Visibility API
- *   ({@link onVisibilityChange}) — the web analogue of legacy's `Activated`/`Deactivate` (D-8).
- * - The page-level Refresh button ({@link onRefresh}) reloads whichever tab is active, from any tab
- *   (D-10) — legacy's `btnRefresh` is added to the Form, not to the Processors tab page.
+ *   ({@link onVisibilityChange}) — the web analogue of legacy's `Activated`/`Deactivate` (D-8). The
+ *   immediate refresh-on-return is likewise Processors-only, for the same reason.
+ * - Refresh ({@link onRefresh}) lives inside EACH tab's own toolbar (right of the Refresh Interval
+ *   selector on Processors; the same top-right spot, alone, on Disks/Databases) rather than as one
+ *   page-level button — matching legacy's `btnRefresh`, which reloads whichever tab is active via the
+ *   same `SelectedTabPageIndexChanged` the tab-switch and timer paths use (D-10). The Refresh
+ *   *Interval* selector is separate and Processors-tab-only, since it governs only that tab's poll
+ *   cadence.
  *
  * ## Not applicable
  *
@@ -128,8 +137,11 @@ export class ProcessorStatusMonitorComponent
       this.pollSub = undefined;
       return;
     }
-    // Became visible again — refresh immediately, then resume the timer.
-    this.loadActiveTab();
+    // Became visible again — refresh immediately only if Processors (the only auto-refreshing tab) is
+    // active, matching the same tab guard as the poll tick itself, then resume the timer.
+    if (this.activeTab === 'Processors') {
+      this.loadActiveTab();
+    }
     this.startPolling();
   };
 
@@ -199,7 +211,8 @@ export class ProcessorStatusMonitorComponent
     this.activeTab = tabName;
     this.updateMyFooter({ description: this.activeTab });
     this.loadActiveTab();
-    // Restart the timer so a switch to a new tab starts a fresh interval against the now-active tab.
+    // Not required for correctness — the poll tick already re-checks activeTab each time — but restarts
+    // the phase so a switch back onto Processors gets a fresh full interval rather than an already-aged one.
     this.startPolling();
   }
 
@@ -235,7 +248,13 @@ export class ProcessorStatusMonitorComponent
     if (this.refreshIntervalSeconds === 0) {
       return;
     }
-    this.pollSub = interval(this.refreshIntervalSeconds * 1000).subscribe(() => this.loadActiveTab());
+    // Legacy's TimerEventProcessor guard: the tick is a no-op unless Processors is the active tab.
+    // Disks/Databases must never auto-refresh — they only load on tab-switch or explicit Refresh.
+    this.pollSub = interval(this.refreshIntervalSeconds * 1000).subscribe(() => {
+      if (this.activeTab === 'Processors') {
+        this.loadActiveTab();
+      }
+    });
   }
 
   private loadActiveTab(): void {

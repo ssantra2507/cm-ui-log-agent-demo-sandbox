@@ -1,0 +1,216 @@
+<!--
+  Users tab (legacy JobStatus tab 1, lvUsers).
+
+  Cards, then grid, then the detail panel beside the grid. The `.users-tab__grid` / `.users-tab__panel`
+  pair is a flex row, so opening the panel narrows the table rather than overlaying it (D-14).
+-->
+<div class="users-tab">
+  <!-- D-20/spec (Tab & field spec, Users): exactly 3 clickable filter cards — no Total card. -->
+  <div class="users-tab__cards">
+    <cm-display-jobs-summary-card
+      label="Active"
+      accent="active"
+      icon="si-users"
+      [count]="activeCount()"
+      [selected]="selectedStatus() === statuses.active"
+      testId="display-jobs-users-card-active"
+      (cardClick)="onCardClick(statuses.active)"
+      (clearClick)="clearFilter()"
+    ></cm-display-jobs-summary-card>
+
+    <cm-display-jobs-summary-card
+      label="Idle > 1 hr"
+      accent="idle"
+      icon="si-clock"
+      [count]="idleCount()"
+      [selected]="selectedStatus() === statuses.idle"
+      testId="display-jobs-users-card-idle"
+      (cardClick)="onCardClick(statuses.idle)"
+      (clearClick)="clearFilter()"
+    ></cm-display-jobs-summary-card>
+
+    <cm-display-jobs-summary-card
+      label="Inactive > 4 hrs"
+      accent="inactive"
+      icon="si-lock"
+      [count]="inactiveCount()"
+      [selected]="selectedStatus() === statuses.inactive"
+      testId="display-jobs-users-card-inactive"
+      (cardClick)="onCardClick(statuses.inactive)"
+      (clearClick)="clearFilter()"
+    ></cm-display-jobs-summary-card>
+  </div>
+
+  <div class="users-tab__body">
+    <!-- No modifier class needed: the panel is a fixed-basis flex sibling, so the grid narrows by itself. -->
+    <div class="users-tab__grid">
+      <!--
+        Scrollable grid with fixed header. The flex scroll height keeps the header row fixed and the body
+        scrolling inside the tab.
+      -->
+      <p-table
+        [value]="filteredRows()"
+        [loading]="isLoading()"
+        dataKey="SessionID"
+        [rowTrackBy]="trackBySessionId"
+        styleClass="p-datatable-sm display-jobs-users-grid"
+        [scrollable]="true"
+        scrollHeight="flex"
+        sortField="UserName"
+        [sortOrder]="1"
+        (onSort)="onSort($event)"
+        [attr.data-testid]="'display-jobs-users-grid'"
+      >
+        <ng-template pTemplate="header">
+          <!--
+            Sort icon is anchored to the column's trailing edge via `float-end`, matching the
+            certifications-tab/dictionary-maintenance convention — NOT `<p-sortIcon>`, which PrimeNG
+            renders immediately after the label (reported: icon sitting right next to the column name
+            instead of at the column end).
+          -->
+          <tr>
+            <th pSortableColumn="UserName">
+              User
+              <i class="si-sm float-end" [ngClass]="{
+                'si-arrow-up-down': sortField() !== 'UserName',
+                'si-arrow-up': sortField() === 'UserName' && sortOrder() === 1,
+                'si-arrow-down': sortField() === 'UserName' && sortOrder() === -1
+              }"></i>
+            </th>
+            <th pSortableColumn="status">
+              Status
+              <i class="si-sm float-end" [ngClass]="{
+                'si-arrow-up-down': sortField() !== 'status',
+                'si-arrow-up': sortField() === 'status' && sortOrder() === 1,
+                'si-arrow-down': sortField() === 'status' && sortOrder() === -1
+              }"></i>
+            </th>
+            <!-- Legacy's label for Namespace is "Area". Kept, so the two clients read the same. -->
+            <th pSortableColumn="Namespace">
+              Area
+              <i class="si-sm float-end" [ngClass]="{
+                'si-arrow-up-down': sortField() !== 'Namespace',
+                'si-arrow-up': sortField() === 'Namespace' && sortOrder() === 1,
+                'si-arrow-down': sortField() === 'Namespace' && sortOrder() === -1
+              }"></i>
+            </th>
+            <!-- D-19: sorts on the NUMERIC IdleTime while displaying the server's formatted string. -->
+            <th pSortableColumn="IdleTime">
+              Idle time
+              <i class="si-sm float-end" [ngClass]="{
+                'si-arrow-up-down': sortField() !== 'IdleTime',
+                'si-arrow-up': sortField() === 'IdleTime' && sortOrder() === 1,
+                'si-arrow-down': sortField() === 'IdleTime' && sortOrder() === -1
+              }"></i>
+            </th>
+            <th pSortableColumn="Workstation">
+              Workstation
+              <i class="si-sm float-end" [ngClass]="{
+                'si-arrow-up-down': sortField() !== 'Workstation',
+                'si-arrow-up': sortField() === 'Workstation' && sortOrder() === 1,
+                'si-arrow-down': sortField() === 'Workstation' && sortOrder() === -1
+              }"></i>
+            </th>
+            <th pSortableColumn="IPAddress">
+              IP address
+              <i class="si-sm float-end" [ngClass]="{
+                'si-arrow-up-down': sortField() !== 'IPAddress',
+                'si-arrow-up': sortField() === 'IPAddress' && sortOrder() === 1,
+                'si-arrow-down': sortField() === 'IPAddress' && sortOrder() === -1
+              }"></i>
+            </th>
+            <th pSortableColumn="Server">
+              Server
+              <i class="si-sm float-end" [ngClass]="{
+                'si-arrow-up-down': sortField() !== 'Server',
+                'si-arrow-up': sortField() === 'Server' && sortOrder() === 1,
+                'si-arrow-down': sortField() === 'Server' && sortOrder() === -1
+              }"></i>
+            </th>
+            <!-- Same again: PID is a String on the wire, so sorting uses the parsed pidNumber. -->
+            <th pSortableColumn="pidNumber">
+              PID
+              <i class="si-sm float-end" [ngClass]="{
+                'si-arrow-up-down': sortField() !== 'pidNumber',
+                'si-arrow-up': sortField() === 'pidNumber' && sortOrder() === 1,
+                'si-arrow-down': sortField() === 'pidNumber' && sortOrder() === -1
+              }"></i>
+            </th>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
+          <!--
+            D-22: the selected row and a hovered row must read as DIFFERENT states. `.p-highlight` and
+            `:hover` are styled with the same background globally in cm-app/styles.scss, so this grid
+            overrides both in its own SCSS.
+          -->
+          <tr
+            [class.p-highlight]="selectedSession()?.SessionID === row.SessionID"
+            (click)="onRowClick(row)"
+            [attr.data-testid]="'display-jobs-users-row-' + rowIndex"
+          >
+            <!--
+              CF-022: every cell that can overflow is `text-ellipsis` AND carries a tooltip with the full
+              value, so truncation never hides data. `container="body"` keeps the tooltip out of the
+              scroll container's overflow clip.
+            -->
+            <td class="p-2 text-ellipsis" [tooltip]="row.UserName" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">
+              {{ row.UserName }}
+            </td>
+
+            <td class="p-2">
+              <span class="status-pill" [ngClass]="'status-pill--' + row.status.toLowerCase()">{{ row.status }}</span>
+            </td>
+
+            <td class="p-2 text-ellipsis" [tooltip]="row.Namespace" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">
+              {{ row.Namespace }}
+            </td>
+
+            <!-- The server's own formatted string is rendered; only the sort uses the numeric minutes. -->
+            <td class="p-2 text-ellipsis" [tooltip]="row.IdleTimeDisplay" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">
+              {{ row.IdleTimeDisplay }}
+            </td>
+
+            <td class="p-2 text-ellipsis" [tooltip]="row.Workstation" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">
+              {{ row.Workstation }}
+            </td>
+
+            <td class="p-2 text-ellipsis" [tooltip]="row.IPAddress" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">
+              {{ row.IPAddress }}
+            </td>
+
+            <td class="p-2 text-ellipsis" [tooltip]="row.Server" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">
+              {{ row.Server }}
+            </td>
+
+            <td class="p-2 text-ellipsis">{{ row.PID }}</td>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="8" class="p-2 text-center">
+              @if (loadFailed()) {
+                <!-- Never conflated with "no sessions": on a screen about who is logged in, the
+                     difference between an empty list and an unread list is the whole answer. -->
+                <span [attr.data-testid]="'display-jobs-users-error'">{{ messages.usersReadFailed }}</span>
+              } @else if (selectedStatus()) {
+                <span [attr.data-testid]="'display-jobs-users-empty-filtered'">No sessions match this filter.</span>
+              } @else {
+                <span [attr.data-testid]="'display-jobs-users-empty'">No user sessions were found.</span>
+              }
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+
+    <!--
+      Session panel now mounted at the SHELL level (display-jobs.component.html), not here — same
+      pattern as Move Encounter's sidebar. The grid narrows when `.users-tab__body.with-sidebar` is
+      applied (driven by the shell's `showSessionPanel()` computed), but the panel itself is a sibling
+      of `.display-jobs-content-area`, not a child of this tab.
+    -->
+  </div>
+</div>

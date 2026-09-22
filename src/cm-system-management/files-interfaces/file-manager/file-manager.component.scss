@@ -34,6 +34,8 @@
   rest, ending at the p-table's own `scrollHeight="flex"` scrollbar.
 */
 
+@use 'src/cm-app/commonmixins' as *;
+
 .file-manager {
   /* First-paint-only fallback — see the runtime override this file's header comment describes. */
   height: calc(100vh - 321px);
@@ -125,40 +127,13 @@
     overflow: hidden;
 
     /*
-      PrimeNG's `scrollHeight="flex"` measures the scrollable body against `<p-table>`'s own box, but
-      `p-table` is a custom element with no default height — without forcing it (and every ancestor
-      down to `.p-datatable-wrapper`) to fill this wrapper, the measurement floats free of the actual,
-      runtime-bounded space `.fm-table-wrapper` has (which is itself bounded by `.file-manager`'s
-      measured `maxHeightPx`). That's what let the scrollbar/track render at a size unrelated to the
-      real available height or the row count — visible even at 0 files, mismatched once loaded. The
-      worklist table (`worklist.component.scss`) forces the same chain for the same reason, and does it
-      with `!important`, because PrimeNG's own `.p-datatable-flex-scrollable` rules carry the same
-      specificity as these overrides and only a load-order tie-break would otherwise decide the winner —
-      `!important` is what makes this component's own measured height win unconditionally instead of
-      leaving that to chance.
+      This grid carries the shared "virtual-scroll-grid" class (see its styleClass in the template)
+      picked up by virtualScrollGrid() in cm-app/commonmixins.scss — the flex/height chain
+      scrollHeight="flex" needs, the width: 100% fix for table-layout: auto's blank-strip gap, and the
+      row-border swap [virtualScrollItemSize]="38" needs to stay in sync. Scoped to that class, so it
+      touches no other grid even though this mixin call sits inside this component's own wrapper too.
     */
-    p-table {
-      display: flex !important;
-      flex-direction: column !important;
-      height: 100% !important;
-      min-height: 0 !important;
-    }
-
-    ::ng-deep .p-datatable {
-      display: flex !important;
-      flex-direction: column !important;
-      height: 100% !important;
-      min-height: 0 !important;
-    }
-
-    ::ng-deep .p-datatable-wrapper {
-      display: flex !important;
-      flex-direction: column !important;
-      flex: 1 1 auto !important;
-      height: 100% !important;
-      min-height: 0 !important;
-      overflow-y: auto !important;
-    }
+    @include virtualScrollGrid('virtual-scroll-grid', 38px);
   }
 
   /* Folder tree (D-2) */

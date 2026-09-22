@@ -14,35 +14,32 @@
             <h1 class="page-title mt-0">{{ title }}</h1>
           </div>
           <!--
-            Horizontal top button bar (D-9), replacing legacy's vertical right rail.
-            "Midas Interface" and "Msg Queue" are out of scope for this task — rendered disabled, they
-            route nowhere. "Refresh" is page-level (D-10). No Close button (D-11).
+            Horizontal top link bar (D-9), right-justified in line with the title, matching the
+            UX prototype. "Midas Interface" and "Msg Queue" are out of scope for this task — rendered
+            disabled, they route nowhere. No Close button (D-11).
+
+            Refresh is NOT here — it lives inside each tab's own toolbar (right of the Refresh Interval
+            selector on Processors; same top-right spot on Disks/Databases), so it always sits next to
+            the control it actually affects rather than as a page-level action separate from the tabs.
           -->
           <div class="button-group d-flex align-items-center">
             <sympl-tertiary-button
+              icon="si-activity"
               text="Midas Interface"
               [disabled]="true"
               title="Not yet available"
               [attr.data-testid]="'psm-midas-interface-btn'"
             ></sympl-tertiary-button>
             <sympl-tertiary-button
+              icon="si-message-square"
               text="Msg Queue"
               [disabled]="true"
               title="Not yet available"
               [attr.data-testid]="'psm-msg-queue-btn'"
             ></sympl-tertiary-button>
             <sympl-tertiary-button
-              icon="si-refresh-cw"
-              text="Refresh"
-              class="mirror-sympl-tools-menu -mx-1"
-              aria-label="Refresh"
-              (click)="onRefresh()"
-              [attr.data-testid]="'psm-refresh-btn'"
-            ></sympl-tertiary-button>
-            <sympl-tertiary-button
               icon="si-help-circle"
               text="Help"
-              class="mirror-sympl-tools-menu -mx-1"
               aria-label="Open Help Document"
               (click)="onHelp()"
               [attr.data-testid]="'psm-help-btn'"
@@ -64,11 +61,32 @@
               <sympl-tab name="Processors" [selected]="activeTab === 'Processors'">
                 <!--
                   Refresh Interval selector — Processors tab only (D-4), matching legacy's cboRefresh
-                  living inside tpProcessors. sympl-dropdown emits the selected key on (symplvalue).
+                  living inside tpProcessors. It governs only this tab's poll cadence, so it is scoped
+                  here rather than in the page-level header. sympl-dropdown emits the selected key on
+                  (symplvalue). Narrowed to fit its short values (0s–60s).
+
+                  No `label` prop on sympl-dropdown: that renders via its own internal `sympl-label`,
+                  which is bold and stacks ABOVE the control (sympl-label.css: `.sympl-label__text {
+                  font-weight: 700 }`, host `display: block`) — there is no prop to reposition or
+                  unbold it. A plain `<label>` to its LEFT instead, unbolded, gives full control over
+                  both; `aria-label` on the dropdown keeps the accessible name (the component reads its
+                  own inherited `aria-label` attribute whenever `label` is unset).
+
+                  Refresh (D-10) sits to the right of the dropdown, same row — the button that reloads
+                  whichever tab is active, positioned here (not page-level) so it is always adjacent to
+                  the control that governs THIS tab's own auto-refresh cadence.
                 -->
-                <div class="d-flex justify-content-end align-items-center mb-2">
+                <div class="d-flex justify-content-end align-items-center gap-2 mb-2 psm-tab-toolbar">
+                  <!--
+                    No `for`: sympl-dropdown generates its own internal input id (private, not exposed
+                    as a settable `id`/`name`-derived id), so a `for` here would point at nothing. The
+                    dropdown's own `aria-label` below carries the accessible name instead — this label
+                    is the visual pairing only.
+                  -->
+                  <span class="psm-refresh-interval-label">Refresh Interval</span>
                   <sympl-dropdown
-                    label="Refresh Interval"
+                    class="refresh-interval-select"
+                    aria-label="Refresh Interval"
                     name="refreshInterval"
                     [searchable]="false"
                     [showClear]="false"
@@ -77,17 +95,41 @@
                     (symplvalue)="onRefreshIntervalChange($event)"
                     [attr.data-testid]="'psm-refresh-interval'"
                   ></sympl-dropdown>
+                  <sympl-primary-button
+                    text="Refresh"
+                    aria-label="Refresh"
+                    (click)="onRefresh()"
+                    [attr.data-testid]="'psm-processors-refresh-btn'"
+                  ></sympl-primary-button>
                 </div>
                 <cm-processor-status-processors [processors]="processors"></cm-processor-status-processors>
               </sympl-tab>
 
               <!-- Tab 2 — Disks -->
               <sympl-tab name="Disks" [selected]="activeTab === 'Disks'">
+                <!-- Same top-right toolbar spot as Processors' Refresh button — no interval selector here. -->
+                <div class="d-flex justify-content-end align-items-center gap-2 mb-2 psm-tab-toolbar">
+                  <sympl-primary-button
+                    text="Refresh"
+                    aria-label="Refresh"
+                    (click)="onRefresh()"
+                    [attr.data-testid]="'psm-disks-refresh-btn'"
+                  ></sympl-primary-button>
+                </div>
                 <cm-processor-status-disks [disks]="disks"></cm-processor-status-disks>
               </sympl-tab>
 
               <!-- Tab 3 — Databases -->
               <sympl-tab name="Databases" [selected]="activeTab === 'Databases'">
+                <!-- Same top-right toolbar spot as Processors' Refresh button — no interval selector here. -->
+                <div class="d-flex justify-content-end align-items-center gap-2 mb-2 psm-tab-toolbar">
+                  <sympl-primary-button
+                    text="Refresh"
+                    aria-label="Refresh"
+                    (click)="onRefresh()"
+                    [attr.data-testid]="'psm-databases-refresh-btn'"
+                  ></sympl-primary-button>
+                </div>
                 <cm-processor-status-databases
                   [databases]="databases"
                   (sortChanged)="onDatabasesSortChanged($event)"

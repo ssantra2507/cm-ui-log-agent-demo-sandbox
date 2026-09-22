@@ -18,11 +18,10 @@
 .move-encounter-content-area {
   width: 100%;
   height: auto;
-  min-height: 0;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow: visible;
   transition: width 0.3s ease;
 
   /*
@@ -162,18 +161,8 @@
   min-height: 0;
 
   /*
-   * `scrollHeight="flex"` (the `.p-datatable-wrapper { height: 100% }` PrimeNG sets for it) only ever
-   * gets a real box if EVERY ancestor between here and the viewport resolves to a definite height —
-   * one broken link anywhere in that chain (the `<sympl-segment>` gap fixed in
-   * `patient-data-management.component.scss` was one such link) and the wrapper silently falls back to
-   * its content's full height, so rows overflow past the viewport with no scrollbar at all instead of
-   * scrolling. `max-height` is a hard, viewport-relative cap that does not depend on that chain being
-   * intact — it wins over `height: 100%` whenever the resolved flex height would exceed it, so the
-   * table gets a real bounded box (and therefore a working scrollbar) even if some other ancestor
-   * regresses this the same way later. The subtracted amount is this screen's own fixed chrome: the
-   * ~85px app header (`layout.component.scss`'s `.content-wrapper`) + this page's title bar, tab strip,
-   * instruction line, patient-info card/link row, and the "Encounters for ... (n)" heading above the
-   * table, plus their padding/margins.
+   * Content-based sizing to match Reports module pattern.
+   * Table scrolls internally when needed, but overall page height matches content.
    */
   .p-datatable-wrapper {
     max-height: calc(100vh - 420px);
