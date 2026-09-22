@@ -54,30 +54,72 @@ export class IndexDbService {
     });
   }
 
+  /** Resolves how many records the store holds, so a seed can tell "empty" from "already populated". */
+  private countRecords(db: IDBDatabase, storeName: string): Promise<number> {
+    return new Promise((resolve, reject) => {
+      const request = db.transaction(storeName, 'readonly').objectStore(storeName).count();
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+  }
+
+  /**
+   * Opens the database with its object store guaranteed to exist, creating the store when it is not.
+   *
+   * A store can only be created during a version change, hence the close-and-reopen at
+   * `db.version + 1`: a version change is blocked by any open connection, including this one.
+   */
+  private async openWithStore(storeName: string): Promise<IDBDatabase> {
+    const database = await this.openDb(storeName);
+    if (database.objectStoreNames.contains(storeName)) {
+      return database;
+    }
+    const nextVersion = database.version + 1;
+    database.close();
+    return this.openDb(storeName, nextVersion, (upgraded) =>
+      upgraded.createObjectStore(storeName, {
+        keyPath: FormDefinitionConstants.keyPath,
+        autoIncrement: true,
+      }),
+    );
+  }
+
   /**
    * Writes `data` as the store's only record, creating the object store first when it is missing.
    *
    * This is the one write path, and it is **never a no-op**. The previous pair of methods each had
    * a silent do-nothing branch: `addDataIntoStore` only wrote from inside `onupgradeneeded`, so an
    * already-existing database was never updated, and `updateStore` skipped everything when the
-   * store was absent — so neither could repair what the other missed. A store can only be created
-   * during a version change, hence the close-and-reopen at `db.version + 1`: a version change is
-   * blocked by any open connection, including this one.
+   * store was absent — so neither could repair what the other missed.
    */
   private async upsert(storeName: string, data): Promise<void> {
-    let database = await this.openDb(storeName);
-    if (!database.objectStoreNames.contains(storeName)) {
-      const nextVersion = database.version + 1;
-      database.close();
-      database = await this.openDb(storeName, nextVersion, (upgraded) =>
-        upgraded.createObjectStore(storeName, {
-          keyPath: FormDefinitionConstants.keyPath,
-          autoIncrement: true,
-        }),
-      );
-    }
+    const database = await this.openWithStore(storeName);
     try {
       await this.putRecord(database, storeName, data);
+    } finally {
+      database.close();
+    }
+  }
+
+  /**
+   * Seeds the store's single record **only when it holds none** — the non-destructive counterpart of
+   * `updateStore`/`addDataIntoStore`.
+   *
+   * A new-definition pill re-runs its `{ Criteria: [] }` seed on every mount, restores included, and
+   * `putRecord` clears before it adds. Routing the seed through `upsert` therefore made a restore
+   * destroy the record it was about to read: switching away from an unsaved definition and back left
+   * `{ Criteria: [] }` and an empty Fields grid, with the pill's whole cached state gone.
+   *
+   * @returns true when the seed was written, false when an existing record was left untouched.
+   */
+  public async seedIfAbsent(storeName: string, data): Promise<boolean> {
+    const database = await this.openWithStore(storeName);
+    try {
+      if ((await this.countRecords(database, storeName)) > 0) {
+        return false;
+      }
+      await this.putRecord(database, storeName, data);
+      return true;
     } finally {
       database.close();
     }

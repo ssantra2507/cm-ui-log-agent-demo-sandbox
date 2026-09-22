@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { saveAs } from 'file-saver';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
-import { FocusCriteriaDefn, FocusDefnCriteriaOrigin, MidasFunctions } from 'projects/cm-midas-api';
+import { FocusCriteriaDefn, FocusDefnCriteriaOrigin, FocusImportResult, FocusImportStatus, MidasFunctions } from 'projects/cm-midas-api';
 import { EMPTY, Subject, catchError, map, of, switchMap, take } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 import { Navigation } from 'src/cm-core/classes/navigation';
@@ -976,10 +976,25 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
             this.toastService.genericToast('File Imported Successfully', '', 'success');
             this.loadList();
           } else {
-            this.toastService.genericToast('Import failed', result?.Message ?? '', 'warning');
+            this.toastService.genericToast('Import failed', this.importFailureDetail(result, file), 'warning');
           }
         },
         error: () => this.toastService.genericToast('Import failed', '', 'warning'),
       });
+  }
+
+  /**
+   * Detail line for a failed import. A duplicate name gets the offending focus named, which legacy's
+   * fixed *"A Focus Definition with this name already exists."* never did — the name is the file's own
+   * (minus the extension), the same value `FocusImport` is keyed on, so no extra server round-trip is
+   * needed. `DuplicateName` is the whole gate — the proxy already parses Cache's sentence into that
+   * status (`FocusImportResult.FromCacheResponse`), so matching the text here too would duplicate a
+   * decision the server owns. Every other status shows the message Cache returned, verbatim.
+   */
+  private importFailureDetail(result: FocusImportResult | null | undefined, file: File): string {
+    if (result?.Status === FocusImportStatus.DuplicateName) {
+      return `A Focus Definition with this name, ${file.name.replace(/\.xml$/i, '')}, already exists`;
+    }
+    return result?.Message ?? '';
   }
 }
