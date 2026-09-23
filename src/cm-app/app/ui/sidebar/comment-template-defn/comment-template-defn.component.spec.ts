@@ -5,6 +5,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { of, Subject } from 'rxjs';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { DictionaryService } from 'src/cm-services/public-api';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { CommentTemplateDefnComponent } from './comment-template-defn.component';
 
 describe('CommentTemplateDefnComponent', () => {
@@ -148,6 +149,26 @@ describe('CommentTemplateDefnComponent', () => {
     expect(component.commentTemplatePromptsArray.at(1).get('Lines').touched)
       .withContext('touched is what reveals the inline message')
       .toBeTrue();
+  });
+
+  // The panel body scrolls, so the red text under an invalid field can be off screen: without something
+  // raised outside the form, Save looked like a button that did nothing at all.
+  it('says why the save was held when the form is invalid', () => {
+    const toastService = TestBed.inject(ToastNotificationService);
+    const errorToast = spyOn(toastService, 'ErrorToast');
+    openDrawer({
+      mode: 'edit',
+      oid: 12,
+      name: 'CDI Query',
+      code: '9',
+      functions: [],
+      prompts: [{ Comments: 'Contains ~ which Cache rejects', Lines: '1' }],
+    });
+
+    component.saveCommentTemplate();
+
+    expect(sidebarCommentsServiceMock.requestCommentTemplateSave).not.toHaveBeenCalled();
+    expect(errorToast).toHaveBeenCalledTimes(1);
   });
 
   it('hands a new template back to the screen once a name is typed', () => {
