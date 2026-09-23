@@ -611,7 +611,6 @@ export class FocusEntryComponent
               this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
               this.AccessLogSaved = true;
             } else {
-              this.accessLogApi(AccessLogAction.Modify);
               this.AccessLogSaved = true;
             }
             this.episodeOID = response;
