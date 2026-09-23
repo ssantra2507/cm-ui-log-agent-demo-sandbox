@@ -39,6 +39,7 @@ import { filter, switchMap, take, tap } from 'rxjs/operators';
 import { TypeaheadService } from 'src/cm-services/core/typeahead.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { interQualFormControls } from '../interqual/interqual-form';
+import { GeneralTestIds } from './general.testids';
 @Component({
   standalone: false,
   selector: 'cm-quality-management-general',
@@ -49,6 +50,9 @@ export class GeneralComponent
   extends MidasTabComponent<QMEvent>
   implements OnInit, OnChanges, OnDestroy, AfterViewInit
 {
+  readonly testIds: Readonly<Record<string, string>> = GeneralTestIds;
+
+
   @HostListener('wheel')
   onWheel() {
     this.typeAh.updateTypeAheadPosition(0);

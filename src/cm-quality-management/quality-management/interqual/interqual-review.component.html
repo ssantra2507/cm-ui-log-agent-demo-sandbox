@@ -9,6 +9,7 @@
         name="close"
         aria-label="Close Retrospective Review"
         (action)="close()"
+        [attr.data-testid]="testIds.closeBtn"
       ></sympl-action-button>
     </div>
   </div>
@@ -61,6 +62,7 @@
             icon="si-edit"
             [disabled]="isInquiry || isSaving"
             (click)="editReview()"
+            [attr.data-testid]="testIds.editReviewBtn"
           ></sympl-secondary-button>
           @if (isReviewCompleted) {
           <sympl-secondary-button
@@ -68,6 +70,7 @@
             icon="si-external-link"
             [disabled]="isSaving"
             (click)="bookView()"
+            [attr.data-testid]="testIds.interQualBookViewBtn"
           ></sympl-secondary-button>
           }
         </div>
@@ -88,6 +91,7 @@
             [viewonly]="isInquiry"
             [inquire]="isInquiry"
             [commentRows]="6"
+            [attr.data-testid]="testIds.interQualComments"
           ></cm-comment>
         </div>
       </div>
