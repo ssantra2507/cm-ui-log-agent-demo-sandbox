@@ -109,6 +109,20 @@ export const routes: Routes = [
     runGuardsAndResolvers: 'pathParamsChange',
   },
   /*
+   * Interface Status (System Management -> Interface Status). Top-level for the same reason
+   * system-security, files-interfaces and patient-data-management are: 'system-management' children are
+   * a bare ':FunctionCode' catch-all owned by the dictionaries screen, so MPS would be swallowed by it.
+   */
+  {
+    path: 'interface-status',
+    loadChildren: () =>
+      import('src/cm-system-management/interface-status/interface-status-routing.module').then(
+        (m) => m.interfaceStatusRoutes
+      ),
+    canActivate: [AuthenticationGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+  },
+  /*
    * Monitor Processor Status (System Manager -> Monitor Processor Status). Top-level for the same
    * reason system-security, files-interfaces and patient-data-management are: 'system-management'
    * children are a bare ':FunctionCode' catch-all owned by the dictionaries screen, so MPS would be
@@ -123,7 +137,8 @@ export const routes: Routes = [
     canActivate: [AuthenticationGuard],
     runGuardsAndResolvers: 'pathParamsChange',
   },
-  /* Display Jobs (System Management -> Display Jobs). Top-level for the same reason the three above
+  /*
+   * Display Jobs (System Management -> Display Jobs). Top-level for the same reason the three above
    * are: 'system-management' children are a bare ':FunctionCode' catch-all owned by the dictionaries
    * screen, so DJB would be swallowed by it.
    */
@@ -260,7 +275,7 @@ export const routes: Routes = [
   },
   // Fallback when no prior route is matched
   { path: '', redirectTo: '/home', pathMatch: 'full' },
-  //Wild Card Route for 404 request
+  // Wild Card Route for 404 request
   { path: '**', pathMatch: 'full', component: PageNotFoundComponent },
 ];
 

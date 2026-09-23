@@ -1492,6 +1492,30 @@ export class CMFunctionsTree {
   };
 
   /**
+   * System Management -> Interface Status (legacy `SystemManager/InterfaceStatus.vb`).
+   *
+   * `MPS` is Processor Status Monitor's own function code (`MainMDI/GetFormInstance.vb:640`), which is
+   * legacy's only launch path into this form — legacy has no menu entry of its own for it. Until
+   * Processor Status Monitor (18.36) lands, the mega-menu entry below carries the same code, so
+   * permissions and Favorites resolve to the same place they will afterwards.
+   *
+   * `MidFMNumber: 0` and no lock: this screen is a read-only monitor over live queue state with no record
+   * to lock, and `FeatureLevel.System` already pins `Navigation`'s `lockCheckID` to the constant 1.
+   */
+  public static InterfaceStatus: CMModuleFunction = {
+    IDEdit: MidasFunctions.MPS,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/interface-status/',
+    MidFMNumber: 0,
+    GlobalReference: [MidasFunctions.MPS],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+  /**
    * Display Jobs (`DJB`, legacy `SystemManager/JobStatus.vb`) — the System Manager utility that lists
    * logged-in MIDAS users and Cache background jobs, and carries the lock-out toggle, license display,
    * per-user/broadcast messaging and session terminate.
@@ -2463,6 +2487,17 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.MVENC,
       ClickAction: 'openDefaultRouteFunction',
     },
+    // Interface Status — MPS is Processor Status Monitor's code, which is legacy's only way into the
+    // form. This row is required for the same three reasons documented above: `isFunctionSupported(MPS)`
+    // must be true or `routeToPage` refuses to navigate; `openDefaultRouteFunction` has an explicit case
+    // in `sidebar.component.ts`'s `clickEventHandler`; and the temporary mega-menu entry below resolves
+    // its DisplayName from this list. Note: MPS is Processor Status Monitor's code (18.36, not yet
+    // implemented), so any user Favorite with this code was saved from that form, not Interface Status.
+    {
+      DisplayName: 'Interface Status',
+      FunctionCode: MidasFunctions.MPS,
+      ClickAction: 'openDefaultRouteFunction',
+    },
     // Display Jobs — one row, one code, for the same three reasons the System Security rows above
     // document: `isFunctionSupported(DJB)` must be true or `routeToPage` refuses to navigate;
     // `openDefaultRouteFunction` has an explicit case in `sidebar.component.ts`'s `clickEventHandler`, so
@@ -3047,6 +3082,23 @@ export class CareManagementFunctions {
         SubMenus: [
           {
             FunctionCode: MidasFunctions.MVENC,
+          },
+        ],
+      },
+      /*
+       * Interface Status — a TEMPORARY entry. Legacy has no menu entry for this form at all: it is only
+       * reachable from Processor Status Monitor's own button, which is why it carries that form's `MPS`
+       * code. When Processor Status Monitor (18.36) lands and can launch this screen itself, this group
+       * should be removed and the launch moved there; the `CMFunctionsTree.InterfaceStatus` entry and the
+       * `functionList` row both stay, because Favorites and `routeToPage` still need them.
+       */
+      {
+        FunctionCode: MidasFunctions.MPS,
+        DisplayName: 'Interface Status',
+        icon: 'si-activity',
+        SubMenus: [
+          {
+            FunctionCode: MidasFunctions.MPS,
           },
         ],
       },

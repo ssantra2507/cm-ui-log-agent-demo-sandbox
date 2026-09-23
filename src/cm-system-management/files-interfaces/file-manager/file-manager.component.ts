@@ -6,6 +6,7 @@ import {
   ElementRef,
   HostListener,
   OnInit,
+  signal,
   ViewChild,
 } from '@angular/core';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
@@ -268,6 +269,15 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
    * the tab's actual visible height regardless of how much data each holds.
    */
   public maxHeightPx: number | null = null;
+
+  /**
+   * Tracks the grid's current sort so the header icons (`si-arrow-up`/`-down`/`-up-down`) can be driven
+   * from `[ngClass]` — mirrors `ProcessorsTabComponent.sortField`/`sortOrder` (processor-status-monitor/
+   * processors-tab). No initial sort field (starts `''`), so every header renders the neutral
+   * `si-arrow-up-down` until clicked.
+   */
+  protected readonly sortField = signal('');
+  protected readonly sortOrder = signal(1);
 
   /** Every folder this product may see, `None` already removed. */
   private allNodes: FolderNode[] = [];
@@ -626,6 +636,12 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
 
   public trackByOID(_index: number, row: FileManagerFile): number {
     return row?.OID ?? -1;
+  }
+
+  /** `pSortableColumn`'s own emit on header click — mirrors `ProcessorsTabComponent.onSort` verbatim. */
+  protected onSort(event: { field: string; order: number }): void {
+    this.sortField.set(event.field);
+    this.sortOrder.set(event.order);
   }
 
   /**
