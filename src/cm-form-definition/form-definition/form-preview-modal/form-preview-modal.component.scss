@@ -4,6 +4,7 @@
  * Measurements mirror the Study details modal so the two Form Definition modals read as one family:
  * each band carries its own 16px horizontal padding, so the modal itself has none.
  */
+
 /*
  * ngx-bootstrap drops this component's element straight into `.modal-body`, which `modal.scss` makes a
  * flex column of the modal's 94dvh. A custom element is blockified as a flex item but does *not* grow,
@@ -38,6 +39,7 @@
 .form-preview-modal-title {
   @include typography-content('headingsm', --alloy-alias-color-text-strong);
   flex: 1 1 auto;
+
   /* Alloy has no 18px heading token (`headingsm` is 20px); 18/24 matches the design's `_Header1-Bold`
      and is what makes the header band exactly 40px tall. */
   font-size: 1.125rem;
@@ -77,6 +79,7 @@
   min-height: 0;
   overflow: hidden;
   padding: 0 1rem;
+
   /* `ngx-spinner` at `[fullScreen]="false"` positions itself against the nearest positioned ancestor. */
   position: relative;
 }
