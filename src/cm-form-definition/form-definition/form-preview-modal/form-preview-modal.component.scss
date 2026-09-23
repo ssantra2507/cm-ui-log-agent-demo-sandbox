@@ -4,8 +4,24 @@
  * Measurements mirror the Study details modal so the two Form Definition modals read as one family:
  * each band carries its own 16px horizontal padding, so the modal itself has none.
  */
+/*
+ * ngx-bootstrap drops this component's element straight into `.modal-body`, which `modal.scss` makes a
+ * flex column of the modal's 94dvh. A custom element is blockified as a flex item but does *not* grow,
+ * so without this the host stayed content-height and `height: 100%` on the shell below resolved against
+ * an auto-height parent - i.e. to `auto`. The footer then sat at the bottom of the *content* rather than
+ * the bottom of the modal: dead space beneath it on a tall viewport, and on a short one the shell grew
+ * past 94dvh and `.modal-content`'s `overflow: hidden` clipped `Cancel` / `Save` off screen entirely.
+ */
+:host {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
 .form-preview-modal-shell {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   height: 100%;
   min-height: 0;
@@ -46,12 +62,23 @@
   }
 }
 
-/* The renderer owns its own scrolling, so this band only has to be the flex remainder. */
+/*
+ * The renderer owns its own scrolling, so this band only has to be the flex remainder.
+ *
+ * Note for anyone tempted to make the renderer fill this band with `flex: 1` instead of its own height
+ * calc: that was tried and reverted. The renderer's scroll area sits under several Bootstrap
+ * `.row`/`.col` levels, and threading a flex chain through them collapsed it to zero height - the
+ * preview kept its title row and this modal's footer, but every previewed field disappeared.
+ */
 .form-preview-modal-body {
+  display: flex;
   flex: 1 1 auto;
+  flex-direction: column;
   min-height: 0;
   overflow: hidden;
   padding: 0 1rem;
+  /* `ngx-spinner` at `[fullScreen]="false"` positions itself against the nearest positioned ancestor. */
+  position: relative;
 }
 
 .form-preview-modal-footer {

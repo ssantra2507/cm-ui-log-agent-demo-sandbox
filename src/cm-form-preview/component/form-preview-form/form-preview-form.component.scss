@@ -21,11 +21,19 @@
   height: calc(100vh - 16.3rem);
 }
 
-/* Inside the full-screen modal the body is bounded by the modal header and footer bands. */
+/*
+ * Inside the full-screen modal the body is bounded by the modal header and footer bands.
+ *
+ * A definite height, deliberately, rather than a `flex: 1` remainder: the rows between here and the
+ * modal body are Bootstrap `.row`/`.col`, and threading a flex chain through them collapsed this band
+ * to zero height - the previewed fields vanished while the title row and footer stayed put. The basis
+ * is the modal's own `94dvh` (see `.form-preview-modal` in `cm-core/styles/modal.scss`) less the modal
+ * header and footer bands and this renderer's own chrome above the scroll area.
+ */
 .form-section-modal {
-  overflow-y: auto;
+  height: calc(94dvh - 16rem);
   min-height: 0;
-  height: calc(100dvh - 15rem);
+  overflow-y: auto;
 }
 
 .container-alignment {
