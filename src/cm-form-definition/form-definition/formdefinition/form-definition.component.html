@@ -762,7 +762,7 @@
   <div class="button-wrapper">
     <cm-app-buttons
       [theForm]="theForm"
-      (formClose)="cancelForm(theForm, theData, this.accessLog)"
+      (formClose)="onFormClose()"
       (formSaveAndClose)="saveForm(false)"
       (formSaveAndContinue)="saveForm(true)"
       [attr.data-testid]="testIds.cmAppButtons"

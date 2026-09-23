@@ -39,6 +39,7 @@ import {
   theDataInterface,
   warningMessages,
 } from 'src/cm-core/classes/constant';
+import { showUnresolvedErrorsModal } from 'src/cm-core/classes/grid-messages';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -77,6 +78,7 @@ import { CommonPropertiesService } from 'src/cm-services/core/common-properties.
 import { FocusService as coreFocusService } from 'src/cm-services/core/focus.service';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
+import { PreviewLoadFailure } from 'src/cm-form-preview/component/form-preview-form/form-preview-form.component';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { RulesTabComponent } from '../rules-tab/rules-tab.component';
@@ -86,6 +88,7 @@ import {
   StudyDetailsModalComponent,
   StudyDetailsResult,
 } from '../study-details-modal/study-details-modal.component';
+import { FormPreviewModalComponent } from '../form-preview-modal/form-preview-modal.component';
 import { IndexDbService } from './service/index-db.service';
 import { FormDefinitionTestIds } from './form-definition.testids';
 @Component({
@@ -229,6 +232,15 @@ export class FormDefinitionComponent
    * definition the user has already named.
    */
   private studyDetailsPrompted: boolean = false;
+  /** The open `Preview` modal, so a second click cannot stack a second one. */
+  private previewRef: BsModalRef;
+  /**
+   * Set when `Preview` was asked for on a definition with unsaved edits: the preview renders from the
+   * **server's** copy of the definition (legacy's `ExtScreenDefnPreview` re-reads `^MIDFD` too), so
+   * the save has to land — and its reload settle — before the modal may open, or the user previews the
+   * version they just changed away from.
+   */
+  private pendingPreviewAfterSave = false;
   entryCode: MidasFunctions;
   inquiryCode: MidasFunctions;
   public disableFocusDefnTypeList: boolean = true;
@@ -535,9 +547,14 @@ export class FormDefinitionComponent
   /** for saving form details */
   /** Changing Status value to differentiate b/w Save&close and save&continue
    * @param status - true or false
+   * @param previewAfterSave - open the Preview modal once this save has completed and reloaded.
+   *   Assigned (rather than only set by the caller) so that **any** save started from anywhere else
+   *   cancels a Preview left queued by a save the user abandoned in one of the validation dialogs
+   *   below — the modal must only ever follow the save it was queued against.
    */
-  public saveForm(status: boolean = false): void {
+  public saveForm(status: boolean = false, previewAfterSave: boolean = false): void {
     this.saveAnCancelStatus = status;
+    this.pendingPreviewAfterSave = previewAfterSave;
     this.closeEvent = 'Save';
     this.saveClicked = true;
     this.invalidTabAndFields?.clear();
@@ -559,6 +576,8 @@ export class FormDefinitionComponent
       /** Check if no fields have been added to the form */
       const fieldsTab = this.theForm?.get('fieldsTab') as FormArray;
       if (!fieldsTab || fieldsTab.length === 0) {
+        // Nothing was saved, so a queued Preview must not open (it would show the server's older copy).
+        this.pendingPreviewAfterSave = false;
         this.subSink.sink = this.formDefinitionService
           ?.userResponseModal(validationMessage?.No_Fields_Added_Error, false)
           .subscribe(() => {});
@@ -567,6 +586,7 @@ export class FormDefinitionComponent
 
       /** Build data for save method */
       if (this.isDuplicateName) {
+        this.pendingPreviewAfterSave = false;
         return;
       }
       if (this.formDefinitionService?.enableEditInfo) {
@@ -586,6 +606,9 @@ export class FormDefinitionComponent
         this.validateAnyActiveStatusChange();
       }
     } else {
+      // Invalid (or a save already in flight): this call saves nothing, so drop any queued Preview —
+      // the modal must never render a definition the server has not accepted.
+      this.pendingPreviewAfterSave = false;
       if (this.theForm?.get('name')?.invalid) {
         const InputField = this.elementRef?.nativeElement?.querySelector(`#formname input`);
         if (InputField !== null) this.renderer?.selectRootElement(InputField)?.focus();
@@ -840,7 +863,14 @@ export class FormDefinitionComponent
    */
   public saveDefinition() {
     this.theForm.addControl('SaveValidation', new FormControl(this.theData?.SaveValidation || ''));
-    this.theData = this.formDefinitionService?.saveFocusDefinition(this.theData, this.theForm, this.getRulesPayload());
+    // The fourth argument is legacy's `mbPreview`: this save is a `Save and Preview` when a Preview is
+    // queued behind it (`Focus/UserFormDefinition.vb:6979`).
+    this.theData = this.formDefinitionService?.saveFocusDefinition(
+      this.theData,
+      this.theForm,
+      this.getRulesPayload(),
+      this.pendingPreviewAfterSave
+    );
     if (this.saveAnCancelStatus === true) {
       this.subSink.sink = this.formDefinitionService?.GetSaveddata(this.theData).subscribe(
         (response: FocusCriteriaDefn) => {
@@ -848,11 +878,16 @@ export class FormDefinitionComponent
             this.formDefinitionService.fieldActiveStatusChanged = false;
             this.saveAndContinueMessage(response);
           } else {
+            // Nothing was persisted: a queued Preview would render the server's pre-save copy.
+            this.pendingPreviewAfterSave = false;
             this.handleError('Save Failed!', 'Unable to save the form');
             this.spinner?.hide();
           }
         },
-        (err) => this.handleError(err, 'Unable to save the form')
+        (err) => {
+          this.pendingPreviewAfterSave = false;
+          this.handleError(err, 'Unable to save the form');
+        }
       );
     } else {
       this.subSink.sink = this.formDefinitionService?.setRdeUserFormData(this.theData).subscribe(
@@ -861,11 +896,15 @@ export class FormDefinitionComponent
             this.formDefinitionService.fieldActiveStatusChanged = false;
             this.saveAndContinueMessage(response);
           } else {
+            this.pendingPreviewAfterSave = false;
             this.handleError('Save Failed!', 'Unable to save the form');
             this.spinner?.hide();
           }
         },
-        (err) => this.handleError(err, 'Unable to save the form')
+        (err) => {
+          this.pendingPreviewAfterSave = false;
+          this.handleError(err, 'Unable to save the form');
+        }
       );
     }
     this.AccessLogSaved = true;
@@ -958,8 +997,15 @@ export class FormDefinitionComponent
     this.theForm.get('draft').setValue(response.Draft);
     this.authentication = response.AuthenticationRequired;
     this.theForm.get('authentication').setValue(response.AuthenticationRequired);
-    this.preview = response.Preview;
-    this.theForm.get('preview').setValue(response.Preview);
+    /*
+     * `preview` ("Display rules in preview") is deliberately NOT read back from the response.
+     *
+     * Legacy's equivalent is `chkBlockRules` on the definition window — a transient per-session view
+     * option that `^MIDFD` never stores, so `GetUserFormDefinition` has no value to return and
+     * `response.Preview` is always undefined. Writing it here reset the user's toggle to `false` on
+     * every Save & continue. The toggle's own state survives through the sessionStorage round-trip
+     * (`getDataToStore` / `getStoredData`), same as the other unpersisted screen state.
+     */
     const persisted = this.saveAnCancelStatus
       ? this.indexDbService.updateStore(this.storeName, { Criteria: response.Criteria })
       : this.indexDbService.addDataIntoStore(this.storeName, response);
@@ -1007,7 +1053,25 @@ export class FormDefinitionComponent
       this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
       // The tab is already rendered on this path, so revealing it re-loads nothing — this is the
       // save's only read of the store, and it has to follow `loadData`'s write.
-      this.loadData(response).then(() => this.fieldsTabComponent?.getFieldsData(true));
+      this.loadData(response).then(() => {
+        this.fieldsTabComponent?.getFieldsData(true);
+        /*
+         * A Preview queued by `onPreview()` opens here and nowhere else — after the save committed AND
+         * after `loadData` settled, so the modal reads the reloaded definition. `rewriteURL` below runs
+         * synchronously before this callback, so `serverFormOID` is already the real, server-assigned
+         * OID even for a definition that was a negative pill slot a moment ago (`CF-024`).
+         *
+         * `revealPreview` re-reads the component's own state rather than receiving anything from
+         * `response`/`theData`: the modal must not hold a reference into the response object that the
+         * next save replaces (B-14). It also covers the case where the preview is *already* open — a
+         * second Preview click after further edits saves first and then re-points the open modal, so
+         * the refresh can never show the server's pre-edit copy.
+         */
+        if (this.pendingPreviewAfterSave) {
+          this.pendingPreviewAfterSave = false;
+          this.revealPreview();
+        }
+      });
       if (this.isNewFormSlot) {
         // Frees the negative slot too: rewriteURL overwrites whatever sat in the FormOID position.
         this.rewriteURL(response.OID);
@@ -1039,6 +1103,10 @@ export class FormDefinitionComponent
         type: this.type
       });
 
+      // Save & close: `afterSuccessfulSave` releases the definition's lock and navigates away, so the
+      // preview has to come down first — a modal lives outside this component's view and would
+      // otherwise hang over wherever the user lands (`CF-005`).
+      this.closePreviewModal();
       this.afterSuccessfulSave();
     }
   }
@@ -1319,12 +1387,203 @@ export class FormDefinitionComponent
   }
 
   /**
-   * Preview is presentation-only in this pass: the tools-bar entry exists so the header matches the
-   * design, but the preview panel it should open is not wired for Focus Definition and fixing it is
-   * out of this change's scope.
+   * `Preview` in the tools bar: renders the definition as the end user will see it.
+   *
+   * Legacy (`Focus/UserFormDefinition.vb` → `ExtScreenDefnPreview`) saves the definition first and
+   * then opens its preview window against the **server's** copy — the preview is a `UserForm_Get` on
+   * `FocusOID`, not a render of the in-memory designer state. So:
+   *
+   * - clean (or already-saved) definition → open immediately;
+   * - dirty **and valid** → save, and open only once the save *and its reload* have settled
+   *   (`saveAndContinueMessage`), because the modal needs the post-save OID and field list;
+   * - dirty **with validation errors** → `saveForm` surfaces the errors and the modal never opens.
+   *   Opening it anyway would preview a definition the server never accepted.
+   *
+   * A new, never-saved definition therefore previews only after its first successful save, which is
+   * also legacy's behaviour (its preview needs a `FocusOID`; `CF-024` — never act on a non-positive OID).
    */
   public onPreview(): void {
-    return;
+    // Gate 1, ahead of every arm below: an open Customizations panel holding unresolved errors has not
+    // committed its row to the FormArray, so previewing would render the definition without it — and on
+    // the clean arm nothing else would ever ask (`CF-021`). The tab reveals the panel's own errors; this
+    // adds the message, because the Preview click itself gets no other explanation.
+    if (this.fieldsTabComponent?.hasBlockingOpenPanel?.()) {
+      showUnresolvedErrorsModal(this.modalService);
+      return;
+    }
+    // Read-only definition: nothing to save, and the trial `Save` is withheld (B-9).
+    if (this.isInquiryMode) {
+      this.revealPreview();
+      return;
+    }
+    // `saveForm` is the single gate for everything that needs one: it revalidates (including cross-row
+    // duplicate field names) and takes over entirely on failure. The flag is consumed only on the
+    // success path, and cleared on every early exit and error arm, so a failed save can never open a
+    // stale preview. `true` = Save & continue: the designer must stay open behind the preview.
+    //
+    // `invalid` is asked alongside `dirty` because the two come apart here: `addRow()` deliberately
+    // does not dirty the form (the new row is not an edit until the user names it), so a clean-but-
+    // invalid definition is one click away and used to sail straight past every gate.
+    if (this.theForm?.dirty || this.theForm?.invalid || this.isNewFormSlot) {
+      this.saveForm(true, true);
+      return;
+    }
+    this.revealPreview();
+  }
+
+  /**
+   * Brings the preview to the front: re-points it if it is already open, otherwise opens it.
+   *
+   * A second click *refreshes* the one preview (legacy reuses its single `WebFocusEntry` window) rather
+   * than stacking a second — two live previews would also race `RulesService`'s single mutable
+   * `context`, which `cm-tab-user-fields` claims on init.
+   *
+   * Scope of that guard, precisely: `previewRef` is a **per-instance** field, so it prevents a second
+   * preview from *this* pill only, not app-wide. Two Form Definition pills each holding a preview is
+   * nonetheless unreachable through the UI — the modal is 96vw × 94dvh over a backdrop
+   * (`cm-core/styles/modal.scss`), which covers the footer pill bar, so the preview must be closed
+   * before another pill can be activated. If that modal ever stops covering the pill bar, this guard
+   * needs to move to shared state (B-11).
+   *
+   * Every caller reaches this **after** the gates in `onPreview` (and, on the dirty arm, after the save
+   * has committed and reloaded), which is what keeps the refresh from re-pointing an open modal at the
+   * server's pre-edit copy.
+   */
+  private revealPreview(): void {
+    const open = this.previewRef?.content as FormPreviewModalComponent;
+    if (open) {
+      open.refresh(this.serverFormOID, this.displayName, this.previewBlockRules, !this.isInquiryMode);
+      return;
+    }
+    this.openPreviewModal();
+  }
+
+  /**
+   * Opens the preview modal over the designer.
+   *
+   * `blockRules` is the inverse of this screen's `Display rules in preview` toggle: legacy's flag is
+   * worded the other way round (`chkBlockRules` → `PreviewBlockRules`), and it is a *preview* setting
+   * only — nothing about it is persisted with the definition.
+   *
+   * The trial `Save` is withheld in inquiry mode: it runs on-save rule evaluation against the user's
+   * entries and persists nothing (legacy's `FormDataSave()` always returns `False`), but a read-only
+   * viewer has no business entering data at all.
+   */
+  private openPreviewModal(): void {
+    // `CF-024` — a negative pill slot is a client-side discriminator; the preview's `UserForm_Init`
+    // would take a lock against a study that does not exist.
+    if (this.previewRef?.content || !(this.serverFormOID > 0)) {
+      return;
+    }
+    const modalOptions = Utilities.getModalOptions<FormPreviewModalComponent>(
+      {
+        formOID: this.serverFormOID,
+        studyName: this.displayName,
+        blockRules: this.previewBlockRules,
+        allowTrialSave: !this.isInquiryMode,
+      },
+      'form-preview-modal'
+    );
+    // Nothing in the preview is persisted, so a backdrop dismiss loses nothing — unlike Study details,
+    // which guards an edit that has not been applied yet.
+    modalOptions.ignoreBackdropClick = false;
+    this.previewRef = this.modalService.show(FormPreviewModalComponent, modalOptions);
+    const content = this.previewRef?.content as FormPreviewModalComponent;
+    // All three arms converge on one guarded teardown. They are not mutually exclusive: a load failure
+    // emits `loadFailed` and *then* closes, so it also raises `cancelled`, and both precede `onHidden`.
+    // Without the guard inside `settlePreview()` the same teardown ran up to three times per close.
+    this.subSink.sink = content?.cancelled?.subscribe(() => this.settlePreview());
+    this.subSink.sink = content?.loadFailed?.subscribe((failure: PreviewLoadFailure) => {
+      this.settlePreview();
+      this.toastService.genericToast(failure?.message, failure?.detail, 'error');
+    });
+    // Escape (and any other dismissal ngx-bootstrap performs itself) hides the modal without going
+    // through the component's `cancel()`, so `cancelled` never fires and the ref would stay set with a
+    // live `content` — making the tools-bar entry look dead (same fix as `openStudyDetails`).
+    this.subSink.sink = this.previewRef?.onHidden?.subscribe(() => this.settlePreview());
+  }
+
+  /**
+   * Drops the preview reference and undoes its global rule-service state, once per close however the
+   * close arrived. Idempotent — the earliest arm to fire wins and the rest no-op.
+   */
+  private settlePreview(): void {
+    if (!this.previewRef) {
+      return;
+    }
+    this.previewRef = null;
+    this.resetSharedRulesState();
+  }
+
+  /**
+   * `PreviewBlockRules` for the launch — the **inverse** of the `Display rules in preview` toggle.
+   *
+   * Legacy's control is worded the other way round (`chkBlockRules`, "Disable Rules in Preview",
+   * `Focus/UserFormDefinition.vb:5331`) and its value goes to `PreviewBlockRules` verbatim
+   * (`:17220`). This screen's toggle was re-worded to the positive by design, so the value has to be
+   * inverted on the way out or the flag does the opposite of what the user was shown (**B-1**).
+   *
+   * Read off this component's own control, never a service singleton (**B-11**).
+   */
+  private get previewBlockRules(): boolean {
+    return !(this.theForm?.getRawValue()?.preview ?? this.preview);
+  }
+
+  /**
+   * Undoes the global rule-service state the preview's trial save sets.
+   *
+   * `RulesService` is `providedIn: 'root'` with a single mutable context, and the trial save flips
+   * `setValidationDisplayStatus(true)` / `setclikedsaveformStatus(true)` **app-wide** — so a preview
+   * left those flags on for every other open pill, which then started showing validation errors the
+   * user never triggered. Same reset this screen already performs on its own init (`:381`).
+   *
+   * The `context` release matters just as much. `cm-tab-user-fields` claims the singleton on init
+   * (`user-fields.component.ts:392`) but only re-claims it when
+   * `formRawData?.Name !== context?.formRawData?.Name` (`:167`, `:298`, `:415`, `:461`, `:664`). Left
+   * pointing at the preview's destroyed component, any background surface whose form shares the
+   * previewed definition's **name** compares equal, declines to re-claim, and then drives its rules
+   * through a dead context. Dropping the reference makes that comparison always differ, so the next
+   * surface to render re-claims unconditionally.
+   */
+  private resetSharedRulesState(): void {
+    this.rulesService?.setValidationDisplayStatus(false);
+    this.rulesService?.setclikedsaveformStatus(false);
+    if (this.rulesService) {
+      this.rulesService.context = null;
+    }
+  }
+
+  /**
+   * Tears the preview modal down. Called when the pill closes and on destroy — a modal is rendered
+   * outside this component's view, so nothing else would remove it (`CF-005`).
+   */
+  private closePreviewModal(): void {
+    if (!this.previewRef) {
+      return;
+    }
+    const ref = this.previewRef;
+    this.previewRef = null; // before `hide()`, so the `onHidden` arm above no-ops
+    ref.hide();
+    this.resetSharedRulesState();
+  }
+
+  /**
+   * The footer's `Close`. Takes the preview down before `cancelForm` runs, for two reasons: the modal
+   * lives outside this component's view, so the lock release and navigation `cancelForm` performs would
+   * leave it hanging over the next screen (`CF-005`); and `cancelForm` only raises its unsaved-changes
+   * prompt while `modalService.getModalsCount() === 0`, so an open preview would suppress the prompt
+   * entirely and discard the user's edits silently. `BsModalService.hide` decrements that count
+   * synchronously, so by the time `cancelForm` asks, the preview is no longer counted.
+   */
+  public onFormClose(): void {
+    this.closePreviewModal();
+    this.cancelForm(this.theForm, this.theData, this.accessLog);
+  }
+
+  /** Closes the preview modal with the pill, then runs the base teardown. */
+  public override ngOnDestroy(): void {
+    this.closePreviewModal();
+    super.ngOnDestroy();
   }
 
   /** Shows/hides the `Settings` popover through the web component's own API. */
@@ -1408,6 +1667,16 @@ export class FormDefinitionComponent
       return;
     }
     this.theForm?.get(control)?.setValue(value);
+    /*
+     * `preview` is the one display option that is never persisted (see `loadData`), so it must not
+     * make the definition dirty: marking it so would put an unsaved-changes prompt on the pill, and
+     * make `Preview` itself trigger a save, for a view option the server has no field for.
+     */
+    if (control === 'preview') {
+      this.setHeaderSectionConfig();
+      this.cdRef.detectChanges();
+      return;
+    }
     this.onSettingChanged();
   }
 
@@ -1599,6 +1868,9 @@ export class FormDefinitionComponent
     });
     this.subSink.sink = this.openItemsService?.pillCloseEvent?.subscribe((event: closePillEventData) => {
       if (event?.id === this.footerItemIndex) {
+        // A modal lives outside this component's view, so closing the pill would otherwise leave the
+        // preview hanging over whatever the user navigates to next (`CF-005`).
+        this.closePreviewModal();
         this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
       }
     });

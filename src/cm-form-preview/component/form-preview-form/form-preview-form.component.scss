@@ -1,0 +1,52 @@
+@use 'src/cm-app/commonmixins' as *;
+
+/* Standalone-route chrome: the renderer sits under the app header, divided by a top rule. */
+.form-divide {
+  padding: 1.25rem;
+  border: 0.125rem;
+  border-top-style: solid;
+  border-top-color: var(--alloy-alias-color-border-subtle);
+}
+
+/* Modal chrome: the modal header already provides the divider, so drop the rule and the outer pad. */
+.form-divide-embedded {
+  padding: 0;
+}
+
+.form-section-nonmodal-focus {
+  height: calc(100vh - 17.9rem);
+}
+
+.form-section-nonmodal {
+  height: calc(100vh - 16.3rem);
+}
+
+/* Inside the full-screen modal the body is bounded by the modal header and footer bands. */
+.form-section-modal {
+  overflow-y: auto;
+  min-height: 0;
+  height: calc(100dvh - 15rem);
+}
+
+.container-alignment {
+  overflow-x: auto;
+  margin-left: 0.938rem;
+  margin-right: 0.938rem;
+}
+
+.left-6-px {
+  left: -0.375rem !important;
+}
+
+.rde-form-heading {
+  @include typography-content('headingsm', --alloy-alias-color-text-default);
+}
+
+.focus-card {
+  @include commonStyles(background-color var(--alloy-alias-color-background-light));
+  margin: 0.75rem 3.5rem 0;
+}
+
+.focus-card-embedded {
+  margin: 0.5rem 0 0;
+}

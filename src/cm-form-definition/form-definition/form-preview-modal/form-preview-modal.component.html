@@ -1,0 +1,75 @@
+<!--
+  Three stacked bands - header, body, footer - matching the Study details modal's structure so the two
+  Form Definition modals read the same. Bootstrap's `.row`/`.col` is deliberately not used: its
+  negative gutter margins pull a separator past the 16px inset.
+-->
+<div class="form-preview-modal-shell">
+  <div class="form-preview-modal-header">
+    <span class="form-preview-modal-title" [attr.data-testid]="testIds.title">{{ headerText }}</span>
+    <button
+      type="button"
+      class="form-preview-modal-close"
+      aria-label="Close preview"
+      (click)="cancel()"
+      [attr.data-testid]="testIds.closeBtn"
+    >
+      <i class="si si-x"></i>
+    </button>
+  </div>
+
+  <!--
+    The renderer stays in the DOM from the first frame - it is what issues the `UserForm_Init` /
+    `UserForm_Get` pair - but its own template is gated on its `loaded` flag, so the band is empty until
+    the round trip lands. The spinner covers exactly that window, so the shell never reads as a broken
+    empty modal (B-10). It is scoped to this band, not `fullScreen`, or it would sit over the backdrop
+    and the definition screen behind it.
+  -->
+  <div class="form-preview-modal-body">
+    <ngx-spinner
+      name="formPreviewModal"
+      [showSpinner]="!previewReady"
+      [fullScreen]="false"
+      type="ball-clip-rotate"
+      size="medium"
+      color="var(--alloy-alias-color-graphic-brand)"
+      bdColor="rgba(255,255,255,0.6)"
+      [attr.data-testid]="testIds.spinner"
+    ></ngx-spinner>
+    <cm-form-preview-form
+      [formOID]="formOID"
+      [blockRules]="blockRules"
+      [allowTrialSave]="allowTrialSave"
+      [releaseLockOnInit]="false"
+      [embedded]="true"
+      (ready)="onReady()"
+      (loadFailed)="onLoadFailed($event)"
+    ></cm-form-preview-form>
+  </div>
+
+  <!--
+    Cancel then Save, per the repo's footer contract. `Save` is omitted rather than disabled on a
+    read-only definition: there is nothing the user could do to enable it, so a greyed button would
+    only be noise. The band itself stays in both states so the modal's height does not change.
+  -->
+  <div class="form-preview-modal-footer">
+    <div class="form-preview-modal-separator"></div>
+    <div class="form-preview-modal-actions" [ngClass]="{ 'pb-sm-3': isIOSDevice() }">
+      <sympl-secondary-button
+        id="form-preview-cancel"
+        type="button"
+        text="Cancel"
+        (click)="cancel()"
+        [attr.data-testid]="testIds.cancelBtn"
+      ></sympl-secondary-button>
+      @if (allowTrialSave) {
+      <sympl-primary-button
+        id="form-preview-save"
+        type="button"
+        text="Save"
+        (click)="save()"
+        [attr.data-testid]="testIds.saveBtn"
+      ></sympl-primary-button>
+      }
+    </div>
+  </div>
+</div>
