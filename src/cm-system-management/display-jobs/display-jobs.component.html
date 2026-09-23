@@ -41,7 +41,7 @@
             -->
             @if (canOpenMessageQueue) {
               <sympl-tertiary-button
-                icon="si-mail"
+                icon="si-message-square"
                 text="Message Queue"
                 class="mirror-sympl-tools-menu -mx-1"
                 aria-label="Open Message Queue"
@@ -50,7 +50,7 @@
             }
 
             <sympl-tertiary-button
-              icon="si-file-text"
+              icon="si-shield"
               text="License Info"
               class="mirror-sympl-tools-menu -mx-1"
               aria-label="Open License Information"
@@ -97,7 +97,6 @@
             [icon]="isLockedOut() ? 'si-unlock' : 'si-lock'"
             [text]="isLockedOut() ? messages.removeLockTitle : messages.lockOutTitle"
             [disabled]="isTogglingLockOut()"
-            class="-mx-1"
             [class.lockout-toggle--remove]="isLockedOut()"
             (click)="onToggleLockOut()"
             [attr.data-testid]="'display-jobs-lockout-toggle-button'"
@@ -107,7 +106,6 @@
             type="button"
             icon="si-refresh-cw"
             text="Refresh"
-            class="-mx-1"
             (click)="onRefresh()"
             [attr.data-testid]="'display-jobs-refresh-button'"
           ></sympl-primary-button>

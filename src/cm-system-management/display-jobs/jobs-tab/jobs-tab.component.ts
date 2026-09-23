@@ -80,8 +80,14 @@ export class JobsTabComponent extends CleanUpComponent implements OnInit {
     });
   }
 
-  /** PrimeNG row-identity. PID is unique per Cache process. */
-  protected trackByPid = (index: number, row: DisplayJobsJobRow): number => row?.PID ?? index;
+  /**
+   * PrimeNG row-identity. **Not** `PID` — unlike a MIDAS+ `SessionID` (Users tab), a Cache job's `PID`
+   * is not guaranteed unique across the returned set (observed: the API returns 43 jobs, legacy shows
+   * all 43, but keying rows by `PID` silently collapsed 8 of them under Angular's `NgFor` diffing). This
+   * grid is read-only with no selection to preserve identity across (`jobs-tab.component.ts` header
+   * comment), so the array position is a safe, always-unique key.
+   */
+  protected trackByIndex = (index: number): number => index;
 
   protected onSort(event: { field: string; order: number }): void {
     this.sortField.set(event.field);
