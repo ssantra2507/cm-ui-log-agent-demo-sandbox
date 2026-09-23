@@ -84,6 +84,49 @@
   ::ng-deep .sympl-dropdown {
     min-height: 2.125rem;
   }
+
+  /*
+   * The option panel, matched to the app's other dropdown panels — the ng-select list in Employee
+   * Lookup (`controls.scss:1109`, `bodysm`) is the reference: `bodysm` text in a 36px row, and no
+   * padding band above the first option or below the last.
+   *
+   * Alloy's own deep rules in `sympl-dropdown.css` set the panel's `padding: 1rem 0` and give each
+   * option a 4px/8px row. They are overridden here rather than globally because every other consumer
+   * in this repo scopes its panel corrections the same way (see `neonatal.component.scss:115`,
+   * `fields-tab-v2.component.scss:818`) — a global rule would re-skin every `sympl-dropdown` in the
+   * product.
+   *
+   * The doubled class is what wins on specificity: Alloy's selectors carry three and four classes, so
+   * a single class behind `::ng-deep` only ties and would be decided by stylesheet load order.
+   */
+  ::ng-deep .sympl-callout__content.sympl-callout__content {
+    padding: 0;
+  }
+
+  /*
+   * 2px on the panel box itself, and the same on the scroll container so a rounded corner is not
+   * squared off by the content clipped inside it (`sympl-dropdown.css` puts `overflow-y: auto` on
+   * `.sympl-callout` and `overflow-x: clip` on the content).
+   */
+  ::ng-deep .sympl-callout.sympl-callout,
+  ::ng-deep .sympl-callout__content.sympl-callout__content {
+    border-radius: 0.125rem;
+  }
+
+  /* `li`, not `button` — `renderItems` emits list items; a `button` selector matches nothing. */
+  ::ng-deep li.sympl-dropdown-item.sympl-dropdown-item {
+    align-items: center;
+    display: flex;
+    font-family: var(--alloy-alias-type-bodysm-font);
+    font-size: var(--alloy-alias-type-bodysm-size);
+    /*
+     * The row is 36px by construction, not by a `min-height`: 20px of `bodysm` line box plus the 8px
+     * above and below. Stating it as padding keeps the box correct if the token ever moves, and the
+     * flex centring holds the text mid-row if an option ever wraps.
+     */
+    line-height: var(--alloy-alias-type-bodysm-height);
+    padding: 0.5rem 0.625rem;
+  }
 }
 
 /*

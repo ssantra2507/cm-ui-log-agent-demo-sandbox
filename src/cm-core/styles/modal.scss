@@ -168,6 +168,19 @@ modal-container .document-details {
     height: auto;
     resize: none;
     border-bottom-right-radius: 10px;
+
+    /*
+     * The shared `.modal-content` above pairs `resize: both` with `overflow: hidden auto`, which the
+     * resize grip needs. With `resize: none` and `height: auto` this modal never scrolls (its
+     * `scrollHeight` equals its `clientHeight`, error message shown or not), so the only thing the
+     * overflow still did was make this box a *clipping ancestor*: Alloy's `sympl-callout` positions
+     * the Focus Type panel with floating-ui's `flip()`, whose boundary is the nearest clipping
+     * ancestor. The 128px option panel had only 86px of room below the field inside this 308px box,
+     * so it flipped and opened upward (AB#1760328) even though the viewport had 364px to spare.
+     * `sympl-dropdown` hardcodes `direction: "bottom-start"` and forwards no placement prop, so
+     * un-clipping this box is the only lever the call site has.
+     */
+    overflow: visible;
   }
 }
 
