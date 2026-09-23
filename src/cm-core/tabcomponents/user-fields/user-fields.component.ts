@@ -512,6 +512,11 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
       })
       .catch((error) => {
         console.log(error);
+      })
+      .finally(() => {
+        // finishLoading() may have deferred userFieldLoaded$ to false while this on-load rules pass ran;
+        // release it now so callers awaiting the signal (e.g. the module spinner) are not blocked indefinitely.
+        this.fieldRulesService.setUserFieldLoaded(true);
       });
   }
 
@@ -867,6 +872,9 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     }
     if (this.enteredTab && this.isfromOninitCheck && this.patchCompleted) {
       this.processOnLoad();
+    } else if (!status) {
+      // Release deferred signal so callers awaiting userFieldLoaded$ are not blocked indefinitely.
+      this.fieldRulesService.setUserFieldLoaded(true);
     }
   }
 
