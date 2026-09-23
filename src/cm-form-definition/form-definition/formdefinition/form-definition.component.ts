@@ -861,6 +861,7 @@ export class FormDefinitionComponent
   public saveDefinition() {
     this.theForm.addControl('SaveValidation', new FormControl(this.theData?.SaveValidation || ''));
     this.theData = this.formDefinitionService?.saveFocusDefinition(this.theData, this.theForm, this.getRulesPayload());
+    this.spinner?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     if (this.saveAnCancelStatus === true) {
       this.subSink.sink = this.formDefinitionService?.GetSaveddata(this.theData).subscribe(
         (response: FocusCriteriaDefn) => {
@@ -869,10 +870,13 @@ export class FormDefinitionComponent
             this.saveAndContinueMessage(response);
           } else {
             this.handleError('Save Failed!', 'Unable to save the form');
-            this.spinner?.hide();
           }
+          this.spinner?.hide();
         },
-        (err) => this.handleError(err, 'Unable to save the form')
+        (err) => {
+          this.handleError(err, 'Unable to save the form');
+          this.spinner?.hide();
+        }
       );
     } else {
       this.subSink.sink = this.formDefinitionService?.setRdeUserFormData(this.theData).subscribe(
@@ -882,10 +886,13 @@ export class FormDefinitionComponent
             this.saveAndContinueMessage(response);
           } else {
             this.handleError('Save Failed!', 'Unable to save the form');
-            this.spinner?.hide();
           }
+          this.spinner?.hide();
         },
-        (err) => this.handleError(err, 'Unable to save the form')
+        (err) => {
+          this.handleError(err, 'Unable to save the form');
+          this.spinner?.hide();
+        }
       );
     }
     this.AccessLogSaved = true;

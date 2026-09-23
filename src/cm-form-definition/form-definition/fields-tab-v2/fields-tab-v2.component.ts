@@ -944,6 +944,11 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    * `memberOfOptionsFor`, but as the `{key, text}` options `sympl-dropdown` takes. `validateMemberOfList`
    * returns plain field names, so `key` and `text` are both that name.
    *
+   * `validateMemberOfList` always prepends `''` as a "no selection" placeholder for the legacy
+   * `dx-select-box`, which renders a blank item natively. `sympl-dropdown` has no such affordance — it
+   * already gets a clear button from `[showClear]` — so an unfiltered `''` becomes a real, selectable,
+   * blank-looking option instead of the built-in "No results found" state.
+   *
    * Cached the same way as `memberOfOptionsFor` and invalidated alongside it, rather than mapped inline
    * on every call — see `responseTypeItems` for why a fresh array per render is the wrong shape for a
    * `sympl-dropdown`'s `[options]`.
@@ -953,7 +958,9 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     if (this.memberOfItemsByFieldId.has(fieldId)) {
       return this.memberOfItemsByFieldId.get(fieldId);
     }
-    const items = this.memberOfOptionsFor(row).map((name) => ({ key: name, text: name }));
+    const items = this.memberOfOptionsFor(row)
+      .filter((name) => name !== '')
+      .map((name) => ({ key: name, text: name }));
     this.memberOfItemsByFieldId.set(fieldId, items);
     return items;
   }
