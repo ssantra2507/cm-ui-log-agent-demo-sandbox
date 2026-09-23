@@ -324,6 +324,14 @@ export class MessageBoardComponent
     return this.isAuthor(message) || this.hasMBALL();
   }
 
+  /** Returns true when the message EndDate is in the past (expired) */
+  isExpired(message: MsgBoardMessageDefinition): boolean {
+    if (!message?.EndDate) return false;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return new Date(message.EndDate) < today;
+  }
+
   /** Format time string for display */
   formatTime(timeString?: string): string {
     if (!timeString) {
