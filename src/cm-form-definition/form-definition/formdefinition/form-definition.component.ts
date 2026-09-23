@@ -232,6 +232,15 @@ export class FormDefinitionComponent
    * definition the user has already named.
    */
   private studyDetailsPrompted: boolean = false;
+  /** The open `Preview` modal, so a second click cannot stack a second one. */
+  private previewRef: BsModalRef;
+  /**
+   * Set when `Preview` was asked for on a definition with unsaved edits: the preview renders from the
+   * **server's** copy of the definition (legacy's `ExtScreenDefnPreview` re-reads `^MIDFD` too), so
+   * the save has to land — and its reload settle — before the modal may open, or the user previews the
+   * version they just changed away from.
+   */
+  private pendingPreviewAfterSave = false;
   /**
    * True when this mount is a **restore** of a pill that already existed, false on its first mount.
    *
