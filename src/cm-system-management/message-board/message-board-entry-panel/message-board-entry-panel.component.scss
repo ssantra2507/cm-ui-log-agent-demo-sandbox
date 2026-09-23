@@ -193,6 +193,15 @@ form {
   width: 100%;
 }
 
+// Every cm-text/cm-date/cm-time/cm-dictionary control is wrapped in a .form-icon-wrapper so the
+// shared rule in controls.scss (.form-icon-wrapper:focus-within button.fa-times) can reveal the
+// control's clear ("x") button while the field has focus. Without a wrapper the global
+// .form-icon.fa-times { display: none; } keeps that button hidden for good.
+.form-icon-wrapper {
+  position: relative;
+  width: 100%;
+}
+
 // Input sizing for cm-text, cm-date, cm-time - scoped to this component.
 // Border/focus/invalid colors are deliberately left to the shared .form-control /
 // .form-icon-field / .form-icon-field-invalid classes (cm-core/styles/controls.scss) so
