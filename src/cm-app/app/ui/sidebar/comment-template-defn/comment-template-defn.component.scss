@@ -87,6 +87,21 @@
     border-top: 0.0625rem solid var(--alloy-comp-color-table-border-default);
   }
 
+  // Popped-out drawer: shorter wrapper so the footer clears the bottom of the overlay, and bottom
+  // padding restored on the Cancel/Save row since it no longer sits flush against the sidebar edge
+  &.ctd-popout {
+    .side-bar-wrapper {
+      height: 85%;
+    }
+
+    .ctd-panel-footer {
+      padding-bottom: 1rem;
+    }
+    .button-pad-comm-temp{
+      margin-right:0.7rem;
+    }
+  }
+
   // Spacing comes from the parent's flex gap, so labels carry no margin of their own
   .ctd-panel-label {
     font-size: 0.8125rem;
