@@ -29,8 +29,8 @@ import { CoreService } from 'src/cm-services/core/core.service';
 import { EnvironmentService } from 'src/cm-services/core/environment.service';
 import { LoaderInterceptor } from 'src/cm-services/core/loader-interceptor.service';
 import { TokenInterceptorService } from 'src/cm-services/public-api';
-import { forkJoin } from 'rxjs';
-import { finalize } from 'rxjs/operators';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { SymplBindingModule, SymplFormBindingModule } from '@symplr-ux/alloy-ng';
 import { ToastComponent } from 'src/cm-core/toast/toast.component';
 import { DashboardComponent } from 'src/cm-dashboard/dashboard/dashboard.component';
@@ -62,7 +62,9 @@ export function preloadReviewCriteriaParameters(coreService: CoreService) {
     return forkJoin([
       coreService.getSiteParameter('INTERQUALMRS?'),
       coreService.getSiteParameter('MCG GUIDELINES?'),
-    ]).pipe(finalize(() => undefined)).toPromise().then(() => undefined);
+    ]).pipe(
+      catchError(() => of(null))
+    ).toPromise().then(() => undefined);
   };
 }
 
