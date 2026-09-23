@@ -21,7 +21,6 @@
   height: calc(100vh - 16.3rem);
 }
 
-<<<<<<< HEAD
 /*
  * Inside the full-screen modal the body is bounded by the modal header and footer bands.
  *
@@ -35,13 +34,6 @@
   height: calc(94dvh - 16rem);
   min-height: 0;
   overflow-y: auto;
-=======
-/* Inside the full-screen modal the body is bounded by the modal header and footer bands. */
-.form-section-modal {
-  overflow-y: auto;
-  min-height: 0;
-  height: calc(100dvh - 15rem);
->>>>>>> 97a73578f (Refactor FormPreviewComponent and FormDefinitionService for improved structure and functionality)
 }
 
 .container-alignment {
