@@ -259,6 +259,14 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   /** The response type that makes a container store its members as a grid. */
   private static readonly gridResponseType = 'GRID';
 
+  /**
+   * Each row's own `Mandatory` value, kept while `applyMandatoryEnablement` forces Required on — so
+   * changing the response type back to one that *can* be left blank restores what the user chose rather
+   * than the forced tick. A `WeakMap` rather than a control on the row: rows are serialised for save with
+   * `getRawValue()`, and this is view state that must not reach the payload.
+   */
+  private readonly mandatoryBeforeLock = new WeakMap<FormGroup, boolean>();
+
   private readonly selectedRow = signal<FormGroup | null>(null);
 
   private readonly openConfigRow = signal<FormGroup | null>(null);
@@ -642,6 +650,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     row.get('isCustomize')?.setValue(!!data?.isCustomize, { emitEvent: false });
     row.get('MemberOfDisabled')?.setValue(this.isMemberOfDisabled(data), { emitEvent: false });
     this.applyActiveEnablement(row, deactivatedNames);
+    this.applyMandatoryEnablement(row);
   }
 
 
@@ -731,6 +740,50 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       active?.disable({ emitEvent: false });
     } else {
       active?.enable({ emitEvent: false });
+    }
+  }
+
+  /**
+   * Required (legacy `Mandatory`) is not answerable for the response types in
+   * `ExcludeList.ExcludeFromMandatory`: those rows show a ticked, greyed box — the value is *forced* on,
+   * not merely locked, because for these types the field is never something the user can leave blank.
+   *
+   * The value the row had before the lock is kept in `mandatoryBeforeLock` so changing the response type
+   * back to an answerable one restores what the user actually chose instead of leaving the forced tick
+   * behind as a real Required.
+   *
+   * It has to be the *control*, not only the cell's `[disabled]` binding: `sympl-check-box` +
+   * `formControlName` resolves Alloy's `SymplValueAccessorDirective`, whose `setDisabledState` writes
+   * the element's `disabled` property from the control's state — and that write lands *after* the
+   * template's own `[disabled]` binding in the same change-detection pass, so a `[disabled]="true"` on
+   * an enabled control was immediately overwritten with `false` and never re-applied (the binding's
+   * cached value was already `true`, so Angular saw nothing to update). Disabling the control makes
+   * both writes agree.
+   *
+   * Enabling is skipped in inquiry mode: `applyInquiryLock` disables the whole FormArray, and an
+   * enabled child takes its ancestors back out of DISABLED.
+   */
+  private applyMandatoryEnablement(row: FormGroup): void {
+    const mandatory = row?.get('Mandatory');
+    if (!mandatory) {
+      return;
+    }
+    if (ExcludeList.ExcludeFromMandatory?.includes(row.get('ResponseValidation')?.get('Name')?.value)) {
+      if (!this.mandatoryBeforeLock.has(row)) {
+        this.mandatoryBeforeLock.set(row, !!mandatory.value);
+      }
+      // Set before disabling: the tick is what the user sees, and a disabled control still reports its
+      // value through `getRawValue()`, which is how the save payload is built.
+      mandatory.setValue(true, { emitEvent: false });
+      mandatory.disable({ emitEvent: false });
+    } else {
+      if (this.mandatoryBeforeLock.has(row)) {
+        mandatory.setValue(this.mandatoryBeforeLock.get(row), { emitEvent: false });
+        this.mandatoryBeforeLock.delete(row);
+      }
+      if (!this.isInquiryMode()) {
+        mandatory.enable({ emitEvent: false });
+      }
     }
   }
 
@@ -954,6 +1007,20 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       row?.get('SystemField')?.value ||
       (this.isRdeForm && this.fieldTabService?.fieldFacilityCheckForRDE(row))
     );
+  }
+
+  /**
+   * Required (legacy `Mandatory`) is meaningless for response types that store nothing the user answers
+   * — containers (Group, Tab), decorations (Label, Line, Space, Image, HTML code) and derived values
+   * (Computed, Categorical, the Elapsed types) — plus Check box, which is always answerable. The list is
+   * `ExcludeList.ExcludeFromMandatory`, the same source the legacy tab's config panel reads.
+   *
+   * The response-type test is `applyMandatoryEnablement`'s job (see there for why it must disable the
+   * control rather than rely on this binding); reading `disabled` here is what keeps the cell in step
+   * with it, the same shape the Active cell uses.
+   */
+  public isRequiredLocked(row: AbstractControl): boolean {
+    return this.isRowReadOnly(row as FormGroup) || !!row?.get('Mandatory')?.disabled;
   }
 
   /** Response type is fixed once the field is stored in a way that makes the type load-bearing. */
@@ -1331,6 +1398,8 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       copy.get('FieldID')?.setValue(this.nextFieldId());
       copy.get('LocationToStore')?.setValue('');
       copy.get('isCustomize')?.setValue(false);
+      // The copy carries the source's response type, so it inherits the source's Required lock too.
+      this.applyMandatoryEnablement(copy);
       this.fieldsTab.insert(index + 1, copy);
       copy.markAsDirty();
       this.selectedRow.set(copy);
@@ -1415,6 +1484,8 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
         row.get('isCustomize')?.setValue(false);
         // Copied fields have never been saved here, so they are all pending changes.
         row.get('Edited')?.setValue(true);
+        // Copied with their response type, so with that type's Required lock.
+        this.applyMandatoryEnablement(row);
         row.markAsDirty();
         newIdBySourceId.set(Number(data?.FieldID), fieldId);
         copied.push(row);
@@ -1556,6 +1627,14 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
         this.suppressRowEvents--;
       }
     }
+    // Required is answerable for some types and not others, so the new type decides whether that
+    // checkbox stays live.
+    this.suppressRowEvents++;
+    try {
+      this.applyMandatoryEnablement(row);
+    } finally {
+      this.suppressRowEvents--;
+    }
     // A row can become (or stop being) a container purely by changing its response type.
     this.refreshMemberOfNames();
     this.invalidateMemberOfOptions();
@@ -1659,28 +1738,51 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    * `sympl-dropdown` is bound with `[value]`/`(symplvalue)`, not `formControlName` (see
    * `onResponseTypeChange`), so `newName` is written onto `MemberOf.Name` here. Optional so the specs,
    * which pre-set `Name` themselves, keep working.
+   *
+   * The container is resolved by name, so both ends of that lookup have to be non-blank and has to be a
+   * *different* row. Without those guards the row found itself — a row whose `MemberOf.Name` somehow
+   * equalled its own `Criteria` matched itself, `target.MemberOf.Name === Criteria` was then trivially
+   * true, and the circular-pairing modal fired reading "X cannot be a member of X, X already a member of
+   * X" on a field the user had never given a container. A blank name was just as bad: it matched the
+   * first unnamed row (an Add Row that has not been typed into yet) and bound that row's `FieldID` into
+   * `MemberOf.OID`, quietly making an empty Member Of point at something. `isMemberChained` in the
+   * legacy tab guards the same two cases (`data?.Criteria !== ''`, `data.MemberOf?.Name !== ''`).
    */
   public onMemberOfChange(row: FormGroup, newName?: string): void {
     if (this.suppressRowEvents > 0) {
       return;
     }
     const memberOfName = row?.get('MemberOf')?.get('Name');
+    const ownName = row?.get('Criteria')?.value;
     if (newName !== undefined) {
+      // A field can never contain itself, so its own name is not a container — it is "no container".
+      // `validateMemberOfList` already keeps the row's own name out of the options, so this only ever
+      // rejects a value the control was never offered.
+      const picked = newName === ownName ? '' : (newName ?? '');
+      // Echo guard, like `onActiveChange`'s: `sympl-dropdown` emits `symplvalue` from a `@Watch('value')`,
+      // so *every* write to the `[value]` binding comes back as a change event — a rename propagating
+      // into the cell, or the grid re-rendering the row, not only a pick. Re-entering on those would
+      // flag the row Edited on a pure re-render, and re-run the container lookup against whichever row
+      // the reused cell context now points at. Nothing changed, so there is nothing to apply.
+      if (picked === (memberOfName?.value ?? '')) {
+        return;
+      }
       this.suppressRowEvents++;
       try {
-        memberOfName?.setValue(newName);
+        memberOfName?.setValue(picked);
       } finally {
         this.suppressRowEvents--;
       }
     }
-    const target = this.fieldsTab?.getRawValue()?.find((value) => value?.Criteria === memberOfName?.value);
+    const selectedName = memberOfName?.value;
+    const target = selectedName
+      ? this.fieldsTab?.getRawValue()?.find((value) => value?.Criteria === selectedName && value?.Criteria !== ownName)
+      : undefined;
 
     if (target) {
       row.get('MemberOf')?.get('OID')?.setValue(target.FieldID);
-      if (target.MemberOf?.Name && target.MemberOf.Name === row.get('Criteria')?.value) {
-        const message = `${row.get('Criteria')?.value} cannot be a member of ${target.Criteria}, ${
-          target.Criteria
-        } already a member of ${row.get('Criteria')?.value}`;
+      if (target.MemberOf?.Name && target.MemberOf.Name === ownName) {
+        const message = `${ownName} cannot be a member of ${target.Criteria}, ${target.Criteria} already a member of ${ownName}`;
         const modalOptions = this.formDefinitionService?.modalWindowConfig(message, false, false);
         modalOptions.ignoreBackdropClick = true;
         this.modalService?.show(MessageComponent, modalOptions);

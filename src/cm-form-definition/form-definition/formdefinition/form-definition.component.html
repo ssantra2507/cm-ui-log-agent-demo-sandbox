@@ -307,7 +307,7 @@
                     offers two positions, top and bottom (see `getMenuList`).
                   -->
                   <div class="add-row-button">
-                    @if (activeIndex !== 'Rules') {
+                    @if (showAddRow) {
                     <sympl-secondary-button
                       #Addrow1
                       id="Addrow1"
@@ -439,13 +439,6 @@
                         [theModel]="qualifyingCriteria"
                         [placeHolder]="placeHolderText.quality"
                         [theForm]="theForm.get('qualifyingTab')"
-                        class="textarea-comment"
-                        [ngClass]="{
-                          'textarea-comment-small': formDefinitionService?.enableEditInfo,
-                          'textarea-header-small':
-                            (draft || authentication || displayDeactivatedItems || preview) &&
-                            !formDefinitionService?.enableEditInfo
-                        }"
                         [attr.data-testid]="testIds.cmAppQualifyingCriteriaTab"
                       ></cm-app-qualifying-criteria-tab>
                     </sympl-tab>
@@ -455,13 +448,6 @@
                         [theModel]="qualifyingCriteria"
                         [theForm]="theForm.get('qualifyingTab')"
                         [placeHolder]="''"
-                        class="textarea-comment"
-                        [ngClass]="{
-                          'textarea-comment-small': formDefinitionService?.enableEditInfo,
-                          'textarea-header-small':
-                            (draft || authentication || displayDeactivatedItems || preview) &&
-                            !formDefinitionService?.enableEditInfo
-                        }"
                         [attr.data-testid]="testIds.cmAppQualifyingCriteriaTab2"
                       ></cm-app-qualifying-criteria-tab>
                     </sympl-tab>

@@ -1172,6 +1172,21 @@ describe('FormDefinitionComponent', () => {
     });
   });
 
+  // ====== showAddRow ======
+  describe('showAddRow', () => {
+    it('should show Add Row on tabs that own a row grid', () => {
+      component.activeIndex = 'Fields';
+      expect(component.showAddRow).toBeTrue();
+    });
+
+    ['Rules', 'Qualifying Criteria', 'Description', 'Form'].forEach((tab) => {
+      it(`should hide Add Row on the ${tab} tab`, () => {
+        component.activeIndex = tab;
+        expect(component.showAddRow).toBeFalse();
+      });
+    });
+  });
+
   // ====== setBreadCrumbValues ======
   describe('setBreadCrumbValues', () => {
     it('should set single breadcrumb for new form', () => {
