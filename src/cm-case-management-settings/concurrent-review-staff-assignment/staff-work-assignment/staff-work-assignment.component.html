@@ -45,12 +45,11 @@
               <button
                 type="button"
                 class="employee-sort-button"
-                [class.employee-sorted]="sortColumn === column.key"
                 (click)="$event.stopPropagation(); toggleSort(column.key)"
               >
                 {{ column.label }}
-                <sympl-icon [name]="sortIcon(column.key)" size="sm"></sympl-icon>
                 <span class="visually-hidden">Sort {{ nextSortDirection(column.key) }}</span>
+                <sympl-icon [name]="sortIcon(column.key)" size="sm"></sympl-icon>
               </button>
             </th>
           }

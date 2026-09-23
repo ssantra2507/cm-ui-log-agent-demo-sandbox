@@ -117,6 +117,9 @@ export class StaffWorklistRescheduleReviewsComponent extends MidasTabComponent<H
     { key: 'Status', label: 'Status' },
   ];
 
+  /** There is something to sort. Drives the header's sort affordance, which is hidden on an empty grid. */
+  readonly hasRows = computed(() => this.rows().length > 0);
+
   /** Rows in the active sort order, each carrying its FormArray index. */
   readonly sortedRows = computed<RescheduleRowView[]>(() => {
     const direction = this.sortAscending() ? 1 : -1;
@@ -342,6 +345,10 @@ export class StaffWorklistRescheduleReviewsComponent extends MidasTabComponent<H
   }
 
   toggleSort(column: RescheduleSortColumn): void {
+    // An empty grid shows no sort affordance, so a click on the header changes nothing.
+    if (!this.hasRows()) {
+      return;
+    }
     if (this.sortColumn() === column) {
       this.sortAscending.update((ascending) => !ascending);
     } else {

@@ -47,16 +47,25 @@
           </colgroup>
           <thead>
             <tr class="ctd-header-row">
-              <th class="ctd-header-cell" [attr.aria-sort]="sortAscending() ? 'ascending' : 'descending'">
-                <button
-                  type="button"
-                  class="ctd-sort-button"
-                  [attr.aria-label]="'Sort by template name, currently ' + (sortAscending() ? 'ascending' : 'descending')"
-                  (click)="toggleSort()"
-                >
+              <th
+                class="ctd-header-cell"
+                [attr.aria-sort]="totalCount() ? (sortAscending() ? 'ascending' : 'descending') : null"
+              >
+                <!-- With no rows there is nothing to sort, so the header is plain text rather than a
+                     button offering an arrow that would do nothing. -->
+                @if (totalCount()) {
+                  <button
+                    type="button"
+                    class="ctd-sort-button"
+                    [attr.aria-label]="'Sort by template name, currently ' + (sortAscending() ? 'ascending' : 'descending')"
+                    (click)="toggleSort()"
+                  >
+                    Template Name
+                    <sympl-icon [name]="sortAscending() ? 'si-arrow-up' : 'si-arrow-down'" size="sm"></sympl-icon>
+                  </button>
+                } @else {
                   Template Name
-                  <sympl-icon [name]="sortAscending() ? 'si-arrow-up' : 'si-arrow-down'" size="sm"></sympl-icon>
-                </button>
+                }
               </th>
               <th class="ctd-header-cell">Code</th>
               <th class="ctd-header-cell">Areas where available</th>

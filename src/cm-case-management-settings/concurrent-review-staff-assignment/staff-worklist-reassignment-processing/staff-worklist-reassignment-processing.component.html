@@ -68,19 +68,24 @@
             @for (column of sortableColumns; track column.key) {
               <th
                 class="reassign-table-header"
-                [attr.aria-sort]="sortDirection(column.key)"
+                [attr.aria-sort]="hasRows ? sortDirection(column.key) : null"
                 (click)="toggleSort(column.key)"
               >
-                <button
-                  type="button"
-                  class="reassign-sort-button"
-                  [class.reassign-sorted]="sortColumn === column.key"
-                  (click)="$event.stopPropagation(); toggleSort(column.key)"
-                >
+                <!-- With no rows there is nothing to sort, so the header is plain text rather than a
+                     button offering an arrow that would do nothing. -->
+                @if (hasRows) {
+                  <button
+                    type="button"
+                    class="reassign-sort-button"
+                    (click)="$event.stopPropagation(); toggleSort(column.key)"
+                  >
+                    {{ column.label }}
+                    <span class="visually-hidden">Sort {{ nextSortDirection(column.key) }}</span>
+                    <sympl-icon [name]="sortIcon(column.key)" size="sm"></sympl-icon>
+                  </button>
+                } @else {
                   {{ column.label }}
-                  <sympl-icon [name]="sortIcon(column.key)" size="sm"></sympl-icon>
-                  <span class="visually-hidden">Sort {{ nextSortDirection(column.key) }}</span>
-                </button>
+                }
               </th>
             }
             <th class="reassign-table-header"></th>

@@ -87,6 +87,17 @@
     font-size: 0.8125rem;
     color: var(--alloy-alias-color-text-default);
   }
+
+  // The border-color above outranks the global .form-icon-field-invalid rule, so the invalid
+  // border is restated here to keep the red outline on fields that failed validation.
+  ::ng-deep .form-control.form-icon-field-invalid {
+    border-color: var(--alloy-alias-color-status-critical-strong);
+
+    &:focus {
+      border-color: var(--alloy-alias-color-status-critical-strong);
+      box-shadow: 0 0 0.25rem 0 var(--alloy-alias-color-status-critical-default);
+    }
+  }
 }
 
 // Scan outcome returned by hCMCriticalEventScanSet

@@ -25,20 +25,26 @@
         <tr>
           @for (column of sortableColumns; track column.key) {
             <th
-              class="swrr-table-header swrr-table-header-sortable"
-              [attr.aria-sort]="sortDirection(column.key)"
+              class="swrr-table-header"
+              [class.swrr-table-header-sortable]="hasRows()"
+              [attr.aria-sort]="hasRows() ? sortDirection(column.key) : null"
               (click)="toggleSort(column.key)"
             >
-              <button
-                type="button"
-                class="swrr-sort-button"
-                [class.swrr-sorted]="sortColumn() === column.key"
-                (click)="$event.stopPropagation(); toggleSort(column.key)"
-              >
+              <!-- With no rows there is nothing to sort, so the header is plain text rather than a
+                   button offering an arrow that would do nothing. -->
+              @if (hasRows()) {
+                <button
+                  type="button"
+                  class="swrr-sort-button"
+                  (click)="$event.stopPropagation(); toggleSort(column.key)"
+                >
+                  {{ column.label }}
+                  <span class="visually-hidden">Sort {{ nextSortDirection(column.key) }}</span>
+                  <sympl-icon [name]="sortIcon(column.key)" size="sm"></sympl-icon>
+                </button>
+              } @else {
                 {{ column.label }}
-                <sympl-icon [name]="sortIcon(column.key)" size="sm"></sympl-icon>
-                <span class="visually-hidden">Sort {{ nextSortDirection(column.key) }}</span>
-              </button>
+              }
             </th>
           }
         </tr>
