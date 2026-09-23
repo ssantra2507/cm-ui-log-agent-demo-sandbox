@@ -529,7 +529,7 @@
                               [id]="'qmProviderActions_' + eventIndex + '_' + childi"
                               [items]="providerActionsMenu(physiciansGroup, eventIndex, childi)"
                               (selected)="onProviderActionSelected($event.detail, eventIndex, childi)"
-                              [attr.data-testid]="testIds.providerActionsQuickMenu + '-' + ('qmProviderActions_' + eventIndex + '_' + childi) + '-' + $index"
+                              [attr.data-testid]="testIds.providerActionsQuickMenu + '-' + eventIndex + '-' + childi"
                             ></sympl-quick-menu>
                           </div>
                         </div>
