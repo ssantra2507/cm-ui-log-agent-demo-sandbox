@@ -10,7 +10,8 @@
  * Do not edit the class manually.
  */
 
-export interface RecordDeleteResult { 
+export interface RecordDeleteResult {
     Succeeded?: boolean;
     Message?: string;
+    IsRefusal?: boolean;
 }

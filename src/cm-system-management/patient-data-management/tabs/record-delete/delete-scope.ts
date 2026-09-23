@@ -192,6 +192,66 @@ export const NO_DELETE_SCOPE: DeleteScope = {
 };
 
 /**
+ * Rebuilds a {@link DeleteScope} from an untrusted snapshot, field by field, with **restrictive**
+ * defaults.
+ *
+ * The restore path's source is session storage, which is client-writable, and on this screen a
+ * tampered scope is a tampered *delete target* — `canDelete` is the one field in it that decides
+ * whether the matrix's secured refusal fires. Assigning the persisted object straight onto the signal
+ * (which is what the tab did before) let a hand-edited `canDelete: true` reach the confirmation and the
+ * request. The two flags are therefore coerced the same way the server-payload mappers coerce them
+ * (`=== true`, see {@link treeSelectionFromNode} / {@link episodeSelectionFromRecord}) rather than being trusted for
+ * being already typed `boolean` — TypeScript's type is a compile-time claim about a value that arrived
+ * as JSON.
+ *
+ * Direction of each default is deliberate: `canDelete` falls to **`false`** and `isSecured` rises to
+ * **`true`**, so a snapshot that has lost either flag presents as *not* deletable rather than as
+ * deletable. `kind` and `source` fall back to `'none'` when they are not a member of their union, which
+ * makes an unrecognised scope inert — `checkAllowDelete` aborts on `'none'`.
+ *
+ * Note what this deliberately does **not** attempt: it cannot tell whether the OIDs and globref
+ * describe a record the user may see. That is not knowable on the client at all, and is why
+ * `CM.Application/RecordDelete/Commands/RecordDeleteAuthority.cs` re-reads the verdict from IRIS inside
+ * the locked window. This function keeps a tampered snapshot from *looking* permitted; the server is
+ * what keeps it from *being* permitted.
+ */
+export const sanitizeDeleteScope = (scope: DeleteScope | null | undefined): DeleteScope | null => {
+  if (!scope) {
+    return null;
+  }
+
+  const text = (value: unknown): string => `${value ?? ''}`;
+  const oid = (value: unknown): number => (Number(value) > 0 ? Number(value) : 0);
+
+  const kind = KNOWN_SCOPE_KINDS.includes(scope.kind) ? scope.kind : 'none';
+
+  return {
+    source: KNOWN_SCOPE_SOURCES.includes(scope.source) ? scope.source : 'none',
+    kind,
+    patOID: oid(scope.patOID),
+    encOID: oid(scope.encOID),
+    epOID: oid(scope.epOID),
+    // Never `Number()`d — a composite subscript such as `'67,1,2,'` would truncate to 67 and delete a
+    // different record. See this module's header.
+    epInfo: text(scope.epInfo),
+    global: text(scope.global),
+    globalName: text(scope.globalName),
+    level: text(scope.level),
+    functionCode: text(scope.functionCode),
+    canDelete: scope.canDelete === true,
+    isSecured: scope.isSecured !== false,
+    nodeText: text(scope.nodeText),
+    rowText: text(scope.rowText),
+    columnZeroHeader: text(scope.columnZeroHeader),
+    description: text(scope.description) || NOTHING_SELECTED_DESCRIPTION,
+  };
+};
+
+const KNOWN_SCOPE_KINDS: DeleteScopeKind[] = ['patient', 'encounter', 'episodes', 'episode', 'none'];
+
+const KNOWN_SCOPE_SOURCES: DeleteScopeSource[] = ['tree', 'list', 'none'];
+
+/**
  * The outcome of the permission matrix.
  *
  * - `allow` — proceed without asking. Legacy never returns this; every path it permits asks first.
@@ -544,9 +604,20 @@ const confirmMessage = (scope: DeleteScope, pluraliseEncounters: boolean): strin
  * covers the other half of the same problem (legacy leaking the lock on its failure path) and the
  * server releases in a `finally` regardless.
  *
- * The client-side evaluation is a **convenience gate, not the authority** — the server re-runs the
- * real checks. It cannot be otherwise: `canDelete` and `isSecured` arrive from the server and a
- * client could always be stale.
+ * ## Which half of this matrix the server also enforces
+ *
+ * **Step 2 is enforced twice.** `canDelete` / `isSecured` arrive from the server and a client can be
+ * stale or edited, so `CM.Application/RecordDelete/Commands/RecordDeleteAuthority.cs` re-reads IRIS's
+ * own `PatExplorerGet` / `PatExplorerDetailsGet` verdict inside the locked window, immediately before
+ * the `PatDel*` call. Step 2 here is genuinely a convenience gate over an enforced rule.
+ *
+ * **Steps 3 and 4 are not.** There is no server-side counterpart to them, and no way to add one
+ * cheaply: legacy's `CheckAllowDelete` (`PatDelete.vb:383`) is a `Private Function` of the form, absent
+ * from `ServerClasses.vb`, `ServerMethods.vb` and both `ServerFactory.vb`, and its inputs include the
+ * *rendered tree caption*. So these rules are client-authoritative in this product exactly as they are
+ * in legacy — a caller posting straight to the API bypasses them in both. Stated rather than implied,
+ * because the previous wording here claimed the server re-ran "the real checks", which was true of
+ * step 2 only.
  */
 export const checkAllowDelete = (scope: DeleteScope): AllowDeleteVerdict => {
   if (scope.kind === 'none') {

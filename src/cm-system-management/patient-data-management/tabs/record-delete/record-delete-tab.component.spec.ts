@@ -2,9 +2,9 @@ import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { BehaviorSubject, of, Subject } from 'rxjs';
+import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 
-import { AccessLogAction } from 'projects/cm-midas-api';
+import { AccessLogAction, MidasFunctions } from 'projects/cm-midas-api';
 import { CMComponent } from 'src/cm-model/public-api';
 import { PatientLookupDetails } from 'src/cm-model/patient';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
@@ -14,12 +14,152 @@ import { PatientService } from 'src/cm-services/core/patient.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { RecordDeleteDataService } from 'src/cm-services/system-management/record-delete.service';
 
+import { DeleteScope } from './delete-scope';
 import { RecordDeleteTabComponent } from './record-delete-tab.component';
 import {
+  DELETE_TRANSPORT_ERROR_MESSAGE,
   NONE_SELECTED_MESSAGE,
   OTHER_WINDOWS_OPEN_MESSAGE,
+  UNKNOWN_FAILURE_REASON,
   WORKLIST_OPEN_MESSAGE,
+  deletionFailedMessage,
 } from './record-delete.constants';
+
+// ---------------------------------------------------------------------------
+// Shared harness
+// ---------------------------------------------------------------------------
+
+/** The patient this tab is loaded for, i.e. legacy's `FormPatientInfo.PatientOID`. */
+const THIS_PATIENT = 100;
+
+const mockRouter = { navigate: jasmine.createSpy('navigate') };
+
+const mockRecordDelete = {
+  getRecordTree: jasmine.createSpy('getRecordTree').and.returnValue(of({})),
+  getRecordTreeDetails: jasmine.createSpy('getRecordTreeDetails').and.returnValue(of({})),
+  deletePatient: jasmine.createSpy('deletePatient').and.returnValue(of({ Succeeded: true, Message: '' })),
+  deleteEncounter: jasmine.createSpy('deleteEncounter').and.returnValue(of({ Succeeded: true, Message: '' })),
+  deleteEpisodes: jasmine.createSpy('deleteEpisodes').and.returnValue(of({ Succeeded: true, Message: '' })),
+  deleteSingleEpisode: jasmine.createSpy('deleteSingleEpisode').and.returnValue(of({ Succeeded: true, Message: '' })),
+  releaseLock: jasmine.createSpy('releaseLock').and.returnValue(of(true)),
+};
+
+let patientLookupDetails: BehaviorSubject<PatientLookupDetails | null>;
+const mockPatientService = {
+  get patientLookupDetails() {
+    return patientLookupDetails;
+  },
+};
+
+const mockAccessLogService = {
+  setAccessLogAction: jasmine.createSpy('setAccessLogAction'),
+  addAuditLog: jasmine.createSpy('addAuditLog').and.returnValue(of(1)),
+};
+
+const mockAuthenticationService = {
+  isUserLoggedIn: jasmine.createSpy('isUserLoggedIn').and.returnValue(true),
+  loggedIn: true,
+  /** Defaults to granted; the `NAV`-gating tests set it to false explicitly. */
+  hasFunctionOrWorklistFunctionSecurity: jasmine
+    .createSpy('hasFunctionOrWorklistFunctionSecurity')
+    .and.returnValue(true),
+};
+
+const mockToastService = {
+  ErrorToast: jasmine.createSpy('ErrorToast'),
+  genericToast: jasmine.createSpy('genericToast'),
+  successToast: jasmine.createSpy('successToast'),
+};
+
+const mockBsModalService = {
+  show: jasmine.createSpy('show').and.returnValue({ content: {}, hide: () => undefined }),
+  onHide: new Subject<void>(),
+  onHidden: new Subject<void>(),
+};
+
+/** The open-pill registry. `getItemList` is the only member the D-5 gate touches. */
+const mockOpenItems = {
+  getItemList: jasmine.createSpy('getItemList').and.returnValue([] as CMComponent[]),
+};
+
+/**
+ * One open pill. Defaults to *live* (`isHidden: false`) and to an unrelated module on an unrelated
+ * patient, so each test states only the one attribute it is about.
+ */
+function pill(overrides: Partial<CMComponent> = {}): CMComponent {
+  return {
+    componentKey: `RE|999|0|0`,
+    route: '/risk-mgmt/event',
+    isHidden: false,
+    ...overrides,
+  } as CMComponent;
+}
+
+/** The title/message/icon the last `openMessage` call pushed into the modal. */
+function lastMessageArgs(): { title: string; message: string } {
+  return mockBsModalService.show.calls.mostRecent().args[1].initialState;
+}
+
+/** Every mock back to its default. Called by each suite's own `beforeEach`. */
+function resetMocks(): void {
+  patientLookupDetails = new BehaviorSubject<PatientLookupDetails | null>(null);
+
+  Object.values(mockRecordDelete).forEach((spy) => {
+    (spy as jasmine.Spy).calls.reset();
+  });
+  mockRecordDelete.getRecordTree.and.returnValue(of({}));
+  mockRecordDelete.getRecordTreeDetails.and.returnValue(of({}));
+  mockRecordDelete.deletePatient.and.returnValue(of({ Succeeded: true, Message: '' }));
+  mockRecordDelete.deleteEncounter.and.returnValue(of({ Succeeded: true, Message: '' }));
+  mockRecordDelete.deleteEpisodes.and.returnValue(of({ Succeeded: true, Message: '' }));
+  mockRecordDelete.deleteSingleEpisode.and.returnValue(of({ Succeeded: true, Message: '' }));
+  mockRecordDelete.releaseLock.and.returnValue(of(true));
+
+  mockOpenItems.getItemList.calls.reset();
+  mockOpenItems.getItemList.and.returnValue([]);
+  mockBsModalService.show.calls.reset();
+  mockBsModalService.show.and.returnValue({ content: {}, hide: () => undefined });
+  mockAccessLogService.setAccessLogAction.calls.reset();
+  mockAccessLogService.setAccessLogAction.and.returnValue({ Action: AccessLogAction.Modify } as never);
+  mockAccessLogService.addAuditLog.calls.reset();
+  mockAccessLogService.addAuditLog.and.returnValue(of(1));
+  mockToastService.ErrorToast.calls.reset();
+  mockToastService.genericToast.calls.reset();
+  mockRouter.navigate.calls.reset();
+  mockAuthenticationService.hasFunctionOrWorklistFunctionSecurity.calls.reset();
+  mockAuthenticationService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
+}
+
+/**
+ * Builds the tab with every dependency mocked.
+ *
+ * `cd.detectChanges` is stubbed rather than the template rendered: the template hosts a PrimeNG
+ * `p-table`, which throws on `scrollHeight` in ChromeHeadless. These are logic tests.
+ */
+async function createTab(): Promise<ComponentFixture<RecordDeleteTabComponent>> {
+  await TestBed.configureTestingModule({
+    imports: [RecordDeleteTabComponent],
+    providers: [
+      { provide: Router, useValue: mockRouter },
+      { provide: RecordDeleteDataService, useValue: mockRecordDelete },
+      { provide: PatientService, useValue: mockPatientService },
+      { provide: AccessLogService, useValue: mockAccessLogService },
+      { provide: AuthenticationService, useValue: mockAuthenticationService },
+      { provide: ToastNotificationService, useValue: mockToastService },
+      { provide: BsModalService, useValue: mockBsModalService },
+      { provide: OpenitemsService, useValue: mockOpenItems },
+    ],
+    schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  }).compileComponents();
+
+  const fixture = TestBed.createComponent(RecordDeleteTabComponent);
+  fixture.componentInstance.isInquiry = false;
+  spyOn(
+    (fixture.componentInstance as unknown as { cd: { detectChanges: () => void } }).cd,
+    'detectChanges'
+  ).and.stub();
+  return fixture;
+}
 
 /**
  * Covers **D-5**, legacy's `FormsOpenForPatient` gate (`PatDelete.vb:482-527`).
@@ -39,112 +179,10 @@ import {
  */
 describe('RecordDeleteTabComponent — D-5 open-windows gate', () => {
   let component: RecordDeleteTabComponent;
-  let fixture: ComponentFixture<RecordDeleteTabComponent>;
-
-  /** The patient this tab is loaded for, i.e. legacy's `FormPatientInfo.PatientOID`. */
-  const THIS_PATIENT = 100;
-
-  const mockRouter = { navigate: jasmine.createSpy('navigate') };
-
-  const mockRecordDelete = {
-    getRecordTree: jasmine.createSpy('getRecordTree').and.returnValue(of({})),
-    getRecordTreeDetails: jasmine.createSpy('getRecordTreeDetails').and.returnValue(of({})),
-    deletePatient: jasmine.createSpy('deletePatient').and.returnValue(of({ Succeeded: true, Message: '' })),
-    deleteEncounter: jasmine.createSpy('deleteEncounter').and.returnValue(of({ Succeeded: true, Message: '' })),
-    deleteEpisodes: jasmine.createSpy('deleteEpisodes').and.returnValue(of({ Succeeded: true, Message: '' })),
-    deleteSingleEpisode: jasmine.createSpy('deleteSingleEpisode').and.returnValue(of({ Succeeded: true, Message: '' })),
-    releaseLock: jasmine.createSpy('releaseLock').and.returnValue(of(true)),
-  };
-
-  let patientLookupDetails: BehaviorSubject<PatientLookupDetails | null>;
-  const mockPatientService = {
-    get patientLookupDetails() {
-      return patientLookupDetails;
-    },
-  };
-
-  const mockAccessLogService = {
-    setAccessLogAction: jasmine.createSpy('setAccessLogAction'),
-    addAuditLog: jasmine.createSpy('addAuditLog').and.returnValue(of(1)),
-  };
-
-  const mockAuthenticationService = {
-    isUserLoggedIn: jasmine.createSpy('isUserLoggedIn').and.returnValue(true),
-    loggedIn: true,
-  };
-
-  const mockToastService = {
-    ErrorToast: jasmine.createSpy('ErrorToast'),
-    genericToast: jasmine.createSpy('genericToast'),
-    successToast: jasmine.createSpy('successToast'),
-  };
-
-  const mockBsModalService = {
-    show: jasmine.createSpy('show').and.returnValue({ content: {}, hide: () => undefined }),
-    onHide: new Subject<void>(),
-    onHidden: new Subject<void>(),
-  };
-
-  /** The open-pill registry. `getItemList` is the only member the gate touches. */
-  const mockOpenItems = {
-    getItemList: jasmine.createSpy('getItemList').and.returnValue([] as CMComponent[]),
-  };
-
-  /**
-   * One open pill. Defaults to *live* (`isHidden: false`) and to an unrelated module on an unrelated
-   * patient, so each test states only the one attribute it is about.
-   */
-  function pill(overrides: Partial<CMComponent> = {}): CMComponent {
-    return {
-      componentKey: `RE|999|0|0`,
-      route: '/risk-mgmt/event',
-      isHidden: false,
-      ...overrides,
-    } as CMComponent;
-  }
-
-  /** The title/message/icon the last `openMessage` call pushed into the modal. */
-  function lastMessageArgs(): { title: string; message: string } {
-    return mockBsModalService.show.calls.mostRecent().args[1].initialState;
-  }
 
   beforeEach(async () => {
-    patientLookupDetails = new BehaviorSubject<PatientLookupDetails | null>(null);
-
-    Object.values(mockRecordDelete).forEach((spy) => (spy as jasmine.Spy).calls.reset());
-    mockOpenItems.getItemList.calls.reset();
-    mockOpenItems.getItemList.and.returnValue([]);
-    mockBsModalService.show.calls.reset();
-    mockBsModalService.show.and.returnValue({ content: {}, hide: () => undefined });
-    mockAccessLogService.setAccessLogAction.calls.reset();
-    mockAccessLogService.setAccessLogAction.and.returnValue({ Action: AccessLogAction.Modify } as never);
-    mockAccessLogService.addAuditLog.calls.reset();
-    mockAccessLogService.addAuditLog.and.returnValue(of(1));
-    mockToastService.ErrorToast.calls.reset();
-    mockRouter.navigate.calls.reset();
-
-    await TestBed.configureTestingModule({
-      imports: [RecordDeleteTabComponent],
-      providers: [
-        { provide: Router, useValue: mockRouter },
-        { provide: RecordDeleteDataService, useValue: mockRecordDelete },
-        { provide: PatientService, useValue: mockPatientService },
-        { provide: AccessLogService, useValue: mockAccessLogService },
-        { provide: AuthenticationService, useValue: mockAuthenticationService },
-        { provide: ToastNotificationService, useValue: mockToastService },
-        { provide: BsModalService, useValue: mockBsModalService },
-        { provide: OpenitemsService, useValue: mockOpenItems },
-      ],
-      schemas: [CUSTOM_ELEMENTS_SCHEMA],
-    }).compileComponents();
-
-    fixture = TestBed.createComponent(RecordDeleteTabComponent);
-    component = fixture.componentInstance;
-    component.isInquiry = false;
-
-    // The template hosts a PrimeNG p-table, which throws on `scrollHeight` in ChromeHeadless. These are
-    // logic tests, so change detection is stubbed rather than the template rendered.
-    spyOn((component as unknown as { cd: { detectChanges: () => void } }).cd, 'detectChanges').and.stub();
+    resetMocks();
+    component = (await createTab()).componentInstance;
 
     // A patient is loaded, and nothing is selected in the tree or the list — the state the earlier
     // patient-scoped implementations silently skipped the gate in. The gate no longer reads either, and
@@ -274,5 +312,269 @@ describe('RecordDeleteTabComponent — D-5 open-windows gate', () => {
 
       expect(component.refusalMessage()).toBe(NONE_SELECTED_MESSAGE);
     });
+  });
+});
+
+/**
+ * The cross-form launch to Patient Explorer, gated on the **target's** function code.
+ *
+ * `launch-paths-pattern.md` §5: an affordance that launches another secured function is an entry point
+ * into that function, so it is gated on `NAV` — holding `PTDEL` says nothing about holding Patient
+ * Explorer. Offering the link and letting the route's own guard bounce the user is a worse outcome than
+ * not offering it, and it is the behaviour two sibling call sites still have
+ * (`move-encounter-tab.component.ts:341`, `patheader.component.ts:193` both navigate to
+ * `/pt-explorer/NAV/…` with no check) — which is why this is asserted here rather than assumed.
+ *
+ * The template `@if` is the same predicate as the method, but it is not exercised here: rendering this
+ * template needs `patientOID > 0`, which mounts the PrimeNG `p-table` that throws in ChromeHeadless.
+ * What these tests cover is the *control*, which is the half that has to hold.
+ */
+describe('RecordDeleteTabComponent — Patient Explorer launch gating (NAV)', () => {
+  let component: RecordDeleteTabComponent;
+
+  beforeEach(async () => {
+    resetMocks();
+    component = (await createTab()).componentInstance;
+    component.patientOID.set(THIS_PATIENT);
+  });
+
+  it('asks about NAV with the mega menu`s own argument shape', () => {
+    component.canOpenPatientExplorer();
+
+    // `menu.service.ts traverseCMFunctionForAccess`: checkAuth on, checkWorklist off (this is not a
+    // worklist launch), checkEditFromView off, moduleFunction on so an unlicensed module hides the link.
+    expect(mockAuthenticationService.hasFunctionOrWorklistFunctionSecurity).toHaveBeenCalledWith(
+      MidasFunctions.NAV,
+      true,
+      false,
+      false,
+      true
+    );
+  });
+
+  it('gates on NAV, not on this tab`s own PTDEL', () => {
+    mockAuthenticationService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+    expect(component.canOpenPatientExplorer()).toBeFalse();
+
+    mockAuthenticationService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
+    expect(component.canOpenPatientExplorer()).toBeTrue();
+    expect(mockAuthenticationService.hasFunctionOrWorklistFunctionSecurity.calls.mostRecent().args[0]).toBe(
+      MidasFunctions.NAV
+    );
+  });
+
+  it('does not navigate when NAV is denied, even if the handler is called directly', () => {
+    // The regression: the gate lived only in the template, so a keyboard path, a stale reference or a
+    // future caller reached the navigate anyway.
+    mockAuthenticationService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+
+    component.openPatientExplorer();
+
+    expect(mockRouter.navigate).not.toHaveBeenCalled();
+  });
+
+  it('navigates to the patient`s Patient Explorer route when NAV is granted', () => {
+    component.openPatientExplorer();
+
+    // Same route shape as `patheader.component.ts handlePTLink()`. No encounter is implied, hence 0.
+    expect(mockRouter.navigate).toHaveBeenCalledWith(['/pt-explorer/', 'NAV', THIS_PATIENT, 0]);
+  });
+
+  it('does not navigate before a patient is selected, however the permission stands', () => {
+    component.patientOID.set(0);
+
+    component.openPatientExplorer();
+
+    expect(mockRouter.navigate).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * How a *failed* delete is presented — legacy has **two** presentations, not one.
+ *
+ * `PatDelete.vb:188-192` puts `PatMergeLock`'s refusal ("this patient is in use by …") straight into the
+ * dialog, verbatim. `:281-285` is the other case: a `PatDel*` routine that actually ran and came back
+ * with a reason, which legacy wraps as "Deletion failed. / Reason: … / Notify Midas+ Support of this
+ * problem." Collapsing the two told a user whose colleague simply had the patient open to report a
+ * product fault. `RecordDeleteResult.IsRefusal` is the server's discriminator for which one this is.
+ */
+describe('RecordDeleteTabComponent — failure presentation (IsRefusal)', () => {
+  let component: RecordDeleteTabComponent;
+
+  /** A single-episode scope, which dispatches to `deleteSingleEpisode`. */
+  const episodeScope: DeleteScope = {
+    source: 'list',
+    kind: 'episode',
+    patOID: THIS_PATIENT,
+    encOID: 5678,
+    epOID: 91011,
+    epInfo: '67,1,2,',
+    global: 'MIDFOC(70,',
+    globalName: 'MIDFOC',
+    level: 'E',
+    functionCode: 'FS',
+    canDelete: true,
+    isSecured: false,
+    nodeText: 'Focus Studies',
+    rowText: '01/02/2026',
+    columnZeroHeader: 'Date',
+    description: 'Episode: 01/02/2026',
+  };
+
+  /**
+   * Straight into the dispatcher. The matrix and the D-5 gate are covered above; what is under test
+   * here is only the mapping from a server result onto what the user is told.
+   */
+  function performDelete(scope: DeleteScope = episodeScope): void {
+    (component as unknown as { performDelete: (s: DeleteScope) => void }).performDelete(scope);
+  }
+
+  beforeEach(async () => {
+    resetMocks();
+    component = (await createTab()).componentInstance;
+    component.patientOID.set(THIS_PATIENT);
+  });
+
+  it('shows a refusal verbatim, with no "Deletion failed" wrapper', () => {
+    const refusal = 'This patient is in use by SMITHJ on terminal 42.  The deletion cannot be completed.';
+    mockRecordDelete.deleteSingleEpisode.and.returnValue(of({ Succeeded: false, Message: refusal, IsRefusal: true }));
+
+    performDelete();
+
+    expect(component.refusalMessage()).toBe(refusal);
+    expect(lastMessageArgs().message).toBe(refusal);
+    expect(component.refusalMessage()).not.toContain('Notify');
+  });
+
+  it('wraps a genuine routine failure in the "Deletion failed" text', () => {
+    const reason = 'Unable to remove episode 70.';
+    mockRecordDelete.deleteSingleEpisode.and.returnValue(of({ Succeeded: false, Message: reason, IsRefusal: false }));
+
+    performDelete();
+
+    expect(component.refusalMessage()).toBe(deletionFailedMessage(reason));
+    expect(component.refusalMessage()).toContain(reason);
+    expect(lastMessageArgs().message).toBe(deletionFailedMessage(reason));
+  });
+
+  it('treats a result with no IsRefusal at all as a routine failure', () => {
+    // Back-compat with any payload predating the discriminator: the *wrapped* form is the safe default,
+    // because it is the one that tells the user to report the problem.
+    const reason = 'Unable to remove episode 70.';
+    mockRecordDelete.deleteSingleEpisode.and.returnValue(of({ Succeeded: false, Message: reason }));
+
+    performDelete();
+
+    expect(component.refusalMessage()).toBe(deletionFailedMessage(reason));
+  });
+
+  it('substitutes a reason when the server sent none, rather than showing an empty dialog', () => {
+    mockRecordDelete.deleteSingleEpisode.and.returnValue(of({ Succeeded: false, Message: '' }));
+
+    performDelete();
+
+    expect(component.refusalMessage()).toBe(deletionFailedMessage(UNKNOWN_FAILURE_REASON));
+  });
+
+  it('writes the failure audit row before it opens the dialog', () => {
+    // D-6 / CF-008: the audit row is the durable half of this outcome, the modal is not. Ordering matters
+    // because the modal is what a teardown can interrupt.
+    mockRecordDelete.deleteSingleEpisode.and.returnValue(of({ Succeeded: false, Message: 'nope', IsRefusal: true }));
+
+    const order: string[] = [];
+    mockAccessLogService.addAuditLog.and.callFake(() => {
+      order.push('audit');
+      return of(1);
+    });
+    mockBsModalService.show.and.callFake(() => {
+      order.push('modal');
+      return { content: {}, hide: () => undefined };
+    });
+
+    performDelete();
+
+    expect(order).toEqual(['audit', 'modal']);
+  });
+
+  it('reads Succeeded, not Message — an empty Message is how every PatDel* routine reports success', () => {
+    // D-6: the success test is `Succeeded` alone. A `!Message` test would read every failure carrying no
+    // reason as a success, and this screen's failures are permanent either way.
+    mockRecordDelete.deleteSingleEpisode.and.returnValue(of({ Succeeded: true, Message: '' }));
+
+    performDelete();
+
+    expect(component.refusalMessage()).toBe('');
+    expect(mockToastService.genericToast).toHaveBeenCalled();
+  });
+
+  it('releases the shared lock and reports a transport failure without claiming a reason', () => {
+    // A request that never reached the server's `finally` may have left `PatMergeLock` held; the merge
+    // tabs contend for the same session-scoped globref.
+    mockRecordDelete.deleteSingleEpisode.and.returnValue(throwError(() => new Error('network')));
+
+    performDelete();
+
+    expect(component.refusalMessage()).toBe(DELETE_TRANSPORT_ERROR_MESSAGE);
+    expect(mockToastService.ErrorToast).toHaveBeenCalled();
+    expect(mockRecordDelete.releaseLock).toHaveBeenCalled();
+  });
+});
+
+/**
+ * The restore path's input is session storage, which is client-writable — so on this screen it is a
+ * client-writable *delete target*.
+ *
+ * The unit-level coercion rules live in `delete-scope.spec.ts` (`sanitizeDeleteScope`). What is asserted
+ * here is the wiring: that the tab actually routes the persisted scope through it instead of assigning
+ * the parsed object onto `restoredScope`, which is what it did before.
+ */
+describe('RecordDeleteTabComponent — restored state is coerced, not trusted', () => {
+  let component: RecordDeleteTabComponent;
+
+  beforeEach(async () => {
+    resetMocks();
+    component = (await createTab()).componentInstance;
+  });
+
+  it('coerces a tampered canDelete/isSecured pair out of the restored scope', () => {
+    component.restoredState = {
+      patientOID: 0, // 0 so `ngOnInit` does not refetch the tree; the scope is what is under test.
+      scope: {
+        kind: 'episode',
+        source: 'list',
+        canDelete: 'true',
+        isSecured: 'false',
+        epInfo: '67,1,2,',
+        global: 'MIDFOC(70,',
+      },
+    } as never;
+
+    component.ngOnInit();
+
+    const scope = component.scope();
+    expect(scope.canDelete).toBeFalse();
+    expect(scope.isSecured).toBeTrue();
+    // ...and the one field that must never be coerced the other way.
+    expect(scope.epInfo).toBe('67,1,2,');
+  });
+
+  it('makes a restored scope with an unknown kind inert', () => {
+    component.restoredState = {
+      patientOID: 0,
+      scope: { kind: 'everything', source: 'api', canDelete: true },
+    } as never;
+
+    component.ngOnInit();
+
+    expect(component.scope().kind).toBe('none');
+    expect(component.scope().source).toBe('none');
+  });
+
+  it('restores nothing when the snapshot carried no scope', () => {
+    component.restoredState = { patientOID: 0, scope: null } as never;
+
+    component.ngOnInit();
+
+    expect(component.scope().kind).toBe('none');
   });
 });

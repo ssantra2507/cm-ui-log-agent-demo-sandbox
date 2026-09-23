@@ -12,6 +12,7 @@ import {
   isOmittedNode,
   resolveAuditGlobal,
   resolveDeleteScope,
+  sanitizeDeleteScope,
   treeSelectionFromNode,
 } from './delete-scope';
 import {
@@ -513,5 +514,144 @@ describe('describeDeleteScope', () => {
   it('falls back to the nothing-selected text', () => {
     expect(describeDeleteScope(NO_DELETE_SCOPE)).toBe(NOTHING_SELECTED_DESCRIPTION);
     expect(NO_DELETE_SCOPE.description).toBe(NOTHING_SELECTED_DESCRIPTION);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// sanitizeDeleteScope — the restore path's untrusted input
+// ---------------------------------------------------------------------------
+
+/**
+ * The scope that comes back from session storage is client-writable, and on this screen it *is* the
+ * delete target. These cases are written from the attacker's side: each one hands
+ * `sanitizeDeleteScope` a snapshot that a hand-edit could produce, and asserts the result is inert or
+ * restrictive rather than merely well-typed. Before this function existed the tab assigned the parsed
+ * object straight onto `restoredScope`, so every one of these inputs reached `checkAllowDelete` with
+ * its claims intact.
+ */
+describe('sanitizeDeleteScope', () => {
+  /** A snapshot shaped like the real thing, which each case then tampers with. */
+  const snapshot = (overrides: Partial<DeleteScope> = {}): DeleteScope =>
+    ({
+      source: 'list',
+      kind: 'episode',
+      patOID: 1234,
+      encOID: 5678,
+      epOID: 67,
+      epInfo: '67,1,2,',
+      global: 'MIDFOC(70,',
+      globalName: 'MIDFOC',
+      level: '2',
+      functionCode: 'FS',
+      canDelete: true,
+      isSecured: false,
+      nodeText: 'Focus Studies',
+      rowText: '01/02/2026',
+      columnZeroHeader: 'Date',
+      description: 'Episode: 01/02/2026',
+      ...overrides,
+    }) as DeleteScope;
+
+  it('returns null for a missing snapshot rather than an empty scope', () => {
+    // `null` and `NO_DELETE_SCOPE` are different states to the tab: the first means "nothing was
+    // restored", the second means "something was restored and it is unusable".
+    expect(sanitizeDeleteScope(null)).toBeNull();
+    expect(sanitizeDeleteScope(undefined)).toBeNull();
+  });
+
+  it('passes an untampered snapshot through unchanged', () => {
+    expect(sanitizeDeleteScope(snapshot())).toEqual(snapshot());
+  });
+
+  it('coerces a truthy-but-not-true canDelete to false', () => {
+    // The whole point. `'true'`, `1` and `{}` are all truthy, and `canDelete` is the field the secured
+    // refusal turns on — a `=== true` test is what makes the type claim irrelevant.
+    expect(sanitizeDeleteScope(snapshot({ canDelete: 'true' as unknown as boolean })).canDelete).toBeFalse();
+    expect(sanitizeDeleteScope(snapshot({ canDelete: 1 as unknown as boolean })).canDelete).toBeFalse();
+    expect(sanitizeDeleteScope(snapshot({ canDelete: undefined as unknown as boolean })).canDelete).toBeFalse();
+  });
+
+  it('raises a missing or non-false isSecured to true', () => {
+    // Opposite direction to `canDelete`, deliberately: a lost flag must present as secured.
+    expect(sanitizeDeleteScope(snapshot({ isSecured: undefined as unknown as boolean })).isSecured).toBeTrue();
+    expect(sanitizeDeleteScope(snapshot({ isSecured: 'false' as unknown as boolean })).isSecured).toBeTrue();
+    expect(sanitizeDeleteScope(snapshot({ isSecured: 0 as unknown as boolean })).isSecured).toBeTrue();
+    // ...and an explicit `false` still survives, or every restored selection would be unusable.
+    expect(sanitizeDeleteScope(snapshot({ isSecured: false })).isSecured).toBeFalse();
+  });
+
+  it('is enough on its own to make a tampered snapshot refuse in the matrix', () => {
+    // End-to-end within this module: a snapshot claiming `canDelete: true` for a secured episode is
+    // refused after sanitising, and was confirmed-and-deleted before it.
+    const tampered = snapshot({ canDelete: 'true' as unknown as boolean, isSecured: true });
+    expect(checkAllowDelete(tampered).outcome).toBe('confirm');
+    expect(checkAllowDelete(sanitizeDeleteScope(tampered)).outcome).toBe('refuse');
+    expect(checkAllowDelete(sanitizeDeleteScope(tampered)).message).toBe(SECURED_EPISODE_REFUSAL);
+  });
+
+  it('makes an unrecognised kind or source inert instead of guessing', () => {
+    const alien = sanitizeDeleteScope(
+      snapshot({ kind: 'everything' as unknown as DeleteScope['kind'], source: 'api' as unknown as DeleteScope['source'] })
+    );
+    expect(alien.kind).toBe('none');
+    expect(alien.source).toBe('none');
+    // `'none'` is what `checkAllowDelete` aborts on, so an unknown kind cannot reach a routine.
+    expect(checkAllowDelete(alien).outcome).toBe('abort');
+    expect(checkAllowDelete(alien).message).toBe(NONE_SELECTED_MESSAGE);
+  });
+
+  it('keeps every known kind and source', () => {
+    (['patient', 'encounter', 'episodes', 'episode', 'none'] as DeleteScope['kind'][]).forEach((kind) => {
+      expect(sanitizeDeleteScope(snapshot({ kind })).kind).toBe(kind);
+    });
+    (['tree', 'list', 'none'] as DeleteScope['source'][]).forEach((source) => {
+      expect(sanitizeDeleteScope(snapshot({ source })).source).toBe(source);
+    });
+  });
+
+  it('does NOT coerce epInfo to a number, however numeric it looks', () => {
+    // `'67,1,2,'` is a composite subscript. `Number()` makes it `67`, which is a different, existing
+    // record — the one irreversible mistake this module exists to prevent.
+    expect(sanitizeDeleteScope(snapshot({ epInfo: '67,1,2,' })).epInfo).toBe('67,1,2,');
+    expect(sanitizeDeleteScope(snapshot({ epInfo: '0067' })).epInfo).toBe('0067');
+    expect(sanitizeDeleteScope(snapshot({ epInfo: 67 as unknown as string })).epInfo).toBe('67');
+  });
+
+  it('floors negative and non-numeric OIDs to 0 and never stringifies them', () => {
+    const coerced = sanitizeDeleteScope(
+      snapshot({
+        patOID: -1 as unknown as number,
+        encOID: 'abc' as unknown as number,
+        epOID: null as unknown as number,
+      })
+    );
+    expect(coerced.patOID).toBe(0);
+    expect(coerced.encOID).toBe(0);
+    expect(coerced.epOID).toBe(0);
+  });
+
+  it('keeps the globref verbatim, including its trailing comma', () => {
+    // `'MIDFOC(70,'` is what every `PatDel*` routine receives; trimming the comma changes the subscript.
+    expect(sanitizeDeleteScope(snapshot({ global: 'MIDFOC(70,' })).global).toBe('MIDFOC(70,');
+  });
+
+  it('replaces a lost description with the nothing-selected text, so the D-3 line is never blank', () => {
+    expect(sanitizeDeleteScope(snapshot({ description: '' })).description).toBe(NOTHING_SELECTED_DESCRIPTION);
+    expect(sanitizeDeleteScope(snapshot({ description: undefined as unknown as string })).description).toBe(
+      NOTHING_SELECTED_DESCRIPTION
+    );
+  });
+
+  it('turns null string fields into empty strings rather than the text "null"', () => {
+    const coerced = sanitizeDeleteScope(
+      snapshot({
+        global: null as unknown as string,
+        level: undefined as unknown as string,
+        nodeText: null as unknown as string,
+      })
+    );
+    expect(coerced.global).toBe('');
+    expect(coerced.level).toBe('');
+    expect(coerced.nodeText).toBe('');
   });
 });

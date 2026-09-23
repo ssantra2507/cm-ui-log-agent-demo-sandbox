@@ -4,6 +4,7 @@ import {
   Component,
   computed,
   CUSTOM_ELEMENTS_SCHEMA,
+  DestroyRef,
   EventEmitter,
   inject,
   Input,
@@ -50,6 +51,7 @@ import {
   composeAuditDesc,
   resolveAuditGlobal,
   resolveDeleteScope,
+  sanitizeDeleteScope,
 } from './delete-scope';
 import {
   DELETE_SUCCEEDED_HEADER,
@@ -209,9 +211,19 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
   private readonly toastService = inject(ToastNotificationService);
   private readonly openItems = inject(OpenitemsService);
   private readonly cd = inject(ChangeDetectorRef);
+  private readonly destroyRef = inject(DestroyRef);
 
   /** The one live subscription on the shared patient-lookup result stream, if any. */
   private lookupResultSubscription?: Subscription;
+
+  /**
+   * Set once this component's view is gone, so the in-flight delete's callbacks can still post their
+   * audit row and release the lock without calling `detectChanges()` on a destroyed view (which throws).
+   *
+   * Needed because the delete response handler is deliberately **not** on `subSink` — see
+   * {@link performDelete}. Everything on `subSink` is cancelled before this flag could matter.
+   */
+  private viewDestroyed = false;
 
   // ---------------------------------------------------------------------------
   // State
@@ -299,6 +311,12 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
 
   constructor(modalService: BsModalService) {
     super(modalService);
+
+    // Registered here rather than in `ngOnDestroy` because it must be set *before* `super.ngOnDestroy()`
+    // tears the view down, and because an in-flight delete's callbacks are the only readers.
+    this.destroyRef.onDestroy(() => {
+      this.viewDestroyed = true;
+    });
   }
 
   override ngOnInit(): void {
@@ -407,12 +425,49 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
   }
 
   /**
+   * Whether this user may be offered Patient Explorer at all.
+   *
+   * **Gated on `NAV` — the target's code, not this tab's.** `PTDEL` and `NAV` are separate secured
+   * functions, so holding Record Delete implies nothing about holding Patient Explorer, and a
+   * cross-function launch is an entry point into the target exactly like a menu item is
+   * (`launch-paths-pattern.md` §5). Argument shape is the mega menu's own
+   * (`menu.service.ts traverseCMFunctionForAccess`): `checkAuth` on, `checkWorklist` off — this is not a
+   * worklist launch — `checkEditFromView` off, and `moduleFunction` on so an unlicensed module hides the
+   * link rather than offering a dead end.
+   *
+   * A method rather than a `computed()` because its input is the cached `midasUser`, not a signal; it is
+   * called once per render of a card that only appears when a patient is selected.
+   */
+  canOpenPatientExplorer(): boolean {
+    return this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+      MidasFunctions.NAV,
+      true,
+      false,
+      false,
+      true
+    );
+  }
+
+  /**
    * "Open in Patient Explorer" — the same `/pt-explorer/NAV/<PatientOID>/<EncounterOID>` route
    * `patheader.component.ts handlePTLink()` uses. No encounter is implied, so `EncounterOID` is `0`.
+   *
+   * The permission is re-checked here as well as in the template. The template gate is the affordance;
+   * this one is the control, and it is what makes the method safe to call from a test, a keyboard path,
+   * or a future caller that forgets the gate.
+   *
+   * **`router.navigate`, deliberately, not `Navigation.navigateToFunction`.** `Navigation` is the launcher
+   * for a *CM function* — it takes the lock, registers the open-item pill and applies the mode. Patient
+   * Explorer reached this way is a read-only browse of the patient the user already has, and the
+   * established precedent for this exact route is a direct navigate (`patheader.component.ts:193`,
+   * `move-encounter-tab.component.ts:341`). Routing it through `Navigation` would additionally register a
+   * `NAV` pill that legacy's `PatDelete` never creates, so the pill set would diverge from the legacy MDI
+   * window set — which is the thing D-5's gate reads. Left as a direct navigate for that reason rather
+   * than for expedience.
    */
   openPatientExplorer(): void {
     const patientOID = this.patientOID();
-    if (!(patientOID > 0)) {
+    if (!(patientOID > 0) || !this.canOpenPatientExplorer()) {
       return;
     }
     this.router.navigate(['/pt-explorer/', 'NAV', patientOID, 0]);
@@ -689,9 +744,16 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
    *
    * The refusal matrix runs **client-side first**, which is a deliberate reordering of legacy (which
    * locks at `:187`, before the `bCanDelete` refusal at `:194`): a refused delete must not take the
-   * session-wide lock that Merge Patient, Merge Encounter and Move Encounter share. The server re-runs
-   * the same checks — this gate is a convenience, never the authority, since `canDelete`/`isSecured`
-   * arrive from the server and a client can always be stale.
+   * session-wide lock that Merge Patient, Merge Encounter and Move Encounter share.
+   *
+   * **What the server does and does not re-check.** `canDelete`/`isSecured` *are* re-established
+   * server-side — `RecordDeleteAuthority` re-reads IRIS's own `PatExplorerGet` /
+   * `PatExplorerDetailsGet` verdict inside the locked window, so a stale or tampered flag cannot reach
+   * a `PatDel*` routine. The rest of this matrix — the Discharge / QM / HCM / Case-Management rules in
+   * `checkAllowDelete` — has **no** server counterpart, because legacy's own `CheckAllowDelete`
+   * (`PatDelete.vb:383`) is a `Private Function` of the form with no server-method equivalent. Those
+   * rules are therefore client-authoritative here exactly as they are in legacy, and a direct API
+   * caller bypasses them in both products alike.
    *
    * Called by the shell's footer `Delete` action (the tab has no second in-tab trigger — one button for
    * an irreversible action).
@@ -775,6 +837,20 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
    *
    * The audit entry is written **before** the delete (legacy `:227-239` et al) and the delete is
    * chained off it, so an audit failure aborts rather than leaving an unrecorded permanent deletion.
+   *
+   * **CF-034 — the delete request is deliberately NOT on `subSink`.** `subSink` is unsubscribed by
+   * `MidasTabComponent.ngOnDestroy`, and this tab is destroyed by an ordinary tab switch, not only by
+   * leaving the shell. A delete parked on `subSink` therefore had its subscription torn down mid-flight
+   * whenever the user switched tabs after confirming — and the request had already reached IRIS, so the
+   * record was gone while `logDeleteOutcome(…, true)` never ran. That is CF-034's exact symptom (a
+   * permanent change with no audit row) on the one screen where the change cannot be undone, and it also
+   * skipped the `error` path's `releaseSessionLock()`, stranding the lock the merge tabs share.
+   *
+   * The exit audit post at {@link logDeleteOutcome} and {@link releaseSessionLock} are off `subSink` for
+   * the same reason, so the whole tail of this operation now survives teardown. What the flag
+   * {@link viewDestroyed} guards is the other half: `detectChanges()` and `openMessage()` must NOT run
+   * against a destroyed view. The ordering below is what makes that safe — the audit post and the lock
+   * release happen before anything touches the view.
    */
   private performDelete(scope: DeleteScope): void {
     this.deleting.set(true);
@@ -788,7 +864,7 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
         return;
       }
 
-      this.subSink.sink = request.subscribe({
+      request.subscribe({
         next: (result) => {
           this.deleting.set(false);
           // CF-008 / D-6: `Succeeded` only. Every `PatDel*` routine signals success with an EMPTY
@@ -797,12 +873,22 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
             this.onDeleteSucceeded(scope, accessLogID);
           } else {
             const reason = result?.Message || UNKNOWN_FAILURE_REASON;
-            const message = deletionFailedMessage(reason);
+            // Legacy has TWO failure presentations, not one, and picking the wrong one misinforms the
+            // user about whose problem it is. A *refusal* is shown bare — `PatDelete.vb:188-192` puts
+            // `PatMergeLock`'s "patient is in use by …" text straight into the dialog — while
+            // "Deletion failed. / Reason: … / Notify Midas+ Support of this problem." is reserved for a
+            // `PatDel*` routine that actually ran and returned a reason (`:281-285`). `IsRefusal` is the
+            // server's discriminator (`RecordDeleteResult.IsRefusal`); without honouring it, an everyday
+            // "another user has this patient open" told the user to report a product fault.
+            const message = result?.IsRefusal ? reason : deletionFailedMessage(reason);
             this.refusalMessage.set(message);
+            // Audit before UI, always: the row is the durable part of this outcome and the modal is not.
             this.logDeleteOutcome(scope, accessLogID, false);
-            this.openMessage(RECORD_DELETE_TITLE, message, MessageIcon.error);
+            if (!this.viewDestroyed) {
+              this.openMessage(RECORD_DELETE_TITLE, message, MessageIcon.error);
+            }
           }
-          this.cd.detectChanges();
+          this.syncView();
         },
         error: (err) => {
           this.deleting.set(false);
@@ -811,9 +897,10 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
           this.refusalMessage.set(DELETE_TRANSPORT_ERROR_MESSAGE);
           this.toastService.ErrorToast(DELETE_TRANSPORT_ERROR_HEADER, DELETE_TRANSPORT_ERROR_MESSAGE);
           // Safety net: the server's `finally` releases the lock, but a request that never reached it
-          // (or whose response was lost) may have left it held.
+          // (or whose response was lost) may have left it held. Runs even after teardown — that is
+          // precisely the case where nothing else will release it.
           this.releaseSessionLock();
-          this.cd.detectChanges();
+          this.syncView();
         },
       });
     });
@@ -979,7 +1066,18 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
    *   keep offering records that no longer exist.
    */
   private onDeleteSucceeded(scope: DeleteScope, entryAccessLogID: number): void {
+    // First, unconditionally, and off `subSink`: the exit audit row for a deletion that has already
+    // happened. Everything after this point is view state.
     this.logDeleteOutcome(scope, entryAccessLogID, true);
+
+    if (this.viewDestroyed) {
+      // The delete landed after the tab was torn down (CF-034's window). The audit row is written and
+      // the server released the lock in its own `finally`; there is no view left to reset, and the tab
+      // refetches the tree from scratch when it is next opened, so the work below is both unsafe
+      // (`detectChanges` on a destroyed view) and unnecessary.
+      return;
+    }
+
     this.deletionCount.update((count) => count + 1);
     this.refusalMessage.set('');
     this.restoredScope.set(null);
@@ -1028,6 +1126,20 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
     });
   }
 
+  /**
+   * `detectChanges()`, except after teardown.
+   *
+   * `ViewEncapsulation.None` + manual change detection is this tab's rendering contract, so the delete
+   * handlers have to push the view themselves — but those handlers now deliberately outlive the
+   * component (CF-034, see {@link performDelete}), and pushing a destroyed view throws. One helper so
+   * the two call sites cannot diverge on the guard.
+   */
+  private syncView(): void {
+    if (!this.viewDestroyed) {
+      this.cd.detectChanges();
+    }
+  }
+
   // ---------------------------------------------------------------------------
   // State plumbing
   // ---------------------------------------------------------------------------
@@ -1057,6 +1169,12 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
    * client-writable, and on this screen a tampered `patientOID` or `scope` is a tampered *delete
    * target*. The scope lands in `restoredScope`, never in `selectedNode`/`selectedRow` — those are
    * rebuilt from the refetched server payload, so a hand-edited scope cannot survive a selection.
+   *
+   * **The scope object is coerced too, not just the scalars around it.** `restoredScope` was previously
+   * assigned the persisted object whole, so "every field is defensively coerced" was true of the seven
+   * scalars and false of the one composite that actually carries the delete target — including
+   * `canDelete`, the flag the refusal matrix tests. `sanitizeDeleteScope` rebuilds it with restrictive
+   * defaults; it is exported so it can be tested against a hostile snapshot directly.
    */
   private applyState(state: RecordDeleteState): void {
     this.patientOID.set(Number(state?.patientOID) > 0 ? Number(state.patientOID) : 0);
@@ -1070,7 +1188,7 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
     );
     this.selectedNode.set(null);
     this.selectedRow.set(null);
-    this.restoredScope.set(state?.scope ?? null);
+    this.restoredScope.set(sanitizeDeleteScope(state?.scope));
     this.refusalMessage.set(`${state?.refusalMessage ?? ''}`);
     this.deletionCount.set(Number(state?.deletionCount) > 0 ? Number(state.deletionCount) : 0);
   }

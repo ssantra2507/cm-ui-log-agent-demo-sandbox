@@ -39,6 +39,13 @@
       <span class="patient-info-field"
         ><span class="fw-bold patient-info-key">MRN&nbsp;/&nbsp;ID: </span> {{ patientMRN() || '—' }}</span
       >
+    <!--
+      Gated on the TARGET function's code (`NAV`), not on this tab's. A cross-form launch is an entry
+      point into another secured function, so a user without Patient Explorer must not be offered it —
+      offering it and letting the route's own guard bounce them is a worse outcome than not offering it.
+      The separator is inside the gate so a hidden link leaves no orphan pipe.
+    -->
+    @if (canOpenPatientExplorer()) {
       <span class="patient-info-sep">|</span>
       <sympl-tertiary-button
         type="button"
@@ -48,6 +55,7 @@
         (click)="openPatientExplorer()"
         [attr.data-testid]="testIds.patientExplorerLink"
       ></sympl-tertiary-button>
+      }
     </div>
     <!--
       Product R34's "work through several patients without leaving the function" affordance — and, after
