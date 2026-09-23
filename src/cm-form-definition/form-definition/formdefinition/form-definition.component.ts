@@ -242,15 +242,6 @@ export class FormDefinitionComponent
    * which is exactly the question the IndexedDB seed in `assignFormValue` has to answer.
    */
   private isPillRestore: boolean = false;
-  /** The open `Preview` modal, so a second click cannot stack a second one. */
-  private previewRef: BsModalRef;
-  /**
-   * Set when `Preview` was asked for on a definition with unsaved edits: the preview renders from the
-   * **server's** copy of the definition (legacy's `ExtScreenDefnPreview` re-reads `^MIDFD` too), so
-   * the save has to land — and its reload settle — before the modal may open, or the user previews the
-   * version they just changed away from.
-   */
-  private pendingPreviewAfterSave = false;
   entryCode: MidasFunctions;
   inquiryCode: MidasFunctions;
   public disableFocusDefnTypeList: boolean = true;
