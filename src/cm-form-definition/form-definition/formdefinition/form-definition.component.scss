@@ -841,6 +841,42 @@ body .p-dropdown {
   overflow: visible;
 }
 
+/*
+ * The Fields tab's Response Type / Member Of dropdowns (`cm-staticdropdown` → `sympl-dropdown` →
+ * `sympl-callout`) render their list *inline* in the grid's light DOM (Alloy's dropdown has no
+ * body-overlay/portal option — only `calloutClass` and a 300px `maxHeight`), so it is clipped by the
+ * first overflow ancestor. The fields-tab-v2 grid already lifts overflow on its own DevExtreme
+ * containers, but this selected tab panel — one level up, `overflow: auto` above — was still cropping a
+ * long open list at the panel's bottom edge (visible as the list being cut off "inside the table").
+ *
+ * The Rules tab clears this unconditionally just above, because its two-pane split manages its own
+ * scrolling. The Fields grid also scrolls internally (`.dx-datagrid-rowsview`), so the panel's own
+ * `overflow: auto` is only ever the clip and never a needed scroller — but this is scoped to a live
+ * open callout (`:has(... [aria-expanded='true'])`, the same marker the grid's own overflow-lift uses)
+ * to keep the panel's normal clipping in place at every other moment.
+ */
+:host ::ng-deep sympl-tab[name='Fields'] sympl-segment.sympl-tab--selected:has(cm-staticdropdown [aria-expanded='true']) {
+  overflow: visible;
+}
+
+/*
+ * The last clip in the chain above the Fields dropdown. Once the grid's own containers and the tab
+ * panel (both above) stop cropping the inline callout, a downward-opening 300px list is cut off at the
+ * page wrapper's bottom edge instead — `.desktop-page-wrapper` (and its iPad stand-in `.page-container`)
+ * carry `overflow-y: clip` on a `calc(100vh - …)` height, so anything past that height is hidden.
+ *
+ * Lift it only while a callout is open (same `[aria-expanded='true']` marker as the rest of the chain).
+ * The screen's own content is height-bounded and the Fields grid scrolls internally, so nothing but the
+ * open callout can exceed the wrapper in that window — and a low-row callout flips upward rather than
+ * down, so this never needs to give the wrapper a real scrollbar. `::ng-deep` because the marker
+ * (`cm-staticdropdown`) lives in a child component, so the `:has()` must match the live DOM rather than
+ * be scoped to this component's emulated-encapsulation attribute.
+ */
+:host ::ng-deep .desktop-page-wrapper:has(cm-staticdropdown [aria-expanded='true']),
+:host ::ng-deep .page-container:has(cm-staticdropdown [aria-expanded='true']) {
+  overflow-y: visible;
+}
+
 :host ::ng-deep .sympl-tabs__header {
   .sympl-tab__header {
     height: 2.125rem;

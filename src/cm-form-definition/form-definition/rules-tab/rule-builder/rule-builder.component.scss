@@ -4,9 +4,9 @@
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  border: 1px solid #c0c7cf;
+  border: 1px solid var(--alloy-alias-color-border-subtle);
   border-radius: 2px;
-  background-color: #fff;
+  background-color: var(--alloy-alias-color-background-light);
 }
 
 .cm-fd-builder-header {
@@ -16,14 +16,16 @@
   gap: 8px;
   min-height: 70px;
   padding: 0 16px;
-  border-bottom: 1px solid #c0c7cf;
+  border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
 }
 
 .cm-fd-builder-title {
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 20px;
-  color: #2d4460;
+  font-family: var(--alloy-alias-type-supportsubheadmd-font);
+  font-size: var(--alloy-alias-type-supportsubheadmd-size);
+  line-height: var(--alloy-alias-type-supportsubheadmd-height);
+  letter-spacing: var(--alloy-alias-type-supportsubheadmd-spacing);
+  font-weight: var(--alloy-alias-type-supportsubheadmd-weight);
+  color: var(--alloy-alias-color-text-strong);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -35,7 +37,7 @@
 
 .cm-fd-lock {
   flex: 0 0 auto;
-  color: #5f6268;
+  color: var(--alloy-alias-color-graphic-strong);
 }
 
 .cm-fd-builder-body {
@@ -47,16 +49,22 @@
 
 .cm-fd-empty {
   margin: 0;
-  font-size: 12px;
-  line-height: 16px;
-  color: #5f6268;
+  font-family: var(--alloy-alias-type-bodysm-font);
+  font-size: var(--alloy-alias-type-bodysm-size);
+  line-height: var(--alloy-alias-type-bodysm-height);
+  letter-spacing: var(--alloy-alias-type-bodysm-spacing);
+  font-weight: var(--alloy-alias-type-bodysm-weight);
+  color: var(--alloy-alias-color-text-subtle);
 }
 
 .cm-fd-builder-error {
   margin-bottom: 8px;
-  font-size: 12px;
-  line-height: 16px;
-  color: #b3261e;
+  font-family: var(--alloy-alias-type-bodysm-font);
+  font-size: var(--alloy-alias-type-bodysm-size);
+  line-height: var(--alloy-alias-type-bodysm-height);
+  letter-spacing: var(--alloy-alias-type-bodysm-spacing);
+  font-weight: var(--alloy-alias-type-bodysm-weight);
+  color: var(--alloy-alias-color-status-critical-strong);
 }
 
 /* Cancel -> primary, left to right. Sits at the right of the header in edit mode. */

@@ -935,18 +935,28 @@ describe('RuleBuilderComponent', () => {
   // =========================================================================
 
   describe('bannerMessageFor (private)', () => {
-    it('should return empty string for a Set Value value-mandatory message', () => {
-      const result = component['bannerMessageFor']('An Action value is mandatory for Focus Field Disposition.');
+    it('should return empty string for a Set Value value-mandatory message (has an inline home)', () => {
+      const result = component['bannerMessageFor']('An Action value is mandatory for Focus Field Disposition.', 'Rule A');
       expect(result).toBe('');
     });
 
-    it('should pass through a structural condition message', () => {
+    it('should return empty string for a per-field condition message (has an inline home)', () => {
+      expect(component['bannerMessageFor']('A Field entry is mandatory for a Condition.', 'Rule A')).toBe('');
+    });
+
+    it('should pass through the "at least one condition" structural message', () => {
       const msg = 'At least one Condition is required for Rule Rule A.';
-      expect(component['bannerMessageFor'](msg)).toBe(msg);
+      expect(component['bannerMessageFor'](msg, 'Rule A')).toBe(msg);
+    });
+
+    it('should pass through the empty-grouping structural message', () => {
+      const msg =
+        'A Field entry is mandatory for a Condition.  If you want to delete it use the Delete Condition button.';
+      expect(component['bannerMessageFor'](msg, 'Rule A')).toBe(msg);
     });
 
     it('should return empty string when gateMessage is empty', () => {
-      expect(component['bannerMessageFor']('')).toBe('');
+      expect(component['bannerMessageFor']('', 'Rule A')).toBe('');
     });
   });
 

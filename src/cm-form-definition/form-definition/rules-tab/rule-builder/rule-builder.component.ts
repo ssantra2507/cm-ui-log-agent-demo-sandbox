@@ -233,7 +233,7 @@ export class RuleBuilderComponent implements OnChanges {
       // Name and Apply Rule live in the *grid*, so they surface as inline errors on their row (the parent
       // reveals them via `blocked`); the Set Value value surfaces inline beside the Value control. Those
       // are stripped from the banner so a problem is never shown twice, in two places.
-      this.blockMessage = this.bannerMessageFor(gateMessage);
+      this.blockMessage = this.bannerMessageFor(gateMessage, (this.rule?.get('Name')?.value as string) || '');
       this.blocked.emit();
       this.scrollFirstProblemIntoView();
       this.cdRef.markForCheck();
@@ -246,21 +246,22 @@ export class RuleBuilderComponent implements OnChanges {
     this.done.emit();
   }
 
-  /** The banner text for a blocked Done, given the row-change gate's first failing message. Messages
-   * that have their own inline home are stripped so they aren't shown twice: the Set Value value
-   * ("An Action value is mandatory for Focus Field …") renders beside the Value control, and the grid
-   * fields (Rule Name / Apply Rule) render on the grid row. Everything else — the structural condition
-   * problems — has no inline home and stays in the banner. */
-  private bannerMessageFor(gateMessage: string): string {
-    if (gateMessage && gateMessage.startsWith(RuleBuilderComponent.SET_VALUE_VALUE_PREFIX)) {
+  /** The banner text for a blocked Done, given the row-change gate's first failing message. Every
+   * per-field mandatory message now renders inline on its own control — the Field name, Condition and
+   * Value errors on the condition block, the Action / Set Value / Message / Fields errors on the Then
+   * block, the Rule Name / Apply Rule errors on the grid row. Showing any of them in the banner too would
+   * duplicate the inline error above the fields, so the banner is limited to the two *structural*
+   * problems that have no field to attach to: "no conditions at all" and "an empty grouping". */
+  private bannerMessageFor(gateMessage: string, ruleName: string): string {
+    if (!gateMessage) {
       return '';
     }
-    return gateMessage;
+    const bannerOnly: string[] = [
+      RuleMessages.atLeastOneCondition(ruleName),
+      RuleMessages.condFieldMandatoryDelete,
+    ];
+    return bannerOnly.includes(gateMessage) ? gateMessage : '';
   }
-
-  /** Stable prefix of `RuleMessages.actionValueMandatory` (which interpolates the field name), used to
-   * recognise the Set Value value-mandatory message so it can be routed inline instead of to the banner. */
-  private static readonly SET_VALUE_VALUE_PREFIX = RuleMessages.actionValueMandatory('').replace(/\s*\.?\s*$/, '');
 
   /** Cancel — restore the entry snapshot and drop back to View. */
   public onCancel(): void {
