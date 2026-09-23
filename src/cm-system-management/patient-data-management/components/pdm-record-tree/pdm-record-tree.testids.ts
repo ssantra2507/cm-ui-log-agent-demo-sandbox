@@ -15,6 +15,7 @@ export const PdmRecordTreeTestIds = {
   treeEmpty: 'pdm-record-tree-empty',
   treeNode: 'pdm-record-tree-node',
   episodesPane: 'pdm-record-tree-episodes-pane',
+  episodesHeader: 'pdm-record-tree-episodes-header',
   episodesTable: 'pdm-record-tree-episodes-table',
   episodesEmpty: 'pdm-record-tree-episodes-empty',
   noEpisodeList: 'pdm-record-tree-no-episode-list',

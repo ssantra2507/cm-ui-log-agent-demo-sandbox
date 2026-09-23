@@ -89,11 +89,15 @@
 
   <!-- ── Right pane: the selected node's episodes ──────────────────────────── -->
   <div class="record-episodes-pane" [attr.data-testid]="testIds.episodesPane">
-    @if (episodesHeading) {
-    <div class="pane-header">
+    <!--
+      Rendered unconditionally, not `@if (episodesHeading)`. Both headers are a fixed
+      `$pane-header-height` so the two panes' contents line up; a header that disappears when no node is
+      selected reintroduces exactly the misalignment that height is there to prevent. With no selection
+      the strip is present but its title is empty.
+    -->
+    <div class="pane-header" [attr.data-testid]="testIds.episodesHeader">
       <span class="pane-header-title">{{ episodesHeading }}</span>
     </div>
-    }
 
     @if (noEpisodeList && !loadingDetails) {
     <!--
