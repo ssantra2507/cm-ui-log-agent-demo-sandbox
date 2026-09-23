@@ -584,6 +584,9 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
       let userFieldsGroupByRow = this.groupByRowUserFields(rawData.RootField.Fields);
       // Need to clear field array so each instance of component has its own fields.
       this.fields = [];
+      // Clear this.tabs too - a stale array here makes tabs.length skip past 1, so the tabset never gets re-attached to this.fields below.
+      this.tabs = [];
+      this.hasSetTabs = false;
       let tabset: FieldsGroupModel;
       //get the firstvalue from the userFieldsGroupByRow Map, Note each row will have same column based on maxColumn for the group
       const [firstRowValue] = userFieldsGroupByRow.values();
