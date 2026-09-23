@@ -20,6 +20,7 @@ describe('MessageBoardComponent', () => {
   let sidebarStatus: BehaviorSubject<boolean>;
   let messageBoardSaved: Subject<void>;
   let messageBoardCloseDeclined: Subject<void>;
+  let messageBoardDirtyChanged: Subject<boolean>;
   let mockAuthService: any;
   let mockPatientService: any;
   let mockModalService: jasmine.SpyObj<BsModalService>;
@@ -58,10 +59,12 @@ describe('MessageBoardComponent', () => {
     sidebarStatus = new BehaviorSubject<boolean>(false);
     messageBoardSaved = new Subject<void>();
     messageBoardCloseDeclined = new Subject<void>();
+    messageBoardDirtyChanged = new Subject<boolean>();
     mockSidebarCommentService = {
       showMessageBoardSidebar: sidebarStatus,
       messageBoardSaved$: messageBoardSaved.asObservable(),
       messageBoardCloseDeclined$: messageBoardCloseDeclined.asObservable(),
+      messageBoardDirtyChanged$: messageBoardDirtyChanged.asObservable(),
       getMessageBoardSidebarStatus: jasmine
         .createSpy('getMessageBoardSidebarStatus')
         .and.callFake(() => sidebarStatus.asObservable()),
@@ -72,6 +75,9 @@ describe('MessageBoardComponent', () => {
       requestCloseMessageBoardSidebar: jasmine.createSpy('requestCloseMessageBoardSidebar'),
       notifyMessageBoardSaved: jasmine.createSpy('notifyMessageBoardSaved'),
       notifyMessageBoardCloseDeclined: jasmine.createSpy('notifyMessageBoardCloseDeclined'),
+      setMessageBoardFormSnapshot: jasmine.createSpy('setMessageBoardFormSnapshot'),
+      getMessageBoardFormSnapshot: jasmine.createSpy('getMessageBoardFormSnapshot').and.returnValue(null),
+      clearMessageBoardFormSnapshot: jasmine.createSpy('clearMessageBoardFormSnapshot'),
     };
     mockAuthService = {
       getUser: jasmine.createSpy('getUser').and.returnValue({ OID: 100 }),
@@ -103,6 +109,7 @@ describe('MessageBoardComponent', () => {
       getItemByProp: jasmine.createSpy('getItemByProp'),
       getTraversalIndex: jasmine.createSpy('getTraversalIndex').and.returnValue(-1),
       getItemProp: jasmine.createSpy('getItemProp'),
+      setItemIsDirty: jasmine.createSpy('setItemIsDirty'),
       setItemName: jasmine.createSpy('setItemName'),
       setItemDescription: jasmine.createSpy('setItemDescription'),
       getPreviousAvailablePill: jasmine.createSpy('getPreviousAvailablePill').and.returnValue(0),

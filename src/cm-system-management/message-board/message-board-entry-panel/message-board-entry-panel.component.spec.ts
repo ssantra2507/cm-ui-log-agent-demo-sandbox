@@ -412,9 +412,9 @@ describe('MessageBoardEntryPanelComponent', () => {
       expect(mockModalService.show).toHaveBeenCalled();
     });
 
-    it('should emit cancelled when the user answers No', () => {
+    it('should emit cancelled when the user discards changes', () => {
       spyOn(component.cancelled, 'emit');
-      mockModalService.show.and.returnValue({ content: { value: 'No' } });
+      mockModalService.show.and.returnValue({ content: { value: 'Discard' } });
       component.entryForm().markAsDirty();
       component.onCancel();
       mockModalService.onHidden.emit();
@@ -434,7 +434,7 @@ describe('MessageBoardEntryPanelComponent', () => {
 
     it('should emit closeDeclined when saving on close fails validation', () => {
       spyOn(component.closeDeclined, 'emit');
-      mockModalService.show.and.returnValue({ content: { value: 'Yes' } });
+      mockModalService.show.and.returnValue({ content: { value: 'Save' } });
       component.entryForm().get('subject')?.setValue('');
       component.entryForm().markAsDirty();
       component.onCancel();
@@ -446,7 +446,7 @@ describe('MessageBoardEntryPanelComponent', () => {
     it('should emit saved when saving on close succeeds', () => {
       spyOn(component.saved, 'emit');
       spyOn(component.closeDeclined, 'emit');
-      mockModalService.show.and.returnValue({ content: { value: 'Yes' } });
+      mockModalService.show.and.returnValue({ content: { value: 'Save' } });
       fillValidEntry();
       component.onSendToAllChange(true);
       component.entryForm().markAsDirty();
@@ -461,7 +461,7 @@ describe('MessageBoardEntryPanelComponent', () => {
       mockMessageBoardService.saveMessageBoardMessage.and.returnValue(
         throwError(() => new Error('save failed'))
       );
-      mockModalService.show.and.returnValue({ content: { value: 'Yes' } });
+      mockModalService.show.and.returnValue({ content: { value: 'Save' } });
       fillValidEntry();
       component.onSendToAllChange(true);
       component.entryForm().markAsDirty();
