@@ -370,8 +370,9 @@ export class FileLoadUploadModalComponent extends CleanUpComponent implements On
     this.isBusy = true;
     this.processStarted = true;
 
+    const diskFile = this.uploadedServerFilename || this.diskFile;
     this.subSink.sink = this.systemManagerService
-      .startFileLoad(this.diskFile, this.previewResult.Code)
+      .startFileLoad(diskFile, this.previewResult.Code)
       .subscribe((started) => {
         this.isBusy = false;
         const message = started ? FILE_LOAD_MESSAGES.processStarted : FILE_LOAD_MESSAGES.processProblem;
