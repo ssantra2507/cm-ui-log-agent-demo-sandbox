@@ -177,7 +177,7 @@ export class InterfaceStatusService {
    * nothing resolved.
    */
   getNamespaces(): Observable<InterfaceNamespaceList> {
-    return this.http.get<InterfaceNamespaceList>(`${this.baseUrl}/api/InterfaceStatus/namespaces`);
+    return this.http.get<InterfaceNamespaceList>(`${this.baseUrl}/api/SystemManager/interfacestatus/namespaces`);
   }
 
   /**
@@ -188,7 +188,7 @@ export class InterfaceStatusService {
    * result the user is reading.
    */
   getTree(areaCode: string): Observable<InterfaceSearchResult> {
-    const url = `${this.baseUrl}/api/InterfaceStatus/tree?namespace=${encodeURIComponent(areaCode)}`;
+    const url = `${this.baseUrl}/api/SystemManager/interfacestatus/tree?namespace=${encodeURIComponent(areaCode)}`;
     return this.http.get<InterfaceSearchResult>(url);
   }
 
@@ -199,7 +199,7 @@ export class InterfaceStatusService {
    * displayed, because they describe the interface engine rather than the result set.
    */
   getStatus(areaCode: string): Observable<InterfaceProcessorStatus> {
-    const url = `${this.baseUrl}/api/InterfaceStatus/status?namespace=${encodeURIComponent(areaCode)}`;
+    const url = `${this.baseUrl}/api/SystemManager/interfacestatus/status?namespace=${encodeURIComponent(areaCode)}`;
     return this.http.get<InterfaceProcessorStatus>(url);
   }
 
@@ -210,7 +210,7 @@ export class InterfaceStatusService {
    * and the result is neither cacheable nor bookmarkable in legacy either.
    */
   search(criteria: InterfaceSearchCriteria): Observable<InterfaceSearchResult> {
-    return this.http.post<InterfaceSearchResult>(`${this.baseUrl}/api/InterfaceStatus/search`, criteria);
+    return this.http.post<InterfaceSearchResult>(`${this.baseUrl}/api/SystemManager/interfacestatus/search`, criteria);
   }
 
   /**
@@ -222,7 +222,7 @@ export class InterfaceStatusService {
    */
   getTransaction(transactionCode: string, areaCode: string): Observable<InterfaceTransactionDetail> {
     const url =
-      `${this.baseUrl}/api/InterfaceStatus/transaction` +
+      `${this.baseUrl}/api/SystemManager/interfacestatus/transaction` +
       `?transactionCode=${encodeURIComponent(transactionCode)}&namespace=${encodeURIComponent(areaCode)}`;
     return this.http.get<InterfaceTransactionDetail>(url);
   }
