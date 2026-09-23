@@ -10,7 +10,6 @@
 .pdm-record-card {
   display: flex;
   flex-direction: column;
-  height: 100%;
   border: 1px solid var(--alloy-alias-color-border-default, #627388);
   border-top: 3px solid var(--alloy-alias-color-border-default, #627388);
   border-radius: 0.25rem;
@@ -40,7 +39,6 @@
 .pdm-record-card-title {
   font-size: 0.75rem;
   font-weight: 700;
-  text-transform: uppercase;
   color: var(--alloy-alias-color-text-strong, #2d4460);
 }
 
@@ -48,7 +46,6 @@
   flex-shrink: 0;
   font-size: 0.65rem;
   font-weight: 700;
-  text-transform: uppercase;
   padding: 0.1rem 0.4rem;
   border-radius: 0.25rem;
   color: var(--alloy-alias-color-text-strong, #2d4460);
@@ -124,7 +121,7 @@
 }
 
 .pdm-record-card-actions {
-  margin-top: auto;
+  margin-top: 0.5rem;
   display: flex;
   flex-wrap: wrap;
   align-items: center;

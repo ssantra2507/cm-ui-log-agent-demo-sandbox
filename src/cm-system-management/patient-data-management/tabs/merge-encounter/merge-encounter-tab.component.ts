@@ -1046,16 +1046,21 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
   // ---------------------------------------------------------------------------
 
   /**
-   * A card's emphasised first line.
+   * A card's emphasised first line — the encounter's start date, matching the confirmed design.
    *
-   * Legacy's card lead is the encounter's start date, but `PatMergeInfo` has no dedicated date member —
-   * the dates live inside the server-authored `Items` list under a `Prompt` only the server names. So the
-   * facility (a real, typed member) is the lead, falling back to the encounter OID. Nothing is invented:
-   * both values come straight off the payload.
+   * `PatMergeInfo` has no dedicated date field; the start date lives in the server-authored `Items`
+   * list under a Prompt the IRIS routine names (e.g. "Start Date"). We find it by a case-insensitive
+   * search for "start" in the Prompt, then fall back to facility name and finally encounter OID so
+   * the lead is never silently empty.
    */
   private leadOf(info: PatMergeInfo | null): string {
     if (!info) {
       return '';
+    }
+    const startDateItem = info.Items?.find((item) => item.Prompt?.toLowerCase().includes('start'));
+    const startDateValue = startDateItem?.Value;
+    if (startDateValue && startDateValue !== '—') {
+      return startDateValue;
     }
     return info.Facility?.Name || (info.EncounterOID ? `Encounter ${info.EncounterOID}` : '');
   }
