@@ -198,9 +198,17 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
       ?.pipe(
         map((status: boolean) => {
           this.interQualEnabled = status;
-          if (!status && !this.sidebarPrevEnabled) {
-            this.authenticationService.setSideBarState(false, false);
-            this.sidebarPrevEnabled = false;
+          if (!status) {
+            // When InterQual closes after a favourites toggler click, open the favourites bar -
+            // same handoff crossTab/schedule use above, so switching to Favorites while InterQual
+            // is open doesn't just collapse the whole sidebar with nothing to show.
+            if (this.pendingFavouritesOpen) {
+              this.pendingFavouritesOpen = false;
+              this.sidebarPrevEnabled = true;
+              this.authenticationService.setSideBarState(true, false);
+            } else if (!this.sidebarPrevEnabled) {
+              this.authenticationService.setSideBarState(false, false);
+            }
           } else {
             this.authenticationService.setSideBarState(true, false);
             this.sidebarPrevEnabled = (status && this.sidebarPrevEnabled) || (!status && this.sidebarPrevEnabled);
@@ -298,8 +306,12 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
       this.pendingFavouritesOpen = true;
       this.sidebarCommentService.requestCloseScheduleSidebar();
     } else if (this.interQualEnabled) {
-      // Do not open favourites sidebar while InterQual panel is active
-      return;
+      // Same handoff as crossTab/schedule above: request InterQual to close, then open favourites
+      // once it actually has (see the getInterQualSidebarStatus() subscription). header.component.ts's
+      // sidebarTogglerChange() already blocks getting here at all while InterQualComments is
+      // invalid, so this close is always safe to issue directly.
+      this.pendingFavouritesOpen = true;
+      this.sidebarCommentService.setInterQualSidebarStatus(false);
     } else {
       this.toggleSideNav();
       this.sidebarPrevEnabled = !this.sidebarPrevEnabled;
