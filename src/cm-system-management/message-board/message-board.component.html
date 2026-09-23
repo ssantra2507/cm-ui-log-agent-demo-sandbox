@@ -163,11 +163,18 @@
         </ng-template>
 
         <ng-template pTemplate="body" let-message>
-          <tr class="align-top" (dblclick)="openEditPanel(message)">
-            <td class="p-2">{{ message.EndDate ? (message.EndDate | date: 'M/d/yyyy') : '' }}</td>
-            <td class="p-2">{{ formatTime(message.EndTime) }}</td>
-            <td class="p-2">{{ message.From?.Name }}</td>
-            <td class="p-2">{{ message.Subject }}</td>
+          <tr class="align-top" [class.expired-row]="isExpired(message)" (dblclick)="openEditPanel(message)">
+            <td class="p-2"><span class="cell-text">{{ message.EndDate ? (message.EndDate | date: 'M/d/yyyy') : '' }}</span></td>
+            <td class="p-2"><span class="cell-text">{{ formatTime(message.EndTime) }}</span></td>
+            <td class="p-2"><span class="cell-text">{{ message.From?.Name }}</span></td>
+            <td class="p-2 subject-col">
+              <div class="subject-cell">
+                <span class="cell-text">{{ message.Subject }}</span>
+                @if (isExpired(message)) {
+                  <span class="expired-badge">Expired</span>
+                }
+              </div>
+            </td>
             <td class="p-2 actions-col">
               <div class="action-buttons">
                 <sympl-tertiary-button
