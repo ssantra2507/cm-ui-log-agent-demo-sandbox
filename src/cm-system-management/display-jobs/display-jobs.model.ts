@@ -21,48 +21,11 @@ export enum DisplayJobsUserStatus {
   inactive = 'INACTIVE',
 }
 
-/**
- * Background-jobs State bucket (D-4). Three buckets, deliberately: **no `Error` bucket** —
- * `DisplayJobs_Job` carries no error member, so the prototype's Error card is held rather than built.
- *
- * Authority: **Convention-derived**, not legacy-verified. Legacy does not bucket at all — it writes the
- * server's `State` string straight into the ListView cell (`JobStatus.vb:988`), so grouping is this
- * screen's addition and the bucket set is ours to justify. See {@link JOB_STATE_BUCKETS}.
- */
-export enum DisplayJobsJobStateBucket {
-  running = 'Running',
-  waiting = 'Waiting',
-  idle = 'Idle',
-}
-
 /** Idle minutes at or above which a session reads as IDLE rather than ACTIVE (D-3). */
 export const DISPLAY_JOBS_IDLE_THRESHOLD_MINUTES = 60;
 
 /** Idle minutes at or above which a session reads as INACTIVE rather than IDLE (D-3). */
 export const DISPLAY_JOBS_INACTIVE_THRESHOLD_MINUTES = 240;
-
-/**
- * Raw Cache/IRIS job state code -> bucket (D-4).
- *
- * **This seven-code list appears nowhere in the legacy repo.** Legacy renders `State` raw
- * (`JobStatus.vb:988`) and enumerates nothing, so these codes come from the Cache/IRIS `^$JOB` state
- * vocabulary and the UX prototype — authority `Convention-derived`, NOT `Legacy-verified`. Treat the
- * mapping as provisional until a DBA confirms the vocabulary for the deployed IRIS version.
- *
- * Anything unrecognised falls through to `waiting` rather than inventing a fourth bucket. That fallback
- * is the known weakness: a genuinely bad state (`*BREAK`, `HANG` without the `W`) would be counted as
- * merely waiting. It is tolerable only because the raw code always stays reachable in the cell (and its
- * tooltip), so the mapping groups the list without ever hiding what the server actually said.
- */
-const JOB_STATE_BUCKETS: Readonly<Record<string, DisplayJobsJobStateBucket>> = {
-  EVTW: DisplayJobsJobStateBucket.waiting,
-  HANGW: DisplayJobsJobStateBucket.waiting,
-  READ: DisplayJobsJobStateBucket.idle,
-  READW: DisplayJobsJobStateBucket.waiting,
-  RUN: DisplayJobsJobStateBucket.running,
-  RUNW: DisplayJobsJobStateBucket.waiting,
-  SEMW: DisplayJobsJobStateBucket.waiting,
-};
 
 /** One parsed row of the License Info modal's 2-column table. */
 export interface DisplayJobsLicenseRow {
@@ -77,9 +40,8 @@ export interface DisplayJobsUserRow extends DisplayJobsUser {
   pidNumber: number;
 }
 
-/** A Background-jobs row: the server's job plus its derived bucket and MB memory figure. */
+/** A Background-jobs row: the server's job plus its MB memory figure. `State` is shown as-is (legacy). */
 export interface DisplayJobsJobRow extends DisplayJobsJob {
-  bucket: DisplayJobsJobStateBucket;
   /** Memory in kB, parsed from the server's `734k` form. Sort on this, never on the display string. */
   memoryKb: number;
   /** `memoryKb` rendered in MB (D-5), or `—` when the server sent nothing parseable. */
@@ -104,12 +66,6 @@ export const deriveUserStatus = (idleTimeMinutes: number): DisplayJobsUserStatus
   }
 
   return DisplayJobsUserStatus.active;
-};
-
-/** Raw Cache state code -> bucket (D-4). Case- and whitespace-insensitive; unknown codes read as Waiting. */
-export const deriveJobStateBucket = (state: string): DisplayJobsJobStateBucket => {
-  const code = (state ?? '').trim().toUpperCase();
-  return JOB_STATE_BUCKETS[code] ?? DisplayJobsJobStateBucket.waiting;
 };
 
 /**
@@ -142,28 +98,15 @@ export const toUserRow = (user: DisplayJobsUser): DisplayJobsUserRow => ({
   status: deriveUserStatus(user?.IdleTime),
 });
 
-/** Projects a server job onto its grid row, deriving the bucket (D-4) and the MB figure (D-5). */
+/** Projects a server job onto its grid row, deriving the MB figure (D-5). `State` is passed through as-is. */
 export const toJobRow = (job: DisplayJobsJob): DisplayJobsJobRow => {
   const memoryKb = parseMemoryKb(job?.MemoryUsed);
 
   return {
     ...job,
-    bucket: deriveJobStateBucket(job?.State),
     memoryDisplay: formatMemoryMb(memoryKb),
     memoryKb,
   };
-};
-
-/**
- * `{total} MB running` (D-5) — the sum of the **Running**-bucket jobs' memory only, not every job's.
- * Returns `''` when nothing is running, so the caller can omit the line rather than print `0 MB`.
- */
-export const totalRunningMemoryDisplay = (rows: DisplayJobsJobRow[]): string => {
-  const totalKb = (rows ?? [])
-    .filter((row) => row?.bucket === DisplayJobsJobStateBucket.running)
-    .reduce((sum, row) => sum + (row?.memoryKb ?? 0), 0);
-
-  return totalKb ? `${formatMemoryMb(totalKb)} running` : '';
 };
 
 /**
@@ -202,18 +145,22 @@ export const parseLicenseBlob = (blob: string): DisplayJobsLicenseRow[] => {
  *
  * Each entry carries its own authority, because they are NOT uniform: the lock-out confirms and the
  * locked-areas / Message-Queue-failure lines are legacy verbatim (`SystemManager/JobStatus.vb:659`,
- * `:746-775`, `:786-807`), while the terminate confirm and toast are the prototype's wording — recorded as
- * divergences D-15/D-17 in the task file, with legacy's own strings quoted beside them.
+ * `:746-775`, `:786-807`) — D-16 resolved this in legacy's favor over the prototype's copy — while the
+ * terminate confirm and toast are the prototype's wording — recorded as divergences D-15/D-17 in the task
+ * file, with legacy's own strings quoted beside them.
  * `{name}` / `{area}` / `{areas}` are substituted by {@link formatMessage}.
  */
 export const DISPLAY_JOBS_MESSAGES = {
   /**
-   * Legacy `JobStatus.vb:755-758` (the `Not ... Like` branch of `btnToggle_Click`) — first and third
-   * paragraphs verbatim. The middle sentence is the prototype's addition, not legacy's (D-15).
+   * Legacy verbatim, `JobStatus.vb:746-775` (`btnToggle_Click`, the "not locked" branch). D-16 resolved:
+   * the prototype's "All {count} active sessions will be terminated" claim is fiction the server contract
+   * does not support (`DisplayJobsLockOutToggle` only disables new logins, `ServerFactory.vb:3086-3103`) —
+   * legacy's own warning is what ships, unchanged, `{area}` substituting `msNamespaceFull`.
    */
-  lockOutConfirm: 'No new logins will be allowed. All {count} active sessions will be terminated.',
-  /** Legacy `JobStatus.vb:762` for the question, plus the prototype's reassurance sentence. */
-  removeLockConfirm: 'Users will be able to log in again. Active sessions are not affected.',
+  lockOutConfirm:
+    'Disable Midas logins in area {area}? If you subsequently log yourself out of {area}, you too will be locked out of {area}. A Midas system restart will then be required to re-enable logins.',
+  /** Legacy verbatim, `JobStatus.vb:746-775` (the "locked" branch) — D-16 resolved, same as {@link lockOutConfirm}. */
+  removeLockConfirm: 'Enable logins to Midas area {area}?',
   lockOutTitle: 'Lock out system',
   removeLockTitle: 'Remove lockout',
   lockedToast: 'System locked. No new logins allowed.',
