@@ -74,3 +74,25 @@
   opacity: 0.5;
   pointer-events: none;
 }
+
+// Expanded-row action strip (Delete / Duplicate / Close). cm-app-grid sizes that strip from
+// `pTableParam.tooltipEnable` — true here (CF-022) picks a plain Bootstrap `col-4`, and the strip's
+// only responsive relief is a VIEWPORT-keyed 820–1106px media query (grid.component.scss:71). Opening
+// the Document List shrinks the CONTENT column to 68.5% (.left-container-document) while the viewport
+// stays wide, so that query never fires and 33% of the narrowed table is less than the three buttons
+// need: being `text-end` with a fixed width, the strip OVERFLOWS rather than wraps, leaving Close
+// pinned to the content area's right edge against the panel and Delete/Duplicate spilling left into
+// the "Edit entry" header. Content-size it instead — the sibling header cell is `col` (flex: 1 0 0%),
+// so it gives up the space and the row stays on one line at every width.
+// Avoidable/Denied never hits this: it leaves tooltipEnable unset, so its strip is `col-md-6` (50%).
+// Same fix and same reason as Blood Bank's Components strip
+// (blood-bank/general-tab/general-tab.component.scss:93).
+// Scoped through the per-grid `#table-container{pTableParam.id}` ids, NOT a bare `.custom-width`:
+// cm-app-grid is ViewEncapsulation.None, so an unscoped rule would re-lay out Avoidable/Denied,
+// Certification and the document-utility grid. If either grid id is renamed, this selector moves too.
+:host ::ng-deep #table-containerCriticalCareSupports .custom-width,
+:host ::ng-deep #table-containerCriticalCareMonitors .custom-width {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: max-content;
+}
