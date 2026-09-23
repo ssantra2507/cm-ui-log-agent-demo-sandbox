@@ -329,12 +329,16 @@ describe('LoginComponent', () => {
     // as the SSO redirect branch above: window.location is non-configurable in Chrome Headless and any
     // href assignment causes a full page reload disconnecting the Karma runner.
 
-    it('should fall back to the normal login flow when the status check errors', () => {
+    it('should show the system-unavailable message and skip the rest of the login flow when the status check errors', () => {
+      // Matches legacy: SystemInfo.New() swallows a SystemInfoGet transport exception, but the
+      // very next line (OKToStart()) dereferences the now-null server object and throws, aborting
+      // Main_Load before Login()/frmLogin is ever reached — so a failed check blocks login too.
       mockApiAuthService.getSystemStatus.and.returnValue(throwError(() => new Error('down')));
       component.ngOnInit();
 
-      expect(component.systemUnavailable).toBeFalse();
-      expect(component.loginAsSSOUser).toHaveBeenCalled();
+      expect(component.systemUnavailable).toBeTrue();
+      expect(mockModalService.show).toHaveBeenCalled();
+      expect(component.loginAsSSOUser).not.toHaveBeenCalled();
     });
   });
 

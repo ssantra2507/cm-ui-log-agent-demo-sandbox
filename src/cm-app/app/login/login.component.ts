@@ -170,27 +170,32 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
    * mirrors that ordering: `GetSystemStatus` runs first, and only once it confirms the namespace is
    * open does the rest of the original login flow run.
    *
-   * Fails open on a transport/endpoint error rather than blocking every login on a check that itself
-   * couldn't be answered.
+   * Fails closed on a transport/endpoint error, matching legacy: `SystemInfo.New()` swallows a
+   * `SystemInfoGet` transport exception, but the very next line (`OKToStart()`) dereferences the
+   * now-null server object and throws, aborting `Main_Load` before `Login()`/`frmLogin` is ever
+   * reached — so a failed check blocks login in legacy too, not just an explicit "locked out" result.
    */
   protected checkSystemStatus(): void {
     this.subSink.sink = this.authservice.getSystemStatus().subscribe({
-      next: (isLockedOut) => {
-        if (isLockedOut) {
-          this.systemUnavailable = true;
-          this.openMessage(
-            'Midas',
-            `Unable to start Midas: Midas system is unavailable.<br/>Server = ${this.server}, Namespace = ${this.namespace}.`,
-            MessageIcon.error,
-            [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close }],
-            () => (window.location.href = 'about:blank')
-          );
-          return;
-        }
-        this.onSystemAvailable();
-      },
-      error: () => this.onSystemAvailable(),
+      next: (isLockedOut) => (isLockedOut ? this.showSystemUnavailableMessage() : this.onSystemAvailable()),
+      error: () => this.showSystemUnavailableMessage(),
     });
+  }
+
+  /**
+   * Blocking "Midas system is unavailable" modal, shared by {@link checkSystemStatus} (the
+   * pre-login-form gate) and {@link processLogin}'s `AuthResult.SystemUnavailable` fallback (the
+   * narrow race window where the namespace locks out between page load and submit).
+   */
+  protected showSystemUnavailableMessage(): void {
+    this.systemUnavailable = true;
+    this.openMessage(
+      'Midas',
+      `Unable to start Midas: Midas system is unavailable.<br/>Server = ${this.server}, Namespace = ${this.namespace}.`,
+      MessageIcon.error,
+      [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close }],
+      () => (window.location.href = 'about:blank')
+    );
   }
 
   /**
@@ -461,13 +466,7 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
     if (loginResult.SystemUnavailable) {
       this.loginStatus = 'Failed';
       this.loginError = false;
-      this.openMessage(
-        'Midas',
-        `Unable to start Midas: Midas system is unavailable.<br/>Server = ${this.server}, Namespace = ${this.namespace}.`,
-        MessageIcon.error,
-        [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close }],
-        () => (window.location.href = 'about:blank')
-      );
+      this.showSystemUnavailableMessage();
       return;
     }
 
