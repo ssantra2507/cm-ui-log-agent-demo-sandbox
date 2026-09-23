@@ -464,6 +464,12 @@
   &.global-actions {
     width: auto;
   }
+
+  sympl-tertiary-button {
+    ::ng-deep button {
+      padding-right: 0;
+    }
+  }
 }
 
 // Responsive adjustments

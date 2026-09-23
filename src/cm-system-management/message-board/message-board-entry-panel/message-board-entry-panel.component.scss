@@ -184,6 +184,15 @@ form {
   }
 }
 
+// cm-comment renders its own validation message above its character counter, growing by
+// one line when invalid. That growth doesn't reliably push this panel's own layout down (the
+// counter has been seen landing on the Start Date row below), so this plain sibling - outside
+// cm-comment - reserves real, always-present flow space for that line to land in instead.
+.message-error-buffer {
+  height: 1.25rem;
+  width: 100%;
+}
+
 // Input sizing for cm-text, cm-date, cm-time - scoped to this component.
 // Border/focus/invalid colors are deliberately left to the shared .form-control /
 // .form-icon-field / .form-icon-field-invalid classes (cm-core/styles/controls.scss) so
