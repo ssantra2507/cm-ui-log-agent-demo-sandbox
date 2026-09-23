@@ -182,7 +182,8 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
             'Midas',
             `Unable to start Midas: Midas system is unavailable.<br/>Server = ${this.server}, Namespace = ${this.namespace}.`,
             MessageIcon.error,
-            [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close }]
+            [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close }],
+            () => (window.location.href = 'about:blank')
           );
           return;
         }
@@ -454,7 +455,8 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
         'Midas',
         `Unable to start Midas: Midas system is unavailable.<br/>Server = ${this.server}, Namespace = ${this.namespace}.`,
         MessageIcon.error,
-        [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close }]
+        [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close }],
+        () => (window.location.href = 'about:blank')
       );
       return;
     }
@@ -605,7 +607,8 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
     titleText: string,
     messageText: string,
     iconType: MessageIcon,
-    buttons: ModalResponseButton[]
+    buttons: ModalResponseButton[],
+    onDismiss?: () => void
   ): void {
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
@@ -630,6 +633,8 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
           } else if (this.messageRef.content.value === 'Continue') {
             this.loadUser();
           }
+        } else {
+          onDismiss?.();
         }
       }
     });
