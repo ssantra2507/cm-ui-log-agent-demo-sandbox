@@ -595,7 +595,35 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
    * 2. Nothing else open → proceed.
    * 3. Any open SmarTrack Worklist → refuse with {@link WORKLIST_OPEN_MESSAGE}. Deliberately **not**
    *    patient-scoped, matching legacy.
-   * 4. Any other open window on this same patient → refuse with {@link OTHER_WINDOWS_OPEN_MESSAGE}.
+   * 4. Anything else still open → refuse with {@link OTHER_WINDOWS_OPEN_MESSAGE}.
+   *
+   * **Step 4 is not patient-scoped, and reading legacy's source as though it were is the bug this
+   * comment exists to stop being re-introduced.** Legacy's step 4 reads
+   * `OpenFormsForPatientFind(iPtOID)` with `iPtOID = Me.FormPatientInfo.PatientOID`, which *looks* like
+   * "is another window open on this same patient". It is a **tautology**:
+   *
+   * - `OpenFormsForPatientFind` (`FormFunctions/FormCollection.vb:134-152`) iterates
+   *   `FormsCollection.Forms` and returns `True` on the first form whose
+   *   `FormPatientInfo.PatientOID = iSearchPatOID`. It takes **no ignore list** and excludes **no
+   *   caller** — unlike step 2's `OpenFormsFind(htIgnoreForms)`, which is the reason the ignore list
+   *   exists at all.
+   * - `PatDelete` is itself a member of that collection: `PatDelete` inherits `PatExplorer`
+   *   (`Navigator/PatExplorer.vb:9-11`), which inherits `ModuleBaseForm`, whose constructor runs
+   *   `FormsCollection.Forms.Add(Me)` (`FormFunctions/ModuleBaseForm.vb:206-208`).
+   *
+   * So the scan finds `PatDelete` itself, compares its own `PatientOID` with the value it just passed
+   * in, matches, and returns `True` — for any patient OID, including `0`. Step 4 therefore always
+   * refuses once step 2 has found *anything* open, and legacy's effective behaviour is: **any** other
+   * open window blocks the delete, whatever patient it is for. That is what this method implements.
+   *
+   * Two consequences worth stating, because the tidier-looking reading fails both:
+   * - The patient is not read at all. Not the selection's (`scope.patOID` is `0` with nothing selected,
+   *   since `resolveDeleteScope` supplies the tab-patient fallback only on its `'list'` and `'tree'`
+   *   branches — `delete-scope.ts:446`, `:466`), and not the tab's either. Only index 0 of
+   *   `componentKey` is read, for the worklist test.
+   * - The refusal fires with **nothing selected**. A patient-scoped gate fell through to
+   *   `checkAllowDelete` and reported `"None selected. Deletion aborted"` — the wrong message for the
+   *   actual condition, from the one gate whose stated purpose is preventing data corruption.
    *
    * **Scope of the guarantee — read before trusting this.** This is a *client-side convenience* gate
    * only. `OpenitemsService.cmItemList` is this browser session's own pill registry: it cannot see
@@ -606,14 +634,22 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
    *
    * The ignore test is on `route`, not function code: `MVENC` and `PTDEL` are different function codes
    * on one shared `DefaultRoute: '/patient-data-management/'`
-   * (`care-management-functions.ts:1447-1449`, `:1490-1492`), so a code-based test would exclude only
-   * the launched tab and let a sibling tab's own pill block every delete.
+   * (`care-management-functions.ts:1447-1449`, `:1490-1492`), and the shell keeps **one** pill whose
+   * `componentKey` and `route` it rewrites on every tab switch
+   * (`patient-data-management.component.ts:579-596` `syncPillToTab`) — after a switch that key is the
+   * bare function code with no delimiter at all. A code-based test would exclude only the launched code
+   * and, once the user had visited a sibling tab, let this shell's own pill block every delete.
+   *
+   * ⚠ **Divergence from legacy — see D-5.** Legacy's ignore list is keyed on the form *name*
+   * (`htIgnoreForms.Add(Me.Name, …)`, i.e. `PatDelete` alone), so an open `EncMove` or `PatEncMerge`
+   * **does** block a delete there. Here those are tabs of one shell behind one route prefix, one pill and
+   * one patient context, so the whole prefix is excluded and they do not block.
    *
    * `componentKey` is read defensively. `isSameEncounter` (`openitems.service.ts:291`) splits it
    * unguarded, but a pill can exist without one, and an exception thrown here would abort the delete
    * through a stack trace rather than a message.
    */
-  private openWindowsRefusal(scope: DeleteScope): string {
+  openWindowsRefusal(): string {
     const others = (this.openItems.getItemList() ?? []).filter((item) => {
       if (!item || item.isHidden !== false) {
         // Step 1: `isHidden === false` is the live-pill test, per `isSameEncounter`. A closed pill
@@ -629,21 +665,23 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
       return '';
     }
 
+    // Index 0 of `componentKey` is the function code in **every** `GetPillKey` shape in
+    // `care-management-functions.ts` — the delimited ones and the 35 system-level ones that return the
+    // bare code — so this is the one slot that can be read without knowing the pill's `FeatureLevel`.
+    // No other index is read: step 4 is unconditional, so the patient slot's inconsistencies (index 1
+    // carries an *EmployeeOID* for `EmployeeHealth` `:287-289` and `WorkersComp` `:314-316`) cannot
+    // affect this gate.
     const keyPart = (item: CMComponent, index: number): string => (item.componentKey ?? '').split('|')[index] ?? '';
 
-    // Step 3 — the worklist branch, before the patient-scoped one, because legacy tests it first and its
-    // message is the more specific of the two.
+    // Step 3 — the worklist branch runs **first** and stays first: legacy tests it before the general
+    // one (`:505-513` before `:516-520`) and its message is different, so ordering is observable.
     if (others.some((item) => keyPart(item, 0) === WORKLIST_FUNCTION_CODE)) {
       return WORKLIST_OPEN_MESSAGE;
     }
 
-    // Step 4 — same patient only. `scope.patOID` is legacy's `FormPatientInfo.PatientOID`: the
-    // `resolveDeleteScope` fallback means it is the tab's patient whenever the node omits its own OID.
-    if (scope.patOID > 0 && others.some((item) => Number(keyPart(item, 1)) === scope.patOID)) {
-      return OTHER_WINDOWS_OPEN_MESSAGE;
-    }
-
-    return '';
+    // Step 4 — legacy `:516-520`. Unconditional: see the tautology proof in the doc block above. Any
+    // window that survived the step-1 ignore filter refuses the delete, whatever patient it is for.
+    return OTHER_WINDOWS_OPEN_MESSAGE;
   }
 
   /**
@@ -668,7 +706,7 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
     // D-5: legacy's `FormsOpenForPatient` gate runs **first** — before the refusal matrix and before
     // anything takes `PatMergeLock` — mirroring `PatDelete.vb:144-146`, whose `Exit Sub` precedes
     // `:187`'s `PatMergeLock`. A refused delete must leave no lock behind.
-    const openWindowsRefusal = this.openWindowsRefusal(scope);
+    const openWindowsRefusal = this.openWindowsRefusal();
     if (openWindowsRefusal) {
       this.refusalMessage.set(openWindowsRefusal);
       this.openMessage(RECORD_DELETE_TITLE, openWindowsRefusal, MessageIcon.warning);

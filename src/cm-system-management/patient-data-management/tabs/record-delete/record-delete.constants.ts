@@ -283,6 +283,12 @@ export const DISCHARGE_NODE_NAME = 'DISCHARGE';
  * verbatim rule governs: the PO reviews these strings against the legacy dialogs.
  *
  * Both are OK-only in legacy — a hard abort, never a proceed-anyway.
+ *
+ * ⚠ This one is raised for **any** other open window, not only one on the same patient. Legacy's
+ * `OpenFormsForPatientFind(Me.FormPatientInfo.PatientOID)` self-matches `PatDelete`'s own entry in
+ * `FormsCollection.Forms` and so always returns `True`; the proof is in `openWindowsRefusal`'s doc block
+ * in `record-delete-tab.component.ts`. Its wording — "all other Midas+ windows and forms" — matches that
+ * behaviour, and would be odd copy for a patient-scoped check.
  */
 export const OTHER_WINDOWS_OPEN_MESSAGE =
   'To protect against data corruption, please close all other Midas+ windows and forms.';
@@ -316,9 +322,22 @@ export const WORKLIST_FUNCTION_CODE = 'STW';
  * user launched from and let a sibling tab's pill block every delete unconditionally — a screen that
  * looks broken rather than guarded.
  *
- * ⚠ **Divergence from legacy, deliberate and worth review.** In legacy, Move Encounter (`EncMove.vb`)
- * and the two merge screens are separate forms and *would* trip this gate. Here they are tabs of one
- * shell sharing one patient context and one lock, so they are excluded.
+ * Verified: this prefix is the codebase's own identifier for this shell, not a string invented here.
+ * `navigation.ts:61-64` registers `shell: 'PatientDataManagement'` with
+ * `mountedRoutePrefix: '/patient-data-management'` and exactly the two codes `MVENC` and `PTDEL`, and
+ * `app-routing.module.ts:104` declares the single `path: 'patient-data-management'`. No other function's
+ * `DefaultRoute` begins with it, so the gate excludes this shell and nothing else.
+ *
+ * Also verified: the shell keeps **one** pill, not one per tab — `syncPillToTab`
+ * (`patient-data-management.component.ts:579-596`) rewrites the existing pill's `componentKey` and
+ * `route` on each tab switch rather than registering another. So this prefix excludes exactly one entry
+ * in the open-items list.
+ *
+ * ⚠ **Divergence from legacy, deliberate and recorded in the task file's D-5 rows.** Legacy's ignore
+ * list is keyed on the form *name* — `htIgnoreForms.Add(Me.Name, …)` is `PatDelete` alone — so an open
+ * Move Encounter (`EncMove.vb`) or either merge screen *would* trip the gate there. Here they are tabs
+ * of one shell sharing one route prefix, one pill, one patient context and one `PatMergeLock`, so the
+ * whole prefix is excluded and they do not block.
  */
 export const IGNORED_OPEN_ITEM_ROUTE = '/patient-data-management';
 
