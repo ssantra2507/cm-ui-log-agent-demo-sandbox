@@ -407,8 +407,18 @@ cm-patient-data-management {
  *
  * Declared on the wrapper, not on `:root`: a custom property set here inherits down to the button and
  * nowhere else.
+ *
+ * ⚠ Anchored under `.patient-data-management-page`, exactly as `:388` is and for the same reason. This
+ * component is `ViewEncapsulation.None` (`patient-data-management.component.ts:112`), so a top-level
+ * selector in this file is emitted into the **global** stylesheet. Written bare, this block was the one
+ * rule in the file not anchored to either `cm-patient-data-management` or `.patient-data-management-page`
+ * — so it re-pointed `--alloy-comp-color-action-primarycta-*` to the critical palette for any
+ * `.record-delete-footer` anywhere in the app, and would keep doing so after this page unloads. That is
+ * invisible today because this is the only consumer of the class name; it turns any future reuse of the
+ * name into a mysteriously red Save button. Nothing about the intended effect changes — the wrapper still
+ * inherits to its own button only — the extra ancestor just stops the rule escaping the page.
  */
-.record-delete-footer {
+.patient-data-management-page .record-delete-footer {
   --alloy-comp-color-action-primarycta-background-default: var(--alloy-alias-color-status-critical-default);
   --alloy-comp-color-action-primarycta-background-hover: var(--alloy-alias-color-status-critical-strong);
   --alloy-comp-color-action-primarycta-background-pressed: var(--alloy-alias-color-status-critical-strong);

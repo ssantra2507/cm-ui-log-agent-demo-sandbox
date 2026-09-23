@@ -275,6 +275,26 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
   private readonly restoredScope = signal<DeleteScope | null>(null);
 
   /**
+   * The row index a pending re-selection should re-apply once the episode list lands, handed from
+   * {@link loadTree} to {@link onNodeSelected}.
+   *
+   * A plain field rather than a signal: nothing renders it, and it is consumed once.
+   *
+   * **Why the handover is needed at all.** `selectNodeByKey` re-enters this component through the
+   * child's `nodeSelected` output, and `onNodeSelected` clears `selectedRow`/`selectedRowIndex` before
+   * calling `loadDetails` — correct for a user click, where a new node invalidates the old row, but on a
+   * restore it destroyed the very index the restore was there to re-apply. The result was that
+   * `loadDetails`' `reselectRowIndex` branch could never be reached from production code, and a pill
+   * left with **one episode row** selected came back with its **parent node** as the delete target: a
+   * silently *widened* scope on an irreversible action. The row is re-selected instead.
+   *
+   * Between the node re-selection and the list arriving, the scope legitimately reads as the node — the
+   * same window a user's own click has, and the scope line shows it accurately, so `Delete` is not
+   * gated on it (see {@link canAttemptDelete}, which is deliberately never gated on a selection).
+   */
+  private pendingRowReselect = -1;
+
+  /**
    * The resolved delete target. One `computed()`, never a template getter, and never resolved inline in
    * the click handler — every argument of an irreversible call comes from here.
    */
@@ -482,12 +502,18 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
    * Loads the patient's record structure (`PatExplorerGet`). Takes **no** lock — browsing must not
    * block the sibling tabs that contend for the same session-scoped globref.
    *
-   * @param reselect re-apply `selectedNodeKey` once the payload lands. Used by the restore path and by
-   *   the D-11 post-delete refresh; a key that no longer matches simply leaves nothing selected.
+   * @param reselect re-apply `selectedNodeKey` **and** `selectedRowIndex` once the payloads land. Used
+   *   by the restore path and by the D-11 post-delete refresh; a key or index that no longer matches
+   *   simply leaves nothing selected.
    */
   private loadTree(patientOID: number, options: { reselect: boolean }): void {
     this.loadingTree.set(true);
     const nodeKey = this.selectedNodeKey();
+    // Read *before* the request: `selectNodeByKey` below re-enters `onNodeSelected`, which clears the
+    // row selection, so by the time the details land this signal is already `-1`. See
+    // {@link pendingRowReselect}. The D-11 post-delete path sets it to `-1` on purpose first
+    // (`onDeleteSucceeded`), so nothing is re-selected there — which is the intended behaviour.
+    const rowIndex = this.selectedRowIndex();
 
     this.subSink.sink = this.recordDelete.getRecordTree(patientOID).subscribe({
       next: (payload) => {
@@ -498,7 +524,11 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
         this.cd.detectChanges();
         if (options.reselect && nodeKey) {
           this.selectedNodeKey.set(nodeKey);
+          // Handed over before the emission, not after — `onNodeSelected` runs synchronously inside
+          // `selectNodeByKey` and starts the details load itself.
+          this.pendingRowReselect = rowIndex;
           if (!this.recordTree?.selectNodeByKey(nodeKey)) {
+            this.pendingRowReselect = -1;
             // The node is gone (deleted here, or by another session). Drop the stale scope rather than
             // leaving a description on screen for a record that no longer exists — then fall back to the
             // default node, so the pane is populated instead of stranded on an empty state.
@@ -528,6 +558,10 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
   /** A tree node was selected in the child pane. */
   onNodeSelected(event: RecordTreeNodeSelectedEvent): void {
     const selection = event?.selection ?? null;
+    // Consumed here, and cleared unconditionally: a user's own next click must not inherit a row index
+    // left over from a restore. See {@link pendingRowReselect}.
+    const reselectRowIndex = this.pendingRowReselect;
+    this.pendingRowReselect = -1;
     this.selectedNode.set(selection);
     this.selectedNodeKey.set(event?.key ?? '');
     this.selectedRow.set(null);
@@ -541,7 +575,7 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
     this.emitState();
 
     if (selection) {
-      this.loadDetails(selection, { reselectRowIndex: -1 });
+      this.loadDetails(selection, { reselectRowIndex });
     }
   }
 

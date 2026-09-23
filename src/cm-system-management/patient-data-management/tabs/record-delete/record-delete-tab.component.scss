@@ -17,7 +17,20 @@
 }
 
 .instruction-text {
-  color: #6c757d;
+  /*
+   * The muted-text token, not a literal — this file's own header claims to be "token-driven only" and the
+   * `.field-label` two rules down already goes through `var(--alloy-alias-color-text-strong, #2d4460)`.
+   *
+   * ⚠ Not a no-op repaint: `--alloy-alias-color-text-subtle` is `#627388`
+   * (`@symplr-ux/alloy-theme/dist/css/sympl-theme.css:512`), a hair darker and bluer than Bootstrap's
+   * `#6c757d`. So this text now follows a theme switch where it previously could not — which is the point
+   * of the token — at the cost of differing from `move-encounter-tab.component.scss:46`, which still
+   * hardcodes the literal. The header's "identical to Move Encounter on purpose" invariant is about the
+   * two tabs reading as one screen, and that survives a one-token grey shift seen a tab-switch apart;
+   * migrating the sibling's three literals is a separate change to that tab, not a side effect of this one.
+   * The literal is kept as the fallback, so an unthemed render is byte-identical to before.
+   */
+  color: var(--alloy-alias-color-text-subtle, #6c757d);
   margin-bottom: 0.75rem;
 }
 
@@ -119,7 +132,8 @@
 
 /* Nothing selected yet — muted, so the line reads as a prompt rather than as a target. */
 .scope-line-value--empty {
-  color: #6c757d;
+  /* Same token as `.instruction-text`, and for the reason recorded there. */
+  color: var(--alloy-alias-color-text-subtle, #6c757d);
   font-style: italic;
 }
 

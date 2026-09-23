@@ -1485,6 +1485,16 @@ export class CMFunctionsTree {
    * and an `MVENC` click on an already-open shell falls to the sibling-shell branch, which switches the
    * tab in place via `pillTabSwitch` instead of opening a second pill. Both codes are registered as one
    * group in `PILL_TAB_SWITCH_FUNCTION_CODE_GROUPS` (`navigation.ts`) for exactly that.
+   *
+   * `GlobalReference` carries the **function code**, not a Cache global name, and that is deliberate:
+   * every one of the ~34 `FeatureLevel.System` entries in this file does the same (`SD`, `SCM`, `CS`,
+   * `MVENC`, `DJB`, …), because a System-level utility has no single backing global the way
+   * `Registration` has `MPT`/`MPTE`. It is also provably never read on this path — `renavigate()` only
+   * consults `globref` inside the `FeatureLevel.Episode` and `FeatureLevel.Patient` branches
+   * (`navigation.ts:190-208`), while `FeatureLevel.System` short-circuits to the constant `lockCheckID
+   * = 1`, and this code is in a `skipPreNavigationLockCheck` group so that switch is not even reached.
+   * Filling it with a real global would be inventing a mapping that nothing consumes, and leaving it
+   * empty would make this the only System entry in the file without one; it is kept for the shape.
    */
   public static RecordDelete: CMModuleFunction = {
     IDEdit: MidasFunctions.PTDEL,

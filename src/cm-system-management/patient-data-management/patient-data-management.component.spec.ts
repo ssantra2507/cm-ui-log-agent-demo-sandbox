@@ -139,8 +139,26 @@ describe('PatientDataManagementComponent', () => {
       routeReuseStrategy: { shouldReuseRoute: () => true },
       url: '/patient-data-management/MVENC',
     });
-    router.parseUrl.and.returnValue({ root: { children: { primary: { segments: [{ path: 'MVENC' }] } } } } as any);
-    router.serializeUrl.and.returnValue('/patient-data-management/MVENC');
+    /*
+     * `parseUrl`/`serializeUrl` are faked as a matched *pair* that actually round-trips, not as two
+     * independent canned values.
+     *
+     * They used to be `returnValue`s: a single-segment tree, and a `serializeUrl` that returned the
+     * constant `'/patient-data-management/MVENC'` whatever tree it was handed. That made every URL
+     * assertion in this file vacuous — `syncPillToTab` mutates the tree's last segment and then
+     * serializes it, so a spy that ignores its argument reports the same URL no matter which function
+     * code was written, and the "rewrite the pill URL" test could not fail. It was only noticed once a
+     * second function-coded tab (`PTDEL`) existed to switch to.
+     *
+     * `callFake`, not `returnValue`, for `parseUrl` too: the real one returns a fresh tree per call, and
+     * a shared object would carry one test's mutation into the next assertion.
+     */
+    router.parseUrl.and.callFake(
+      () => ({ root: { children: { primary: { segments: [{ path: 'patient-data-management' }, { path: 'MVENC' }] } } } }) as any
+    );
+    router.serializeUrl.and.callFake(
+      (tree: any) => `/${(tree?.root?.children?.primary?.segments ?? []).map((segment: any) => segment.path).join('/')}`
+    );
 
     location = jasmine.createSpyObj('Location', ['replaceState']);
 
@@ -639,18 +657,47 @@ describe('PatientDataManagementComponent', () => {
   });
 
   describe('onTabSelect', () => {
-    // Move Encounter is the only tab with a real function code today, and `ngOnInit` always lands on
-    // it (it's the only *implemented* tab, so it wins the "first implemented accessible tab" fallback
-    // regardless of launch code) — there is no second function-coded sibling yet to switch "away from
-    // and back to" through `onTabSelect` itself. `syncPillToTab` (private) is exercised directly instead,
-    // which is exactly what `onTabSelect` calls once its own same-tab guard has already passed; the
-    // guard itself is covered separately below ("should NOT call syncPillToTab ... already-active").
+    // Two tabs now carry a real function code — Move Encounter (`MVENC`, 18.27) and Record Delete
+    // (`PTDEL`, 18.25) — so the switch between two coded siblings is reachable through `onTabSelect`
+    // itself and is covered below, not only through `syncPillToTab` directly. (This comment previously
+    // said Move Encounter was the only coded tab and that no such pair existed; 18.25 made that false.)
+    // The same-tab guard is covered separately ("should NOT call syncPillToTab ... already-active").
     it('should rewrite the pill URL when syncPillToTab runs for a real function code', () => {
       create();
       component.ngOnInit();
 
       component['syncPillToTab'](MidasFunctions.MVENC);
 
+      expect(component.functionCode).toBe(MidasFunctions.MVENC);
+      expect(location.replaceState).toHaveBeenCalledWith('/patient-data-management/MVENC');
+    });
+
+    /**
+     * The real two-coded-tab round-trip, which only became possible once Record Delete carried `PTDEL`.
+     *
+     * It is worth its own test rather than being folded into the `syncPillToTab` one above because the
+     * pill URL is what a restore reads: a switch that moved the tab but left the URL on the *other*
+     * sibling's code would reopen the pill on the wrong tab, and on this shell one of those tabs
+     * permanently deletes records.
+     */
+    it('should rewrite the pill URL to each coded sibling in turn when switching tabs', () => {
+      create(MidasFunctions.MVENC);
+      component.ngOnInit();
+      location.replaceState.calls.reset();
+
+      component.onTabSelect({
+        detail: { name: component.tabLabel(PatientDataManagementTabId.RecordDelete), index: 4 },
+      });
+
+      expect(component.activeTabId()).toBe(PatientDataManagementTabId.RecordDelete);
+      expect(component.functionCode).toBe(MidasFunctions.PTDEL);
+      expect(location.replaceState).toHaveBeenCalledWith('/patient-data-management/PTDEL');
+
+      component.onTabSelect({
+        detail: { name: component.tabLabel(PatientDataManagementTabId.MoveEncounter), index: 1 },
+      });
+
+      expect(component.activeTabId()).toBe(PatientDataManagementTabId.MoveEncounter);
       expect(component.functionCode).toBe(MidasFunctions.MVENC);
       expect(location.replaceState).toHaveBeenCalledWith('/patient-data-management/MVENC');
     });

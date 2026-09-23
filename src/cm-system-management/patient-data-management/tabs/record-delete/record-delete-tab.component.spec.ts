@@ -587,6 +587,156 @@ describe('RecordDeleteTabComponent — restored state is coerced, not trusted', 
 });
 
 /**
+ * **Restoring a pill must not *widen* the delete target.**
+ *
+ * The bug this suite pins down was invisible three ways over: it compiled, it threw nothing, and the
+ * screen looked restored. `loadTree` re-selected the persisted node via `selectNodeByKey`, which
+ * re-enters the tab through the child's `nodeSelected` output, and `onNodeSelected` — correctly, for a
+ * user's click — clears `selectedRow`/`selectedRowIndex` before starting the details load. On a restore
+ * that destroyed the very index the restore existed to re-apply, so `loadDetails`' `reselectRowIndex`
+ * branch was unreachable from production code and a pill left with **one episode row** selected came
+ * back with its **parent node** as the target. The user then pressed the same Delete button against a
+ * scope one level wider than the one they left, with nothing on screen saying so.
+ *
+ * So the assertion that matters is not "a row is selected again" but `scope().kind === 'episode'`: this
+ * is a permanent delete, and the only safe restore of a narrow scope is the same narrow scope.
+ *
+ * The child is faked rather than rendered (`createTab` stubs `detectChanges`, so the real `ViewChild`
+ * never resolves), and the fake mirrors the one behaviour under test — that `selectNodeByKey` emits
+ * synchronously, before `loadTree`'s subscriber resumes.
+ */
+describe('RecordDeleteTabComponent — pill restore keeps the row scope', () => {
+  let component: RecordDeleteTabComponent;
+
+  const NODE_KEY = 'n-0-1';
+
+  const nodeSelection = {
+    description: 'Encounters',
+    nodeText: 'Encounters',
+    global: 'MIDENC(70,',
+    level: 'ENCOUNTER',
+    patientOID: 7788,
+    encounterOID: 70,
+    encounterType: 'I',
+    listOfEncounterOIDs: '70,71,',
+    canDelete: true,
+    isInquiryOnly: false,
+  };
+
+  const rowSelection = {
+    rowText: '01/02/2026 Infection',
+    columnZeroHeader: 'Episode',
+    global: 'MIDINF(70,',
+    level: 'EPISODE',
+    functionCodeEntry: '',
+    patientOID: 7788,
+    encounterOID: 70,
+    episodeOID: 5,
+    focusOID: 0,
+    canDelete: true,
+    isSecured: false,
+    isInquiryOnly: false,
+  };
+
+  /** Calls recorded by the fake child, so each test can assert on the handover rather than on state. */
+  let nodeKeysAsked: string[];
+  let rowIndexesAsked: number[];
+  /** Keys the fake child claims to hold. A key outside this set models a node another session deleted. */
+  let knownKeys: string[];
+
+  function installFakeTree(): void {
+    nodeKeysAsked = [];
+    rowIndexesAsked = [];
+    knownKeys = [NODE_KEY];
+
+    (component as unknown as { recordTree: unknown }).recordTree = {
+      selectNodeByKey: (key: string) => {
+        nodeKeysAsked.push(key);
+        if (!knownKeys.includes(key)) {
+          return false;
+        }
+        // Synchronous re-entry, exactly as the real child does (`pdm-record-tree.component.ts:314-325`
+        // → `onTreeSelectionChange`). This ordering is the whole reason the handover field exists.
+        component.onNodeSelected({ key, selection: nodeSelection } as never);
+        return true;
+      },
+      selectRowByIndex: (index: number) => {
+        rowIndexesAsked.push(index);
+        component.onRowSelected({ index, selection: rowSelection } as never);
+        return true;
+      },
+      selectDefaultNode: () => false,
+    };
+  }
+
+  beforeEach(async () => {
+    resetMocks();
+    mockRecordDelete.getRecordTree.and.returnValue(of({ Nodes: [] }));
+    mockRecordDelete.getRecordTreeDetails.and.returnValue(of({ ColumnHeaders: ['Episode'], Records: [] }));
+    component = (await createTab()).componentInstance;
+    installFakeTree();
+  });
+
+  function restoreWith(overrides: Record<string, unknown>): void {
+    component.restoredState = {
+      patientOID: 7788,
+      selectedNodeKey: NODE_KEY,
+      source: 'list',
+      scope: null,
+      ...overrides,
+    } as never;
+    component.ngOnInit();
+  }
+
+  it('re-applies the persisted row index once the episode list lands', () => {
+    restoreWith({ selectedRowIndex: 3 });
+
+    expect(nodeKeysAsked).toEqual([NODE_KEY]);
+    expect(rowIndexesAsked).toEqual([3]);
+  });
+
+  it('comes back with the episode scope it was left with, not the parent node’s', () => {
+    restoreWith({ selectedRowIndex: 3 });
+
+    expect(component.scope().kind).toBe('episode');
+    expect(component.source()).toBe('list');
+    expect(component.selectedRowIndex()).toBe(3);
+  });
+
+  it('re-selects no row when the pill was left on a node, not a row', () => {
+    restoreWith({ selectedRowIndex: -1, source: 'tree' });
+
+    expect(nodeKeysAsked).toEqual([NODE_KEY]);
+    expect(rowIndexesAsked).toEqual([]);
+    expect(component.source()).toBe('tree');
+  });
+
+  it('re-selects no row when the node itself is gone — never against a different node’s list', () => {
+    knownKeys = [];
+
+    restoreWith({ selectedRowIndex: 3 });
+
+    expect(rowIndexesAsked).toEqual([]);
+    expect(component.scope().kind).toBe('none');
+  });
+
+  /**
+   * The handover is a mutable field, so the failure mode after fixing the first bug is the mirror of
+   * it: a stale index leaking into the user's *next* click and re-selecting a row they did not pick.
+   */
+  it('does not let a consumed index leak into the user’s next node click', () => {
+    restoreWith({ selectedRowIndex: 3 });
+    expect(rowIndexesAsked).toEqual([3]);
+
+    component.onNodeSelected({ key: 'n-2', selection: nodeSelection } as never);
+
+    expect(rowIndexesAsked).toEqual([3]);
+    expect(component.selectedRowIndex()).toBe(-1);
+    expect(component.source()).toBe('tree');
+  });
+});
+
+/**
  * **CF-008 — the confirmation's cancel path.**
  *
  * The one test this suite exists for is the boring one: *No* must delete nothing. Everything about the

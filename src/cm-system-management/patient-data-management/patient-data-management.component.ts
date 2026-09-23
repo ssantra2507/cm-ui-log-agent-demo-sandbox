@@ -142,7 +142,8 @@ export class PatientDataManagementComponent
   /**
    * Tab -> function code, for `OpenComponent.listenForSiblingTabSwitch`.
    *
-   * Only tabs with a real code are included: the four reserved tabs have `functionCode: null` and
+   * Only tabs with a real code are included: the three reserved tabs (Change Encounter Facility, Merge
+   * Patient, Merge Encounter) have `functionCode: null` and
    * cannot be the target of a Favorite or mega-menu click, so mapping them would register a `null` key
    * that no emission can ever match. As each sibling task lands, its tab gains a code and appears here
    * automatically.
