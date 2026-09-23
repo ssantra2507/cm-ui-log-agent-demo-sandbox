@@ -3,7 +3,7 @@
   styles that key off it live in layout.component.scss, which is ViewEncapsulation.None and so still
   reaches in here.
 -->
-<div class="comments-template-section comment-template-defn-section">
+<div class="comments-template-section comment-template-defn-section" [class.ctd-popout]="popOut">
   <div class="popout-overlay modal-backdrop" (click)="closePanel()"></div>
   <!-- No `container` / padding utilities: the panel's own sections carry the 1.25rem gutter, as in the
        design, and a Bootstrap container would put a second one outside them. -->
