@@ -26,7 +26,8 @@ import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
 import { CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { PatientLookupDetails } from 'src/cm-model/patient';
-import { GetDefaultAccessLog } from 'src/cm-model/public-api';
+import { CMComponent, GetDefaultAccessLog } from 'src/cm-model/public-api';
+import { OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
@@ -56,7 +57,10 @@ import {
   DELETE_TRANSPORT_ERROR_MESSAGE,
   DETAILS_LOAD_ERROR_HEADER,
   DETAILS_LOAD_ERROR_MESSAGE,
+  IGNORED_HOME_ROUTE,
+  IGNORED_OPEN_ITEM_ROUTE,
   NOTHING_SELECTED_DESCRIPTION,
+  OTHER_WINDOWS_OPEN_MESSAGE,
   PATIENT_LOOKUP_TITLE,
   RECORD_DELETE_TITLE,
   RECORD_DELETE_WARNING,
@@ -64,6 +68,8 @@ import {
   TREE_LOAD_ERROR_HEADER,
   TREE_LOAD_ERROR_MESSAGE,
   UNKNOWN_FAILURE_REASON,
+  WORKLIST_FUNCTION_CODE,
+  WORKLIST_OPEN_MESSAGE,
   deleteSucceededMessage,
   deletionFailedMessage,
 } from './record-delete.constants';
@@ -201,6 +207,7 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
   private readonly accessLogService = inject(AccessLogService);
   private readonly authenticationService = inject(AuthenticationService);
   private readonly toastService = inject(ToastNotificationService);
+  private readonly openItems = inject(OpenitemsService);
   private readonly cd = inject(ChangeDetectorRef);
 
   /** The one live subscription on the shared patient-lookup result stream, if any. */
@@ -579,6 +586,67 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
   // ---------------------------------------------------------------------------
 
   /**
+   * D-5 — legacy `FormsOpenForPatient` (`PatDelete.vb:482-527`), called from `DeleteNode` at `:144`.
+   *
+   * Returns the refusal message, or `''` to proceed. Four steps, in legacy's order:
+   *
+   * 1. Collect the open windows that count, ignoring this screen and Home
+   *    (`htIgnoreForms.Add(Me.Name, …)` / `htIgnoreForms.Add("Home", …)`).
+   * 2. Nothing else open → proceed.
+   * 3. Any open SmarTrack Worklist → refuse with {@link WORKLIST_OPEN_MESSAGE}. Deliberately **not**
+   *    patient-scoped, matching legacy.
+   * 4. Any other open window on this same patient → refuse with {@link OTHER_WINDOWS_OPEN_MESSAGE}.
+   *
+   * **Scope of the guarantee — read before trusting this.** This is a *client-side convenience* gate
+   * only. `OpenitemsService.cmItemList` is this browser session's own pill registry: it cannot see
+   * another user's session, another browser tab, or the legacy WinForms client running against the same
+   * database. The real cross-session guard is `PatMergeLock(patOID, 0, SessionID)` on the server, which
+   * the delete still takes. Legacy has exactly the same limitation — its `OpenForms` scan is one
+   * process's MDI children — so this is parity, not a weakening.
+   *
+   * The ignore test is on `route`, not function code: `MVENC` and `PTDEL` are different function codes
+   * on one shared `DefaultRoute: '/patient-data-management/'`
+   * (`care-management-functions.ts:1447-1449`, `:1490-1492`), so a code-based test would exclude only
+   * the launched tab and let a sibling tab's own pill block every delete.
+   *
+   * `componentKey` is read defensively. `isSameEncounter` (`openitems.service.ts:291`) splits it
+   * unguarded, but a pill can exist without one, and an exception thrown here would abort the delete
+   * through a stack trace rather than a message.
+   */
+  private openWindowsRefusal(scope: DeleteScope): string {
+    const others = (this.openItems.getItemList() ?? []).filter((item) => {
+      if (!item || item.isHidden !== false) {
+        // Step 1: `isHidden === false` is the live-pill test, per `isSameEncounter`. A closed pill
+        // lingers in the list, and treating it as open would refuse every delete after the first.
+        return false;
+      }
+      const route = item.route ?? '';
+      return !route.startsWith(IGNORED_OPEN_ITEM_ROUTE) && !route.startsWith(IGNORED_HOME_ROUTE);
+    });
+
+    // Step 2.
+    if (others.length === 0) {
+      return '';
+    }
+
+    const keyPart = (item: CMComponent, index: number): string => (item.componentKey ?? '').split('|')[index] ?? '';
+
+    // Step 3 — the worklist branch, before the patient-scoped one, because legacy tests it first and its
+    // message is the more specific of the two.
+    if (others.some((item) => keyPart(item, 0) === WORKLIST_FUNCTION_CODE)) {
+      return WORKLIST_OPEN_MESSAGE;
+    }
+
+    // Step 4 — same patient only. `scope.patOID` is legacy's `FormPatientInfo.PatientOID`: the
+    // `resolveDeleteScope` fallback means it is the tab's patient whenever the node omits its own OID.
+    if (scope.patOID > 0 && others.some((item) => Number(keyPart(item, 1)) === scope.patOID)) {
+      return OTHER_WINDOWS_OPEN_MESSAGE;
+    }
+
+    return '';
+  }
+
+  /**
    * `btnDelete` — legacy `DeleteNode()` (`PatDelete.vb:140-290`).
    *
    * The refusal matrix runs **client-side first**, which is a deliberate reordering of legacy (which
@@ -596,6 +664,18 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
     }
 
     const scope = this.scope();
+
+    // D-5: legacy's `FormsOpenForPatient` gate runs **first** — before the refusal matrix and before
+    // anything takes `PatMergeLock` — mirroring `PatDelete.vb:144-146`, whose `Exit Sub` precedes
+    // `:187`'s `PatMergeLock`. A refused delete must leave no lock behind.
+    const openWindowsRefusal = this.openWindowsRefusal(scope);
+    if (openWindowsRefusal) {
+      this.refusalMessage.set(openWindowsRefusal);
+      this.openMessage(RECORD_DELETE_TITLE, openWindowsRefusal, MessageIcon.warning);
+      this.cd.detectChanges();
+      return;
+    }
+
     const verdict = checkAllowDelete(scope);
 
     if (verdict.outcome === 'refuse' || verdict.outcome === 'abort') {

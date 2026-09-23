@@ -271,3 +271,58 @@ export const OMITTED_NODE_NAME = 'MICROBIOLOGY HISTORY';
  * The `Discharge` folder caption, compared case-insensitively — see {@link DISCHARGE_REFUSAL}.
  */
 export const DISCHARGE_NODE_NAME = 'DISCHARGE';
+
+// ---------------------------------------------------------------------------
+// D-5 — the open-windows gate
+// ---------------------------------------------------------------------------
+
+/**
+ * `PatDelete.vb`'s `FormsOpenForPatient` (`SystemManager/PatDelete.vb:481-527`) refuses the delete when
+ * other windows are open, and these are its two messages **verbatim** — including the `+` in `Midas+`,
+ * the wording "windows and forms" rather than anything web-flavoured, and the trailing periods. D-9's
+ * verbatim rule governs: the PO reviews these strings against the legacy dialogs.
+ *
+ * Both are OK-only in legacy — a hard abort, never a proceed-anyway.
+ */
+export const OTHER_WINDOWS_OPEN_MESSAGE =
+  'To protect against data corruption, please close all other Midas+ windows and forms.';
+
+/** The worklist branch's message. Note legacy says "Worklist", capitalised. */
+export const WORKLIST_OPEN_MESSAGE = 'Close the Worklist to continue.';
+
+/**
+ * The function code whose open pill triggers {@link WORKLIST_OPEN_MESSAGE}.
+ *
+ * Legacy matches on the WinForms **class** name — `OpenFormsOfSameNameFind("SmartTrackWorklist")` — which
+ * has no direct analogue in the browser, so the join is the function code that instantiates that class.
+ * `MainMDI/GetFormInstance.vb:543-567` maps it exactly once: `Case "STW"` → `New SmartTrackWorklist`.
+ * The sibling `ST*` codes there (`STP`, `STPW`, `STDW`, `STDF`, `STTL`) construct *different* classes
+ * (`IndicatorProc`, `WorklistRuleDefn`, `IndicatorRuleDefn`, `PatTrackMod`), so legacy's same-name scan
+ * would not have matched them and neither does this. Not a guess — read from the mapping.
+ *
+ * ⚠ This branch is deliberately **not** patient-scoped, matching legacy: any open SmarTrack Worklist
+ * blocks the delete, whoever it is for.
+ */
+export const WORKLIST_FUNCTION_CODE = 'STW';
+
+/**
+ * Open items on this route are ignored by the gate — legacy's
+ * `htIgnoreForms.Add(Me.Name, String.Empty)`.
+ *
+ * Matched on the **route**, not the function code, and that is the load-bearing detail. The Patient Data
+ * Management shell registers a *separate* function code per tab against one shared route
+ * (`care-management-functions.ts:1449` `MVENC` and `:1492` `PTDEL`, both
+ * `DefaultRoute: '/patient-data-management/'`), so a function-code match would exclude only the tab the
+ * user launched from and let a sibling tab's pill block every delete unconditionally — a screen that
+ * looks broken rather than guarded.
+ *
+ * ⚠ **Divergence from legacy, deliberate and worth review.** In legacy, Move Encounter (`EncMove.vb`)
+ * and the two merge screens are separate forms and *would* trip this gate. Here they are tabs of one
+ * shell sharing one patient context and one lock, so they are excluded.
+ */
+export const IGNORED_OPEN_ITEM_ROUTE = '/patient-data-management';
+
+/**
+ * Also ignored, per legacy's second ignore entry: `htIgnoreForms.Add("Home", String.Empty)`.
+ */
+export const IGNORED_HOME_ROUTE = '/home';

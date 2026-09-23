@@ -31,6 +31,7 @@ import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { EncMoveDataService } from 'src/cm-services/system-management/enc-move.service';
+import { RecordDeleteDataService } from 'src/cm-services/system-management/record-delete.service';
 
 import { PatientDataManagementComponent } from './patient-data-management.component';
 import {
@@ -58,6 +59,7 @@ describe('PatientDataManagementComponent', () => {
   let router: jasmine.SpyObj<Router>;
   let location: jasmine.SpyObj<Location>;
   let encMove: jasmine.SpyObj<EncMoveDataService>;
+  let recordDelete: jasmine.SpyObj<RecordDeleteDataService>;
   let toastService: jasmine.SpyObj<ToastNotificationService>;
   let functionCode = MidasFunctions.MVENC;
 
@@ -145,6 +147,22 @@ describe('PatientDataManagementComponent', () => {
     encMove = jasmine.createSpyObj('EncMoveDataService', ['releaseLock']);
     encMove.releaseLock.and.returnValue(of(true));
 
+    // The shell template renders `cm-record-delete-tab`, so that tab's injected data service resolves
+    // through this TestBed. Without a stub it reaches the real `RecordDeleteDataService`, which injects
+    // the generated `RecordDeleteService` client and fails every spec in this file with NG0201.
+    recordDelete = jasmine.createSpyObj('RecordDeleteDataService', [
+      'getRecordTree',
+      'getRecordTreeDetails',
+      'deletePatient',
+      'deleteEncounter',
+      'deleteEpisodes',
+      'deleteSingleEpisode',
+      'releaseLock',
+    ]);
+    recordDelete.getRecordTree.and.returnValue(of({} as any));
+    recordDelete.getRecordTreeDetails.and.returnValue(of({} as any));
+    recordDelete.releaseLock.and.returnValue(of(true));
+
     toastService = jasmine.createSpyObj('ToastNotificationService', ['ErrorToast', 'genericToast', 'successToast']);
 
     const modalService = jasmine.createSpyObj('BsModalService', ['show', 'getModalsCount', 'hide'], {
@@ -203,6 +221,7 @@ describe('PatientDataManagementComponent', () => {
         { provide: HelpService, useValue: helpService },
         { provide: ToastNotificationService, useValue: toastService },
         { provide: EncMoveDataService, useValue: encMove },
+        { provide: RecordDeleteDataService, useValue: recordDelete },
         { provide: Location, useValue: location },
         { provide: BsModalRef, useValue: { hide: jasmine.createSpy('hide') } },
         { provide: ChangeDetectorRef, useValue: { detectChanges: jasmine.createSpy(), markForCheck: jasmine.createSpy() } },
@@ -661,7 +680,13 @@ describe('PatientDataManagementComponent', () => {
       component.ngOnInit();
       location.replaceState.calls.reset();
 
-      component.onTabSelect({ detail: { name: component.tabLabel(PatientDataManagementTabId.RecordDelete), index: 4 } });
+      // Change Encounter Facility, not Record Delete. This spec originally used Record Delete because
+      // that tab was reserved scaffolding with `functionCode: null`; it now carries a real code
+      // (`PTDEL`) and so legitimately rewrites the URL — covered by the "real function code" spec
+      // above. The reserved-tab contract still needs a tab that is actually reserved.
+      component.onTabSelect({
+        detail: { name: component.tabLabel(PatientDataManagementTabId.ChangeEncounterFacility), index: 0 },
+      });
 
       expect(location.replaceState).not.toHaveBeenCalled();
     });
