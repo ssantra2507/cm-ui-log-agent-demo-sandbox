@@ -663,7 +663,15 @@ export class FormDefinitionService {
     return this.coreservice.dictionaryLookup(modalStructure);
   }
 
-  public saveFocusDefinition(theData, theForm, rulesTabData) {
+  /**
+   * @param theData - the current server object
+   * @param theForm - the definition form
+   * @param rulesTabData - the Rules-tab payload
+   * @param previewSave - `true` when this save was started by `Preview` (legacy's `Save and Preview`);
+   *   see the `Preview` field below.
+   * @returns the `FocusCriteriaDefn` to send
+   */
+  public saveFocusDefinition(theData, theForm, rulesTabData, previewSave: boolean = false) {
     let formType: FocusDefnType;
     let originType: FocusDefnCriteriaOrigin;
     const UserInfo: DictTerm = {
@@ -710,7 +718,21 @@ export class FormDefinitionService {
       LockID: theData?.LockID,
       LockMessage: theData?.LockMessage,
       DisplayDeactivatedItems: theForm?.getRawValue()?.displayDeactivatedItems,
-      Preview: theForm?.getRawValue()?.preview,
+      /*
+       * `Preview` is NOT the `Display rules in preview` toggle, which is what used to be sent here
+       * (`theForm.getRawValue().preview`).
+       *
+       * In legacy it is `mbPreview` (`Focus/UserFormDefinition.vb:6979`, `:23494`/`:23623`) — a flag set
+       * only for the duration of a `Save and Preview` click and cleared again afterwards, telling the
+       * Cache save "this save is the one that precedes a preview". Legacy never reads it back off the
+       * object it loads, and `^MIDFD` does not keep it; sending the view toggle in its place therefore
+       * both mis-stated the save mode and, because the `Get` returns nothing for it, reset the user's
+       * toggle to `false` on every Save & continue.
+       *
+       * The `Display rules in preview` toggle's legacy counterpart is `chkBlockRules`, which is read
+       * straight into the preview launch's `PreviewBlockRules` parameter and is never persisted at all.
+       */
+      Preview: previewSave,
       PromptColumnWidth: theForm?.getRawValue()?.formTab?.PromptColumnWidth,
       AllowLoadFromLastEntry: theForm?.getRawValue()?.formTab?.AllowLoadFromLastEntry,
       FocusRestriction: theForm?.getRawValue()?.formTab?.FocusRestriction,
