@@ -18,6 +18,7 @@ import { PatientInfo } from 'src/cm-model/patient-info.model';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { InterqualReviewTestIds } from './interqual-review.testids';
 
 /** The InterQual review statuses that identify a review CERMe can still re-open. Anything else
  * (including an absent status) means the stored review id cannot be handed back to CERMe.
@@ -57,6 +58,9 @@ const REOPENABLE_REVIEW_STATUSES = ['Completed', 'In Progress', 'In Primary', 'P
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class InterqualReviewComponent implements OnDestroy {
+  readonly testIds: Readonly<Record<string, string>> = InterqualReviewTestIds;
+
+
   /** The encounter the review is keyed on. QM reviews are encounter-scoped - there is no episode. */
   public encounterOID: number = 0;
   /** The loaded patient, used to seed a new CERMe review with patient demographics. */

@@ -80,6 +80,7 @@ import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-check
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { ScriptLoaderService } from 'src/cm-services/core/script-loader.service';
 import { INTERQUAL_COMMENTS_SECURE_FIELD, interQualFormControls } from './interqual/interqual-form';
+import { QualityManagementTestIds } from './quality-management.testids';
 
 @Component({
   standalone: false,
@@ -93,6 +94,9 @@ export class QualityManagementComponent
   extends ModuleComponent<QMEvent, QMEventStorageEntity>
   implements OnInit, AfterViewInit, DoCheck, OnDestroy, AfterViewChecked
 {
+  readonly testIds: Readonly<Record<string, string>> = QualityManagementTestIds;
+
+
   @ViewChild(DocumentListComponent) documentListComponent!: DocumentListComponent;
   /** True when the InterQual Comments field is secured for this user - see
    * INTERQUAL_COMMENTS_SECURE_FIELD for the legacy field id and how it is derived. Paired with the

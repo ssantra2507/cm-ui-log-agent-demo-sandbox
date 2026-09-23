@@ -20,6 +20,7 @@
               dictionary="Locations"
               formControlName="Location"
               [readonly]="isInquiry"
+              [attr.data-testid]="testIds.location"
             ></cm-dictionary>
           </div>
         </div>
@@ -34,6 +35,7 @@
               formControlName="Description"
               [readonly]="isInquiry"
               [cmclass]="hasError(theForm.get('Description')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+              [attr.data-testid]="testIds.description"
             ></cm-text>
             <div class="ps-1 text-invalid">
               {{ validationErrors(theForm.get('Description'), 'Description', submittedInvalid) }}
@@ -56,6 +58,7 @@
               dictionary="ProceduresICD9AndCPT4"
               [readonly]="isInquiry"
               (changed)="procedureChanged(theForm)"
+              [attr.data-testid]="testIds.surgicalProcedure"
             ></cm-dictionary>
             } @if (surgeFlagStatus !== procedureDictionary) {
             <cm-dictionary
@@ -63,6 +66,7 @@
               dictionary="SurgSurgicalProcedures"
               [readonly]="isInquiry"
               (changed)="surgicalProcedureChanged(theForm)"
+              [attr.data-testid]="testIds.surgicalProcedure2"
             ></cm-dictionary>
             }
           </div>
@@ -77,6 +81,7 @@
               container="body"
               [adaptivePosition]="false"
               (click)="showProcedureInfo(theForm.get('SurgicalProcedure'), theForm.get('SurgicalProcedure').value?.OID)"
+              [attr.data-testid]="testIds.procedureCriteriaBtn"
             ></sympl-icon-button>
           </div>
         </div>
@@ -88,7 +93,7 @@
             <label for="description">Info Source</label>
           </div>
           <div class="col-lg-9 col-md-12 ps-0 form-icon-wrapper">
-            <cm-dictionary dictionary="InfoSources" formControlName="InfoSource" [readonly]="isInquiry"></cm-dictionary>
+            <cm-dictionary dictionary="InfoSources" formControlName="InfoSource" [readonly]="isInquiry" [attr.data-testid]="testIds.infoSource"></cm-dictionary>
           </div>
         </div>
         <div class="row validation-row"></div>
@@ -138,6 +143,7 @@
                 [cmclass]="hasError(item.get('DateOfEvent')) ? 'form-icon-field-invalid' : 'form-icon-field'"
                 [currentDateError]="this.eventGridErrorMessage"
                 [readonly]="isInquiry"
+                [attr.data-testid]="testIds.dateOfEvent + '-' + $index"
               ></cm-date>
             </div>
             <div
@@ -159,6 +165,7 @@
                     : 'form-control-field-valid'
                 "
                 [readonly]="isInquiry"
+                [attr.data-testid]="testIds.event + '-' + $index"
               ></cm-dictionarylocal>
             </div>
             <div class="col input-group-custom border-rounded input-group-multiple form-icon-wrapper px-1 my-1">
@@ -173,6 +180,7 @@
                 (changed)="errorCheck(item, eventGridTemplate); getDefaultSignificance()"
                 [cmclass]="item.get('Outcome').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
                 [readonly]="isInquiry"
+                [attr.data-testid]="testIds.outcome + '-' + $index"
               ></cm-dictionarylocal>
             </div>
             <div class="col input-group-custom border-rounded input-group-multiple form-icon-wrapper px-1 my-1">
@@ -187,6 +195,7 @@
                 (changed)="errorCheck(item, eventGridTemplate)"
                 [cmclass]="item.get('Significance').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
                 [readonly]="isInquiry"
+                [attr.data-testid]="testIds.significance + '-' + $index"
               ></cm-dictionarylocal>
             </div>
             <div class="col input-group-custom border-rounded input-group-multiple form-icon-wrapper px-1 my-1">
@@ -201,6 +210,7 @@
                 (changed)="errorCheck(item, eventGridTemplate)"
                 [cmclass]="item.get('QMReviewer').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
                 [readonly]="isInquiry"
+                [attr.data-testid]="testIds.qmReviewer + '-' + $index"
               ></cm-dictionary>
             </div>
             <div class="col-auto px-1 my-1-action min-w-50-px">
@@ -215,6 +225,7 @@
                   (click)="AttachFile(item, bsModalRef, isInquiry, 'Events: ' + item.value?.DateOfEvent, ['Files'])"
                   [disabled]="!hasValue(item)"
                   [adaptivePosition]="false"
+                  [attr.data-testid]="testIds.openAttachmentsModalBtn + '-' + $index"
                 ></sympl-icon-button>
                 <span class="counter-grid" [hidden]="CountFiles(item) === 0">{{ showFileNumber(item) }} </span>
               </span>
@@ -226,6 +237,7 @@
                 aria-haspopup="true"
                 aria-expanded="false"
                 (focus)="this.setEventGridCurrentRow(i)"
+                [attr.data-testid]="testIds.siMoreHorizontal + '-' + $index"
               ></sympl-icon>
               <ul
                 class="min-w-50-px dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
@@ -397,6 +409,7 @@
                                 validateChanges('Physician', childi)
                               "
                               [readonly]="isInquiry"
+                              [attr.data-testid]="testIds.physician + '-' + $index"
                             ></cm-dictionary>
                           </div>
                           <div
@@ -411,6 +424,7 @@
                               fieldLabelText="Provider Type"
                               (changed)="fillLastItem(physiciansGroup, attributeGrid); attributeErrorCheck(childi)"
                               [readonly]="isInquiry"
+                              [attr.data-testid]="testIds.physType + '-' + $index"
                             ></cm-dictionarylocal>
                           </div>
                           <div
@@ -437,6 +451,7 @@
                                   : 'form-control-field-valid'
                               "
                               [readonly]="isInquiry"
+                              [attr.data-testid]="testIds.serviceCommittee + '-' + $index"
                             ></cm-dictionarylocal>
                           </div>
                           <div
@@ -456,6 +471,7 @@
                                 validateChanges('QMDisposition', childi)
                               "
                               [readonly]="isInquiry"
+                              [attr.data-testid]="testIds.qmDisposition + '-' + $index"
                             ></cm-dictionarylocal>
                           </div>
                           <div
@@ -474,6 +490,7 @@
                                   : 'form-icon-field'
                               "
                               [currentDateError]="this.attributeErrorMsg"
+                              [attr.data-testid]="testIds.expectedDate + '-' + $index"
                             ></cm-date>
                           </div>
                           <div
@@ -501,6 +518,7 @@
                                   physiciansGroup.get('QMDisposition')?.value?.Name
                                 )
                               "
+                              [attr.data-testid]="testIds.template + '-' + $index"
                             ></cm-dictionarylocal>
                           </div>
                           <div class="col-sm-1 px-sm-0 my-1 d-flex align-items-center justify-content-center">
@@ -511,6 +529,7 @@
                               [id]="'qmProviderActions_' + eventIndex + '_' + childi"
                               [items]="providerActionsMenu(physiciansGroup, eventIndex, childi)"
                               (selected)="onProviderActionSelected($event.detail, eventIndex, childi)"
+                              [attr.data-testid]="testIds.providerActionsQuickMenu + '-' + ('qmProviderActions_' + eventIndex + '_' + childi) + '-' + $index"
                             ></sympl-quick-menu>
                           </div>
                         </div>
