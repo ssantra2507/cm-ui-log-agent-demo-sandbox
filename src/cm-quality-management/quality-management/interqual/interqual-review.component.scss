@@ -58,7 +58,7 @@
   &__comment {
     .new-comment,
     textarea {
-      min-height: 12rem;
+      min-height: calc(100dvh - 44rem);
     }
   }
 }
