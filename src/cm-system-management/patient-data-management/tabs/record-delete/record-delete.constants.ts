@@ -7,8 +7,14 @@
  * Every string legacy shows the user is reproduced **character for character**, including its own
  * irregular spacing (`"…which will "` really does carry that trailing space) and its own choice of
  * line breaks. The only normalisation applied is `vbCrLf` / `vbLf` → `\n`: a browser has no CR, and
- * the template renders these with `white-space: pre-line`, so the rendered line structure is
- * identical while the byte sequence for a line *break* is not. Nothing else is touched.
+ * the template renders these with `white-space: pre-wrap`, so the rendered line structure *and* its
+ * space runs are identical while the byte sequence for a line *break* is not. Nothing else is touched.
+ *
+ * Two renderers consume these strings and only one of them is a text node. The inline refusal bar is
+ * (`record-delete-tab.component.html` + `white-space: pre-wrap`); the shared `cm-message` modal is
+ * **not** — it binds `[innerHTML]` (`cm-core/modal/message/message.component.html:14`), where HTML
+ * whitespace rules collapse every `\n` and every space run regardless of CSS. {@link messageToHtml}
+ * exists for that path, and every `openMessage` call carrying one of these strings must go through it.
  *
  * Divergence **D-9** is why that matters more here than usual. Two of these refusals say
  * *"…from the Navigator."*, which in legacy names the Patient Explorer surface but in this UI names a
@@ -220,16 +226,34 @@ export const SELECTED_FOR_DELETION_LABEL = 'Selected for deletion:';
 export const NOTHING_SELECTED_DESCRIPTION = 'Nothing selected';
 
 // ---------------------------------------------------------------------------
-// Secured-row indicator — added, no legacy counterpart at this point in the flow (D-3)
+// Row indicator — the icon is legacy's, the tooltips are added (D-3)
 // ---------------------------------------------------------------------------
 
 /**
  * Tooltip on a row whose `IsSecured` is set. Legacy shows a `SECURED` icon in the list
- * (`PatExplorer.vb:526+`) but refuses only *after* the delete click; D-3 makes the row visibly
- * non-deletable beforehand. Text matches `pt-explorer.component.ts`'s `returnSecurityTooltip()` so
- * the two surfaces read identically. `Authority: Codebase standard`.
+ * (`Navigator/PatExplorer.vb:26-32, 547-557` — `SECURED` first, then `DATA_INQ`, then `DATA`) but
+ * refuses only *after* the delete click; D-3 makes the row visibly non-deletable beforehand.
+ *
+ * ⚠ This was `'<Secured Entry>'`, which was wrong twice over. It is not the tooltip
+ * `pt-explorer.component.ts:1447-1465`'s `returnSecurityTooltip()` produces — that returns
+ * `'No security to open this Event'`, or `'Read-Only'` for inquiry access, and never this string. And
+ * `'<Secured Entry>'` is the server's **cell sentinel**, the very marker `fieldMarkupText`
+ * (`cm-core/classes/utilities.ts`) exists to rewrite out of displayed text, so using it as a tooltip
+ * leaked marker syntax at the user on the one surface whose job is to explain a refusal. The text now
+ * states the refusal in the same terms `SECURED_EPISODE_REFUSAL` will if the user clicks Delete
+ * anyway, which is the point of a pre-click affordance. `Authority: Codebase standard`.
  */
-export const SECURED_ROW_TOOLTIP = '<Secured Entry>';
+export const SECURED_ROW_TOOLTIP = 'This episode is secured and cannot be deleted.';
+
+/**
+ * Tooltip on a row whose `IsInquiryOnly` is set — legacy's middle icon state (`DATA_INQ`), which had
+ * no counterpart here until it was added alongside it.
+ *
+ * Wording matches `returnSecurityTooltip()`'s own word for the same server fact
+ * (`pt-explorer.component.ts:1459-1461` returns `'Read-Only'`), so the two surfaces read identically —
+ * the parity this file's previous comment claimed but did not have. `Authority: Codebase standard`.
+ */
+export const INQUIRY_ONLY_ROW_TOOLTIP = 'Read-Only';
 
 /** Tooltip on a row or node whose `CanDelete` is `false` for a reason other than security. */
 export const NOT_DELETABLE_TOOLTIP = 'This item cannot be deleted.';
@@ -345,3 +369,47 @@ export const IGNORED_OPEN_ITEM_ROUTE = '/patient-data-management';
  * Also ignored, per legacy's second ignore entry: `htIgnoreForms.Add("Home", String.Empty)`.
  */
 export const IGNORED_HOME_ROUTE = '/home';
+
+// ---------------------------------------------------------------------------
+// Rendering the strings above through an `[innerHTML]` sink
+// ---------------------------------------------------------------------------
+
+/**
+ * Renders one of this file's verbatim legacy strings for the shared `cm-message` modal, whose body is
+ * an `[innerHTML]` binding (`cm-core/modal/message/message.component.html:14`).
+ *
+ * ## Why this is needed at all
+ *
+ * Legacy's `MessageBox` is a text control: the `vbCrLf`s in `SECURED_EPISODE_REFUSAL` produce three
+ * paragraphs and the two spaces in `LOCK_REFUSAL_SUFFIX` stay two spaces. Passed unchanged into
+ * `innerHTML` both facts are lost — not by CSS but by HTML's own whitespace collapsing, which no
+ * `white-space` rule on that shared component could undo from here (and changing that shared component
+ * would reflow every modal in the app). So the line structure D-9 calls verbatim is re-expressed in the
+ * markup the sink actually understands.
+ *
+ * ## Why it escapes first
+ *
+ * `[innerHTML]` is an HTML sink. Angular sanitises it, so this is not the only line of defence, but a
+ * refusal message is not always a constant from this file: `deletionFailedMessage()` interpolates a
+ * server-supplied `reason`, and `PatDelete`'s own messages interpolate patient and encounter text that
+ * originates as user-entered data. A `<` in a patient name must render as a `<`, not vanish into a
+ * swallowed pseudo-tag, and the escape is what guarantees that independently of the sanitiser's mood.
+ * Order matters: escape, *then* introduce the `<br>`s, or the escape eats them.
+ *
+ * ## Why `&nbsp;` for spaces
+ *
+ * Only for the *second and subsequent* space of a run. Replacing every space would make the whole
+ * message one unbreakable word and blow out the modal's width; replacing only the continuation spaces
+ * preserves `'.  The'` while leaving every single space a normal wrapping opportunity.
+ *
+ * @param text a message string, possibly carrying `\n` and multi-space runs
+ * @returns the same message as HTML, with line structure and space runs preserved
+ */
+export const messageToHtml = (text: string): string =>
+  `${text ?? ''}`
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/ {2,}/g, (run) => ' ' + '&nbsp;'.repeat(run.length - 1))
+    .replace(/\n/g, '<br>');

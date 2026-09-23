@@ -6,6 +6,7 @@ import {
   computed,
   CUSTOM_ELEMENTS_SCHEMA,
   DestroyRef,
+  ElementRef,
   inject,
   OnInit,
   signal,
@@ -185,6 +186,12 @@ export class PatientDataManagementComponent
    * projects, and the footer can be clicked on the frame that happens.
    */
   @ViewChild(RecordDeleteTabComponent) recordDeleteTabComponent?: RecordDeleteTabComponent;
+
+  /**
+   * The no-access bar, which has to be `show()`n to render at all — see the note at its declaration in
+   * the template. Optional because it only exists in the `hasNoAccessibleTab` branch.
+   */
+  @ViewChild('noAccessBar') noAccessBar?: ElementRef<HTMLSymplMessageBarElement>;
 
   /**
    * Shell-owned mirror of the Move Encounter tab's `panelOpen` signal — set from `(stateChange)`, the
@@ -594,9 +601,17 @@ export class PatientDataManagementComponent
     this.location.replaceState(newUrl);
   }
 
-  /** Restores the tab the user left, after the base's `selectTab(0)`. */
+  /**
+   * Restores the tab the user left, after the base's `selectTab(0)`.
+   *
+   * Also shows the no-access bar, which is inert until told to show. `hasNoAccessibleTab` is decided from
+   * permissions read in `ngOnInit`, so by this hook the branch — and therefore the `@ViewChild` — is
+   * already settled; the `?.` covers the ordinary case where the user *does* have access and the element
+   * does not exist. `show()` is async on the component, and nothing here depends on its completion.
+   */
   override ngAfterViewInit(): void {
     super.ngAfterViewInit();
+    void this.noAccessBar?.nativeElement?.show?.();
     if (this.selectedTab) {
       this.setActiveTab();
     }

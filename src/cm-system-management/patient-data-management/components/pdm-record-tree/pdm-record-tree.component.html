@@ -106,7 +106,7 @@
       only the tab knows which applies.
     -->
     <div class="pane-empty" [attr.data-testid]="testIds.noEpisodeList">{{ noEpisodeListMessage }}</div>
-    } @else if (isEpisodesEmpty && !loadingDetails) {
+    } @else if (isEpisodesEmpty() && !loadingDetails) {
     <!--
       D-8. Legacy sends a single blank zero-width column and lets the WinForms ListView print its own
       "no items" text; a `p-table` with one 0px column renders as a broken table, so the same message
@@ -161,12 +161,17 @@
             CF-025 / D-3: the row-level `IsSecured` flag is carried through the mapping and shown
             here, so a refusal is predictable before the delete click rather than only after it. The
             row stays clickable on purpose — see `isSecuredRow`.
+
+            Three states, in legacy's own precedence (`Navigator/PatExplorer.vb:26-32, 547-557`):
+            secured, inquiry-only, not-deletable. The class list is built in `rowIndicatorClass` rather
+            than inline — the inline form is how a class name that does not exist in the icon font
+            (`si-lock-closed`) sat here unnoticed next to one that does.
           -->
           <td class="indicator-col">
-            @if (isSecuredRow(row) || isRowNotDeletable(row)) {
+            @if (hasRowIndicator(row)) {
             <i
               class="si-sm"
-              [ngClass]="isSecuredRow(row) ? 'si-lock-closed private' : 'si-ban'"
+              [ngClass]="rowIndicatorClass(row)"
               [tooltip]="rowIndicatorTooltip(row)"
               container="body"
               [adaptivePosition]="false"

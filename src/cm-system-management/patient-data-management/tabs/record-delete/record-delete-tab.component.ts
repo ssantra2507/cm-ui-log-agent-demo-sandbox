@@ -74,6 +74,7 @@ import {
   WORKLIST_OPEN_MESSAGE,
   deleteSucceededMessage,
   deletionFailedMessage,
+  messageToHtml,
 } from './record-delete.constants';
 import { RecordDeleteTestIds } from './record-delete.testids';
 
@@ -771,7 +772,10 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
     const openWindowsRefusal = this.openWindowsRefusal();
     if (openWindowsRefusal) {
       this.refusalMessage.set(openWindowsRefusal);
-      this.openMessage(RECORD_DELETE_TITLE, openWindowsRefusal, MessageIcon.warning);
+      // `messageToHtml` on every modal path, never on the inline bar: the modal body is an `[innerHTML]`
+      // sink (`message.component.html:14`) that collapses the newlines and space runs D-9 requires, while
+      // the bar is a text node under `white-space: pre-wrap` and already renders them. See the helper.
+      this.openMessage(RECORD_DELETE_TITLE, messageToHtml(openWindowsRefusal), MessageIcon.warning);
       this.cd.detectChanges();
       return;
     }
@@ -783,7 +787,7 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
       // the selection stands. D-9 keeps every one of these strings verbatim, including the two that say
       // "…from the Navigator."
       this.refusalMessage.set(verdict.message);
-      this.openMessage(RECORD_DELETE_TITLE, verdict.message, MessageIcon.warning);
+      this.openMessage(RECORD_DELETE_TITLE, messageToHtml(verdict.message), MessageIcon.warning);
       this.cd.detectChanges();
       return;
     }
@@ -811,7 +815,7 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
    * from "no value read back at all", which on this screen would mean a *dismissed* dialog deleting.
    */
   private confirmThenDelete(scope: DeleteScope, message: string): void {
-    const onHide = this.openMessage(RECORD_DELETE_TITLE, message, MessageIcon.warning, [
+    const onHide = this.openMessage(RECORD_DELETE_TITLE, messageToHtml(message), MessageIcon.warning, [
       { text: 'No', value: 'no', buttonType: MessageButtonType.primary, action: MessageAction.close },
       { text: 'Yes', value: 'yes', buttonType: MessageButtonType.secondary, action: MessageAction.save },
     ]);
@@ -864,6 +868,16 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
         return;
       }
 
+      // Legacy `PatDelete.vb:256-257` increments **here** — after the entry log is settled, before the
+      // `PatDel*` call, and *unconditionally*: "increment counter so subsequent deletions will have an
+      // Entry access log created." The counter is not a success tally, it is a "has this pill already
+      // used its one free entry log" flag, and a failed attempt consumes it just as a successful one
+      // does. Incrementing only on success (where this used to live) meant a failed first attempt left
+      // the count at 0, so the second attempt wrote a *second* entry log — two entry rows for one pill,
+      // with the first attempt's exit row already pointing at the first. Same dispatch point as legacy,
+      // same semantics.
+      this.deletionCount.update((count) => count + 1);
+
       request.subscribe({
         next: (result) => {
           this.deleting.set(false);
@@ -885,7 +899,7 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
             // Audit before UI, always: the row is the durable part of this outcome and the modal is not.
             this.logDeleteOutcome(scope, accessLogID, false);
             if (!this.viewDestroyed) {
-              this.openMessage(RECORD_DELETE_TITLE, message, MessageIcon.error);
+              this.openMessage(RECORD_DELETE_TITLE, messageToHtml(message), MessageIcon.error);
             }
           }
           this.syncView();
@@ -1078,7 +1092,8 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
       return;
     }
 
-    this.deletionCount.update((count) => count + 1);
+    // NB: `deletionCount` is **not** incremented here — `performDelete` already did, at legacy's own
+    // dispatch point (`PatDelete.vb:256-257`). See the note there.
     this.refusalMessage.set('');
     this.restoredScope.set(null);
 

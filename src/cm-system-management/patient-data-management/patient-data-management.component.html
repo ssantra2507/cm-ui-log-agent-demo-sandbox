@@ -36,7 +36,17 @@
       @if (hasNoAccessibleTab) {
         <div class="container-fluid no-padding alloybody form-background">
           <div class="col-12 form-area mt-2 p-4">
+            <!--
+              `#noAccessBar` is read in `ngAfterViewInit` and `show()`n. That call is not optional
+              decoration: `sympl-message-bar` initialises its internal `state.visible` to `false` and its
+              render is gated on it (`@symplr-ux/alloy-components/dist/collection/components/
+              sympl-message-bar/sympl-message-bar.js:52, 194`), so a bar declared in a template and never
+              shown renders an **empty element** — present in the DOM, announcing nothing. The `visible`
+              prop would also work but is deprecated by the component and logs a warning; `show()` is what
+              it asks for, and `dashboard.component.ts:388-394` is the in-repo precedent.
+            -->
             <sympl-message-bar
+              #noAccessBar
               lang="en"
               icon-style="standard"
               message-bar-type="information"

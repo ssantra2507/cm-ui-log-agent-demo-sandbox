@@ -149,6 +149,12 @@
   /*
    * Load-bearing. Every refusal string is carried verbatim from `PatDelete.vb`, newlines included
    * (D-9), and the default `normal` would collapse them into one reflowed run.
+   *
+   * `pre-wrap`, not `pre-line`: legacy's wording carries *runs of spaces* as well as newlines —
+   * `LOCK_REFUSAL_SUFFIX` (`record-delete.constants.ts:151`) is `'.  The deletion cannot be
+   * completed.'`, two spaces after the period — and `pre-line` preserves newlines but still collapses
+   * whitespace runs, so it silently reflows text D-9 says is verbatim. `pre-wrap` preserves both and
+   * still wraps at the container edge (`pre` would not).
    */
-  white-space: pre-line;
+  white-space: pre-wrap;
 }

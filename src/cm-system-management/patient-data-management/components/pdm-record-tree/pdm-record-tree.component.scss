@@ -236,6 +236,25 @@ $selected-background: var(--alloy-comp-color-table-background-selected, var(--al
   text-align: center;
 }
 
+/*
+ * The three row states, in legacy's own precedence (see `rowIndicatorClass`). Colour is the *only*
+ * difference between them beyond the glyph, and it is deliberately not a traffic light: none of the
+ * three is an error — they are facts about the row the user is about to act on.
+ *
+ * These carry the colour the class list used to get from `.private` / `.readonlyitem` in the shared
+ * `cm-core/styles/privacy.scss`, whose `:after` pseudo-elements are Font Awesome glyphs and so cannot be
+ * combined with an Alloy `si-*::before` on one element without drawing two icons. Same appearance, one
+ * font, no double-render.
+ */
+.row-indicator--secured,
+.row-indicator--inquiry {
+  color: $pane-muted-text;
+}
+
+.row-indicator--blocked {
+  color: var(--alloy-alias-color-status-critical-strong, #b42318);
+}
+
 .episode-row {
   cursor: pointer;
 }

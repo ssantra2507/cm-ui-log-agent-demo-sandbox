@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import {
   Component,
+  computed,
   CUSTOM_ELEMENTS_SCHEMA,
   EventEmitter,
   Input,
@@ -25,6 +26,7 @@ import {
 } from '../../tabs/record-delete/delete-scope';
 import {
   ENCOUNTERS_NODE_TEXT,
+  INQUIRY_ONLY_ROW_TOOLTIP,
   NOT_DELETABLE_TOOLTIP,
   NO_EPISODE_LIST_MESSAGE,
   NO_EPISODES_MESSAGE,
@@ -139,6 +141,7 @@ export class PdmRecordTreeComponent {
   readonly emptyEpisodesMessage = NO_EPISODES_MESSAGE;
   readonly noEpisodeListMessage = NO_EPISODE_LIST_MESSAGE;
   readonly securedTooltip = SECURED_ROW_TOOLTIP;
+  readonly inquiryOnlyTooltip = INQUIRY_ONLY_ROW_TOOLTIP;
   readonly notDeletableTooltip = NOT_DELETABLE_TOOLTIP;
 
   // ---------------------------------------------------------------------------
@@ -249,6 +252,12 @@ export class PdmRecordTreeComponent {
    *
    * `MICROBIOLOGY HISTORY` is dropped here (`isOmittedNode`), which is the **only** removal. See the
    * class doc's R27 note; a `children.length` test must never be added.
+   *
+   * The `±` node icons are Patient Explorer's own (`pt-explorer.component.ts:650-651, 705-706` set
+   * `si-plus-square` / `si-minus-square`, both verified present in
+   * `@symplr-ux/alloy-icons/dist/icons.css`) and are set **only on nodes that have children**, because
+   * that is what they mean — a leaf carrying a `collapsedIcon` shows a `+` that does nothing. This is the
+   * same record tree the user knows from that screen; it should look like it.
    */
   private toTreeNodes(source: PatExplorerNode[] | undefined, keyPrefix: string): RecordTreeNode[] {
     return (Array.isArray(source) ? source : [])
@@ -266,6 +275,8 @@ export class PdmRecordTreeComponent {
           // expands to nothing.
           leaf: children.length === 0,
           expanded: false,
+          collapsedIcon: children.length === 0 ? undefined : 'si-plus-square',
+          expandedIcon: children.length === 0 ? undefined : 'si-minus-square',
           // Not `selectable: false` for a non-deletable node: legacy lets the user select it and then
           // explains the refusal. Silently unselectable nodes would remove the explanation.
           selectable: true,
@@ -419,10 +430,12 @@ export class PdmRecordTreeComponent {
    * longer treats a zero width as "hidden", an empty column set can only mean the payload sent no
    * headers — a different condition from "no records", and one that must not be able to masquerade as
    * this one.
+   *
+   * A `computed`, not a getter: every other piece of derived state in this component is one, and the
+   * getter was the single exception — re-evaluated on each change-detection pass over a grid that can
+   * carry hundreds of rows, for a value that only changes when `records` does.
    */
-  get isEpisodesEmpty(): boolean {
-    return this.records().length === 0;
-  }
+  readonly isEpisodesEmpty = computed(() => this.records().length === 0);
 
   /**
    * Selects the node the pane should arrive on, so the right-hand pane is never blank before the user
@@ -537,12 +550,18 @@ export class PdmRecordTreeComponent {
    *    refusal. Two locks per row is worse than one. A `'<Secured Entry>'` **field value** still gets
    *    the full `private private-content` treatment, because that is a *field*-level block inside an
    *    otherwise readable row and has no indicator-column counterpart.
-   * 2. **`IsInquiryOnly` stands in for `isReadOnly`.** Patient Explorer re-derives read-only on the
-   *    client from `midasUser.AuthFunctionsObj.hasOwnProperty(functionCodeInquiry)`
-   *    (`pt-explorer.component.ts:963`). The payload already carries the server's own answer to that
-   *    question per row, so it is read instead of re-deriving it — one fewer place for the client's view
-   *    of a permission to drift from the server's, and it keeps this component free of an auth
-   *    dependency it otherwise has no use for.
+   * 2. **No `.readonlyitem` eye on column 0 either**, for the same reason and with the same trade:
+   *    `.readonlyitem:after` is a Font Awesome eye (`privacy.scss:30-35`) and the indicator column now
+   *    owns that state outright — {@link isInquiryOnlyRow} renders it as legacy's own middle icon state,
+   *    with the tooltip that names it. Patient Explorer puts the eye on the cell because it has no
+   *    indicator column to put it in; this grid has one, and one eye per row beats two.
+   *
+   *    Note this is where the two products source the fact differently, and the difference is worth
+   *    keeping: Patient Explorer re-derives read-only on the client from
+   *    `midasUser.AuthFunctionsObj.hasOwnProperty(functionCodeInquiry)` (`pt-explorer.component.ts:963`),
+   *    while the payload already carries the server's own per-row answer (`IsInquiryOnly`), which is what
+   *    is read here — one fewer place for the client's view of a permission to drift from the server's,
+   *    and it keeps this component free of an auth dependency it otherwise has no use for.
    */
   cellClass(record: PatExplorerDetailsRecord, column: RecordDetailColumn): string {
     const value = this.cellValue(record, column);
@@ -551,9 +570,6 @@ export class PdmRecordTreeComponent {
     }
     if (!this.isSecuredRow(record)) {
       return '';
-    }
-    if (column.fieldIndex === 0 && record?.IsInquiryOnly === true) {
-      return 'readonlyitem readonlyitem-content text-nowrap';
     }
     return 'text-nowrap secured-episode';
   }
@@ -590,10 +606,67 @@ export class PdmRecordTreeComponent {
     return record?.CanDelete !== true;
   }
 
-  /** Tooltip for the row's leading indicator cell. */
+  /**
+   * Legacy's **middle** icon state. `Navigator/PatExplorer.vb:26-32, 547-557` picks a row image in a
+   * strict three-way order — `SECURED = 2` if `IsSecured`, else `DATA_INQ = 6` if `IsInquiryOnly`, else
+   * the plain `DATA = 5` — and this is the `else if` branch. Without it a row the server says the user
+   * may read but not write renders identically to a fully writable one, which on a delete screen is the
+   * wrong way round: it is exactly the row where the user's expectation of what the button will do is
+   * likeliest to be wrong.
+   *
+   * The flag is the server's, not re-derived (`PatExplorerDetailsRecord.IsInquiryOnly`) — the same
+   * reasoning as {@link cellClass}'s second note.
+   */
+  isInquiryOnlyRow(record: PatExplorerDetailsRecord): boolean {
+    return record?.IsInquiryOnly === true;
+  }
+
+  /** True when the row has any indicator to draw — the template's single gate. */
+  hasRowIndicator(record: PatExplorerDetailsRecord): boolean {
+    return this.isSecuredRow(record) || this.isRowNotDeletable(record) || this.isInquiryOnlyRow(record);
+  }
+
+  /**
+   * The glyph class for the row's leading indicator, in legacy's own precedence order (secured, then
+   * inquiry-only, then — ours, not legacy's — not-deletable).
+   *
+   * All three come from the Alloy icon font (`@symplr-ux/alloy-icons/dist/icons.css`, each
+   * `.si-<name>::before` self-contained), deliberately one font for one column: `si-lock`, `si-eye`,
+   * `si-ban`.
+   *
+   * ⚠ This used to read `'si-lock-closed private'`, and **`si-lock-closed` does not exist** — the Alloy
+   * set ships `si-lock` and nothing else matching `si-lock*`, so that half of the expression was inert.
+   * The padlock the screen actually drew came from `.private:after`, a Font Awesome `\f023` out of the
+   * shared `cm-core/styles/privacy.scss:4-9`. It rendered, so the defect was invisible — a dead class
+   * name next to an accidental renderer, which is the worse of the two failure modes because nothing
+   * looks wrong until someone changes the class list and the lock vanishes for no visible reason.
+   * `.private` is dropped here for the same reason: a `.si-lock::before` *and* a `.private:after` on one
+   * element is two padlocks.
+   */
+  rowIndicatorClass(record: PatExplorerDetailsRecord): string {
+    if (this.isSecuredRow(record)) {
+      return 'si-lock row-indicator--secured';
+    }
+    if (this.isInquiryOnlyRow(record)) {
+      return 'si-eye row-indicator--inquiry';
+    }
+    return 'si-ban row-indicator--blocked';
+  }
+
+  /**
+   * Tooltip for the row's leading indicator cell — the same precedence as {@link rowIndicatorClass}, so
+   * the words always explain the glyph next to them.
+   *
+   * A row that is both inquiry-only and non-deletable shows the eye and says so; it does not lose the
+   * non-deletable fact, because the row's own `row-not-deletable` class already mutes it and the delete
+   * attempt still answers with the server's reason. Two glyphs in a 32px column would be worse.
+   */
   rowIndicatorTooltip(record: PatExplorerDetailsRecord): string {
     if (this.isSecuredRow(record)) {
       return this.securedTooltip;
+    }
+    if (this.isInquiryOnlyRow(record)) {
+      return this.inquiryOnlyTooltip;
     }
     return this.isRowNotDeletable(record) ? this.notDeletableTooltip : '';
   }

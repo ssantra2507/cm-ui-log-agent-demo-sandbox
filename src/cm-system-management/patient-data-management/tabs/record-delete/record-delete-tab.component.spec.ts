@@ -5,6 +5,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 
 import { AccessLogAction, MidasFunctions } from 'projects/cm-midas-api';
+import { MessageButtonType } from 'src/cm-core/modal/message/message.component';
 import { CMComponent } from 'src/cm-model/public-api';
 import { PatientLookupDetails } from 'src/cm-model/patient';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
@@ -23,6 +24,7 @@ import {
   UNKNOWN_FAILURE_REASON,
   WORKLIST_OPEN_MESSAGE,
   deletionFailedMessage,
+  messageToHtml,
 } from './record-delete.constants';
 
 // ---------------------------------------------------------------------------
@@ -289,7 +291,7 @@ describe('RecordDeleteTabComponent — D-5 open-windows gate', () => {
       component.requestDelete();
 
       expect(component.refusalMessage()).toBe(OTHER_WINDOWS_OPEN_MESSAGE);
-      expect(lastMessageArgs().message).toBe(OTHER_WINDOWS_OPEN_MESSAGE);
+      expect(lastMessageArgs().message).toBe(messageToHtml(OTHER_WINDOWS_OPEN_MESSAGE));
       expect(component.refusalMessage()).not.toBe(NONE_SELECTED_MESSAGE);
     });
 
@@ -442,7 +444,10 @@ describe('RecordDeleteTabComponent — failure presentation (IsRefusal)', () => 
     performDelete();
 
     expect(component.refusalMessage()).toBe(refusal);
-    expect(lastMessageArgs().message).toBe(refusal);
+    // The inline bar keeps the string verbatim; the modal gets the `[innerHTML]`-safe rendering of the
+    // same string, which is what preserves this message's double space after "42." in the dialog.
+    expect(lastMessageArgs().message).toBe(messageToHtml(refusal));
+    expect(lastMessageArgs().message).toContain('&nbsp;');
     expect(component.refusalMessage()).not.toContain('Notify');
   });
 
@@ -454,7 +459,9 @@ describe('RecordDeleteTabComponent — failure presentation (IsRefusal)', () => 
 
     expect(component.refusalMessage()).toBe(deletionFailedMessage(reason));
     expect(component.refusalMessage()).toContain(reason);
-    expect(lastMessageArgs().message).toBe(deletionFailedMessage(reason));
+    expect(lastMessageArgs().message).toBe(messageToHtml(deletionFailedMessage(reason)));
+    // Three legacy lines survive into the dialog as three lines, not one reflowed run.
+    expect(lastMessageArgs().message).toContain('<br>');
   });
 
   it('treats a result with no IsRefusal at all as a routine failure', () => {
@@ -576,5 +583,212 @@ describe('RecordDeleteTabComponent — restored state is coerced, not trusted', 
     component.ngOnInit();
 
     expect(component.scope().kind).toBe('none');
+  });
+});
+
+/**
+ * **CF-008 — the confirmation's cancel path.**
+ *
+ * The one test this suite exists for is the boring one: *No* must delete nothing. Everything about the
+ * surrounding code makes that easy to get wrong and impossible to notice from a green build —
+ * `openMessage` returns the modal service's shared `onHide`, which fires on *every* dismissal (the No
+ * button, the Yes button, Escape, a backdrop click), so the handler is reached identically in all four
+ * cases and the only thing separating a cancel from a permanent delete is the `messageRef.content.value`
+ * read-back. A sentinel that came back `undefined` — or an `if (!value) delete` written the other way
+ * round — would delete on cancel, and the user would have no way to tell that is what happened.
+ *
+ * So the assertions are on the *absence* of the four `PatDel*` calls and of the audit row, not on a
+ * return value. There is nothing to return: cancel is defined by nothing having happened.
+ */
+describe('RecordDeleteTabComponent — CF-008 confirmation read-back', () => {
+  let component: RecordDeleteTabComponent;
+
+  /** A tree-node selection on `MIDINF(123)` — `globalName` `MIDINF`, `epOID` 0, so `kind` is `episodes`. */
+  const INFECTION_NODE = {
+    description: 'Infection',
+    nodeText: 'Infection',
+    global: 'MIDINF(123)',
+    level: 'SERVER',
+    patientOID: THIS_PATIENT,
+    encounterOID: 70,
+    encounterType: 'I',
+    listOfEncounterOIDs: '',
+    canDelete: true,
+    isInquiryOnly: false,
+  };
+
+  /** Total across all four delete routines — the dispatch mapping is asserted elsewhere. */
+  function deleteCallCount(): number {
+    return (
+      mockRecordDelete.deletePatient.calls.count() +
+      mockRecordDelete.deleteEncounter.calls.count() +
+      mockRecordDelete.deleteEpisodes.calls.count() +
+      mockRecordDelete.deleteSingleEpisode.calls.count()
+    );
+  }
+
+  /**
+   * Answers the open confirmation.
+   *
+   * `content.value` is set on the object the mocked `show` already returned, because `openMessage`
+   * captured that same object into `messageRef` — which is exactly the indirection the production read
+   * goes through.
+   */
+  function dismissConfirmWith(value: string | undefined): void {
+    const ref = mockBsModalService.show.calls.mostRecent().returnValue as { content: { value?: string } };
+    ref.content.value = value;
+    mockBsModalService.onHide.next();
+  }
+
+  beforeEach(async () => {
+    resetMocks();
+    // A fresh emitter per test: `onHide` is shared by every `openMessage` call in the suite, and a
+    // subscription left behind by a previous test would fire on this test's `next()`.
+    mockBsModalService.onHide = new Subject<void>();
+    mockBsModalService.show.and.returnValue({ content: {} as { value?: string }, hide: () => undefined });
+
+    component = (await createTab()).componentInstance;
+    component.patientOID.set(THIS_PATIENT);
+    // No other window open, so the D-5 gate passes and the flow reaches the confirmation.
+    mockOpenItems.getItemList.and.returnValue([]);
+    component.selectedNode.set(INFECTION_NODE);
+    component.source.set('tree');
+  });
+
+  it('reaches a confirmation rather than an outright allow or refusal', () => {
+    expect(component.scope().kind).toBe('episodes');
+    expect(component.openWindowsRefusal()).toBe('');
+
+    component.requestDelete();
+
+    // Nothing has been deleted yet: the delete is behind the dialog, not beside it.
+    expect(deleteCallCount()).toBe(0);
+    expect(mockAccessLogService.addAuditLog).not.toHaveBeenCalled();
+  });
+
+  it('offers No as the primary (default-focused) button, matching legacy’s Button2 default', () => {
+    component.requestDelete();
+
+    const buttons = mockBsModalService.show.calls.mostRecent().args[1].initialState.responseButtons;
+    expect(buttons.map((button) => button.value)).toEqual(['no', 'yes']);
+    // The button that does nothing is the one a stray Enter press hits.
+    expect(buttons[0].text).toBe('No');
+    expect(buttons[0].buttonType).toBe(MessageButtonType.primary);
+  });
+
+  it('issues NO delete and writes NO audit row when the answer is No', () => {
+    component.requestDelete();
+
+    dismissConfirmWith('no');
+
+    expect(deleteCallCount()).toBe(0);
+    expect(mockAccessLogService.addAuditLog).not.toHaveBeenCalled();
+    // A cancel is not a refusal either — nothing to explain, so the inline bar stays empty.
+    expect(component.refusalMessage()).toBe('');
+    expect(component.deleting()).toBeFalse();
+  });
+
+  it('issues NO delete when the dialog is dismissed without a value at all (Escape / backdrop)', () => {
+    // The failure mode the `'no'` sentinel exists for: `onHide` fires on every dismissal, so an absent
+    // value must read as cancel and never fall through to the delete.
+    component.requestDelete();
+
+    dismissConfirmWith(undefined);
+
+    expect(deleteCallCount()).toBe(0);
+    expect(mockAccessLogService.addAuditLog).not.toHaveBeenCalled();
+  });
+
+  it('issues NO delete for an empty-string value — `` is not the cancel sentinel, but it is not Yes', () => {
+    component.requestDelete();
+
+    dismissConfirmWith('');
+
+    expect(deleteCallCount()).toBe(0);
+  });
+
+  it('deletes exactly once when the answer is Yes, through the routine the scope selected', () => {
+    component.requestDelete();
+
+    dismissConfirmWith('yes');
+
+    expect(deleteCallCount()).toBe(1);
+    expect(mockRecordDelete.deleteEpisodes).toHaveBeenCalledTimes(1);
+    // The audit row precedes the delete, so an audit failure aborts rather than leaving an unrecorded
+    // permanent deletion.
+    expect(mockAccessLogService.addAuditLog).toHaveBeenCalled();
+  });
+
+  it('does not re-delete if the shared onHide fires again after the answer was handled', () => {
+    // `onHide` is the modal service's, not this dialog's: a later modal anywhere in the shell emits on
+    // it too. The handler unsubscribes itself, and this is what proves it.
+    component.requestDelete();
+
+    dismissConfirmWith('yes');
+    mockBsModalService.onHide.next();
+    mockBsModalService.onHide.next();
+
+    expect(deleteCallCount()).toBe(1);
+  });
+
+  it('does not delete when the cancelled confirmation is followed by an unrelated dismissal', () => {
+    component.requestDelete();
+
+    dismissConfirmWith('no');
+    // The user then answers Yes to some *other* dialog. The cancelled delete must stay cancelled.
+    dismissConfirmWith('yes');
+
+    expect(deleteCallCount()).toBe(0);
+  });
+});
+
+/**
+ * The `[innerHTML]` rendering of a legacy string.
+ *
+ * These are not cosmetic assertions. D-9 holds that every refusal is reproduced character for character
+ * from `PatDelete.vb`, and the shared `cm-message` modal renders its body through `[innerHTML]`
+ * (`cm-core/modal/message/message.component.html:14`), where HTML's own whitespace collapsing destroys
+ * both the line structure and the space runs — regardless of any CSS. So "verbatim" on that surface has
+ * to be *re-expressed* in markup, and this suite is what holds it in place.
+ */
+describe('messageToHtml', () => {
+  it('turns each newline into a line break so a three-line legacy message stays three lines', () => {
+    expect(messageToHtml('one\ntwo\nthree')).toBe('one<br>two<br>three');
+  });
+
+  it('preserves a legacy double space, which is the part `pre-line` would also have lost', () => {
+    // `LOCK_REFUSAL_SUFFIX` really is '.  The deletion cannot be completed.' — two spaces. The first
+    // stays a real space (so the line can still wrap there); only the second becomes `&nbsp;`, which is
+    // what stops HTML collapsing the pair into one.
+    expect(messageToHtml('done.  Next')).toBe('done. &nbsp;Next');
+  });
+
+  it('keeps a single space an ordinary, wrappable space', () => {
+    expect(messageToHtml('a b c')).toBe('a b c');
+  });
+
+  it('expands a longer run to one real space plus n-1 non-breaking spaces', () => {
+    expect(messageToHtml('a    b')).toBe('a &nbsp;&nbsp;&nbsp;b');
+  });
+
+  it('escapes markup a server reason or patient name could carry, rather than letting it be parsed', () => {
+    expect(messageToHtml('Patient <Doe> & "co"')).toBe('Patient &lt;Doe&gt; &amp; &quot;co&quot;');
+  });
+
+  it('escapes before introducing the breaks, so its own <br> is not double-escaped', () => {
+    // The ordering bug this guards against turns every line break into a literal '&lt;br&gt;'.
+    expect(messageToHtml('a\nb')).not.toContain('&lt;br&gt;');
+    expect(messageToHtml('a\nb')).toContain('<br>');
+  });
+
+  it('does not let a pre-existing entity double-escape into visible noise', () => {
+    // '&amp;' arriving from the server renders as '&amp;amp;' — deliberate. An HTML sink has to be fed
+    // text, and the alternative (leaving '&' alone) is the injection this escape exists to prevent.
+    expect(messageToHtml('a &amp; b')).toBe('a &amp;amp; b');
+  });
+
+  it('returns an empty string for a null or undefined message instead of printing "null"', () => {
+    expect(messageToHtml(null as unknown as string)).toBe('');
+    expect(messageToHtml(undefined as unknown as string)).toBe('');
   });
 });
