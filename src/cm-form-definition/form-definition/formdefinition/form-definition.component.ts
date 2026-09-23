@@ -229,6 +229,16 @@ export class FormDefinitionComponent
    * definition the user has already named.
    */
   private studyDetailsPrompted: boolean = false;
+  /**
+   * True when this mount is a **restore** of a pill that already existed, false on its first mount.
+   *
+   * `getOrInitializePill` returns exactly this: `Navigation` never pre-registers a pill, so the first
+   * mount is what registers it (`false`) and every pill switch back onto it matches the existing entry
+   * by route/componentKey (`true`). The open-items list lives in memory on the `OpenitemsService`
+   * singleton and is purged when the pill closes, so it survives a pill switch and nothing else —
+   * which is exactly the question the IndexedDB seed in `assignFormValue` has to answer.
+   */
+  private isPillRestore: boolean = false;
   entryCode: MidasFunctions;
   inquiryCode: MidasFunctions;
   public disableFocusDefnTypeList: boolean = true;
@@ -1500,12 +1510,22 @@ export class FormDefinitionComponent
             ? this.openItemsService?.standardFileNumber
             : '',
       };
-      // Same handshake as `loadData`: the empty-Criteria seed has to be committed before the Fields
-      // tab is revealed, because revealing it is what makes the tab read this store.
-      this.indexDbService
-        .addDataIntoStore(this.storeName, { Criteria: [] })
-        .catch(() => undefined)
-        .then(() => this.revealLoadedForm());
+      // Same handshake as `loadData`: the seed has to be committed before the Fields tab is revealed,
+      // because revealing it is what makes the tab read this store.
+      //
+      // On a restore the seed must be **non-destructive**. This branch runs on every mount of the pill,
+      // and `addDataIntoStore` clears before it adds — so it wiped the full record `ngOnDestroy` had
+      // just cached back to `{ Criteria: [] }`, before the Fields tab read it. That is why an unsaved
+      // definition lost everything on a pill switch away and back.
+      //
+      // On a first mount it must stay **destructive**: `footerItemIndex` — and so `storeName` — is
+      // reused within a session, and `deleteDataFromStorage`'s `deleteDatabase` is not awaited, so a
+      // closed pill's record can still be there. Seeding around it would restore the *previous*
+      // definition into this one.
+      const seeded: Promise<unknown> = this.isPillRestore
+        ? this.indexDbService.seedIfAbsent(this.storeName, { Criteria: [] })
+        : this.indexDbService.addDataIntoStore(this.storeName, { Criteria: [] });
+      seeded.catch(() => undefined).then(() => this.revealLoadedForm());
     }
     this.cdRef.detectChanges();
   }
@@ -1586,7 +1606,7 @@ export class FormDefinitionComponent
 
       componentKey,
     };
-    this.getOrInitializePill(pillParams);
+    this.isPillRestore = this.getOrInitializePill(pillParams);
     this.functionCode = parameters.FunctionCode;
     this.encounterOID = Number(parameters.EncounterOID);
     this.patientOID = Number(parameters.PatientOID);

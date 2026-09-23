@@ -3,7 +3,13 @@ import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testin
 import { Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
-import { FocusCriteriaDefn, FocusDefnCriteriaOrigin, FocusDefnType, MidasFunctions } from 'projects/cm-midas-api';
+import {
+  FocusCriteriaDefn,
+  FocusDefnCriteriaOrigin,
+  FocusDefnType,
+  FocusImportStatus,
+  MidasFunctions,
+} from 'projects/cm-midas-api';
 import { Observable, Subject, of, throwError } from 'rxjs';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { AuthenticationService, EncounterService, LockingService, OpenitemsService } from 'src/cm-services/public-api';
@@ -1090,6 +1096,69 @@ describe('FocusStudyDefinitionListComponent', () => {
     });
 
     it('reports Success: false with no Message as a failure', () => {
+      focusService.focusImport.and.returnValue(of({ Success: false } as never) as never);
+      component.onImportFileSelected(pick('study.xml'));
+      confirmWith('Import');
+      expect(toastService.genericToast).toHaveBeenCalledWith('Import failed', '', 'warning');
+    });
+
+    /**
+     * A duplicate name gets the offending focus named, which legacy's fixed sentence never did. The
+     * name is the file's own minus the extension — the same value `FocusImport` is keyed on — so no
+     * extra round-trip is needed.
+     */
+    it('names the offending focus when the failure is a duplicate name', () => {
+      focusService.focusImport.and.returnValue(
+        of({
+          Success: false,
+          Status: FocusImportStatus.DuplicateName,
+          Message: 'A Focus Definition with this name already exists.',
+        }) as never
+      );
+      component.onImportFileSelected(pick('Readmissions Study.xml'));
+      confirmWith('Import');
+      expect(toastService.genericToast).toHaveBeenCalledWith(
+        'Import failed',
+        'A Focus Definition with this name, Readmissions Study, already exists',
+        'warning'
+      );
+    });
+
+    it('strips the extension case-insensitively', () => {
+      focusService.focusImport.and.returnValue(
+        of({ Success: false, Status: FocusImportStatus.DuplicateName }) as never
+      );
+      component.onImportFileSelected(pick('Study.XML'));
+      confirmWith('Import');
+      expect(toastService.genericToast).toHaveBeenCalledWith(
+        'Import failed',
+        'A Focus Definition with this name, Study, already exists',
+        'warning'
+      );
+    });
+
+    /**
+     * The status is the whole gate — the proxy already parses Cache's sentence into it, so the message
+     * text is never matched here. Every other status shows what Cache returned, verbatim.
+     */
+    it('shows the server message verbatim for every non-duplicate status', () => {
+      focusService.focusImport.and.returnValue(
+        of({
+          Success: false,
+          Status: FocusImportStatus.IncorrectFormat,
+          Message: 'The file is not in the correct format.',
+        }) as never
+      );
+      component.onImportFileSelected(pick('study.xml'));
+      confirmWith('Import');
+      expect(toastService.genericToast).toHaveBeenCalledWith(
+        'Import failed',
+        'The file is not in the correct format.',
+        'warning'
+      );
+    });
+
+    it('falls back to an empty detail when a failure carries no status and no message', () => {
       focusService.focusImport.and.returnValue(of({ Success: false } as never) as never);
       component.onImportFileSelected(pick('study.xml'));
       confirmWith('Import');

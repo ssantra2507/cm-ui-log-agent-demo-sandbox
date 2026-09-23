@@ -301,6 +301,127 @@ describe('IndexDbService', () => {
     }
   });
 
+  describe('seedIfAbsent', () => {
+    it('creates the store and commits the seed when the database does not exist yet', async () => {
+      const written = await service.seedIfAbsent(storeName, { Criteria: [] });
+
+      expect(written).toBeTrue();
+      const records = (await readAll(storeName)) as { Criteria: unknown[] }[];
+      expect(records.length).toBe(1);
+      expect(records[0].Criteria).toEqual([]);
+    });
+
+    /**
+     * The regression this method exists for: the new-definition pill re-runs its `{ Criteria: [] }`
+     * seed on every mount, restores included, and the upsert path clears before it adds — so a pill
+     * switch away and back wiped the record `ngOnDestroy` had just cached, before the Fields tab read
+     * it.
+     */
+    it('leaves an existing record untouched, so a pill restore cannot destroy its cached state', async () => {
+      await service.updateStore(storeName, { Criteria: [{ FieldID: 1 }], Name: 'Unsaved study' });
+
+      const written = await service.seedIfAbsent(storeName, { Criteria: [] });
+
+      expect(written).toBeFalse();
+      const records = (await readAll(storeName)) as { Criteria: { FieldID: number }[]; Name: string }[];
+      expect(records.length).toBe(1);
+      expect(records[0].Criteria).toEqual([{ FieldID: 1 }]);
+      expect(records[0].Name).toBe('Unsaved study');
+    });
+
+    it('seeds when the store exists but holds no record', async () => {
+      await service.updateStore(storeName, { Criteria: [{ FieldID: 1 }] });
+      await clearStore(storeName);
+
+      const written = await service.seedIfAbsent(storeName, { Criteria: [] });
+
+      expect(written).toBeTrue();
+      expect((await readAll(storeName)).length).toBe(1);
+    });
+
+    it('closes its connection, so a following write is not blocked by it', async () => {
+      // A leaked connection would make the next call's version change hang on `onblocked` instead of
+      // resolving; that this awaits to completion is the assertion.
+      await service.seedIfAbsent(storeName, { Criteria: [] });
+      await service.updateStore(storeName, { Criteria: [{ FieldID: 1 }] });
+
+      const records = (await readAll(storeName)) as { Criteria: { FieldID: number }[] }[];
+      expect(records[0].Criteria).toEqual([{ FieldID: 1 }]);
+    });
+
+    it('rejects instead of failing silently when IndexedDB is unavailable', async () => {
+      service['_dataBase'] = undefined;
+
+      await expectAsync(service.seedIfAbsent(storeName, { Criteria: [] })).toBeRejectedWithError(
+        'IndexedDB is unavailable',
+      );
+    });
+
+    it('counts on a readonly transaction and never writes when the store is populated', async () => {
+      const add = jasmine.createSpy('add');
+      const database = {
+        version: 1,
+        objectStoreNames: { contains: () => true },
+        close: jasmine.createSpy('close'),
+        transaction: jasmine.createSpy('transaction').and.callFake(() => ({
+          objectStore: () => ({ count: () => countRequest(1), add, clear: () => undefined }),
+        })),
+      };
+      stubOpen(() => database);
+
+      expect(await service.seedIfAbsent(storeName, { Criteria: [] })).toBeFalse();
+      expect(database.transaction).toHaveBeenCalledWith(storeName, 'readonly');
+      expect(database.transaction).not.toHaveBeenCalledWith(storeName, 'readwrite');
+      expect(add).not.toHaveBeenCalled();
+      expect(database.close).toHaveBeenCalled();
+    });
+
+    it('rejects and still closes the connection when the count errors', async () => {
+      const database = {
+        version: 1,
+        objectStoreNames: { contains: () => true },
+        close: jasmine.createSpy('close'),
+        transaction: () => ({
+          objectStore: () => ({ count: () => countRequest(undefined, new Error('count failed')) }),
+        }),
+      };
+      stubOpen(() => database);
+
+      await expectAsync(service.seedIfAbsent(storeName, { Criteria: [] })).toBeRejectedWithError('count failed');
+      expect(database.close).toHaveBeenCalled();
+    });
+
+    /** A fake `count()` request that fires as soon as the service attaches its handler. */
+    function countRequest(result?: number, error?: Error): Record<string, unknown> {
+      const request: Record<string, unknown> = { result, error };
+      Object.defineProperty(request, error ? 'onerror' : 'onsuccess', {
+        set: (handler: () => void) => void Promise.resolve().then(handler),
+      });
+      return request;
+    }
+
+    /** Empties the store through raw IndexedDB, leaving the store itself in place. */
+    function clearStore(name: string): Promise<void> {
+      return new Promise((resolve, reject) => {
+        const open = indexedDB.open(name);
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const database = open.result;
+          const transaction = database.transaction(name, 'readwrite');
+          transaction.objectStore(name).clear();
+          transaction.oncomplete = () => {
+            database.close();
+            resolve();
+          };
+          transaction.onerror = () => {
+            database.close();
+            reject(transaction.error);
+          };
+        };
+      });
+    }
+  });
+
   describe('isStoreExist', () => {
     it('emits true once the database has been written', async () => {
       await service.addDataIntoStore(storeName, { Criteria: [] });

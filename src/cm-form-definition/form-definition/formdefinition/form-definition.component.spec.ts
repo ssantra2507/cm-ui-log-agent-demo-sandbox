@@ -1611,6 +1611,66 @@ describe('FormDefinitionComponent', () => {
       expect(component.isDataLoaded).toBe(true);
     });
 
+    /**
+     * A restore re-runs this branch, and `addDataIntoStore` clears before it adds — so routing the
+     * seed through it wiped the record `ngOnDestroy` had just cached back to `{ Criteria: [] }` before
+     * the Fields tab read it. On a restore the seed has to be non-destructive.
+     */
+    it('seeds non-destructively on a pill restore, so an unsaved definition survives a pill switch', async () => {
+      (route.snapshot as any).paramMap = convertToParamMap({
+        FormOID: '0', FunctionCode: 'FD', PatientOID: '1', EncounterOID: '1', EpisodeOID: '1',
+      });
+      const seedIfAbsent = spyOn(component['indexDbService'], 'seedIfAbsent').and.resolveTo(false);
+      const addDataIntoStore = spyOn(component['indexDbService'], 'addDataIntoStore').and.resolveTo();
+      component.isRDE = false;
+      component['isPillRestore'] = true;
+
+      component.assignFormValue();
+
+      expect(seedIfAbsent).toHaveBeenCalledWith(component.storeName, { Criteria: [] });
+      expect(addDataIntoStore).not.toHaveBeenCalled();
+      // Same handshake as the first mount: the seed commits before the Fields tab is revealed.
+      expect(component.isDataLoaded).toBe(false);
+
+      await settle();
+
+      expect(component.isDataLoaded).toBe(true);
+    });
+
+    /**
+     * The first mount must stay destructive: `footerItemIndex` — and so `storeName` — is reused within
+     * a session and the close-path delete is not awaited, so seeding around a leftover record would
+     * restore the *previous* definition into this one.
+     */
+    it('seeds destructively on a first mount, so a leftover record cannot leak into a new definition', () => {
+      (route.snapshot as any).paramMap = convertToParamMap({
+        FormOID: '0', FunctionCode: 'FD', PatientOID: '1', EncounterOID: '1', EpisodeOID: '1',
+      });
+      const seedIfAbsent = spyOn(component['indexDbService'], 'seedIfAbsent').and.resolveTo(true);
+      const addDataIntoStore = spyOn(component['indexDbService'], 'addDataIntoStore').and.resolveTo();
+      component.isRDE = false;
+      component['isPillRestore'] = false;
+
+      component.assignFormValue();
+
+      expect(addDataIntoStore).toHaveBeenCalledWith(component.storeName, { Criteria: [] });
+      expect(seedIfAbsent).not.toHaveBeenCalled();
+    });
+
+    it('still reveals the Fields tab when the restore seed fails', async () => {
+      (route.snapshot as any).paramMap = convertToParamMap({
+        FormOID: '0', FunctionCode: 'FD', PatientOID: '1', EncounterOID: '1', EpisodeOID: '1',
+      });
+      spyOn(component['indexDbService'], 'seedIfAbsent').and.rejectWith(new Error('quota'));
+      component.isRDE = false;
+      component['isPillRestore'] = true;
+
+      component.assignFormValue();
+      await settle();
+
+      expect(component.isDataLoaded).toBe(true);
+    });
+
     it('should set isEdit true for RDE when formOID is 0', () => {
       (route.snapshot as any).paramMap = convertToParamMap({
         FormOID: '0', FunctionCode: 'RDEDR', PatientOID: '1', EncounterOID: '1', EpisodeOID: '1',
@@ -1672,6 +1732,39 @@ describe('FormDefinitionComponent', () => {
       component.assignFormValue();
       expect(component.isEdit).toBe(true);
       expect(component['setFormFromSession']).toHaveBeenCalled();
+    });
+  });
+
+  // ====== initializePageTracking: first mount vs. pill restore ======
+  describe('initializePageTracking', () => {
+    const parameters = {
+      FunctionCode: 'FD', PatientOID: '1', EncounterOID: '1', FormOID: '0', EpisodeOID: '1',
+    };
+
+    beforeEach(() => {
+      spyOn(component, 'getDataFromStorage');
+      spyOn(component as any, 'updateMyFooter');
+    });
+
+    /**
+     * `getOrInitializePill` returns exactly this: `Navigation` never pre-registers a pill, so the first
+     * mount is what registers it (false) and every pill switch back onto it matches the existing entry
+     * (true). That flag is what decides whether the IndexedDB seed may be destructive.
+     */
+    it('records a first mount as not-a-restore', () => {
+      spyOn(component, 'getOrInitializePill').and.returnValue(false);
+
+      component.initializePageTracking(parameters);
+
+      expect(component['isPillRestore']).toBeFalse();
+    });
+
+    it('records a pill switch back onto an existing pill as a restore', () => {
+      spyOn(component, 'getOrInitializePill').and.returnValue(true);
+
+      component.initializePageTracking(parameters);
+
+      expect(component['isPillRestore']).toBeTrue();
     });
   });
 
