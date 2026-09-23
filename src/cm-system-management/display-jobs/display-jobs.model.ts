@@ -159,8 +159,13 @@ export const DISPLAY_JOBS_MESSAGES = {
    */
   lockOutConfirm:
     'Disable Midas logins in area {area}? If you subsequently log yourself out of {area}, you too will be locked out of {area}. A Midas system restart will then be required to re-enable logins.',
-  /** Legacy verbatim, `JobStatus.vb:746-775` (the "locked" branch) — D-16 resolved, same as {@link lockOutConfirm}. */
-  removeLockConfirm: 'Enable logins to Midas area {area}?',
+  /**
+   * Prototype wording, overriding D-16's legacy-wins resolution for this line only. Legacy verbatim was
+   * `'Enable logins to Midas area {area}?'` (`JobStatus.vb:746-775`, "locked" branch) — see the task file's
+   * D-16 note, which now needs updating to record this line as a deliberate re-divergence back to the
+   * prototype.
+   */
+  removeLockConfirm: 'Users will be able to log in again. Active sessions are not affected.',
   lockOutTitle: 'Lock out system',
   removeLockTitle: 'Remove lockout',
   lockedToast: 'System locked. No new logins allowed.',
