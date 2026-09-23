@@ -138,14 +138,7 @@ export class ListingPageComponent {
 
   public readonly pageSizeOptions = computed(() => this.paging()?.pageSizeOptions ?? [10, 25, 50, 100]);
 
-  /**
-   * No rows to render.
-   *
-   * There is **no** empty state (spec-01 §5, revised 2026-09-16): neither a message nor an empty
-   * body box. dx's own no-data panel is suppressed (`[noDataText]=""`) and this flag hides the
-   * rowsview, so an empty result — including a search miss — shows the header band and nothing
-   * else. Not gated on `loading()`, so the box is already gone while a fetch is in flight.
-   */
+  /** No rows to render — the table body shows dx's no-data panel instead. */
   public readonly isEmpty = computed(() => this.displayRows().length === 0);
 
   /**

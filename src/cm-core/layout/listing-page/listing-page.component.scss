@@ -122,15 +122,24 @@
    * The token values themselves are unchanged from the PrimeNG-bodied version of this stylesheet.
    */
   /*
-   * Empty result — header band only, no empty body box and no message (spec-01 §5, revised
-   * 2026-09-16). `[noDataText]=""` only blanks the *text* of dx's no-data panel; the rowsview it
-   * lives in keeps its own height (dx.light.css sizes an empty rowsview from
-   * `.dx-datagrid-nodata`'s container, not from its rows), which is the white block that was
-   * rendering under the header. Hiding the rowsview outright is what removes it, and it costs
-   * nothing here because there is no row content in this state.
+   * Empty result — dx's no-data panel, centred in the rowsview. The reference grid renders its empty
+   * message as a real `<tr>` (`avoidable-denied/grid/grid.component.html`'s `emptymessage` template),
+   * so the band is one row tall; dx.light.css gives an empty rowsview `height: 100px` instead
+   * (`.dx-datagrid-rowsview.dx-empty`), which is the deep white block. 44px matches the reference.
    */
-  .listing-table-wrapper--empty .dx-datagrid-rowsview {
-    display: none !important;
+  .listing-table .dx-datagrid-rowsview.dx-empty {
+    height: 44px;
+    background: var(--alloy-alias-color-background-light);
+  }
+
+  /* dx's own panel is 17px `#333` at `opacity: .7` — the opacity is what washed the colour out, so
+     it is reset here rather than compensated for in the token. */
+  .listing-table .dx-datagrid-nodata {
+    color: var(--alloy-alias-color-text-default);
+    font-size: 0.875rem;
+    line-height: 1.125rem;
+    opacity: 1;
+    white-space: nowrap;
   }
 
   .listing-table {

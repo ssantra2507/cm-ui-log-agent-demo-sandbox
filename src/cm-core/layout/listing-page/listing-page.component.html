@@ -104,15 +104,13 @@
       shipped and globally themed via `dx.light.css` (`styles.scss:15`), with
       `fields-tab-v2.component.html` as the reference implementation.
 
-      The grid is a *renderer only*, exactly as in that reference. Its own sorting, paging and
-      no-data panel are all switched off, because this component's contract (spec-01 §5) already
-      owns them: sorting is the custom two-state header toggle that emits `sortChange`, paging is
-      the external `sympl-paginator`, and there is deliberately **no** empty state at all — an
-      empty result renders the header band only, so `noDataText` is blanked rather than worded.
-    -->
-    <!--
-      When there are no rows the rowsview is hidden entirely (`--empty`) so only the header band
-      renders — no empty body box and no empty-state message (spec-01 §5, revised 2026-09-16).
+      The grid is a *renderer only*, exactly as in that reference. Its own sorting and paging are
+      switched off, because this component's contract (spec-01 §5) already owns them: sorting is
+      the custom two-state header toggle that emits `sortChange` and paging is the external
+      `sympl-paginator`.
+
+      The empty state is dx's own no-data panel, rendered inside the table. `noDataText` is blanked
+      while `loading()` is true so the message cannot appear under the spinner before rows arrive.
     -->
     <div class="listing-table-wrapper" [class.listing-table-wrapper--empty]="isEmpty()">
       <dx-data-grid
@@ -125,7 +123,7 @@
         [hoverStateEnabled]="true"
         [columnAutoWidth]="false"
         [wordWrapEnabled]="false"
-        [noDataText]="''"
+        [noDataText]="loading() ? '' : 'No records to display'"
         (onSelectionChanged)="onSelectionChanged($event)"
         (onRowPrepared)="onRowPrepared($event)"
       >
