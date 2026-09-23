@@ -398,12 +398,15 @@ describe('RuleBuilderComponent', () => {
     it('should block when row-change gate returns a message', () => {
       component.rule = makeRuleGroup();
       component.mode = 'edit';
-      svc.getRowChangeBlockMessage.and.returnValue('Action is mandatory');
+      // Use a *structural* message (no inline home), which is what the banner surfaces — a per-field
+      // gate message would be stripped because it renders inline beside its own control.
+      const gate = 'At least one Condition is required for Rule Rule A.';
+      svc.getRowChangeBlockMessage.and.returnValue(gate);
 
       const doneSpy = spyOn(component.done, 'emit');
       component.onDone();
 
-      expect(component.blockMessage).toBe('Action is mandatory');
+      expect(component.blockMessage).toBe(gate);
       expect(component.mode).toBe('edit');
       expect(doneSpy).not.toHaveBeenCalled();
     });
@@ -518,11 +521,15 @@ describe('RuleBuilderComponent', () => {
     it('should prioritize row-change gate over Name validation for the banner', () => {
       const rule = makeRuleGroup({ Name: '', nameRequired: true });
       component.rule = rule;
-      svc.getRowChangeBlockMessage.and.returnValue('gate message');
+      // A structural gate message (Name is empty, so ruleName is blank) still wins the banner even though
+      // the Name is also invalid — the row-change gate is evaluated first and its structural message is
+      // what the banner shows, rather than being left blank by the invalid-Name branch.
+      const gate = 'At least one Condition is required for Rule .';
+      svc.getRowChangeBlockMessage.and.returnValue(gate);
 
       component.onDone();
 
-      expect(component.blockMessage).toBe('gate message');
+      expect(component.blockMessage).toBe(gate);
     });
 
     it('should render the block message inline so the user sees why Done was blocked', () => {
