@@ -184,6 +184,40 @@ modal-container .document-details {
   }
 }
 
+/*
+ * Form definition preview. Legacy opens this as its own full window over the designer
+ * (`Focus/ExtScreenDefnPreview.vb`), so the modal is sized to fill the viewport rather than to a
+ * content frame: the previewed form can carry an arbitrary number of user-field tabs and rows, and
+ * anything smaller scrolls a form inside a scrolling dialog. The shared `.modal-content` 500px
+ * min-width / 490px min-height and the resize grip are overridden for the same reason the other
+ * designed modals above override them.
+ */
+.form-preview-modal {
+  max-width: none;
+  width: 96vw;
+  height: 94dvh;
+  margin: 3dvh auto;
+
+  .modal-content {
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    resize: none;
+    overflow: hidden;
+  }
+
+  /* ngx-bootstrap renders the hosted component inside `.modal-body`; the component's own bands do
+     the padding, so this only has to stop being a second scroll container. */
+  .modal-body {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    padding: 0;
+  }
+}
+
 .home-config-modal .modal-content {
   min-height: 400px;
   height: 400px;
