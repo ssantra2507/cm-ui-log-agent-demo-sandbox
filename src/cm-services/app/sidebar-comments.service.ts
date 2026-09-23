@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { Inject, Injectable, signal } from '@angular/core';
 import { BehaviorSubject, Observable, Subject } from 'rxjs';
-import { CommentsObj, CrossTabObj, DocumentObj, MessageBoardEntryObj } from 'src/cm-model/sidebarComments';
+import { CommentsObj, CrossTabObj, DocumentObj, MessageBoardEntryObj, MessageBoardFormSnapshot } from 'src/cm-model/sidebarComments';
 import { DictTerm } from 'projects/cm-midas-api';
 
 /** Selected item from sidebar (crosstab or provider) */
@@ -84,6 +84,8 @@ export class SidebarCommentsService {
 
   readonly #messageBoardDirtyChanged = new Subject<boolean>();
   readonly messageBoardDirtyChanged$ = this.#messageBoardDirtyChanged.asObservable();
+
+  readonly #messageBoardFormSnapshot = new BehaviorSubject<MessageBoardFormSnapshot | null>(null);
 
   readonly #showScheduleSidebar = new BehaviorSubject<boolean>(false);
   readonly #showGraphScheduleSidebar = new BehaviorSubject<boolean>(false);
@@ -209,6 +211,18 @@ export class SidebarCommentsService {
 
   notifyMessageBoardDirtyChanged(isDirty: boolean): void {
     this.#messageBoardDirtyChanged.next(isDirty);
+  }
+
+  setMessageBoardFormSnapshot(snapshot: MessageBoardFormSnapshot | null): void {
+    this.#messageBoardFormSnapshot.next(snapshot);
+  }
+
+  getMessageBoardFormSnapshot(): MessageBoardFormSnapshot | null {
+    return this.#messageBoardFormSnapshot.getValue();
+  }
+
+  clearMessageBoardFormSnapshot(): void {
+    this.#messageBoardFormSnapshot.next(null);
   }
 
   getScheduleSidebarStatus(): Observable<boolean> {
