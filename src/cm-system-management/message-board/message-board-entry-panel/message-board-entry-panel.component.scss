@@ -243,12 +243,16 @@ form {
   }
 }
 
-// Recipient search/list styling - matches the Reports module's recipient-multiselect control
+// Recipient search/list styling - matches the Reports module's recipient-multiselect control.
+// Lives inside .field-error now: the "required" message and the selected count can never
+// show at once (the count only appears once recipients exist, the error only when there are
+// none), so they share that one reserved row instead of each claiming their own.
 .count-text {
+  display: block;
+  width: 100%;
   text-align: right;
   font-size: 0.75rem;
   color: var(--alloy-alias-color-text-subtle, #6b7c93);
-  margin-top: 0.5rem;
 }
 
 .recipients-list {

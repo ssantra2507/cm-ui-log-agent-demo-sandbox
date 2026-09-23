@@ -20,7 +20,7 @@
     ></cm-text>
     <div class="field-error">
       @if (hasError(entryForm()?.get('subject'), submittedInvalid())) {
-      <span class="text-invalid">{{ validationError(entryForm()?.get('subject'), 'Subject', submittedInvalid()) }}</span>
+      <span class="text-invalid">{{ validationError(entryForm()?.get('subject'), '', submittedInvalid()) }}</span>
       }
     </div>
   </div>
@@ -57,7 +57,7 @@
       ></cm-date>
       <div class="field-error">
         @if (hasError(entryForm()?.get('startDate'), submittedInvalid())) {
-        <span class="text-invalid">{{ validationError(entryForm()?.get('startDate'), 'Start Date', submittedInvalid()) }}</span>
+        <span class="text-invalid">{{ validationError(entryForm()?.get('startDate'), '', submittedInvalid()) }}</span>
         }
       </div>
     </div>
@@ -72,7 +72,7 @@
       ></cm-time>
       <div class="field-error">
         @if (hasError(entryForm()?.get('startTime'), submittedInvalid())) {
-        <span class="text-invalid">{{ validationError(entryForm()?.get('startTime'), 'Start Time', submittedInvalid()) }}</span>
+        <span class="text-invalid">{{ validationError(entryForm()?.get('startTime'), '', submittedInvalid()) }}</span>
         }
       </div>
     </div>
@@ -91,7 +91,7 @@
       ></cm-date>
       <div class="field-error">
         @if (hasError(entryForm()?.get('endDate'), submittedInvalid())) {
-        <span class="text-invalid">{{ validationError(entryForm()?.get('endDate'), 'End Date', submittedInvalid()) }}</span>
+        <span class="text-invalid">{{ validationError(entryForm()?.get('endDate'), '', submittedInvalid()) }}</span>
         } @else if (dateRangeError()) {
         <span class="text-invalid">{{ dateRangeError() }}</span>
         }
@@ -108,7 +108,7 @@
       ></cm-time>
       <div class="field-error">
         @if (hasError(entryForm()?.get('endTime'), submittedInvalid())) {
-        <span class="text-invalid">{{ validationError(entryForm()?.get('endTime'), 'End Time', submittedInvalid()) }}</span>
+        <span class="text-invalid">{{ validationError(entryForm()?.get('endTime'), '', submittedInvalid()) }}</span>
         }
       </div>
     </div>
@@ -145,11 +145,12 @@
     <div class="field-error">
       @if (submittedInvalid() && recipientList().length === 0) {
       <span class="text-invalid">At least one recipient is required when Send To All is unchecked.</span>
+      } @else if (recipientList().length > 0) {
+      <span class="count-text">{{ recipientList().length }} selected</span>
       }
     </div>
 
     @if (recipientList().length > 0) {
-    <div class="count-text">{{ recipientList().length }} selected</div>
     <div class="recipients-list">
       @for (recipient of recipientList(); track $index) {
       <div class="recipient-card">
