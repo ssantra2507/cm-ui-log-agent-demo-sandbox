@@ -27,4 +27,6 @@ export const MergeEncounterTestIds = {
   refusalBanner: 'merge-encounter-refusal-banner',
   /** The persistent D-13 post-merge reconciliation notice. */
   reconciliationBanner: 'merge-encounter-reconciliation-banner',
+  /** The primary merge action button, inside the tab content area. */
+  mergeBtn: 'merge-encounter-merge-btn',
 } as const;

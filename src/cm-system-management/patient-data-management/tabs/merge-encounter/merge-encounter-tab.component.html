@@ -116,7 +116,7 @@
       badgeText="Keep"
       accent="success"
       [leadText]="keeperLead()"
-      [items]="keeperEncounter()?.Items ?? null"
+      [items]="keeperDisplayItems()"
       [attr.data-testid]="testIds.keeperCard"
     >
       @if (keeperEncounterOID() > 0) {
@@ -153,17 +153,10 @@
       badgeText="Will be deleted"
       accent="critical"
       [leadText]="duplicateLead()"
-      [items]="duplicateEncounter()?.Items ?? null"
+      [items]="duplicateDisplayItems()"
       [attr.data-testid]="testIds.duplicateCard"
     >
       @if (duplicateEncounterOID() > 0) {
-      <sympl-tertiary-button
-        type="button"
-        size="xs"
-        text="Open in Patient Explorer"
-        (click)="openPatientExplorer(duplicateEncounterOID())"
-        [attr.data-testid]="testIds.duplicateExplorerLink"
-      ></sympl-tertiary-button>
       <sympl-tertiary-button
         type="button"
         size="xs"
@@ -183,6 +176,20 @@
       ></sympl-primary-button>
       }
     </cm-pdm-record-card>
+  </div>
+  }
+
+  <!-- Merge action — right-aligned, inside the tab content area (not in the page footer). -->
+  @if (patientOID() > 0) {
+  <div class="d-flex justify-content-end mt-2">
+    <sympl-primary-button
+      type="button"
+      size="sm"
+      text="Merge encounter"
+      [disabled]="!canMerge()"
+      (click)="mergeEncounter()"
+      [attr.data-testid]="testIds.mergeBtn"
+    ></sympl-primary-button>
   </div>
   }
 </div>

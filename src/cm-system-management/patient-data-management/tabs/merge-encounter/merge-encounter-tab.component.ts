@@ -18,7 +18,7 @@ import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { Subscription } from 'rxjs';
 import { filter, skip, take } from 'rxjs/operators';
 
-import { AccessLogAction, MidasFunctions, PatMergeInfo } from 'projects/cm-midas-api';
+import { AccessLogAction, MidasFunctions, PatMergeInfo, PatLUResultsEncounter, ValueList } from 'projects/cm-midas-api';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
@@ -236,6 +236,14 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
 
   /** `PatMergeCheckEncounter`'s verdict: `true` permits the keeper pick. `false` is a refusal, not an error. */
   readonly keeperPickAllowed = signal(false);
+  /**
+   * Internal gate: `true` once `PatMergeCheckEncounter` passes for the current duplicate encounter.
+   * `keeperPickAllowed` is only set to `true` inside the `loadCard` SUCCESS callback (matching legacy
+   * `PatEncMerge.vb:1925` where `btnCorrectEncounter.Enabled = True` fires inside `EncounterDataLoad`
+   * success, NOT inside `PatMergeCheckEncounter`). `PatMergeCheckEncounter` is purely a gate — if it
+   * returns false the user sees a refusal and the flow exits; if true we proceed to `EncounterDataLoad`.
+   */
+  private _eligibilityGatePassed = false;
   /** The standing pre-check / lock / Explorer-open refusal, `''` when none. */
   readonly refusalMessage = signal('');
   /** A **flag, not an id** — `PatMergeUnlock` takes only the session. See the class comment. */
@@ -269,10 +277,36 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
   /** The keeper pick is offered only once the duplicate resolved **and** the pre-check passed. */
   readonly canPickKeeper = computed(() => !this.isInquiry && this.duplicateEncounterOID() > 0 && this.keeperPickAllowed());
 
-  /** The duplicate card's emphasised first line — legacy's `<start date>` lead. */
-  readonly duplicateLead = computed(() => this.leadOf(this.duplicateEncounter()));
-  /** The keeper card's emphasised first line. */
-  readonly keeperLead = computed(() => this.leadOf(this.keeperEncounter()));
+  /**
+   * The `PatLUResultsEncounter` the user picked for the duplicate — carries `StartDate`,
+   * `EncounterType`, `FacilityName`, and `Diagnosis` straight from the patient-lookup payload.
+   * These are used as the primary card display so TYPE / FACILITY / DIAGNOSIS always show,
+   * regardless of what `PatMergeEncInfoGet.Items` happens to return for that encounter.
+   */
+  readonly selectedDuplicateLookup = signal<PatLUResultsEncounter | null>(null);
+  /** Same for the keeper encounter. */
+  readonly selectedKeeperLookup = signal<PatLUResultsEncounter | null>(null);
+
+  /** The duplicate card's lead — StartDate from the lookup payload, falling back to Facility.Name. */
+  readonly duplicateLead = computed(
+    () => this.selectedDuplicateLookup()?.StartDate || this.leadOf(this.duplicateEncounter())
+  );
+  /** The keeper card's lead — StartDate from the lookup payload, falling back to Facility.Name. */
+  readonly keeperLead = computed(
+    () => this.selectedKeeperLookup()?.StartDate || this.leadOf(this.keeperEncounter())
+  );
+
+  /**
+   * Items for the duplicate card: TYPE / FACILITY / DIAGNOSIS built from the lookup payload so they
+   * always appear. Falls back to `PatMergeInfo.Items` from IRIS when the lookup gave nothing.
+   */
+  readonly duplicateDisplayItems = computed(
+    () => this.lookupItemsOf(this.selectedDuplicateLookup()) ?? this.duplicateEncounter()?.Items ?? null
+  );
+  /** Same for the keeper card. */
+  readonly keeperDisplayItems = computed(
+    () => this.lookupItemsOf(this.selectedKeeperLookup()) ?? this.keeperEncounter()?.Items ?? null
+  );
 
   /**
    * The patient chip's `Name:` value, or `''`.
@@ -364,7 +398,10 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
     this.duplicateEncounter.set(null);
     this.keeperEncounterOID.set(0);
     this.keeperEncounter.set(null);
+    this.selectedDuplicateLookup.set(null);
+    this.selectedKeeperLookup.set(null);
     this.keeperPickAllowed.set(false);
+    this._eligibilityGatePassed = false;
     this.refusalMessage.set('');
     this.reconciliationNotice.set('');
     this.emitState();
@@ -419,14 +456,26 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
     }
 
     this.duplicateEncounterOID.set(encounterOID);
+    // Capture the lookup payload encounter so TYPE / FACILITY / DIAGNOSIS display immediately.
+    this.selectedDuplicateLookup.set(this.selectedEncounterOf(details));
     this.keeperEncounterOID.set(0);
     this.keeperEncounter.set(null);
+    this.selectedKeeperLookup.set(null);
     this.keeperPickAllowed.set(false);
+    this._eligibilityGatePassed = false;
     this.refusalMessage.set('');
     this.reconciliationNotice.set('');
     this.duplicateEncounter.set(null);
     this.emitState();
 
+    // Step 1 — PatMergeCheckEncounter (legacy PatEncMerge.vb:1885).
+    // Acts as a GATE only: if it returns false the refusal banner shows and the keeper is blocked.
+    // It does NOT itself enable the keeper button — that happens in Step 2, matching legacy line 1925
+    // where btnCorrectEncounter.Enabled = True fires inside EncounterDataLoad SUCCESS, not here.
+    this.checkEligibility(encounterOID);
+
+    // Step 2 — PatMergeEncInfoGet (legacy EncounterDataLoad, PatEncMerge.vb:1917-1926).
+    // The keeper button is enabled HERE on success, mirroring btnCorrectEncounter.Enabled = True.
     this.loadCard(encounterOID, (info) => {
       // D-2 (revised): the patient is PICKED at stage 0 and merely CONFIRMED here against the server's
       // answer for this encounter — which is authoritative, and is the OID the merge lock is taken with.
@@ -447,14 +496,18 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
         this.patientOID.set(serverPatientOID);
       }
       // Load the patient chip here — after PatMergeEncInfoGet has run — matching legacy's order
-      // (EncounterDataLoad calls PatMergeEncInfoGet then PatMergePatInfoGet). Calling PatMergePatInfoGet
-      // before any encounter context is set causes IRIS to throw "OK" (no session state).
+      // (EncounterDataLoad calls PatMergeEncInfoGet then PatMergePatInfoGet).
       const confirmedPatientOID = this.patientOID() > 0 ? this.patientOID() : serverPatientOID;
       if (confirmedPatientOID > 0) {
         this.loadPatientChip(confirmedPatientOID);
       }
+
+      // Mirror legacy line 1925: btnCorrectEncounter.Enabled = True fires here, inside EncounterDataLoad
+      // success, only when the PatMergeCheckEncounter gate has already passed.
+      if (this._eligibilityGatePassed) {
+        this.keeperPickAllowed.set(true);
+      }
       this.emitState();
-      this.checkEligibility(encounterOID);
     });
   }
 
@@ -488,6 +541,7 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
     }
 
     this.keeperEncounterOID.set(encounterOID);
+    this.selectedKeeperLookup.set(this.selectedEncounterOf(details));
     this.keeperEncounter.set(null);
     this.reconciliationNotice.set('');
     this.emitState();
@@ -512,23 +566,31 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
   }
 
   /**
-   * The `PatMergeCheckEncounter` pre-check (`PatEncMerge.vb:1885`).
+   * The `PatMergeCheckEncounter` gate (`PatEncMerge.vb:1885`).
    *
-   * **Polarity:** `true` means the facility has another encounter to merge with, so the keeper pick may
-   * be offered. `false` is legacy's refusal, surfaced as a standing bar rather than a modal — it
-   * describes the *current selection*, so it must stay visible for as long as that selection does.
+   * Acts as a **gate only** — exactly as in legacy, where a `false` result causes `Exit Sub` before
+   * `EncounterDataLoad` is reached, and a `true` result simply allows `EncounterDataLoad` to proceed.
+   * The keeper button is NOT enabled here. It is enabled inside `loadCard`'s success callback
+   * (mirroring `btnCorrectEncounter.Enabled = True` at `PatEncMerge.vb:1925`) when BOTH this gate
+   * has passed AND `PatMergeEncInfoGet` has succeeded.
    */
   private checkEligibility(encounterOID: number): void {
     this.subSink.sink = this.encMerge.checkEligible(encounterOID).subscribe({
       next: (eligible) => {
-        this.keeperPickAllowed.set(!!eligible);
-        this.refusalMessage.set(eligible ? '' : NO_MERGEABLE_ENCOUNTER_MESSAGE);
-        this.emitState();
+        this._eligibilityGatePassed = !!eligible;
+        if (!eligible) {
+          // Gate failed — show the standing refusal banner (legacy's MessageBox, surfaced as a bar
+          // so it stays visible for as long as this selection does).
+          this.refusalMessage.set(NO_MERGEABLE_ENCOUNTER_MESSAGE);
+          this.keeperPickAllowed.set(false);
+          this.emitState();
+        }
+        // If eligible = true, gate is open. keeperPickAllowed will be set inside loadCard callback.
         this.cd?.detectChanges();
       },
       error: (err) => {
         console.error('Unable to check whether the encounter can be merged', err);
-        // Fails CLOSED: an unanswered pre-check must not open the keeper pick.
+        this._eligibilityGatePassed = false;
         this.keeperPickAllowed.set(false);
         this.emitState();
         this.toastService.ErrorToast(
@@ -850,6 +912,8 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
     this.pickedPatientName.set('');
     this.pickedPatientDOB.set('');
     this.pickedPatientMRN.set('');
+    this.selectedDuplicateLookup.set(null);
+    this.selectedKeeperLookup.set(null);
     this.keeperPickAllowed.set(false);
     this.refusalMessage.set('');
     this.mergeLockHeld.set(false);
@@ -1046,21 +1110,51 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
   // ---------------------------------------------------------------------------
 
   /**
-   * A card's emphasised first line — the encounter's start date, matching the confirmed design.
+   * Extracts the `PatLUResultsEncounter` that was actually selected in the lookup modal.
    *
-   * `PatMergeInfo` has no dedicated date field; the start date lives in the server-authored `Items`
-   * list under a Prompt the IRIS routine names (e.g. "Start Date"). We find it by a case-insensitive
-   * search for "start" in the Prompt, then fall back to facility name and finally encounter OID so
-   * the lead is never silently empty.
+   * `SelectedEncounter` is the row the user clicked; single-encounter payloads pre-select their only
+   * row, so we fall back to `Encounters[0]` in that case. Returns null if nothing was selected.
+   */
+  private selectedEncounterOf(details: PatientLookupDetails): PatLUResultsEncounter | null {
+    if (details?.SelectedEncounter?.OID) {
+      return details.SelectedEncounter;
+    }
+    const encounters = details?.Encounters ?? [];
+    if (encounters.length === 1) {
+      return encounters[0];
+    }
+    return null;
+  }
+
+  /**
+   * Builds the card `Items` from a lookup encounter payload so TYPE, FACILITY, and DIAGNOSIS always
+   * appear — regardless of what `PatMergeEncInfoGet.Items` happens to return from IRIS.
+   *
+   * All three rows are always included. Empty/null values become `null` here so the card's `cellText`
+   * renders them as `'—'` rather than skipping the row entirely. Returns null only when the payload
+   * itself is absent (so the caller falls back to IRIS Items).
+   */
+  private lookupItemsOf(enc: PatLUResultsEncounter | null): ValueList[] | null {
+    if (!enc) {
+      return null;
+    }
+    return [
+      { Prompt: 'Type', Value: enc.EncounterType || null },
+      { Prompt: 'Facility', Value: enc.FacilityName || null },
+      { Prompt: 'Diagnosis', Value: enc.Diagnosis || null },
+    ];
+  }
+
+  /**
+   * A card's emphasised first line.
+   *
+   * Uses the facility name — a real, typed member of `PatMergeInfo` — as the lead, matching legacy's
+   * `txtFacility` textbox shown above the encounter grid (`PatEncMerge.vb:1560`). Falls back to the
+   * encounter OID so the lead is never silently empty.
    */
   private leadOf(info: PatMergeInfo | null): string {
     if (!info) {
       return '';
-    }
-    const startDateItem = info.Items?.find((item) => item.Prompt?.toLowerCase().includes('start'));
-    const startDateValue = startDateItem?.Value;
-    if (startDateValue && startDateValue !== '—') {
-      return startDateValue;
     }
     return info.Facility?.Name || (info.EncounterOID ? `Encounter ${info.EncounterOID}` : '');
   }

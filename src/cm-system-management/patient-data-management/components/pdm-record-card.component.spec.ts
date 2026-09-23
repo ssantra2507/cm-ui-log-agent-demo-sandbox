@@ -44,9 +44,15 @@ describe('PdmRecordCardComponent', () => {
 
     fixture = TestBed.createComponent(TestHostComponent);
     host = fixture.componentInstance;
+    // detectChanges is called in each test after inputs are set to avoid NG0100
+    // (ExpressionChangedAfterItHasBeenCheckedError in Angular 21 strict mode).
+  });
+
+  /** Runs change detection and resolves the card component instance. */
+  function detect(): void {
     fixture.detectChanges();
     component = fixture.debugElement.query(By.directive(PdmRecordCardComponent)).componentInstance;
-  });
+  }
 
   // ---------------------------------------------------------------------------
   // cardTitle
@@ -55,14 +61,13 @@ describe('PdmRecordCardComponent', () => {
   describe('cardTitle', () => {
     it('renders the title text in the header', () => {
       host.cardTitle = 'Duplicate encounter';
-      fixture.detectChanges();
+      detect();
       const title = fixture.debugElement.query(By.css('.pdm-record-card-title'));
       expect(title.nativeElement.textContent.trim()).toBe('Duplicate encounter');
     });
 
     it('renders an empty title when cardTitle is empty', () => {
-      host.cardTitle = '';
-      fixture.detectChanges();
+      detect();
       const title = fixture.debugElement.query(By.css('.pdm-record-card-title'));
       expect(title.nativeElement.textContent.trim()).toBe('');
     });
@@ -75,22 +80,21 @@ describe('PdmRecordCardComponent', () => {
   describe('badgeText', () => {
     it('renders the badge when badgeText is non-empty', () => {
       host.badgeText = 'Will be deleted';
-      fixture.detectChanges();
+      detect();
       const badge = fixture.debugElement.query(By.css('.pdm-record-card-badge'));
       expect(badge).not.toBeNull();
       expect(badge.nativeElement.textContent.trim()).toBe('Will be deleted');
     });
 
     it('hides the badge when badgeText is empty', () => {
-      host.badgeText = '';
-      fixture.detectChanges();
+      detect();
       const badge = fixture.debugElement.query(By.css('.pdm-record-card-badge'));
       expect(badge).toBeNull();
     });
 
     it('renders Keep badge for keeper card', () => {
       host.badgeText = 'Keep';
-      fixture.detectChanges();
+      detect();
       const badge = fixture.debugElement.query(By.css('.pdm-record-card-badge'));
       expect(badge.nativeElement.textContent.trim()).toBe('Keep');
     });
@@ -102,8 +106,7 @@ describe('PdmRecordCardComponent', () => {
 
   describe('accent', () => {
     it('applies no modifier class when accent is none', () => {
-      host.accent = 'none';
-      fixture.detectChanges();
+      detect();
       const card = fixture.debugElement.query(By.css('.pdm-record-card'));
       expect(card.classes['pdm-record-card--critical']).toBeFalsy();
       expect(card.classes['pdm-record-card--success']).toBeFalsy();
@@ -111,7 +114,7 @@ describe('PdmRecordCardComponent', () => {
 
     it('applies critical modifier class to card when accent is critical', () => {
       host.accent = 'critical';
-      fixture.detectChanges();
+      detect();
       const card = fixture.debugElement.query(By.css('.pdm-record-card'));
       expect(card.classes['pdm-record-card--critical']).toBeTrue();
       expect(card.classes['pdm-record-card--success']).toBeFalsy();
@@ -119,7 +122,7 @@ describe('PdmRecordCardComponent', () => {
 
     it('applies success modifier class to card when accent is success', () => {
       host.accent = 'success';
-      fixture.detectChanges();
+      detect();
       const card = fixture.debugElement.query(By.css('.pdm-record-card'));
       expect(card.classes['pdm-record-card--success']).toBeTrue();
       expect(card.classes['pdm-record-card--critical']).toBeFalsy();
@@ -128,7 +131,7 @@ describe('PdmRecordCardComponent', () => {
     it('applies critical modifier to badge when accent is critical', () => {
       host.accent = 'critical';
       host.badgeText = 'Will be deleted';
-      fixture.detectChanges();
+      detect();
       const badge = fixture.debugElement.query(By.css('.pdm-record-card-badge'));
       expect(badge.classes['pdm-record-card-badge--critical']).toBeTrue();
       expect(badge.classes['pdm-record-card-badge--success']).toBeFalsy();
@@ -137,16 +140,15 @@ describe('PdmRecordCardComponent', () => {
     it('applies success modifier to badge when accent is success', () => {
       host.accent = 'success';
       host.badgeText = 'Keep';
-      fixture.detectChanges();
+      detect();
       const badge = fixture.debugElement.query(By.css('.pdm-record-card-badge'));
       expect(badge.classes['pdm-record-card-badge--success']).toBeTrue();
       expect(badge.classes['pdm-record-card-badge--critical']).toBeFalsy();
     });
 
     it('applies no badge modifier when accent is none', () => {
-      host.accent = 'none';
       host.badgeText = 'Info';
-      fixture.detectChanges();
+      detect();
       const badge = fixture.debugElement.query(By.css('.pdm-record-card-badge'));
       expect(badge.classes['pdm-record-card-badge--critical']).toBeFalsy();
       expect(badge.classes['pdm-record-card-badge--success']).toBeFalsy();
@@ -160,15 +162,14 @@ describe('PdmRecordCardComponent', () => {
   describe('leadText', () => {
     it('renders the lead line when leadText is non-empty', () => {
       host.leadText = '3/5/2026';
-      fixture.detectChanges();
+      detect();
       const lead = fixture.debugElement.query(By.css('.pdm-record-card-lead'));
       expect(lead).not.toBeNull();
       expect(lead.nativeElement.textContent.trim()).toBe('3/5/2026');
     });
 
     it('hides the lead line when leadText is empty', () => {
-      host.leadText = '';
-      fixture.detectChanges();
+      detect();
       const lead = fixture.debugElement.query(By.css('.pdm-record-card-lead'));
       expect(lead).toBeNull();
     });
@@ -181,21 +182,20 @@ describe('PdmRecordCardComponent', () => {
   describe('items', () => {
     it('renders a dl when items is a non-empty array', () => {
       host.items = [{ Prompt: 'Type', Value: 'Inpatient' }];
-      fixture.detectChanges();
+      detect();
       const dl = fixture.debugElement.query(By.css('.pdm-record-card-items'));
       expect(dl).not.toBeNull();
     });
 
     it('hides the dl when items is null', () => {
-      host.items = null;
-      fixture.detectChanges();
+      detect();
       const dl = fixture.debugElement.query(By.css('.pdm-record-card-items'));
       expect(dl).toBeNull();
     });
 
     it('hides the dl when items is an empty array', () => {
       host.items = [];
-      fixture.detectChanges();
+      detect();
       const dl = fixture.debugElement.query(By.css('.pdm-record-card-items'));
       expect(dl).toBeNull();
     });
@@ -206,14 +206,14 @@ describe('PdmRecordCardComponent', () => {
         { Prompt: 'Facility', Value: 'Midas Medical Center' },
         { Prompt: 'Diagnosis', Value: 'Appendicitis' },
       ];
-      fixture.detectChanges();
+      detect();
       const rows = fixture.debugElement.queryAll(By.css('.pdm-record-card-item'));
       expect(rows.length).toBe(3);
     });
 
     it('renders Prompt in dt and Value in dd', () => {
       host.items = [{ Prompt: 'Facility', Value: 'Midas Medical Center' }];
-      fixture.detectChanges();
+      detect();
       const dt = fixture.debugElement.query(By.css('.pdm-record-card-key'));
       const dd = fixture.debugElement.query(By.css('.pdm-record-card-value'));
       expect(dt.nativeElement.textContent.trim()).toBe('Facility');
@@ -222,14 +222,14 @@ describe('PdmRecordCardComponent', () => {
 
     it('renders em-dash for a null Value', () => {
       host.items = [{ Prompt: 'End Date', Value: null }];
-      fixture.detectChanges();
+      detect();
       const dd = fixture.debugElement.query(By.css('.pdm-record-card-value'));
       expect(dd.nativeElement.textContent.trim()).toBe('—');
     });
 
     it('renders em-dash for an empty string Value', () => {
       host.items = [{ Prompt: 'End Date', Value: '' }];
-      fixture.detectChanges();
+      detect();
       const dd = fixture.debugElement.query(By.css('.pdm-record-card-value'));
       expect(dd.nativeElement.textContent.trim()).toBe('—');
     });
@@ -242,21 +242,21 @@ describe('PdmRecordCardComponent', () => {
   describe('blocked value (privacy sentinel)', () => {
     it('renders empty text for a blocked value so the sentinel never shows as literal text', () => {
       host.items = [{ Prompt: 'Diagnosis', Value: BLOCKED_FIELD_VALUE }];
-      fixture.detectChanges();
+      detect();
       const dd = fixture.debugElement.query(By.css('.pdm-record-card-value'));
       expect(dd.nativeElement.textContent.trim()).toBe('');
     });
 
     it('adds the private CSS class on a blocked value', () => {
       host.items = [{ Prompt: 'Diagnosis', Value: BLOCKED_FIELD_VALUE }];
-      fixture.detectChanges();
+      detect();
       const dd = fixture.debugElement.query(By.css('.pdm-record-card-value'));
       expect(dd.classes['pdm-record-card-value--private']).toBeTrue();
     });
 
     it('does not add the private CSS class for a normal value', () => {
       host.items = [{ Prompt: 'Type', Value: 'Inpatient' }];
-      fixture.detectChanges();
+      detect();
       const dd = fixture.debugElement.query(By.css('.pdm-record-card-value'));
       expect(dd.classes['pdm-record-card-value--private']).toBeFalsy();
     });
@@ -268,16 +268,14 @@ describe('PdmRecordCardComponent', () => {
 
   describe('ng-content projection', () => {
     it('projects slotted content into the actions area', () => {
-      fixture.detectChanges();
+      detect();
       const button = fixture.debugElement.query(By.css('.projected-action'));
       expect(button).not.toBeNull();
       expect(button.nativeElement.textContent.trim()).toBe('Action');
     });
 
     it('renders the actions container even when no items or lead are present', () => {
-      host.items = null;
-      host.leadText = '';
-      fixture.detectChanges();
+      detect();
       const actions = fixture.debugElement.query(By.css('.pdm-record-card-actions'));
       expect(actions).not.toBeNull();
     });
@@ -288,6 +286,8 @@ describe('PdmRecordCardComponent', () => {
   // ---------------------------------------------------------------------------
 
   describe('isBlocked()', () => {
+    beforeEach(() => detect());
+
     it('returns true for the exact blocked sentinel', () => {
       expect(component.isBlocked(BLOCKED_FIELD_VALUE)).toBeTrue();
     });
@@ -314,6 +314,8 @@ describe('PdmRecordCardComponent', () => {
   // ---------------------------------------------------------------------------
 
   describe('cellText()', () => {
+    beforeEach(() => detect());
+
     it('returns empty string for the blocked sentinel', () => {
       expect(component.cellText(BLOCKED_FIELD_VALUE)).toBe('');
     });
@@ -340,6 +342,8 @@ describe('PdmRecordCardComponent', () => {
   // ---------------------------------------------------------------------------
 
   describe('cellTooltip()', () => {
+    beforeEach(() => detect());
+
     it('returns "Private" for the blocked sentinel', () => {
       expect(component.cellTooltip(BLOCKED_FIELD_VALUE)).toBe(BLOCKED_FIELD_TOOLTIP);
     });
@@ -366,6 +370,8 @@ describe('PdmRecordCardComponent', () => {
   // ---------------------------------------------------------------------------
 
   describe('trackItem()', () => {
+    beforeEach(() => detect());
+
     it('returns the Prompt when present', () => {
       expect(component.trackItem(0, { Prompt: 'Type', Value: 'Inpatient' })).toBe('Type');
     });

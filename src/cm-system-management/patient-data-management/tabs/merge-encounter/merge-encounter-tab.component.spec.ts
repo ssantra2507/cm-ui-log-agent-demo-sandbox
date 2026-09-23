@@ -210,13 +210,14 @@ describe('MergeEncounterTabComponent', () => {
   });
 
   describe('PATIENT PICK — stage 0, the flow legacy starts with (D-2 revised)', () => {
-    it('should open the patient lookup automatically on a fresh tab', () => {
+    it('should NOT open the patient lookup automatically on a fresh tab (manual select-patient flow)', () => {
+      // ngOnInit no longer auto-opens the lookup — the user must click "Select patient" (D-2 revised).
       component.ngOnInit();
 
-      expect(mockBsModalService.show).toHaveBeenCalled();
+      expect(mockBsModalService.show).not.toHaveBeenCalled();
     });
 
-    it('should NOT open it on a pill restore, which already has a patient', () => {
+    it('should not open the lookup on a pill restore', () => {
       component.restoredState = { ...emptyMergeEncounterState(), patientOID: 100, duplicateEncounterOID: 10 };
 
       component.ngOnInit();
@@ -224,7 +225,7 @@ describe('MergeEncounterTabComponent', () => {
       expect(mockBsModalService.show).not.toHaveBeenCalled();
     });
 
-    it('should NOT open it on a read-only tab', () => {
+    it('should not open the lookup on a read-only tab', () => {
       component.isInquiry = true;
 
       component.ngOnInit();
@@ -232,13 +233,15 @@ describe('MergeEncounterTabComponent', () => {
       expect(mockBsModalService.show).not.toHaveBeenCalled();
     });
 
-    it('should set the patient OID and load the chip', () => {
+    it('should set the patient OID and capture name/DOB/MRN from the lookup payload', () => {
+      // loadPatientChip (getEncounterPatientInfo) is no longer called on patient pick —
+      // it fires only after the duplicate encounter is loaded (PatMergeEncInfoGet sets the
+      // session context IRIS needs). The chip shows name/DOB/MRN from the lookup payload directly.
       pickPatient();
 
       expect(component.patientOID()).toBe(100);
-      expect(mockEncMerge.getEncounterPatientInfo).toHaveBeenCalledWith(100);
-      expect(component.patientName()).toBe('Richards,Irving');
-      expect(component.patientFacility()).toBe('Midas Medical Center');
+      expect(mockEncMerge.getEncounterPatientInfo).not.toHaveBeenCalled();
+      expect(component.patientName()).toBe('Richards,Irving'); // from pickedPatientName signal
     });
 
     it('should open the duplicate pick only once a patient exists', () => {

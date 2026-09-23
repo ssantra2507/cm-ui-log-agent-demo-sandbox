@@ -19,29 +19,34 @@
     }
   </div>
 
-  @if (leadText) {
-  <div class="pdm-record-card-lead">{{ leadText }}</div>
-  }
-
-  @if (items?.length) {
-  <dl class="pdm-record-card-items">
-    @for (item of items; track trackItem($index, item)) {
-    <div class="pdm-record-card-item">
-      <dt class="pdm-record-card-key">{{ item.Prompt }}</dt>
-      <dd
-        class="pdm-record-card-value text-ellipsis"
-        [class.pdm-record-card-value--private]="isBlocked(item.Value)"
-        [tooltip]="cellTooltip(item.Value)"
-        container="body"
-      >
-        {{ cellText(item.Value) }}
-      </dd>
-    </div>
+  <div class="pdm-record-card-body">
+    @if (leadText) {
+    <div class="pdm-record-card-lead">{{ leadText }}</div>
     }
-  </dl>
-  }
 
-  <div class="pdm-record-card-actions">
-    <ng-content></ng-content>
+    @if (items?.length) {
+    <dl class="pdm-record-card-items">
+      @for (item of items; track trackItem($index, item)) {
+      <div class="pdm-record-card-item">
+        <dt class="pdm-record-card-key">{{ item.Prompt }}</dt>
+        <dd
+          class="pdm-record-card-value text-ellipsis"
+          [class.pdm-record-card-value--private]="isBlocked(item.Value)"
+          [tooltip]="cellTooltip(item.Value)"
+          container="body"
+        >
+          {{ cellText(item.Value) }}
+        </dd>
+      </div>
+      }
+    </dl>
+    }
+
+    @if (items?.length) {
+    <hr class="pdm-record-card-divider" />
+    }
+    <div class="pdm-record-card-actions">
+      <ng-content></ng-content>
+    </div>
   </div>
 </div>
