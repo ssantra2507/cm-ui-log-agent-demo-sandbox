@@ -365,15 +365,37 @@ export class MessageBoardComponent
     return `${displayHours}:${minutes} ${period}`;
   }
 
-  /** Custom sort handler matching certification module pattern */
+  /** Custom sort handler — uses direct property access since messages are plain objects, not FormGroups */
   customSort(event: SortEvent): void {
     this.sortField = event.field;
     this.sortOrder = event.order;
 
-    // Clone the messages array for sorting (Utilities.customSort modifies in place)
-    const messagesToSort = [...this.messages()];
-    Utilities.customSort(event, messagesToSort, this.headerConfig);
-    this.messages.set(messagesToSort as MsgBoardMessageDefinition[]);
+    // Traverse dot-notation paths (e.g. "From.Name") on plain objects
+    const getNestedValue = (obj: unknown, path: string): unknown =>
+      path.split('.').reduce((curr, key) => (curr as Record<string, unknown>)?.[key], obj);
+
+    const messagesToSort = [...this.messages()].sort((a, b) => {
+      const aVal = getNestedValue(a, event.field);
+      const bVal = getNestedValue(b, event.field);
+      const col = this.headerConfig.find(c => c.field === event.field);
+
+      let result: number;
+      if (col?.dataType === 'date') {
+        const aTime = aVal ? new Date(aVal as string).getTime() : 0;
+        const bTime = bVal ? new Date(bVal as string).getTime() : 0;
+        result = aTime - bTime;
+      } else {
+        result = (aVal ?? '').toString().localeCompare(
+          (bVal ?? '').toString(),
+          undefined,
+          { numeric: true, sensitivity: 'base' }
+        );
+      }
+
+      return event.order * result;
+    });
+
+    this.messages.set(messagesToSort);
   }
 
   /** Initialize pill tracking and restore state if returning to existing pill */
