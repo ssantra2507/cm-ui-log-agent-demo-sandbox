@@ -6,6 +6,7 @@ import {
   computed,
   CUSTOM_ELEMENTS_SCHEMA,
   DestroyRef,
+  ElementRef,
   inject,
   OnInit,
   signal,
@@ -32,6 +33,7 @@ import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { EncMoveDataService } from 'src/cm-services/system-management/enc-move.service';
+import { RecordDeleteDataService } from 'src/cm-services/system-management/record-delete.service';
 import {
   AuthenticationService,
   CoreService,
@@ -47,43 +49,61 @@ import {
   PatientDataManagementTabDescriptor,
   PatientDataManagementTabId,
   MoveEncounterState,
+  RecordDeleteState,
 } from './models/patient-data-management-tab';
 import { PatientDataManagementTestIds } from './patient-data-management.testids';
 import { MoveEncounterSidebarComponent } from './tabs/move-encounter/move-encounter-sidebar/move-encounter-sidebar.component';
 import { MoveEncounterTabComponent } from './tabs/move-encounter/move-encounter-tab.component';
+import { RecordDeleteTabComponent } from './tabs/record-delete/record-delete-tab.component';
 import { ReservedTabComponent } from './tabs/reserved-tab/reserved-tab.component';
 
 /**
  * System Management -> Patient / Encounter Data.
  *
  * The shared shell for the five legacy System Manager patient/encounter data-correction utilities
- * (divergence D-2). Task 18.27 implements **Move Encounter** (`MVENC`, legacy
- * `SystemManager/EncMove.vb`) in full; the other four tabs are reserved scaffolding rendered by
+ * (divergence D-2). Two tabs are implemented: **Move Encounter** (`MVENC`, legacy
+ * `SystemManager/EncMove.vb`, task 18.27) and **Record Delete** (`PTDEL`, legacy
+ * `SystemManager/PatDelete.vb`, task 18.25). The other three are reserved scaffolding rendered by
  * `ReservedTabComponent` and will be filled in by their own tasks — Change Encounter Facility (18.28),
- * Merge Patient (18.26), Merge Encounter, Record Delete (18.25).
+ * Merge Patient (18.26), Merge Encounter.
  *
  * ## Why this is a `ModuleComponent` with a one-action footer
  *
  * `ModuleComponent` for the pill lifecycle, the audit log, the Unsaved-Changes modal and
  * `cleanupPage` — all of which this screen needs. The layout is still `common-layout-pattern.md`'s
- * **Exception B** (master-detail, list-driven) in spirit — there is no form-level Delete, and the
- * `cm-form-footer` here has no plain Save (`[showSave]="false"`) — because the only mutating action is
- * a single atomic *Move*, driven from a page-level Cancel / Move Encounter pair (relocated from the
- * sidebar's own footer) rather than per-tab buttons. There is no reactive form to validate — `theForm`
- * stays an empty group — but it is **not always pristine**: `onMoveEncounterStateChange` marks it
- * dirty the moment a destination patient is picked, so trying to leave the page (footer Cancel, pill
- * close) with a move in progress gets the same Unsaved-Changes prompt every other module shows, and
- * `saveForm` runs the move itself when that prompt's own Save is clicked.
+ * **Exception B** (master-detail, list-driven) in spirit, and neither footer variant has a plain Save
+ * (`[showSave]="false"`): each implemented tab's mutating action is a single atomic operation, so a
+ * "save but stay" state does not exist. Move Encounter's footer is exit-only — its Move is triggered
+ * from the docked sidebar — while Record Delete's carries the one form-level Delete on this screen, in
+ * the `saveClose` slot, which is why `onSave` dispatches on the *active tab* rather than on its
+ * argument.
+ *
+ * There is no reactive form to validate — `theForm` stays an empty group — but it is **not always
+ * pristine**: `onMoveEncounterStateChange` marks it dirty the moment a destination patient is picked, so
+ * trying to leave the page (footer Cancel, pill close) with a move in progress gets the same
+ * Unsaved-Changes prompt every other module shows, and `saveForm` runs the move itself when that
+ * prompt's own Save is clicked. **Record Delete never marks it dirty**: nothing there is pending, and
+ * that prompt's own "Save Changes" button would otherwise perform a permanent delete from a dialog about
+ * losing edits — see `onRecordDeleteStateChange`.
  *
  * Being patient-less it does its own init rather than calling the patient-centric `beforeOnInit()`,
  * mirroring `SystemSecurityComponent` and `CpmsMappingComponent`.
  *
- * ## The lock lives in the tab, and is released here
+ * ## Three lock mechanisms, all released here
  *
- * The encounter lock is taken server-side by `EncMoveGetEncData` at row-selection time (never at page
- * load — there is no record to lock until an encounter is picked). The tab owns it and releases it on
- * its own exit paths; this shell mirrors the tab's state via `(stateChange)` for the one path the tab
- * cannot see, page/pill teardown, and releases it in `cleanupPage`.
+ * - **Move Encounter** — an ordinary *record* lock on the selected encounter, taken server-side by
+ *   `EncMoveGetEncData` at row-selection time (never at page load — there is no record to lock until an
+ *   encounter is picked) and released by id. The tab owns it and releases it on its own exit paths; this
+ *   shell mirrors the tab's state via `(stateChange)` for the one path the tab cannot see, page/pill
+ *   teardown, and releases it in `cleanupPage` through `releaseHeldLock`.
+ * - **Record Delete** — `PatMergeLock`, keyed by *session* rather than by record, taken per delete inside
+ *   the command handler, and **shared with the merge utilities**. Released in `cleanupPage` and on
+ *   tab-switch-away (`onTabSelect`) through `releaseRecordDeleteLock` (divergence D-4).
+ * - **The base's own** `lockingService.removeLock(lockOID)` (`CoreController.UnlockFunction`), which
+ *   neither of the above is — hence `super.cleanupPage(0)` with an explicit `0`.
+ *
+ * `FeatureLevel.System` means there is no record OID at page load, so the base's pre-navigation
+ * `lockCheck` is a no-op here for both tabs; every lock on this screen is acquired later, by selection.
  */
 @Component({
   selector: 'cm-patient-data-management',
@@ -102,6 +122,7 @@ import { ReservedTabComponent } from './tabs/reserved-tab/reserved-tab.component
     FormFooterComponent,
     MoveEncounterTabComponent,
     MoveEncounterSidebarComponent,
+    RecordDeleteTabComponent,
     ReservedTabComponent,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
@@ -121,7 +142,8 @@ export class PatientDataManagementComponent
   /**
    * Tab -> function code, for `OpenComponent.listenForSiblingTabSwitch`.
    *
-   * Only tabs with a real code are included: the four reserved tabs have `functionCode: null` and
+   * Only tabs with a real code are included: the three reserved tabs (Change Encounter Facility, Merge
+   * Patient, Merge Encounter) have `functionCode: null` and
    * cannot be the target of a Favorite or mega-menu click, so mapping them would register a `null` key
    * that no emission can ever match. As each sibling task lands, its tab gains a code and appears here
    * automatically.
@@ -132,6 +154,7 @@ export class PatientDataManagementComponent
 
   private readonly destroyRef = inject(DestroyRef);
   private readonly encMove = inject(EncMoveDataService);
+  private readonly recordDelete = inject(RecordDeleteDataService);
 
   /** The active tab, as a signal so the one shared Help key can be a `computed()`. */
   readonly activeTabId = signal<PatientDataManagementTabId | null>(null);
@@ -154,6 +177,27 @@ export class PatientDataManagementComponent
    * exactly the way `showCrossTabSidebar` mirrors the service — same shape, different channel.
    */
   @ViewChild(MoveEncounterTabComponent) moveEncounterTabComponent?: MoveEncounterTabComponent;
+
+  /**
+   * Reference to the mounted Record Delete tab, used for exactly one thing: forwarding the footer's
+   * `Delete` into `requestDelete()`.
+   *
+   * No sidebar and no mirrored signals here — unlike Move Encounter, this tab renders entirely inside
+   * its own template. `?.` throughout because the reference is undefined until the `sympl-tab`'s content
+   * projects, and the footer can be clicked on the frame that happens.
+   */
+  @ViewChild(RecordDeleteTabComponent) recordDeleteTabComponent?: RecordDeleteTabComponent;
+
+  /**
+   * The no-access bar, which has to be `show()`n to render at all — see the note at its declaration in
+   * the template. Optional because it only exists in the `hasNoAccessibleTab` branch.
+   *
+   * The `no-undef` disable is the repo's standing convention for Alloy's `HTMLSympl*Element` globals —
+   * they are ambient DOM types the rule cannot resolve, so every call site suppresses it the same way
+   * (`sidebar.component.ts:133`, `toast.component.ts:44`, `dashboard.component.ts:91-109`).
+   */
+  // eslint-disable-next-line no-undef
+  @ViewChild('noAccessBar') noAccessBar?: ElementRef<HTMLSymplMessageBarElement>;
 
   /**
    * Shell-owned mirror of the Move Encounter tab's `panelOpen` signal — set from `(stateChange)`, the
@@ -197,6 +241,18 @@ export class PatientDataManagementComponent
 
   /** State handed to the tab on creation after a pill restore, `null` on a fresh open. */
   restoredMoveEncounterState: MoveEncounterState | null = null;
+
+  /**
+   * The latest Record Delete tab state, mirrored up via `(stateChange)` — same persister-not-owner
+   * relationship as `moveEncounterState`.
+   *
+   * Also the flag that decides whether page teardown releases the shared merge/delete session lock: the
+   * lock can only have been taken by a delete, and a delete can only have happened if this is non-null.
+   */
+  private recordDeleteState: RecordDeleteState | null = null;
+
+  /** State handed to the Record Delete tab on creation after a pill restore, `null` on a fresh open. */
+  restoredRecordDeleteState: RecordDeleteState | null = null;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -314,6 +370,15 @@ export class PatientDataManagementComponent
     if (saveAndClose === null) {
       return;
     }
+
+    // Record Delete's footer puts `Delete` in the same `saveClose` slot, so it arrives here too — and it
+    // must never reach `saveForm()`, which unconditionally performs a *Move Encounter*. Dispatching on
+    // the active tab, rather than on `saveAndClose`, is what keeps the two apart: both tabs send `true`.
+    if (this.isTabActive(PatientDataManagementTabId.RecordDelete)) {
+      this.recordDeleteTabComponent?.requestDelete();
+      return;
+    }
+
     this.saveForm();
   }
 
@@ -542,9 +607,17 @@ export class PatientDataManagementComponent
     this.location.replaceState(newUrl);
   }
 
-  /** Restores the tab the user left, after the base's `selectTab(0)`. */
+  /**
+   * Restores the tab the user left, after the base's `selectTab(0)`.
+   *
+   * Also shows the no-access bar, which is inert until told to show. `hasNoAccessibleTab` is decided from
+   * permissions read in `ngOnInit`, so by this hook the branch — and therefore the `@ViewChild` — is
+   * already settled; the `?.` covers the ordinary case where the user *does* have access and the element
+   * does not exist. `show()` is async on the component, and nothing here depends on its completion.
+   */
   override ngAfterViewInit(): void {
     super.ngAfterViewInit();
+    void this.noAccessBar?.nativeElement?.show?.();
     if (this.selectedTab) {
       this.setActiveTab();
     }
@@ -552,6 +625,11 @@ export class PatientDataManagementComponent
 
   /**
    * Tab switching never saves and is never gated on dirty state — there is nothing to save.
+   *
+   * It does, however, release Record Delete's session lock on the way out (D-4). Switching away is an
+   * exit path the tab itself cannot see — it stays mounted, so neither `ngOnDestroy` nor `cleanupPage`
+   * fires — and the lock it may hold is the one Merge Patient, Merge Encounter and Move Encounter share,
+   * so leaving it held would lock the user out of the very tab they just switched to.
    */
   override onTabSelect(event): void {
     super.onTabSelect(event);
@@ -560,6 +638,10 @@ export class PatientDataManagementComponent
     const tab = this.accessibleTabs.find((candidate) => candidate.label === name);
     if (!tab || tab.id === this.activeTabId()) {
       return;
+    }
+
+    if (this.activeTabId() === PatientDataManagementTabId.RecordDelete) {
+      this.releaseRecordDeleteLock();
     }
 
     this.activeTabId.set(tab.id);
@@ -586,7 +668,38 @@ export class PatientDataManagementComponent
    */
   override cleanupPage(lockOID?: number): void {
     this.releaseHeldLock(lockOID);
+    this.releaseRecordDeleteLock();
     super.cleanupPage(0);
+  }
+
+  /**
+   * Releases the **session-scoped** merge/delete lock (`PatMergeUnlock`) the Record Delete tab's server
+   * handler takes per delete — divergence D-4.
+   *
+   * A third lock mechanism, distinct from both of the two above: `PatMergeLock(patOID, 0, SessionID)` is
+   * keyed by *session*, not by record or by function, and it is **shared** with Merge Patient, Merge
+   * Encounter and Move Encounter. That sharing is what makes a missed release worse than it looks — a
+   * lock this tab strands does not merely block itself, it blocks every sibling utility for the rest of
+   * the session, and the legacy WinForms client too, since all of them contend over the same globref.
+   *
+   * The server already releases in a `finally` on every outcome (success, refusal, lock rejection,
+   * failure, exception — legacy leaks it on the failure path, deliberately corrected). This is the
+   * safety net for the one case the server cannot cover: a request that never arrived, or whose response
+   * was lost after it locked. Needs no lock id, and unlocking a session that holds none is a no-op.
+   *
+   * Gated on `recordDeleteState`: only a delete can have taken the lock, and only a tab that reported
+   * state can have performed one, so an untouched tab issues no call.
+   *
+   * Not routed through `subSink`, for the same reason `releaseHeldLock` is not — this runs during
+   * teardown, and a cancelled release is exactly the stranded lock it exists to prevent.
+   */
+  private releaseRecordDeleteLock(): void {
+    if (!this.recordDeleteState) {
+      return;
+    }
+    this.recordDelete.releaseLock().subscribe({
+      error: (err) => console.error('Unable to release the record delete session lock', err),
+    });
   }
 
   /**
@@ -647,6 +760,47 @@ export class PatientDataManagementComponent
     this.openItemsService.setItemIsDirty(this.footerItemIndex, this.isDirty);
   }
 
+  /**
+   * The Record Delete tab's state, mirrored up on every transition.
+   *
+   * Kept on `theData` for the same reason as Move Encounter's: `getDataToStore` reads `theData`, and it
+   * can be called after the tab is already gone.
+   *
+   * **It deliberately does not touch the dirty flag.** Nothing on that tab is pending — the delete is
+   * immediate and irreversible — so there is no unsaved edit to warn about. More importantly, the
+   * Unsaved-Changes modal that `isDirty` arms carries a "Save Changes" button that routes through
+   * `onSave` and would therefore *perform a permanent delete* from a prompt about losing edits. The
+   * cross-tab obligation this tab does have is the lock release in `onTabSelect` / `cleanupPage`, not a
+   * dirty flag.
+   */
+  onRecordDeleteStateChange(state: RecordDeleteState): void {
+    this.recordDeleteState = state;
+    this.theData = { ...(this.theData ?? { OID: 0 }), recordDelete: state };
+  }
+
+  /**
+   * A deletion succeeded.
+   *
+   * **Resets, never closes** — product **R34** / divergence D-11. Legacy ends a whole-patient delete with
+   * `btnCancel.PerformClick()`; here the user stays in the function with the pill and the sibling tabs
+   * open, and the tab itself has already cleared or refreshed and re-offered Patient Lookup. So this is
+   * emphatically **not** `afterSuccessfulSave` (which calls `cleanupPage` + `router.navigate`), and there
+   * is no `pillCloseEvent` on this path.
+   *
+   * The tab posts its own Delete audit entry (with the entry log's id, the scope's OIDs and
+   * `PatDeleteGlobal`), so nothing generic is logged here either — a second, less specific entry would
+   * misreport which record was removed.
+   *
+   * The pill's stored state is refreshed so a reopen cannot resurrect a scope pointing at a record that
+   * no longer exists.
+   */
+  onRecordDeleteSucceeded(): void {
+    this.isDirty = false;
+    this.setFormStatus();
+    this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
+    this.saveDataToSessionStorage();
+  }
+
   // ---------------------------------------------------------------------------
   // Pill state
   // ---------------------------------------------------------------------------
@@ -679,6 +833,12 @@ export class PatientDataManagementComponent
     this.moveEncounterState = this.theData?.moveEncounter ?? null;
     this.restoredMoveEncounterState = this.moveEncounterState;
     this.moveEncounterPanelOpen.set(this.moveEncounterState?.panelOpen ?? false);
+
+    // Same one-shot hand-down, same untrusted source. The Record Delete tab's own `applyState` coerces
+    // every field and routes the stored `scope` into a *separate* signal from live selections, so a
+    // hand-edited scope can never outlive the tree refetch it is checked against.
+    this.recordDeleteState = this.theData?.recordDelete ?? null;
+    this.restoredRecordDeleteState = this.recordDeleteState;
 
     if (stored.activeTabId && this.accessibleTabs.some((tab) => tab.id === stored.activeTabId)) {
       this.activeTabId.set(stored.activeTabId);

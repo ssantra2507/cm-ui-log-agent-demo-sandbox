@@ -1,0 +1,155 @@
+<!--
+  Record Delete (PTDEL) — legacy `SystemManager/PatDelete.vb`.
+
+  Top to bottom, matching the target layout box: the standing permanence warning, the patient picker,
+  the record tree / episode-list split, the resolved "Selected for deletion:" line and the refusal bar.
+  The `Delete` action itself is NOT here — it is the shell's `cm-form-footer` (legacy's bottom-of-form
+  `btnDelete`), so there is exactly one trigger for an irreversible action on the page.
+
+  Three things this markup is deliberately responsible for, all from divergence **D-3**: the warning is
+  persistent rather than shown at confirmation time, the resolved scope is stated in words before the
+  user commits, and a refusal is announced *inline and* in a modal — the modal once, the bar for as long
+  as the selection stands (the System Security precedent the sibling tab also follows).
+-->
+<div class="record-delete-content-area" [attr.data-testid]="testIds.tab">
+  <!--
+    D-3. Permanent, not dismissible: this is the one fact about the screen that must be true whenever a
+    user looks at it.
+
+    Field-spec rows 1 and 7 name `sympl-message-bar`; this hand-built banner substitutes for it — the
+    same one the Move Encounter side panel uses, reading its palette from the same Alloy warning tokens.
+    The earlier reason given here ("has no stacked-paragraph mode") was **wrong**: the component does
+    have a `multiline` prop, which stacks `header` above `message` and switches the message to
+    `white-space: normal`. The actual reasons, both read out of
+    `node_modules/@symplr-ux/alloy-components/dist/collection/components/message-bar/`:
+
+      1. `message` is a **string prop rendered into a text node** — there is no `<slot>` for the body —
+         so the newlines D-9 requires this tab to preserve verbatim collapse, and no `multiline` value
+         restores them (it sets `normal`, never `pre-line`/`pre-wrap`).
+      2. Its internal `state.visible` initialises to `false`, so the element declared in a template
+         renders **nothing** until the deprecated `visible` prop is set or `show()` is called
+         imperatively on the element — the failure mode this shell shipped at
+         `patient-data-management.component.html`'s no-access bar and three other call sites.
+
+    Neither is a bug in Alloy; they are just the wrong shape for a standing, multi-line, non-dismissible
+    statement. If the component ever grows a slotted body, this banner should go.
+  -->
+  <div class="warning-banner mb-3" [attr.data-testid]="testIds.warningBanner">
+    <sympl-icon name="si-alert-triangle" size="md" color="warning" class="warning-banner-icon"></sympl-icon>
+    <p class="warning-banner-text">{{ warningMessage }}</p>
+  </div>
+
+  <!-- ── Stage 1: the patient ─────────────────────────────────────────────── -->
+  <p class="instruction-text">Select a patient to view the records that can be deleted</p>
+
+  <div class="field-label">Patient</div>
+  @if (patientOID() > 0) {
+  <div class="d-flex align-items-center flex-wrap mb-3" [attr.data-testid]="testIds.patientCard">
+    <div class="patient-info-card">
+      <span class="patient-info-name">{{ patientLabel() || 'Selected patient' }}</span>
+      <span class="patient-info-sep">|</span>
+      <span class="patient-info-field"><span class="fw-bold patient-info-key">DOB: </span> {{ patientDOB() || '—' }}</span>
+      <span class="patient-info-sep">|</span>
+      <span class="patient-info-field"
+        ><span class="fw-bold patient-info-key">MRN&nbsp;/&nbsp;ID: </span> {{ patientMRN() || '—' }}</span
+      >
+    <!--
+      Gated on the TARGET function's code (`NAV`), not on this tab's. A cross-form launch is an entry
+      point into another secured function, so a user without Patient Explorer must not be offered it —
+      offering it and letting the route's own guard bounce them is a worse outcome than not offering it.
+      The separator is inside the gate so a hidden link leaves no orphan pipe.
+    -->
+    @if (canOpenPatientExplorer()) {
+      <span class="patient-info-sep">|</span>
+      <sympl-tertiary-button
+        type="button"
+        size="xs"
+        text="Open in Patient Explorer"
+        class="patient-info-link"
+        (click)="openPatientExplorer()"
+        [attr.data-testid]="testIds.patientExplorerLink"
+      ></sympl-tertiary-button>
+      }
+    </div>
+    <!--
+      Product R34's "work through several patients without leaving the function" affordance — and, after
+      a whole-patient delete, the control the reset hands back (the card is gone by then, so it is the
+      "Select patient" branch below that returns).
+    -->
+    <sympl-tertiary-button
+      type="button"
+      size="xs"
+      text="Change patient"
+      class="change-patient-link"
+      [disabled]="isInquiry"
+      (click)="openPatientLookup()"
+      [attr.data-testid]="testIds.changePatientBtn"
+    ></sympl-tertiary-button>
+  </div>
+  } @else {
+  <div class="mb-3">
+    <sympl-primary-button
+      type="button"
+      size="sm"
+      text="Select patient"
+      [disabled]="isInquiry"
+      (click)="openPatientLookup()"
+      [attr.data-testid]="testIds.selectPatientBtn"
+    ></sympl-primary-button>
+  </div>
+  }
+
+  <!-- ── Stage 2: the record tree and its episodes ────────────────────────── -->
+  @if (patientOID() > 0) {
+  <!--
+    Selection only. The child emits the node/row already flattened through `delete-scope.ts`; it holds
+    no delete logic, takes no lock and renders no Delete button. It is a new feature-local component
+    rather than `cm-pt-explorer`, whose every node click navigates — see its class doc.
+  -->
+  <cm-pdm-record-tree
+    [tree]="tree()"
+    [details]="details()"
+    [loadingTree]="loadingTree()"
+    [loadingDetails]="loadingDetails()"
+    [noEpisodeList]="nodeHasNoEpisodeList()"
+    [episodesHeading]="episodesHeading()"
+    [treeEmptyMessage]="treeEmptyMessage"
+    (nodeSelected)="onNodeSelected($event)"
+    (rowSelected)="onRowSelected($event)"
+  ></cm-pdm-record-tree>
+
+  <!--
+    D-3, the core of it. Legacy shows nothing here: what gets deleted depends on which of the two
+    controls last had focus, and the only statement of it is the confirmation prompt — by which point a
+    user who believes they selected one episode has already been shown a prompt about an encounter. The
+    resolved scope is therefore named in words, continuously, before the Delete in the footer is
+    reachable.
+  -->
+  <div class="scope-line" [attr.data-testid]="testIds.scopeLine">
+    <span class="scope-line-label">{{ scopeLabel }}</span>
+    <span class="scope-line-value" [class.scope-line-value--empty]="scope().kind === 'none'">
+      {{ scopeDescription() }}
+    </span>
+  </div>
+  }
+
+  <!--
+    The inline half of a refusal (D-9) — also where a failed delete's reason lands. `white-space:
+    pre-wrap` in the SCSS is load-bearing: every one of these strings is carried verbatim from
+    `PatDelete.vb`, newlines *and* space runs included, and collapsing them would silently reflow
+    legacy-worded text whose wording is still an open question for the PO.
+
+    Deliberately **outside** the `patientOID() > 0` gate it used to live inside. Not every refusal is
+    about a selected record: the D-5 "close your other windows first" gate and a patient-lookup
+    failure both raise one while no patient is loaded, and nesting the bar under the gate meant those
+    refusals appeared in the modal, were dismissed, and then left no trace on the page — the user's
+    only remaining evidence of why nothing happened. The modal is the announcement; this bar is the
+    record of it, and it has to outlive the dismissal in every case, not just the selected-record one.
+  -->
+  @if (refusalMessage()) {
+  <div class="refusal-bar" role="alert" [attr.data-testid]="testIds.refusalBar">
+    <sympl-icon name="si-alert-triangle" size="md" color="critical" class="refusal-bar-icon"></sympl-icon>
+    <p class="refusal-bar-text">{{ refusalMessage() }}</p>
+  </div>
+  }
+</div>
