@@ -89,9 +89,6 @@
             triggers="mouseenter:mouseleave"
             [attr.data-testid]="'display-jobs-lockout-chip'"
           >
-            @if (isLockedOut()) {
-              <i class="si si-lock status-chip__icon" aria-hidden="true"></i>
-            }
             {{ isLockedOut() ? 'System locked' : 'System open' }}
           </span>
 
@@ -101,6 +98,7 @@
             [text]="isLockedOut() ? messages.removeLockTitle : messages.lockOutTitle"
             [disabled]="isTogglingLockOut()"
             class="-mx-1"
+            [class.lockout-toggle--remove]="isLockedOut()"
             (click)="onToggleLockOut()"
             [attr.data-testid]="'display-jobs-lockout-toggle-button'"
           ></sympl-secondary-button>

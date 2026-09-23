@@ -20,6 +20,7 @@ describe('LayoutComponent', () => {
   const crossTabSidebar$ = new BehaviorSubject<boolean>(false);
   const scheduleSidebar$ = new BehaviorSubject<boolean>(false);
   const moveEncounterSidebar$ = new BehaviorSubject<boolean>(false);
+  const displayJobsSessionSidebar$ = new BehaviorSubject<boolean>(false);
   const messageBoardSidebar$ = new BehaviorSubject<boolean>(false);
 
   const authServiceMock: any = {
@@ -64,6 +65,11 @@ describe('LayoutComponent', () => {
       .and.returnValue(moveEncounterSidebar$.asObservable()),
     setMoveEncounterSidebarStatus: jasmine.createSpy('setMoveEncounterSidebarStatus'),
     requestCloseMoveEncounterSidebar: jasmine.createSpy('requestCloseMoveEncounterSidebar'),
+    getDisplayJobsSessionSidebarStatus: jasmine
+      .createSpy('getDisplayJobsSessionSidebarStatus')
+      .and.returnValue(displayJobsSessionSidebar$.asObservable()),
+    setDisplayJobsSessionSidebarStatus: jasmine.createSpy('setDisplayJobsSessionSidebarStatus'),
+    requestCloseDisplayJobsSessionSidebar: jasmine.createSpy('requestCloseDisplayJobsSessionSidebar'),
     getMessageBoardSidebarStatus: jasmine
       .createSpy('getMessageBoardSidebarStatus')
       .and.returnValue(messageBoardSidebar$.asObservable()),
@@ -102,6 +108,8 @@ describe('LayoutComponent', () => {
     sidebarCommentServiceMock.requestCloseScheduleSidebar.calls.reset();
     sidebarCommentServiceMock.setMoveEncounterSidebarStatus.calls.reset();
     sidebarCommentServiceMock.requestCloseMoveEncounterSidebar.calls.reset();
+    sidebarCommentServiceMock.setDisplayJobsSessionSidebarStatus.calls.reset();
+    sidebarCommentServiceMock.requestCloseDisplayJobsSessionSidebar.calls.reset();
     sidebarCommentServiceMock.setMessageBoardSidebarStatus.calls.reset();
     routerMock.url = '/home';
 
@@ -111,6 +119,7 @@ describe('LayoutComponent', () => {
     crossTabSidebar$.next(false);
     scheduleSidebar$.next(false);
     moveEncounterSidebar$.next(false);
+    displayJobsSessionSidebar$.next(false);
     messageBoardSidebar$.next(false);
 
     await TestBed.configureTestingModule({
