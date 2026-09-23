@@ -21,7 +21,7 @@
     <div class="cm-fd-block-edit">
       <div class="cm-fd-block-row">
         <div class="cm-fd-block-field">
-          <label class="cm-fd-label" [attr.for]="blockId + '-field'">Field name</label>
+          <label class="cm-fd-label req_field" [attr.for]="blockId + '-field'">Field name</label>
           <!-- Field name is legacy's `dicCondField` — a SERVER `FocusDefnConditions` lookup. It returns the
                COMBINED population: the definition's own Fields-tab fields PLUS the underlying database
                comparison fields (e.g. `PATIENT:RACES:Race`), which is why a local criteria-only list is
@@ -53,16 +53,19 @@
         </div>
 
         <div class="cm-fd-block-condition">
-          <label class="cm-fd-label" [attr.for]="blockId + '-operator'">Condition</label>
+          <label class="cm-fd-label req_field" [attr.for]="blockId + '-operator'">Condition</label>
           <cm-staticdropdown
             [Id]="blockId + '-operator'"
             [optionList]="operatorOptions"
             [value]="condition?.get('Operator')?.value"
             [Isdisabled]="readOnly ? true : null"
             [showClear]="false"
-            className="cm-fd-dropdown"
+            [className]="operatorMissing && condition?.get('Operator')?.touched ? 'cm-fd-dropdown form-icon-field-invalid' : 'cm-fd-dropdown'"
             (dropdownValueChanged)="onOperatorChange($event.detail)"
           ></cm-staticdropdown>
+          @if (operatorMissing && condition?.get('Operator')?.touched) {
+            <span class="d-block hasTexError text-invalid">A Condition is mandatory for Field {{ valueFieldName }}.</span>
+          }
         </div>
       </div>
 
@@ -87,7 +90,7 @@
           }
 
           <div class="cm-fd-block-values" formArrayName="Values">
-            <label class="cm-fd-label">{{ takesList ? 'Values' : 'Value' }}</label>
+            <label class="cm-fd-label req_field">{{ takesList ? 'Values' : 'Value' }}</label>
             @for (valueGroup of valuesArray?.controls; track valueGroup) {
               <div class="cm-fd-value-row" [formGroupName]="$index">
                 <!-- Polymorphic value editor (legacy `PositionConditionControls`): the field's response

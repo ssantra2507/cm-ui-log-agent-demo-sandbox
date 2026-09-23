@@ -1,4 +1,4 @@
-/* Figma: block gap 16, group card bg #F2F6FA, border #C0C7CF, radius 2. */
+/* Figma: block gap 16, group card bg #F2F6FA (background-default), border #C0C7CF (border-subtle), radius 2. */
 .cm-fd-group-body {
   display: flex;
   flex-direction: column;
@@ -20,10 +20,12 @@
 
 /* Prototype's Focus Study "When" label above the first condition. */
 .cm-fd-when-label {
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 16px;
-  color: #2d4460;
+  font-family: var(--alloy-alias-type-supportsubheadsm-font);
+  font-size: var(--alloy-alias-type-supportsubheadsm-size);
+  line-height: var(--alloy-alias-type-supportsubheadsm-height);
+  letter-spacing: var(--alloy-alias-type-supportsubheadsm-spacing);
+  font-weight: var(--alloy-alias-type-supportsubheadsm-weight);
+  color: var(--alloy-alias-color-text-strong);
 }
 
 /* ------------------------------------------------------------------ leaf condition card frame ---- */
@@ -32,9 +34,9 @@
 .cm-fd-block {
   display: flex;
   align-items: stretch;
-  border: 1px solid #c0c7cf;
+  border: 1px solid var(--alloy-alias-color-border-subtle);
   border-radius: 2px;
-  background-color: #fff;
+  background-color: var(--alloy-alias-color-background-light);
 }
 
 .cm-fd-drag-strip,
@@ -43,11 +45,11 @@
   flex: 0 0 32px;
   align-items: center;
   justify-content: center;
-  color: #5f6268;
+  color: var(--alloy-alias-color-graphic-strong);
 }
 
 .cm-fd-drag-strip {
-  border-right: 1px solid #c0c7cf;
+  border-right: 1px solid var(--alloy-alias-color-border-subtle);
   cursor: grab;
 
   &:active {
@@ -56,7 +58,7 @@
 }
 
 .cm-fd-menu-strip {
-  border-left: 1px solid #c0c7cf;
+  border-left: 1px solid var(--alloy-alias-color-border-subtle);
 }
 
 .cm-fd-block-body {
@@ -81,7 +83,7 @@
 .cm-fd-group-drag {
   display: inline-flex;
   align-items: center;
-  color: #5f6268;
+  color: var(--alloy-alias-color-graphic-strong);
   cursor: grab;
 
   &:active {
@@ -91,9 +93,9 @@
 
 .cm-fd-group-card {
   padding: 12px;
-  border: 1px solid #c0c7cf;
+  border: 1px solid var(--alloy-alias-color-border-subtle);
   border-radius: 2px;
-  background-color: #f2f6fa;
+  background-color: var(--alloy-alias-color-background-default);
 }
 
 .cm-fd-group-header {
@@ -104,10 +106,12 @@
 }
 
 .cm-fd-group-name {
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 16px;
-  color: #2d4460;
+  font-family: var(--alloy-alias-type-supportsubheadsm-font);
+  font-size: var(--alloy-alias-type-supportsubheadsm-size);
+  line-height: var(--alloy-alias-type-supportsubheadsm-height);
+  letter-spacing: var(--alloy-alias-type-supportsubheadsm-spacing);
+  font-weight: var(--alloy-alias-type-supportsubheadsm-weight);
+  color: var(--alloy-alias-color-text-strong);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -138,15 +142,15 @@
   border: none;
   border-radius: 2px;
   background: transparent;
-  color: #5f6268;
+  color: var(--alloy-alias-color-graphic-strong);
   cursor: pointer;
 
   &:hover:not(:disabled) {
-    background-color: #eaeaeb;
+    background-color: var(--alloy-alias-color-background-subtle);
   }
 
   &:disabled {
-    color: #c0c7cf;
+    color: var(--alloy-alias-color-graphic-subtle);
     cursor: default;
   }
 }

@@ -12,7 +12,37 @@
  * through `:host ::ng-deep` scoped to `.rules-tab__grid` — they cannot leak to other DevExtreme grids.
  */
 
+/**
+ * Height chain (mirrors fields-tab-v2): the tab fills the definite height the shell hands down rather
+ * than re-deriving it from the viewport. `.desktop-page-wrapper` (in form-definition.component.scss) is
+ * the one viewport-pinned box — `height: calc(100vh - 10.6rem)`, already sized to sit above the header,
+ * mega menu AND the bottom Save bar — and `100%` flows down through host → form → .focus-container →
+ * .rules-tab-wrapper → .rules-tab-split. See the note on `.rules-tab-split` for the bug this replaced.
+ */
+:host {
+  display: block;
+  height: 100%;
+  min-height: 0;
+}
+
+:host > form {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.focus-container {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
 .rules-tab-wrapper {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
   min-height: 0;
   /* Clips the grid/builder overflow at the container boundary so neither pane bleeds under the
      Favorites/sidebar rail when it opens.
@@ -39,39 +69,28 @@
    the builder card hug its own content, so its border wraps only the white content and the surrounding page
    stays grey. */
 /**
- * Height mixin for the rules split container and its children.
+ * The split fills the height the flex chain hands down (host → form → .focus-container →
+ * .rules-tab-wrapper) so both panes (grid + builder) share a definite height without re-deriving it.
+ * The grid scrolls via DevExtreme's own scroller; the builder body scrolls via `overflow-y: auto`.
  *
- * The split container is pinned to the viewport so both panes (grid + builder) share a definite
- * height. The grid scrolls via DevExtreme's own scroller; the builder body scrolls via
- * `overflow-y: auto`. The three modifier classes are the ones the shell binds on
- * `<cm-app-rules-tab>` (see `form-definition.component.html`) for header-height variants.
+ * It used to pin itself with `height: calc(100vh - <constant>rem)` in four header-variant buckets
+ * (`.edit-info`, `.fieldstab-header-small`, `.fieldstab-Esd-small`, plus the default) — a from-scratch
+ * guess of every bit of chrome *above* the split that never reserved space for the bottom Save bar. On a
+ * Focus-study definition (which shows that footer and lands in the default bucket) the guess ran the
+ * split past the viewport, so the builder's own scroll region ended behind the footer and its last row
+ * (Then → Action) could not be scrolled into view. Filling the flex chain instead — the exact pattern
+ * fields-tab-v2 uses — makes the split exactly the space `.desktop-page-wrapper`
+ * (`height: calc(100vh - 10.6rem)`, already accounting for header, mega menu and footer) actually shows,
+ * so no header/footer combination can push the bottom off-screen. The DevExtreme grid keeps its definite
+ * height because its flex parents now resolve to real pixels.
  */
-@mixin rules-list-height($wide, $narrow) {
-  height: $wide;
-
-  @media only screen and (max-device-width: 1024px) {
-    height: $narrow;
-  }
-}
-
 .rules-tab-split {
   display: flex;
+  flex: 1 1 auto;
   gap: 16px;
   align-items: stretch;
   min-height: 0;
-  @include rules-list-height(calc(100vh - 21.1rem), calc(100vh - 23rem));
-}
-
-:host-context(.edit-info) .rules-tab-split {
-  @include rules-list-height(calc(100vh - 26.7rem), calc(100vh - 28.6rem));
-}
-
-:host-context(.fieldstab-header-small) .rules-tab-split {
-  @include rules-list-height(calc(100vh - 23.5rem), calc(100vh - 25.5rem));
-}
-
-:host-context(.fieldstab-Esd-small) .rules-tab-split {
-  @include rules-list-height(calc(100vh - 22.9rem), calc(100vh - 24.7rem));
+  height: 100%;
 }
 
 /* The grid pane. `flex: 1 1 789px; max-width: 789px` keeps it at its comfortable 789px (the sum of the
