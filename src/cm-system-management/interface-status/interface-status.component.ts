@@ -296,8 +296,8 @@ export class InterfaceStatusComponent
    */
   readonly searchCollapsed = signal(false);
 
-  /** Auto-refresh interval in seconds; `0` = off. Prototype: defaults to 0 (not 10 like legacy). */
-  readonly refreshSeconds = signal<number>(0);
+  /** Auto-refresh interval in seconds; `0` = off. Defaults to 10 seconds, matching legacy. */
+  readonly refreshSeconds = signal<number>(10);
 
   /** Whether auto-refresh is currently running. */
   readonly isAutoRefreshing = signal(false);
@@ -1556,7 +1556,7 @@ export class InterfaceStatusComponent
 
     const seconds = Number(stored.refreshSeconds);
     this.refreshSeconds.set(
-      this.refreshIntervals.some((option) => Number(option.key) === seconds) ? seconds : 0
+      this.refreshIntervals.some((option) => Number(option.key) === seconds) ? seconds : 10
     );
 
     if (stored.criteria) {
