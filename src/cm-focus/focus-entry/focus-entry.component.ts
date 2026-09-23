@@ -611,6 +611,7 @@ export class FocusEntryComponent
               this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
               this.AccessLogSaved = true;
             } else {
+              this.accessLogApi(AccessLogAction.Modify);
               this.AccessLogSaved = true;
             }
             this.episodeOID = response;
@@ -618,7 +619,7 @@ export class FocusEntryComponent
 
             /** Generate document button click execution block */
             if (this.documentGenerateSelectied !== null) {
-              this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
+              //this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
 
               if (this.documentGenerateSelectied === 'singleDocument') {
                 this.generateDocumentsComponent.loadSingleDocument();
@@ -637,7 +638,7 @@ export class FocusEntryComponent
             }
             /** End */
             // auditLog
-            this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
+            //this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
             this.AccessLogSaved = true;
             this.onClosePillRemoveDocDetails(this.storageKey);
             this.toastService.successToast();
