@@ -41,12 +41,17 @@
         [attr.data-testid]="'patient-data-interface-grid'"
         sortField="Name"
         [sortOrder]="1"
+        (onSort)="onSort($event)"
       >
         <ng-template pTemplate="header">
           <tr>
             <th pSortableColumn="Name">
               Interface Name
-              <p-sortIcon field="Name"></p-sortIcon>
+              <i class="si-sm float-end" [ngClass]="{
+                'si-arrow-up-down': sortField() !== 'Name',
+                'si-arrow-up': sortField() === 'Name' && sortOrder() === 1,
+                'si-arrow-down': sortField() === 'Name' && sortOrder() === -1
+              }"></i>
             </th>
             <th style="width: 120px" class="text-center">Actions</th>
           </tr>
