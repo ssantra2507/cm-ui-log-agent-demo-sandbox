@@ -329,8 +329,8 @@ export class MessageBoardComponent
     if (!message?.EndDate) return false;
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    const [year, month, day] = message.EndDate.split('-').map(Number);
-    const endDate = new Date(year, month - 1, day);
+    const endDate = new Date(message.EndDate);
+    endDate.setHours(0, 0, 0, 0);
     return endDate < today;
   }
 

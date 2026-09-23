@@ -212,7 +212,8 @@
               "../cm-quality-management/surgery/**/*.spec.ts",
               "../cm-clinical-data-management/critical-care/**/*.spec.ts",
               "../cm-clinical-data-management/blood-bank/**/*.spec.ts",
-              "../cm-system-management/patient-data-management/**/*.spec.ts"
+              "../cm-system-management/patient-data-management/**/*.spec.ts",
+              "../cm-system-management/message-board/**/*.spec.ts"
             ],
             "tsConfig": "tsconfig.spec.json",
             "karmaConfig": "karma.conf.js",
