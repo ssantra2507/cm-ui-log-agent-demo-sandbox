@@ -50,11 +50,9 @@
             placeholder="Enter template name"
             (onblur)="onCommentTemplateNameBlur()"
           ></cm-text>
-            @if (commentTemplateForm.get('Name').touched && commentTemplateForm.get('Name').hasError('invalidCacheCharacters')) {
-            <p class="ctd-panel-error">{{
-              'Remove invalid characters ' + commentTemplateForm.get('Name').errors['invalidCacheCharacters']
-            }}</p>
-           }@else if (commentTemplateForm.get('Name').touched && commentTemplateForm.get('Name').invalid) {
+            @if (showCommentTemplateError(commentTemplateForm.get('Name')) && commentTemplateForm.get('Name').hasError('invalidCacheCharacters')) {
+            <p class="ctd-panel-error">Can't contains ~,^ or \</p>
+           }@else if (showCommentTemplateError(commentTemplateForm.get('Name')) && commentTemplateForm.get('Name').invalid) {
             <p class="ctd-panel-error">Template name is required</p>
           }
         </div>
@@ -67,10 +65,8 @@
             [maxlength]="commentTemplateLimits.codeMaxLength"
             placeholder="Auto"
           ></cm-text>
-          @if (commentTemplateForm.get('Code').touched && commentTemplateForm.get('Code').hasError('invalidCacheCharacters')) {
-            <p class="ctd-panel-error">{{
-              'Remove invalid characters ' + commentTemplateForm.get('Code').errors['invalidCacheCharacters']
-            }}</p>
+          @if (showCommentTemplateError(commentTemplateForm.get('Code')) && commentTemplateForm.get('Code').hasError('invalidCacheCharacters')) {
+            <p class="ctd-panel-error">Can't contains ~,^ or \</p>
           } @else {
             <p class="ctd-panel-hint">Auto-generated if blank</p>
           }
@@ -132,15 +128,19 @@
             </div>
             <div class="ctd-content-card-footer">
               <div class="ctd-lines-group">
-                <!-- The floor is 0, not 1: a stored prompt that skips no lines carries 0, and the
-                     attribute is also a validator, so min="1" held the whole form invalid. -->
-                <cm-text
+                <!-- A bare input rather than cm-text: Angular's own number value accessor is what lets
+                     Backspace empty the field. cm-text binds `[value]` one way and feeds the raw DOM
+                     string back through its own string setter, so an emptied number field never lands.
+                     No min/max attributes either - Angular turns those into validators, and the limits
+                     already live on the control. The floor is 0, not 1: a stored prompt that skips no
+                     lines carries 0, so min="1" would hold the whole form invalid. -->
+                <input
                   [id]="'inpContentLines' + i"
                   type="number"
+                  class="form-control ctd-lines-input"
                   formControlName="Lines"
                   placeholder="1"
-                  cmclass="form-control form-icon-field ctd-lines-input"
-                ></cm-text>
+                />
                 <label
                   class="ctd-panel-label ctd-panel-label-sm ctd-lines-label"
                   [attr.for]="'inpContentLines' + i"
@@ -153,16 +153,14 @@
                 Remove
               </button>
             </div>
-            @if (item.get('Comments').touched && item.get('Comments').hasError('invalidCacheCharacters')) {
-              <p class="ctd-panel-error">{{
-                'Remove invalid characters ' + item.get('Comments').errors['invalidCacheCharacters']
-              }}</p>
-            } @else if (item.get('Comments').touched && item.get('Comments').invalid) {
+            @if (showCommentTemplateError(item.get('Comments')) && item.get('Comments').hasError('invalidCacheCharacters')) {
+              <p class="ctd-panel-error">Can't contains ~,^ or \</p>
+            } @else if (showCommentTemplateError(item.get('Comments')) && item.get('Comments').invalid) {
               <p class="ctd-panel-error">
                 Comment text is limited to {{ commentTemplateLimits.promptTextMaxLength }} characters
               </p>
             }
-            @if (item.get('Lines').touched && item.get('Lines').invalid) {
+            @if (showCommentTemplateError(item.get('Lines')) && item.get('Lines').invalid) {
               <p class="ctd-panel-error">
                 Empty lines must be a whole number from {{ commentTemplateLimits.promptLinesMin }} to
                 {{ commentTemplateLimits.promptLinesMax }}

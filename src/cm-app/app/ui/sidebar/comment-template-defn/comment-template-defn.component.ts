@@ -3,6 +3,7 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   ChangeDetectorRef,
   Component,
+  ElementRef,
   EventEmitter,
   Input,
   OnDestroy,
@@ -26,6 +27,7 @@ import {
   SidebarCommentsService,
 } from 'src/cm-services/app/sidebar-comments.service';
 import { DictionaryService } from 'src/cm-services/public-api';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { SubSink } from 'subsink';
 
 /**
@@ -39,7 +41,7 @@ export const COMMENT_TEMPLATE_LIMITS = {
   codeMaxLength: 15,
   promptTextMaxLength: 255,
   promptLinesMin: 0,
-  promptLinesMax: 999,
+  promptLinesMax: 99,
 };
 
 /**
@@ -103,6 +105,8 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
   private readonly sidebarCommentStatus = inject(SidebarCommentsService);
   private readonly customValidators = inject(CMValidators);
   private readonly dictionaryService = inject(DictionaryService);
+  private readonly toastService = inject(ToastNotificationService);
+  private readonly hostElement = inject<ElementRef<HTMLElement>>(ElementRef);
 
   ngOnInit(): void {
     this.commentTemplateForm = this.buildCommentTemplateForm();
@@ -275,6 +279,16 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
     });
   }
 
+  /**
+   * Whether a field's inline message is due. `dirty` as well as `touched`: a plain input or textarea only
+   * turns touched on blur, so gating on touched alone held the message back until the user left the field —
+   * the invalid character had already been typed and nothing said so. `cm-text` does not show this because
+   * its own value setter marks the control touched on every keystroke.
+   */
+  showCommentTemplateError(control: AbstractControl | null): boolean {
+    return !!control && (control.touched || control.dirty);
+  }
+
   /** Heading and save-button label both key off whether the drawer was opened for a new template. */
   get commentTemplateIsNew(): boolean {
     return this.commentTemplateDetails?.mode === 'new';
@@ -349,10 +363,16 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
    */
   saveCommentTemplate(): void {
     if (this.commentTemplateForm.invalid) {
-      // Touching every control reveals the inline message under the offending field — that red text is
-      // the only feedback here, so no toast is raised.
+      // Touching every control puts the inline message under the offending field. On its own that was not
+      // enough: the panel body scrolls, so the field at fault can sit off screen and Save then reads as a
+      // dead button that does nothing. Hence the toast and the scroll to the first offender as well.
       this.commentTemplateForm.markAllAsTouched();
       this.cdr.detectChanges();
+      this.revealFirstInvalidCommentTemplateField();
+      this.toastService.ErrorToast(
+        'Unable to save the template',
+        'Correct the fields marked in red, then save again.'
+      );
       return;
     }
     const codeControl = this.commentTemplateForm.get('Code');
@@ -371,6 +391,26 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
       // Comments Template Definition screen's own save path makes one more attempt to resolve it.
       error: () => this.dispatchCommentTemplateSave(''),
     });
+  }
+
+  /**
+   * Brings the first field that failed validation into view and puts the caret in it. Queried off the
+   * DOM rather than walked over the controls: the answer wanted is which field is highest on screen, and
+   * document order is that answer. cm-text is matched on its host — the form control is bound there, so
+   * that is where Angular puts `ng-invalid`, not on the input inside it.
+   */
+  private revealFirstInvalidCommentTemplateField(): void {
+    const offender = this.hostElement.nativeElement.querySelector<HTMLElement>(
+      'input.ng-invalid, textarea.ng-invalid, cm-text.ng-invalid'
+    );
+    if (!offender) {
+      return;
+    }
+    offender.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    const focusTarget = offender.matches('input, textarea')
+      ? offender
+      : offender.querySelector<HTMLElement>('input, textarea');
+    focusTarget?.focus();
   }
 
   private dispatchCommentTemplateSave(code: string): void {
