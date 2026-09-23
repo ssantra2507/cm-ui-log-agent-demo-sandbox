@@ -101,13 +101,37 @@ cm-patient-data-management {
      * When sidebar is visible (via transform), this area automatically adjusts via flex-grow.
      * Performance: Instant layout calculation instead of animating width, eliminates jank when
      * switching between Move Encounter and Favorites sidebars.
+     *
+     * ## The single scroll container for the screen
+     *
+     * Same pattern, same intent as `.system-security-content` (`system-security.component.scss:39-47`)
+     * on the sibling screen: one scrollbar, at the page edge, and everything inside grows to its
+     * natural height.
+     *
+     * This box previously declared no `overflow` at all, which is what let a tall tab push the page
+     * footer out of the bounded frame above (`cm-patient-data-management` is `height: 100%;
+     * max-height: calc(100dvh - 85px); overflow: hidden` — see :21-33). The footer is a sibling of
+     * `.patient-data-management-layout-container`, not a child of this box, so it stays put while this
+     * scrolls — that sibling relationship is what makes this the right box to scroll and is why the
+     * footer must never be moved inside it.
+     *
+     * `height: auto` is gone deliberately: it read as a claim that this box is content-sized, which is
+     * now the opposite of the truth. Its height is the stretch of the row container above, which is
+     * definite because the whole chain from `cm-patient-data-management` down is bounded and every
+     * link carries `min-height: 0`.
+     *
+     * `min-height: 0` is load-bearing here, not tidiness: without it a flex item's automatic minimum
+     * size is its content, so this box would refuse to shrink, never overflow, and the scrollbar would
+     * silently never appear.
      */
     flex: 1 1 auto;
-    height: auto;
     min-height: 0;
     min-width: 0;
     display: flex;
     flex-direction: column;
+    scrollbar-gutter: stable;
+    overflow-x: hidden;
+    overflow-y: auto;
     // Removed width transition - prevents layout recalculation on every animation frame
 
     &.with-sidebar {
@@ -163,15 +187,24 @@ cm-patient-data-management {
    * all the way down instead of stopping here. The one scrollbar left is the table's own — see
    * `move-encounter-tab.component.scss`'s `.encounters-section`/`p-table` rules.
    */
+  /*
+   * `flex: 0 0 auto`, not `0 1 auto`. The two are identical until there is negative free space — which
+   * is exactly the case the new scroller on `.patient-data-management-content-area` introduces. Left
+   * shrinkable, this wrapper would absorb the overflow by squeezing itself, the tab inside it, and
+   * finally a tab's own panes down to their `min-height`, so the tall content would sprout small
+   * *inner* scrollbars and the page-edge scrollbar would never appear. Refusing to shrink is what makes
+   * the overflow reach the scroll container. It is also what this rule's own comment above already
+   * claims ("content-sized all the way down").
+   */
   .patient-data-management-content {
-    flex: 0 1 auto;
+    flex: 0 0 auto;
     display: flex;
     flex-direction: column;
     scrollbar-gutter: stable;
     overflow: visible;
 
     .padding-content {
-      flex: 0 1 auto;
+      flex: 0 0 auto;
       display: flex;
       flex-direction: column;
     }
@@ -181,20 +214,21 @@ cm-patient-data-management {
     flex: 0 0 auto;
   }
 
+  /* `0 0 auto` for the same reason as `.patient-data-management-content` — see its note. */
   .form-background {
-    flex: 0 1 auto;
+    flex: 0 0 auto;
     display: flex;
     flex-direction: column;
 
     .form-area {
-      flex: 0 1 auto;
+      flex: 0 0 auto;
       display: flex;
       flex-direction: column;
     }
   }
 
   .tabs-container {
-    flex: 0 1 auto;
+    flex: 0 0 auto;
     display: flex;
     flex-direction: column;
     padding: 0.5rem 0px;
@@ -248,10 +282,19 @@ cm-patient-data-management {
      * is inert (its parent isn't flex), `sympl-tab` sizes to its content instead of stretching, and the
      * whole chain dead-ends here even though every rule from this point down looks correct in isolation.
      */
+    /*
+     * Every wrapper from here down to the tab host is `flex: 0 0 auto` — content height, and explicitly
+     * **not shrinkable**. `0 1 auto` behaves identically until free space goes negative, which is
+     * precisely what the scroll container on `.patient-data-management-content-area` introduces. Any one
+     * shrinkable link in this chain absorbs the overflow instead of passing it up: the tab squeezes, the
+     * active tab's own content squeezes, and a tall pane ends up with its own small inner scrollbar
+     * while the page-edge scrollbar never appears. One scroller, at the top; content height all the way
+     * down — which is what the "content-based sizing" note below already intended.
+     */
     .sympl-tabs__content {
       display: flex;
       flex-direction: column;
-      flex: 0 1 auto;
+      flex: 0 0 auto;
       overflow: visible;
     }
 
@@ -262,19 +305,19 @@ cm-patient-data-management {
     sympl-tab {
       display: flex;
       flex-direction: column;
-      flex: 0 1 auto;
+      flex: 0 0 auto;
     }
 
     sympl-segment.sympl-segment-selected {
       display: flex;
       flex-direction: column;
-      flex: 0 1 auto;
+      flex: 0 0 auto;
     }
 
     cm-move-encounter-tab {
       display: flex;
       flex-direction: column;
-      flex: 0 1 auto;
+      flex: 0 0 auto;
     }
 
     /*
@@ -288,7 +331,7 @@ cm-patient-data-management {
     cm-record-delete-tab {
       display: flex;
       flex-direction: column;
-      flex: 0 1 auto;
+      flex: 0 0 auto;
       min-height: 0;
     }
 

@@ -392,7 +392,7 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
     this.tree.set(null);
     this.details.set(null);
     this.emitState();
-    this.cd?.detectChanges();
+    this.cd.detectChanges();
 
     if (patientOID > 0) {
       this.loadTree(patientOID, { reselect: false });
@@ -432,7 +432,7 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
         this.tree.set(payload ?? null);
         // Detect changes first so the child's `tree` input setter has rebuilt its nodes before the
         // re-selection below looks for a key inside them.
-        this.cd?.detectChanges();
+        this.cd.detectChanges();
         if (options.reselect && nodeKey) {
           this.selectedNodeKey.set(nodeKey);
           if (!this.recordTree?.selectNodeByKey(nodeKey)) {
@@ -451,13 +451,13 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
           // covers the genuinely-empty case; this stops it standing in for "nothing selected yet".
           this.recordTree?.selectDefaultNode();
         }
-        this.cd?.detectChanges();
+        this.cd.detectChanges();
       },
       error: (err) => {
         this.loadingTree.set(false);
         console.error('Unable to load the patient record tree', err);
         this.toastService.ErrorToast(TREE_LOAD_ERROR_HEADER, TREE_LOAD_ERROR_MESSAGE);
-        this.cd?.detectChanges();
+        this.cd.detectChanges();
       },
     });
   }
@@ -511,7 +511,7 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
       this.loadingDetails.set(false);
       this.details.set(null);
       this.nodeHasNoEpisodeList.set(true);
-      this.cd?.detectChanges();
+      this.cd.detectChanges();
       return;
     }
 
@@ -531,17 +531,17 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
         next: (payload) => {
           this.loadingDetails.set(false);
           this.details.set(payload ?? null);
-          this.cd?.detectChanges();
+          this.cd.detectChanges();
           if (options.reselectRowIndex >= 0) {
             this.recordTree?.selectRowByIndex(options.reselectRowIndex);
-            this.cd?.detectChanges();
+            this.cd.detectChanges();
           }
         },
         error: (err) => {
           this.loadingDetails.set(false);
           console.error('Unable to load the episode list', err);
           this.toastService.ErrorToast(DETAILS_LOAD_ERROR_HEADER, DETAILS_LOAD_ERROR_MESSAGE);
-          this.cd?.detectChanges();
+          this.cd.detectChanges();
         },
       });
   }
@@ -604,7 +604,7 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
       // "…from the Navigator."
       this.refusalMessage.set(verdict.message);
       this.openMessage(RECORD_DELETE_TITLE, verdict.message, MessageIcon.warning);
-      this.cd?.detectChanges();
+      this.cd.detectChanges();
       return;
     }
 
@@ -660,13 +660,13 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
    */
   private performDelete(scope: DeleteScope): void {
     this.deleting.set(true);
-    this.cd?.detectChanges();
+    this.cd.detectChanges();
 
     this.withEntryAccessLog(scope, (accessLogID) => {
       const request = this.deleteRequestFor(scope);
       if (!request) {
         this.deleting.set(false);
-        this.cd?.detectChanges();
+        this.cd.detectChanges();
         return;
       }
 
@@ -684,7 +684,7 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
             this.logDeleteOutcome(scope, accessLogID, false);
             this.openMessage(RECORD_DELETE_TITLE, message, MessageIcon.error);
           }
-          this.cd?.detectChanges();
+          this.cd.detectChanges();
         },
         error: (err) => {
           this.deleting.set(false);
@@ -695,7 +695,7 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
           // Safety net: the server's `finally` releases the lock, but a request that never reached it
           // (or whose response was lost) may have left it held.
           this.releaseSessionLock();
-          this.cd?.detectChanges();
+          this.cd.detectChanges();
         },
       });
     });
@@ -779,7 +779,7 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
         console.error('Unable to write the delete entry audit log; the delete was not attempted', err);
         this.deleting.set(false);
         this.toastService.ErrorToast(DELETE_TRANSPORT_ERROR_HEADER, DELETE_TRANSPORT_ERROR_MESSAGE);
-        this.cd?.detectChanges();
+        this.cd.detectChanges();
       },
     });
   }
@@ -879,7 +879,7 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
       this.details.set(null);
       this.emitState();
       this.deleteSucceeded.emit();
-      this.cd?.detectChanges();
+      this.cd.detectChanges();
       return;
     }
 

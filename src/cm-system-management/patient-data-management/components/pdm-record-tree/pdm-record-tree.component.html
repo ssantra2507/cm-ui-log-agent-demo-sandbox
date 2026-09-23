@@ -111,17 +111,22 @@
     <div class="pane-empty" [attr.data-testid]="testIds.episodesEmpty">{{ emptyEpisodesMessage }}</div>
     } @else {
     <!--
-      CF-036: the row count is patient-data-dependent and uncapped, and every cell carries a CF-022
-      tooltip directive, so the grid is windowed rather than mounting every row and directive at once.
-      `virtualScrollItemSize` must stay in step with the row height in the SCSS.
+      A plain `p-table`, deliberately: this mirrors the same episode grid in Patient Explorer
+      (`pt-explorer.component.html:81`), which is the reference for this pane and is also unwindowed.
+      Scrolling is owned by `.record-tree-scroll`'s sibling pane box in the SCSS and by the page, not
+      by the table.
+
+      CF-036 was considered and does not apply here the way windowing would suggest: PrimeNG's
+      `scrollHeight="flex"` resolves against a definite-height ancestor, and this pane has none (the
+      PDM shell's content area is content-sized — `patient-data-management.component.scss:98-106`).
+      Turning on `[virtualScroll]` in that chain computes a zero-height viewport and renders **no
+      rows at all** from a perfectly good payload. An unwindowed grid that shows the data beats a
+      windowed one that shows nothing; if row counts ever justify windowing, it needs a definite
+      height established first, not a scroll flag added here.
     -->
     <p-table
       [value]="records()"
       [loading]="loadingDetails"
-      [scrollable]="true"
-      scrollHeight="flex"
-      [virtualScroll]="true"
-      [virtualScrollItemSize]="rowHeight"
       styleClass="p-datatable-sm record-delete-episodes-grid"
       [attr.data-testid]="testIds.episodesTable"
     >
@@ -145,7 +150,6 @@
           class="episode-row"
           [class.selected-episode-row]="isRowSelected(row)"
           [class.row-not-deletable]="isRowNotDeletable(row)"
-          [style.height.px]="rowHeight"
           (click)="onRowClick(row, rowIndex)"
           [attr.data-testid]="testIds.episodeRow + '-' + rowIndex"
         >
@@ -193,11 +197,11 @@
         </tr>
       </ng-template>
 
-      <ng-template pTemplate="emptymessage">
-        <tr>
-          <td [attr.colspan]="columns().length + 1" class="p-3">{{ emptyEpisodesMessage }}</td>
-        </tr>
-      </ng-template>
+      <!--
+        No `emptymessage` template on purpose: this `p-table` only exists inside the `@else` above, so
+        `records()` is never empty here. The empty state is the D-8 `pane-empty` branch, which is also
+        the only place the message should live — two copies drift.
+      -->
     </p-table>
     }
   </div>

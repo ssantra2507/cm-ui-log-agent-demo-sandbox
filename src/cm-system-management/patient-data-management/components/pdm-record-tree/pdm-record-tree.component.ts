@@ -116,9 +116,14 @@ export interface RecordTreeRowSelectedEvent {
  * `isOmittedNode`. A `Discharge` folder must render on every Inpatient encounter *even when empty*,
  * so `children.length` must never become a reason to hide a node.
  *
- * **CF-036 — the episode list is windowed.** Its row count is patient-data-dependent and uncapped, and
- * every cell carries a CF-022 tooltip directive, so `[virtualScroll]` is on rather than mounting
- * thousands of rows and directives at once.
+ * **CF-036 — the episode list is *not* windowed, deliberately.** An earlier version turned on
+ * `[virtualScroll]` + `scrollHeight="flex"` here. PrimeNG resolves `scrollHeight="flex"` against a
+ * definite-height ancestor, and this pane has none — the PDM shell's content area is content-sized
+ * (`patient-data-management.component.scss:98-106`) — so the viewport computed to zero and the grid
+ * rendered **no rows at all** from a correct payload. The reference grid for this pane
+ * (`pt-explorer.component.html:81`) is likewise a plain `p-table`. Windowing would need a definite
+ * height established up the chain first; adding the scroll flags without it trades a slow grid for an
+ * empty one.
  */
 @Component({
   selector: 'cm-pdm-record-tree',
@@ -135,9 +140,6 @@ export class PdmRecordTreeComponent {
   readonly noEpisodeListMessage = NO_EPISODE_LIST_MESSAGE;
   readonly securedTooltip = SECURED_ROW_TOOLTIP;
   readonly notDeletableTooltip = NOT_DELETABLE_TOOLTIP;
-
-  /** Row height in px for `[virtualScrollItemSize]`. Must match `.episodes-grid td` in the SCSS. */
-  readonly rowHeight = 34;
 
   // ---------------------------------------------------------------------------
   // Inputs

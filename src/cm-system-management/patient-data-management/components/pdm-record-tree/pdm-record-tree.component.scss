@@ -6,19 +6,25 @@
  * size is its content, so a long tree or a wide column set pushes the pane past its container instead
  * of scrolling inside it — and the page, rather than the pane, ends up with the scrollbar.
  *
- * ## Sizing: viewport-relative, not a magic pixel box
+ * ## Sizing: content-sized, with no height arithmetic at all
  *
- * An earlier version pinned both panes to `max-height: 520px` with `min-height: 260px` on the split.
- * Those are fixed boxes that know nothing about the shell they sit in, and the live result was the
- * reported design break: the tree clipped mid-content while the empty episode pane stayed 520px tall
- * regardless.
+ * This split deliberately has **no `height`**. Two earlier attempts both failed for the same reason:
+ * `max-height: 520px` (a fixed box that knew nothing about the shell), then
+ * `height: calc(100dvh - 26rem)` (a guess at the surrounding chrome). The `calc()` was the worse of
+ * the two — when the subtrahend under-counts, the split is taller than the space the shell actually
+ * left it, and because the PDM shell pins `cm-form-footer` to `position: static`
+ * (`patient-data-management.component.scss:61-67`) the overflowing pane paints straight over the
+ * footer and swallows clicks on Delete and Cancel. That is a layout bug presenting as a dead button.
  *
- * `pt-explorer.component.scss:113-123` is the pattern followed instead — a `calc()` against the
- * viewport, one value per shell state. The subtrahend here is larger than Patient Explorer's because
- * more chrome sits above this split: the app header and tab strip (which Patient Explorer also has),
- * plus this tab's warning banner, instruction line, patient card and — below the split — the scope
- * line and the page footer. `min-height` keeps it usable when the viewport is short enough that the
- * `calc()` would go negative, at which point the pane scrolls rather than vanishing.
+ * `pt-explorer.component.scss:113-123` does use `calc(100vh - …)`, but it can: it owns its own
+ * full-screen shell and knows every piece of chrome around it. This split is a fragment inside a tab
+ * inside a content area that is itself content-sized (`flex: 1 1 auto; height: auto` at
+ * `patient-data-management.component.scss:98-106`), so there is no viewport-relative truth to compute
+ * here. Replacing one subtrahend with a better-tuned one is the same defect with a new value.
+ *
+ * So: `flex: 1 1 auto` to take slack when an ancestor has any to give, `min-height` as the floor, and
+ * the page scroller owns scrolling. The split grows with its content, like every other section in this
+ * shell.
  *
  * Every colour comes from an Alloy or PrimeNG custom property. The earlier version claimed in this
  * comment that it "never restates a themed value" while hardcoding `#dee2e6`, `#6c757d`, `#fff` and
@@ -39,57 +45,62 @@ $pane-muted-text: var(--alloy-alias-color-text-subtle, #6c757d);
   align-items: stretch;
 
   /*
-   * Sized against the viewport, not against a fixed box. `min-height` is the floor for a short
-   * viewport; `flex: 1 1 auto` lets the split take any slack the shell's own content-sized chain
-   * leaves it rather than forcing that height on the page.
+   * No `height` — see the file header. `flex: 1 1 auto` takes slack if an ancestor ever has a definite
+   * height to distribute, and is simply content height when it does not (the case today).
    *
-   * The two panes are the same height by construction — `align-items: stretch` above gives both the
-   * cross size of this one flex line, and each pane keeps its own scrolling inside that box
-   * (`overflow: hidden` on the pane, `auto` on the scroller within). So a full tree scrolling next to
-   * an empty episode list is two equal boxes with different content, not two different heights.
+   * The two panes still match each other by construction: `align-items: stretch` above gives both the
+   * cross size of this one flex line, so a tall tree next to an empty episode list is two equal boxes
+   * with different content.
    *
-   * ⚠ The subtrahend is an **estimate of the chrome above and below**, in the same form
-   * `pt-explorer.component.scss:113-123` uses (`calc(100vh - 14.5rem)` … `20.25rem` for its three
-   * shell states). It is larger than Patient Explorer's because more chrome sits around this split:
-   * the app header and tab strip that Patient Explorer also has, plus this tab's warning banner,
-   * instruction line and patient card above, and the scope line and page footer below — roughly
-   * 85 + 48 + 56 + 24 + 72 + 32 + 64px of chrome plus padding. An earlier value of `30rem` left the
-   * panes visibly short. This has NOT been measured against a running app (see the report's
-   * verification boundaries); it is the one number here that wants a live check with
-   * `getBoundingClientRect()`, exactly as the sidebar width in
-   * `patient-data-management.component.scss` was measured.
+   * `min-height` is the only number here, and it is a **floor**, not a computed size — nothing breaks
+   * if it is wrong by a few rem, which is exactly what a magic subtrahend could not claim.
    */
   flex: 1 1 auto;
-  height: calc(100dvh - 26rem);
   min-height: 15rem;
 }
 
+/*
+ * `flex: 0 0 34%` is a **width** basis, not a height one — the split is `flex-direction: row`, so this
+ * survives the split becoming content-sized untouched. `overflow: hidden` here is also safe: it now
+ * only ever clips horizontally (the pane's height is its content's), and the scroller below handles
+ * that axis.
+ */
 .record-tree-pane {
   flex: 0 0 34%;
   min-width: 0;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  overflow: hidden; /* The tree's own scroller below owns the scrolling, not this box. */
+  overflow: hidden;
   border: $pane-border;
   border-radius: 3px;
   background-color: $pane-background;
 }
 
-/* The tree itself scrolls inside the pane, under a header that stays put. */
+/*
+ * The tree sits under a header that stays put. `overflow: auto` scrolls a wide tree horizontally; it is
+ * a no-op vertically while the split is content-sized (there is nothing to overflow), and becomes a
+ * vertical scroller automatically if an ancestor ever gains a definite height. Deliberately kept for
+ * that reason rather than removed.
+ */
 .record-tree-scroll {
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
 }
 
+/*
+ * `overflow: auto`, not `hidden`. The grid is unwindowed and its column set is server-driven, so a
+ * patient with many columns produces a table wider than the pane — `hidden` would silently cut the last
+ * columns off with no way to reach them.
+ */
 .record-episodes-pane {
   flex: 1 1 auto;
   min-width: 0;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  overflow: hidden; /* The `p-table`'s own scroller owns the scrolling, not this box. */
+  overflow: auto;
   border: $pane-border;
   border-radius: 3px;
   background-color: $pane-background;
@@ -130,13 +141,6 @@ $pane-muted-text: var(--alloy-alias-color-text-subtle, #6c757d);
   gap: 12px;
 }
 
-/* Fills the pane so `scrollHeight="flex"` has a definite box to resolve against. */
-.record-episodes-pane :host ::ng-deep .p-datatable,
-.record-episodes-pane ::ng-deep .p-datatable {
-  flex: 1 1 auto;
-  min-height: 0;
-}
-
 .pane-empty {
   padding: 16px;
   color: $pane-muted-text;
@@ -157,14 +161,13 @@ $pane-muted-text: var(--alloy-alias-color-text-subtle, #6c757d);
 /* ── Episode grid ────────────────────────────────────────────────────────── */
 
 /*
- * Row height is fixed because `[virtualScroll]` needs every row to be exactly
- * `virtualScrollItemSize` tall (CF-036); a row that grows to fit its content desynchronises the
- * windowing and the scrollbar. `rowHeight` in the component must equal this value.
+ * One line per row, with the overflow ellipsised and the full value on the CF-022 hover tooltip — the
+ * same treatment as the equivalent grid in Patient Explorer. No fixed row `height`: that was only ever
+ * needed to keep rows in step with `virtualScrollItemSize`, and the grid is no longer windowed.
  */
 .record-episodes-pane ::ng-deep .record-delete-episodes-grid {
   td,
   th {
-    height: 34px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
