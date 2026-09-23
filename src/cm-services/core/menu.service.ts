@@ -279,15 +279,16 @@ export class MenuService {
    * Hides "Review Criteria Assignment" from the Case Management Settings mega menu group when both
    * the InterQual and MCG review criteria site parameters are turned off ('N') - there is nothing to
    * assign either way, so the menu item would just open a screen with no usable criteria columns.
+   * For web applications: uses InterqualMRS and ignores INTERQUAL? site parameter
    * Runs after security filtering, since the site parameters are unrelated to function security and
    * are fetched (and cached) asynchronously via CoreService rather than being present on the user.
    */
   private filterReviewCriteriaAssignmentByReviewCriteriaParams(): void {
     forkJoin([
-      this.coreService.getSiteParameter('INTERQUAL?'),
+      this.coreService.getSiteParameter('InterqualMRS'),
       this.coreService.getSiteParameter('MCG GUIDELINES?'),
-    ]).subscribe(([interQualParam, mcgParam]) => {
-      if (interQualParam === 'N' && mcgParam === 'N') {
+    ]).subscribe(([interQualMrsParam, mcgParam]) => {
+      if (interQualMrsParam === 'N' && mcgParam === 'N') {
         for (const menu of this.megaMenuSMArray ?? []) {
           if (menu.FunctionCode === MidasFunctions.CSA && menu.SubMenus) {
             menu.SubMenus = menu.SubMenus.filter(
