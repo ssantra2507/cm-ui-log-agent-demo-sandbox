@@ -6,8 +6,11 @@
   max-width: 100%;
   padding: 4px 8px;
   border-radius: 8px;
-  font-size: 12px;
-  line-height: 16px;
+  font-family: var(--alloy-alias-type-bodysm-font);
+  font-size: var(--alloy-alias-type-bodysm-size);
+  line-height: var(--alloy-alias-type-bodysm-height);
+  letter-spacing: var(--alloy-alias-type-bodysm-spacing);
+  font-weight: var(--alloy-alias-type-bodysm-weight);
   vertical-align: middle;
 }
 
@@ -20,19 +23,19 @@
 
 .cm-fd-pill-icon {
   flex: 0 0 auto;
-  font-size: 12px;
+  font-size: var(--alloy-alias-type-bodysm-size);
 }
 
 /* Field reference — teal. Border matches the pill's own colour. */
 .cm-fd-pill-field {
-  background-color: #e6f7fb;
-  color: #007b97;
-  border: 0.063rem solid #007b97;
+  background-color: var(--alloy-alias-color-background-primary-light);
+  color: var(--alloy-alias-color-text-primary-default);
+  border: 0.063rem solid var(--alloy-alias-color-border-primary-default);
 }
 
 /* Literal / dictionary / application-variable value — grey. Border matches the pill's own colour. */
 .cm-fd-pill-value {
-  background-color: #eaeaeb;
-  color: #5f6268;
-  border: 0.063rem solid #5f6268;
+  background-color: var(--alloy-alias-color-background-subtle);
+  color: var(--alloy-alias-color-text-subtle);
+  border: 0.063rem solid var(--alloy-alias-color-border-default);
 }

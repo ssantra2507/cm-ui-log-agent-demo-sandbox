@@ -7,18 +7,21 @@
   min-width: 56px;
   padding: 4px 8px;
   border-radius: 8px;
-  background-color: #eaeaeb;
-  color: #5f6268;
-  font-size: 12px;
-  line-height: 16px;
+  background-color: var(--alloy-alias-color-background-subtle);
+  color: var(--alloy-alias-color-text-subtle);
+  font-family: var(--alloy-alias-type-bodysm-font);
+  font-size: var(--alloy-alias-type-bodysm-size);
+  line-height: var(--alloy-alias-type-bodysm-height);
+  letter-spacing: var(--alloy-alias-type-bodysm-spacing);
+  font-weight: var(--alloy-alias-type-bodysm-weight);
 }
 
 .cm-fd-seg {
   display: inline-flex;
-  border: 1px solid #c0c7cf;
+  border: 1px solid var(--alloy-alias-color-border-subtle);
   border-radius: 4px;
   overflow: hidden;
-  background-color: #fff;
+  background-color: var(--alloy-alias-color-background-light);
 }
 
 .cm-fd-seg-btn {
@@ -26,18 +29,21 @@
   padding: 2px 12px;
   border: none;
   background: transparent;
-  color: #5f6268;
-  font-size: 12px;
-  line-height: 20px;
+  color: var(--alloy-alias-color-text-subtle);
+  font-family: var(--alloy-alias-type-bodysm-font);
+  font-size: var(--alloy-alias-type-bodysm-size);
+  line-height: var(--alloy-alias-type-bodysm-height);
+  letter-spacing: var(--alloy-alias-type-bodysm-spacing);
+  font-weight: var(--alloy-alias-type-bodysm-weight);
   cursor: pointer;
 
   & + .cm-fd-seg-btn {
-    border-left: 1px solid #c0c7cf;
+    border-left: 1px solid var(--alloy-alias-color-border-subtle);
   }
 
   &.active {
-    background-color: #007b97;
-    color: #fff;
+    background-color: var(--alloy-alias-color-background-primary-strong);
+    color: var(--alloy-alias-color-text-light);
   }
 
   &:disabled {
@@ -46,6 +52,6 @@
   }
 
   &:hover:not(:disabled):not(.active) {
-    background-color: #f2f6fa;
+    background-color: var(--alloy-alias-color-background-default);
   }
 }

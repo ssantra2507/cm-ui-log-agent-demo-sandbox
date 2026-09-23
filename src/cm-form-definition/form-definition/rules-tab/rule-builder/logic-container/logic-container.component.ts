@@ -153,6 +153,13 @@ export class LogicContainerComponent implements OnChanges {
     return this.actionGroup?.get('Action')?.value as RuleAction;
   }
 
+  /** Whether the Action dropdown is still empty. Legacy's `MandatoryActionValues` requires an Action;
+   * the control carries `Validators.required`, but the dropdown surfaced neither invalid styling nor an
+   * inline message when blank, so Done was blocked with no cue on the Action field itself. */
+  public get actionMissing(): boolean {
+    return !this.selectedAction;
+  }
+
   public get isFieldListAction(): boolean {
     return this.rulesTabService.isFieldListAction(this.selectedAction);
   }
@@ -298,6 +305,12 @@ export class LogicContainerComponent implements OnChanges {
     this.actionGroup?.get('DictionaryTerm')?.setValue(null);
     this.actionGroup?.get('Dictionary')?.setValue(null);
     this.fieldIds?.clear();
+    // The action's payload slot (Fields / Message / Focus field / Value) only renders *after* an action is
+    // picked, so it must not inherit the touched state stamped on the whole rule by the first blocked Done.
+    // Without this reset the newly-revealed payload field showed "A value is mandatory…" the instant the
+    // action was selected — before it existed and without the user touching it. Clearing touched here means
+    // the payload re-validates only on the next Done (which re-runs `markAllAsTouched`).
+    this.actionGroup?.markAsUntouched();
     this.refreshActionFieldOptions();
     this.rule?.markAsDirty();
     this.treeChanged.emit();
