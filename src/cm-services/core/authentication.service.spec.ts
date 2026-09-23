@@ -1621,6 +1621,18 @@ describe('AuthenticationService', () => {
       service.logout(LogoutReason.CodeFlow);
       expect(service.logoutReason).toBe(LogoutReason.CodeFlow);
     });
+
+    it('should not call modalService.hide when no modal is open', () => {
+      mocks.modalServiceMock.getModalsCount.and.returnValue(0);
+      service.logout(LogoutReason.Manual);
+      expect(mocks.modalServiceMock.hide).not.toHaveBeenCalled();
+    });
+
+    it('should call modalService.hide when a modal is open', () => {
+      mocks.modalServiceMock.getModalsCount.and.returnValue(1);
+      service.logout(LogoutReason.Manual);
+      expect(mocks.modalServiceMock.hide).toHaveBeenCalledWith();
+    });
   });
 
   // ─── configureKeepAlive ─────────────────────────────────────────────────────

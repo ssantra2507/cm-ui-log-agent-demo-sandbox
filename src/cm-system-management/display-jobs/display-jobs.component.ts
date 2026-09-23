@@ -336,10 +336,11 @@ export class DisplayJobsComponent extends OpenComponent<DisplayJobsStorageEntity
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
         title: locking ? DISPLAY_JOBS_MESSAGES.lockOutTitle : DISPLAY_JOBS_MESSAGES.removeLockTitle,
-        message: formatMessage(
-          locking ? DISPLAY_JOBS_MESSAGES.lockOutConfirm : DISPLAY_JOBS_MESSAGES.removeLockConfirm,
-          { area }
-        ),
+        // removeLockConfirm carries no {area} token (prototype wording) — only lockOutConfirm (legacy
+        // verbatim) needs substitution.
+        message: locking
+          ? formatMessage(DISPLAY_JOBS_MESSAGES.lockOutConfirm, { area })
+          : DISPLAY_JOBS_MESSAGES.removeLockConfirm,
         // Same si-lock/si-unlock icons as the header's toggle button (D-13's status chip row) —
         // the confirm modal should read as "this is the lock action", not a generic warning.
         icon: locking ? MessageIcon.lock : MessageIcon.unlock,
