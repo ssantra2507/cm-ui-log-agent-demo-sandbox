@@ -192,6 +192,16 @@ export const NO_DELETE_SCOPE: DeleteScope = {
 };
 
 /**
+ * The membership tests {@link sanitizeDeleteScope} uses to reject a `kind`/`source` that is not a member
+ * of its union. Declared **above** their use deliberately: they are module-level `const`s in the same
+ * temporal dead zone as the function that reads them, so a later caller works only because the call
+ * happens after evaluation — `@typescript-eslint/no-use-before-define` flags that, and it is right to.
+ */
+const KNOWN_SCOPE_KINDS: DeleteScopeKind[] = ['patient', 'encounter', 'episodes', 'episode', 'none'];
+
+const KNOWN_SCOPE_SOURCES: DeleteScopeSource[] = ['tree', 'list', 'none'];
+
+/**
  * Rebuilds a {@link DeleteScope} from an untrusted snapshot, field by field, with **restrictive**
  * defaults.
  *
@@ -246,10 +256,6 @@ export const sanitizeDeleteScope = (scope: DeleteScope | null | undefined): Dele
     description: text(scope.description) || NOTHING_SELECTED_DESCRIPTION,
   };
 };
-
-const KNOWN_SCOPE_KINDS: DeleteScopeKind[] = ['patient', 'encounter', 'episodes', 'episode', 'none'];
-
-const KNOWN_SCOPE_SOURCES: DeleteScopeSource[] = ['tree', 'list', 'none'];
 
 /**
  * The outcome of the permission matrix.

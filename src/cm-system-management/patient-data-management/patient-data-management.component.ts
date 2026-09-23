@@ -191,7 +191,12 @@ export class PatientDataManagementComponent
   /**
    * The no-access bar, which has to be `show()`n to render at all — see the note at its declaration in
    * the template. Optional because it only exists in the `hasNoAccessibleTab` branch.
+   *
+   * The `no-undef` disable is the repo's standing convention for Alloy's `HTMLSympl*Element` globals —
+   * they are ambient DOM types the rule cannot resolve, so every call site suppresses it the same way
+   * (`sidebar.component.ts:133`, `toast.component.ts:44`, `dashboard.component.ts:91-109`).
    */
+  // eslint-disable-next-line no-undef
   @ViewChild('noAccessBar') noAccessBar?: ElementRef<HTMLSymplMessageBarElement>;
 
   /**
