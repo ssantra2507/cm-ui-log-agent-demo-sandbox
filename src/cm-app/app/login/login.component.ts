@@ -173,7 +173,7 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
    * Fails open on a transport/endpoint error rather than blocking every login on a check that itself
    * couldn't be answered.
    */
-  private checkSystemStatus(): void {
+  protected checkSystemStatus(): void {
     this.subSink.sink = this.authservice.getSystemStatus().subscribe({
       next: (isLockedOut) => {
         if (isLockedOut) {
@@ -187,10 +187,20 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
           );
           return;
         }
-        this.initLoginFlow();
+        this.onSystemAvailable();
       },
-      error: () => this.initLoginFlow(),
+      error: () => this.onSystemAvailable(),
     });
+  }
+
+  /**
+   * Runs once {@link checkSystemStatus} confirms the namespace accepts logins. Overridden by the
+   * RDE and Focus (Unauthenticated) login components — which each have their own ngOnInit flow
+   * instead of the base login form — so every entry point onto this shared LoginComponent gets
+   * the same lock-out gate rather than only the CM login screen.
+   */
+  protected onSystemAvailable(): void {
+    this.initLoginFlow();
   }
 
   /** The login flow as it ran before the namespace lock-out gate was added. */
