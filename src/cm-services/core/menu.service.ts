@@ -285,7 +285,7 @@ export class MenuService {
    */
   private filterReviewCriteriaAssignmentByReviewCriteriaParams(): void {
     forkJoin([
-      this.coreService.getSiteParameter('InterqualMRS'),
+      this.coreService.getSiteParameter('INTERQUALMRS?'),
       this.coreService.getSiteParameter('MCG GUIDELINES?'),
     ]).subscribe(([interQualMrsParam, mcgParam]) => {
       if (interQualMrsParam === 'N' && mcgParam === 'N') {
