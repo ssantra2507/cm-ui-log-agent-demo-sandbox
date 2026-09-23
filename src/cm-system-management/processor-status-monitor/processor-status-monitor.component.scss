@@ -1,0 +1,119 @@
+/*
+  Page frame — same flex chain as files-and-interfaces.component.scss (page -> content -> ... ->
+  .tabs-container -> sympl-tabs -> .sympl-tabs__content), so each tab's own grid (see
+  processors-tab/disks-tab/databases-tab .component.scss) scrolls in place instead of the whole page
+  growing. `min-height: 0` at every level is what lets a flex child shrink below its content's natural
+  height rather than pushing the ancestor above it taller than the real viewport — without it, each of
+  these divs would just grow to fit the (now internally-scrollable) grid anyway, and the page-level
+  scrollbar the fix is meant to remove would still appear.
+
+  This chain is also what ProcessorsTabComponent/DisksTabComponent/DatabasesTabComponent.
+  recalculateMaxHeight measures against (`.closest('.sympl-tabs__content')`) — without it,
+  `.sympl-tabs__content` has no real bound of its own (Alloy's compiled `sympl-tab.css` gives it none),
+  so the measurement would just echo back the grid's own unbounded height instead of the true available
+  space.
+*/
+.processor-status-monitor-page {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+
+  // Title left, link bar right-justified in line with the title (the shared form-header
+  // `space-between` rule is scoped to cm-form-header, which this FeatureLevel.System page doesn't use).
+  .main-title-container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .button-group {
+    gap: 1.5rem;
+  }
+
+  // Refresh Interval dropdown holds only short values (0s–60s), so constrain it well below the
+  // default full width.
+  .refresh-interval-select {
+    display: inline-block;
+    width: 8.5rem;
+  }
+
+  // The dropdown's own internal label (sympl-label) is bold and stacks above the control with no prop
+  // to change either — see the template comment. This is a plain external label instead: unbolded,
+  // to the LEFT of the dropdown, sized to match the dropdown's own font (0.875rem/sympl-dropdown.css).
+  .psm-refresh-interval-label {
+    font-weight: 400;
+    font-size: 0.875rem;
+    white-space: nowrap;
+  }
+
+  // Each tab's own top-right toolbar row (Refresh, and on Processors the interval selector before it).
+  // `flex-wrap: nowrap` keeps the row from wrapping at a narrow width — there's nothing below it that
+  // benefits from these controls dropping to a second line.
+  .psm-tab-toolbar {
+    flex-wrap: nowrap;
+  }
+
+  .processor-status-monitor-content {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .padding-content {
+    min-height: 0;
+  }
+
+  .form-top-bar {
+    flex: 0 0 auto;
+  }
+
+  .form-background {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .form-area {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .tabs-container {
+    width: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+/*
+  `sympl-tabs` is a third-party custom element (`@symplr-ux/alloy-components`), rendered outside
+  Angular's own view — `::ng-deep`, unscoped to this component's `_ngcontent` attribute, is required to
+  reach its internal `.sympl-tabs__header__container`/`.sympl-tabs__content` at all. Matches
+  files-and-interfaces.component.scss's identical block for the sibling System Management shells.
+*/
+::ng-deep .processor-status-monitor-page {
+  sympl-tabs {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: 100%;
+
+    // Tabs header stays a fixed height; only the content area below it scrolls.
+    .sympl-tabs__header__container {
+      flex: 0 0 auto;
+    }
+
+    .sympl-tabs__content {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      max-height: 100%;
+    }
+  }
+}
