@@ -12,8 +12,9 @@
 import { User } from './user';
 import { UserLoginStatus } from './userLoginStatus';
 
-export interface AuthResult { 
+export interface AuthResult {
     Token?: string;
     User?: User;
     LoginStatus?: UserLoginStatus;
+    SystemUnavailable?: boolean;
 }

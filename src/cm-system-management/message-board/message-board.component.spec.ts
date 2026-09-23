@@ -1,0 +1,794 @@
+import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
+import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { EventEmitter } from '@angular/core';
+import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
+import { MessageBoardComponent } from './message-board.component';
+import { MessageBoardService } from 'src/cm-services/message-board/message-board.service';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { AuthenticationService, PatientService, OpenitemsService } from 'src/cm-services/public-api';
+import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
+import { HelpService } from 'src/cm-help/service/help.service';
+
+describe('MessageBoardComponent', () => {
+  let component: MessageBoardComponent;
+  let fixture: ComponentFixture<MessageBoardComponent>;
+  let mockMessageBoardService: jasmine.SpyObj<MessageBoardService>;
+  let mockSidebarCommentService: any;
+  let sidebarStatus: BehaviorSubject<boolean>;
+  let messageBoardSaved: Subject<void>;
+  let messageBoardCloseDeclined: Subject<void>;
+  let messageBoardDirtyChanged: Subject<boolean>;
+  let mockAuthService: any;
+  let mockPatientService: any;
+  let mockModalService: jasmine.SpyObj<BsModalService>;
+  let mockRouter: jasmine.SpyObj<Router>;
+  let mockOpenItems: any;
+
+  const mockDefinitions = {
+    Definitions: [
+      {
+        ReferenceID: 1,
+        Subject: 'Test Message 1',
+        EndDate: '12/31/2026',
+        EndTime: '23:59',
+        From: { OID: 100, Name: 'Admin' },
+        SendToAll: true,
+      },
+      {
+        ReferenceID: 2,
+        Subject: 'Test Message 2',
+        EndDate: '11/30/2026',
+        EndTime: '17:00',
+        From: { OID: 200, Name: 'Smith, J' },
+        SendToAll: false,
+      },
+    ],
+  };
+
+  beforeEach(async () => {
+    mockMessageBoardService = jasmine.createSpyObj('MessageBoardService', [
+      'getMessageBoardDefinitions',
+      'deleteMessageBoardMessages',
+      'getMessageBoardRecipient',
+      'setupMessageBoardRecipientDLU',
+    ]);
+    sidebarStatus = new BehaviorSubject<boolean>(false);
+    messageBoardSaved = new Subject<void>();
+    messageBoardCloseDeclined = new Subject<void>();
+    messageBoardDirtyChanged = new Subject<boolean>();
+
+    mockSidebarCommentService = {
+      showMessageBoardSidebar: sidebarStatus,
+      messageBoardSaved$: messageBoardSaved.asObservable(),
+      messageBoardCloseDeclined$: messageBoardCloseDeclined.asObservable(),
+      messageBoardDirtyChanged$: messageBoardDirtyChanged.asObservable(),
+      getMessageBoardSidebarStatus: jasmine
+        .createSpy('getMessageBoardSidebarStatus')
+        .and.callFake(() => sidebarStatus.asObservable()),
+      setMessageBoardSidebarStatus: jasmine
+        .createSpy('setMessageBoardSidebarStatus')
+        .and.callFake((state: boolean) => sidebarStatus.next(state)),
+      setMessageBoardDetails: jasmine.createSpy('setMessageBoardDetails'),
+      requestCloseMessageBoardSidebar: jasmine.createSpy('requestCloseMessageBoardSidebar'),
+      notifyMessageBoardSaved: jasmine.createSpy('notifyMessageBoardSaved'),
+      notifyMessageBoardCloseDeclined: jasmine.createSpy('notifyMessageBoardCloseDeclined'),
+      getMessageBoardFormSnapshot: jasmine.createSpy('getMessageBoardFormSnapshot').and.returnValue(null),
+      setMessageBoardFormSnapshot: jasmine.createSpy('setMessageBoardFormSnapshot'),
+      clearMessageBoardFormSnapshot: jasmine.createSpy('clearMessageBoardFormSnapshot'),
+    };
+
+    mockAuthService = {
+      getUser: jasmine.createSpy('getUser').and.returnValue({ OID: 100 }),
+      hasFunctionOrWorklistFunctionSecurity: jasmine.createSpy('hasFunctionOrWorklistFunctionSecurity').and.returnValue(true),
+      isAppModeCM: jasmine.createSpy('isAppModeCM').and.returnValue(true),
+    };
+    mockPatientService = {
+      clearPatient: jasmine.createSpy('clearPatient'),
+    };
+    mockModalService = jasmine.createSpyObj('BsModalService', ['show']);
+    mockModalService.onHidden = new EventEmitter<any>();
+    mockRouter = jasmine.createSpyObj('Router', ['navigate', 'navigateByUrl']);
+    (mockRouter as any).currentNavigation = jasmine.createSpy().and.returnValue(null);
+    (mockRouter as any).routeReuseStrategy = { shouldReuseRoute: () => true };
+
+    mockOpenItems = {
+      getItemList: jasmine.createSpy('getItemList').and.returnValue([]),
+      registerItem: jasmine.createSpy('registerItem').and.returnValue(5),
+      setItemRoute: jasmine.createSpy('setItemRoute'),
+      removeItem: jasmine.createSpy('removeItem'),
+      getItemIndexByProp: jasmine.createSpy('getItemIndexByProp').and.returnValue(-1),
+      selectItem: jasmine.createSpy('selectItem'),
+      pillCloseEvent: new Subject(),
+      getItemByProp: jasmine.createSpy('getItemByProp'),
+      getTraversalIndex: jasmine.createSpy('getTraversalIndex').and.returnValue(-1),
+      getItemProp: jasmine.createSpy('getItemProp'),
+      setItemName: jasmine.createSpy('setItemName'),
+      setItemDescription: jasmine.createSpy('setItemDescription'),
+      getPreviousAvailablePill: jasmine.createSpy('getPreviousAvailablePill').and.returnValue(0),
+      initializeItemList: jasmine.createSpy('initializeItemList'),
+      accessArray: [],
+      markTraversal: jasmine.createSpy('markTraversal'),
+      setItemIsDirty: jasmine.createSpy('setItemIsDirty'),
+    };
+
+    mockMessageBoardService.getMessageBoardDefinitions.and.returnValue(of(mockDefinitions));
+    mockMessageBoardService.deleteMessageBoardMessages.and.returnValue(of(true));
+    mockMessageBoardService.getMessageBoardRecipient.and.returnValue(of(null));
+
+    await TestBed.configureTestingModule({
+      imports: [MessageBoardComponent],
+      providers: [
+        { provide: MessageBoardService, useValue: mockMessageBoardService },
+        { provide: SidebarCommentsService, useValue: mockSidebarCommentService },
+        { provide: AuthenticationService, useValue: mockAuthService },
+        { provide: PatientService, useValue: mockPatientService },
+        { provide: BsModalService, useValue: mockModalService },
+        { provide: Router, useValue: mockRouter },
+        { provide: OpenitemsService, useValue: mockOpenItems },
+        {
+          provide: HelpService,
+          useValue: { loadHelpDocument: jasmine.createSpy('loadHelpDocument') },
+        },
+        {
+          provide: SessionStorageService,
+          useValue: {
+            getItem: jasmine.createSpy('getItem'),
+            getItemAsValue: jasmine.createSpy('getItemAsValue'),
+            getItemAsString: jasmine.createSpy('getItemAsString'),
+            setItem: jasmine.createSpy('setItem'),
+            removeItem: jasmine.createSpy('removeItem'),
+          },
+        },
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: { paramMap: convertToParamMap({ FunctionCode: 'MBALL' }) },
+          },
+        },
+      ],
+      schemas: [NO_ERRORS_SCHEMA],
+    })
+      // CmCoreModule's ModalModule.forRoot() shadows the BsModalService provider above.
+      .overrideProvider(BsModalService, { useValue: mockModalService })
+      .compileComponents();
+
+    fixture = TestBed.createComponent(MessageBoardComponent);
+    component = fixture.componentInstance;
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // INITIAL STATE
+  // ─────────────────────────────────────────────────────────────────────────────
+  describe('INITIAL STATE', () => {
+    it('should create the component', () => {
+      expect(component).toBeTruthy();
+    });
+
+    it('should default selectedFilter to sentByYou', () => {
+      expect(component.selectedFilter()).toBe('sentByYou');
+    });
+
+    it('should default includeExpired to false', () => {
+      expect(component.includeExpired()).toBeFalse();
+    });
+
+    it('should default searchText to empty', () => {
+      expect(component.searchInputValue()).toBe('');
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // ngOnInit
+  // ─────────────────────────────────────────────────────────────────────────────
+  describe('ngOnInit', () => {
+    it('should call clearPatient on init (CF-030)', () => {
+      fixture.detectChanges();
+      expect(mockPatientService.clearPatient).toHaveBeenCalled();
+    });
+
+    it('should check MBALL security on init', () => {
+      fixture.detectChanges();
+      expect(mockAuthService.hasFunctionOrWorklistFunctionSecurity).toHaveBeenCalledWith('MBALL');
+    });
+
+    it('should load messages on init', () => {
+      fixture.detectChanges();
+      expect(mockMessageBoardService.getMessageBoardDefinitions).toHaveBeenCalled();
+    });
+
+    it('should set hasMBALL to true for users with MBALL', () => {
+      fixture.detectChanges();
+      expect(component.hasMBALL()).toBeTrue();
+    });
+
+    it('should set hasMBALL to false for users without MBALL', () => {
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+      fixture.detectChanges();
+      expect(component.hasMBALL()).toBeFalse();
+    });
+
+    it('should populate messages after successful load', () => {
+      fixture.detectChanges();
+      expect(component.messages().length).toBe(2);
+    });
+
+    it('should handle empty response', () => {
+      mockMessageBoardService.getMessageBoardDefinitions.and.returnValue(of(null));
+      fixture.detectChanges();
+      expect(component.messages()).toEqual([]);
+    });
+
+    it('should handle load error', () => {
+      mockMessageBoardService.getMessageBoardDefinitions.and.returnValue(
+        throwError(() => new Error('Load error'))
+      );
+      fixture.detectChanges();
+      expect(component.messages()).toEqual([]);
+      expect(component.isLoading()).toBeFalse();
+    });
+
+    it('should reload messages when messageBoardSaved$ emits', () => {
+      fixture.detectChanges();
+      mockMessageBoardService.getMessageBoardDefinitions.calls.reset();
+      messageBoardSaved.next();
+      expect(mockMessageBoardService.getMessageBoardDefinitions).toHaveBeenCalled();
+    });
+
+    it('should update pill dirty state when messageBoardDirtyChanged$ emits', () => {
+      fixture.detectChanges();
+      messageBoardDirtyChanged.next(true);
+      expect(mockOpenItems.setItemIsDirty).toHaveBeenCalledWith(
+        component.footerItemIndex,
+        true
+      );
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // isExpired
+  // ─────────────────────────────────────────────────────────────────────────────
+  describe('isExpired', () => {
+    it('should return false when message is null', () => {
+      expect(component.isExpired(null as any)).toBeFalse();
+    });
+
+    it('should return false when EndDate is absent', () => {
+      expect(component.isExpired({} as any)).toBeFalse();
+    });
+
+    it('should return true when EndDate is in the past (M/d/yyyy)', () => {
+      expect(component.isExpired({ EndDate: '1/1/2020' } as any)).toBeTrue();
+    });
+
+    it('should return false when EndDate is today', () => {
+      const now = new Date();
+      const todayStr = `${now.getMonth() + 1}/${now.getDate()}/${now.getFullYear()}`;
+      expect(component.isExpired({ EndDate: todayStr } as any)).toBeFalse();
+    });
+
+    it('should return false when EndDate is in the future', () => {
+      expect(component.isExpired({ EndDate: '12/31/2099' } as any)).toBeFalse();
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // formatTime
+  // ─────────────────────────────────────────────────────────────────────────────
+  describe('formatTime', () => {
+    it('should return empty string for undefined', () => {
+      expect(component.formatTime(undefined)).toBe('');
+    });
+
+    it('should return empty string for empty string', () => {
+      expect(component.formatTime('')).toBe('');
+    });
+
+    it('should return as-is when already contains AM', () => {
+      expect(component.formatTime('9:30 AM')).toBe('9:30 AM');
+    });
+
+    it('should return as-is when already contains PM', () => {
+      expect(component.formatTime('5:30 PM')).toBe('5:30 PM');
+    });
+
+    it('should return as-is when contains lowercase am', () => {
+      expect(component.formatTime('9:30 am')).toBe('9:30 am');
+    });
+
+    it('should return as-is when contains lowercase pm', () => {
+      expect(component.formatTime('5:30 pm')).toBe('5:30 pm');
+    });
+
+    it('should convert 24h morning time (08:30) to 8:30 AM', () => {
+      expect(component.formatTime('08:30')).toBe('8:30 AM');
+    });
+
+    it('should convert midnight (00:30) to 12:30 AM', () => {
+      expect(component.formatTime('00:30')).toBe('12:30 AM');
+    });
+
+    it('should convert noon (12:00) to 12:00 PM', () => {
+      expect(component.formatTime('12:00')).toBe('12:00 PM');
+    });
+
+    it('should convert afternoon hour (13:45) to 1:45 PM', () => {
+      expect(component.formatTime('13:45')).toBe('1:45 PM');
+    });
+
+    it('should return as-is when input has no colon separator', () => {
+      expect(component.formatTime('1730')).toBe('1730');
+    });
+
+    it('should handle HH:mm:ss format using only HH and mm', () => {
+      expect(component.formatTime('14:30:00')).toBe('2:30 PM');
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // filteredMessages (computed)
+  // ─────────────────────────────────────────────────────────────────────────────
+  describe('filteredMessages', () => {
+    beforeEach(() => fixture.detectChanges());
+
+    it('should return all messages when search is empty', () => {
+      expect(component.filteredMessages().length).toBe(2);
+    });
+
+    it('should filter messages by subject when search term is set', () => {
+      component.searchInputValue.set('Message 1');
+      expect(component.filteredMessages().length).toBe(1);
+      expect(component.filteredMessages()[0].Subject).toBe('Test Message 1');
+    });
+
+    it('should be case-insensitive when filtering', () => {
+      component.searchInputValue.set('test message');
+      expect(component.filteredMessages().length).toBe(2);
+    });
+
+    it('should trim whitespace from search term', () => {
+      component.searchInputValue.set('  Message 2  ');
+      expect(component.filteredMessages().length).toBe(1);
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // customSort
+  // ─────────────────────────────────────────────────────────────────────────────
+  describe('customSort', () => {
+    beforeEach(() => {
+      fixture.detectChanges();
+      component.messages.set([
+        { Subject: 'Beta', EndDate: '9/15/2026', From: { OID: 1, Name: 'Admin' } } as any,
+        { Subject: 'Alpha', EndDate: '12/1/2026', From: { OID: 2, Name: 'Baker' } } as any,
+        { Subject: 'Gamma', EndDate: null, From: null } as any,
+      ]);
+    });
+
+    it('should sort by string field ascending', () => {
+      component.customSort({ field: 'Subject', order: 1 } as any);
+      expect(component.messages().map(m => m.Subject)).toEqual(['Alpha', 'Beta', 'Gamma']);
+    });
+
+    it('should sort by string field descending', () => {
+      component.customSort({ field: 'Subject', order: -1 } as any);
+      expect(component.messages().map(m => m.Subject)).toEqual(['Gamma', 'Beta', 'Alpha']);
+    });
+
+    it('should sort by date field ascending (null dates sort first)', () => {
+      component.customSort({ field: 'EndDate', order: 1 } as any);
+      const dates = component.messages().map(m => m.EndDate);
+      expect(dates[0]).toBeNull();
+      expect(dates[1]).toBe('9/15/2026');
+      expect(dates[2]).toBe('12/1/2026');
+    });
+
+    it('should sort by date field descending', () => {
+      component.customSort({ field: 'EndDate', order: -1 } as any);
+      const dates = component.messages().map(m => m.EndDate);
+      expect(dates[0]).toBe('12/1/2026');
+      expect(dates[1]).toBe('9/15/2026');
+      expect(dates[2]).toBeNull();
+    });
+
+    it('should sort by nested field path (From.Name)', () => {
+      // Only use rows that have a From.Name so null-From ordering doesn't affect indices
+      component.messages.set([
+        { Subject: 'Beta', EndDate: '9/15/2026', From: { OID: 2, Name: 'Baker' } } as any,
+        { Subject: 'Alpha', EndDate: '12/1/2026', From: { OID: 1, Name: 'Admin' } } as any,
+      ]);
+      component.customSort({ field: 'From.Name', order: 1 } as any);
+      expect(component.messages()[0].From?.Name).toBe('Admin');
+      expect(component.messages()[1].From?.Name).toBe('Baker');
+    });
+
+    it('should update sortField and sortOrder', () => {
+      component.customSort({ field: 'Subject', order: -1 } as any);
+      expect(component.sortField).toBe('Subject');
+      expect(component.sortOrder).toBe(-1);
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // Filter state management
+  // ─────────────────────────────────────────────────────────────────────────────
+  describe('Filter state management', () => {
+    beforeEach(() => fixture.detectChanges());
+
+    it('should update filter and reload on onFilterChange', () => {
+      mockMessageBoardService.getMessageBoardDefinitions.calls.reset();
+      component.onFilterChange('all');
+      expect(component.selectedFilter()).toBe('all');
+      expect(mockMessageBoardService.getMessageBoardDefinitions).toHaveBeenCalledWith(
+        true, false, false
+      );
+    });
+
+    it('should fetch all messages then narrow client-side when filter is sentToYou', () => {
+      mockMessageBoardService.getMessageBoardDefinitions.calls.reset();
+      component.onFilterChange('sentToYou');
+      expect(mockMessageBoardService.getMessageBoardDefinitions).toHaveBeenCalledWith(
+        true, false, false
+      );
+      // Only SendToAll=true message passes the sentToYou client-side filter (user OID 100, no
+      // matching recipient on message 2)
+      expect(component.messages().length).toBe(1);
+      expect(component.messages()[0].Subject).toBe('Test Message 1');
+    });
+
+    it('should update includeExpired and reload', () => {
+      mockMessageBoardService.getMessageBoardDefinitions.calls.reset();
+      component.onIncludeExpiredChange(true);
+      expect(component.includeExpired()).toBeTrue();
+      expect(mockMessageBoardService.getMessageBoardDefinitions).toHaveBeenCalled();
+    });
+
+    it('should update searchText and filter client-side without refetching', () => {
+      mockMessageBoardService.getMessageBoardDefinitions.calls.reset();
+      component.onSearchInputChange('test');
+      expect(component.searchInputValue()).toBe('test');
+      expect(mockMessageBoardService.getMessageBoardDefinitions).not.toHaveBeenCalled();
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // loadMessages – expired client-side filter branches
+  // ─────────────────────────────────────────────────────────────────────────────
+  describe('loadMessages – expired client-side filter', () => {
+    beforeEach(() => fixture.detectChanges());
+
+    it('should exclude expired messages client-side when filter is all and includeExpired is false', () => {
+      const yesterday = new Date();
+      yesterday.setDate(yesterday.getDate() - 1);
+      const expiredDateStr = `${yesterday.getMonth() + 1}/${yesterday.getDate()}/${yesterday.getFullYear()}`;
+
+      mockMessageBoardService.getMessageBoardDefinitions.and.returnValue(of({
+        Definitions: [
+          { Subject: 'Active', EndDate: '12/31/2099', SendToAll: false },
+          { Subject: 'Expired', EndDate: expiredDateStr, SendToAll: false },
+          { Subject: 'No EndDate', SendToAll: false },
+        ],
+      }));
+      component.selectedFilter.set('all');
+      component.includeExpired.set(false);
+      component.loadMessages();
+
+      expect(component.messages().length).toBe(2);
+      expect(component.messages().some(m => m.Subject === 'Expired')).toBeFalse();
+    });
+
+    it('should include expired messages when includeExpired is true', () => {
+      const yesterday = new Date();
+      yesterday.setDate(yesterday.getDate() - 1);
+      const expiredDateStr = `${yesterday.getMonth() + 1}/${yesterday.getDate()}/${yesterday.getFullYear()}`;
+
+      mockMessageBoardService.getMessageBoardDefinitions.and.returnValue(of({
+        Definitions: [
+          { Subject: 'Active', EndDate: '12/31/2099' },
+          { Subject: 'Expired', EndDate: expiredDateStr },
+        ],
+      }));
+      component.selectedFilter.set('all');
+      component.includeExpired.set(true);
+      component.loadMessages();
+
+      expect(component.messages().length).toBe(2);
+    });
+
+    it('should not apply client-side expired filter for sentByYou (getAll=false)', () => {
+      const yesterday = new Date();
+      yesterday.setDate(yesterday.getDate() - 1);
+      const expiredDateStr = `${yesterday.getMonth() + 1}/${yesterday.getDate()}/${yesterday.getFullYear()}`;
+
+      mockMessageBoardService.getMessageBoardDefinitions.and.returnValue(of({
+        Definitions: [
+          { Subject: 'Active', EndDate: '12/31/2099' },
+          { Subject: 'Expired', EndDate: expiredDateStr },
+        ],
+      }));
+      component.selectedFilter.set('sentByYou');
+      component.includeExpired.set(false);
+      component.loadMessages();
+
+      // Backend handles filtering for sentByYou; no client-side expired filter applied
+      expect(component.messages().length).toBe(2);
+    });
+
+    it('should exclude messages where user is neither SendToAll nor a listed recipient for sentToYou', () => {
+      mockMessageBoardService.getMessageBoardDefinitions.and.returnValue(of({
+        Definitions: [
+          {
+            Subject: 'Broadcast',
+            EndDate: '12/31/2099',
+            SendToAll: true,
+            Recipients: [],
+          },
+          {
+            Subject: 'Targeted Other',
+            EndDate: '12/31/2099',
+            SendToAll: false,
+            Recipients: [{ Recipient: { OID: 999 } }],
+          },
+        ],
+      }));
+      component.selectedFilter.set('sentToYou');
+      component.includeExpired.set(false);
+      component.loadMessages();
+
+      expect(component.messages().length).toBe(1);
+      expect(component.messages()[0].Subject).toBe('Broadcast');
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // Side panel operations
+  // ─────────────────────────────────────────────────────────────────────────────
+  describe('Side panel operations', () => {
+    beforeEach(() => fixture.detectChanges());
+
+    it('should open create panel with correct parameters', () => {
+      component.openCreatePanel();
+      expect(mockSidebarCommentService.setMessageBoardSidebarStatus).toHaveBeenCalledWith(true);
+      expect(mockSidebarCommentService.setMessageBoardDetails).toHaveBeenCalledWith({
+        message: null,
+        recipients: [],
+        isCreateMode: true,
+        id: 'sidebarMessageBoard',
+      });
+    });
+
+    it('should open the edit panel with the selected message and its recipients', () => {
+      const testDef = { ...mockDefinitions.Definitions[0], Recipients: [] };
+      component.openEditPanel(testDef as any);
+      expect(mockSidebarCommentService.setMessageBoardSidebarStatus).toHaveBeenCalledWith(true);
+      expect(mockSidebarCommentService.setMessageBoardDetails).toHaveBeenCalledWith({
+        message: testDef,
+        recipients: [],
+        isCreateMode: false,
+        id: 'sidebarMessageBoard',
+      });
+    });
+
+    it('should default to empty recipients array when definition has no Recipients', () => {
+      const def = { ...mockDefinitions.Definitions[0] } as any;
+      delete def.Recipients;
+      component.openEditPanel(def);
+      expect(mockSidebarCommentService.setMessageBoardDetails).toHaveBeenCalledWith(
+        jasmine.objectContaining({ recipients: [] })
+      );
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // deleteMessage
+  // ─────────────────────────────────────────────────────────────────────────────
+  describe('deleteMessage', () => {
+    beforeEach(() => fixture.detectChanges());
+
+    it('should show a confirmation modal', () => {
+      mockModalService.show.and.returnValue({ content: null } as any);
+      component.deleteMessage(mockDefinitions.Definitions[0] as any);
+      expect(mockModalService.show).toHaveBeenCalled();
+    });
+
+    it('should call deleteMessageBoardMessages when user confirms Delete', () => {
+      mockModalService.show.and.returnValue({ content: { value: 'Delete' } } as any);
+      component.deleteMessage(mockDefinitions.Definitions[0] as any);
+      mockModalService.onHidden.emit();
+      expect(mockMessageBoardService.deleteMessageBoardMessages).toHaveBeenCalledWith(
+        [mockDefinitions.Definitions[0] as any]
+      );
+    });
+
+    it('should reload messages after a successful delete', () => {
+      mockModalService.show.and.returnValue({ content: { value: 'Delete' } } as any);
+      mockMessageBoardService.getMessageBoardDefinitions.calls.reset();
+      component.deleteMessage(mockDefinitions.Definitions[0] as any);
+      mockModalService.onHidden.emit();
+      expect(mockMessageBoardService.getMessageBoardDefinitions).toHaveBeenCalled();
+    });
+
+    it('should NOT call deleteMessageBoardMessages when user cancels', () => {
+      mockModalService.show.and.returnValue({ content: { value: 'Cancel' } } as any);
+      component.deleteMessage(mockDefinitions.Definitions[0] as any);
+      mockModalService.onHidden.emit();
+      expect(mockMessageBoardService.deleteMessageBoardMessages).not.toHaveBeenCalled();
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // Authorization
+  // ─────────────────────────────────────────────────────────────────────────────
+  describe('Authorization', () => {
+    beforeEach(() => fixture.detectChanges());
+
+    it('should return true for isAuthor when user is the message author', () => {
+      const message = { From: { OID: 100 } };
+      expect(component.isAuthor(message as any)).toBeTrue();
+    });
+
+    it('should return false for isAuthor when user is not the message author', () => {
+      const message = { From: { OID: 999 } };
+      expect(component.isAuthor(message as any)).toBeFalse();
+    });
+
+    it('should allow modify for author', () => {
+      const message = { From: { OID: 100 } };
+      expect(component.canModify(message as any)).toBeTrue();
+    });
+
+    it('should allow modify for non-author with MBALL', () => {
+      const message = { From: { OID: 999 } };
+      expect(component.canModify(message as any)).toBeTrue();
+    });
+
+    it('should deny modify for non-author without MBALL', () => {
+      component.hasMBALL.set(false);
+      const message = { From: { OID: 999 } };
+      expect(component.canModify(message as any)).toBeFalse();
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // Session Storage State
+  // ─────────────────────────────────────────────────────────────────────────────
+  describe('Session Storage State', () => {
+    beforeEach(() => fixture.detectChanges());
+
+    it('should return current filter state from getDataToStore', () => {
+      component.selectedFilter.set('all');
+      component.includeExpired.set(true);
+      component.searchInputValue.set('foo');
+      const data = component['getDataToStore']() as any;
+      expect(data.selectedFilter).toBe('all');
+      expect(data.includeExpired).toBeTrue();
+      expect(data.searchText).toBe('foo');
+    });
+
+    it('should set pendingEntry to undefined when no form snapshot exists', () => {
+      mockSidebarCommentService.getMessageBoardFormSnapshot.and.returnValue(null);
+      const data = component['getDataToStore']() as any;
+      expect(data.pendingEntry).toBeUndefined();
+    });
+
+    it('should include the snapshot in pendingEntry when the entry panel has one', () => {
+      const snapshot = { isCreateMode: true, subject: 'draft' } as any;
+      mockSidebarCommentService.getMessageBoardFormSnapshot.and.returnValue(snapshot);
+      const data = component['getDataToStore']() as any;
+      expect(data.pendingEntry).toBe(snapshot);
+    });
+
+    it('should restore selectedFilter, includeExpired, and searchText from storage', () => {
+      const storedState = { selectedFilter: 'all', includeExpired: true, searchText: 'hello' };
+      spyOn(component as any, 'getStoredData').and.returnValue(storedState);
+      component['assignDataFromStorage']();
+      expect(component.selectedFilter()).toBe('all');
+      expect(component.includeExpired()).toBeTrue();
+      expect(component.searchInputValue()).toBe('hello');
+    });
+
+    it('should not change defaults when storedData is null', () => {
+      spyOn(component as any, 'getStoredData').and.returnValue(null);
+      component['assignDataFromStorage']();
+      expect(component.selectedFilter()).toBe('sentByYou');
+      expect(component.includeExpired()).toBeFalse();
+    });
+
+    it('should reopen sidebar when pendingEntry is present in stored state', () => {
+      const snapshot = { isCreateMode: true, recipients: [], subject: 'draft' } as any;
+      const storedState = { selectedFilter: 'sentByYou', pendingEntry: snapshot };
+      spyOn(component as any, 'getStoredData').and.returnValue(storedState);
+      component['assignDataFromStorage']();
+      expect(mockSidebarCommentService.setMessageBoardFormSnapshot).toHaveBeenCalledWith(snapshot);
+      expect(mockSidebarCommentService.setMessageBoardSidebarStatus).toHaveBeenCalledWith(true);
+      expect(mockSidebarCommentService.setMessageBoardDetails).toHaveBeenCalled();
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // onHelp
+  // ─────────────────────────────────────────────────────────────────────────────
+  describe('onHelp', () => {
+    it('should call loadHelpDocument with empty string', () => {
+      fixture.detectChanges();
+      const helpService = TestBed.inject(HelpService);
+      component.onHelp();
+      expect(helpService.loadHelpDocument).toHaveBeenCalledWith('');
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // Module exit
+  // ─────────────────────────────────────────────────────────────────────────────
+  describe('Module exit', () => {
+    beforeEach(() => fixture.detectChanges());
+
+    it('should exit immediately when the entry panel is closed', fakeAsync(() => {
+      component.onCancel();
+      tick(100);
+      expect(mockSidebarCommentService.requestCloseMessageBoardSidebar).not.toHaveBeenCalled();
+      expect(mockSidebarCommentService.setMessageBoardSidebarStatus).toHaveBeenCalledWith(false);
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['/home']);
+    }));
+
+    it('should ask the entry panel to close first and not exit until it does', fakeAsync(() => {
+      component.openCreatePanel();
+      mockRouter.navigate.calls.reset();
+
+      component.onCancel();
+      tick(100);
+      expect(mockSidebarCommentService.requestCloseMessageBoardSidebar).toHaveBeenCalled();
+      expect(mockRouter.navigate).not.toHaveBeenCalled();
+
+      sidebarStatus.next(false);
+      tick(100);
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['/home']);
+    }));
+
+    it('should abandon the exit when the entry panel declines to close', fakeAsync(() => {
+      component.openCreatePanel();
+      mockRouter.navigate.calls.reset();
+
+      component.onCancel();
+      messageBoardCloseDeclined.next();
+      tick(100);
+      expect(mockRouter.navigate).not.toHaveBeenCalled();
+    }));
+
+    it('should not exit when the panel is closed by its own X after a declined exit', fakeAsync(() => {
+      component.openCreatePanel();
+      mockRouter.navigate.calls.reset();
+
+      component.onCancel();
+      messageBoardCloseDeclined.next();
+      sidebarStatus.next(false);
+      tick(100);
+      expect(mockRouter.navigate).not.toHaveBeenCalled();
+    }));
+
+    it('should route the footer pill X through the same exit path', fakeAsync(() => {
+      component.openCreatePanel();
+      mockRouter.navigate.calls.reset();
+
+      mockOpenItems.pillCloseEvent.next({ id: component.footerItemIndex, closeDirtyForm: false });
+      tick(100);
+      expect(mockSidebarCommentService.requestCloseMessageBoardSidebar).toHaveBeenCalled();
+      expect(mockRouter.navigate).not.toHaveBeenCalled();
+    }));
+
+    it('should navigate to the return route when one is available', fakeAsync(() => {
+      spyOn(component as any, 'getReturnRoute').and.returnValue('/other-module');
+      component.onCancel();
+      tick(100);
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['/other-module']);
+    }));
+
+    it('should fall back to /home when return route is empty', fakeAsync(() => {
+      spyOn(component as any, 'getReturnRoute').and.returnValue('');
+      component.onCancel();
+      tick(100);
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['/home']);
+    }));
+  });
+});

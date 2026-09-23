@@ -1,0 +1,226 @@
+<!-- Page Header -->
+<div class="message-board-container">
+  <div class="message-board-content">
+    <!-- Page Title and Help -->
+    <div class="page-header">
+      <h1 class="page-title">Message Board</h1>
+      <div class="page-actions">
+        <sympl-tertiary-button
+          icon="si-help-circle"
+          text="Help"
+          aria-label="Open Help Document"
+          (click)="onHelp()"
+        >
+        </sympl-tertiary-button>
+      </div>
+    </div>
+
+    <!-- Toolbar -->
+    <div class="message-board-toolbar">
+      <div class="toolbar-left">
+        <!-- Subject Search -->
+        <div class="search-field">
+          <label class="search-label">Search by subject</label>
+          <div class="search-input-wrapper">
+            <cm-text
+              [value]="searchInputValue()"
+              (changed)="onSearchInputChange($event)"
+              placeholder="Filter by subject..."
+            ></cm-text>
+          </div>
+        </div>
+
+        <!-- Display Filter -->
+        <div class="filter-group">
+          <label class="filter-label">Display messages</label>
+          <div class="status-filters" role="group" aria-label="Filter messages by display type">
+            @if (hasMBALL()) {
+            <button
+              type="button"
+              class="status-filter-btn"
+              [class.is-active]="selectedFilter() === 'all'"
+              [attr.aria-pressed]="selectedFilter() === 'all'"
+              (click)="onFilterChange('all')"
+            >
+              ALL
+            </button>
+            }
+            <button
+              type="button"
+              class="status-filter-btn"
+              [class.is-active]="selectedFilter() === 'sentByYou'"
+              [attr.aria-pressed]="selectedFilter() === 'sentByYou'"
+              (click)="onFilterChange('sentByYou')"
+            >
+              SENT BY YOU
+            </button>
+            <button
+              type="button"
+              class="status-filter-btn"
+              [class.is-active]="selectedFilter() === 'sentToYou'"
+              [attr.aria-pressed]="selectedFilter() === 'sentToYou'"
+              (click)="onFilterChange('sentToYou')"
+            >
+              SENT TO YOU
+            </button>
+          </div>
+        </div>
+
+        <!-- Include Expired -->
+        <div class="checkbox-wrapper">
+          <sympl-check-box
+            label="Include Expired Messages"
+            [value]="includeExpired()"
+            (symplvalue)="onIncludeExpiredChange($event.detail)"
+          ></sympl-check-box>
+        </div>
+      </div>
+
+      <!-- Create Message -->
+      <div class="toolbar-right">
+        <sympl-primary-button
+          text="Create message"
+          icon="si-plus"
+          (click)="openCreatePanel()"
+        ></sympl-primary-button>
+      </div>
+    </div>
+
+    <!-- Messages Table -->
+    <div class="message-board-table">
+      <p-table
+        class="overflow-class table-selector"
+        [value]="filteredMessages()"
+        [sortMode]="'single'"
+        [loading]="isLoading()"
+        [scrollable]="true"
+        scrollHeight="flex"
+        [columnResizeMode]="'expand'"
+        responsiveLayout="scroll"
+        [customSort]="true"
+        (onSort)="customSort($event)"
+      >
+        <ng-template pTemplate="header">
+          <tr>
+            <th class="border-gap end-date-width" pSortableColumn="EndDate">
+              <div class="th-content">
+                End date
+                <i
+                  class="si-sm"
+                  [ngClass]="{
+                    'si-arrow-up-down': sortField !== 'EndDate' || sortOrder === null,
+                    'si-arrow-up': sortField === 'EndDate' && sortOrder === 1,
+                    'si-arrow-down': sortField === 'EndDate' && sortOrder === -1
+                  }"
+                ></i>
+              </div>
+              <span class="border-space-between"></span>
+            </th>
+            <th class="border-gap end-time-width" pSortableColumn="EndTime">
+              <div class="th-content">
+                End time
+                <i
+                  class="si-sm"
+                  [ngClass]="{
+                    'si-arrow-up-down': sortField !== 'EndTime' || sortOrder === null,
+                    'si-arrow-up': sortField === 'EndTime' && sortOrder === 1,
+                    'si-arrow-down': sortField === 'EndTime' && sortOrder === -1
+                  }"
+                ></i>
+              </div>
+              <span class="border-space-between"></span>
+            </th>
+            <th class="border-gap from-width" pSortableColumn="From.Name">
+              <div class="th-content">
+                From
+                <i
+                  class="si-sm"
+                  [ngClass]="{
+                    'si-arrow-up-down': sortField !== 'From.Name' || sortOrder === null,
+                    'si-arrow-up': sortField === 'From.Name' && sortOrder === 1,
+                    'si-arrow-down': sortField === 'From.Name' && sortOrder === -1
+                  }"
+                ></i>
+              </div>
+              <span class="border-space-between"></span>
+            </th>
+            <th class="border-gap" pSortableColumn="Subject">
+              <div class="th-content">
+                Subject
+                <i
+                  class="si-sm"
+                  [ngClass]="{
+                    'si-arrow-up-down': sortField !== 'Subject' || sortOrder === null,
+                    'si-arrow-up': sortField === 'Subject' && sortOrder === 1,
+                    'si-arrow-down': sortField === 'Subject' && sortOrder === -1
+                  }"
+                ></i>
+              </div>
+              <span class="border-space-between"></span>
+            </th>
+            <th class="actions-width">Actions</th>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="body" let-message>
+          <tr class="align-top" [class.expired-row]="isExpired(message)" (dblclick)="openEditPanel(message)">
+            <td class="p-2"><span class="cell-text">{{ message.EndDate ? (message.EndDate | date: 'M/d/yyyy') : '' }}</span></td>
+            <td class="p-2"><span class="cell-text">{{ formatTime(message.EndTime) }}</span></td>
+            <td class="p-2"><span class="cell-text">{{ message.From?.Name }}</span></td>
+            <td class="p-2 subject-col">
+              <div class="subject-cell">
+                <span class="cell-text">{{ message.Subject }}</span>
+                @if (isExpired(message)) {
+                  <span class="expired-badge">Expired</span>
+                }
+              </div>
+            </td>
+            <td class="p-2 actions-col">
+              <div class="action-buttons">
+                <sympl-tertiary-button
+                  icon="si-pencil"
+                  text="Edit"
+                  size="sm"
+                  (click)="openEditPanel(message)"
+                ></sympl-tertiary-button>
+                @if (canModify(message)) {
+                <sympl-tertiary-button
+                  icon="si-trash-2"
+                  text="Delete"
+                  size="sm"
+                  (click)="deleteMessage(message)"
+                ></sympl-tertiary-button>
+                }
+              </div>
+            </td>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="5" class="empty-message">
+              @if (isLoading()) {
+                Loading messages...
+              } @else {
+                No messages found.
+              }
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+
+    <!-- bottom bar (page actions) -->
+    <div class="message-board-footer bottom-buttons global-actions">
+      <div class="button-section d-flex justify-content-end">
+        <sympl-tertiary-button
+          type="button"
+          text="Cancel"
+          class="text-nowrap"
+          aria-label="Close Message Board"
+          (click)="onCancel()"
+        ></sympl-tertiary-button>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,574 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { ReactiveFormsModule } from '@angular/forms';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { EventEmitter } from '@angular/core';
+import { of, Subject, throwError } from 'rxjs';
+import { MessageBoardEntryPanelComponent } from './message-board-entry-panel.component';
+import { MessageBoardService } from 'src/cm-services/message-board/message-board.service';
+import { AuthenticationService } from 'src/cm-services/public-api';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { CMValidators } from 'src/cm-core/classes/validators';
+import { CoreService } from 'src/cm-services/public-api';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+import { EnvironmentService } from 'src/cm-services/core/environment.service';
+import {
+  CoreService as ApiCoreService,
+  HomeService as ApiHomeService,
+} from 'projects/cm-midas-api';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { DictionaryService } from 'src/cm-services/core/dictionary.service';
+import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
+
+describe('MessageBoardEntryPanelComponent', () => {
+  let component: MessageBoardEntryPanelComponent;
+  let fixture: ComponentFixture<MessageBoardEntryPanelComponent>;
+  let mockMessageBoardService: jasmine.SpyObj<MessageBoardService>;
+  let mockAuthService: any;
+  let mockModalService: any;
+
+  const mockMessageData = {
+    ReferenceID: 1,
+    Subject: 'Test Subject',
+    Message: 'Test message body',
+    StartDate: '2026-09-01',
+    StartTime: '08:00',
+    EndDate: '2026-12-31',
+    EndTime: '17:00',
+    SendToAll: false,
+    From: { OID: 100, DisplayValue: 'Admin' },
+  };
+
+  const mockRecipients = [
+    { Recipient: { OID: 1, DisplayValue: 'Smith, J' }, IsGroup: false },
+  ];
+
+  const setInputs = (
+    isCreateMode: boolean,
+    messageData: any = null,
+    recipients: any[] = []
+  ) => {
+    fixture.componentRef.setInput('isCreateMode', isCreateMode);
+    fixture.componentRef.setInput('messageData', messageData);
+    fixture.componentRef.setInput('recipients', recipients);
+    fixture.detectChanges();
+  };
+
+  beforeEach(async () => {
+    mockMessageBoardService = jasmine.createSpyObj('MessageBoardService', [
+      'saveMessageBoardMessage',
+      'setupMessageBoardRecipientDLU',
+    ]);
+    mockAuthService = {
+      getUser: jasmine.createSpy('getUser').and.returnValue({ OID: 100 }),
+      hasFunctionOrWorklistFunctionSecurity: jasmine.createSpy('hasFunctionOrWorklistFunctionSecurity').and.returnValue(true),
+    };
+    mockModalService = {
+      show: jasmine.createSpy('show').and.returnValue({ content: { value: 'No' } }),
+      onHidden: new EventEmitter<any>(),
+    };
+
+    mockMessageBoardService.saveMessageBoardMessage.and.returnValue(of(true));
+    mockMessageBoardService.setupMessageBoardRecipientDLU.and.returnValue(of(null));
+
+    const mockCoreService: any = {
+      userHasSecurityForPatient: jasmine.createSpy('userHasSecurityForPatient'),
+      userHasSecurityForEncounter: jasmine.createSpy('userHasSecurityForEncounter'),
+    };
+    const mockCommonPropertiesService: any = {
+      commentTextArea: new Subject<any>(),
+      getInvalidCacheChars: jasmine.createSpy('getInvalidCacheChars').and.returnValue(''),
+      getShowFavorites: jasmine.createSpy('getShowFavorites').and.returnValue(false),
+      getShowReminderNotes: jasmine.createSpy('getShowReminderNotes').and.returnValue(false),
+    };
+    const mockEnvironmentService: any = {
+      Config: { ApiUrl: '' },
+    };
+    const mockApiCoreService: any = {
+      dictionaryLookup: jasmine.createSpy('dictionaryLookup').and.returnValue(of(null)),
+      dictionariesLookup: jasmine.createSpy('dictionariesLookup').and.returnValue(of(null)),
+      getDictionaryDefinition: jasmine.createSpy('getDictionaryDefinition').and.returnValue(of(null)),
+    };
+
+    await TestBed.configureTestingModule({
+      imports: [MessageBoardEntryPanelComponent, ReactiveFormsModule],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: MessageBoardService, useValue: mockMessageBoardService },
+        { provide: AuthenticationService, useValue: mockAuthService },
+        { provide: BsModalService, useValue: mockModalService },
+        { provide: CoreService, useValue: mockCoreService },
+        { provide: ApiCoreService, useValue: mockApiCoreService },
+        { provide: ApiHomeService, useValue: {} },
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { paramMap: convertToParamMap({}) }, params: of({}) },
+        },
+        {
+          provide: Router,
+          useValue: jasmine.createSpyObj('Router', ['navigate', 'navigateByUrl']),
+        },
+        {
+          provide: DictionaryService,
+          useValue: {
+            updateFavoriteList: jasmine
+              .createSpy('updateFavoriteList')
+              .and.callFake((items: unknown) => items),
+          },
+        },
+        { provide: CommonPropertiesService, useValue: mockCommonPropertiesService },
+        { provide: EnvironmentService, useValue: mockEnvironmentService },
+        CMValidators,
+      ],
+      schemas: [NO_ERRORS_SCHEMA],
+    })
+      // CmCoreModule's ModalModule.forRoot() shadows the BsModalService provider above.
+      .overrideProvider(BsModalService, { useValue: mockModalService })
+      .compileComponents();
+
+    fixture = TestBed.createComponent(MessageBoardEntryPanelComponent);
+    component = fixture.componentInstance;
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // CREATE MODE
+  // ─────────────────────────────────────────────────────────────────────────────
+  describe('CREATE MODE', () => {
+    beforeEach(() => setInputs(true));
+
+    it('should create the component', () => {
+      expect(component).toBeTruthy();
+    });
+
+    it('should initialize form with empty subject', () => {
+      expect(component.entryForm().get('subject')?.value).toBe('');
+    });
+
+    it('should initialize form with empty message', () => {
+      expect(component.entryForm().get('message')?.value).toBe('');
+    });
+
+    it('should leave startDate empty so the user supplies it', () => {
+      expect(component.entryForm().get('startDate')?.value).toBeNull();
+    });
+
+    it('should initialize sendToAll as false', () => {
+      expect(component.entryForm().get('sendToAll')?.value).toBeFalse();
+    });
+
+    it('should initialize recipientList as empty', () => {
+      expect(component.recipientList()).toEqual([]);
+    });
+
+    it('should not be read-only in create mode', () => {
+      expect(component.isReadOnly()).toBeFalse();
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // EDIT MODE
+  // ─────────────────────────────────────────────────────────────────────────────
+  describe('EDIT MODE', () => {
+    beforeEach(() => setInputs(false, mockMessageData, mockRecipients));
+
+    it('should pre-populate subject from messageData', () => {
+      expect(component.entryForm().get('subject')?.value).toBe('Test Subject');
+    });
+
+    it('should pre-populate message from messageData', () => {
+      expect(component.entryForm().get('message')?.value).toBe('Test message body');
+    });
+
+    it('should pre-populate sendToAll from messageData', () => {
+      expect(component.entryForm().get('sendToAll')?.value).toBeFalse();
+    });
+
+    it('should pre-populate recipientList from recipients input', () => {
+      expect(component.recipientList().length).toBe(1);
+    });
+
+    it('should not be read-only when user is author', () => {
+      expect(component.isReadOnly()).toBeFalse();
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // AUTHORIZATION
+  // ─────────────────────────────────────────────────────────────────────────────
+  describe('AUTHORIZATION', () => {
+    it('should set read-only when user is not author and has no MBALL', () => {
+      mockAuthService.getUser.and.returnValue({ OID: 999 });
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+      setInputs(false, mockMessageData);
+
+      expect(component.isReadOnly()).toBeTrue();
+    });
+
+    it('should disable form controls when read-only', () => {
+      mockAuthService.getUser.and.returnValue({ OID: 999 });
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+      setInputs(false, mockMessageData);
+
+      expect(component.entryForm().disabled).toBeTrue();
+    });
+
+    it('should allow editing when user is not author but has MBALL', () => {
+      mockAuthService.getUser.and.returnValue({ OID: 999 });
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
+      setInputs(false, mockMessageData);
+
+      expect(component.isReadOnly()).toBeFalse();
+    });
+
+    it('should always be editable in create mode regardless of auth', () => {
+      mockAuthService.getUser.and.returnValue({ OID: 999 });
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+      setInputs(true, null);
+
+      expect(component.isReadOnly()).toBeFalse();
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // VALIDATION
+  // ─────────────────────────────────────────────────────────────────────────────
+  describe('VALIDATION', () => {
+    beforeEach(() => setInputs(true));
+
+    it('should require subject field', () => {
+      component.entryForm().get('subject')?.setValue('');
+      expect(component.entryForm().get('subject')?.hasError('required')).toBeTrue();
+    });
+
+    it('should require startDate', () => {
+      component.entryForm().get('startDate')?.setValue(null);
+      expect(component.entryForm().get('startDate')?.hasError('required')).toBeTrue();
+    });
+
+    it('should require endDate', () => {
+      component.entryForm().get('endDate')?.setValue(null);
+      expect(component.entryForm().get('endDate')?.hasError('required')).toBeTrue();
+    });
+
+    it('should flag the range when end date is before start date', () => {
+      fillValidEntry();
+      component.entryForm().get('endDate')?.setValue(new Date('2026-08-01'));
+      expect(component.entryForm().hasError('dateRangeInvalid')).toBeTrue();
+    });
+
+    it('should flag the range when end time is before start time on the same date', () => {
+      fillValidEntry();
+      component.entryForm().get('endDate')?.setValue(new Date('2026-09-01'));
+      component.entryForm().get('endTime')?.setValue('7:00 AM');
+      expect(component.entryForm().getError('dateRangeInvalid')).toBe(
+        'End Date/Time cannot be before Start Date/Time.'
+      );
+    });
+
+    it('should not flag the range when end time is after start time on the same date', () => {
+      fillValidEntry();
+      component.entryForm().get('endDate')?.setValue(new Date('2026-09-01'));
+      component.entryForm().get('endTime')?.setValue('9:00 AM');
+      expect(component.entryForm().hasError('dateRangeInvalid')).toBeFalse();
+    });
+
+    it('should expose the range error for the End Date slot and clear it once valid', () => {
+      fillValidEntry();
+      component.entryForm().get('endDate')?.setValue(new Date('2026-09-01'));
+      component.entryForm().get('endTime')?.setValue('7:00 AM');
+      expect(component['dateRangeError']()).toBe('End Date/Time cannot be before Start Date/Time.');
+
+      component.entryForm().get('endTime')?.setValue('9:00 AM');
+      expect(component['dateRangeError']()).toBe('');
+    });
+
+    it('should not save when end time is before start time on the same date', () => {
+      fillValidEntry();
+      component.entryForm().get('endDate')?.setValue(new Date('2026-09-01'));
+      component.entryForm().get('endTime')?.setValue('7:00 AM');
+      component.onSendToAllChange(true);
+      component.onSave();
+      expect(component.submittedInvalid()).toBeTrue();
+      expect(mockMessageBoardService.saveMessageBoardMessage).not.toHaveBeenCalled();
+    });
+
+    it('should not save when form is invalid', () => {
+      component.entryForm().get('subject')?.setValue('');
+      component.onSave();
+      expect(component.submittedInvalid()).toBeTrue();
+      expect(mockMessageBoardService.saveMessageBoardMessage).not.toHaveBeenCalled();
+    });
+
+    it('should not save when sendToAll is false and no recipients', () => {
+      fillValidEntry();
+      component.onSendToAllChange(false);
+      component.recipientList.set([]);
+      component.onSave();
+      expect(component.submittedInvalid()).toBeTrue();
+      expect(mockMessageBoardService.saveMessageBoardMessage).not.toHaveBeenCalled();
+    });
+
+    it('should allow save when sendToAll is true and no recipients', () => {
+      fillValidEntry();
+      component.onSendToAllChange(true);
+      component.recipientList.set([]);
+      component.onSave();
+      expect(mockMessageBoardService.saveMessageBoardMessage).toHaveBeenCalled();
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // SAVE FLOW
+  // ─────────────────────────────────────────────────────────────────────────────
+  describe('SAVE FLOW', () => {
+    beforeEach(() => setInputs(true));
+
+    it('should call saveMessageBoardMessage on valid save', () => {
+      fillValidEntry();
+      component.onSendToAllChange(true);
+      component.onSave();
+      expect(mockMessageBoardService.saveMessageBoardMessage).toHaveBeenCalled();
+    });
+
+    it('should emit saved event on successful save', () => {
+      spyOn(component.saved, 'emit');
+      fillValidEntry();
+      component.onSendToAllChange(true);
+      component.onSave();
+      expect(component.saved.emit).toHaveBeenCalled();
+    });
+
+    it('should reset isSaving to false on successful save', () => {
+      fillValidEntry();
+      component.onSendToAllChange(true);
+      component.onSave();
+      expect(component.isSaving()).toBeFalse();
+    });
+
+    it('should not call service when isSaving is already true (guard against double-submit)', () => {
+      fillValidEntry();
+      component.onSendToAllChange(true);
+      component.isSaving.set(true);
+      component.onSave();
+      expect(mockMessageBoardService.saveMessageBoardMessage).not.toHaveBeenCalled();
+    });
+
+    it('should emit closeDeclined and reset isSaving on save error', () => {
+      spyOn(component.closeDeclined, 'emit');
+      mockMessageBoardService.saveMessageBoardMessage.and.returnValue(
+        throwError(() => new Error('save failed'))
+      );
+      fillValidEntry();
+      component.onSendToAllChange(true);
+      component.onSave();
+      expect(component.closeDeclined.emit).toHaveBeenCalled();
+      expect(component.isSaving()).toBeFalse();
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // sendToAll toggle
+  // ─────────────────────────────────────────────────────────────────────────────
+  describe('onSendToAllChange', () => {
+    beforeEach(() => setInputs(true));
+
+    it('should set sendToAll signal to true', () => {
+      component.onSendToAllChange(true);
+      expect(component.sendToAll()).toBeTrue();
+    });
+
+    it('should sync the form control value with the signal', () => {
+      component.onSendToAllChange(true);
+      expect(component.entryForm().get('sendToAll')?.value).toBeTrue();
+    });
+
+    it('should mark formDirty when toggled', () => {
+      component.onSendToAllChange(true);
+      expect(component.formDirty()).toBeTrue();
+    });
+
+    it('should set sendToAll back to false', () => {
+      component.onSendToAllChange(true);
+      component.onSendToAllChange(false);
+      expect(component.sendToAll()).toBeFalse();
+      expect(component.entryForm().get('sendToAll')?.value).toBeFalse();
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // CANCEL FLOW
+  // ─────────────────────────────────────────────────────────────────────────────
+  describe('CANCEL FLOW', () => {
+    beforeEach(() => setInputs(true));
+
+    it('should emit cancelled immediately when form is not dirty', () => {
+      spyOn(component.cancelled, 'emit');
+      component.onCancel();
+      expect(component.cancelled.emit).toHaveBeenCalled();
+    });
+
+    it('should show confirmation modal when form is dirty', () => {
+      component.entryForm().get('subject')?.setValue('Changed');
+      component.entryForm().markAsDirty();
+      component.onCancel();
+      expect(mockModalService.show).toHaveBeenCalled();
+    });
+
+    it('should emit cancelled when the user chooses Discard', () => {
+      spyOn(component.cancelled, 'emit');
+      mockModalService.show.and.returnValue({ content: { value: 'Discard' } });
+      component.entryForm().markAsDirty();
+      component.onCancel();
+      mockModalService.onHidden.emit();
+      expect(component.cancelled.emit).toHaveBeenCalled();
+    });
+
+    it('should emit closeDeclined when the user backs out of the prompt (Cancel button)', () => {
+      spyOn(component.closeDeclined, 'emit');
+      spyOn(component.cancelled, 'emit');
+      mockModalService.show.and.returnValue({ content: { value: 'Cancel' } });
+      component.entryForm().markAsDirty();
+      component.onCancel();
+      mockModalService.onHidden.emit();
+      expect(component.closeDeclined.emit).toHaveBeenCalled();
+      expect(component.cancelled.emit).not.toHaveBeenCalled();
+    });
+
+    it('should emit closeDeclined when saving on close fails validation', () => {
+      spyOn(component.closeDeclined, 'emit');
+      mockModalService.show.and.returnValue({ content: { value: 'Save' } });
+      component.entryForm().get('subject')?.setValue('');
+      component.entryForm().markAsDirty();
+      component.onCancel();
+      mockModalService.onHidden.emit();
+      expect(mockMessageBoardService.saveMessageBoardMessage).not.toHaveBeenCalled();
+      expect(component.closeDeclined.emit).toHaveBeenCalled();
+    });
+
+    it('should emit saved when saving on close succeeds', () => {
+      spyOn(component.saved, 'emit');
+      spyOn(component.closeDeclined, 'emit');
+      mockModalService.show.and.returnValue({ content: { value: 'Save' } });
+      fillValidEntry();
+      component.onSendToAllChange(true);
+      component.entryForm().markAsDirty();
+      component.onCancel();
+      mockModalService.onHidden.emit();
+      expect(component.saved.emit).toHaveBeenCalled();
+      expect(component.closeDeclined.emit).not.toHaveBeenCalled();
+    });
+
+    it('should emit closeDeclined when the save request errors', () => {
+      spyOn(component.closeDeclined, 'emit');
+      mockMessageBoardService.saveMessageBoardMessage.and.returnValue(
+        throwError(() => new Error('save failed'))
+      );
+      mockModalService.show.and.returnValue({ content: { value: 'Save' } });
+      fillValidEntry();
+      component.onSendToAllChange(true);
+      component.entryForm().markAsDirty();
+      component.onCancel();
+      mockModalService.onHidden.emit();
+      expect(component.closeDeclined.emit).toHaveBeenCalled();
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // RECIPIENTS
+  // ─────────────────────────────────────────────────────────────────────────────
+  describe('RECIPIENTS', () => {
+    beforeEach(() => setInputs(false, mockMessageData, mockRecipients));
+
+    it('should remove recipient at index', () => {
+      expect(component.recipientList().length).toBe(1);
+      component.removeRecipient(0);
+      expect(component.recipientList().length).toBe(0);
+    });
+
+    it('should mark formDirty after removing a recipient', () => {
+      component.formDirty.set(false);
+      component.removeRecipient(0);
+      expect(component.formDirty()).toBeTrue();
+    });
+
+    it('should show recipients section when sendToAll is false', () => {
+      expect(component.sendToAll()).toBeFalse();
+    });
+
+    it('should hide recipients section when sendToAll is true', () => {
+      component.onSendToAllChange(true);
+      expect(component.sendToAll()).toBeTrue();
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // selectedIds (computed)
+  // ─────────────────────────────────────────────────────────────────────────────
+  describe('selectedIds', () => {
+    it('should return OIDs from the recipient list', () => {
+      setInputs(false, mockMessageData, mockRecipients);
+      expect(component.selectedIds()).toContain(1);
+    });
+
+    it('should return empty array when recipientList is empty', () => {
+      setInputs(true);
+      expect(component.selectedIds()).toEqual([]);
+    });
+
+    it('should exclude entries with a falsy OID', () => {
+      setInputs(true);
+      component.recipientList.set([{ Recipient: { OID: null }, IsGroup: false }] as any);
+      expect(component.selectedIds()).toEqual([]);
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // onRecipientSelected
+  // ─────────────────────────────────────────────────────────────────────────────
+  describe('onRecipientSelected', () => {
+    beforeEach(() => setInputs(false, mockMessageData, []));
+
+    it('should do nothing when term is null', () => {
+      component.onRecipientSelected(null as any);
+      expect(component.recipientList().length).toBe(0);
+    });
+
+    it('should do nothing when term.OID is falsy', () => {
+      component.onRecipientSelected({ OID: null, DisplayValue: 'Ghost' } as any);
+      expect(component.recipientList().length).toBe(0);
+    });
+
+    it('should not add a recipient whose OID is already selected', () => {
+      component.recipientList.set([{ Recipient: { OID: 42 }, IsGroup: false }] as any);
+      component.onRecipientSelected({ OID: 42, DisplayValue: 'Jones' } as any);
+      expect(component.recipientList().length).toBe(1);
+    });
+
+    it('should add a new recipient and reset the search control', () => {
+      component.onRecipientSelected({ OID: 99, DisplayValue: 'New User' } as any);
+      expect(component.recipientList().length).toBe(1);
+      expect(component.recipientList()[0].Recipient?.OID).toBe(99);
+      expect(component.recipientSearch.value).toBeNull();
+    });
+
+    it('should mark formDirty after adding a recipient', () => {
+      component.formDirty.set(false);
+      component.onRecipientSelected({ OID: 99, DisplayValue: 'New User' } as any);
+      expect(component.formDirty()).toBeTrue();
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // helpers
+  // ─────────────────────────────────────────────────────────────────────────────
+  function fillValidEntry(): void {
+    const form = component.entryForm();
+    form.get('subject')?.setValue('Valid Subject');
+    form.get('startDate')?.setValue(new Date('2026-09-01'));
+    form.get('startTime')?.setValue('8:00 AM');
+    form.get('endDate')?.setValue(new Date('2026-12-31'));
+    form.get('endTime')?.setValue('5:00 PM');
+  }
+});

@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { Inject, Injectable, signal } from '@angular/core';
 import { BehaviorSubject, Observable, Subject } from 'rxjs';
-import { CommentsObj, CrossTabObj, DocumentObj } from 'src/cm-model/sidebarComments';
+import { CommentsObj, CrossTabObj, DocumentObj, MessageBoardEntryObj, MessageBoardFormSnapshot } from 'src/cm-model/sidebarComments';
 import { DictTerm } from 'projects/cm-midas-api';
 
 /** Selected item from sidebar (crosstab or provider) */
@@ -55,12 +55,37 @@ export class SidebarCommentsService {
   readonly #moveEncounterCloseRequest = new Subject<void>();
   readonly moveEncounterCloseRequest$ = this.#moveEncounterCloseRequest.asObservable();
 
+  /** Display Jobs' docked session panel (Users tab), coordinated with Favorites/Notifications the same
+   * bidirectional way Move Encounter's panel is: opening this panel force-closes Favorites, and opening
+   * Favorites requests this panel close itself (via `displayJobsSessionCloseRequest$`), reopening
+   * Favorites once it has. */
+  showDisplayJobsSessionSidebar = new BehaviorSubject<boolean>(false);
+
+  readonly #displayJobsSessionCloseRequest = new Subject<void>();
+  readonly displayJobsSessionCloseRequest$ = this.#displayJobsSessionCloseRequest.asObservable();
+
   crossTabDetails = new BehaviorSubject<CrossTabObj | null>(null);
 
   crossTabCheckedCount = signal<number>(0);
 
   readonly #crossTabCloseRequest = new Subject<void>();
   readonly crossTabCloseRequest$ = this.#crossTabCloseRequest.asObservable();
+
+  showMessageBoardSidebar = new BehaviorSubject<boolean>(false);
+  messageBoardDetails = new Subject<MessageBoardEntryObj>();
+  readonly #messageBoardSaved = new Subject<void>();
+  readonly messageBoardSaved$ = this.#messageBoardSaved.asObservable();
+
+  readonly #messageBoardCloseRequest = new Subject<void>();
+  readonly messageBoardCloseRequest$ = this.#messageBoardCloseRequest.asObservable();
+
+  readonly #messageBoardCloseDeclined = new Subject<void>();
+  readonly messageBoardCloseDeclined$ = this.#messageBoardCloseDeclined.asObservable();
+
+  readonly #messageBoardDirtyChanged = new Subject<boolean>();
+  readonly messageBoardDirtyChanged$ = this.#messageBoardDirtyChanged.asObservable();
+
+  readonly #messageBoardFormSnapshot = new BehaviorSubject<MessageBoardFormSnapshot | null>(null);
 
   readonly #showScheduleSidebar = new BehaviorSubject<boolean>(false);
   readonly #showGraphScheduleSidebar = new BehaviorSubject<boolean>(false);
@@ -124,6 +149,18 @@ export class SidebarCommentsService {
     this.#moveEncounterCloseRequest.next();
   }
 
+  getDisplayJobsSessionSidebarStatus(): Observable<boolean> {
+    return this.showDisplayJobsSessionSidebar.asObservable();
+  }
+
+  setDisplayJobsSessionSidebarStatus(state: boolean): void {
+    this.showDisplayJobsSessionSidebar.next(state);
+  }
+
+  requestCloseDisplayJobsSessionSidebar(): void {
+    this.#displayJobsSessionCloseRequest.next();
+  }
+
   getCrossTabSidebarStatus(): Observable<boolean> {
     return this.showCrossTabSidebar.asObservable();
   }
@@ -142,6 +179,50 @@ export class SidebarCommentsService {
 
   requestCloseCrossTabSidebar(): void {
     this.#crossTabCloseRequest.next();
+  }
+
+  getMessageBoardSidebarStatus(): Observable<boolean> {
+    return this.showMessageBoardSidebar.asObservable();
+  }
+
+  setMessageBoardSidebarStatus(state: boolean): void {
+    this.showMessageBoardSidebar.next(state);
+  }
+
+  getMessageBoardDetails(): Observable<MessageBoardEntryObj> {
+    return this.messageBoardDetails.asObservable();
+  }
+
+  setMessageBoardDetails(data: MessageBoardEntryObj): void {
+    this.messageBoardDetails.next(data);
+  }
+
+  notifyMessageBoardSaved(): void {
+    this.#messageBoardSaved.next();
+  }
+
+  requestCloseMessageBoardSidebar(): void {
+    this.#messageBoardCloseRequest.next();
+  }
+
+  notifyMessageBoardCloseDeclined(): void {
+    this.#messageBoardCloseDeclined.next();
+  }
+
+  notifyMessageBoardDirtyChanged(isDirty: boolean): void {
+    this.#messageBoardDirtyChanged.next(isDirty);
+  }
+
+  setMessageBoardFormSnapshot(snapshot: MessageBoardFormSnapshot | null): void {
+    this.#messageBoardFormSnapshot.next(snapshot);
+  }
+
+  getMessageBoardFormSnapshot(): MessageBoardFormSnapshot | null {
+    return this.#messageBoardFormSnapshot.getValue();
+  }
+
+  clearMessageBoardFormSnapshot(): void {
+    this.#messageBoardFormSnapshot.next(null);
   }
 
   getScheduleSidebarStatus(): Observable<boolean> {
