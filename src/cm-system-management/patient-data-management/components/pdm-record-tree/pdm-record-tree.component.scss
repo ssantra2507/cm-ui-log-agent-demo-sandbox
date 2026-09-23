@@ -42,9 +42,25 @@ $pane-muted-text: var(--alloy-alias-color-text-subtle, #6c757d);
    * Sized against the viewport, not against a fixed box. `min-height` is the floor for a short
    * viewport; `flex: 1 1 auto` lets the split take any slack the shell's own content-sized chain
    * leaves it rather than forcing that height on the page.
+   *
+   * The two panes are the same height by construction — `align-items: stretch` above gives both the
+   * cross size of this one flex line, and each pane keeps its own scrolling inside that box
+   * (`overflow: hidden` on the pane, `auto` on the scroller within). So a full tree scrolling next to
+   * an empty episode list is two equal boxes with different content, not two different heights.
+   *
+   * ⚠ The subtrahend is an **estimate of the chrome above and below**, in the same form
+   * `pt-explorer.component.scss:113-123` uses (`calc(100vh - 14.5rem)` … `20.25rem` for its three
+   * shell states). It is larger than Patient Explorer's because more chrome sits around this split:
+   * the app header and tab strip that Patient Explorer also has, plus this tab's warning banner,
+   * instruction line and patient card above, and the scope line and page footer below — roughly
+   * 85 + 48 + 56 + 24 + 72 + 32 + 64px of chrome plus padding. An earlier value of `30rem` left the
+   * panes visibly short. This has NOT been measured against a running app (see the report's
+   * verification boundaries); it is the one number here that wants a live check with
+   * `getBoundingClientRect()`, exactly as the sidebar width in
+   * `patient-data-management.component.scss` was measured.
    */
   flex: 1 1 auto;
-  height: calc(100dvh - 30rem);
+  height: calc(100dvh - 26rem);
   min-height: 15rem;
 }
 

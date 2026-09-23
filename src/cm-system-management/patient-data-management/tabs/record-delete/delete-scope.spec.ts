@@ -76,12 +76,23 @@ function episodeRow(overrides: Partial<EpisodeSelection> = {}): EpisodeSelection
   };
 }
 
+/**
+ * The patient the tab loaded the tree for. Deliberately DIFFERENT from the fixtures' own `patientOID`
+ * (1234) so a test can tell which of the two a scope actually used.
+ */
+const TAB_PATIENT_OID = 19268;
+
 function scopeFromTree(overrides: Partial<RecordTreeSelection> = {}): DeleteScope {
-  return resolveDeleteScope({ source: 'tree', node: treeNode(overrides), row: null });
+  return resolveDeleteScope({ source: 'tree', node: treeNode(overrides), row: null, patientOID: TAB_PATIENT_OID });
 }
 
 function scopeFromList(rowOverrides: Partial<EpisodeSelection> = {}, node = treeNode()): DeleteScope {
-  return resolveDeleteScope({ source: 'list', node, row: episodeRow(rowOverrides) });
+  return resolveDeleteScope({
+    source: 'list',
+    node,
+    row: episodeRow(rowOverrides),
+    patientOID: TAB_PATIENT_OID,
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -90,14 +101,47 @@ function scopeFromList(rowOverrides: Partial<EpisodeSelection> = {}, node = tree
 
 describe('resolveDeleteScope', () => {
   it('returns the empty scope when nothing is selected', () => {
-    expect(resolveDeleteScope({ source: 'none', node: null, row: null })).toBe(NO_DELETE_SCOPE);
+    expect(
+      resolveDeleteScope({ source: 'none', node: null, row: null, patientOID: TAB_PATIENT_OID })
+    ).toBe(NO_DELETE_SCOPE);
   });
 
   it('returns the empty scope when the source pane has no selection', () => {
     // A stale `source` with a cleared selection must not resolve to the *other* pane's selection —
     // that is exactly the mis-target D-3 exists to make visible.
-    expect(resolveDeleteScope({ source: 'tree', node: null, row: episodeRow() })).toBe(NO_DELETE_SCOPE);
-    expect(resolveDeleteScope({ source: 'list', node: treeNode(), row: null })).toBe(NO_DELETE_SCOPE);
+    expect(
+      resolveDeleteScope({ source: 'tree', node: null, row: episodeRow(), patientOID: TAB_PATIENT_OID })
+    ).toBe(NO_DELETE_SCOPE);
+    expect(
+      resolveDeleteScope({ source: 'list', node: treeNode(), row: null, patientOID: TAB_PATIENT_OID })
+    ).toBe(NO_DELETE_SCOPE);
+  });
+
+  // -------------------------------------------------------------------------
+  // The patient OID a delete is actually aimed at (CF-024 / D-10)
+  // -------------------------------------------------------------------------
+
+  describe('patOID — the OID that reaches PatMergeLock and every PatDel* routine', () => {
+    it('prefers the selection`s own OID when it has one', () => {
+      // Nothing about the fallback may override a real value carried by the record.
+      expect(scopeFromTree({ patientOID: 1234 }).patOID).toBe(1234);
+      expect(scopeFromList({ patientOID: 1234 }).patOID).toBe(1234);
+    });
+
+    it('falls back to the tab`s patient when the node carries no OID', () => {
+      // `PatExplorerGet` leaves `PatientOID` unset on the folder nodes and on nodes below the top
+      // level, which is exactly where a user clicks. Sending 0 produced an empty right pane (the
+      // details handler returns null for `PatOID <= 0`) and would have failed the D-10 `iPtOID > 0`
+      // guard on the delete itself — a valid delete refused because of a zeroed OID (CF-024).
+      expect(scopeFromTree({ patientOID: 0 }).patOID).toBe(TAB_PATIENT_OID);
+      expect(scopeFromList({ patientOID: 0 }).patOID).toBe(TAB_PATIENT_OID);
+    });
+
+    it('stays 0 when neither the selection nor the tab has a patient', () => {
+      // No invented OID. 0 here is honest and the D-10 guard refuses it, which is the correct outcome
+      // for a genuinely unknown patient — the bug was a 0 that stood for a patient we DID know.
+      expect(resolveDeleteScope({ source: 'tree', node: treeNode({ patientOID: 0 }), row: null, patientOID: 0 }).patOID).toBe(0);
+    });
   });
 
   describe('the globref split (PatDelete.vb:203-207)', () => {
