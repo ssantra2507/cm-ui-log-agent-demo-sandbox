@@ -908,6 +908,118 @@ describe('FieldsTabV2Component', () => {
   });
 
   /**
+   * Required is not answerable for containers, decorations and derived values — the legacy tab's config
+   * panel reads the same `ExcludeList.ExcludeFromMandatory` list, so the grid's Required cell must agree
+   * with it rather than only honouring the row-level read-only state.
+   */
+  describe('Required lock by response type', () => {
+    const excluded = [
+      'CATEGORICAL',
+      'CHECKBOX',
+      'COMPUTED',
+      'ELAPSED DAYS',
+      'ELAPSED TIME',
+      'ELAPSED COMBINED DAYS/TIME',
+      'GROUP',
+      'HTML CODE',
+      'IMAGE',
+      'LABEL',
+      'LINE',
+      'SPACE',
+      'TAB',
+    ];
+
+    excluded.forEach((responseType) => {
+      it(`locks Required for ${responseType}`, () => {
+        // Set directly rather than through `onResponseTypeChange`: on a definition with no stored fields
+        // that path refuses COMPUTED/CATEGORICAL/the Elapsed types outright (`ExcludeFromNew`), which
+        // would make those cases pass for the wrong reason.
+        const [row] = seedRows({ Criteria: 'A', FieldID: 1, ResponseType: responseType });
+
+        component['applyMandatoryEnablement'](row);
+
+        // The *control* has to be disabled, not just the cell binding: Alloy's value accessor writes the
+        // element's `disabled` from the control's state, after and over the template's own binding.
+        expect(row.get('Mandatory')?.disabled).toBeTrue();
+        // And ticked: Alloy renders the check purely off `value`, so forcing it on is what shows the tick.
+        expect(row.get('Mandatory')?.value).toBeTrue();
+        expect(component.isRequiredLocked(row)).toBeTrue();
+      });
+    });
+
+    it('leaves Required editable for an answerable response type', () => {
+      const [row] = seedRows({ Criteria: 'A', FieldID: 1 });
+
+      component.onResponseTypeChange(row, 'DATE');
+
+      expect(row.get('Mandatory')?.enabled).toBeTrue();
+      expect(component.isRequiredLocked(row)).toBeFalse();
+    });
+
+    /** The forced tick must not survive as a real Required on a type the user *can* leave blank. */
+    it('re-enables Required and restores the row value when the type becomes answerable again', () => {
+      const [row] = seedRows({ Criteria: 'A', FieldID: 1, ResponseType: 'DATE', Mandatory: false });
+      component.onResponseTypeChange(row, 'LABEL');
+      expect(row.get('Mandatory')?.value).toBeTrue();
+
+      component.onResponseTypeChange(row, 'DATE');
+
+      expect(row.get('Mandatory')?.value).toBeFalse();
+      expect(row.get('Mandatory')?.enabled).toBeTrue();
+      expect(component.isRequiredLocked(row)).toBeFalse();
+    });
+
+    it('restores a genuinely required field after a round trip through a locked type', () => {
+      const [row] = seedRows({ Criteria: 'A', FieldID: 1, ResponseType: 'DATE', Mandatory: true });
+
+      component.onResponseTypeChange(row, 'GROUP');
+      component.onResponseTypeChange(row, 'DATE');
+
+      expect(row.get('Mandatory')?.value).toBeTrue();
+      expect(row.get('Mandatory')?.enabled).toBeTrue();
+    });
+
+    it('still locks Required on an answerable row that is read-only', () => {
+      const [row] = seedRows({ Criteria: 'A', FieldID: 1, ResponseType: 'DATE' });
+      fixture.componentRef.setInput('isInquiryMode', true);
+
+      expect(component.isRequiredLocked(row)).toBeTrue();
+    });
+
+    /** A locked row renders as a ticked, greyed box whatever it held before. */
+    it('shows Required ticked and greyed when the type changes to one that excludes it', () => {
+      const [row] = seedRows({ Criteria: 'A', FieldID: 1, ResponseType: 'DATE', Mandatory: false });
+
+      component.onResponseTypeChange(row, 'LABEL');
+
+      expect(row.get('Mandatory')?.value).toBeTrue();
+      expect(row.get('Mandatory')?.disabled).toBeTrue();
+      expect(component.isRequiredLocked(row)).toBeTrue();
+    });
+
+    it('keeps a checked Required when the new type still allows it', () => {
+      const [row] = seedRows({ Criteria: 'A', FieldID: 1, ResponseType: 'DATE', Mandatory: true });
+
+      component.onResponseTypeChange(row, 'NUMERIC');
+
+      expect(row.get('Mandatory')?.value).toBeTrue();
+      expect(row.get('Mandatory')?.enabled).toBeTrue();
+    });
+
+    /** Inquiry mode disables the whole FormArray; enabling a child would take it back out of DISABLED. */
+    it('does not re-enable Required in inquiry mode', () => {
+      const [row] = seedRows({ Criteria: 'A', FieldID: 1, ResponseType: 'DATE' });
+      fixture.componentRef.setInput('isInquiryMode', true);
+      component['applyInquiryLock']();
+
+      component['applyMandatoryEnablement'](row);
+
+      expect(row.get('Mandatory')?.disabled).toBeTrue();
+      expect(component.fieldsTab.disabled).toBeTrue();
+    });
+  });
+
+  /**
    * The shell disables `theForm` once, when the definition is assigned (`setInquiryMode`). These rows
    * are pushed in later, from an IndexedDB callback — and an enabled child un-disables its ancestors —
    * so without re-applying it the whole Fields tab, and `theForm` with it, came back out of read-only.
@@ -1666,6 +1778,48 @@ describe('FieldsTabV2Component', () => {
       expect(modalService.show).toHaveBeenCalled();
       expect(b.get('MemberOf')?.get('Name')?.value).toBe('');
       expect(b.get('MemberOf')?.get('OID')?.value).toBe('');
+    });
+
+    /**
+     * The reported bug: the caution fired on a field that had no container at all, reading "Date cannot
+     * be a member of Date, Date already a member of Date" — the row had matched *itself* as its
+     * container, which makes the circular test trivially true.
+     */
+    it('does not treat a row as its own container', () => {
+      const [row] = seedRows({ Criteria: 'Date', FieldID: 1, ResponseType: 'DATE' });
+      modalService.show.calls.reset();
+
+      component.onMemberOfChange(row, 'Date');
+
+      expect(modalService.show).not.toHaveBeenCalled();
+      expect(row.get('MemberOf')?.get('Name')?.value).toBe('');
+      expect(row.get('MemberOf')?.get('OID')?.value).toBe('');
+    });
+
+    /** A blank Member Of used to match the first unnamed row and bind that row's FieldID. */
+    it('does not bind an unnamed row as the container of a field with no Member Of', () => {
+      const [, child] = seedRows({ Criteria: '', FieldID: 7 }, { Criteria: 'Child', FieldID: 2 });
+      child.get('MemberOf')?.get('OID')?.setValue(3);
+
+      component.onMemberOfChange(child);
+
+      expect(child.get('MemberOf')?.get('OID')?.value).toBe('');
+    });
+
+    /**
+     * `sympl-dropdown` emits `symplvalue` from a `@Watch('value')`, so the `[value]` binding's own writes
+     * come back as change events. Re-entering on those would dirty a row the user never touched.
+     */
+    it('ignores a re-emission of the value the control already holds', () => {
+      const [, child] = seedRows(
+        { Criteria: 'Tab A', FieldID: 9, ResponseType: 'TAB' },
+        { Criteria: 'Child', FieldID: 2, MemberOf: 'Tab A' },
+      );
+      child.get('Edited')?.setValue(false);
+
+      component.onMemberOfChange(child, 'Tab A');
+
+      expect(child.get('Edited')?.value).toBeFalse();
     });
 
     it('scopes the option list from the container list, not from its own previous result', () => {
