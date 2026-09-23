@@ -840,6 +840,10 @@ export class QualityManagementComponent
    * @param details identifies the Events row and the Physicians row within it
    */
   public interQualClicked(details: OpenButtonDetails): void {
+    // Same cross-sidebar guard toggleDocumentSidebar() applies against Comments: an invalid
+    // Comments (_Abstract) field must not be hideable by switching to the InterQual panel either,
+    // or the error (and the Save block it causes) becomes invisible to the user.
+    if (this.commentSidebarEnabled && !this.qualityManagementForm?.get('_Abstract')?.valid) return;
     // Re-selecting "Open Retrospective Review" on the row that is already open closes the panel,
     // the same toggle behaviour toggleCommentSidebar() gives Comments - blocked by the same invalid-
     // InterQualComments rule close()/toggleCommentSidebar() already apply, so an error can't be

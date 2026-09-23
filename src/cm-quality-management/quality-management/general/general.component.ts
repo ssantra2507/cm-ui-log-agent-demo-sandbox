@@ -1121,6 +1121,17 @@ export class GeneralComponent
 
         if (this.messageRef?.content?.formsaved && this.messageRef?.content?.value === 'OK') {
           const ref: UntypedFormArray = this.currentFormGroup.get('Physicians') as UntypedFormArray;
+          // The event being deleted takes its Physicians rows with it - if the InterQual sidebar is
+          // currently open against one of them, close it first so it doesn't keep showing
+          // review/comment content for a row that no longer exists (same rule removeInterQualData()
+          // applies when a row is cleared instead of the whole event being deleted).
+          if (
+            this.getControls(this.currentFormGroup, 'Physicians').some((physiciansGroup: UntypedFormGroup) =>
+              this.sidebarCommentService.isInterQualSidebarOpenFor(physiciansGroup)
+            )
+          ) {
+            this.sidebarCommentService.setInterQualSidebarStatus(false);
+          }
           for (let i = 0; i < ref.length - 1; i++) {
             const physicianValue = this.getControls(this.currentFormGroup, 'Physicians')[i] as UntypedFormGroup;
             physicianValue.get('Physician').reset(null, { emitEvent: false });
