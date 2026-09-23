@@ -3119,7 +3119,7 @@ export class CareManagementFunctions {
       {
         FunctionCode: MidasFunctions.DJB,
         DisplayName: 'System Management Utilities',
-        icon: 'si-activity',
+        icon: 'si-settings',
         SubMenus: [
           {
             FunctionCode: MidasFunctions.DJB,
