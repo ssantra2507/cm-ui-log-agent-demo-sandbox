@@ -29,6 +29,7 @@ import { PatientService } from 'src/cm-services/core/patient.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { Observable, Subject } from 'rxjs';
+import { take } from 'rxjs/operators';
 import {
   AssignmentDefinitionStorageEntity,
   StaffWorkAssignmentDefinitionComponent,
@@ -364,6 +365,34 @@ export class ConcurrentReviewStaffAssignmentComponent
     this.closeFormWithoutWarning();
   }
 
+  /**
+   * Saves the active tab's changes and resolves `subject` only once that save genuinely completes,
+   * for use by canDeactivate (which must hand the route guard an Observable rather than navigate
+   * itself). Mirrors saveAndClose: Assignment Definition/Work Assignment can gate the save on
+   * validation or a nested confirmation dialog, so this waits on their saveComplete output instead
+   * of assuming a fixed delay is enough.
+   */
+  private saveThenResolve(subject: Subject<boolean>): void {
+    const resolve = (): void => {
+      this.isClosing = true;
+      subject.next(true);
+      subject.complete();
+    };
+    if (this.activeTab === 'Assignment Definition' && this.definitionComponent) {
+      this.subSink.sink = this.definitionComponent.saveComplete.pipe(take(1)).subscribe(resolve);
+      this.definitionComponent.triggerSave(true);
+    } else if (this.activeTab === 'Work Assignment' && this.workAssignment) {
+      this.subSink.sink = this.workAssignment.saveComplete.pipe(take(1)).subscribe(resolve);
+      this.workAssignment.triggerSave(true);
+    } else if (this.activeTab === 'Pending Reviews') {
+      this.subSink.sink = this.pendingReviews?.save().subscribe({ next: resolve });
+    } else if (this.activeTab === 'Reschedule Reviews') {
+      this.subSink.sink = this.rescheduleReviews?.save().subscribe({ next: resolve });
+    } else {
+      resolve();
+    }
+  }
+
   loadHelpDocument(): void {
     this.helpService.loadHelpDocument('');
   }
@@ -413,12 +442,10 @@ export class ConcurrentReviewStaffAssignmentComponent
 
           if (this.saveWarningRef?.content?.formsaved) {
             if (this.saveWarningRef.content.value === 'Save') {
-              // User selected "Save" in modal - save the active tab's changes then close
-              this.saveForm();
-              // Close after a brief delay to allow save to complete
-              setTimeout(() => {
-                this.closeFormWithoutWarning();
-              }, 100);
+              // User selected "Save" in modal - save the active tab's changes, then close only once
+              // that save genuinely completes (saveAndClose is wired to each tab's saveComplete output,
+              // so this doesn't race ahead of an in-progress save the way a fixed setTimeout did).
+              this.saveAndClose();
             } else if (this.saveWarningRef.content.value === 'Discard') {
               // User selected "Discard Changes" in modal
               this.closeFormWithoutWarning();
@@ -660,14 +687,10 @@ export class ConcurrentReviewStaffAssignmentComponent
     this.modalService.onHide.subscribe(() => {
       if (modalRef?.content?.formsaved) {
         if (modalRef.content.value === 'Save') {
-          // User selected "Save" - save the changes then allow navigation
-          this.saveForm();
-          // Allow a brief moment for save to complete
-          setTimeout(() => {
-            this.isClosing = true;
-            subject.next(true);
-            subject.complete();
-          }, 100);
+          // User selected "Save" - save the changes, then allow navigation only once that save
+          // genuinely completes (see saveThenResolve - a fixed setTimeout raced ahead of saves that
+          // are gated on validation or a nested confirmation dialog, losing the edits).
+          this.saveThenResolve(subject);
         } else if (modalRef.content.value === 'Discard') {
           // User selected "Discard Changes" - allow navigation
           this.isClosing = true;
