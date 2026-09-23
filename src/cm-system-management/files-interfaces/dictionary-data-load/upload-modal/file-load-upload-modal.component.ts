@@ -414,15 +414,9 @@ export class FileLoadUploadModalComponent extends CleanUpComponent implements On
       return;
     }
 
-    // Sanitize filename by removing Cache-invalid characters (~, ^)
-    // These characters are Cache globref delimiters and would break server processing.
-    // The user's original file on disk is unchanged; we create a new File object with a sanitized name.
-    const sanitizedFileName = file.name.replace(/[~^]/g, '');
-    const sanitizedFile = new File([file], sanitizedFileName, { type: file.type });
-
-    // Store the sanitized file for upload when Preview is clicked
-    this.pendingFileToUpload = sanitizedFile;
-    // Show the ORIGINAL filename in the DiskFile field (user sees what they selected)
+    // Store the file for upload when Preview is clicked
+    this.pendingFileToUpload = file;
+    // Show the filename in the DiskFile field
     this.theForm.get('DiskFile').setValue(file.name);
     // Clear any previous upload message
     this.uploadedFileMessage = '';
