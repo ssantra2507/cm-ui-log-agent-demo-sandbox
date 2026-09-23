@@ -31,6 +31,7 @@ import {
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { PillEntity } from 'src/cm-model/public-api';
+import { MessageBoardFormSnapshot } from 'src/cm-model/sidebarComments';
 import { AuthenticationService, OpenitemsService, PatientService } from 'src/cm-services/public-api';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
@@ -41,6 +42,8 @@ interface MessageBoardState extends PillEntity {
   selectedFilter?: string;
   includeExpired?: boolean;
   searchText?: string;
+  /** Non-null when the entry panel was open at navigation time — triggers sidebar restore on return. */
+  pendingEntry?: MessageBoardFormSnapshot;
 }
 
 @Component({
@@ -188,6 +191,15 @@ export class MessageBoardComponent
           this.requestExit();
         }
       });
+
+    // When navigating away to another pill the component is destroyed without going through
+    // requestExit(). Save current state (including any in-progress entry panel snapshot) so
+    // it can be restored on return, then close the global sidebar so it never bleeds into
+    // other pills.
+    this.destroyRef.onDestroy(() => {
+      this.saveDataToSessionStorage();
+      this.sidebarCommentService.setMessageBoardSidebarStatus(false);
+    });
   }
 
   loadMessages(): void {
@@ -391,6 +403,12 @@ export class MessageBoardComponent
       if (storedData.searchText) {
         this.searchInputValue.set(storedData.searchText);
       }
+      if (storedData.pendingEntry) {
+        // Seed the service snapshot so the entry panel can read it on init (covers page-refresh case
+        // where the in-memory service snapshot has been lost but session storage still has the data).
+        this.sidebarCommentService.setMessageBoardFormSnapshot(storedData.pendingEntry);
+        this.reopenSidebarFromSnapshot(storedData.pendingEntry);
+      }
     }
   }
 
@@ -400,7 +418,18 @@ export class MessageBoardComponent
       selectedFilter: this.selectedFilter(),
       includeExpired: this.includeExpired(),
       searchText: this.searchInputValue(),
+      pendingEntry: this.sidebarCommentService.getMessageBoardFormSnapshot() ?? undefined,
     };
+  }
+
+  private reopenSidebarFromSnapshot(snapshot: MessageBoardFormSnapshot): void {
+    this.sidebarCommentService.setMessageBoardSidebarStatus(true);
+    this.sidebarCommentService.setMessageBoardDetails({
+      message: snapshot.originalMessage ?? null,
+      recipients: snapshot.recipients ?? [],
+      isCreateMode: snapshot.isCreateMode,
+      id: 'sidebarMessageBoard',
+    });
   }
 
   private requestExit(): void {
