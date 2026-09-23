@@ -2,60 +2,14 @@
   Background jobs tab (legacy JobStatus tab 2, lvJobs). Read-only: legacy offers no action on a job, so
   there is no row selection and no detail panel here.
 
-  Three cards, not four: the prototype's `Error` card has no source — `DisplayJobs_Job` carries no error
-  member (D-4). Note that the bucketing itself is convention-derived, not legacy-verified: legacy writes
-  `State` raw into the cell (JobStatus.vb:988) and enumerates no state vocabulary. See JOB_STATE_BUCKETS.
-
-  No Total card here — Total is a count, not a bucket, and the design instead surfaces the aggregate as
-  the "<n> MB running" line beside the last card rather than as a fourth card.
+  No summary cards, no bucketing (D-4 dropped): legacy writes `State` raw into the cell
+  (JobStatus.vb:988) and enumerates no state vocabulary, so the grid now shows exactly that raw value.
 -->
 <div class="jobs-tab">
-  <div class="jobs-tab__cards">
-    <cm-display-jobs-summary-card
-      label="Running"
-      accent="running"
-      indicatorColor="#3D9C8E"
-      [count]="runningCount()"
-      [selected]="selectedBucket() === buckets.running"
-      testId="display-jobs-jobs-card-running"
-      (cardClick)="onCardClick(buckets.running)"
-      (clearClick)="clearFilter()"
-    ></cm-display-jobs-summary-card>
-
-    <cm-display-jobs-summary-card
-      label="Waiting"
-      accent="waiting"
-      indicatorColor="#3D9C8E"
-      [count]="waitingCount()"
-      [selected]="selectedBucket() === buckets.waiting"
-      testId="display-jobs-jobs-card-waiting"
-      (cardClick)="onCardClick(buckets.waiting)"
-      (clearClick)="clearFilter()"
-    ></cm-display-jobs-summary-card>
-
-    <cm-display-jobs-summary-card
-      label="Idle"
-      accent="idle"
-      indicatorColor="var(--alloy-alias-color-border-strong)"
-      [count]="idleCount()"
-      [selected]="selectedBucket() === buckets.idle"
-      testId="display-jobs-jobs-card-idle"
-      (cardClick)="onCardClick(buckets.idle)"
-      (clearClick)="clearFilter()"
-    ></cm-display-jobs-summary-card>
-
-    @if (runningMemory()) {
-      <span class="jobs-tab__memory" [attr.data-testid]="'display-jobs-jobs-total-memory'">
-        <i class="si si-cpu jobs-tab__memory-icon" aria-hidden="true"></i>
-        {{ runningMemory() }}
-      </span>
-    }
-  </div>
-
   <div class="jobs-tab__grid">
     <!-- Scrollable grid with fixed header. -->
     <p-table
-      [value]="filteredRows()"
+      [value]="rows()"
       [loading]="isLoading()"
       dataKey="PID"
       [rowTrackBy]="trackByPid"
@@ -83,13 +37,12 @@
               'si-arrow-down': sortField() === 'Routine' && sortOrder() === -1
             }"></i>
           </th>
-          <!-- Sorts on the derived bucket; the cell shows the bucket with the raw code in its tooltip. -->
-          <th pSortableColumn="bucket">
+          <th pSortableColumn="State">
             State
             <i class="si-sm float-end" [ngClass]="{
-              'si-arrow-up-down': sortField() !== 'bucket',
-              'si-arrow-up': sortField() === 'bucket' && sortOrder() === 1,
-              'si-arrow-down': sortField() === 'bucket' && sortOrder() === -1
+              'si-arrow-up-down': sortField() !== 'State',
+              'si-arrow-up': sortField() === 'State' && sortOrder() === 1,
+              'si-arrow-down': sortField() === 'State' && sortOrder() === -1
             }"></i>
           </th>
           <!-- Legacy's label for Namespace is "Area". -->
@@ -144,22 +97,9 @@
             {{ row.Routine }}
           </td>
 
-          <!--
-            The bucket is what is shown, but the RAW Cache state code stays reachable in the tooltip: the
-            three-bucket mapping is a reading aid, and support diagnoses from `HANGW` vs `SEMW`, not from
-            "Waiting". Nothing the server sent is hidden.
-          -->
-          <td class="p-2">
-            <span
-              class="state-pill"
-              [ngClass]="'state-pill--' + row.bucket.toLowerCase()"
-              [tooltip]="row.State"
-              container="body"
-              [adaptivePosition]="false"
-              triggers="mouseenter:mouseleave"
-            >
-              {{ row.bucket }}
-            </span>
+          <!-- Legacy shows the server's raw Cache state code as-is (JobStatus.vb:988) — no bucketing. -->
+          <td class="p-2 text-ellipsis" [tooltip]="row.State" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">
+            {{ row.State }}
           </td>
 
           <td class="p-2 text-ellipsis" [tooltip]="row.Namespace" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">
@@ -188,8 +128,6 @@
           <td colspan="7" class="p-2 text-center">
             @if (loadFailed()) {
               <span [attr.data-testid]="'display-jobs-jobs-error'">{{ messages.jobsReadFailed }}</span>
-            } @else if (selectedBucket()) {
-              <span [attr.data-testid]="'display-jobs-jobs-empty-filtered'">No jobs match this filter.</span>
             } @else {
               <span [attr.data-testid]="'display-jobs-jobs-empty'">No background jobs were found.</span>
             }

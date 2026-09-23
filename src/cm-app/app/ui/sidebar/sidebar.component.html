@@ -12,7 +12,8 @@
       checkRSSFeedEnabled() ||
       showComments ||
       showDashboards ||
-      showDocument
+      showDocument ||
+      showMessageBoard
     "
     class="sidebar-item me-0 ms-0"
     id="favoritesHeader"
@@ -43,7 +44,8 @@
       isFavoritesCollapsed ||
       showComments ||
       showDashboards ||
-      showDocument
+      showDocument ||
+      showMessageBoard
     "
     id="collapseFavorites"
     class="collapse show"
@@ -87,7 +89,8 @@
       checkRSSFeedEnabled() ||
       showComments ||
       showDashboards ||
-      showDocument
+      showDocument ||
+      showMessageBoard
     "
     class="sidebar-item"
     id="notesHeader"
@@ -163,7 +166,8 @@
       checkRSSFeedEnabled() ||
       showComments ||
       showDashboards ||
-      showDocument
+      showDocument ||
+      showMessageBoard
     "
     id="collapseNotes"
     class="collapse show"
@@ -210,7 +214,7 @@
   </div>
 
   <!-- Notifications section-->
-  @if (checkNotificationsEnabled() && !checkRSSFeedEnabled() && !showComments && !showDashboards && !showDocument) {
+  @if (checkNotificationsEnabled() && !checkRSSFeedEnabled() && !showComments && !showDashboards && !showDocument && !showMessageBoard) {
   <div class="sidenav-item mt-0">
     <div>
       <div class="card-body my-1">
@@ -245,7 +249,7 @@
   }
 
   <!-- RSS Feed section-->
-  @if (checkRSSFeedEnabled() && !showDashboards) {
+  @if (checkRSSFeedEnabled() && !showDashboards && !showComments && !showDocument && !showMessageBoard) {
   <div class="sidenav-item mt-0">
     <div>
       <div class="card-body my-1">
@@ -382,6 +386,33 @@
           [extID]="documentDetails.extID"
           [discardCleanupFromUtility]="documentDetails.discardCleanup"
         ></cm-app-document-list>
+        }
+      </div>
+    </div>
+  </div>
+  }
+
+  <!-- Message Board section-->
+  @if (showMessageBoard) {
+  <div class="messageboard-template-section">
+    <div id="side-bar-section" class="side-bar-wrapper">
+      <div class="messageboard-header d-flex align-items-center justify-content-between review-heading-border">
+        <div class="body-lg--bold mb-0 review-comments" [id]="'sidebarMessageBoard'">
+          {{ messageBoardDetails?.isCreateMode ? 'New Message' : 'Edit Message' }}
+        </div>
+        <sympl-tertiary-button type="button" icon="si-x" aria-label="close" (click)="onMessageBoardClose()">
+        </sympl-tertiary-button>
+      </div>
+      <div class="messageboard-content">
+        @if(messageBoardDetails){
+        <cm-app-message-board-entry-panel
+          [messageData]="messageBoardDetails.message"
+          [recipients]="messageBoardDetails.recipients"
+          [isCreateMode]="messageBoardDetails.isCreateMode"
+          (saved)="onMessageBoardSaved()"
+          (cancelled)="closeSideBar()"
+          (closeDeclined)="onMessageBoardCloseDeclined()"
+        ></cm-app-message-board-entry-panel>
         }
       </div>
     </div>

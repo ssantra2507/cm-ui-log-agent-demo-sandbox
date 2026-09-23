@@ -2,6 +2,8 @@ import {
   DictFilter,
   Dictionary,
   MidasFunctions,
+  MsgBoardMessageDefinition,
+  MsgBoardMessageRecipient,
   ReporTrackDocumentListQuery,
   SmarTrackCompileCrossTab,
 } from 'projects/cm-midas-api';
@@ -59,4 +61,32 @@ export interface CrossTabObj {
   facilities?: string;
   byFiscalYear?: boolean;
   indicators?: Array<{ OID: number; Name: string; Code?: string }>; // Payload indicators for OID lookup
+}
+
+export interface MessageBoardEntryObj {
+  message?: MsgBoardMessageDefinition;
+  recipients?: Array<MsgBoardMessageRecipient>;
+  isCreateMode?: boolean;
+  id?: string; // 'sidebarMessageBoard' — used for filtering in the subscription
+}
+
+/**
+ * In-progress form state captured while the message board entry panel is open.
+ * Persisted to session storage so the panel can be restored after pill navigation.
+ * Dates are stored as ISO strings for JSON serialization compatibility.
+ */
+export interface MessageBoardFormSnapshot {
+  isCreateMode: boolean;
+  /** ReferenceID of the message being edited; null in create mode. Used to match snapshot to the right session. */
+  messageOID: number | null;
+  /** Full original message kept so edit-mode restoration can reopen the correct entry. */
+  originalMessage: MsgBoardMessageDefinition | null;
+  subject: string;
+  messageText: string;
+  startDate: string | null;
+  startTime: string | null;
+  endDate: string | null;
+  endTime: string | null;
+  sendToAll: boolean;
+  recipients: Array<MsgBoardMessageRecipient>;
 }

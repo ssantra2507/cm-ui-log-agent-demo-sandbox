@@ -84,8 +84,17 @@ export class SendMessageModalComponent extends CleanUpComponent implements OnIni
     });
 
     // A new keystroke means the previous failure no longer describes what is in the box.
-    this.subSink.sink = this.theForm.get('Message').valueChanges.subscribe(() => {
+    //
+    // `sympl-text-area` has no enforcing max-length of its own - `maxchar` only drives its counter/
+    // validity flag, it never blocks a keystroke or a paste - so the 255 cap has to be enforced here,
+    // by truncating the value itself. `emitEvent: false` on the truncating setValue avoids re-entering
+    // this same subscriber.
+    this.subSink.sink = this.theForm.get('Message').valueChanges.subscribe((value: string) => {
       this.errorMessage = '';
+
+      if (value?.length > DISPLAY_JOBS_MESSAGE_MAX_LENGTH) {
+        this.theForm.get('Message').setValue(value.slice(0, DISPLAY_JOBS_MESSAGE_MAX_LENGTH), { emitEvent: false });
+      }
     });
   }
 

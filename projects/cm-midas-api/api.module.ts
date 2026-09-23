@@ -26,16 +26,19 @@ import { InfectionService } from './api/infection.service';
 import { IntegrationService } from './api/integration.service';
 import { InterQualIntegrationService } from './api/interQualIntegration.service';
 import { MCGIntegrationService } from './api/mCGIntegration.service';
+import { MessageBoardService } from './api/messageBoard.service';
 import { NeonatalService } from './api/neonatal.service';
 import { PatientService } from './api/patient.service';
 import { QMService } from './api/qM.service';
 import { RDEService } from './api/rDE.service';
 import { RapidSpellAPIService } from './api/rapidSpellAPI.service';
+import { RecordDeleteService } from './api/recordDelete.service';
 import { RegistrationService } from './api/registration.service';
 import { ReporTrackService } from './api/reporTrack.service';
 import { RiskService } from './api/risk.service';
 import { ScheduleReportingService } from './api/scheduleReporting.service';
 import { StandardReportService } from './api/standardReport.service';
+import { SystemManagerService } from './api/systemManager.service';
 import { SystemSecurityService } from './api/systemSecurity.service';
 import { WorklistService } from './api/worklist.service';
 
@@ -67,16 +70,19 @@ import { WorklistService } from './api/worklist.service';
     IntegrationService,
     InterQualIntegrationService,
     MCGIntegrationService,
+    MessageBoardService,
     NeonatalService,
     PatientService,
     QMService,
     RDEService,
     RapidSpellAPIService,
+    RecordDeleteService,
     RegistrationService,
     ReporTrackService,
     RiskService,
     ScheduleReportingService,
     StandardReportService,
+    SystemManagerService,
     SystemSecurityService,
     WorklistService ]
 })

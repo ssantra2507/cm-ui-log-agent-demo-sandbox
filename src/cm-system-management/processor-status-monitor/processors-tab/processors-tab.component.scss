@@ -1,0 +1,66 @@
+/*
+  Vertical scroll ownership, mirroring FileManagerComponent (file-manager.component.ts/.scss): the grid
+  scrolls in its own bounded region instead of `.sympl-tabs__content` (or the page) growing to fit every
+  row. `.psm-grid-viewport`'s height is set at runtime by ProcessorsTabComponent.recalculateMaxHeight —
+  see that method's doc comment for why a CSS percentage/estimate can't do this on its own (the
+  `sympl-tab` ancestor has no real height for a percentage to resolve against). The `calc()` below is
+  only the first-paint fallback, before that measurement has run once.
+*/
+.psm-grid-viewport {
+  height: calc(100vh - 380px);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.psm-table-wrapper {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+
+  /*
+    Forces PrimeNG's `scrollHeight="flex"` to measure the scrollable body against THIS wrapper's real,
+    runtime-bounded height rather than floating free of it — see file-manager.component.scss's
+    `.fm-table-wrapper` for the full explanation. `!important` matches PrimeNG's own
+    `.p-datatable-flex-scrollable` rule specificity, the same reason that file uses it.
+  */
+  p-table {
+    display: flex !important;
+    flex-direction: column !important;
+    height: 100% !important;
+    min-height: 0 !important;
+  }
+
+  ::ng-deep .p-datatable {
+    display: flex !important;
+    flex-direction: column !important;
+    height: 100% !important;
+    min-height: 0 !important;
+  }
+
+  ::ng-deep .p-datatable-wrapper {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 1 auto !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+  }
+}
+
+// Colour-coded Status cell (D-1). Green RUNNING, red STOPPED, grey everything else.
+.psm-status-running {
+  color: var(--alloy-color-success, #1a7f37);
+  font-weight: 600;
+}
+
+.psm-status-stopped {
+  color: var(--alloy-color-danger, #b42318);
+  font-weight: 600;
+}
+
+.psm-status-other {
+  color: var(--alloy-color-neutral, #6c757d);
+}

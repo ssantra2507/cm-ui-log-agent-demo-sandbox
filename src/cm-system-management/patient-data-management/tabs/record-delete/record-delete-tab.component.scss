@@ -1,0 +1,174 @@
+/*
+ * Record Delete tab.
+ *
+ * Structural and token-driven only. The patient card, field label and instruction line restate the
+ * sibling Move Encounter tab's rules rather than importing them: the two tabs are independently
+ * lazy-loaded and neither owns the other's styles, and promoting them to a shared partial would make
+ * one tab's layout a contract on the other's — which is the coupling the whole feature-local decision
+ * (see the component class doc) exists to avoid. Values are identical to
+ * `move-encounter-tab.component.scss` on purpose, so the two tabs read as one screen.
+ */
+
+.record-delete-content-area {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0.75rem 0 0;
+}
+
+.instruction-text {
+  /*
+   * The muted-text token, not a literal — this file's own header claims to be "token-driven only" and the
+   * `.field-label` two rules down already goes through `var(--alloy-alias-color-text-strong, #2d4460)`.
+   *
+   * ⚠ Not a no-op repaint: `--alloy-alias-color-text-subtle` is `#627388`
+   * (`@symplr-ux/alloy-theme/dist/css/sympl-theme.css:512`), a hair darker and bluer than Bootstrap's
+   * `#6c757d`. So this text now follows a theme switch where it previously could not — which is the point
+   * of the token — at the cost of differing from `move-encounter-tab.component.scss:46`, which still
+   * hardcodes the literal. The header's "identical to Move Encounter on purpose" invariant is about the
+   * two tabs reading as one screen, and that survives a one-token grey shift seen a tab-switch apart;
+   * migrating the sibling's three literals is a separate change to that tab, not a side effect of this one.
+   * The literal is kept as the fallback, so an unthemed render is byte-identical to before.
+   */
+  color: var(--alloy-alias-color-text-subtle, #6c757d);
+  margin-bottom: 0.75rem;
+}
+
+.field-label {
+  font-weight: 700;
+  margin-bottom: 0.25rem;
+  color: var(--alloy-alias-color-text-strong);
+}
+
+/* ── Patient card ─────────────────────────────────────────────────────────── */
+
+.patient-info-card {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.625rem 1rem;
+  border: 1px solid var(--alloy-alias-color-border-default, #627388);
+  border-radius: 0.25rem;
+  background-color: var(--alloy-alias-color-background-default, #f2f6fa);
+  font-size: 0.875rem;
+  flex-wrap: wrap;
+}
+
+.patient-info-name {
+  font-weight: 600;
+  color: var(--alloy-alias-color-text-strong, #2d4460);
+}
+
+.patient-info-sep {
+  color: var(--alloy-alias-color-border-default, #627388);
+}
+
+.patient-info-field {
+  color: var(--alloy-alias-color-text-strong, #2d4460);
+}
+
+.patient-info-key {
+  font-size: 0.65rem;
+  color: var(--alloy-alias-color-text-subtle);
+}
+
+/*
+ * The two inline actions are `sympl-tertiary-button`s sitting in a text run, so their default button
+ * padding would break the baseline alignment with the card's fields.
+ */
+::ng-deep .patient-info-link .sympl-tertiary-button--xs,
+::ng-deep .change-patient-link .sympl-tertiary-button--xs {
+  padding: 0px;
+}
+
+/* ── Permanence warning (D-3) ─────────────────────────────────────────────── */
+
+/*
+ * Reads its palette from the same Alloy warning tokens `sympl-message-bar--warning` uses, so the visual
+ * weight matches the design's message bar while the text lays out as one running paragraph. See the
+ * template comment for why the component itself could not be used.
+ */
+.warning-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--alloy-alias-color-status-warning-strong);
+  border-radius: 0.25rem;
+  background: var(--alloy-alias-color-status-warning-subtle);
+}
+
+.warning-banner-icon {
+  flex-shrink: 0;
+  margin-top: 0.125rem;
+}
+
+.warning-banner-text {
+  margin: 0;
+  font-size: 0.825rem;
+  line-height: 1.25rem;
+  color: var(--alloy-alias-color-text-strong, #2d4460);
+}
+
+/* ── "Selected for deletion:" (D-3) ───────────────────────────────────────── */
+
+.scope-line {
+  display: flex;
+  align-items: baseline;
+  gap: 0.375rem;
+  flex-wrap: wrap;
+  margin-top: 0.75rem;
+  font-size: 0.875rem;
+}
+
+.scope-line-label {
+  font-weight: 700;
+  color: var(--alloy-alias-color-text-strong, #2d4460);
+}
+
+.scope-line-value {
+  color: var(--alloy-alias-color-text-strong, #2d4460);
+}
+
+/* Nothing selected yet — muted, so the line reads as a prompt rather than as a target. */
+.scope-line-value--empty {
+  /* Same token as `.instruction-text`, and for the reason recorded there. */
+  color: var(--alloy-alias-color-text-subtle, #6c757d);
+  font-style: italic;
+}
+
+/* ── Refusal / failure bar (D-9) ──────────────────────────────────────────── */
+
+.refusal-bar {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--alloy-alias-color-status-critical-strong);
+  border-radius: 0.25rem;
+  background: var(--alloy-alias-color-status-critical-subtle);
+}
+
+.refusal-bar-icon {
+  flex-shrink: 0;
+  margin-top: 0.125rem;
+}
+
+.refusal-bar-text {
+  margin: 0;
+  font-size: 0.825rem;
+  line-height: 1.25rem;
+  color: var(--alloy-alias-color-text-strong, #2d4460);
+  /*
+   * Load-bearing. Every refusal string is carried verbatim from `PatDelete.vb`, newlines included
+   * (D-9), and the default `normal` would collapse them into one reflowed run.
+   *
+   * `pre-wrap`, not `pre-line`: legacy's wording carries *runs of spaces* as well as newlines —
+   * `LOCK_REFUSAL_SUFFIX` (`record-delete.constants.ts:151`) is `'.  The deletion cannot be
+   * completed.'`, two spaces after the period — and `pre-line` preserves newlines but still collapses
+   * whitespace runs, so it silently reflows text D-9 says is verbatim. `pre-wrap` preserves both and
+   * still wraps at the container edge (`pre` would not).
+   */
+  white-space: pre-wrap;
+}

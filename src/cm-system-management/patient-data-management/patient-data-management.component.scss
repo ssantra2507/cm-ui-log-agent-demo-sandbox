@@ -101,13 +101,37 @@ cm-patient-data-management {
      * When sidebar is visible (via transform), this area automatically adjusts via flex-grow.
      * Performance: Instant layout calculation instead of animating width, eliminates jank when
      * switching between Move Encounter and Favorites sidebars.
+     *
+     * ## The single scroll container for the screen
+     *
+     * Same pattern, same intent as `.system-security-content` (`system-security.component.scss:39-47`)
+     * on the sibling screen: one scrollbar, at the page edge, and everything inside grows to its
+     * natural height.
+     *
+     * This box previously declared no `overflow` at all, which is what let a tall tab push the page
+     * footer out of the bounded frame above (`cm-patient-data-management` is `height: 100%;
+     * max-height: calc(100dvh - 85px); overflow: hidden` — see :21-33). The footer is a sibling of
+     * `.patient-data-management-layout-container`, not a child of this box, so it stays put while this
+     * scrolls — that sibling relationship is what makes this the right box to scroll and is why the
+     * footer must never be moved inside it.
+     *
+     * `height: auto` is gone deliberately: it read as a claim that this box is content-sized, which is
+     * now the opposite of the truth. Its height is the stretch of the row container above, which is
+     * definite because the whole chain from `cm-patient-data-management` down is bounded and every
+     * link carries `min-height: 0`.
+     *
+     * `min-height: 0` is load-bearing here, not tidiness: without it a flex item's automatic minimum
+     * size is its content, so this box would refuse to shrink, never overflow, and the scrollbar would
+     * silently never appear.
      */
     flex: 1 1 auto;
-    height: auto;
     min-height: 0;
     min-width: 0;
     display: flex;
     flex-direction: column;
+    scrollbar-gutter: stable;
+    overflow-x: hidden;
+    overflow-y: auto;
     // Removed width transition - prevents layout recalculation on every animation frame
 
     &.with-sidebar {
@@ -163,15 +187,24 @@ cm-patient-data-management {
    * all the way down instead of stopping here. The one scrollbar left is the table's own — see
    * `move-encounter-tab.component.scss`'s `.encounters-section`/`p-table` rules.
    */
+  /*
+   * `flex: 0 0 auto`, not `0 1 auto`. The two are identical until there is negative free space — which
+   * is exactly the case the new scroller on `.patient-data-management-content-area` introduces. Left
+   * shrinkable, this wrapper would absorb the overflow by squeezing itself, the tab inside it, and
+   * finally a tab's own panes down to their `min-height`, so the tall content would sprout small
+   * *inner* scrollbars and the page-edge scrollbar would never appear. Refusing to shrink is what makes
+   * the overflow reach the scroll container. It is also what this rule's own comment above already
+   * claims ("content-sized all the way down").
+   */
   .patient-data-management-content {
-    flex: 0 1 auto;
+    flex: 0 0 auto;
     display: flex;
     flex-direction: column;
     scrollbar-gutter: stable;
     overflow: visible;
 
     .padding-content {
-      flex: 0 1 auto;
+      flex: 0 0 auto;
       display: flex;
       flex-direction: column;
     }
@@ -181,20 +214,21 @@ cm-patient-data-management {
     flex: 0 0 auto;
   }
 
+  /* `0 0 auto` for the same reason as `.patient-data-management-content` — see its note. */
   .form-background {
-    flex: 0 1 auto;
+    flex: 0 0 auto;
     display: flex;
     flex-direction: column;
 
     .form-area {
-      flex: 0 1 auto;
+      flex: 0 0 auto;
       display: flex;
       flex-direction: column;
     }
   }
 
   .tabs-container {
-    flex: 0 1 auto;
+    flex: 0 0 auto;
     display: flex;
     flex-direction: column;
     padding: 0.5rem 0px;
@@ -248,10 +282,19 @@ cm-patient-data-management {
      * is inert (its parent isn't flex), `sympl-tab` sizes to its content instead of stretching, and the
      * whole chain dead-ends here even though every rule from this point down looks correct in isolation.
      */
+    /*
+     * Every wrapper from here down to the tab host is `flex: 0 0 auto` — content height, and explicitly
+     * **not shrinkable**. `0 1 auto` behaves identically until free space goes negative, which is
+     * precisely what the scroll container on `.patient-data-management-content-area` introduces. Any one
+     * shrinkable link in this chain absorbs the overflow instead of passing it up: the tab squeezes, the
+     * active tab's own content squeezes, and a tall pane ends up with its own small inner scrollbar
+     * while the page-edge scrollbar never appears. One scroller, at the top; content height all the way
+     * down — which is what the "content-based sizing" note below already intended.
+     */
     .sympl-tabs__content {
       display: flex;
       flex-direction: column;
-      flex: 0 1 auto;
+      flex: 0 0 auto;
       overflow: visible;
     }
 
@@ -262,13 +305,13 @@ cm-patient-data-management {
     sympl-tab {
       display: flex;
       flex-direction: column;
-      flex: 0 1 auto;
+      flex: 0 0 auto;
     }
 
     sympl-segment.sympl-segment-selected {
       display: flex;
       flex-direction: column;
-      flex: 0 1 auto;
+      flex: 0 0 auto;
     }
 
     /*
@@ -281,7 +324,22 @@ cm-patient-data-management {
     cm-merge-encounter-tab {
       display: flex;
       flex-direction: column;
-      flex: 0 1 auto;
+      flex: 0 0 auto;
+    }
+
+    /*
+     * Same treatment as `cm-move-encounter-tab` above, and for the same reason stated at
+     * `.sympl-tabs__content`: Angular leaves a custom element `display: inline`, so a `flex`
+     * declaration on anything inside it is inert until the host itself is a flex container. Record
+     * Delete needs it more than Move Encounter does — its split pane is `flex: 1 1 auto` and would
+     * otherwise size to content inside an inline host, which is what left the tree and episode panes
+     * sizing independently of each other.
+     */
+    cm-record-delete-tab {
+      display: flex;
+      flex-direction: column;
+      flex: 0 0 auto;
+      min-height: 0;
     }
 
     button.sympl-tab__header {
@@ -313,4 +371,67 @@ cm-patient-data-management {
       }
     }
   }
+}
+
+/*
+ * Record Delete's footer wrapper — the layout half.
+ *
+ * ⚠ `flex: 0 0 auto` is load-bearing, and its absence was a shipped defect: the red Delete rendered as a
+ * ~15px sliver clipped to the bottom-right corner of the viewport, leaving the page's only mutating
+ * action effectively unreachable.
+ *
+ * Why: `.patient-data-management-page` is a `flex-direction: column` container whose
+ * `.patient-data-management-layout-container` child is `flex: 1 1 auto` and so claims all the free space.
+ * A flex child with no `flex` declaration of its own defaults to `flex: 0 1 auto` — `flex-shrink: 1` —
+ * so this wrapper was the one thing on the page that *would* give up height, and it gave up almost all of
+ * it. The Move Encounter footer escapes this only because it has no wrapper: it is a bare `cm-form-footer`
+ * element, which the `cm-form-footer { flex: 0 0 auto }` rule inside `.patient-data-management-page`
+ * already pins. That rule still applies to the footer *inside* this wrapper — but a non-shrinking child
+ * inside a shrinking parent does not help, because the parent is what gets squeezed.
+ *
+ * The rule is nested under `.patient-data-management-page` for the same reason every other rule in this
+ * file is: this component is `ViewEncapsulation.None`, so an unscoped selector here is emitted globally.
+ */
+.patient-data-management-page .record-delete-footer {
+  flex: 0 0 auto;
+  width: 100%;
+}
+
+/*
+ * Record Delete's destructive footer action — the colour half.
+ *
+ * Alloy publishes no destructive button variant — `sympl-primary-button`'s only knobs are `size`,
+ * `icon`, `count`, `text`, `type` and `disabled` (`components.d.ts`) — so the treatment has to come from
+ * CSS. It **re-points the custom properties the component already reads** rather than overriding its
+ * rules: `sympl-primary-button.css` resolves every colour through
+ * `--alloy-comp-color-action-primarycta-*`, so aliasing those onto the `status-critical` palette leaves
+ * Alloy's own selectors, states and specificity untouched, and an Alloy upgrade that restyles the button
+ * still picks these up. Overriding `.sympl-primary-button--sm` directly would have to be re-checked
+ * against every future release.
+ *
+ * Scoped to `.record-delete-footer`, which only wraps the footer rendered while the Record Delete tab is
+ * active — the Move Encounter footer, and every other primary button on the page, is unaffected.
+ *
+ * Declared on the wrapper, not on `:root`: a custom property set here inherits down to the button and
+ * nowhere else.
+ *
+ * ⚠ Anchored under `.patient-data-management-page`, exactly as `:388` is and for the same reason. This
+ * component is `ViewEncapsulation.None` (`patient-data-management.component.ts:112`), so a top-level
+ * selector in this file is emitted into the **global** stylesheet. Written bare, this block was the one
+ * rule in the file not anchored to either `cm-patient-data-management` or `.patient-data-management-page`
+ * — so it re-pointed `--alloy-comp-color-action-primarycta-*` to the critical palette for any
+ * `.record-delete-footer` anywhere in the app, and would keep doing so after this page unloads. That is
+ * invisible today because this is the only consumer of the class name; it turns any future reuse of the
+ * name into a mysteriously red Save button. Nothing about the intended effect changes — the wrapper still
+ * inherits to its own button only — the extra ancestor just stops the rule escaping the page.
+ */
+.patient-data-management-page .record-delete-footer {
+  --alloy-comp-color-action-primarycta-background-default: var(--alloy-alias-color-status-critical-default);
+  --alloy-comp-color-action-primarycta-background-hover: var(--alloy-alias-color-status-critical-strong);
+  --alloy-comp-color-action-primarycta-background-pressed: var(--alloy-alias-color-status-critical-strong);
+  --alloy-comp-color-action-primarycta-border-default: var(--alloy-alias-color-status-critical-default);
+  --alloy-comp-color-action-primarycta-border-focus: var(--alloy-alias-color-status-critical-strong);
+  --alloy-comp-color-action-primarycta-text-default: var(--alloy-alias-color-text-light);
+  --alloy-comp-color-action-primarycta-text-hover: var(--alloy-alias-color-text-light);
+  --alloy-comp-color-action-primarycta-text-pressed: var(--alloy-alias-color-text-light);
 }

@@ -352,6 +352,30 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
                   }
                 }
                 break;
+              /*
+               * `FeatureLevel.System` — and any code this build has no `CMModuleFunction` entry for, whose
+               * `FeatureLevel` resolves to `undefined`.
+               *
+               * Until this existed, both fell out of the switch and the hyperlink did **nothing at all**:
+               * no navigation, no message, no console line. A user clicking a rule email's link saw the
+               * Home page sit there, with no way to tell a missing permission from a dead link from a bug.
+               *
+               * It deliberately does **not** call `launchFeature`. That method's own comment — "Any other
+               * access will be handled with the Feature Access Guard" — does not hold for System-level
+               * codes: no route under `src/cm-system-management/` registers `FeatureAccessGuard` (only
+               * `AuthenticationGuard`, in `app-routing.module.ts`), so launching here would open a System
+               * Manager admin utility from a client-supplied GUID with no function-security check at all.
+               * The three branches above each gate on a `userHasSecurityFor*` call precisely because this
+               * one cannot. Nothing is lost by refusing: no System-level code is launchable from a GUID
+               * hyperlink today either — this only replaces the silence with the same message every other
+               * inaccessible link already shows.
+               */
+              default:
+                this.showGUIDLoadError(
+                  'Cannot Access Link',
+                  'The item has been deleted or you do not have security to access it.'
+                );
+                break;
             }
           }
         }
