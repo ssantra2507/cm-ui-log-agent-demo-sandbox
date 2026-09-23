@@ -23,6 +23,25 @@
   padding-right: 3.5rem;
 }
 
+/*
+ * Header block (AB#1760328, Issue 3): top padding is `pt-4` (24px) per Figma, and the gap down to
+ * the search label is 18px — not a Bootstrap spacer step (`mb-3` = 16px, `mb-4` = 24px), so it is
+ * set here explicitly and the utility class was dropped from the template.
+ */
+.listing-header {
+  margin-bottom: 1.125rem; // 18px — Figma
+}
+
+/*
+ * The title row is a fixed 36px box with its contents vertically centred. Previously it was
+ * `align-items-start` with no height, so the row took the height of its tallest child — the
+ * `slot: 'title'` action button (~35.6px) — and the title text sat flush to the top of it, pushing
+ * the effective title→search gap ~7.6px past the designed value.
+ */
+.listing-header-row {
+  min-height: 2.25rem; // 36px
+}
+
 .page-title {
   @include typography-content('headingmd', --alloy-alias-color-text-strong);
   margin: 0;

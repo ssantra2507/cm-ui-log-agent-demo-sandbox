@@ -78,7 +78,15 @@ export class ListingPageComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   // ---- inputs ----
-  public title = input.required<string>();
+  /**
+   * Deliberately **not** named `title`: `title` is a global HTML attribute, so Angular leaves it on
+   * the `<cm-listing-page>` host element in the DOM as well as binding the signal input. The host
+   * spans the whole page (`:host { height: 100% }`), and a native `title` is inherited by every
+   * descendant without one of its own — so the page title showed up as a browser tooltip over every
+   * grid row, toolbar button, the search box and the pager (AB#1760328). Renaming the input is the
+   * fix; `[title]="…"` would put the attribute in the DOM just the same.
+   */
+  public pageTitle = input.required<string>();
   public subtitle = input<string>();
 
   public columns = input.required<ListingColumn[]>();

@@ -1,9 +1,15 @@
 <div class="listing-page">
   <!-- header: no breadcrumb by design (spec-01 §3, decision 5) -->
-  <div class="listing-header pt-5 mb-4">
-    <div class="d-flex align-items-start justify-content-between gap-3">
+  <!--
+    Top padding is `pt-4` (24px) per Figma, not the `pt-5` (48px) an earlier revision took from the
+    React UX prototype's `pt-12` — the prototype is on a different design system, so its measurement
+    loses to Figma (AB#1760328, Issue 3). The 18px gap down to the search label has no Bootstrap
+    spacer step, so it lives in `.listing-header` in the SCSS rather than as an `mb-*` utility.
+  -->
+  <div class="listing-header pt-4">
+    <div class="listing-header-row d-flex align-items-center justify-content-between gap-3">
       <div>
-        <h1 class="page-title">{{ title() }}</h1>
+        <h1 class="page-title">{{ pageTitle() }}</h1>
         @if (subtitle()) {
         <div class="subtitle">{{ subtitle() }}</div>
         }
