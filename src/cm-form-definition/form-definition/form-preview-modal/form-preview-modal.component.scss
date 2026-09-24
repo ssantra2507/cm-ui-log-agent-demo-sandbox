@@ -34,9 +34,9 @@
   display: flex;
   flex: 0 0 auto;
   gap: 0.5rem;
-  /* 36px on the right, not 24: the body band between gives 24px of its right inset up to the scrollbar
-     gutter, so the pinned header and footer need the extra 12px to line up with the content. */
-  padding: 1rem 2.25rem 1rem 1.5rem;
+  /* 48px on the right, not 24, matching the footer: the body band between gives part of its right inset
+     up to the scrollbar gutter, so the pinned header and footer need the extra to line up with content. */
+  padding: 1rem 3rem 1rem 1.5rem;
   /* Divider under the title band, per the prototype - full-bleed, unlike the footer's inset
      `.form-preview-modal-separator` below, but the same token so the two band edges read as a pair. */
   @include border(--alloy-alias-color-border-midtone, 'bottom');
