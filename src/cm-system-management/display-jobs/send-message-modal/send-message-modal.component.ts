@@ -9,6 +9,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { DisplayJobsService } from 'src/cm-services/system-management/display-jobs.service';
 import { DISPLAY_JOBS_MESSAGES, formatMessage } from '../display-jobs.model';
+import { SendMessageModalTestIds } from './send-message-modal.testids';
 
 /** The server's own cap on a broadcast message (`DisplayJobsSendMessage`). Mirrored client-side so the
  *  user is told before the round trip rather than by a 400. */
@@ -56,6 +57,8 @@ export class SendMessageModalComponent extends CleanUpComponent implements OnIni
   public theForm: UntypedFormGroup;
 
   protected readonly maxLength = DISPLAY_JOBS_MESSAGE_MAX_LENGTH;
+
+  protected readonly testIds: Readonly<Record<string, string>> = SendMessageModalTestIds;
 
   constructor(
     public modalRef: BsModalRef,

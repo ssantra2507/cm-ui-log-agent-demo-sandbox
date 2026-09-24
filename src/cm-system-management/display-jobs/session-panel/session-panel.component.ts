@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, Output } from '@angular/core';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { DisplayJobsUserRow } from '../display-jobs.model';
+import { SessionPanelTestIds } from './session-panel.testids';
 
 /**
  * Session detail panel (D-6, D-7, D-10, D-14).
@@ -28,6 +29,8 @@ import { DisplayJobsUserRow } from '../display-jobs.model';
   imports: [CommonModule, AlloyFormsModule],
 })
 export class SessionPanelComponent {
+  protected readonly testIds: Readonly<Record<string, string>> = SessionPanelTestIds;
+
   /** The selected row. The panel renders nothing when this is null. */
   @Input() session: DisplayJobsUserRow = null;
 

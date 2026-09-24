@@ -13,7 +13,7 @@
         size="md"
         aria-label="Close"
         (click)="close()"
-        [attr.data-testid]="'display-jobs-license-close-icon'"
+        [attr.data-testid]="testIds.closeIcon"
       ></sympl-icon>
     </div>
   </div>
@@ -27,7 +27,7 @@
       <p-table
         [value]="rows"
         styleClass="p-datatable-sm display-jobs-license-grid"
-        [attr.data-testid]="'display-jobs-license-grid'"
+        [attr.data-testid]="testIds.grid"
       >
         <ng-template pTemplate="header">
           <tr>
@@ -37,7 +37,7 @@
         </ng-template>
 
         <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
-          <tr [attr.data-testid]="'display-jobs-license-row-' + rowIndex">
+          <tr [attr.data-testid]="testIds.row + '-' + rowIndex">
             <td class="p-2">{{ row.description }}</td>
             <td class="p-2">{{ row.value }}</td>
           </tr>
@@ -55,7 +55,7 @@
         text="Close"
         class="m-2 text-nowrap button-pad float-end"
         (click)="close()"
-        [attr.data-testid]="'display-jobs-license-close-btn'"
+        [attr.data-testid]="testIds.closeBtn"
       ></sympl-secondary-button>
     </div>
   </div>

@@ -7,6 +7,7 @@ import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { DisplayJobsService } from 'src/cm-services/system-management/display-jobs.service';
 import { DISPLAY_JOBS_MESSAGES, DisplayJobsJobRow, toJobRow } from '../display-jobs.model';
+import { JobsTabTestIds } from './jobs-tab.testids';
 
 /**
  * Display Jobs -> Background jobs tab (legacy `JobStatus` tab 2, `lvJobs`).
@@ -35,6 +36,8 @@ export class JobsTabComponent extends CleanUpComponent implements OnInit {
   protected readonly loadFailed = signal(false);
 
   protected readonly messages = DISPLAY_JOBS_MESSAGES;
+
+  protected readonly testIds: Readonly<Record<string, string>> = JobsTabTestIds;
 
   /**
    * Tracks the grid's current sort so the header icons (`si-arrow-up`/`-down`/`-up-down`) can be driven
