@@ -3,6 +3,17 @@
   <div class="row">
     <div class="col-md-12">
       <div class="float-end">
+        @if (isInquiryMode) {
+        <sympl-secondary-button
+          tabindex="97"
+          class="button-pad"
+          (click)="onCancel()"
+          size="sm"
+          text="Close"
+          icon=""
+        >
+        </sympl-secondary-button>
+        } @else {
         <sympl-tertiary-button
           tabindex="97"
           class="button-pad"
@@ -32,6 +43,7 @@
           icon=""
           [attr.data-testid]="testIds.saveCloseBtn"
         ></sympl-primary-button>
+        }
       </div>
     </div>
   </div>
