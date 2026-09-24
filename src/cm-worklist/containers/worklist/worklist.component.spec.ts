@@ -2412,6 +2412,55 @@ describe('WorklistComponent', () => {
       (component.loadFeature as jasmine.Spy).calls.reset();
     });
 
+    describe('"Appear more than once" (WorklistDupsOK)', () => {
+      beforeEach(() => {
+        (component.cmFunctions.getFunctionFromFunctionCode as jasmine.Spy).and.returnValue({
+          FeatureLevel: FeatureLevel.Episode,
+        });
+        spyOn(component, 'getEpisodes');
+      });
+
+      it('should loadFeature for Patient when checked', () => {
+        component.launchLookupOrEpisode(
+          MidasFunctions.PRE, 500, 100, 200, null, 1, [], '', null, null, {} as any, true
+        );
+
+        expect(component.loadFeature).toHaveBeenCalledWith(500, 100, 200, null, MidasFunctions.PRE, null);
+        expect(component.getEpisodes).not.toHaveBeenCalled();
+      });
+
+      it('should call getEpisodes for Patient when unchecked', () => {
+        component.launchLookupOrEpisode(
+          MidasFunctions.PRE, 500, 100, 200, null, 1, ['MIDUR'], 'MIDUR', null, null, {} as any, false
+        );
+
+        expect(component.getEpisodes).toHaveBeenCalledWith(
+          MidasFunctions.PRE, 100, 500, 1, 200, null, null, null, jasmine.anything()
+        );
+        expect(component.loadFeature).not.toHaveBeenCalled();
+      });
+
+      it('should loadFeature for Non-Patient when checked', () => {
+        component.launchLookupOrEpisode(
+          MidasFunctions.PRE, 0, 0, 0, null, 1, [], '', 'NP123', 'NonPatient', {} as any, true
+        );
+
+        expect(component.loadFeature).toHaveBeenCalledWith(0, 0, 123, null, MidasFunctions.PRE, 'NonPatient');
+        expect(component.getEpisodes).not.toHaveBeenCalled();
+      });
+
+      it('should call getEpisodes for Non-Patient when unchecked', () => {
+        component.launchLookupOrEpisode(
+          MidasFunctions.PRE, 0, 0, 200, null, 1, ['MIDUR'], 'MIDUR', 'NP123', 'NonPatient', {} as any, false
+        );
+
+        expect(component.getEpisodes).toHaveBeenCalledWith(
+          MidasFunctions.PRE, 0, 0, 1, 123, 'NP123', 'NonPatient', null, jasmine.anything()
+        );
+        expect(component.loadFeature).not.toHaveBeenCalled();
+      });
+    });
+
     it('should loadFeature for Patient level with dbAccessReferenceArrayCondition met', () => {
       (component.cmFunctions.getFunctionFromFunctionCode as jasmine.Spy).and.returnValue({
         FeatureLevel: FeatureLevel.Patient,
