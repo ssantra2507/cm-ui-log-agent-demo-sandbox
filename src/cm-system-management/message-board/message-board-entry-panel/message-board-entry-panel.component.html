@@ -49,7 +49,7 @@
   <!-- Start Date / Time -->
   <div class="date-time-row d-flex gap-2 mb-3">
     <div class="date-field">
-      <label class="form-label pb-1 required">Start Date</label>
+      <label class="form-label pb-1 required">Start date</label>
       <div class="form-icon-wrapper">
         <cm-date
           formControlName="startDate"
@@ -66,7 +66,7 @@
       </div>
     </div>
     <div class="time-field">
-      <label class="form-label pb-1 required">Start Time</label>
+      <label class="form-label pb-1 required">Start time</label>
       <div class="form-icon-wrapper">
         <cm-time
           formControlName="startTime"
@@ -87,7 +87,7 @@
   <!-- End Date / Time -->
   <div class="date-time-row end-date-time-row d-flex gap-2 mb-3">
     <div class="date-field">
-      <label class="form-label pb-1 required">End Date</label>
+      <label class="form-label pb-1 required">End date</label>
       <div class="form-icon-wrapper">
         <cm-date
           formControlName="endDate"
@@ -106,7 +106,7 @@
       </div>
     </div>
     <div class="time-field">
-      <label class="form-label pb-1 required">End Time</label>
+      <label class="form-label pb-1 required">End time</label>
       <div class="form-icon-wrapper">
         <cm-time
           formControlName="endTime"
@@ -127,7 +127,7 @@
   <!-- Send To All -->
   <div class="mb-3 send-to-all-wrapper">
     <sympl-check-box
-      label="Send To All"
+      label="Send to all"
       [value]="sendToAll()"
       [disabled]="isReadOnly()"
       (symplvalue)="onSendToAllChange($event.detail)"
@@ -156,7 +156,7 @@
 
     <div class="field-error">
       @if (submittedInvalid() && recipientList().length === 0) {
-      <span class="text-invalid">At least one recipient is required when Send To All is unchecked.</span>
+      <span class="text-invalid">At least one recipient is required when Send to all is unchecked.</span>
       } @else if (recipientList().length > 0) {
       <span class="count-text">{{ recipientList().length }} selected</span>
       }

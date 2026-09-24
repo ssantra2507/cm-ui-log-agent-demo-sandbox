@@ -151,7 +151,7 @@ export class MessageBoardEntryPanelComponent implements OnInit {
         'startTime',
         'endDate',
         'endTime',
-        'End Date/Time cannot be before Start Date/Time.'
+        'End date/time cannot be before start date/time.'
       ),
     ];
 

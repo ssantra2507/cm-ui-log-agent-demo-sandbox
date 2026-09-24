@@ -276,7 +276,7 @@ describe('MessageBoardEntryPanelComponent', () => {
       component.entryForm().get('endDate')?.setValue(new Date('2026-09-01'));
       component.entryForm().get('endTime')?.setValue('7:00 AM');
       expect(component.entryForm().getError('dateRangeInvalid')).toBe(
-        'End Date/Time cannot be before Start Date/Time.'
+        'End date/time cannot be before start date/time.'
       );
     });
 
@@ -291,7 +291,7 @@ describe('MessageBoardEntryPanelComponent', () => {
       fillValidEntry();
       component.entryForm().get('endDate')?.setValue(new Date('2026-09-01'));
       component.entryForm().get('endTime')?.setValue('7:00 AM');
-      expect(component['dateRangeError']()).toBe('End Date/Time cannot be before Start Date/Time.');
+      expect(component['dateRangeError']()).toBe('End date/time cannot be before start date/time.');
 
       component.entryForm().get('endTime')?.setValue('9:00 AM');
       expect(component['dateRangeError']()).toBe('');
