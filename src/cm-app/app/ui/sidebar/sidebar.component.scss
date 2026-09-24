@@ -401,7 +401,7 @@
       // Horizontal padding is split 0.75rem here + 0.25rem on the entry panel's own
       // .form-content (which needs that room for its invalid-state box-shadow to render
       // without being clipped) - the two together still total 1rem, matching the header.
-      padding: 0 0.75rem 1rem 0.75rem;
+      padding: 0 0.75rem 0.5rem 0.75rem;
     }
 
     cm-app-message-board-entry-panel {
