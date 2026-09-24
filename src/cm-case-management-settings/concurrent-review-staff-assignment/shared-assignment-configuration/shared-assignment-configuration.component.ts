@@ -326,12 +326,13 @@ export class SharedAssignmentConfigurationComponent extends CleanUpComponent imp
   /**
    * Fills the form from the stored method. An unset method leaves the form on its defaults.
    *
-   * The site-wide assignment is the first record the response carries: this side of the toggle stores
-   * one, and a site that has since been switched to per-facility assignments is read here as whichever
-   * of them comes first rather than showing nothing at all.
+   * Only a method stored on this side of the toggle is shown. A per-facility one — `MultipleAssignment`
+   * true — belongs to one facility rather than the whole site, so switching "Multiple Facility
+   * Assignments" off starts the dropdowns empty, the same way the per-facility grid ignores a site-wide
+   * method when the toggle is switched on.
    */
   private applyAssignMethod(assignMethod: HCMStaffAssignMethod): void {
-    this.storedAssignment = assignMethod?.Assignments?.[0] ?? null;
+    this.storedAssignment = assignMethod?.MultipleAssignment ? null : assignMethod?.Assignments?.[0] ?? null;
     const single = Number(this.storedAssignment?.SingleAssignment?.OID) || null;
     const first = single ?? (Number(this.storedAssignment?.FirstAssignment?.OID) || null);
     if (!first) {
