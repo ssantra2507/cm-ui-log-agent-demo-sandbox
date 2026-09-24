@@ -17,7 +17,6 @@ import { MidasFunctions } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { Utilities } from 'src/cm-core/classes/utilities';
-import { CanComponentDeactivate } from 'src/cm-core/guards/canDeactivate.guard';
 import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
@@ -28,7 +27,7 @@ import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions'
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { Observable, Subject } from 'rxjs';
+import { Subject } from 'rxjs';
 import { take } from 'rxjs/operators';
 import {
   AssignmentDefinitionStorageEntity,
@@ -90,7 +89,7 @@ export interface ConcurrentReviewStaffAssignmentStorageEntity extends PillEntity
 })
 export class ConcurrentReviewStaffAssignmentComponent
   extends OpenComponent<ConcurrentReviewStaffAssignmentStorageEntity>
-  implements OnInit, AfterViewInit, OnDestroy, DoCheck, CanComponentDeactivate
+  implements OnInit, AfterViewInit, OnDestroy, DoCheck
 {
   title: string = 'Concurrent Review Staff Assignment';
 
@@ -642,72 +641,4 @@ export class ConcurrentReviewStaffAssignmentComponent
     }
   }
 
-  /**
-   * canDeactivate - Implements CanComponentDeactivate interface. Called by the route guard when
-   * the user tries to navigate away. Returns true if navigation is allowed, false otherwise.
-   * If there are unsaved changes, shows a warning dialog and returns an Observable that resolves
-   * based on the user's choice.
-   */
-  canDeactivate(): Observable<boolean> | boolean {
-    // If already closing, allow navigation
-    if (this.isClosing) {
-      return true;
-    }
-
-    // If no unsaved changes, allow navigation
-    if (!this.hasUnsavedChanges) {
-      return true;
-    }
-
-    // Show unsaved changes warning and return Observable based on user's choice
-    const subject = new Subject<boolean>();
-
-    const modalOptions = Utilities.getModalOptions<MessageComponent>(
-      {
-        title: 'Unsaved Changes',
-        message: 'Would you like to save your changes before leaving this page?',
-        icon: MessageIcon.warning,
-        responseButtons: [
-          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.tertiary, action: MessageAction.close },
-          {
-            text: 'Discard Changes',
-            value: 'Discard',
-            buttonType: MessageButtonType.secondary,
-            action: MessageAction.save,
-          },
-          { text: 'Save Changes', value: 'Save', buttonType: MessageButtonType.primary, action: MessageAction.save },
-        ],
-      },
-      'message-dialog'
-    );
-    modalOptions.ignoreBackdropClick = true;
-
-    const modalRef = this.modalService.show(MessageComponent, modalOptions);
-
-    this.modalService.onHide.subscribe(() => {
-      if (modalRef?.content?.formsaved) {
-        if (modalRef.content.value === 'Save') {
-          // User selected "Save" - save the changes, then allow navigation only once that save
-          // genuinely completes (see saveThenResolve - a fixed setTimeout raced ahead of saves that
-          // are gated on validation or a nested confirmation dialog, losing the edits).
-          this.saveThenResolve(subject);
-        } else if (modalRef.content.value === 'Discard') {
-          // User selected "Discard Changes" - allow navigation
-          this.isClosing = true;
-          subject.next(true);
-          subject.complete();
-        } else {
-          // User selected "Cancel" - block navigation
-          subject.next(false);
-          subject.complete();
-        }
-      } else {
-        // Modal closed without selection - block navigation
-        subject.next(false);
-        subject.complete();
-      }
-    });
-
-    return subject.asObservable();
-  }
 }
