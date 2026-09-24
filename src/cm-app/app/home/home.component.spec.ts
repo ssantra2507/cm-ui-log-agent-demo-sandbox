@@ -281,6 +281,28 @@ describe('HomeComponent', () => {
       expect(spy).toHaveBeenCalled();
     });
 
+    it('should call initializePageTracking before awaiting loadClientOnlyURL (AB#1758635)', async () => {
+      const order: string[] = [];
+      spyOn(component, 'initializePageTracking').and.callFake(() => {
+        order.push('initializePageTracking');
+      });
+      let releaseLoad: () => void;
+      const loadGate = new Promise<void>((resolve) => (releaseLoad = resolve));
+      spyOn<any>(component, 'loadClientOnlyURL').and.callFake(async () => {
+        order.push('loadClientOnlyURL');
+        await loadGate;
+      });
+
+      const init = component.ngOnInit();
+      // Everything up to the first await has already run: pill bookkeeping must be in that window,
+      // so a Home destroyed mid-flight can never deselect the pill of the screen now in front.
+      expect(order).toEqual(['initializePageTracking', 'loadClientOnlyURL']);
+
+      releaseLoad();
+      await init;
+      expect(order).toEqual(['initializePageTracking', 'loadClientOnlyURL']);
+    });
+
     it('should call getUserPreferences when midasUser exists', async () => {
       const spy = spyOn(component, 'getUserPreferences').and.callThrough();
       await component.ngOnInit();
