@@ -407,6 +407,20 @@ describe('PdmRecordTreeComponent', () => {
       expect(component.selectedTreeNode()).toBeNull();
     });
 
+    it('still defensively clears the row pane on a null with nothing selected, in case it diverged independently', () => {
+      // Not the toggle-off case — there is no prior tree selection to protect — so this still clears
+      // `selectedRecord`/emits `rowSelected`, without claiming a node-selection transition happened.
+      component.onRowClick(component.records()[0], 0);
+      expect(component.selectedRecord()).not.toBeNull();
+      const rowEvents = [];
+      component.rowSelected.subscribe((event) => rowEvents.push(event));
+
+      component.onTreeSelectionChange(null);
+
+      expect(component.selectedRecord()).toBeNull();
+      expect(rowEvents[0]).toEqual({ index: -1, selection: null });
+    });
+
     it('emits the row index and flattened selection on a row click', () => {
       const events = [];
       component.rowSelected.subscribe((event) => events.push(event));

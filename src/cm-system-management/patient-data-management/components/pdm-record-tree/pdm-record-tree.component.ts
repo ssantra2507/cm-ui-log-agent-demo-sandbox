@@ -359,20 +359,35 @@ export class PdmRecordTreeComponent {
    * naive `node ?? null` assignment did here — reported from the live app as "clicking a node twice
    * shows an empty panel, and clicking again reloads it".
    *
-   * So a `null` is treated as a no-op rather than a clear: nothing is re-emitted (the pane keeps
-   * whatever it already has), and the previous selection is written straight onto the `Tree`
-   * component's own `selection` field. That direct write is necessary, not decorative — PrimeNG
-   * mutated that field to `null` *directly*, bypassing the `[selection]` `@Input()` binding, so simply
-   * leaving {@link selectedTreeNode} unchanged would never make Angular re-push the same object
-   * reference through that binding, and the highlight would silently vanish even though this handler
-   * "did nothing". See {@link primeTree}.
+   * So a `null` while something is already selected is treated as a no-op rather than a clear: nothing
+   * is re-emitted (the pane keeps whatever it already has), and the previous selection is written
+   * straight onto the `Tree` component's own `selection` field. That direct write is necessary, not
+   * decorative — PrimeNG mutated that field to `null` *directly*, bypassing the `[selection]`
+   * `@Input()` binding, so simply leaving {@link selectedTreeNode} unchanged would never make Angular
+   * re-push the same object reference through that binding, and the highlight would silently vanish
+   * even though this handler "did nothing". See {@link primeTree}.
+   *
+   * A `null` while **nothing** was selected to begin with is not the toggle-off case at all — there is
+   * no prior tree selection to protect — so it still defensively clears the row pane (`selectedRecord`,
+   * `rowSelected`) in case something set it independently of a tree selection. It does not, however,
+   * emit `nodeSelected`: there is no new node-selection transition to report, only a state that was
+   * already "nothing selected".
    */
   onTreeSelectionChange(node: RecordTreeNode | null): void {
     if (!node) {
       const current = this.selectedTreeNode();
-      if (current && this.primeTree) {
-        this.primeTree.selection = current;
+      if (current) {
+        // It's a toggle-off regardless of whether `primeTree` happens to be resolved yet — that
+        // decision rests on `current` alone. `primeTree` only decides whether the visual highlight can
+        // be corrected in the same pass; its absence must never fall through to the "nothing was
+        // selected" branch below and start emitting as though a real clear had happened.
+        if (this.primeTree) {
+          this.primeTree.selection = current;
+        }
+        return;
       }
+      this.selectedRecord.set(null);
+      this.rowSelected.emit({ index: -1, selection: null });
       return;
     }
     this.selectedTreeNode.set(node);

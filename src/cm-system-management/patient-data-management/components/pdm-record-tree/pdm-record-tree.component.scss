@@ -78,13 +78,21 @@ $selected-background: var(--alloy-comp-color-table-background-selected, var(--al
    *
    * `min-height` is a floor — nothing breaks if it is wrong by a few rem. `max-height` is the file
    * header's fix for the page-scrolls-instead-of-the-pane defect; see that doc block for why a `calc()`
-   * here is safe today and for how the number was derived. If `min-height` and `max-height` ever
-   * conflict on a very short viewport, `min-height` wins per spec — the split stays usable rather than
-   * collapsing, at the cost of the outer page scrollbar reappearing as a safety net.
+   * here is safe today and for how the number was derived.
+   *
+   * `100dvh`, not `100vh` — matching `cm-patient-data-management`'s own bound
+   * (`patient-data-management.component.scss:33`), and for the same reason: `100vh` is the *largest*
+   * possible viewport, ignoring a mobile browser's retractable address bar, so it can compute a taller
+   * box than is actually visible once that bar is shown. `100dvh` tracks the real, current viewport.
+   *
+   * On a viewport shorter than ~480px this `calc()` goes non-positive, and `min-height: 15rem` wins per
+   * spec — deliberately, not a gap: the split stays usable rather than collapsing to nothing, at the
+   * cost of the outer page scrollbar reappearing as a safety net on that one narrow case. That trade
+   * is the file header's whole point — see "the failure mode this value is allowed to have".
    */
   flex: 1 1 auto;
   min-height: 15rem;
-  max-height: calc(100vh - 480px);
+  max-height: calc(100dvh - 480px);
 }
 
 /*
