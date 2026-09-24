@@ -4,6 +4,7 @@
  * Measurements mirror the Study details modal so the two Form Definition modals read as one family:
  * each band carries its own 16px horizontal padding, so the modal itself has none.
  */
+
 /*
  * ngx-bootstrap drops this component's element straight into `.modal-body`, which `modal.scss` makes a
  * flex column of the modal's full `100dvh`. A custom element is blockified as a flex item but does *not*
