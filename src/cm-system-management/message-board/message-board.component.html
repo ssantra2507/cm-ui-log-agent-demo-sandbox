@@ -92,7 +92,6 @@
         class="overflow-class table-selector"
         [value]="filteredMessages()"
         [sortMode]="'single'"
-        [loading]="isLoading()"
         [scrollable]="true"
         scrollHeight="flex"
         [columnResizeMode]="'expand'"
@@ -142,7 +141,7 @@
           <tr class="align-top" [class.expired-row]="isExpired(message)" (dblclick)="openEditPanel(message)">
             <td class="p-2"><span class="cell-text">{{ message.EndDate ? (message.EndDate | date: 'MM/dd/yyyy') : '' }}</span></td>
             <td class="p-2"><span class="cell-text">{{ formatTime(message.EndTime) }}</span></td>
-            <td class="p-2"><span class="cell-text">{{ message.From?.Name }}</span></td>
+            <td class="p-2"><span class="cell-text">{{ formatName(message.From?.Name) }}</span></td>
             <td class="p-2 subject-col">
               <div class="subject-cell">
                 <span class="cell-text">{{ message.Subject }}</span>
@@ -176,7 +175,10 @@
           <tr>
             <td colspan="5" class="empty-message">
               @if (isLoading()) {
-                Loading messages...
+                <div class="d-flex align-items-center gap-2">
+                  <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                  <span>Loading messages...</span>
+                </div>
               } @else {
                 No messages found.
               }

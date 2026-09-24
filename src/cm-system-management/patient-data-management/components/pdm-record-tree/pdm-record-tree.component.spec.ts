@@ -93,6 +93,42 @@ describe('PdmRecordTreeComponent', () => {
       expect(patientNode.leaf).toBeFalse();
     });
 
+    it('still renders the root as a selectable leaf for a patient with zero encounters — nothing beneath it, not nothing at all', () => {
+      // Legacy screenshot evidence (a patient with no encounters at all): the tree shows exactly one
+      // node, "Patient: <name>", with no expand/collapse toggle, and it is still what the user selects
+      // to delete the record. `tree()` with no folder args reproduces `banner.Nodes: []`; the second
+      // assertion covers the raw-payload variant where the server omits the array entirely rather than
+      // sending it empty.
+      component.tree = tree(/* no folders */);
+
+      expect(component.nodes().length).toBe(1);
+      const patientNode = component.nodes()[0];
+      expect(patientNode.key).toBe('n-patient');
+      expect(patientNode.selectable).toBeTrue();
+      expect(patientNode.leaf).toBeTrue();
+      expect(patientNode.children).toEqual([]);
+
+      // `banner.Nodes` entirely absent, not an empty array — the shape a hand-built or trimmed payload
+      // might take.
+      component.tree = { Nodes: [{ Description: 'Patient: DOE, JANE' }] } as PatExplorerNode;
+
+      expect(component.nodes().length).toBe(1);
+      expect(component.nodes()[0].leaf).toBeTrue();
+      expect(component.nodes()[0].selectable).toBeTrue();
+    });
+
+    it('selecting the zero-encounter root still emits a usable delete-target selection', () => {
+      component.tree = tree(/* no folders */);
+      const events = [];
+      component.nodeSelected.subscribe((event) => events.push(event));
+
+      component.onTreeSelectionChange(component.nodes()[0]);
+
+      expect(events[0].key).toBe('n-patient');
+      expect(events[0].selection).not.toBeNull();
+      expect(events[0].selection.description).toBe('Patient: DOE, JANE');
+    });
+
     it('selecting the whole-patient root emits a flattened selection built off the banner, not off a folder', () => {
       component.tree = tree({ Description: 'Encounters' });
       const events = [];
@@ -356,11 +392,29 @@ describe('PdmRecordTreeComponent', () => {
       expect(component.selectedTreeNode()?.label).toBe('Encounters');
     });
 
-    it('selects nothing, and says so, when the tree has neither', () => {
+    it('falls back to the patient root when the tree has neither an Encounters folder nor the OID marker', () => {
+      // Product requirement: "only patient is available without any encounter or other option — default
+      // selection set to the patient root node." Applies whenever there is no better match, not only
+      // when there are zero folders at all — a lone `Discharge` folder is still "no other option".
       component.tree = tree({ Description: 'Discharge' });
+
+      expect(component.selectDefaultNode()).toBeTrue();
+      expect(component.selectedTreeNode()?.key).toBe('n-patient');
+    });
+
+    it('returns false only when there is no root at all', () => {
+      component.tree = null;
 
       expect(component.selectDefaultNode()).toBeFalse();
       expect(component.selectedTreeNode()).toBeNull();
+    });
+
+    it('defaults to the patient root for a patient with zero encounters and no other folder', () => {
+      component.tree = tree(/* no folders at all */);
+
+      expect(component.selectDefaultNode()).toBeTrue();
+      expect(component.selectedTreeNode()?.key).toBe('n-patient');
+      expect(component.selectedTreeNode()?.label).toBe('Patient: DOE, JANE');
     });
 
     it('emits a flattened node selection and clears the row pane in the same breath', () => {

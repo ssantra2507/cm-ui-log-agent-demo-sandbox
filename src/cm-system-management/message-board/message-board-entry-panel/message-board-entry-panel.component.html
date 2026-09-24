@@ -167,7 +167,7 @@
     <div class="recipients-list">
       @for (recipient of recipientList(); track $index) {
       <div class="recipient-card">
-        <span class="recipient-name">{{ recipient?.Recipient?.Name ?? 'Recipient' }}</span>
+        <span class="recipient-name">{{ formatName(recipient?.Recipient?.Name) ?? 'Recipient' }}</span>
         @if (!isReadOnly()) {
         <sympl-icon
           name="si-x"

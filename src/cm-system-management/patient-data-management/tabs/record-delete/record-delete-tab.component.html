@@ -48,18 +48,20 @@
     <div class="patient-info-card">
       <span class="patient-info-name">{{ patientLabel() || 'Selected patient' }}</span>
       <span class="patient-info-sep">|</span>
-      <span class="patient-info-field"><span class="fw-bold patient-info-key">DOB: </span> {{ patientDOB() || '—' }}</span>
+      <span class="patient-info-field"
+        ><span class="fw-bold patient-info-key">DOB: </span> {{ patientDOB() || '—' }}</span
+      >
       <span class="patient-info-sep">|</span>
       <span class="patient-info-field"
         ><span class="fw-bold patient-info-key">MRN&nbsp;/&nbsp;ID: </span> {{ patientMRN() || '—' }}</span
       >
-    <!--
+      <!--
       Gated on the TARGET function's code (`NAV`), not on this tab's. A cross-form launch is an entry
       point into another secured function, so a user without Patient Explorer must not be offered it —
       offering it and letting the route's own guard bounce them is a worse outcome than not offering it.
       The separator is inside the gate so a hidden link leaves no orphan pipe.
     -->
-    @if (canOpenPatientExplorer()) {
+      @if (canOpenPatientExplorer()) {
       <span class="patient-info-sep">|</span>
       <sympl-tertiary-button
         type="button"
@@ -117,20 +119,6 @@
     (nodeSelected)="onNodeSelected($event)"
     (rowSelected)="onRowSelected($event)"
   ></cm-pdm-record-tree>
-
-  <!--
-    D-3, the core of it. Legacy shows nothing here: what gets deleted depends on which of the two
-    controls last had focus, and the only statement of it is the confirmation prompt — by which point a
-    user who believes they selected one episode has already been shown a prompt about an encounter. The
-    resolved scope is therefore named in words, continuously, before the Delete in the footer is
-    reachable.
-  -->
-  <div class="scope-line" [attr.data-testid]="testIds.scopeLine">
-    <span class="scope-line-label">{{ scopeLabel }}</span>
-    <span class="scope-line-value" [class.scope-line-value--empty]="scope().kind === 'none'">
-      {{ scopeDescription() }}
-    </span>
-  </div>
   }
 
   <!--
