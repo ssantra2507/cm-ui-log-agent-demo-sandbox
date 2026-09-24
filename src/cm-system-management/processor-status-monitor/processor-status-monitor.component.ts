@@ -301,6 +301,18 @@ export class ProcessorStatusMonitorComponent
     this.helpService.loadHelpDocument(HELP_DOCUMENT_KEY_TODO);
   }
 
+  /**
+   * Launches Interface Status (Monitor Processor Status / Midas Interface) in its own pill.
+   * Legacy `ProcessorStatusMonitor.vb` has a "Midas Interface" button that opens `InterfaceStatus.vb`
+   * via `CallMain(MPS)`. Interface Status borrows the MPS function code because legacy has no separate
+   * code for it — MPS is Processor Status Monitor's own code, but Interface Status is launched from it.
+   */
+  onLaunchInterfaceStatus(): void {
+    // Navigate to Interface Status using its route: /interface-status/MPS
+    // CMFunctionsTree.InterfaceStatus defines DefaultRoute='/interface-status/' with MPS function code
+    this.router.navigate(['/interface-status', MidasFunctions.MPS]);
+  }
+
   /** Closes the page: releases the pill and navigates back. No dirty-state gate — nothing to save. */
   cancelForm(): void {
     this.purgeSelf();

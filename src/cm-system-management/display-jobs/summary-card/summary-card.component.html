@@ -16,7 +16,7 @@
   >
     <span class="summary-card__body">
       @if (icon) {
-        <i class="si {{ icon }} summary-card__icon" aria-hidden="true"></i>
+        <i class="si si-sm {{ icon }} summary-card__icon" aria-hidden="true"></i>
       }
       @if (indicatorColor) {
         <span class="summary-card__dot" [style.background-color]="indicatorColor"></span>
@@ -50,7 +50,7 @@
   <div class="summary-card" [ngClass]="'summary-card--' + accent" [attr.data-testid]="testId">
     <span class="summary-card__body">
       @if (icon) {
-        <i class="si {{ icon }} summary-card__icon" aria-hidden="true"></i>
+        <i class="si si-sm {{ icon }} summary-card__icon" aria-hidden="true"></i>
       }
       @if (indicatorColor) {
         <span class="summary-card__dot" [style.background-color]="indicatorColor"></span>

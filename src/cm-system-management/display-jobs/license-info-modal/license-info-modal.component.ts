@@ -5,6 +5,7 @@ import { BsModalRef } from 'ngx-bootstrap/modal';
 import { TableModule } from 'primeng/table';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { DisplayJobsLicenseRow, parseLicenseBlob } from '../display-jobs.model';
+import { LicenseInfoModalTestIds } from './license-info-modal.testids';
 
 /**
  * License Information (D-1).
@@ -35,6 +36,8 @@ export class LicenseInfoModalComponent extends CleanUpComponent implements OnIni
 
   /** The value-less first line of the blob, shown as the grid's caption rather than as a data row. */
   public captionText = '';
+
+  protected readonly testIds: Readonly<Record<string, string>> = LicenseInfoModalTestIds;
 
   constructor(public modalRef: BsModalRef) {
     super();

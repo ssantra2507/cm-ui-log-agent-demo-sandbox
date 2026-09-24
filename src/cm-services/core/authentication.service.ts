@@ -623,7 +623,15 @@ export class AuthenticationService {
       localStorage.setItem('doc-viewer-session', Date.now().toString()); // using timestamp as value
     }
     this.clearAppMode();
-    this.modalService.hide();
+    // Only close a modal that is actually open right now. BsModalService.hide() with no id doesn't hide
+    // synchronously - it defers to a setTimeout(TRANSITION_DURATIONS.BACKDROP) that then hides whatever is
+    // in its internal `loaders` array at the time the timeout FIRES, not at call time. Calling this
+    // unconditionally schedules that deferred hide-all even when nothing is open, so if the post-logout
+    // navigation to /login shows a new modal (e.g. showSystemUnavailableMessage()) within that ~150ms
+    // window, the stale timeout wipes it out and fires its onDismiss (e.g. redirect to about:blank).
+    if (this.modalService.getModalsCount() > 0) {
+      this.modalService.hide();
+    }
     this.logoutReason = logoutReason;
 
     switch (logoutReason) {

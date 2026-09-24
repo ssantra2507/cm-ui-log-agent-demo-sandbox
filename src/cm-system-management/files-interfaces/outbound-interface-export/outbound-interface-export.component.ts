@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, OnInit, Output } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, OnInit, Output, signal } from '@angular/core';
 import { AbstractControl, FormsModule, ReactiveFormsModule, UntypedFormControl, UntypedFormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsDatepickerConfig } from 'ngx-bootstrap/datepicker';
@@ -293,6 +293,13 @@ export class OutboundInterfaceExportComponent extends CleanUpComponent implement
 
   /** Search filter for the interfaces table. */
   public searchFilter: string = '';
+
+  /**
+   * Sort tracking signals — mirrors FileManagerComponent.sortField/sortOrder. Drives the icon classes
+   * from `[ngClass]` in the template.
+   */
+  protected readonly sortField = signal('');
+  protected readonly sortOrder = signal(1);
 
   /** What the status line says while the export runs — legacy's `lblInterface` (:298). */
   public statusMessage: string = '';
@@ -1271,5 +1278,11 @@ export class OutboundInterfaceExportComponent extends CleanUpComponent implement
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
+  }
+
+  /** `pSortableColumn`'s own emit on header click — mirrors FileManagerComponent.onSort verbatim. */
+  protected onSort(event: { field: string; order: number }): void {
+    this.sortField.set(event.field);
+    this.sortOrder.set(event.order);
   }
 }

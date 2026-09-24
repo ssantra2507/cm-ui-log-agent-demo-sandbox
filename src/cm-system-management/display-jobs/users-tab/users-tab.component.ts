@@ -27,6 +27,7 @@ import {
 } from '../display-jobs.model';
 import { SendMessageModalComponent } from '../send-message-modal/send-message-modal.component';
 import { SummaryCardComponent } from '../summary-card/summary-card.component';
+import { UsersTabTestIds } from './users-tab.testids';
 
 /** The value the Terminate confirm dialog must answer with. Never `''` — see CF-008 below. */
 const TERMINATE_CONFIRM_VALUE = 'Terminate';
@@ -84,6 +85,8 @@ export class UsersTabComponent extends CleanUpComponent implements OnInit {
   protected readonly statuses = DisplayJobsUserStatus;
 
   protected readonly messages = DISPLAY_JOBS_MESSAGES;
+
+  protected readonly testIds: Readonly<Record<string, string>> = UsersTabTestIds;
 
   /**
    * `canOpenUserDefinition` is hard-`false` today: the User Definition form's function code cannot be

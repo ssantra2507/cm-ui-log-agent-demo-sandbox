@@ -15,8 +15,8 @@
           </div>
           <!--
             Horizontal top link bar (D-9), right-justified in line with the title, matching the
-            UX prototype. "Midas Interface" and "Msg Queue" are out of scope for this task — rendered
-            disabled, they route nowhere. No Close button (D-11).
+            UX prototype. "Midas Interface" launches Interface Status in a new pill. "Msg Queue" is
+            out of scope for this task — rendered disabled, it routes nowhere. No Close button (D-11).
 
             Refresh is NOT here — it lives inside each tab's own toolbar (right of the Refresh Interval
             selector on Processors; same top-right spot on Disks/Databases), so it always sits next to
@@ -26,8 +26,7 @@
             <sympl-tertiary-button
               icon="si-activity"
               text="Midas Interface"
-              [disabled]="true"
-              title="Not yet available"
+              (click)="onLaunchInterfaceStatus()"
               [attr.data-testid]="'psm-midas-interface-btn'"
             ></sympl-tertiary-button>
             <sympl-tertiary-button
