@@ -9,7 +9,7 @@
   titleValue="Exposure events"
   entityLabel="communicable exposure"
   addButtonText="Add communicable exposure"
-  emptyMessage="No communicable exposures have been added."
+  emptyMessage="No communicable exposure information have been added."
   [columnCount]="6"
   fileTitle="Communicable Exposure"
   [hasDuplicate]="true"
@@ -134,7 +134,7 @@
   </div>
   <p-table [value]="getArray('EnvironmentalExposures').controls" formArrayName="EnvironmentalExposures" responsiveLayout="scroll">
     <ng-template pTemplate="header">
-      <tr><th>Environmental Exposure</th><th>Location</th><th>Start Date</th><th>End Date</th><th class="grid-actions-col">Files</th>@if (!isInquiry) {<th>Actions</th>}</tr>
+      <tr><th>Environmental Exposure</th><th>Location</th><th>Start Date</th><th>End Date</th><th class="grid-actions-col">Files</th>@if (!isInquiry) {<th class="actions-width text-center">Actions</th>}</tr>
     </ng-template>
     <ng-template pTemplate="body" let-row let-i="rowIndex">
       <tr [formGroupName]="i">
@@ -181,6 +181,6 @@
         @if (!isInquiry) {<td class="quick-menu-align p-2 text-center"><sympl-quick-menu [id]="'contextMenuSelector_EnvironmentalExposures' + i" [items]="getRowMenuItems('EnvironmentalExposures')" (selected)="onRowMenuSelected($event.detail, 'EnvironmentalExposures', i)" [attr.data-testid]="testIds.symplQuickMenu + '-' + ('contextMenuSelector_EnvironmentalExposures' + i)"></sympl-quick-menu></td>}
       </tr>
     </ng-template>
-    <ng-template pTemplate="emptymessage"><tr><td [attr.colspan]="isInquiry ? 5 : 6" class="text-center">No records have been added.</td></tr></ng-template>
+    <ng-template pTemplate="emptymessage"><tr><td [attr.colspan]="isInquiry ? 5 : 6" class="text-center">No environmental exposure information have been added.</td></tr></ng-template>
   </p-table>
 </form>

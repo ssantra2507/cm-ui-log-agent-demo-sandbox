@@ -10,12 +10,12 @@
     <div class="d-flex justify-content-between align-items-center pt-2 pb-1">
       <header class="heading-xsmall">General follow-ups</header>
       @if (!isInquiry) {
-      <sympl-secondary-button size="sm" type="button" text="Add entry" icon="si-plus" [disabled]="isInquiry || isGridInvalid('Followup')" (click)="addRow('Followup')" [attr.data-testid]="testIds.addFollowUpBtn"></sympl-secondary-button>
+      <sympl-secondary-button size="sm" type="button" text="Add follow-up" icon="si-plus" [disabled]="isInquiry || isGridInvalid('Followup')" (click)="addRow('Followup')" [attr.data-testid]="testIds.addFollowUpBtn"></sympl-secondary-button>
       }
     </div>
     <p-table [value]="getArray('Followup').controls" formArrayName="Followup" responsiveLayout="scroll">
       <ng-template pTemplate="header">
-        <tr><th>Note</th><th>Due Date</th>@if (!isInquiry) {<th>Actions</th>}</tr>
+        <tr><th>Note</th><th>Due Date</th>@if (!isInquiry) {<th class="actions-width text-center">Actions</th>}</tr>
       </ng-template>
       <ng-template pTemplate="body" let-row let-i="rowIndex">
         <tr [formGroupName]="i">
@@ -46,7 +46,7 @@
           @if (!isInquiry) {<td class="quick-menu-align p-2 text-center"><sympl-quick-menu [id]="'contextMenuSelector_Followup' + i" [items]="getRowMenuItems('Followup')" (selected)="onRowMenuSelected($event.detail, 'Followup', i)" [attr.data-testid]="testIds.symplQuickMenu + '-' + ('contextMenuSelector_Followup' + i)"></sympl-quick-menu></td>}
         </tr>
       </ng-template>
-      <ng-template pTemplate="emptymessage"><tr><td [attr.colspan]="isInquiry ? 2 : 3" class="text-center">No information have been added.</td></tr></ng-template>
+      <ng-template pTemplate="emptymessage"><tr><td [attr.colspan]="isInquiry ? 2 : 3" class="text-center">No follow-up information have been added.</td></tr></ng-template>
     </p-table>
   </form>
   }

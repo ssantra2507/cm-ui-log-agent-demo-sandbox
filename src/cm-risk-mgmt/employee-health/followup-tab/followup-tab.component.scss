@@ -1,9 +1,5 @@
 @use 'src/cm-risk-mgmt/employee-health/eh-section-card' as eh;
 
-.actions-width {
-  width: 6rem;
-}
-
 /* Collapsible section-card wrapper (Figma tab-consolidation refactor) — "Follow-Up" outer section,
  * wrapping the "General follow-ups" grid. Shared definition: eh-section-card.scss */
 .eh-section-card {
