@@ -63,16 +63,6 @@
       @include typography-content('bodysm', --alloy-alias-color-text-default);
     }
 
-    .si-x {
-      font-size: 1.25rem;
-      color: var(--alloy-alias-color-text-midtone, #6c757d);
-      cursor: pointer;
-      transition: color 0.15s ease;
-
-      &:hover {
-        color: var(--alloy-alias-color-text-strong, #212529);
-      }
-    }
   }
 
   .sidebar-content {

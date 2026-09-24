@@ -65,9 +65,10 @@
   </div>
 
   <!-- The identity row (Name · Code · Report Type) is closed off with a rule: everything below it is
-       Report-Type-dependent, so the separator marks where the fixed part of the form ends. Same
-       treatment/token as the sibling User Report Processing screen's `.form-separator`. -->
-  <hr class="form-separator" />
+       Report-Type-dependent, so the separator marks where the fixed part of the form ends. Alloy
+       `sympl-separator`, matching the sibling ReporTrack Group Definition sheet
+       (`group-sheet/group-sheet.component.html`), rather than a plain `<hr>`. -->
+  <sympl-separator type="horizontal" class="form-separator"></sympl-separator>
 
   <!-- ReporTrack Report / Document mode: the report or document this definition wraps. -->
   @if (isReporTrackItem()) {
