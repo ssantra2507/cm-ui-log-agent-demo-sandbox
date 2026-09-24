@@ -1783,6 +1783,20 @@ export class RulesService {
    */
   visibilityTabCheck(fieldID: string, isVisible: boolean) {
     this.tabIsVisibleModel.next(this.context.theModel);
+    this.applyTabDomVisibility(fieldID, isVisible);
+  }
+
+  /**
+   * Applies (or re-applies) the show/hide DOM style for a tab header, without emitting
+   * tabIsVisibleModel. Split out of visibilityTabCheck so the tab component can re-apply
+   * visibility once the (lazily rendered) tabset DOM exists — the rule pass may run before
+   * the tab <li> elements are in the DOM, at which point the querySelectorAll below finds
+   * nothing and the hide is silently lost. Callers that only need to re-sync the DOM to the
+   * model use this method to avoid re-triggering the tabIsVisibleModel subscription (infinite loop).
+   * @param fieldID field ID
+   * @param isVisible is field visible
+   */
+  applyTabDomVisibility(fieldID: string, isVisible: boolean) {
     const tabIndex = this.context.theModel.tabList.indexOf(fieldID);
     if (tabIndex > -1) {
       // Array.from converts NodeList to array

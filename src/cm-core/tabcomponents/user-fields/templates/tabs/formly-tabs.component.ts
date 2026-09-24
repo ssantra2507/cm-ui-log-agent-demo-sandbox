@@ -55,7 +55,13 @@ export class FormlyTabTypeComponent extends FieldType implements AfterViewInit, 
 
   /** after view init */
   ngAfterViewInit() {
-    setTimeout(() => this.selectFirstVisibleTab(), 500);
+    setTimeout(() => {
+      // The rule pass may set tab visibility before the (lazily rendered) tabset <li> DOM
+      // exists, in which case the imperative hide is lost. Re-apply from the model now that
+      // the tabset view has rendered, then pick the first visible tab.
+      this.applyTabVisibility(this.ruleService.context?.theModel);
+      this.selectFirstVisibleTab();
+    }, 500);
   }
 
   ngOnInit() {
@@ -127,6 +133,26 @@ export class FormlyTabTypeComponent extends FieldType implements AfterViewInit, 
             this.hideStatus.next(false);
           }
         }
+        // Re-apply header visibility for every tab from the model. Deferred so the tabset
+        // <li> DOM is present even when the rule pass runs before the tabs have rendered.
+        setTimeout(() => this.applyTabVisibility(model), 0);
+      }
+    });
+  }
+
+  /**
+   * Re-applies the show/hide DOM style for each tab header from the visibility model.
+   * A tab whose FieldID maps to isVisible === false is hidden; otherwise it stays visible.
+   * @param model the user-fields visibility model
+   */
+  private applyTabVisibility(model: UserFieldsModel | undefined) {
+    if (!model?.isVisible) {
+      return;
+    }
+    this.field?.fieldGroup?.forEach((f) => {
+      const fieldID = f?.id?.split('-')[1];
+      if (fieldID && model.isVisible.has(fieldID)) {
+        this.ruleService.applyTabDomVisibility(fieldID, model.isVisible.get(fieldID));
       }
     });
   }
