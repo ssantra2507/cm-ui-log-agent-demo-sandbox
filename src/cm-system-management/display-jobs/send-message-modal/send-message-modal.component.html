@@ -16,7 +16,7 @@
         size="md"
         aria-label="Close"
         (click)="cancel()"
-        [attr.data-testid]="'display-jobs-send-message-close-icon'"
+        [attr.data-testid]="testIds.closeIcon"
       ></sympl-icon>
     </div>
   </div>
@@ -32,7 +32,7 @@
           [maxchar]="maxLength"
           required
           [errorMessage]="messageError()"
-          [attr.data-testid]="'display-jobs-send-message-text'"
+          [attr.data-testid]="testIds.text"
         ></sympl-text-area>
       </div>
     </div>
@@ -41,7 +41,7 @@
     @if (errorMessage) {
       <div class="row mt-2">
         <div class="col-md-12">
-          <span class="text-invalid" [attr.data-testid]="'display-jobs-send-message-error'">{{ errorMessage }}</span>
+          <span class="text-invalid" [attr.data-testid]="testIds.error">{{ errorMessage }}</span>
         </div>
       </div>
     }
@@ -55,7 +55,7 @@
         class="m-2 text-nowrap button-pad float-end"
         [disabled]="sendDisabled"
         (click)="send()"
-        [attr.data-testid]="'display-jobs-send-message-send-btn'"
+        [attr.data-testid]="testIds.sendBtn"
       ></sympl-primary-button>
       <sympl-tertiary-button
         type="button"
@@ -63,7 +63,7 @@
         class="m-2 text-nowrap button-pad float-end"
         [disabled]="isBusy"
         (click)="cancel()"
-        [attr.data-testid]="'display-jobs-send-message-cancel-btn'"
+        [attr.data-testid]="testIds.cancelBtn"
       ></sympl-tertiary-button>
     </div>
   </div>

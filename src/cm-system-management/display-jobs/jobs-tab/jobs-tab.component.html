@@ -18,7 +18,7 @@
       sortField="Routine"
       [sortOrder]="1"
       (onSort)="onSort($event)"
-      [attr.data-testid]="'display-jobs-jobs-grid'"
+      [attr.data-testid]="testIds.grid"
     >
       <ng-template pTemplate="header">
         <!--
@@ -28,7 +28,7 @@
           instead of at the column end).
         -->
         <tr>
-          <th pSortableColumn="Routine">
+          <th pSortableColumn="Routine" [attr.data-testid]="testIds.sortRoutine">
             Routine
             <i class="si-sm float-end" [ngClass]="{
               'si-arrow-up-down': sortField() !== 'Routine',
@@ -36,7 +36,7 @@
               'si-arrow-down': sortField() === 'Routine' && sortOrder() === -1
             }"></i>
           </th>
-          <th pSortableColumn="State">
+          <th pSortableColumn="State" [attr.data-testid]="testIds.sortState">
             State
             <i class="si-sm float-end" [ngClass]="{
               'si-arrow-up-down': sortField() !== 'State',
@@ -45,7 +45,7 @@
             }"></i>
           </th>
           <!-- Legacy's label for Namespace is "Area". -->
-          <th pSortableColumn="Namespace">
+          <th pSortableColumn="Namespace" [attr.data-testid]="testIds.sortArea">
             Area
             <i class="si-sm float-end" [ngClass]="{
               'si-arrow-up-down': sortField() !== 'Namespace',
@@ -54,7 +54,7 @@
             }"></i>
           </th>
           <!-- D-19: sorts on the parsed kB, never on the "12 MB" display string. -->
-          <th pSortableColumn="memoryKb">
+          <th pSortableColumn="memoryKb" [attr.data-testid]="testIds.sortMemory">
             Memory
             <i class="si-sm float-end" [ngClass]="{
               'si-arrow-up-down': sortField() !== 'memoryKb',
@@ -62,7 +62,7 @@
               'si-arrow-down': sortField() === 'memoryKb' && sortOrder() === -1
             }"></i>
           </th>
-          <th pSortableColumn="OpenDevices">
+          <th pSortableColumn="OpenDevices" [attr.data-testid]="testIds.sortOpenDevices">
             Open devices
             <i class="si-sm float-end" [ngClass]="{
               'si-arrow-up-down': sortField() !== 'OpenDevices',
@@ -70,7 +70,7 @@
               'si-arrow-down': sortField() === 'OpenDevices' && sortOrder() === -1
             }"></i>
           </th>
-          <th pSortableColumn="IPAddress">
+          <th pSortableColumn="IPAddress" [attr.data-testid]="testIds.sortIpAddress">
             IP address
             <i class="si-sm float-end" [ngClass]="{
               'si-arrow-up-down': sortField() !== 'IPAddress',
@@ -78,7 +78,7 @@
               'si-arrow-down': sortField() === 'IPAddress' && sortOrder() === -1
             }"></i>
           </th>
-          <th pSortableColumn="PID">
+          <th pSortableColumn="PID" [attr.data-testid]="testIds.sortPid">
             PID
             <i class="si-sm float-end" [ngClass]="{
               'si-arrow-up-down': sortField() !== 'PID',
@@ -90,7 +90,7 @@
       </ng-template>
 
       <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
-        <tr [attr.data-testid]="'display-jobs-jobs-row-' + rowIndex">
+        <tr [attr.data-testid]="testIds.row + '-' + rowIndex">
           <!-- CF-022: ellipsis plus a tooltip carrying the full value, on every column that can overflow. -->
           <td class="p-2 text-ellipsis" [tooltip]="row.Routine" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">
             {{ row.Routine }}
@@ -126,9 +126,9 @@
         <tr>
           <td colspan="7" class="p-2 text-center">
             @if (loadFailed()) {
-              <span [attr.data-testid]="'display-jobs-jobs-error'">{{ messages.jobsReadFailed }}</span>
+              <span [attr.data-testid]="testIds.error">{{ messages.jobsReadFailed }}</span>
             } @else {
-              <span [attr.data-testid]="'display-jobs-jobs-empty'">No background jobs were found.</span>
+              <span [attr.data-testid]="testIds.empty">No background jobs were found.</span>
             }
           </td>
         </tr>

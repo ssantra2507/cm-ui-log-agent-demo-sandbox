@@ -13,7 +13,7 @@
       icon="si-users"
       [count]="activeCount()"
       [selected]="selectedStatus() === statuses.active"
-      testId="display-jobs-users-card-active"
+      [testId]="testIds.cardActive"
       (cardClick)="onCardClick(statuses.active)"
       (clearClick)="clearFilter()"
     ></cm-display-jobs-summary-card>
@@ -24,7 +24,7 @@
       icon="si-clock"
       [count]="idleCount()"
       [selected]="selectedStatus() === statuses.idle"
-      testId="display-jobs-users-card-idle"
+      [testId]="testIds.cardIdle"
       (cardClick)="onCardClick(statuses.idle)"
       (clearClick)="clearFilter()"
     ></cm-display-jobs-summary-card>
@@ -35,7 +35,7 @@
       icon="si-lock"
       [count]="inactiveCount()"
       [selected]="selectedStatus() === statuses.inactive"
-      testId="display-jobs-users-card-inactive"
+      [testId]="testIds.cardInactive"
       (cardClick)="onCardClick(statuses.inactive)"
       (clearClick)="clearFilter()"
     ></cm-display-jobs-summary-card>
@@ -59,7 +59,7 @@
         sortField="UserName"
         [sortOrder]="1"
         (onSort)="onSort($event)"
-        [attr.data-testid]="'display-jobs-users-grid'"
+        [attr.data-testid]="testIds.grid"
       >
         <ng-template pTemplate="header">
           <!--
@@ -69,7 +69,7 @@
             instead of at the column end).
           -->
           <tr>
-            <th pSortableColumn="UserName">
+            <th pSortableColumn="UserName" [attr.data-testid]="testIds.sortUser">
               User
               <i class="si-sm float-end" [ngClass]="{
                 'si-arrow-up-down': sortField() !== 'UserName',
@@ -77,7 +77,7 @@
                 'si-arrow-down': sortField() === 'UserName' && sortOrder() === -1
               }"></i>
             </th>
-            <th pSortableColumn="status">
+            <th pSortableColumn="status" [attr.data-testid]="testIds.sortStatus">
               Status
               <i class="si-sm float-end" [ngClass]="{
                 'si-arrow-up-down': sortField() !== 'status',
@@ -86,7 +86,7 @@
               }"></i>
             </th>
             <!-- Legacy's label for Namespace is "Area". Kept, so the two clients read the same. -->
-            <th pSortableColumn="Namespace">
+            <th pSortableColumn="Namespace" [attr.data-testid]="testIds.sortArea">
               Area
               <i class="si-sm float-end" [ngClass]="{
                 'si-arrow-up-down': sortField() !== 'Namespace',
@@ -95,7 +95,7 @@
               }"></i>
             </th>
             <!-- D-19: sorts on the NUMERIC IdleTime while displaying the server's formatted string. -->
-            <th pSortableColumn="IdleTime">
+            <th pSortableColumn="IdleTime" [attr.data-testid]="testIds.sortIdleTime">
               Idle time
               <i class="si-sm float-end" [ngClass]="{
                 'si-arrow-up-down': sortField() !== 'IdleTime',
@@ -103,7 +103,7 @@
                 'si-arrow-down': sortField() === 'IdleTime' && sortOrder() === -1
               }"></i>
             </th>
-            <th pSortableColumn="Workstation">
+            <th pSortableColumn="Workstation" [attr.data-testid]="testIds.sortWorkstation">
               Workstation
               <i class="si-sm float-end" [ngClass]="{
                 'si-arrow-up-down': sortField() !== 'Workstation',
@@ -111,7 +111,7 @@
                 'si-arrow-down': sortField() === 'Workstation' && sortOrder() === -1
               }"></i>
             </th>
-            <th pSortableColumn="IPAddress">
+            <th pSortableColumn="IPAddress" [attr.data-testid]="testIds.sortIpAddress">
               IP address
               <i class="si-sm float-end" [ngClass]="{
                 'si-arrow-up-down': sortField() !== 'IPAddress',
@@ -119,7 +119,7 @@
                 'si-arrow-down': sortField() === 'IPAddress' && sortOrder() === -1
               }"></i>
             </th>
-            <th pSortableColumn="Server">
+            <th pSortableColumn="Server" [attr.data-testid]="testIds.sortServer">
               Server
               <i class="si-sm float-end" [ngClass]="{
                 'si-arrow-up-down': sortField() !== 'Server',
@@ -128,7 +128,7 @@
               }"></i>
             </th>
             <!-- Same again: PID is a String on the wire, so sorting uses the parsed pidNumber. -->
-            <th pSortableColumn="pidNumber">
+            <th pSortableColumn="pidNumber" [attr.data-testid]="testIds.sortPid">
               PID
               <i class="si-sm float-end" [ngClass]="{
                 'si-arrow-up-down': sortField() !== 'pidNumber',
@@ -148,7 +148,7 @@
           <tr
             [class.p-highlight]="selectedSession()?.SessionID === row.SessionID"
             (click)="onRowClick(row)"
-            [attr.data-testid]="'display-jobs-users-row-' + rowIndex"
+            [attr.data-testid]="testIds.row + '-' + rowIndex"
           >
             <!--
               CF-022: every cell that can overflow is `text-ellipsis` AND carries a tooltip with the full
@@ -194,11 +194,11 @@
               @if (loadFailed()) {
                 <!-- Never conflated with "no sessions": on a screen about who is logged in, the
                      difference between an empty list and an unread list is the whole answer. -->
-                <span [attr.data-testid]="'display-jobs-users-error'">{{ messages.usersReadFailed }}</span>
+                <span [attr.data-testid]="testIds.error">{{ messages.usersReadFailed }}</span>
               } @else if (selectedStatus()) {
-                <span [attr.data-testid]="'display-jobs-users-empty-filtered'">No sessions match this filter.</span>
+                <span [attr.data-testid]="testIds.emptyFiltered">No sessions match this filter.</span>
               } @else {
-                <span [attr.data-testid]="'display-jobs-users-empty'">No user sessions were found.</span>
+                <span [attr.data-testid]="testIds.empty">No user sessions were found.</span>
               }
             </td>
           </tr>
