@@ -262,6 +262,9 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   /** The response type that makes a container store its members as a grid. */
   private static readonly gridResponseType = 'GRID';
 
+  /** Characters a field name may never contain; mirrored by the strip regex in `stripInvalidFieldNameChars`. */
+  private static readonly INVALID_FIELD_NAME_KEYS: readonly string[] = ['`', '~', '\\', '|'];
+
   /**
    * Each row's own `Mandatory` value, kept while `applyMandatoryEnablement` forces Required on — so
    * changing the response type back to one that *can* be left blank restores what the user chose rather
@@ -1729,9 +1732,12 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     this.previousFieldName = row?.get('Criteria')?.value ?? '';
   }
 
-  /** Backtick and tilde break downstream Cache lookups on the field name, so keystrokes for them are swallowed. */
+  /**
+   * Backtick, tilde, backslash and pipe break downstream Cache lookups / delimiters on the field name, so
+   * keystrokes for them are swallowed.
+   */
   public blockInvalidFieldNameKeys(event: KeyboardEvent): void {
-    if (event?.key === '`' || event?.key === '~') {
+    if (FieldsTabV2Component.INVALID_FIELD_NAME_KEYS.includes(event?.key)) {
       event.preventDefault();
     }
   }
@@ -1752,8 +1758,9 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    */
   public stripInvalidFieldNameChars(row: FormGroup): void {
     const value = row?.get('Criteria')?.value ?? '';
-    if (value.includes('`') || value.includes('~')) {
-      row.get('Criteria')?.setValue(value.replace(/[`~]/g, ''), { emitEvent: false });
+    const stripped = value.replace(/[`~\\|]/g, '');
+    if (stripped !== value) {
+      row.get('Criteria')?.setValue(stripped, { emitEvent: false });
     }
   }
 
