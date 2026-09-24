@@ -16,6 +16,7 @@ import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
+import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { SortEvent } from 'primeng/api';
 import { TableModule } from 'primeng/table';
 import { MidasFunctions, MsgBoardMessageDefinition } from 'projects/cm-midas-api';
@@ -35,6 +36,7 @@ import { MessageBoardFormSnapshot } from 'src/cm-model/sidebarComments';
 import { AuthenticationService, OpenitemsService, PatientService } from 'src/cm-services/public-api';
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
+import { LoaderService } from 'src/cm-services/core/loader.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { MessageBoardService } from 'src/cm-services/message-board/message-board.service';
@@ -58,6 +60,7 @@ interface MessageBoardState extends PillEntity {
     ReactiveFormsModule,
     AlloyFormsModule,
     CmCoreModule,
+    NgxSpinnerModule,
     TableModule,
   ],
   templateUrl: './message-board.component.html',
@@ -75,6 +78,8 @@ export class MessageBoardComponent
   private authenticationService = inject(AuthenticationService);
   private helpService = inject(HelpService);
   private accessLogService = inject(AccessLogService);
+  private loaderService = inject(LoaderService);
+  private spinner = inject(NgxSpinnerService);
   private cdr = inject(ChangeDetectorRef);
 
   /** Set once the entry Access row's id comes back, so the exit log (logExit) can close it out. */
@@ -134,6 +139,14 @@ export class MessageBoardComponent
     // `CMFunctionsTree.MessageBoard.GetPillKey`), so that re-navigation is the normal same-shell
     // path. Mirrors system-security.component.ts:472 and files-and-interfaces.component.ts:171.
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
+
+    // Show spinner on first load (mirrors ModuleComponent.beforeOnInit)
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+
+    // Track HTTP activity via interceptor (mirrors ModuleComponent constructor)
+    this.loaderService.isLoading
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((v) => this.isLoading.set(v));
 
     this.functionCode =
       (this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions) ?? this.functionCode;
@@ -206,6 +219,7 @@ export class MessageBoardComponent
     // it can be restored on return, then close the global sidebar so it never bleeds into
     // other pills.
     this.destroyRef.onDestroy(() => {
+      this.spinner?.hide();
       this.saveDataToSessionStorage();
       this.sidebarCommentService.setMessageBoardSidebarStatus(false);
       this.logExit();
@@ -312,10 +326,12 @@ export class MessageBoardComponent
 
           this.messages.set(definitions);
           this.isLoading.set(false);
+          this.spinner.hide();
         },
         error: () => {
           this.messages.set([]);
           this.isLoading.set(false);
+          this.spinner.hide();
         },
       });
   }

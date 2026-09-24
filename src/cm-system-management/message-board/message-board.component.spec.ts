@@ -3,12 +3,14 @@ import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { EventEmitter } from '@angular/core';
-import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
+import { NgxSpinnerService } from 'ngx-spinner';
+import { BehaviorSubject, EMPTY, of, Subject, throwError } from 'rxjs';
 import { MessageBoardComponent } from './message-board.component';
 import { MessageBoardService } from 'src/cm-services/message-board/message-board.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { AuthenticationService, PatientService, OpenitemsService } from 'src/cm-services/public-api';
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
+import { LoaderService } from 'src/cm-services/core/loader.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { HelpService } from 'src/cm-help/service/help.service';
 
@@ -27,6 +29,8 @@ describe('MessageBoardComponent', () => {
   let mockRouter: jasmine.SpyObj<Router>;
   let mockOpenItems: any;
   let mockAccessLogService: any;
+  let mockSpinner: jasmine.SpyObj<NgxSpinnerService>;
+  let mockLoaderService: { isLoading: BehaviorSubject<boolean> };
 
   const mockDefinitions = {
     Definitions: [
@@ -119,6 +123,10 @@ describe('MessageBoardComponent', () => {
       markTraversal: jasmine.createSpy('markTraversal'),
     };
 
+    mockSpinner = jasmine.createSpyObj('NgxSpinnerService', ['show', 'hide', 'getSpinner']);
+    mockSpinner.getSpinner.and.returnValue(EMPTY);
+    mockLoaderService = { isLoading: new BehaviorSubject<boolean>(false) };
+
     mockMessageBoardService.getMessageBoardDefinitions.and.returnValue(of(mockDefinitions));
     mockMessageBoardService.deleteMessageBoardMessages.and.returnValue(of(true));
     mockMessageBoardService.getMessageBoardRecipient.and.returnValue(of(null));
@@ -131,6 +139,8 @@ describe('MessageBoardComponent', () => {
         { provide: AuthenticationService, useValue: mockAuthService },
         { provide: PatientService, useValue: mockPatientService },
         { provide: AccessLogService, useValue: mockAccessLogService },
+        { provide: LoaderService, useValue: mockLoaderService },
+        { provide: NgxSpinnerService, useValue: mockSpinner },
         { provide: BsModalService, useValue: mockModalService },
         { provide: Router, useValue: mockRouter },
         { provide: OpenitemsService, useValue: mockOpenItems },

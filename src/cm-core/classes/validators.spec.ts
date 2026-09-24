@@ -307,6 +307,63 @@ describe('CMValidators', () => {
       const form = buildGroup('01/01/2020', '2:00 PM', '01/01/2020', '1:00 PM');
       expect(validator(form)).toEqual({ dateRangeInvalid: 'End date cannot be before start date.' });
     });
+
+    describe('with allowToday', () => {
+      const buildTodayValidator = () =>
+        cmv.startDateTimeNotAfterEndDateTimeValidator('startDate', 'startTime', 'endDate', 'endTime', 'Range invalid', true);
+
+      const todayFormatted = (() => {
+        const d = new Date();
+        return `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}/${d.getFullYear()}`;
+      })();
+
+      it('should flag startDatePast when start date is before today', () => {
+        const form = buildGroup('01/01/2020', '8:00 AM', '01/01/2099', '5:00 PM');
+        const result = buildTodayValidator()(form);
+        expect(result.startDatePast).toContain('Date cannot be before');
+        expect(result.endDatePast).toBeUndefined();
+      });
+
+      it('should flag endDatePast when end date is before today', () => {
+        const form = buildGroup('01/01/2099', '8:00 AM', '01/01/2020', '5:00 PM');
+        const result = buildTodayValidator()(form);
+        expect(result.endDatePast).toContain('Date cannot be before');
+        expect(result.startDatePast).toBeUndefined();
+      });
+
+      it('should flag both dates when both are before today', () => {
+        const form = buildGroup('01/01/2020', '8:00 AM', '06/01/2020', '5:00 PM');
+        const result = buildTodayValidator()(form);
+        expect(result.startDatePast).toContain('Date cannot be before');
+        expect(result.endDatePast).toContain('Date cannot be before');
+      });
+
+      it('should not flag dates when both are today', () => {
+        const form = buildGroup(todayFormatted, '8:00 AM', todayFormatted, '5:00 PM');
+        expect(buildTodayValidator()(form)).toBeNull();
+      });
+
+      it('should return both endDatePast and dateRangeInvalid when end is past and before start', () => {
+        const form = buildGroup('01/01/2099', '8:00 AM', '01/01/2020', '5:00 PM');
+        const result = buildTodayValidator()(form);
+        expect(result.endDatePast).toBeDefined();
+        expect(result.dateRangeInvalid).toBe('Range invalid');
+      });
+
+      it('should still flag dateRangeInvalid when dates are future but end is before start', () => {
+        const form = buildGroup('06/01/2099', '8:00 AM', '01/01/2099', '5:00 PM');
+        const result = buildTodayValidator()(form);
+        expect(result.dateRangeInvalid).toBe('Range invalid');
+        expect(result.startDatePast).toBeUndefined();
+        expect(result.endDatePast).toBeUndefined();
+      });
+
+      it('should include formatted today date in the error message', () => {
+        const form = buildGroup('01/01/2020', '8:00 AM', '01/01/2099', '5:00 PM');
+        const result = buildTodayValidator()(form);
+        expect(result.startDatePast).toBe(`Date cannot be before ${todayFormatted}`);
+      });
+    });
   });
 
   describe('convertToMinutes', () => {
@@ -519,6 +576,31 @@ describe('CMValidators', () => {
       const result = validator(ctrl);
       // The result depends on exact timing, so just verify it doesn't throw
       expect(result === null || result.pastDate === true).toBeTrue();
+    });
+
+    it('should return error for a date before today when allowToday is true', () => {
+      const validator = cmv.noPastDateValidator(false, true);
+      const ctrl = new UntypedFormControl('01/01/2000');
+      expect(validator(ctrl)).toEqual({ pastDate: true });
+    });
+
+    it('should return null for today when allowToday is true', () => {
+      const validator = cmv.noPastDateValidator(false, true);
+      const today = new Date();
+      const formatted = `${String(today.getMonth() + 1).padStart(2, '0')}/${String(today.getDate()).padStart(2, '0')}/${today.getFullYear()}`;
+      const ctrl = new UntypedFormControl(formatted);
+      expect(validator(ctrl)).toBeNull();
+    });
+
+    it('should return null for a future date when allowToday is true', () => {
+      const validator = cmv.noPastDateValidator(false, true);
+      const ctrl = new UntypedFormControl('01/01/2099');
+      expect(validator(ctrl)).toBeNull();
+    });
+
+    it('should return null for unparseable date when allowToday is true', () => {
+      const validator = cmv.noPastDateValidator(false, true);
+      expect(validator(new UntypedFormControl('not-a-date'))).toBeNull();
     });
   });
 
