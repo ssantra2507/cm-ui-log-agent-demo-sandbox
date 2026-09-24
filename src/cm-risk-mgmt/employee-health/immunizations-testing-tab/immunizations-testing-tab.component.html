@@ -14,7 +14,7 @@
     titleValue="Immunization history"
     entityLabel="immunization"
     addButtonText="Add immunization"
-    emptyMessage="No immunizations have been added."
+    emptyMessage="No immunization information have been added."
     [collapsible]="false"
     [columnCount]="5"
     fileTitle="Immunization"
@@ -120,7 +120,7 @@
         </div>
       </div>
       <div class="row pt-2">
-        <cm-comment fullheight="true" formControlName="Comments" [secure]="secureImmunizationComments" [override]="secureOverride" [viewonly]="isInquiry" [inquire]="isInquiry" [attr.data-testid]="testIds.immComments"></cm-comment>
+        <cm-comment fullheight="true" formControlName="Comments" [secure]="secureImmunizationComments ?? true" [override]="secureOverride" [viewonly]="isInquiry" [inquire]="isInquiry" [attr.data-testid]="testIds.immComments"></cm-comment>
       </div>
     </div>
   </form>
@@ -144,7 +144,7 @@
     entityLabel="test"
     titleValue="Screens & tests performed"
     addButtonText="Add test"
-    emptyMessage="No tests have been added."
+    emptyMessage="No test information have been added."
     [collapsible]="false"
     [columnCount]="5"
     fileTitle="Test"
