@@ -8,6 +8,7 @@ import { MessageBoardComponent } from './message-board.component';
 import { MessageBoardService } from 'src/cm-services/message-board/message-board.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { AuthenticationService, PatientService, OpenitemsService } from 'src/cm-services/public-api';
+import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { HelpService } from 'src/cm-help/service/help.service';
 
@@ -25,6 +26,7 @@ describe('MessageBoardComponent', () => {
   let mockModalService: jasmine.SpyObj<BsModalService>;
   let mockRouter: jasmine.SpyObj<Router>;
   let mockOpenItems: any;
+  let mockAccessLogService: any;
 
   const mockDefinitions = {
     Definitions: [
@@ -58,7 +60,6 @@ describe('MessageBoardComponent', () => {
     messageBoardSaved = new Subject<void>();
     messageBoardCloseDeclined = new Subject<void>();
     messageBoardDirtyChanged = new Subject<boolean>();
-
     mockSidebarCommentService = {
       showMessageBoardSidebar: sidebarStatus,
       messageBoardSaved$: messageBoardSaved.asObservable(),
@@ -74,8 +75,8 @@ describe('MessageBoardComponent', () => {
       requestCloseMessageBoardSidebar: jasmine.createSpy('requestCloseMessageBoardSidebar'),
       notifyMessageBoardSaved: jasmine.createSpy('notifyMessageBoardSaved'),
       notifyMessageBoardCloseDeclined: jasmine.createSpy('notifyMessageBoardCloseDeclined'),
-      getMessageBoardFormSnapshot: jasmine.createSpy('getMessageBoardFormSnapshot').and.returnValue(null),
       setMessageBoardFormSnapshot: jasmine.createSpy('setMessageBoardFormSnapshot'),
+      getMessageBoardFormSnapshot: jasmine.createSpy('getMessageBoardFormSnapshot').and.returnValue(null),
       clearMessageBoardFormSnapshot: jasmine.createSpy('clearMessageBoardFormSnapshot'),
     };
 
@@ -83,9 +84,14 @@ describe('MessageBoardComponent', () => {
       getUser: jasmine.createSpy('getUser').and.returnValue({ OID: 100 }),
       hasFunctionOrWorklistFunctionSecurity: jasmine.createSpy('hasFunctionOrWorklistFunctionSecurity').and.returnValue(true),
       isAppModeCM: jasmine.createSpy('isAppModeCM').and.returnValue(true),
+      isUserLoggedIn: jasmine.createSpy('isUserLoggedIn').and.returnValue(true),
+      loggedIn: true,
     };
     mockPatientService = {
       clearPatient: jasmine.createSpy('clearPatient'),
+    };
+    mockAccessLogService = {
+      addAuditLog: jasmine.createSpy('addAuditLog').and.returnValue(of(42)),
     };
     mockModalService = jasmine.createSpyObj('BsModalService', ['show']);
     mockModalService.onHidden = new EventEmitter<any>();
@@ -104,13 +110,13 @@ describe('MessageBoardComponent', () => {
       getItemByProp: jasmine.createSpy('getItemByProp'),
       getTraversalIndex: jasmine.createSpy('getTraversalIndex').and.returnValue(-1),
       getItemProp: jasmine.createSpy('getItemProp'),
+      setItemIsDirty: jasmine.createSpy('setItemIsDirty'),
       setItemName: jasmine.createSpy('setItemName'),
       setItemDescription: jasmine.createSpy('setItemDescription'),
       getPreviousAvailablePill: jasmine.createSpy('getPreviousAvailablePill').and.returnValue(0),
       initializeItemList: jasmine.createSpy('initializeItemList'),
       accessArray: [],
       markTraversal: jasmine.createSpy('markTraversal'),
-      setItemIsDirty: jasmine.createSpy('setItemIsDirty'),
     };
 
     mockMessageBoardService.getMessageBoardDefinitions.and.returnValue(of(mockDefinitions));
@@ -124,6 +130,7 @@ describe('MessageBoardComponent', () => {
         { provide: SidebarCommentsService, useValue: mockSidebarCommentService },
         { provide: AuthenticationService, useValue: mockAuthService },
         { provide: PatientService, useValue: mockPatientService },
+        { provide: AccessLogService, useValue: mockAccessLogService },
         { provide: BsModalService, useValue: mockModalService },
         { provide: Router, useValue: mockRouter },
         { provide: OpenitemsService, useValue: mockOpenItems },
@@ -410,9 +417,51 @@ describe('MessageBoardComponent', () => {
     });
   });
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // Filter state management
-  // ─────────────────────────────────────────────────────────────────────────────
+  describe('ACCESS LOG', () => {
+    it('should log an entry Access row on init and capture its id', () => {
+      fixture.detectChanges();
+
+      expect(mockAccessLogService.addAuditLog).toHaveBeenCalledTimes(1);
+      const logged = mockAccessLogService.addAuditLog.calls.mostRecent().args[0];
+      expect(logged.FunctionCode).toBe('MBALL');
+      expect(logged.EntryLog).toBeTrue();
+      expect(logged.OID).toBe(0);
+      expect(component['accessLogId']).toBe(42);
+    });
+
+    it('should log an exit row on destroy, closing out the entry id', () => {
+      fixture.detectChanges();
+      fixture.destroy();
+
+      expect(mockAccessLogService.addAuditLog).toHaveBeenCalledTimes(2);
+      const logged = mockAccessLogService.addAuditLog.calls.mostRecent().args[0];
+      expect(logged.FunctionCode).toBe('MBALL');
+      expect(logged.EntryLog).toBeFalse();
+      expect(logged.OID).toBe(42);
+    });
+
+    it('should not log an exit row when no entry id was ever captured', () => {
+      mockAccessLogService.addAuditLog.and.returnValue(throwError(() => new Error('log failed')));
+      fixture.detectChanges();
+      mockAccessLogService.addAuditLog.calls.reset();
+
+      fixture.destroy();
+
+      expect(mockAccessLogService.addAuditLog).not.toHaveBeenCalled();
+    });
+
+    it('should not log an exit row when the user is not logged in', () => {
+      fixture.detectChanges();
+      mockAccessLogService.addAuditLog.calls.reset();
+      mockAuthService.isUserLoggedIn.and.returnValue(false);
+      mockAuthService.loggedIn = false;
+
+      fixture.destroy();
+
+      expect(mockAccessLogService.addAuditLog).not.toHaveBeenCalled();
+    });
+  });
+
   describe('Filter state management', () => {
     beforeEach(() => fixture.detectChanges());
 

@@ -184,6 +184,24 @@ form {
   }
 }
 
+// cm-comment renders its own validation message above its character counter, growing by
+// one line when invalid. That growth doesn't reliably push this panel's own layout down (the
+// counter has been seen landing on the Start Date row below), so this plain sibling - outside
+// cm-comment - reserves real, always-present flow space for that line to land in instead.
+.message-error-buffer {
+  height: 1.25rem;
+  width: 100%;
+}
+
+// Every cm-text/cm-date/cm-time/cm-dictionary control is wrapped in a .form-icon-wrapper so the
+// shared rule in controls.scss (.form-icon-wrapper:focus-within button.fa-times) can reveal the
+// control's clear ("x") button while the field has focus. Without a wrapper the global
+// .form-icon.fa-times { display: none; } keeps that button hidden for good.
+.form-icon-wrapper {
+  position: relative;
+  width: 100%;
+}
+
 // Input sizing for cm-text, cm-date, cm-time - scoped to this component.
 // Border/focus/invalid colors are deliberately left to the shared .form-control /
 // .form-icon-field / .form-icon-field-invalid classes (cm-core/styles/controls.scss) so
@@ -234,12 +252,16 @@ form {
   }
 }
 
-// Recipient search/list styling - matches the Reports module's recipient-multiselect control
+// Recipient search/list styling - matches the Reports module's recipient-multiselect control.
+// Lives inside .field-error now: the "required" message and the selected count can never
+// show at once (the count only appears once recipients exist, the error only when there are
+// none), so they share that one reserved row instead of each claiming their own.
 .count-text {
+  display: block;
+  width: 100%;
   text-align: right;
   font-size: 0.75rem;
   color: var(--alloy-alias-color-text-subtle, #6b7c93);
-  margin-top: 0.5rem;
 }
 
 .recipients-list {

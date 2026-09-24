@@ -19,6 +19,7 @@ import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import moment from 'moment';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import {
+  AccessLogAction,
   DictTerm,
   MidasFunctions,
   MsgBoardMessageDefinition,
@@ -35,7 +36,9 @@ import {
   MessageComponent,
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
+import { GetDefaultAccessLog } from 'src/cm-model/public-api';
 import { AuthenticationService } from 'src/cm-services/public-api';
+import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { MessageBoardService } from 'src/cm-services/message-board/message-board.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { MessageBoardFormSnapshot } from 'src/cm-model/sidebarComments';
@@ -66,6 +69,7 @@ export class MessageBoardEntryPanelComponent implements OnInit {
   private destroyRef = inject(DestroyRef);
   private messageBoardService = inject(MessageBoardService);
   private authenticationService = inject(AuthenticationService);
+  private accessLogService = inject(AccessLogService);
   private sidebarCommentsService = inject(SidebarCommentsService);
   private modalService = inject(BsModalService);
   private customValidators = inject(CMValidators);
@@ -147,7 +151,7 @@ export class MessageBoardEntryPanelComponent implements OnInit {
         'startTime',
         'endDate',
         'endTime',
-        'End Date/Time cannot be before Start Date/Time.'
+        'End date/time cannot be before start date/time.'
       ),
     ];
 
@@ -277,9 +281,15 @@ export class MessageBoardEntryPanelComponent implements OnInit {
     });
   }
 
+  // Mirrors the legacy chkAllRecipients_CheckedChanged behavior (MsgBoardEntry.vb) - checking
+  // Send To All clears the recipients grid, so a stale selection can never ride along with a
+  // SendToAll:true save.
   onSendToAllChange(value: boolean): void {
     this.entryForm()?.get('sendToAll')?.setValue(value);
     this.sendToAll.set(value);
+    if (value) {
+      this.recipientList.set([]);
+    }
     this.formDirty.set(true);
     this.pushSnapshot();
   }
@@ -386,6 +396,7 @@ export class MessageBoardEntryPanelComponent implements OnInit {
           this.isSaving.set(false);
           this.sidebarCommentsService.clearMessageBoardFormSnapshot();
           this.toastService.successToast();
+          this.logSendAccess(currentMessageData);
           this.saved.emit();
         },
         error: () => {
@@ -396,6 +407,40 @@ export class MessageBoardEntryPanelComponent implements OnInit {
       });
 
     return true;
+  }
+
+  /**
+   * Audits every successful send - Create for a brand-new message, Modify when editing an
+   * existing one (OID carries the message being changed, closing the loop the same way
+   * MoveEncounterTabComponent.logModify does for its own record). Fire-and-forget: the save has
+   * already succeeded and the toast has already shown, so a failed audit POST must not undo any
+   * of that or block `saved.emit()`.
+   */
+  private logSendAccess(currentMessageData: MsgBoardMessageDefinition | null): void {
+    if (!(this.authenticationService.isUserLoggedIn() || this.authenticationService.loggedIn)) {
+      return;
+    }
+
+    const action = this.isCreateMode() ? AccessLogAction.Create : AccessLogAction.Modify;
+    const accessLog = this.accessLogService.setAccessLogAction(action, 0, GetDefaultAccessLog());
+
+    accessLog.FunctionCode = MidasFunctions.MBALL;
+    accessLog.GenericID = MidasFunctions.MBALL;
+    accessLog.EncounterOID = 0;
+    accessLog.PatientOID = 0;
+    accessLog.EmployeeOID = 0;
+    accessLog.IncorrectPatientOID = 0;
+    accessLog.NonPatientName = null;
+    accessLog.EntryLog = false;
+    accessLog.OID = this.isCreateMode() ? 0 : currentMessageData?.ReferenceID ?? 0;
+
+    if (accessLog.Action === null) {
+      return;
+    }
+
+    this.accessLogService.addAuditLog(accessLog).subscribe({
+      error: (err) => console.error('Error adding audit log', err),
+    });
   }
 
   onCancel(): void {
