@@ -3626,14 +3626,24 @@ describe('FormDefinitionComponent', () => {
       expect(component.onSettingChanged).toHaveBeenCalled();
     });
 
-    it('should update form control and call onSettingChanged for preview', () => {
+    /**
+     * `preview` is the one display option the server has no field for, so unlike its three siblings
+     * above it must NOT go through `onSettingChanged` — that would dirty the definition, putting an
+     * unsaved-changes prompt on the pill and making `Preview` itself trigger a save. It re-renders the
+     * header directly instead.
+     */
+    it('should update form control but not dirty the definition for preview', () => {
       component['isInquiryMode'] = false;
       component.preview = false;
       spyOn(component, 'onSettingChanged');
+      const headerSpy = spyOn(component as any, 'setHeaderSectionConfig');
       const event = { detail: true } as any;
+
       component.onSettingToggle('preview', event);
+
       expect(component.theForm.get('preview').value).toBe(true);
-      expect(component.onSettingChanged).toHaveBeenCalled();
+      expect(headerSpy).toHaveBeenCalled();
+      expect(component.onSettingChanged).not.toHaveBeenCalled();
     });
   });
 
