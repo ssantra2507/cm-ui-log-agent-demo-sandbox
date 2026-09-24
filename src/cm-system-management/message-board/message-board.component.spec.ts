@@ -173,7 +173,7 @@ describe('MessageBoardComponent', () => {
       expect(component).toBeTruthy();
     });
 
-    it('should default selectedFilter to all', () => {
+    it('should default selectedFilter to all before ngOnInit narrows it for non-MBALL users', () => {
       expect(component.selectedFilter()).toBe('all');
     });
 
