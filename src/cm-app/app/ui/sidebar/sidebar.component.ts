@@ -186,7 +186,18 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   public showRescheduleReview: boolean = false;
   public rescheduleReviewDetails: import('src/cm-services/app/sidebar-comments.service').RescheduleReviewSidebarDetails | null = null;
   public rescheduleReviewForm: FormGroup;
+  /** Drives display of the required-field message for the reschedule review form, same as CriticalEventScanComponent's submittedInvalid. */
+  public rescheduleReviewSubmittedInvalid = false;
   public rulesForm: FormGroup;
+
+  /** Matches the character-count convention used by cm-comment (e.g. CertificationComponent's payer/history comments). */
+  public readonly rescheduleCommentsMaxLen = 32500;
+
+  /** Live "{count}/{max} characters" counter for the Reschedule Review Comments textarea. */
+  get rescheduleCommentsCounter(): string {
+    const length: number = this.rescheduleReviewForm?.get('Comments')?.value?.length ?? 0;
+    return `${length}/${this.rescheduleCommentsMaxLen} characters`;
+  }
 
   // ── Facility Assignment drawer ──────────────────────────────────────────────
   //
@@ -939,10 +950,19 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   public registerSidebarRescheduleReview() {
     // Rescheduled Date is mandatory - Reschedule cannot be saved without one, and it still may not
-    // be in the past.
+    // be in the past. dateSyntaxValidator catches a malformed value first - noPastDateValidator runs
+    // `new Date(value)` and silently passes an unparseable string (Invalid Date comparisons are
+    // always false), same as the date fields in CertificationComponent.
     this.rescheduleReviewForm = this.fb.group({
       ReviewDate: [{ value: null, disabled: true }],
-      RescheduledDate: [null, [Validators.required, this.customValidators?.noPastDateValidator()]],
+      RescheduledDate: [
+        null,
+        [
+          Validators.required,
+          this.customValidators?.dateSyntaxValidator('Rescheduled date'),
+          this.customValidators?.noPastDateValidator(),
+        ],
+      ],
       RescheduledReason: [null],
       // Comments go to Cache, so the invalid-character guard applies here as it does in the
       // Comments drawer.
@@ -963,6 +983,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
           this.toggleSidebarVisibility(status);
           // Always open a fresh form on load; do not retain previous values
           if (status) {
+            this.rescheduleReviewSubmittedInvalid = false;
             this.rescheduleReviewForm.reset({
               ReviewDate: null,
               RescheduledDate: null,
@@ -1015,11 +1036,23 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     this.sidebarCommentStatus.setRescheduleReviewSidebarStatus(false);
   }
 
+  /** hasRescheduleReviewError determines if the reschedule review field has an error - same
+   * hasError/validationError pattern CriticalEventScanComponent uses for its date fields. */
+  hasRescheduleReviewError(field: AbstractControl): boolean {
+    return Utilities.hasError(field, this.rescheduleReviewSubmittedInvalid);
+  }
+
+  /** rescheduleReviewValidationError returns the error message for the reschedule review field in error. */
+  rescheduleReviewValidationError(field: AbstractControl, fieldLabel: string = ''): string | boolean {
+    return Utilities.validationError(field, fieldLabel, this.rescheduleReviewSubmittedInvalid);
+  }
+
   /** saveRescheduleReview - hands the entered values to the owning tab, which applies them to the
    * grid row and persists them with the screen's Save. */
   saveRescheduleReview() {
+    this.rescheduleReviewForm.markAllAsTouched();
+    this.rescheduleReviewSubmittedInvalid = this.rescheduleReviewForm.invalid;
     if (this.rescheduleReviewForm.invalid) {
-      this.rescheduleReviewForm.markAllAsTouched();
       return;
     }
 

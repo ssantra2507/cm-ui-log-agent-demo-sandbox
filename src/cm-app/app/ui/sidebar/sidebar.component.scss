@@ -504,6 +504,7 @@
     flex: 1 1 auto;
     align-content: flex-start;
     overflow-y: auto;
+    overflow-x: hidden;
     min-height: 0;
 
     // AB#1744633: Show X button for dictionary fields in reschedule section
@@ -520,12 +521,7 @@
 
     .required-asterisk {
       color: var(--alloy-alias-color-text-danger, #d0021b);
-    }
-
-    .reschedule-date-error {
-      margin-top: 0.25rem;
-      font-size: 0.75rem;
-      color: var(--alloy-alias-color-text-danger, #d0021b);
+      margin-right: 0.25rem;
     }
 
     .review-date-readonly {

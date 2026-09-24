@@ -1139,6 +1139,7 @@
           }
         </div>
         <div class="col-auto pe-0 pb-1">
+          @if (!sidebarState) {
           <sympl-tertiary-button
             type="button"
             icon="si-arrow-up-right"
@@ -1146,6 +1147,7 @@
             text="Pop out"
             (click)="popOutCommentSection()"
           ></sympl-tertiary-button>
+          }
           <sympl-tertiary-button
             type="button"
             icon="si-x"
@@ -1163,9 +1165,14 @@
         </div>
         <div class="col-12 px-2 mb-3 form-icon-wrapper">
           <label for="inpRescheduledDate"><span class="required-asterisk">*</span>Rescheduled Date</label>
-          <cm-date id="inpRescheduledDate" formControlName="RescheduledDate" cmclass="form-icon-field sidebarCalendar"></cm-date>
-          @if (rescheduleReviewForm.get('RescheduledDate')?.touched && rescheduleReviewForm.get('RescheduledDate')?.hasError('pastDate')) {
-            <div class="reschedule-date-error">Must not be a date in the past</div>
+          <cm-date
+            id="inpRescheduledDate"
+            formControlName="RescheduledDate"
+            [cmclass]="hasRescheduleReviewError(rescheduleReviewForm.get('RescheduledDate')) ? 'form-icon-field-invalid sidebarCalendar' : 'form-icon-field sidebarCalendar'"
+            [currentDateError]="rescheduleReviewValidationError(rescheduleReviewForm.get('RescheduledDate'), 'Rescheduled date')"
+          ></cm-date>
+          @if (hasRescheduleReviewError(rescheduleReviewForm.get('RescheduledDate'))) {
+            <span class="text-invalid">{{ rescheduleReviewValidationError(rescheduleReviewForm.get('RescheduledDate'), 'Rescheduled date') }}</span>
           }
         </div>
         <div class="col-12 px-2 mb-3">
@@ -1187,6 +1194,11 @@
               'Cannot contain ' + rescheduleReviewForm.get('Comments')?.errors['invalidCacheCharacters']
             }}</span>
           }
+          <div class="row ps-0 pt-1 counter-qualifying">
+            <div class="col-auto ms-auto">
+              <span class="ps-md-0 ps-lg-0">{{ rescheduleCommentsCounter }}</span>
+            </div>
+          </div>
         </div>
       </form>
       <!-- Actions sit at the trailing edge, primary last. Plain flex rather than a grid row: the row's
