@@ -16,6 +16,8 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormArray, FormControl, FormGroup, ReactiveFormsModule, ValidatorFn } from '@angular/forms';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
+import { Subject } from 'rxjs';
+import { switchMap } from 'rxjs/operators';
 import {
   Dictionary,
   DictTerm,
@@ -122,6 +124,11 @@ export class LogicBlockComponent implements OnChanges {
   private destroyRef = inject(DestroyRef);
   private formDefinitionService = inject(FormDefinitionService);
 
+  /** Emits when the user picks a new condition field; piped through `switchMap` so a rapid re-pick
+   * cancels the in-flight `GetUserFormDefnConditionNew` request rather than letting a stale response
+   * overwrite the current field's metadata. */
+  private readonly fieldPickSubject = new Subject<{ fieldId: number; workId: number; responseTypeName: string; pickedRow: FocusCriteriaDefnCriteria | undefined }>();
+
   constructor(
     public rulesTabService: RulesTabService,
     private cdRef: ChangeDetectorRef,
@@ -140,6 +147,22 @@ export class LogicBlockComponent implements OnChanges {
       this.rebuildPickerDomains();
       this.cdRef.markForCheck();
     });
+
+    this.fieldPickSubject
+      .pipe(
+        switchMap(({ fieldId, workId, responseTypeName, pickedRow }) =>
+          this.formDefinitionService.getUserFormDefnConditionNew(fieldId, workId).pipe(
+            switchMap((ruleCondition) => {
+              if (ruleCondition) {
+                this.applyConditionNewResponse(ruleCondition, responseTypeName, pickedRow);
+              }
+              return [];
+            })
+          )
+        ),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe();
   }
 
   /** The full condition field-name domain — the definition's own criteria plus the `^MIDIC(2044)`
@@ -669,42 +692,39 @@ export class LogicBlockComponent implements OnChanges {
     this.condition.markAsDirty();
 
     // Fetch the field's authoritative FieldType + Dictionary from the server (legacy
-    // `UserFormDefnConditionNewGet`, UserFormDefinition.vb:22381). The local criteria/DB-fields metadata
-    // doesn't carry the real response type for every field (DB dictionary appvars are mapped as
-    // 'CATEGORICAL' locally, but the server knows them as 'SELECT SINGLE' with a specific Dictionary
-    // enum like Payer_31). When the response arrives, override the locally-guessed values and rebuild
-    // the picker domains so the value editor switches to the correct kind (e.g. live dictionary lookup
-    // instead of a blank local picker).
+    // `UserFormDefnConditionNewGet`, UserFormDefinition.vb:22381). The subject is piped through switchMap
+    // so a rapid re-pick cancels any in-flight request — without it, a stale response arriving after the
+    // user has already moved to a different field would silently overwrite the current field's metadata.
     const workId = this.rulesTabService.condDictWorkId();
     if (fieldId > 0 && workId > 0) {
-      this.formDefinitionService
-        .getUserFormDefnConditionNew(fieldId, workId)
-        .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe((ruleCondition) => {
-          if (!ruleCondition) {
-            return;
-          }
-          const serverFieldType = ruleCondition.FieldType?.Name ?? '';
-          const serverDict = ruleCondition.Dictionary ?? null;
-          const serverSetItems = ruleCondition.SetItems ?? null;
-          let changed = false;
-          if (serverFieldType && serverFieldType !== responseTypeName) {
-            this.condition.get('FieldType')?.setValue({ OID: 0, Code: '', Name: serverFieldType });
-            changed = true;
-          }
-          if (serverDict && serverDict !== (pickedRow?.DictionaryNumber as Dictionary)) {
-            this.condition.get('Dictionary')?.setValue(serverDict);
-            changed = true;
-          }
-          if (serverSetItems?.length) {
-            this.condition.get('SetItems')?.setValue(serverSetItems);
-            changed = true;
-          }
-          if (changed) {
-            this.rebuildPickerDomains();
-            this.cdRef.markForCheck();
-          }
-        });
+      this.fieldPickSubject.next({ fieldId, workId, responseTypeName, pickedRow });
+    }
+  }
+
+  private applyConditionNewResponse(
+    ruleCondition: { FieldType?: DictTerm; Dictionary?: Dictionary; SetItems?: Array<{ ExternalValue?: string; InternalValue?: string }> },
+    responseTypeName: string,
+    pickedRow: FocusCriteriaDefnCriteria | undefined
+  ): void {
+    const serverFieldType = ruleCondition.FieldType?.Name ?? '';
+    const serverDict = ruleCondition.Dictionary ?? null;
+    const serverSetItems = ruleCondition.SetItems ?? null;
+    let changed = false;
+    if (serverFieldType && serverFieldType !== responseTypeName) {
+      this.condition.get('FieldType')?.setValue({ OID: 0, Code: '', Name: serverFieldType });
+      changed = true;
+    }
+    if (serverDict && serverDict !== (pickedRow?.DictionaryNumber as Dictionary)) {
+      this.condition.get('Dictionary')?.setValue(serverDict);
+      changed = true;
+    }
+    if (serverSetItems?.length) {
+      this.condition.get('SetItems')?.setValue(serverSetItems);
+      changed = true;
+    }
+    if (changed) {
+      this.rebuildPickerDomains();
+      this.cdRef.markForCheck();
     }
   }
 

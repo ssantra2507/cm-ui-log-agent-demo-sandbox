@@ -10,7 +10,7 @@ import { signal } from '@angular/core';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
-import { of, EMPTY } from 'rxjs';
+import { of, EMPTY, Subject } from 'rxjs';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -2254,6 +2254,143 @@ describe('LogicBlockComponent', () => {
       component['rebuildPickerDomains']();
       expect(component.fixedValueOptions.length).toBe(2);
       expect(component.fixedValueOptions[0].key).toBe('Yes');
+    });
+  });
+
+  // =========================================================================
+  // applyConditionNewResponse (private)
+  // =========================================================================
+
+  describe('applyConditionNewResponse (private)', () => {
+    it('should update FieldType when server returns a different value', () => {
+      component.condition = makeCondition({ FieldID: 10 });
+      component['applyConditionNewResponse'](
+        { FieldType: { OID: 0, Code: '', Name: 'SELECT SINGLE' } },
+        'TEXT',
+        undefined
+      );
+      expect((component.condition.get('FieldType')?.value as DictTerm)?.Name).toBe('SELECT SINGLE');
+    });
+
+    it('should not update FieldType when server returns the same value', () => {
+      component.condition = makeCondition({ FieldID: 10, FieldType: { OID: 0, Code: '', Name: 'TEXT' } });
+      const spy = spyOn<any>(component, 'rebuildPickerDomains').and.stub();
+      component['applyConditionNewResponse'](
+        { FieldType: { OID: 0, Code: '', Name: 'TEXT' } },
+        'TEXT',
+        undefined
+      );
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    it('should not update FieldType when server returns empty string', () => {
+      component.condition = makeCondition({ FieldID: 10, FieldType: { OID: 0, Code: '', Name: 'TEXT' } });
+      const spy = spyOn<any>(component, 'rebuildPickerDomains').and.stub();
+      component['applyConditionNewResponse'](
+        { FieldType: { OID: 0, Code: '', Name: '' } },
+        'TEXT',
+        undefined
+      );
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    it('should update Dictionary when server returns a different value', () => {
+      component.condition = makeCondition({ FieldID: 10 });
+      component['applyConditionNewResponse'](
+        { Dictionary: 'Payer_31' as Dictionary },
+        'TEXT',
+        makeCriteria(10, 'F', 'TEXT', { DictionaryNumber: null })
+      );
+      expect(component.condition.get('Dictionary')?.value).toBe('Payer_31');
+    });
+
+    it('should not update Dictionary when server returns same as pickedRow', () => {
+      component.condition = makeCondition({ FieldID: 10 });
+      const spy = spyOn<any>(component, 'rebuildPickerDomains').and.stub();
+      component['applyConditionNewResponse'](
+        { Dictionary: 'Payer_31' as Dictionary },
+        'TEXT',
+        makeCriteria(10, 'F', 'TEXT', { DictionaryNumber: 'Payer_31' })
+      );
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    it('should store SetItems when server returns non-empty array', () => {
+      component.condition = makeCondition({ FieldID: 10 });
+      const setItems = [{ ExternalValue: 'F', InternalValue: 'F' }];
+      component['applyConditionNewResponse'](
+        { SetItems: setItems },
+        'TEXT',
+        undefined
+      );
+      expect(component.condition.get('SetItems')?.value).toEqual(setItems);
+    });
+
+    it('should not store SetItems when server returns null', () => {
+      component.condition = makeCondition({ FieldID: 10 });
+      const spy = spyOn<any>(component, 'rebuildPickerDomains').and.stub();
+      component['applyConditionNewResponse'](
+        { SetItems: null },
+        'TEXT',
+        undefined
+      );
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    it('should call rebuildPickerDomains and markForCheck when any field changed', () => {
+      component.condition = makeCondition({ FieldID: 10 });
+      const rebuildSpy = spyOn<any>(component, 'rebuildPickerDomains').and.stub();
+      const cdSpy = spyOn(component['cdRef'], 'markForCheck');
+      component['applyConditionNewResponse'](
+        { FieldType: { OID: 0, Code: '', Name: 'SET' }, SetItems: [{ ExternalValue: 'A', InternalValue: 'a' }] },
+        'TEXT',
+        undefined
+      );
+      expect(rebuildSpy).toHaveBeenCalled();
+      expect(cdSpy).toHaveBeenCalled();
+    });
+  });
+
+  // =========================================================================
+  // fieldPickSubject — switchMap cancellation
+  // =========================================================================
+
+  describe('fieldPickSubject — switchMap cancellation', () => {
+    it('should cancel the previous request when a new field is picked rapidly', () => {
+      const firstCriteria = makeCriteria(10, 'Payer', 'TEXT', { DictionaryNumber: null });
+      const secondCriteria = makeCriteria(20, 'Race', 'TEXT', { DictionaryNumber: null });
+      component.criteria = [firstCriteria, secondCriteria];
+      svc.getConditionFieldDomain.and.returnValue([firstCriteria, secondCriteria]);
+      svc.resolveResponseType.and.returnValue('TEXT');
+      (svc.condDictWorkId as any).set(99);
+
+      const deferred = new Subject<any>();
+      const immediate = of({
+        FieldType: { OID: 0, Code: '', Name: 'SELECT SINGLE' },
+        Dictionary: 'Race_166' as Dictionary,
+      });
+
+      // First call returns a deferred (never-completing) observable; second returns immediately
+      formDefSvc.getUserFormDefnConditionNew.and.returnValues(deferred, immediate);
+
+      // Pick field A (request starts but hasn't resolved)
+      component.condition = makeCondition({ FieldID: 0 });
+      component.onFieldChange({ OID: 10, Code: '', Name: 'Payer' });
+
+      // Pick field B immediately (should cancel field A's request via switchMap)
+      component.onFieldChange({ OID: 20, Code: '', Name: 'Race' });
+
+      // Field A's late response arrives — should be ignored because switchMap unsubscribed
+      deferred.next({
+        FieldType: { OID: 0, Code: '', Name: 'STALE' },
+        Dictionary: 'Payer_31' as Dictionary,
+      });
+      deferred.complete();
+
+      // The condition should have Race's data, not Payer's stale response
+      const fieldType = component.condition.get('FieldType')?.value as DictTerm;
+      expect(fieldType?.Name).toBe('SELECT SINGLE');
+      expect(component.condition.get('Dictionary')?.value).toBe('Race_166');
     });
   });
 });
