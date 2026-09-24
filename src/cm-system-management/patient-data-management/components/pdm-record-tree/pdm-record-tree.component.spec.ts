@@ -72,50 +72,80 @@ describe('PdmRecordTreeComponent', () => {
   // -------------------------------------------------------------------------
 
   describe('tree input', () => {
-    it('strips the "Patient: " prefix into the pane header rather than rendering it as a node', () => {
+    it('strips the "Patient: " prefix into the pane header AND keeps the full caption on the tree\'s one root node', () => {
       component.tree = tree({ Description: 'Encounters' });
 
       expect(component.patientTitle()).toBe('DOE, JANE');
+      // One root, matching the legacy screenshot: `patTreeNode` ("Patient: <name>") is the tree's only
+      // top-level node, with every folder nested under it as a child — never a same-level sibling.
       expect(component.nodes().length).toBe(1);
-      expect(component.nodes()[0].label).toBe('Encounters');
+      expect(component.nodes()[0].label).toBe('Patient: DOE, JANE');
+      expect(component.nodes()[0].children.map((node) => node.label)).toEqual(['Encounters']);
     });
 
-    it('opens the top level and leaves descendants collapsed', () => {
+    it('makes the root itself the selectable "whole patient" node — legacy lets this exact node drive PatDelPatient', () => {
+      component.tree = tree({ Description: 'Encounters' });
+
+      const patientNode = component.nodes()[0];
+      expect(patientNode.key).toBe('n-patient');
+      expect(patientNode.selectable).toBeTrue();
+      // Not a leaf: it has the folders as children, matching legacy's actual nesting.
+      expect(patientNode.leaf).toBeFalse();
+    });
+
+    it('selecting the whole-patient root emits a flattened selection built off the banner, not off a folder', () => {
+      component.tree = tree({ Description: 'Encounters' });
+      const events = [];
+      component.nodeSelected.subscribe((event) => events.push(event));
+
+      component.onTreeSelectionChange(component.nodes()[0]);
+
+      expect(events[0].key).toBe('n-patient');
+      expect(events[0].selection).not.toBeNull();
+      expect(events[0].selection.description).toBe('Patient: DOE, JANE');
+    });
+
+    it('opens the root and the top folder level, and leaves everything below that collapsed', () => {
       component.tree = tree({
         Description: 'Encounters',
         Nodes: [{ Description: 'Inpatient', Nodes: [{ Description: 'Discharge' }] }],
       });
 
-      const top = component.nodes()[0];
-      expect(top.expanded).toBeTrue();
-      expect(top.children[0].expanded).toBeFalse();
+      const root = component.nodes()[0];
+      const folder = root.children[0];
+      expect(root.expanded).toBeTrue();
+      expect(folder.expanded).toBeTrue();
+      expect(folder.children[0].expanded).toBeFalse();
     });
 
-    it('marks a childless node a leaf, so PrimeNG shows no toggler that expands to nothing', () => {
+    it('marks a childless folder a leaf, so PrimeNG shows no toggler that expands to nothing', () => {
       component.tree = tree({ Description: 'Encounters' });
 
-      expect(component.nodes()[0].leaf).toBeTrue();
+      expect(component.nodes()[0].children[0].leaf).toBeTrue();
     });
 
-    it('gives the ± icons only to nodes that have children', () => {
+    it('gives the ± icons to the root and to every folder that has children, never to a leaf', () => {
       component.tree = tree({ Description: 'Encounters', Nodes: [{ Description: 'Inpatient' }] });
 
-      const top = component.nodes()[0];
-      expect(top.collapsedIcon).toBe('si-plus-square');
-      expect(top.expandedIcon).toBe('si-minus-square');
+      const root = component.nodes()[0];
+      const folder = root.children[0];
+      expect(root.collapsedIcon).toBe('si-plus-square');
+      expect(root.expandedIcon).toBe('si-minus-square');
+      expect(folder.collapsedIcon).toBe('si-plus-square');
+      expect(folder.expandedIcon).toBe('si-minus-square');
       // A leaf carrying a collapsedIcon shows a '+' that does nothing.
-      expect(top.children[0].collapsedIcon).toBeUndefined();
-      expect(top.children[0].expandedIcon).toBeUndefined();
+      expect(folder.children[0].collapsedIcon).toBeUndefined();
+      expect(folder.children[0].expandedIcon).toBeUndefined();
     });
 
-    it('drops MICROBIOLOGY HISTORY and keeps every other node, empty or not (R27)', () => {
+    it('drops MICROBIOLOGY HISTORY and keeps every other folder, empty or not (R27)', () => {
       component.tree = tree(
         { Description: 'Encounters' },
         { Description: 'Microbiology History' },
         { Description: 'Discharge' }
       );
 
-      expect(component.nodes().map((node) => node.label)).toEqual(['Encounters', 'Discharge']);
+      expect(component.nodes()[0].children.map((node) => node.label)).toEqual(['Encounters', 'Discharge']);
     });
 
     it('clears the previous patient’s selection when a new tree arrives', () => {
@@ -339,7 +369,8 @@ describe('PdmRecordTreeComponent', () => {
       component.nodeSelected.subscribe((event) => nodeEvents.push(event));
       component.rowSelected.subscribe((event) => rowEvents.push(event));
 
-      component.onTreeSelectionChange(component.nodes()[0]);
+      // nodes()[0] is now the patient root — the 'Encounters' folder this test is about is its child.
+      component.onTreeSelectionChange(component.nodes()[0].children[0]);
 
       expect(nodeEvents.length).toBe(1);
       expect(nodeEvents[0].key).toBe('n-0');
@@ -349,13 +380,31 @@ describe('PdmRecordTreeComponent', () => {
       expect(component.selectedRecord()).toBeNull();
     });
 
-    it('emits a null selection when the tree selection is cleared', () => {
+    it('treats a null selection as PrimeNG’s own toggle-off, not a user-initiated clear, and keeps the current selection', () => {
+      // PrimeNG's single-selection mode deselects a node clicked a second time and emits `null` — see
+      // `onTreeSelectionChange`'s doc block. This screen must not blank the episode pane on a repeat
+      // click, so the previous selection is kept and nothing is re-emitted.
+      component.onTreeSelectionChange(component.nodes()[0].children[0]);
+      const events = [];
+      const rowEvents = [];
+      component.nodeSelected.subscribe((event) => events.push(event));
+      component.rowSelected.subscribe((event) => rowEvents.push(event));
+
+      component.onTreeSelectionChange(null);
+
+      expect(events.length).toBe(0);
+      expect(rowEvents.length).toBe(0);
+      expect(component.selectedTreeNode()?.label).toBe('Encounters');
+    });
+
+    it('is a genuine no-op when nothing was selected to begin with', () => {
       const events = [];
       component.nodeSelected.subscribe((event) => events.push(event));
 
       component.onTreeSelectionChange(null);
 
-      expect(events[0]).toEqual({ key: '', selection: null });
+      expect(events.length).toBe(0);
+      expect(component.selectedTreeNode()).toBeNull();
     });
 
     it('emits the row index and flattened selection on a row click', () => {
@@ -448,8 +497,9 @@ describe('PdmRecordTreeComponent', () => {
 
   it('explains a non-deletable node and stays silent on a deletable one', () => {
     component.tree = tree({ Description: 'Encounters', CanDelete: true }, { Description: 'Discharge', CanDelete: false });
+    const folders = component.nodes()[0].children;
 
-    expect(component.nodeTooltip(component.nodes()[0])).toBe('');
-    expect(component.nodeTooltip(component.nodes()[1])).toBe(NOT_DELETABLE_TOOLTIP);
+    expect(component.nodeTooltip(folders[0])).toBe('');
+    expect(component.nodeTooltip(folders[1])).toBe(NOT_DELETABLE_TOOLTIP);
   });
 });

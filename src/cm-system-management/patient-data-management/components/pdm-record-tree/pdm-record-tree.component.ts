@@ -6,13 +6,14 @@ import {
   EventEmitter,
   Input,
   Output,
+  ViewChild,
   ViewEncapsulation,
   signal,
 } from '@angular/core';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { TreeNode } from 'primeng/api';
 import { TableModule } from 'primeng/table';
-import { TreeModule } from 'primeng/tree';
+import { Tree, TreeModule } from 'primeng/tree';
 
 import { PatExplorerDetails, PatExplorerDetailsRecord, PatExplorerNode } from 'projects/cm-midas-api';
 import { fieldMarkupText } from 'src/cm-core/classes/utilities';
@@ -173,16 +174,41 @@ export class PdmRecordTreeComponent {
    * app: an unlabelled node carrying a lone chevron (the caption-less wrapper), a `Patient: a2,test`
    * node below it, and only then `Encounters` — three levels where Patient Explorer shows one.
    * {@link patientTitle} is where `Nodes[0].Description` goes instead.
+   *
+   * ## The banner is also the one node whose scope is "the whole patient" — and it must stay selectable
+   *
+   * Legacy's shared `LoadTreeView` (`Navigator/PatExplorer.vb:371-483` — `PatDelete` inherits it
+   * unchanged) adds this exact banner node to `tvwPatEnc` itself (`patTreeNode`, `:477`), with every
+   * folder nested underneath it as a child. Its own `Global` is `"MPT("`, which is what
+   * `DeleteNode`'s `Case "MPT"` (`PatDelete.vb:260`) recognises as "delete the whole patient" — so in
+   * legacy, selecting that root node and hitting Delete removes the entire record.
+   *
+   * Rendering the banner as a page title *only*, as above, fixed the three-level defect but silently
+   * dropped this the only node with that scope — reported from the live app as "the patient node
+   * isn't selectable", the whole-patient delete legacy supports having become unreachable here even
+   * though `PatDelPatient`/`DeletePatientCommand` exist to serve it, and confirmed against a legacy
+   * screenshot: `"Patient: <name>"` IS the tree's one root, with every folder — `Encounters` included —
+   * nested under it as a child, exactly matching `patTreeNode`/`LoadTreeView` above. An earlier version
+   * of this fix put the banner back as a **sibling** of the folders instead of their parent, to avoid
+   * touching `selectDefaultNode` and every index-based test; that was wrong on the merits — it reads as
+   * a same-level, unrelated fourth folder rather than the ancestor of the other three, which is not
+   * what the screenshot shows. {@link toPatientRootNode} now nests correctly: the root **is** the
+   * banner, and the folders `toTreeNodes` builds are its `children`.
    */
   @Input() set tree(value: PatExplorerNode | null) {
     const banner = value?.Nodes?.[0] ?? null;
     this.patientTitle.set((banner?.Description ?? '').replace('Patient: ', ''));
-    this.nodes.set(banner ? this.toTreeNodes(banner.Nodes, 'n') : []);
+    this.nodes.set(banner ? [this.toPatientRootNode(banner)] : []);
     this.selectedTreeNode.set(null);
-    // Top level open, everything below it collapsed — `pt-explorer.component.ts:653` sets
-    // `treeNode.expanded = true` on exactly this level and leaves the descendants alone.
-    for (const node of this.nodes()) {
-      node.expanded = (node.children?.length ?? 0) > 0;
+    // The root always arrives open — legacy's own `patTreeNode.Expand()` (`:480`). Its own children
+    // (the folders) get the pre-existing treatment one level down: top level open, everything below
+    // that collapsed — `pt-explorer.component.ts:653` sets `treeNode.expanded = true` on exactly this
+    // level and leaves the descendants alone.
+    for (const root of this.nodes()) {
+      root.expanded = true;
+      for (const node of root.children ?? []) {
+        node.expanded = (node.children?.length ?? 0) > 0;
+      }
     }
   }
 
@@ -219,6 +245,12 @@ export class PdmRecordTreeComponent {
 
   /** An episode row was selected (or the selection cleared), already flattened, with its index. */
   @Output() rowSelected = new EventEmitter<RecordTreeRowSelectedEvent>();
+
+  /**
+   * The underlying PrimeNG `Tree`, needed only to correct its own single-selection toggle-off — see
+   * {@link onTreeSelectionChange}.
+   */
+  @ViewChild(Tree) private primeTree?: Tree;
 
   // ---------------------------------------------------------------------------
   // State
@@ -285,14 +317,70 @@ export class PdmRecordTreeComponent {
       });
   }
 
-  /** `(selectionChange)` on the tree. Clears any row selection — the panes are alternatives. */
+  /**
+   * Builds the selectable "whole patient" **root** from the banner node itself — see the {@link tree}
+   * setter's doc block for why this exists. This is the tree's one true root, matching legacy's
+   * `patTreeNode`: every folder `toTreeNodes` builds from `banner.Nodes` becomes this node's
+   * `children`, not its sibling.
+   *
+   * A fixed key (`'n-patient'`) rather than a positional one: there is exactly one of these per tree,
+   * so there is no sibling to collide with and no reason to derive it from position. Kept in its own
+   * key namespace, distinct from the `'n-0'`, `'n-1'`, … the folders keep — deliberately unprefixed by
+   * this node's own key, so every existing folder/grandchild key stays exactly what it was before this
+   * node existed, and `selectNodeByKey`/`expandAncestorsOf`'s ancestor-prefix walk (which parses a key
+   * by splitting on `'-'`) never needs to know this root exists at all.
+   */
+  private toPatientRootNode(banner: PatExplorerNode): RecordTreeNode {
+    const children = this.toTreeNodes(banner?.Nodes, 'n');
+    return {
+      key: 'n-patient',
+      label: banner?.Description ?? '',
+      data: banner,
+      children,
+      leaf: children.length === 0,
+      expanded: true,
+      collapsedIcon: children.length === 0 ? undefined : 'si-plus-square',
+      expandedIcon: children.length === 0 ? undefined : 'si-minus-square',
+      selectable: true,
+      styleClass: banner?.CanDelete === true ? '' : 'node-not-deletable',
+    } as RecordTreeNode;
+  }
+
+  /**
+   * `(selectionChange)` on the tree. Clears any row selection — the panes are alternatives.
+   *
+   * ## A `null` here is (almost always) PrimeNG toggling itself off, not the user clearing anything
+   *
+   * `selectionMode="single"` on `p-tree` clicking an **already-selected** node deselects it: PrimeNG's
+   * own `onNodeClick` (`primeng/tree`) sets its internal `selection` field to `null` and emits this
+   * event with `null`, before this handler ever runs — reproducible as clicking a node twice, or any
+   * odd number of times. This screen has no "deselect the tree" affordance and no reason to blank the
+   * episode pane on a repeat click of the very node it is already showing, which is exactly what a
+   * naive `node ?? null` assignment did here — reported from the live app as "clicking a node twice
+   * shows an empty panel, and clicking again reloads it".
+   *
+   * So a `null` is treated as a no-op rather than a clear: nothing is re-emitted (the pane keeps
+   * whatever it already has), and the previous selection is written straight onto the `Tree`
+   * component's own `selection` field. That direct write is necessary, not decorative — PrimeNG
+   * mutated that field to `null` *directly*, bypassing the `[selection]` `@Input()` binding, so simply
+   * leaving {@link selectedTreeNode} unchanged would never make Angular re-push the same object
+   * reference through that binding, and the highlight would silently vanish even though this handler
+   * "did nothing". See {@link primeTree}.
+   */
   onTreeSelectionChange(node: RecordTreeNode | null): void {
-    this.selectedTreeNode.set(node ?? null);
+    if (!node) {
+      const current = this.selectedTreeNode();
+      if (current && this.primeTree) {
+        this.primeTree.selection = current;
+      }
+      return;
+    }
+    this.selectedTreeNode.set(node);
     this.selectedRecord.set(null);
     this.rowSelected.emit({ index: -1, selection: null });
     this.nodeSelected.emit({
-      key: node?.key ?? '',
-      selection: node?.data ? treeSelectionFromNode(node.data, node.label ?? '') : null,
+      key: node.key ?? '',
+      selection: node.data ? treeSelectionFromNode(node.data, node.label ?? '') : null,
     });
   }
 
@@ -342,7 +430,12 @@ export class PdmRecordTreeComponent {
    * Expands every ancestor of `key`.
    *
    * Exploits the key's own structure: `'n-0-3-1'`'s ancestors are exactly its own prefixes
-   * (`'n-0-3'`, `'n-0'`, `'n'`), so no second traversal is needed to find the path.
+   * (`'n-0-3'`, `'n-0'`, `'n'`), so no second traversal is needed to find the path — for every
+   * ancestor *except* the patient root, whose key (`'n-patient'`) is deliberately outside that prefix
+   * chain (see {@link toPatientRootNode}). Without the explicit loop below, restoring a selection nested
+   * under a collapsed root would expand the right folder while leaving the root itself — and therefore
+   * the whole selection — hidden. There is exactly one root per tree, so re-expanding "every top-level
+   * node" is exactly re-expanding it.
    */
   private expandAncestorsOf(key: string): void {
     const parts = key.split('-');
@@ -351,6 +444,9 @@ export class PdmRecordTreeComponent {
       if (ancestor) {
         ancestor.expanded = true;
       }
+    }
+    for (const root of this.nodes()) {
+      root.expanded = true;
     }
   }
 
@@ -451,14 +547,18 @@ export class PdmRecordTreeComponent {
    * caption — the payload field is the server's own marker for this node and survives a caption change,
    * where a string match would not.
    *
+   * Searches the patient root's **children** — the folders — not `nodes()` itself: `nodes()` is now
+   * just the one root (see the {@link tree} setter), and the folder this method is looking for is
+   * nested one level under it, not a top-level entry.
+   *
    * @returns `true` when a node was selected. `false` leaves the selection untouched, so the empty
    *   state still covers a genuinely empty tree.
    */
   selectDefaultNode(): boolean {
-    const top = this.nodes();
+    const folders = this.nodes()[0]?.children ?? [];
     const target =
-      top.find((node) => !!node.data?.ListOfEncounterOIDs) ??
-      top.find((node) => (node.label ?? '').toUpperCase() === ENCOUNTERS_NODE_TEXT.toUpperCase());
+      folders.find((node) => !!node.data?.ListOfEncounterOIDs) ??
+      folders.find((node) => (node.label ?? '').toUpperCase() === ENCOUNTERS_NODE_TEXT.toUpperCase());
 
     if (!target) {
       return false;

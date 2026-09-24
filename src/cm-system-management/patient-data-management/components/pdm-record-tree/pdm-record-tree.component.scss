@@ -4,32 +4,36 @@
  * Both panes are bordered, independently scrollable regions of a single flex row. `min-height: 0` and
  * `min-width: 0` appear on every flex child on purpose: without them a flex item's automatic minimum
  * size is its content, so a long tree or a wide column set pushes the pane past its container instead
- * of scrolling inside it — and the page, rather than the pane, ends up with the scrollbar.
+ * of scrolling inside it.
  *
- * ## Sizing: content-sized, with no height arithmetic at all
+ * ## Sizing: bounded, so the panes scroll themselves instead of the whole page
  *
- * This split deliberately has **no `height`**. Two earlier attempts both failed for the same reason:
- * `max-height: 520px` (a fixed box that knew nothing about the shell), then
- * `height: calc(100dvh - 26rem)` (a guess at the surrounding chrome). The `calc()` was the worse of
- * the two — when the subtrahend under-counts, the split is taller than the space the shell actually
- * left it, and because the PDM shell pins `cm-form-footer` to `position: static`
- * (`patient-data-management.component.scss:61-67`) the overflowing pane paints straight over the
- * footer and swallows clicks on Delete and Cancel. That is a layout bug presenting as a dead button.
+ * ⚠ Reported from the live app: clicking a tall tree or a long episode list scrolled the **entire
+ * page** — warning banner, patient card and footer included — instead of scrolling inside the pane, as
+ * Patient Explorer does. `max-height` below is the fix, and it is deliberately the *second* attempt at
+ * one, not the first — read on before changing the number.
  *
- * `pt-explorer.component.scss:113-123` does use `calc(100vh - …)`, but it can: it owns its own
- * full-screen shell and knows every piece of chrome around it. This split is a fragment inside a tab
- * inside a content area that is itself content-sized (`flex: 1 1 auto; height: auto` at
- * `patient-data-management.component.scss:98-106`), so there is no viewport-relative truth to compute
- * here. Replacing one subtrahend with a better-tuned one is the same defect with a new value.
+ * **Why the first attempt (`max-height: 520px`, a fixed box) and second (`height: calc(100dvh -
+ * 26rem)`, a guessed subtrahend) were reverted, and why a `calc()` is safe now.** Both predate
+ * `patient-data-management.component.scss`'s "one scrollbar" refactor (see that file's
+ * `.patient-data-management-content-area` doc block): under the *old* shell, that content area had no
+ * `overflow` of its own and `cm-patient-data-management` clipped the page with `overflow: hidden`, so
+ * an over-tall calc()'d pane didn't get its own scrollbar — it pushed `cm-form-footer` down inside a
+ * box that then clipped it, and the footer (with `Delete`/`Cancel`) went missing below the clip instead
+ * of just being reachable one scroll further down. That box is now a real, bounded, internally
+ * scrolling container (`patient-data-management.component.scss:98-141`), and `cm-form-footer` is laid
+ * out as its **sibling**, after it, by the outer page flex column — not inside it. So today, a
+ * `max-height` here that under- or over-estimates the truly available space no longer has anywhere to
+ * push the footer *to*: the worst case is a redundant outer page scrollbar alongside this pane's own
+ * inner one, not a hidden Delete button. That is the failure mode this value is allowed to have.
  *
- * So: `flex: 1 1 auto` to take slack when an ancestor has any to give, `min-height` as the floor, and
- * the page scroller owns scrolling. The split grows with its content, like every other section in this
- * shell.
- *
- * Every colour comes from an Alloy or PrimeNG custom property. The earlier version claimed in this
- * comment that it "never restates a themed value" while hardcoding `#dee2e6`, `#6c757d`, `#fff` and
- * `#e9f3fb`; the claim is now true. Tokens match the ones `pt-explorer.component.scss:94-96` reads for
- * the same surfaces.
+ * The number is an estimate, not a live measurement (no running app/browser was available while
+ * writing this), built the same way `move-encounter-tab.component.scss:178`'s own
+ * `calc(100vh - 420px)` was: page chrome + tab strip (~135px, matching that sibling) plus this tab's
+ * own leading content the sibling doesn't have — the warning banner, instruction line, field label and
+ * patient card (~200px) — plus the footer (~90px) and assorted margins (~40px). If the tree or episode
+ * pane visibly scrolls the page instead of itself, or clips content that should be visible, this is the
+ * number to re-tune — verify live via the `playwright-cli` skill rather than guessing again.
  */
 
 $pane-border: 0.0625rem solid var(--alloy-comp-color-table-border-default, #dee2e6);
@@ -65,18 +69,22 @@ $selected-background: var(--alloy-comp-color-table-background-selected, var(--al
   align-items: stretch;
 
   /*
-   * No `height` — see the file header. `flex: 1 1 auto` takes slack if an ancestor ever has a definite
-   * height to distribute, and is simply content height when it does not (the case today).
+   * `flex: 1 1 auto` takes slack if an ancestor ever has a definite height to distribute, and is simply
+   * content height when it does not.
    *
    * The two panes still match each other by construction: `align-items: stretch` above gives both the
    * cross size of this one flex line, so a tall tree next to an empty episode list is two equal boxes
    * with different content.
    *
-   * `min-height` is the only number here, and it is a **floor**, not a computed size — nothing breaks
-   * if it is wrong by a few rem, which is exactly what a magic subtrahend could not claim.
+   * `min-height` is a floor — nothing breaks if it is wrong by a few rem. `max-height` is the file
+   * header's fix for the page-scrolls-instead-of-the-pane defect; see that doc block for why a `calc()`
+   * here is safe today and for how the number was derived. If `min-height` and `max-height` ever
+   * conflict on a very short viewport, `min-height` wins per spec — the split stays usable rather than
+   * collapsing, at the cost of the outer page scrollbar reappearing as a safety net.
    */
   flex: 1 1 auto;
   min-height: 15rem;
+  max-height: calc(100vh - 480px);
 }
 
 /*
@@ -170,6 +178,21 @@ $selected-background: var(--alloy-comp-color-table-background-selected, var(--al
 .pane-empty {
   padding: 16px;
   color: $pane-muted-text;
+}
+
+/*
+ * The first-load state (`loadingTree`, or `loadingDetails` on the episodes pane before any node is
+ * selected) — see the template's comment on why this has to be its own branch rather than falling
+ * through to `.pane-empty`. Centered rather than left-aligned like `.pane-empty`'s text: a spinner
+ * reads as "working" more clearly in the middle of the pane than pinned to its corner.
+ */
+.pane-loading {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  min-height: 6rem;
 }
 
 /*

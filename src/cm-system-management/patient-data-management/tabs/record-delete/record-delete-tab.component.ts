@@ -806,9 +806,10 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
     const openWindowsRefusal = this.openWindowsRefusal();
     if (openWindowsRefusal) {
       this.refusalMessage.set(openWindowsRefusal);
-      // `messageToHtml` on every modal path, never on the inline bar: the modal body is an `[innerHTML]`
-      // sink (`message.component.html:14`) that collapses the newlines and space runs D-9 requires, while
-      // the bar is a text node under `white-space: pre-wrap` and already renders them. See the helper.
+      // `messageToHtml` is what satisfies D-9 here now that the inline bar is gone (product feedback):
+      // the modal body is an `[innerHTML]` sink (`message.component.html:14`) that collapses newlines
+      // and space runs on its own, and every one of these strings — including the two that say
+      // "…from the Navigator." — must render verbatim. See the helper's own doc comment.
       this.openMessage(RECORD_DELETE_TITLE, messageToHtml(openWindowsRefusal), MessageIcon.warning);
       this.cd.detectChanges();
       return;
@@ -817,9 +818,9 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
     const verdict = checkAllowDelete(scope);
 
     if (verdict.outcome === 'refuse' || verdict.outcome === 'abort') {
-      // Announced twice, per the sibling tab's precedent: the modal once, the inline bar for as long as
-      // the selection stands. D-9 keeps every one of these strings verbatim, including the two that say
-      // "…from the Navigator."
+      // `refusalMessage` is still tracked (see the class doc's "Result shape" note and the template's
+      // note at the old bar's site) even though it is no longer rendered inline — only the modal
+      // announces this now.
       this.refusalMessage.set(verdict.message);
       this.openMessage(RECORD_DELETE_TITLE, messageToHtml(verdict.message), MessageIcon.warning);
       this.cd.detectChanges();
