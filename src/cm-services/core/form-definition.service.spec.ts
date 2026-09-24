@@ -58,7 +58,7 @@ describe('FormDefinitionService', () => {
     mockModalRef = { content: { value: 'OK' }, hide: jasmine.createSpy('hide') };
 
     rdeServiceSpy  = jasmine.createSpyObj('RDEService',  ['userFormDefnCheckName', 'getFormOptions', 'saveParameters']);
-    focusServiceSpy = jasmine.createSpyObj('FocusService', ['getUserFormDefinition', 'setUserFormDefinition', 'getSaveddata']);
+    focusServiceSpy = jasmine.createSpyObj('FocusService', ['getUserFormDefinition', 'setUserFormDefinition', 'getSaveddata', 'buildUserFormDefnCondDict', 'getUserFormDefnCondDBFields', 'getUserFormDefnActionAppVars', 'getUserFormDefnConditionNew']);
     coreServiceSpy  = jasmine.createSpyObj('CoreService',  ['dictionaryLookup']);
     authServiceSpy  = jasmine.createSpyObj('AuthenticationService', ['getUser']);
     modalServiceSpy = {
@@ -1122,6 +1122,61 @@ describe('FormDefinitionService', () => {
       const result = service.getResponseTypeSubtabConfig('UNKNOWN', false);
       // forEach runs, if never true, subTabData stays {}, isRDE false so no override, FD check false
       expect(result).toEqual({});
+    });
+  });
+
+  // =========================================================================
+  // Focus condition API wrappers
+  // =========================================================================
+
+  describe('Focus condition API wrappers', () => {
+    it('buildUserFormDefnCondDict should delegate to focusService', () => {
+      const body = { Name: 'TestDef' } as any;
+      focusServiceSpy.buildUserFormDefnCondDict.and.returnValue(of(42) as any);
+      let result: number | undefined;
+      service.buildUserFormDefnCondDict(body).subscribe((v) => (result = v));
+      expect(focusServiceSpy.buildUserFormDefnCondDict).toHaveBeenCalledWith(body);
+      expect(result).toBe(42);
+    });
+
+    it('getUserFormDefnCondDBFields should pass destructured params', () => {
+      const body = { Name: 'TestDef', Origin: 'Focus' as any, Type: 'Focus' as any, StandardFileNumber: '0' } as any;
+      focusServiceSpy.getUserFormDefnCondDBFields.and.returnValue(of({ Dictionaries: [] } as any));
+      service.getUserFormDefnCondDBFields(body);
+      expect(focusServiceSpy.getUserFormDefnCondDBFields).toHaveBeenCalledWith('TestDef', 'Focus' as any, 'Focus' as any, '0');
+    });
+
+    it('getUserFormDefnActionAppVars should pass name', () => {
+      const body = { Name: 'TestDef' } as any;
+      focusServiceSpy.getUserFormDefnActionAppVars.and.returnValue(of({ AppVars: [] } as any));
+      service.getUserFormDefnActionAppVars(body);
+      expect(focusServiceSpy.getUserFormDefnActionAppVars).toHaveBeenCalledWith('TestDef');
+    });
+
+    it('getUserFormDefnConditionNew should delegate to focusService with fieldOID and workID', () => {
+      const mockResponse = {
+        FieldType: { OID: 0, Code: '', Name: 'SELECT SINGLE' },
+        Dictionary: 'Payer_31',
+      };
+      focusServiceSpy.getUserFormDefnConditionNew.and.returnValue(of(mockResponse as any));
+      let result: any;
+      service.getUserFormDefnConditionNew(50010, 99).subscribe((v) => (result = v));
+      expect(focusServiceSpy.getUserFormDefnConditionNew).toHaveBeenCalledWith(50010, 99);
+      expect(result.FieldType.Name).toBe('SELECT SINGLE');
+      expect(result.Dictionary).toBe('Payer_31');
+    });
+
+    it('getUserFormDefnConditionNew should handle SET response with SetItems', () => {
+      const mockResponse = {
+        FieldType: { OID: 0, Code: '', Name: 'SET' },
+        Dictionary: null,
+        SetItems: [{ ExternalValue: 'FEMALE', InternalValue: 'F' }],
+      };
+      focusServiceSpy.getUserFormDefnConditionNew.and.returnValue(of(mockResponse as any));
+      let result: any;
+      service.getUserFormDefnConditionNew(50020, 99).subscribe((v) => (result = v));
+      expect(result.FieldType.Name).toBe('SET');
+      expect(result.SetItems.length).toBe(1);
     });
   });
 });

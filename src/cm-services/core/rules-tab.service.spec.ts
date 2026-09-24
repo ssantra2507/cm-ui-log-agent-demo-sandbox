@@ -613,6 +613,10 @@ describe('RulesTabService', () => {
       expect(service.conditionValueKind('DROP DOWN SINGLE SELECT', RuleOperator.Equal, true)).toBe('dictlookup');
     });
 
+    it('should return select for SET', () => {
+      expect(service.conditionValueKind('SET', RuleOperator.Equal, true)).toBe('select');
+    });
+
     it('should return dictionary for CATEGORICAL', () => {
       expect(service.conditionValueKind('CATEGORICAL', RuleOperator.Equal, true)).toBe('dictionary');
     });
@@ -1388,7 +1392,7 @@ describe('RulesTabService', () => {
     it('should map Dictionaries', () => {
       const fields = { Dictionaries: [{ Dictionary: { OID: 1, Code: '', Name: 'D' } }] } as any;
       service.setCondComparisonFields(fields);
-      expect(service.condComparisonFields()[0].ResponseValidation!.Name).toBe('CATEGORICAL');
+      expect(service.condComparisonFields()[0].ResponseValidation!.Name).toBe('SELECT SINGLE');
     });
 
     it('should carry DictionaryNumber and DictionaryNo for Dictionary entries', () => {
