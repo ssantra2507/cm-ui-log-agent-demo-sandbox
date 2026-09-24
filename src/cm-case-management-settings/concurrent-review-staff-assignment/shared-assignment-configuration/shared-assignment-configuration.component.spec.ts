@@ -122,4 +122,29 @@ describe('SharedAssignmentConfigurationComponent', () => {
       expect(component.secondAssignmentError).toBe('');
     });
   });
+
+  describe('stored method', () => {
+    const storedMethod = (multipleAssignment: boolean) =>
+      of({
+        MultipleAssignment: multipleAssignment,
+        Assignments: [{ SingleAssignment: { OID: 2 }, FirstAssignment: { OID: 0 }, SecondAssignment: { OID: 0 } }],
+      }) as never;
+
+    it('fills First Assignment from a site-wide method', () => {
+      hcmService.hCMStaffAssignMethodGet.and.returnValue(storedMethod(false));
+
+      component.ngOnInit();
+
+      expect(component.theForm.get('FirstAssignment').value).toBe(2);
+    });
+
+    it('leaves First Assignment empty when the stored method is per facility', () => {
+      hcmService.hCMStaffAssignMethodGet.and.returnValue(storedMethod(true));
+
+      component.ngOnInit();
+
+      expect(component.theForm.get('FirstAssignment').value).toBeNull();
+      expect(component.theForm.get('AssignBy').value).toBe('single');
+    });
+  });
 });

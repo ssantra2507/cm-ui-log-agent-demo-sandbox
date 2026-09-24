@@ -32,6 +32,7 @@
         <sympl-dropdown
           id="SharedFirstAssignment"
           label="First Assignment"
+          [required]="true"
           [options]="assignmentFieldOptions"
           [value]="theForm?.get('FirstAssignment')?.value"
           [searchable]="true"
@@ -55,6 +56,7 @@
             <sympl-dropdown
               id="SharedSecondAssignment"
               label="Second Assignment"
+              [required]="true"
               [options]="secondAssignmentOptions"
               [value]="theForm?.get('SecondAssignment')?.value"
               [searchable]="true"
