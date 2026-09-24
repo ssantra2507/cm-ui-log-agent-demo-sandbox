@@ -15,6 +15,7 @@ import {
   DictTerm,
   FocusDefnType,
   FocusDefnCriteriaOrigin,
+  UserFormDefnRuleCondition,
 } from 'projects/cm-midas-api';
 import { BehaviorSubject, Observable, Subject, firstValueFrom, forkJoin } from 'rxjs';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -236,6 +237,10 @@ export class FormDefinitionService {
    */
   public getUserFormDefnActionAppVars(body: FocusCriteriaDefn) {
     return this.focusService.getUserFormDefnActionAppVars(body?.Name);
+  }
+
+  public getUserFormDefnConditionNew(fieldOID: number, workID: number): Observable<UserFormDefnRuleCondition> {
+    return this.focusService.getUserFormDefnConditionNew(fieldOID, workID);
   }
 
   private enableEditBInfoSubject = new BehaviorSubject<string>('field-wrapper');

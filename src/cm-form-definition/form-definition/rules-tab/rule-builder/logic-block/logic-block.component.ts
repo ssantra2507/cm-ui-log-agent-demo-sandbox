@@ -5,14 +5,19 @@ import {
   Component,
   computed,
   CUSTOM_ELEMENTS_SCHEMA,
+  DestroyRef,
   effect,
+  inject,
   Input,
   OnChanges,
   Signal,
   SimpleChanges,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormArray, FormControl, FormGroup, ReactiveFormsModule, ValidatorFn } from '@angular/forms';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
+import { Subject } from 'rxjs';
+import { switchMap } from 'rxjs/operators';
 import {
   Dictionary,
   DictTerm,
@@ -29,6 +34,7 @@ import { SymplBindingModule, SymplFormBindingModule } from '@symplr-ux/alloy-ng'
 import { ConditionValueKind, RuleOption, RulesTabService } from 'src/cm-services/core/rules-tab.service';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
+import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { LogicPillComponent } from '../logic-pill/logic-pill.component';
 import { LogicBlockTestIds } from './logic-block.testids';
 
@@ -115,6 +121,14 @@ export class LogicBlockComponent implements OnChanges {
   public responseType: string = '';
   readonly testIds: Readonly<Record<string, string>> = LogicBlockTestIds;
 
+  private destroyRef = inject(DestroyRef);
+  private formDefinitionService = inject(FormDefinitionService);
+
+  /** Emits when the user picks a new condition field; piped through `switchMap` so a rapid re-pick
+   * cancels the in-flight `GetUserFormDefnConditionNew` request rather than letting a stale response
+   * overwrite the current field's metadata. */
+  private readonly fieldPickSubject = new Subject<{ fieldId: number; workId: number; responseTypeName: string; pickedRow: FocusCriteriaDefnCriteria | undefined }>();
+
   constructor(
     public rulesTabService: RulesTabService,
     private cdRef: ChangeDetectorRef,
@@ -133,6 +147,22 @@ export class LogicBlockComponent implements OnChanges {
       this.rebuildPickerDomains();
       this.cdRef.markForCheck();
     });
+
+    this.fieldPickSubject
+      .pipe(
+        switchMap(({ fieldId, workId, responseTypeName, pickedRow }) =>
+          this.formDefinitionService.getUserFormDefnConditionNew(fieldId, workId).pipe(
+            switchMap((ruleCondition) => {
+              if (ruleCondition) {
+                this.applyConditionNewResponse(ruleCondition, responseTypeName, pickedRow);
+              }
+              return [];
+            })
+          )
+        ),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe();
   }
 
   /** The full condition field-name domain — the definition's own criteria plus the `^MIDIC(2044)`
@@ -213,6 +243,15 @@ export class LogicBlockComponent implements OnChanges {
     );
     this.valueFieldDict = this.rulesTabService.toLocalFieldDict(this.valueFieldOptions);
     this.fixedValueOptions = this.rulesTabService.getFixedValueOptions(this.responseType);
+    // SET-type fields (e.g. Patient Sex) carry their value domain on the condition's own SetItems
+    // (from UserFormDefnConditionNewGet), not from a hardcoded list. Legacy populates cboCondValue
+    // with ExternalValue items (UserFormDefinition.vb:12538-12556, :14331-14370).
+    if (!this.fixedValueOptions.length && (this.responseType ?? '').toUpperCase() === 'SET') {
+      const setItems = (this.condition?.get('SetItems')?.value ?? []) as Array<{ ExternalValue?: string; InternalValue?: string }>;
+      this.fixedValueOptions = setItems
+        .filter((s) => s?.ExternalValue != null)
+        .map((s) => ({ key: s.ExternalValue ?? '', text: s.ExternalValue ?? '' }));
+    }
     this.refreshCategoricalOptions();
     this.syncValueValidators();
   }
@@ -651,6 +690,42 @@ export class LogicBlockComponent implements OnChanges {
     // it rather than persist a value the new editor can't display or the evaluator can't read.
     this.resetValues();
     this.condition.markAsDirty();
+
+    // Fetch the field's authoritative FieldType + Dictionary from the server (legacy
+    // `UserFormDefnConditionNewGet`, UserFormDefinition.vb:22381). The subject is piped through switchMap
+    // so a rapid re-pick cancels any in-flight request — without it, a stale response arriving after the
+    // user has already moved to a different field would silently overwrite the current field's metadata.
+    const workId = this.rulesTabService.condDictWorkId();
+    if (fieldId > 0 && workId > 0) {
+      this.fieldPickSubject.next({ fieldId, workId, responseTypeName, pickedRow });
+    }
+  }
+
+  private applyConditionNewResponse(
+    ruleCondition: { FieldType?: DictTerm; Dictionary?: Dictionary; SetItems?: Array<{ ExternalValue?: string; InternalValue?: string }> },
+    responseTypeName: string,
+    pickedRow: FocusCriteriaDefnCriteria | undefined
+  ): void {
+    const serverFieldType = ruleCondition.FieldType?.Name ?? '';
+    const serverDict = ruleCondition.Dictionary ?? null;
+    const serverSetItems = ruleCondition.SetItems ?? null;
+    let changed = false;
+    if (serverFieldType && serverFieldType !== responseTypeName) {
+      this.condition.get('FieldType')?.setValue({ OID: 0, Code: '', Name: serverFieldType });
+      changed = true;
+    }
+    if (serverDict && serverDict !== (pickedRow?.DictionaryNumber as Dictionary)) {
+      this.condition.get('Dictionary')?.setValue(serverDict);
+      changed = true;
+    }
+    if (serverSetItems?.length) {
+      this.condition.get('SetItems')?.setValue(serverSetItems);
+      changed = true;
+    }
+    if (changed) {
+      this.rebuildPickerDomains();
+      this.cdRef.markForCheck();
+    }
   }
 
   /** `Comparison = Field` value pick — the value slot is another Focus field, so keep `FieldID` and

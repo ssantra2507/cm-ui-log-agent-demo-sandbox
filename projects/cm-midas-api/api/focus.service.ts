@@ -34,6 +34,7 @@ import { ProcessFocusLUParams } from '../model/processFocusLUParams';
 import { ProcessFocusLUResults } from '../model/processFocusLUResults';
 import { UserFormDefnCondDataBaseFields } from '../model/userFormDefnCondDataBaseFields';
 import { UserFormDefnRuleActionAvailAppVars } from '../model/userFormDefnRuleActionAvailAppVars';
+import { UserFormDefnRuleCondition } from '../model/userFormDefnRuleCondition';
 import { UserFormForm } from '../model/userFormForm';
 import { UserFormGetParams } from '../model/userFormGetParams';
 
@@ -781,6 +782,61 @@ export class FocusService {
         ];
 
         return this.httpClient.request<UserFormDefnCondDataBaseFields>('get',`${this.basePath}/api/Focus/GetUserFormDefnCondDBFields`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * Rule Condition field metadata: returns the FieldType (response type) and Dictionary for a condition
+     * field so the value editor renders the correct lookup (e.g. Payer → SELECT SINGLE → Payer_31).
+     *
+     * @param fieldOID FieldID from the staged condition dictionary
+     * @param workID WorkID the condition dictionary was staged under
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getUserFormDefnConditionNew(fieldOID: number, workID: number, observe?: 'body', reportProgress?: boolean): Observable<UserFormDefnRuleCondition>;
+    public getUserFormDefnConditionNew(fieldOID: number, workID: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<UserFormDefnRuleCondition>>;
+    public getUserFormDefnConditionNew(fieldOID: number, workID: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<UserFormDefnRuleCondition>>;
+    public getUserFormDefnConditionNew(fieldOID: number, workID: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (fieldOID !== undefined && fieldOID !== null) {
+            queryParameters = queryParameters.set('fieldOID', <any>fieldOID);
+        }
+        if (workID !== undefined && workID !== null) {
+            queryParameters = queryParameters.set('workID', <any>workID);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<UserFormDefnRuleCondition>('get',`${this.basePath}/api/Focus/GetUserFormDefnConditionNew`,
             {
                 params: queryParameters,
                 withCredentials: this.configuration.withCredentials,

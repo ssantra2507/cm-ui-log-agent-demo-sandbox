@@ -381,6 +381,34 @@ export class RulesTabComponent
     return -1;
   }
 
+  /**
+   * Save-time gate for this tab, called by the parent's `Save` / `Save & close` before anything reads
+   * `theForm.valid`.
+   *
+   * Angular validity alone is not enough: legacy's row-change checks (at least one condition, mandatory
+   * condition values, group conditions with children, mandatory action values — `getRowChangeBlockMessage`)
+   * are business logic rather than validators, so a half-authored rule leaves `theForm` perfectly valid
+   * and the definition saved with it. This reuses the one definition of "blocked" the Add-rule and
+   * Copy-row guards already share (`isRuleBlocked`, which covers both that gate *and* the validators)
+   * across every row, so Save honours exactly what those paths do.
+   *
+   * On a failure the first offending row gets the shared "Unresolved errors" treatment — inline row
+   * errors, the popup, then selection + Edit + scroll + focus once it is dismissed — and `false` is
+   * returned so the caller abandons the save.
+   *
+   * @returns `true` when every rule may be saved as-is.
+   */
+  public validateForSave(): boolean {
+    const blockedIndex = this.firstInvalidRuleIndex();
+    if (blockedIndex < 0) {
+      this.updateTabValidity();
+      return true;
+    }
+    this.rulesTabService.setTabValid(false);
+    this.blockOnInvalidRow(blockedIndex);
+    return false;
+  }
+
   /** Whether the rule at `index` can't be left/copied as-is — legacy's row-change gate fails, or an
    * Angular validator (name required/duplicate) is unsatisfied. Shared by the add-rule and copy-row
    * popup guards so both use one definition of "blocked". */
@@ -432,10 +460,9 @@ export class RulesTabComponent
    * previously selected rule. Driving user selection off `onRowClick` leaves the programmatic paths
    * (add / duplicate / delete / reorder / restore) as the sole authority over their own `builderMode`.
    *
-   * Selection switches freely — a plain row click never raises the "Unresolved errors" popup (that is
-   * reserved for the add-condition / add-group / add-rule paths). The builder edits the row's live
-   * `FormGroup` in place, so a switch mid-edit keeps whatever the user typed; the newly clicked row
-   * simply opens in View.
+   * When the currently selected rule has validation errors (rule-builder fields, Rule Name, Apply Rule),
+   * the switch is blocked and the "Unresolved errors" popup surfaces the offending row — matching the
+   * guard already applied to Add / Copy paths. The user must resolve the errors before navigating away.
    */
   public onRowClick(event: DxRowEvent): void {
     if (event?.rowType !== 'data') {
@@ -443,6 +470,15 @@ export class RulesTabComponent
     }
     const index = this.indexOf(event.data ?? null);
     if (index < 0 || index === this.selectedIndex) {
+      return;
+    }
+    if (this.selectedIndex >= 0 && this.isRuleBlocked(this.selectedIndex)) {
+      this.blockedRowErrors = true;
+      this.rulesArray?.at(this.selectedIndex)?.markAllAsTouched();
+      this.syncGridSelection();
+      this.detectChanges();
+      this.scrollRuleRowIntoView(this.selectedIndex);
+      this.focusFirstError();
       return;
     }
     this.selectedIndex = index;
@@ -480,13 +516,18 @@ export class RulesTabComponent
   }
 
   /** D-12 — pill restore reinstates the selected row **and the builder mode**, so the user returns
-   * exactly where they left off. If `mode` is omitted (older stored data), falls back to `'view'`. */
+   * exactly where they left off. If `mode` is omitted (older stored data), falls back to `'view'`.
+   * Re-evaluates `blockedRowErrors` so inline validation messages survive a pill switch. */
   public restoreSelection(index: number, mode?: RuleBuilderMode): void {
     if (index >= 0 && index < (this.rulesArray?.length ?? 0)) {
       this.selectedIndex = index;
       this.builderMode = mode && mode !== 'empty' ? mode : 'view';
     } else {
       this.selectFirstAvailableRow();
+    }
+    if (this.selectedIndex >= 0 && this.isRuleBlocked(this.selectedIndex)) {
+      this.blockedRowErrors = true;
+      this.rulesArray?.at(this.selectedIndex)?.markAllAsTouched();
     }
     this.syncGridSelection();
     this.detectChanges();
@@ -998,6 +1039,24 @@ export class RulesTabComponent
     }, 0);
   }
 
+  private static readonly INVALID_SELECTOR =
+    'input.form-icon-field-invalid, select.form-icon-field-invalid, ' +
+    '.form-icon-field-invalid input, .form-icon-field-invalid select, ' +
+    '.ng-invalid input, .ng-invalid select, ' +
+    'input.ng-invalid, select.ng-invalid';
+
+  /** Focuses the first invalid input/select across the grid row and the builder pane. */
+  private focusFirstError(): void {
+    setTimeout(() => {
+      const wrapper = document.querySelector('.rules-tab-split');
+      if (!wrapper) {
+        return;
+      }
+      const invalidEl = wrapper.querySelector<HTMLElement>(RulesTabComponent.INVALID_SELECTOR);
+      invalidEl?.focus();
+    }, 150);
+  }
+
   /** Focuses the first invalid input/select inside the rule builder pane. Deferred so that the builder
    * has rendered in edit mode and Angular has applied the error classes before the DOM query runs. */
   private focusFirstErrorInBuilder(): void {
@@ -1006,12 +1065,7 @@ export class RulesTabComponent
       if (!builderEl) {
         return;
       }
-      const invalidEl = builderEl.querySelector<HTMLElement>(
-        'input.form-icon-field-invalid, select.form-icon-field-invalid, ' +
-        '.form-icon-field-invalid input, .form-icon-field-invalid select, ' +
-        '.ng-invalid input, .ng-invalid select, ' +
-        'input.ng-invalid, select.ng-invalid'
-      );
+      const invalidEl = builderEl.querySelector<HTMLElement>(RulesTabComponent.INVALID_SELECTOR);
       invalidEl?.focus();
     }, 150);
   }

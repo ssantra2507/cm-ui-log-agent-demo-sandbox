@@ -1,5 +1,6 @@
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { ListingPageComponent } from './listing-page.component';
 import { ListingAction, ListingColumn, ListingRowMenuItem } from './listing-page.types';
 
@@ -36,7 +37,7 @@ describe('ListingPageComponent', () => {
   ];
 
   const setBaseInputs = (): void => {
-    fixture.componentRef.setInput('title', 'Focus Study Definition');
+    fixture.componentRef.setInput('pageTitle', 'Focus Study Definition');
     fixture.componentRef.setInput('columns', columns);
     fixture.componentRef.setInput('rows', rows);
   };
@@ -67,6 +68,18 @@ describe('ListingPageComponent', () => {
       fixture.componentRef.setInput('subtitle', 'All definitions');
       fixture.detectChanges();
       expect(fixture.nativeElement.querySelector('.subtitle')?.textContent?.trim()).toBe('All definitions');
+    });
+
+    it('names the input pageTitle, and leaves no native title attribute on the host (AB#1760328)', () => {
+      setBaseInputs();
+      fixture.detectChanges();
+      const host: HTMLElement = fixture.nativeElement;
+      // A `title` input would also land on `<cm-listing-page>` as the global HTML attribute, and be
+      // inherited as a tooltip by every descendant without one of its own.
+      expect(host.getAttribute('title')).toBeNull();
+      expect(host.querySelector('[title]')).toBeNull();
+      expect(component.pageTitle()).toBe('Focus Study Definition');
+      expect((component as unknown as Record<string, unknown>)['title']).toBeUndefined();
     });
 
     it('renders no breadcrumb — the h1 is the first element in the header (spec-01 decision 5)', () => {
@@ -264,18 +277,37 @@ describe('ListingPageComponent', () => {
   // ---- EMPTY / LOADING (cases 13, 14) ----
 
   describe('empty and loading states', () => {
-    // spec-01 §5 (revised 2026-09-16): there is deliberately no empty state — no message and no
-    // empty body box. An empty result hides the rowsview so only the header band renders.
-    it('renders the header band only, with no empty-state message, when there are no rows', () => {
-      fixture.componentRef.setInput('title', 'Listing');
+    const gridNoDataText = (): string =>
+      (fixture.debugElement.query(By.css('dx-data-grid')).componentInstance as { noDataText: string }).noDataText;
+
+    it('flags empty and shows the dx no-data message when there are no rows', () => {
+      fixture.componentRef.setInput('pageTitle', 'Listing');
       fixture.componentRef.setInput('columns', columns);
       fixture.componentRef.setInput('rows', []);
       fixture.detectChanges();
       expect(component.isEmpty()).toBe(true);
-      expect(fixture.nativeElement.querySelector('[data-testid="listing-empty"]')).toBeNull();
-      expect(
-        fixture.nativeElement.querySelector('.listing-table-wrapper--empty')
-      ).toBeTruthy();
+      expect(fixture.nativeElement.querySelector('.listing-table-wrapper--empty')).toBeTruthy();
+      expect(gridNoDataText()).toBe('No records to display');
+    });
+
+    it('blanks the no-data message while loading, so it cannot appear under the spinner', () => {
+      fixture.componentRef.setInput('pageTitle', 'Listing');
+      fixture.componentRef.setInput('columns', columns);
+      fixture.componentRef.setInput('rows', []);
+      fixture.componentRef.setInput('loading', true);
+      fixture.detectChanges();
+      expect(gridNoDataText()).toBe('');
+
+      fixture.componentRef.setInput('loading', false);
+      fixture.detectChanges();
+      expect(gridNoDataText()).toBe('No records to display');
+    });
+
+    it('keeps the no-data message out of the way once rows arrive', () => {
+      setBaseInputs();
+      fixture.detectChanges();
+      expect(component.isEmpty()).toBe(false);
+      expect(fixture.nativeElement.querySelector('.listing-table-wrapper--empty')).toBeNull();
     });
 
     it('shows the spinner while loading', () => {
@@ -399,7 +431,7 @@ describe('ListingPageComponent', () => {
     });
 
     it('handles null/undefined rows input gracefully', () => {
-      fixture.componentRef.setInput('title', 'Test');
+      fixture.componentRef.setInput('pageTitle', 'Test');
       fixture.componentRef.setInput('columns', columns);
       fixture.componentRef.setInput('rows', null);
       fixture.detectChanges();
@@ -420,7 +452,7 @@ describe('ListingPageComponent', () => {
         { field: 'Name', header: 'Name', type: 'text', dataType: 'string' },
         { field: 'Count', header: 'Count', type: 'text', dataType: 'number' },
       ];
-      fixture.componentRef.setInput('title', 'Test');
+      fixture.componentRef.setInput('pageTitle', 'Test');
       fixture.componentRef.setInput('columns', nonLinkColumns);
       fixture.componentRef.setInput('rows', rows);
       fixture.detectChanges();
@@ -478,7 +510,7 @@ describe('ListingPageComponent', () => {
         },
       };
       const columnsWithValue = [...columns, valueColumn];
-      fixture.componentRef.setInput('title', 'Test');
+      fixture.componentRef.setInput('pageTitle', 'Test');
       fixture.componentRef.setInput('columns', columnsWithValue);
       fixture.componentRef.setInput('rows', rows);
       fixture.detectChanges();
@@ -496,7 +528,7 @@ describe('ListingPageComponent', () => {
         { OID: 2, Name: null as any, Count: 2, When: '2026-02-01', Status: 'Draft' },
         { OID: 3, Name: 'Gamma', Count: 3, When: '2026-03-01', Status: 'Active' },
       ];
-      fixture.componentRef.setInput('title', 'Test');
+      fixture.componentRef.setInput('pageTitle', 'Test');
       fixture.componentRef.setInput('columns', columns);
       fixture.componentRef.setInput('rows', nullableRows);
       fixture.detectChanges();
@@ -518,7 +550,7 @@ describe('ListingPageComponent', () => {
         { OID: 2, Name: 'Beta', Count: 2, When: '2026-02-01', Status: 'Draft' },
         { OID: 3, Name: null as any, Count: 3, When: '2026-03-01', Status: 'Active' },
       ];
-      fixture.componentRef.setInput('title', 'Test');
+      fixture.componentRef.setInput('pageTitle', 'Test');
       fixture.componentRef.setInput('columns', columns);
       fixture.componentRef.setInput('rows', nullableRows);
       fixture.detectChanges();

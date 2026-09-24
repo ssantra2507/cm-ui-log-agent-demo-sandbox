@@ -901,7 +901,10 @@ export class RulesTabService {
       rows.push({
         FieldID: term.OID,
         Criteria: term.Name,
-        ResponseValidation: { OID: 0, Code: '', Name: 'CATEGORICAL' },
+        // DB dictionary fields carry a DictionaryNumber (e.g. Payer_31) and need a live server
+        // dictionary lookup — legacy resolves them as SELECT SINGLE via UserFormDefnConditionNewGet.
+        // Mapping them as CATEGORICAL routed them to cm-dictionarylocal (blank, no local data).
+        ResponseValidation: { OID: 0, Code: '', Name: 'SELECT SINGLE' },
         SystemField: false,
         DictionaryNumber: dictNum,
         DictionaryNo: noMatch ? Number(noMatch[1]) : 0,
@@ -1151,6 +1154,11 @@ export class RulesTabService {
     // it to the dictionary-lookup editor instead. (SELECT MULTIPLE is value-only — no Field/Value radio.)
     if (rt === 'SELECT SINGLE' || rt === 'DROP DOWN SINGLE SELECT' || rt === 'SELECT MULTIPLE') {
       return 'dictlookup';
+    }
+    // SET is a fixed-list dropdown populated from SetItems (e.g. Patient Sex → Female/Male/Unknown),
+    // not a dictionary lookup — legacy renders `cboCondValue` (UserFormDefinition.vb:14331-14370).
+    if (rt === 'SET') {
+      return 'select';
     }
     if (this.responseTypeIsCategorical(rt)) {
       return 'dictionary';
