@@ -26,7 +26,7 @@
 
   <div class="field-label">Patient</div>
   @if (sourcePatientOID() > 0) {
-  <div class="d-flex align-items-center flex-wrap mb-3" [attr.data-testid]="testIds.sourcePatientCard">
+  <div class="patient-info-row d-flex align-items-center flex-wrap mb-3" [attr.data-testid]="testIds.sourcePatientCard">
     <div class="patient-info-card">
       <span class="patient-info-name">{{ sourcePatientLabel() || 'Selected patient' }}</span>
       <span class="patient-info-sep">|</span>
