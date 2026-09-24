@@ -297,16 +297,13 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
   );
 
   /**
-   * Items for the duplicate card: TYPE / FACILITY / DIAGNOSIS built from the lookup payload so they
-   * always appear. Falls back to `PatMergeInfo.Items` from IRIS when the lookup gave nothing.
+   * Items for the duplicate card: always TYPE / FACILITY / DIAGNOSIS from the lookup payload.
+   * IRIS `PatMergeEncInfoGet.Items` (Account No, Principal Payer, etc.) are never shown —
+   * the lookup payload is the only source.
    */
-  readonly duplicateDisplayItems = computed(
-    () => this.lookupItemsOf(this.selectedDuplicateLookup()) ?? this.duplicateEncounter()?.Items ?? null
-  );
-  /** Same for the keeper card. */
-  readonly keeperDisplayItems = computed(
-    () => this.lookupItemsOf(this.selectedKeeperLookup()) ?? this.keeperEncounter()?.Items ?? null
-  );
+  readonly duplicateDisplayItems = computed(() => this.lookupItemsOf(this.selectedDuplicateLookup()));
+  /** Same for the keeper card — lookup payload only, never IRIS items. */
+  readonly keeperDisplayItems = computed(() => this.lookupItemsOf(this.selectedKeeperLookup()));
 
   /**
    * The patient chip's `Name:` value, or `''`.

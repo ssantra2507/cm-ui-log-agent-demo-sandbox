@@ -79,9 +79,11 @@ export const PATIENT_DATA_MANAGEMENT_TABS: readonly PatientDataManagementTabDesc
   {
     id: PatientDataManagementTabId.MergeEncounter,
     label: 'Merge Encounter',
-    // Its OWN code, not MG: legacy shares one function code between the patient and encounter halves of
-    // PatEncMerge.vb, and those halves are now separate tabs that must be securable and favouritable
-    // independently (divergence D-11). MGENC has no inquiry pair — there is no view-only merge.
+    // Uses MGENC for routing only (URL /patient-data-management/MGENC vs /MG for Merge Patient).
+    // The API security uses MG (EncMergeController [RequiredPermissions(MG)]) — no separate IRIS
+    // FunctionList entry is needed. MGENC here is purely a routing discriminator, not a new
+    // permission boundary. Access is gated by getSubLevelSecurityLevelForFunction(MGENC) which maps
+    // to MG via groupAuthFunctions(['MG'], 'MGENC') → both tabs accessible to any user with MG.
     functionCode: MidasFunctions.MGENC,
     implemented: true,
     helpDocumentKey: '',
@@ -229,7 +231,7 @@ export interface MoveEncounterState {
  *
  * The resolution is to persist **only the identifiers and the verdicts** and re-issue the three GETs on
  * restore. They are cheap, they already exist, and re-fetching re-runs
- * `[RequiredPermissions(MidasFunctions.MGENC)]` on the way back — a *stronger* guarantee than trusting a
+ * `[RequiredPermissions(MidasFunctions.MG)]` on the way back — a *stronger* guarantee than trusting a
  * client-writable store. Consequence to keep in mind: a restored pill shows its cards after the GETs
  * settle, not synchronously.
  *
