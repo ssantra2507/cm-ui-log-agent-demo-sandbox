@@ -117,7 +117,10 @@
                     </sympl-tab>
                   }
 
-                  <!-- Tab 4 — Merge Encounter. Reserved scaffolding (D-2). -->
+                  <!-- Tab 4 — Merge Encounter (MGENC, the encounter half of legacy
+                       SystemManager/PatEncMerge.vb). Implemented by 18.26b. Same [restoredState] in /
+                       (stateChange) out contract as Move Encounter; the state it round-trips carries no
+                       PHI, so the tab re-GETs its cards on restore. -->
                   @if (isTabRendered(TabId.MergeEncounter)) {
                     <sympl-tab
                       [name]="tabLabel(TabId.MergeEncounter)"
@@ -125,7 +128,13 @@
                       [selected]="isTabActive(TabId.MergeEncounter)"
                       [attr.data-testid]="testIds.tab + '-' + TabId.MergeEncounter"
                     >
-                      <cm-pdm-reserved-tab [tabLabel]="tabLabel(TabId.MergeEncounter)"></cm-pdm-reserved-tab>
+                      <cm-merge-encounter-tab
+                        [functionCode]="tabDescriptor(TabId.MergeEncounter)?.functionCode"
+                        [isInquiry]="isInquiryMode"
+                        [restoredState]="restoredMergeEncounterState"
+                        (stateChange)="onMergeEncounterStateChange($event)"
+                        (mergeSucceeded)="onMergeEncounterSucceeded()"
+                      ></cm-merge-encounter-tab>
                     </sympl-tab>
                   }
 
@@ -202,23 +211,18 @@
   </div>
 
   <!--
-    Page exit only — full-width page-level footer, matching the standard `cm-form-footer` band every
-    other module uses (Concurrent Review pattern), sitting BELOW both the content area and the docked
-    sidebar, not confined to the left column. Only rendered while the Move Encounter tab is active: the
-    four reserved tabs have nothing for it to drive.
+    Page-exit footer — renders while Move Encounter or Merge Encounter is active.
+    Both tabs are atomic so neither shows a plain Save (`[showSave]="false"`).
 
-    Cancel (edit mode) / Close (inquiry mode) is all it renders: `[showSave]="false"` because Move
-    Encounter is atomic — there is no "Save, stay open" state distinct from Save & close — and
-    `[showSaveClose]="false"` because Move Encounter itself now lives in `<cm-move-encounter-sidebar>`'s
-    own footer, next to the destination patient it acts on. A second copy of it down here would be a
-    duplicate trigger for the same atomic operation, so only one of the two renders.
-
-    Cancel runs the same dirty-check flow as every other module (`onCancel` -> `cancelForm`); the
-    sidebar's own header "X" icon remains a silent, non-prompting dismiss of the panel only. `(save)`
-    stays bound because `cancelForm`'s own Unsaved-Changes "Save Changes" button still routes through
-    `saveForm()` -> the tab's `moveEncounter()`; the footer itself no longer has a button that emits it.
+    * **Move Encounter** — Cancel / Close only. The Move action lives in the docked
+      sidebar's own footer, next to the destination patient it acts on.
+    * **Merge Encounter** — Cancel / Close only. The Merge Encounter action button
+      lives inside `<cm-merge-encounter-tab>` itself (below the two encounter cards),
+      not here — `[showSaveClose]="false"`. The `(save)` binding is kept so
+      `cancelForm`'s Unsaved-Changes "Save Changes" button still routes through
+      `saveForm()` → `mergeEncounterTabComponent.mergeEncounter(closeOnSuccess=true)`.
   -->
-  @if (isTabActive(TabId.MoveEncounter)) {
+  @if (isTabActive(TabId.MoveEncounter) || isTabActive(TabId.MergeEncounter)) {
     <cm-form-footer
       [mode]="isInquiryMode ? 'inquiry' : 'edit'"
       [showSave]="false"

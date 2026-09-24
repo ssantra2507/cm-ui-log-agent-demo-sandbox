@@ -6,9 +6,16 @@ import { DeleteScope, DeleteScopeSource } from '../tabs/record-delete/delete-sco
 
 /**
  * Tabs of the **Patient / Encounter Data** shell (System Management), one per legacy System Manager
- * data-correction utility. `MoveEncounter` is implemented by task 18.27 and `RecordDelete` by task
- * 18.25 (`SystemManager/PatDelete.vb`); the remaining three are reserved scaffolding owned by their own
- * tasks (18.28 `EncFacilityChange`, 18.26 `PatEncMerge`, and Merge Encounter), per divergence D-2.
+ * data-correction utility.
+ *
+ * Implemented so far: `MoveEncounter` (task 18.27, legacy `EncMove.vb`), `MergeEncounter`
+ * (task 18.26b — the **encounter half** of legacy `PatEncMerge.vb`), and `RecordDelete`
+ * (task 18.25, `SystemManager/PatDelete.vb`). The remaining two are reserved scaffolding:
+ * `ChangeEncounterFacility` (18.28 `EncFacilityChange.vb`) and `MergePatient`
+ * (18.26a — the **patient half** of `PatEncMerge.vb`).
+ *
+ * ⚠ The one legacy form `PatEncMerge.vb` becomes **two** tabs here (divergence D-1, 18.26a/18.26b),
+ * so 18.26 is not a single task.
  *
  * String values, not a numeric enum: the id is also the session-storage key and the pill's stored
  * `activeTabId`, so a readable, stable literal survives a reorder that renumbering would silently
@@ -72,8 +79,11 @@ export const PATIENT_DATA_MANAGEMENT_TABS: readonly PatientDataManagementTabDesc
   {
     id: PatientDataManagementTabId.MergeEncounter,
     label: 'Merge Encounter',
-    functionCode: null,
-    implemented: false,
+    // Its OWN code, not MG: legacy shares one function code between the patient and encounter halves of
+    // PatEncMerge.vb, and those halves are now separate tabs that must be securable and favouritable
+    // independently (divergence D-11). MGENC has no inquiry pair — there is no view-only merge.
+    functionCode: MidasFunctions.MGENC,
+    implemented: true,
     helpDocumentKey: '',
   },
   {
@@ -99,6 +109,8 @@ export const PATIENT_DATA_MANAGEMENT_TABS: readonly PatientDataManagementTabDesc
 export interface PatientDataManagementEntity extends IDEntity {
   /** Move Encounter tab state that has to survive a pill round-trip. */
   moveEncounter?: MoveEncounterState;
+  /** Merge Encounter tab state that has to survive a pill round-trip. */
+  mergeEncounter?: MergeEncounterState;
   /** Record Delete tab state that has to survive a pill round-trip. */
   recordDelete?: RecordDeleteState;
 }
@@ -140,6 +152,60 @@ export interface MoveEncounterState {
   destinationPatientMRN: string;
   /** True while the side panel is open. */
   panelOpen: boolean;
+}
+
+/**
+ * The Merge Encounter tab's restorable state (task 18.26b).
+ *
+ * **Narrower than `MoveEncounterState` on purpose: it carries no PHI at all.** `getDataToStore()`
+ * writes to *unencrypted* session storage, and the three cards this tab renders are built from
+ * `PatMergeInfo.Items` — a **server-authored** `Prompt`/`Value` list. The client composes none of those
+ * field names and therefore cannot know which row holds an SSN, a diagnosis or a privacy-blocked value,
+ * so the sibling's trick of blanking two named fields (`SSNFrom` / `SSNTo`) has no equivalent here.
+ *
+ * The resolution is to persist **only the identifiers and the verdicts** and re-issue the three GETs on
+ * restore. They are cheap, they already exist, and re-fetching re-runs
+ * `[RequiredPermissions(MidasFunctions.MGENC)]` on the way back — a *stronger* guarantee than trusting a
+ * client-writable store. Consequence to keep in mind: a restored pill shows its cards after the GETs
+ * settle, not synchronously.
+ *
+ * `merging` and `loadingCard` are deliberately absent for the reason `MoveEncounterState` omits
+ * `moving` / `loadingEncounter`: a restored pill is by definition not mid-request, and persisting `true`
+ * would leave the action permanently blocked.
+ */
+export interface MergeEncounterState {
+  /** The duplicate encounter — the `FromEncOID` the merge sends. 0 when none picked. */
+  duplicateEncounterOID: number;
+  /** The encounter to keep — `ToEncOID`. 0 when none picked. */
+  keeperEncounterOID: number;
+  /**
+   * The patient both encounters belong to, **derived** from the duplicate encounter's `PatientOID`
+   * (divergence D-2) — never picked by the user.
+   *
+   * ⚠ Persisted explicitly rather than re-derived on restore. It is the OID the merge lock is taken
+   * with, and `PatMergeLock(0, 0, …)` locks **nothing** — a card whose `PatientOID` failed to restore
+   * would otherwise let the merge proceed entirely unguarded (D-10 / CF-024).
+   */
+  patientOID: number;
+  /**
+   * `PatMergeCheckEncounter`'s verdict: `true` means the facility has another encounter to merge with,
+   * so the keeper pick may be offered.
+   *
+   * ⚠ Must be persisted. A restore that rebuilds both cards but leaves this `false` renders a populated
+   * keeper card beside a disabled `Change encounter` link.
+   */
+  keeperPickAllowed: boolean;
+  /** The standing pre-check / lock / Explorer-open refusal, `''` when none. */
+  refusalMessage: string;
+  /**
+   * Whether this session may still be holding the merge lock.
+   *
+   * ⚠ **A flag, not an id — this tab's one real departure from `MoveEncounterState.lockId`.**
+   * `PatMergeLock` returns a *message* (empty on success, else naming the holder), not a lock id, and
+   * `PatMergeUnlock(SessionID)` takes only the session. So every release is argument-less and a session
+   * can only ever release its own.
+   */
+  mergeLockHeld: boolean;
 }
 
 /**

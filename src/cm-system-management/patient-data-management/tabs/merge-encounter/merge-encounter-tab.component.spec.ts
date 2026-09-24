@@ -1,0 +1,721 @@
+import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
+
+import { AccessLogAction, PatMergeInfo } from 'projects/cm-midas-api';
+import { PatientLookupDetails } from 'src/cm-model/patient';
+import { AccessLogService } from 'src/cm-services/core/accesslog.service';
+import { AuthenticationService } from 'src/cm-services/core/authentication.service';
+import { PatientService } from 'src/cm-services/core/patient.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { OpenitemsService } from 'src/cm-services/public-api';
+import { EncMergeDataService } from 'src/cm-services/system-management/enc-merge.service';
+
+import { MergeEncounterState } from '../../models/patient-data-management-tab';
+import { emptyMergeEncounterState, MergeEncounterTabComponent } from './merge-encounter-tab.component';
+import {
+  DIFFERENT_PATIENT_MESSAGE,
+  LOCK_CONTENTION_PREFIX,
+  MERGE_ENCOUNTER_TITLE,
+  MERGE_SUCCEEDED_HEADER,
+  NO_DUPLICATE_SELECTED_MESSAGE,
+  NO_KEEPER_SELECTED_MESSAGE,
+  NO_MERGEABLE_ENCOUNTER_MESSAGE,
+  NO_PATIENT_SELECTED_MESSAGE,
+  SAME_ENCOUNTER_MESSAGE,
+} from './merge-encounter.constants';
+
+/**
+ * Specs for the **Merge Encounter** tab (task 18.26b).
+ *
+ * Shape mirrors the shipped sibling's spec (`../move-encounter/move-encounter-tab.component.spec.ts`):
+ * plain object mocks rather than `SpyObj`, a real `BehaviorSubject` standing in for
+ * `patientService.patientLookupDetails` so the `skip(1)` pipeline is exercised for real, and
+ * `BsModalService.show` inspected to assert *which* message was raised.
+ *
+ * The emphasis is the behaviour that cannot be seen by reading the template: the derive-then-scope pick
+ * order (D-2), the fail-closed pre-check, the gate ordering in `mergeEncounter` (notably that the D-12
+ * Explorer refusal happens **before** any POST), and the no-PHI state contract.
+ */
+describe('MergeEncounterTabComponent', () => {
+  let component: MergeEncounterTabComponent;
+  let fixture: ComponentFixture<MergeEncounterTabComponent>;
+
+  const mockRouter = { navigate: jasmine.createSpy('navigate') };
+
+  const duplicateInfo: PatMergeInfo = {
+    PatientOID: 100,
+    PatientName: 'Richards,Irving',
+    EncounterOID: 10,
+    Facility: { OID: 1, Name: 'Midas Medical Center', Code: 'MMC' },
+    Items: [{ Prompt: 'Start date', Value: '6/16/2010' }],
+  };
+
+  const keeperInfo: PatMergeInfo = {
+    PatientOID: 100,
+    PatientName: 'Richards,Irving',
+    EncounterOID: 20,
+    Facility: { OID: 1, Name: 'Midas Medical Center', Code: 'MMC' },
+    Items: [{ Prompt: 'Start date', Value: '7/2/2010' }],
+  };
+
+  const patientInfo: PatMergeInfo = {
+    PatientOID: 100,
+    PatientName: 'Richards,Irving',
+    EncounterOID: 0,
+    Facility: { OID: 1, Name: 'Midas Medical Center', Code: 'MMC' },
+    Items: [],
+  };
+
+  const mockEncMerge = {
+    getEncounterMergeInfo: jasmine.createSpy('getEncounterMergeInfo').and.returnValue(of(duplicateInfo)),
+    getEncounterPatientInfo: jasmine.createSpy('getEncounterPatientInfo').and.returnValue(of(patientInfo)),
+    checkEligible: jasmine.createSpy('checkEligible').and.returnValue(of(true)),
+    mergeEncounter: jasmine.createSpy('mergeEncounter').and.returnValue(of({ Succeeded: true, Message: '' })),
+    releaseLock: jasmine.createSpy('releaseLock').and.returnValue(of(true)),
+  };
+
+  let patientLookupDetails: BehaviorSubject<PatientLookupDetails | null>;
+  const mockPatientService = {
+    get patientLookupDetails() {
+      return patientLookupDetails;
+    },
+  };
+
+  const mockAccessLogService = {
+    setAccessLogAction: jasmine.createSpy('setAccessLogAction'),
+    addAuditLog: jasmine.createSpy('addAuditLog').and.returnValue(of(true)),
+  };
+
+  const mockAuthenticationService = {
+    isUserLoggedIn: jasmine.createSpy('isUserLoggedIn').and.returnValue(true),
+    loggedIn: true,
+  };
+
+  const mockToastService = {
+    ErrorToast: jasmine.createSpy('ErrorToast'),
+    genericToast: jasmine.createSpy('genericToast'),
+  };
+
+  const mockBsModalService = {
+    show: jasmine.createSpy('show').and.returnValue({}),
+    onHide: new Subject<void>(),
+    onHidden: new Subject<void>(),
+  };
+
+  const mockOpenItemsService = { cmItemList: { OpenItems: [] as unknown[] } };
+
+  /**
+   * The `initialState` of the most recent `modalService.show(...)` — how a raised message is asserted.
+   *
+   * ⚠ The keys are `title` / `message` / `icon`, **not** `openMessage`'s own parameter names
+   * (`titleText` / `messageText`): `openMessage` re-keys them when it builds the modal options
+   * (`tab-component.ts:177-186`). Asserting the parameter names instead silently reads `undefined`.
+   */
+  function lastMessageArgs(): { title: string; message: string; icon: unknown } {
+    return mockBsModalService.show.calls.mostRecent().args[1].initialState;
+  }
+
+  /** Pushes a lookup result through the shared subject, the way the real modal's OK button does. */
+  function emitLookupResult(details: Partial<PatientLookupDetails>): void {
+    patientLookupDetails.next(details as PatientLookupDetails);
+  }
+
+  /**
+   * Completes stage 0 — the patient pick every encounter lookup is now gated on.
+   *
+   * Written as a helper rather than repeated, because the gate is a *precondition* of the encounter
+   * suites below, not the thing they assert; the patient-pick suite tests it directly.
+   */
+  function pickPatient(patientOID = 100, name = 'Richards,Irving'): void {
+    component.openPatientPicker();
+    emitLookupResult({ OID: patientOID, Name: name });
+  }
+
+  beforeEach(async () => {
+    patientLookupDetails = new BehaviorSubject<PatientLookupDetails | null>(null);
+    mockOpenItemsService.cmItemList = { OpenItems: [] };
+
+    Object.values(mockEncMerge).forEach((spy) => (spy as jasmine.Spy).calls.reset());
+    mockEncMerge.getEncounterMergeInfo.and.returnValue(of(duplicateInfo));
+    mockEncMerge.getEncounterPatientInfo.and.returnValue(of(patientInfo));
+    mockEncMerge.checkEligible.and.returnValue(of(true));
+    mockEncMerge.mergeEncounter.and.returnValue(of({ Succeeded: true, Message: '' }));
+    mockEncMerge.releaseLock.and.returnValue(of(true));
+
+    mockAccessLogService.setAccessLogAction.calls.reset();
+    mockAccessLogService.setAccessLogAction.and.callFake((action: AccessLogAction) => ({ Action: action }));
+    mockAccessLogService.addAuditLog.calls.reset();
+    mockAccessLogService.addAuditLog.and.returnValue(of(true));
+
+    mockAuthenticationService.isUserLoggedIn.calls.reset();
+    mockAuthenticationService.isUserLoggedIn.and.returnValue(true);
+    mockAuthenticationService.loggedIn = true;
+
+    mockToastService.ErrorToast.calls.reset();
+    mockToastService.genericToast.calls.reset();
+    mockBsModalService.show.calls.reset();
+    mockRouter.navigate.calls.reset();
+
+    await TestBed.configureTestingModule({
+      imports: [MergeEncounterTabComponent],
+      providers: [
+        { provide: Router, useValue: mockRouter },
+        { provide: EncMergeDataService, useValue: mockEncMerge },
+        { provide: PatientService, useValue: mockPatientService },
+        { provide: AccessLogService, useValue: mockAccessLogService },
+        { provide: AuthenticationService, useValue: mockAuthenticationService },
+        { provide: ToastNotificationService, useValue: mockToastService },
+        { provide: BsModalService, useValue: mockBsModalService },
+        { provide: OpenitemsService, useValue: mockOpenItemsService },
+      ],
+      schemas: [CUSTOM_ELEMENTS_SCHEMA],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(MergeEncounterTabComponent);
+    component = fixture.componentInstance;
+  });
+
+  it('should be created', () => {
+    expect(component).toBeTruthy();
+  });
+
+  describe('INITIAL STATE', () => {
+    it('should default every signal to the empty state', () => {
+      expect(component.duplicateEncounterOID()).toBe(0);
+      expect(component.keeperEncounterOID()).toBe(0);
+      expect(component.patientOID()).toBe(0);
+      expect(component.duplicateEncounter()).toBeNull();
+      expect(component.keeperEncounter()).toBeNull();
+      expect(component.encounterPatient()).toBeNull();
+      expect(component.keeperPickAllowed()).toBeFalse();
+      expect(component.refusalMessage()).toBe('');
+      expect(component.mergeLockHeld()).toBeFalse();
+      expect(component.merging()).toBeFalse();
+      expect(component.reconciliationNotice()).toBe('');
+    });
+
+    it('emptyMergeEncounterState() should return exactly the six persisted fields', () => {
+      expect(emptyMergeEncounterState()).toEqual({
+        duplicateEncounterOID: 0,
+        keeperEncounterOID: 0,
+        patientOID: 0,
+        keeperPickAllowed: false,
+        refusalMessage: '',
+        mergeLockHeld: false,
+      });
+    });
+  });
+
+  describe('PATIENT PICK — stage 0, the flow legacy starts with (D-2 revised)', () => {
+    it('should NOT open the patient lookup automatically on a fresh tab (manual select-patient flow)', () => {
+      // ngOnInit no longer auto-opens the lookup — the user must click "Select patient" (D-2 revised).
+      component.ngOnInit();
+
+      expect(mockBsModalService.show).not.toHaveBeenCalled();
+    });
+
+    it('should not open the lookup on a pill restore', () => {
+      component.restoredState = { ...emptyMergeEncounterState(), patientOID: 100, duplicateEncounterOID: 10 };
+
+      component.ngOnInit();
+
+      expect(mockBsModalService.show).not.toHaveBeenCalled();
+    });
+
+    it('should not open the lookup on a read-only tab', () => {
+      component.isInquiry = true;
+
+      component.ngOnInit();
+
+      expect(mockBsModalService.show).not.toHaveBeenCalled();
+    });
+
+    it('should set the patient OID and capture name/DOB/MRN from the lookup payload', () => {
+      // loadPatientChip (getEncounterPatientInfo) is no longer called on patient pick —
+      // it fires only after the duplicate encounter is loaded (PatMergeEncInfoGet sets the
+      // session context IRIS needs). The chip shows name/DOB/MRN from the lookup payload directly.
+      pickPatient();
+
+      expect(component.patientOID()).toBe(100);
+      expect(mockEncMerge.getEncounterPatientInfo).not.toHaveBeenCalled();
+      expect(component.patientName()).toBe('Richards,Irving'); // from pickedPatientName signal
+    });
+
+    it('should open the duplicate pick only once a patient exists', () => {
+      expect(component.canPickDuplicate()).toBeFalse();
+
+      pickPatient();
+
+      expect(component.canPickDuplicate()).toBeTrue();
+    });
+
+    it('should not open the duplicate lookup at all while no patient is picked', () => {
+      mockBsModalService.show.calls.reset();
+
+      component.openDuplicateLookup();
+
+      expect(mockBsModalService.show).not.toHaveBeenCalled();
+    });
+
+    it('should refuse a lookup result carrying no patient', () => {
+      component.openPatientPicker();
+      emitLookupResult({ Name: 'Richards,Irving' });
+
+      expect(component.patientOID()).toBe(0);
+      expect(lastMessageArgs().message).toBe(NO_PATIENT_SELECTED_MESSAGE);
+    });
+
+    it('should destroy BOTH encounter selections when the patient is re-picked', () => {
+      pickPatient();
+      component.duplicateEncounterOID.set(10);
+      component.duplicateEncounter.set(duplicateInfo);
+      component.keeperEncounterOID.set(20);
+      component.keeperEncounter.set(keeperInfo);
+      component.keeperPickAllowed.set(true);
+
+      pickPatient(200, 'Other,Patient');
+
+      expect(component.patientOID()).toBe(200);
+      expect(component.duplicateEncounterOID()).toBe(0);
+      expect(component.duplicateEncounter()).toBeNull();
+      expect(component.keeperEncounterOID()).toBe(0);
+      expect(component.keeperEncounter()).toBeNull();
+      expect(component.keeperPickAllowed()).toBeFalse();
+    });
+  });
+
+  describe('DUPLICATE PICK — scoped to the picked patient', () => {
+    beforeEach(() => {
+      pickPatient();
+      component.openDuplicateLookup();
+      emitLookupResult({ OID: 100, Name: 'Richards,Irving', SelectedEncounter: { OID: 10 } as never });
+    });
+
+    it('should set the duplicate OID and keep the patient picked at stage 0', () => {
+      expect(component.duplicateEncounterOID()).toBe(10);
+      expect(component.patientOID()).toBe(100);
+      expect(component.duplicateEncounter()).toBe(duplicateInfo);
+    });
+
+    it('should refuse a duplicate from a different patient on the lookup payload alone', () => {
+      component.openDuplicateLookup();
+      emitLookupResult({ OID: 999, SelectedEncounter: { OID: 11 } as never });
+
+      expect(component.duplicateEncounterOID()).toBe(10);
+      expect(lastMessageArgs().message).toBe(DIFFERENT_PATIENT_MESSAGE);
+    });
+
+    it('should refuse again when the loaded card reports a different patient', () => {
+      mockEncMerge.getEncounterMergeInfo.and.returnValue(of({ ...duplicateInfo, PatientOID: 999 }));
+
+      component.openDuplicateLookup();
+      // The payload's own OID matches, so only the loaded card can catch this.
+      emitLookupResult({ OID: 100, SelectedEncounter: { OID: 11 } as never });
+
+      expect(component.duplicateEncounterOID()).toBe(0);
+      expect(component.duplicateEncounter()).toBeNull();
+      expect(lastMessageArgs().message).toBe(DIFFERENT_PATIENT_MESSAGE);
+    });
+
+    it('should run the eligibility pre-check and open the keeper pick when it passes', () => {
+      expect(mockEncMerge.checkEligible).toHaveBeenCalledWith(10);
+      expect(component.keeperPickAllowed()).toBeTrue();
+      expect(component.canPickKeeper()).toBeTrue();
+    });
+
+    it('should destroy an existing keeper selection when the duplicate is re-picked', () => {
+      component.keeperEncounterOID.set(20);
+      component.keeperEncounter.set(keeperInfo);
+
+      component.openDuplicateLookup();
+      emitLookupResult({ OID: 100, SelectedEncounter: { OID: 11 } as never });
+
+      expect(component.duplicateEncounterOID()).toBe(11);
+      expect(component.keeperEncounterOID()).toBe(0);
+      expect(component.keeperEncounter()).toBeNull();
+    });
+
+    it('should refuse a lookup result carrying no encounter', () => {
+      mockBsModalService.show.calls.reset();
+      component.openDuplicateLookup();
+      emitLookupResult({ OID: 100, Name: 'Richards,Irving', Encounters: [] });
+
+      expect(lastMessageArgs().message).toBe(NO_DUPLICATE_SELECTED_MESSAGE);
+    });
+
+    it('should leave stage 0\'s patient intact when the card reports no PatientOID (D-10 / CF-024)', () => {
+      // A server card with PatientOID 0 is not an instruction to zero the patient — the merge lock is
+      // taken with that OID, so losing it would turn a valid merge into `PatMergeLock(0, 0, …)`.
+      mockEncMerge.getEncounterMergeInfo.and.returnValue(of({ ...duplicateInfo, PatientOID: 0 }));
+
+      component.openDuplicateLookup();
+      emitLookupResult({ OID: 100, SelectedEncounter: { OID: 12 } as never });
+
+      expect(component.duplicateEncounterOID()).toBe(12);
+      expect(component.patientOID()).toBe(100);
+    });
+  });
+
+  describe('ELIGIBILITY PRE-CHECK', () => {
+    it('should surface the standing refusal (not an error) when the facility has nothing to merge', () => {
+      mockEncMerge.checkEligible.and.returnValue(of(false));
+
+      pickPatient();
+      component.openDuplicateLookup();
+      emitLookupResult({ OID: 100, SelectedEncounter: { OID: 10 } as never });
+
+      expect(component.keeperPickAllowed()).toBeFalse();
+      expect(component.refusalMessage()).toBe(NO_MERGEABLE_ENCOUNTER_MESSAGE);
+      expect(component.canPickKeeper()).toBeFalse();
+    });
+
+    it('should fail CLOSED when the pre-check errors', () => {
+      mockEncMerge.checkEligible.and.returnValue(throwError(() => new Error('boom')));
+
+      pickPatient();
+      component.openDuplicateLookup();
+      emitLookupResult({ OID: 100, SelectedEncounter: { OID: 10 } as never });
+
+      expect(component.keeperPickAllowed()).toBeFalse();
+      expect(mockToastService.ErrorToast).toHaveBeenCalled();
+    });
+  });
+
+  describe('KEEPER PICK — scoped to the picked patient', () => {
+    beforeEach(() => {
+      pickPatient();
+      component.openDuplicateLookup();
+      emitLookupResult({ OID: 100, SelectedEncounter: { OID: 10 } as never });
+      mockEncMerge.getEncounterMergeInfo.and.returnValue(of(keeperInfo));
+      mockBsModalService.show.calls.reset();
+    });
+
+    it('should accept an encounter belonging to the same patient', () => {
+      component.openKeeperLookup();
+      emitLookupResult({ OID: 100, SelectedEncounter: { OID: 20 } as never });
+
+      expect(component.keeperEncounterOID()).toBe(20);
+      expect(component.keeperEncounter()).toBe(keeperInfo);
+      expect(component.canMerge()).toBeTrue();
+    });
+
+    it('should post the Entry access log on the keeper pick, not on load or the duplicate pick', () => {
+      component.openKeeperLookup();
+      emitLookupResult({ OID: 100, SelectedEncounter: { OID: 20 } as never });
+
+      expect(mockAccessLogService.setAccessLogAction).toHaveBeenCalledWith(
+        AccessLogAction.Access,
+        0,
+        jasmine.anything()
+      );
+      const logged = mockAccessLogService.addAuditLog.calls.mostRecent().args[0];
+      expect(logged.EntryLog).toBeTrue();
+      expect(logged.PatientEncMerge).toBe('E');
+      expect(logged.EncounterOID).toBe(20);
+      expect(logged.IncorrectEncounterOID).toBe(10);
+    });
+
+    it('should refuse a keeper from a different patient on the lookup payload alone', () => {
+      component.openKeeperLookup();
+      emitLookupResult({ OID: 999, SelectedEncounter: { OID: 20 } as never });
+
+      expect(component.keeperEncounterOID()).toBe(0);
+      expect(lastMessageArgs().message).toBe(DIFFERENT_PATIENT_MESSAGE);
+    });
+
+    it('should refuse again when the loaded card reports a different patient', () => {
+      mockEncMerge.getEncounterMergeInfo.and.returnValue(of({ ...keeperInfo, PatientOID: 999 }));
+
+      component.openKeeperLookup();
+      // The payload's own OID matches, so only the loaded card can catch this.
+      emitLookupResult({ OID: 100, SelectedEncounter: { OID: 20 } as never });
+
+      expect(component.keeperEncounterOID()).toBe(0);
+      expect(component.keeperEncounter()).toBeNull();
+      expect(lastMessageArgs().message).toBe(DIFFERENT_PATIENT_MESSAGE);
+    });
+
+    it('should refuse the duplicate encounter as its own keeper', () => {
+      component.openKeeperLookup();
+      emitLookupResult({ OID: 100, SelectedEncounter: { OID: 10 } as never });
+
+      expect(component.keeperEncounterOID()).toBe(0);
+      expect(lastMessageArgs().message).toBe(SAME_ENCOUNTER_MESSAGE);
+    });
+
+    it('should not open the keeper lookup at all while the pre-check has not passed', () => {
+      component.keeperPickAllowed.set(false);
+      mockBsModalService.show.calls.reset();
+
+      component.openKeeperLookup();
+
+      expect(mockBsModalService.show).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('MERGE — gate order and payload', () => {
+    beforeEach(() => {
+      component.duplicateEncounterOID.set(10);
+      component.keeperEncounterOID.set(20);
+      component.patientOID.set(100);
+      component.keeperPickAllowed.set(true);
+      component.keeperEncounter.set(keeperInfo);
+      mockBsModalService.show.calls.reset();
+    });
+
+    it('should POST From/To with the same patient OID on both sides', () => {
+      component.mergeEncounter();
+
+      expect(mockEncMerge.mergeEncounter).toHaveBeenCalledWith({
+        FromPatOID: 100,
+        FromEncOID: 10,
+        ToPatOID: 100,
+        ToEncOID: 20,
+      });
+    });
+
+    it('should reset the selections, notify and set the reconciliation notice on success', () => {
+      component.mergeEncounter();
+
+      expect(component.duplicateEncounterOID()).toBe(0);
+      expect(component.keeperEncounterOID()).toBe(0);
+      expect(component.patientOID()).toBe(0);
+      expect(component.mergeLockHeld()).toBeFalse();
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(
+        MERGE_SUCCEEDED_HEADER,
+        jasmine.any(String),
+        'success'
+      );
+      expect(component.reconciliationNotice()).toContain('Midas Medical Center');
+    });
+
+    it('should post the Modify audit row with both survivors and both folded-in OIDs', () => {
+      component.mergeEncounter();
+
+      const logged = mockAccessLogService.addAuditLog.calls.mostRecent().args[0];
+      expect(logged.EntryLog).toBeFalse();
+      expect(logged.PatientEncMerge).toBe('E');
+      expect(logged.EncounterOID).toBe(20);
+      expect(logged.PatientOID).toBe(100);
+      expect(logged.IncorrectEncounterOID).toBe(10);
+      expect(logged.IncorrectPatientOID).toBe(100);
+    });
+
+    it('should NOT emit mergeSucceeded on the plain path, so the D-13 notice survives', () => {
+      const emitted = jasmine.createSpy('mergeSucceeded');
+      component.mergeSucceeded.subscribe(emitted);
+
+      component.mergeEncounter();
+
+      expect(emitted).not.toHaveBeenCalled();
+    });
+
+    it('should emit mergeSucceeded when the shell save path asked to close', () => {
+      const emitted = jasmine.createSpy('mergeSucceeded');
+      component.mergeSucceeded.subscribe(emitted);
+
+      component.mergeEncounter(true);
+
+      expect(emitted).toHaveBeenCalled();
+    });
+
+    it('should announce a refusal and NOT treat an empty Message as success (CF-008)', () => {
+      mockEncMerge.mergeEncounter.and.returnValue(of({ Succeeded: false, Message: '' }));
+
+      component.mergeEncounter();
+
+      expect(component.duplicateEncounterOID()).toBe(10);
+      expect(lastMessageArgs().message).toContain(LOCK_CONTENTION_PREFIX);
+    });
+
+    it('should surface the server lock message verbatim inside the announcement', () => {
+      mockEncMerge.mergeEncounter.and.returnValue(
+        of({ Succeeded: false, Message: 'Locked by SMITHJ on WORKSTATION12.' })
+      );
+
+      component.mergeEncounter();
+
+      expect(component.refusalMessage()).toBe('Locked by SMITHJ on WORKSTATION12.');
+      expect(lastMessageArgs().message).toContain('Locked by SMITHJ on WORKSTATION12.');
+    });
+
+    it('should refuse before POSTing when Patient Explorer is open on this patient (D-12)', () => {
+      mockOpenItemsService.cmItemList = {
+        OpenItems: [{ componentKey: 'NAV|100', description: 'Patient Explorer', isHidden: false }],
+      };
+
+      component.mergeEncounter();
+
+      expect(mockEncMerge.mergeEncounter).not.toHaveBeenCalled();
+      expect(component.refusalMessage()).toContain('Patient Explorer');
+      expect(lastMessageArgs().title).toBe(MERGE_ENCOUNTER_TITLE);
+    });
+
+    it('should refuse with the keeper message when no keeper is selected', () => {
+      component.keeperEncounterOID.set(0);
+
+      component.mergeEncounter();
+
+      expect(mockEncMerge.mergeEncounter).not.toHaveBeenCalled();
+      expect(lastMessageArgs().message).toBe(NO_KEEPER_SELECTED_MESSAGE);
+    });
+
+    it('should refuse with the eligibility message when the pre-check never passed', () => {
+      component.keeperPickAllowed.set(false);
+
+      component.mergeEncounter();
+
+      expect(mockEncMerge.mergeEncounter).not.toHaveBeenCalled();
+      expect(lastMessageArgs().message).toBe(NO_MERGEABLE_ENCOUNTER_MESSAGE);
+    });
+
+    it('should do nothing in inquiry mode', () => {
+      component.isInquiry = true;
+
+      component.mergeEncounter();
+
+      expect(mockEncMerge.mergeEncounter).not.toHaveBeenCalled();
+    });
+
+    it('should not merge twice on a double click', () => {
+      mockEncMerge.mergeEncounter.and.returnValue(new Subject());
+
+      component.mergeEncounter();
+      component.mergeEncounter();
+
+      expect(mockEncMerge.mergeEncounter).toHaveBeenCalledTimes(1);
+    });
+
+    it('should clear the lock flag and warn, without resetting the selection, when the POST errors', () => {
+      mockEncMerge.mergeEncounter.and.returnValue(throwError(() => new Error('network')));
+
+      component.mergeEncounter();
+
+      expect(component.mergeLockHeld()).toBeFalse();
+      expect(component.duplicateEncounterOID()).toBe(10);
+      expect(mockToastService.ErrorToast).toHaveBeenCalled();
+    });
+  });
+
+  describe('STATE PLUMBING', () => {
+    it('currentState() should carry the six identifiers/verdicts and NO PatMergeInfo payload', () => {
+      component.duplicateEncounterOID.set(10);
+      component.keeperEncounterOID.set(20);
+      component.patientOID.set(100);
+      component.keeperPickAllowed.set(true);
+      component.duplicateEncounter.set(duplicateInfo);
+      component.encounterPatient.set(patientInfo);
+
+      const state = component.currentState();
+
+      expect(Object.keys(state).sort()).toEqual([
+        'duplicateEncounterOID',
+        'keeperEncounterOID',
+        'keeperPickAllowed',
+        'mergeLockHeld',
+        'patientOID',
+        'refusalMessage',
+      ]);
+      expect(JSON.stringify(state)).not.toContain('Richards');
+    });
+
+    it('should emit state on every transition', () => {
+      const emissions: MergeEncounterState[] = [];
+      component.stateChange.subscribe((s) => emissions.push(s));
+
+      pickPatient();
+      component.openDuplicateLookup();
+      emitLookupResult({ OID: 100, SelectedEncounter: { OID: 10 } as never });
+
+      expect(emissions.length).toBeGreaterThan(1);
+      expect(emissions[emissions.length - 1].duplicateEncounterOID).toBe(10);
+    });
+
+    it('should apply restored state, echo it back to the shell and re-GET the cards', () => {
+      component.restoredState = {
+        duplicateEncounterOID: 10,
+        keeperEncounterOID: 20,
+        patientOID: 100,
+        keeperPickAllowed: true,
+        refusalMessage: '',
+        mergeLockHeld: false,
+      };
+      const emitted = jasmine.createSpy('stateChange');
+      component.stateChange.subscribe(emitted);
+
+      component.ngOnInit();
+
+      expect(component.duplicateEncounterOID()).toBe(10);
+      expect(component.keeperEncounterOID()).toBe(20);
+      expect(emitted).toHaveBeenCalled();
+      expect(mockEncMerge.getEncounterMergeInfo).toHaveBeenCalledWith(10);
+      expect(mockEncMerge.getEncounterMergeInfo).toHaveBeenCalledWith(20);
+      expect(mockEncMerge.getEncounterPatientInfo).toHaveBeenCalledWith(100);
+    });
+
+    it('should not let a tampered keeperPickAllowed open the pick without a resolved duplicate', () => {
+      component.restoredState = {
+        ...emptyMergeEncounterState(),
+        keeperPickAllowed: true,
+      };
+
+      component.ngOnInit();
+
+      expect(component.keeperPickAllowed()).toBeFalse();
+    });
+
+    it('should coerce a tampered negative OID to zero', () => {
+      component.restoredState = { ...emptyMergeEncounterState(), patientOID: -5 };
+
+      component.ngOnInit();
+
+      expect(component.patientOID()).toBe(0);
+    });
+  });
+
+  describe('LOCK RELEASE', () => {
+    it('should release on destroy when the flag is held', () => {
+      component.mergeLockHeld.set(true);
+
+      component.ngOnDestroy();
+
+      expect(mockEncMerge.releaseLock).toHaveBeenCalled();
+      expect(component.mergeLockHeld()).toBeFalse();
+    });
+
+    it('should not call the server when no lock was ever taken', () => {
+      component.ngOnDestroy();
+
+      expect(mockEncMerge.releaseLock).not.toHaveBeenCalled();
+    });
+
+    it('should NOT emit cleared state on destroy — a tab switch must round-trip the selection', () => {
+      component.duplicateEncounterOID.set(10);
+      const emitted = jasmine.createSpy('stateChange');
+      component.stateChange.subscribe(emitted);
+
+      component.ngOnDestroy();
+
+      expect(emitted).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('PATIENT EXPLORER LINK', () => {
+    it('should navigate with the card own encounter OID', () => {
+      component.patientOID.set(100);
+
+      component.openPatientExplorer(20);
+
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['/pt-explorer/', 'NAV', 100, 20]);
+    });
+
+    it('should not navigate without a resolved patient', () => {
+      component.openPatientExplorer(20);
+
+      expect(mockRouter.navigate).not.toHaveBeenCalled();
+    });
+  });
+});

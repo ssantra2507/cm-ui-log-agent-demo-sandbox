@@ -1,0 +1,142 @@
+/*
+ * Merge Encounter (MGENC).
+ *
+ * Every rule here is reused from the shipped Move Encounter tab rather than re-authored — the two tabs
+ * live in the same shell and any divergence would read as an inconsistency:
+ *
+ *   - `.merge-encounter-content-area` mirrors `.move-encounter-content-area`, including the deliberate
+ *     `height: auto` (a percentage height there resolves against nothing definite in the flex chain and
+ *     collapses to the content height — verified empirically on the sibling; `auto` is what lets the
+ *     flex default `align-items: stretch` actually apply).
+ *   - `.field-label` / `.instruction-text` are that tab's rules verbatim.
+ *   - `.patient-info-*` is that tab's patient chip (`move-encounter-tab.component.scss:73-100`).
+ *   - `.warning-banner*` is the sibling's sidebar banner (`move-encounter-sidebar.component.scss:78-102`),
+ *     a hand-built match for `sympl-message-bar`'s warning palette — needed because that component
+ *     renders `header` and `message` as two separate flex children and has no `stacked` prop, so a
+ *     header+message sentence cannot be one running paragraph in it.
+ *
+ * Card chrome itself is NOT here — it belongs to `cm-pdm-record-card`.
+ */
+.merge-encounter-content-area {
+  width: 100%;
+  height: auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+
+  /* Nothing on this tab is a variable-height scroll region, so every child keeps its content height. */
+  > * {
+    flex: 0 0 auto;
+  }
+
+  .field-label {
+    font-weight: 700;
+    margin-bottom: 0.25rem;
+    color: var(--alloy-alias-color-text-strong);
+  }
+
+  .instruction-text {
+    color: #6c757d;
+    margin-bottom: 0.75rem;
+  }
+}
+
+/* ── The two record cards, side by side and equal height ─────────────────── */
+
+/*
+ * `1fr 1fr` rather than flex: the two cards carry server-authored `Items` lists of differing length, and
+ * a grid keeps them the same width regardless — a flex row would let the longer-valued card win space and
+ * make the pair look like a hierarchy instead of a comparison. `min-width: 0` on the tracks is what makes
+ * the cards' own `.text-ellipsis` truncation (CF-022) actually engage.
+ */
+.merge-encounter-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: stretch;
+}
+
+@media (max-width: 991px) {
+  .merge-encounter-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The empty keeper slot: a placeholder that occupies the second track so the duplicate card keeps its half. */
+.merge-encounter-keeper-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  border: 1px dashed var(--alloy-alias-color-border-default, #627388);
+  border-radius: 0.25rem;
+  min-height: 6rem;
+}
+
+/* ── The patient chip (derived, never picked — D-2) ──────────────────────── */
+
+.patient-info-card {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.625rem 1rem;
+  border: 1px solid var(--alloy-alias-color-border-default, #627388);
+  border-radius: 0.25rem;
+  background-color: var(--alloy-alias-color-background-default, #f2f6fa);
+  font-size: 0.875rem;
+  flex-wrap: wrap;
+}
+
+.patient-info-name {
+  font-weight: 600;
+  color: var(--alloy-alias-color-text-strong, #2d4460);
+}
+
+.patient-info-sep {
+  color: var(--alloy-alias-color-border-default, #627388);
+}
+
+.patient-info-field {
+  color: var(--alloy-alias-color-text-strong, #2d4460);
+
+  .patient-info-key {
+    font-size: 0.65rem;
+    color: var(--alloy-alias-color-text-subtle);
+  }
+}
+
+/* ── Patient chip action links (zero padding, matching move-encounter sibling) ────────────────── */
+
+::ng-deep .patient-info-link .sympl-tertiary-button--xs,
+.change-patient-link .sympl-tertiary-button--xs {
+  padding: 0px;
+}
+
+/* ── The irreversibility warning (no longer rendered; styles kept for reference) ─────────────── */
+
+.warning-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--alloy-alias-color-status-warning-strong);
+  border-radius: 0.25rem;
+  background: var(--alloy-alias-color-status-warning-subtle);
+}
+
+.warning-banner-icon {
+  flex-shrink: 0;
+  margin-top: 0.125rem;
+}
+
+.warning-banner-text {
+  margin: 0;
+  font-size: 0.825rem;
+  line-height: 1.25rem;
+  color: var(--alloy-alias-color-text-strong, #2d4460);
+
+  strong {
+    font-weight: 700;
+  }
+}
