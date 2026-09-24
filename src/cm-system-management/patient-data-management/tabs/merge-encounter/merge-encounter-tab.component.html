@@ -56,7 +56,7 @@
   -->
   <div class="field-label">Patient</div>
   @if (patientOID() > 0) {
-  <div class="d-flex align-items-center flex-wrap gap-2 mb-3" [attr.data-testid]="testIds.patientCard">
+  <div class="patient-info-row d-flex align-items-center flex-wrap mb-3" [attr.data-testid]="testIds.patientCard">
     <div class="patient-info-card">
       <span class="patient-info-name">{{ patientName() || 'Selected patient' }}</span>
       <span class="patient-info-sep">|</span>
@@ -81,6 +81,7 @@
       type="button"
       size="xs"
       text="Change patient"
+      class="change-patient-link"
       [disabled]="isInquiry"
       (click)="openPatientPicker()"
       [attr.data-testid]="testIds.changePatientBtn"
@@ -123,27 +124,21 @@
       <sympl-tertiary-button
         type="button"
         size="xs"
-        text="Open in Patient Explorer"
-        (click)="openPatientExplorer(keeperEncounterOID())"
-        [attr.data-testid]="testIds.keeperExplorerLink"
-      ></sympl-tertiary-button>
-      <sympl-tertiary-button
-        type="button"
-        size="xs"
         text="Change encounter"
         [disabled]="!canPickKeeper()"
         (click)="openKeeperLookup()"
         [attr.data-testid]="testIds.changeKeeperBtn"
       ></sympl-tertiary-button>
       } @else {
-      <sympl-primary-button
+      <sympl-secondary-button
         type="button"
         size="sm"
+        icon="si-search"
         text="Select encounter"
         [disabled]="!canPickKeeper()"
         (click)="openKeeperLookup()"
         [attr.data-testid]="testIds.selectKeeperBtn"
-      ></sympl-primary-button>
+      ></sympl-secondary-button>
       }
     </cm-pdm-record-card>
 
@@ -166,14 +161,15 @@
         [attr.data-testid]="testIds.changeDuplicateBtn"
       ></sympl-tertiary-button>
       } @else {
-      <sympl-primary-button
+      <sympl-secondary-button
         type="button"
         size="sm"
+        icon="si-search"
         text="Select encounter"
         [disabled]="!canPickDuplicate()"
         (click)="openDuplicateLookup()"
         [attr.data-testid]="testIds.selectDuplicateBtn"
-      ></sympl-primary-button>
+      ></sympl-secondary-button>
       }
     </cm-pdm-record-card>
   </div>

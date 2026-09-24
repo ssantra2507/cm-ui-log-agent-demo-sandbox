@@ -373,14 +373,11 @@ export class AuthenticationService {
     this.groupAuthFunctions(user, ['FPE', 'FEE', 'FPRE'], 'ANGFE');
     this.groupAuthFunctions(user, ['FCI', 'FPRI'], 'ANGFI');
 
-    // Merge Encounter ('MGENC', task 18.26b) — the encounter half of legacy PatEncMerge.vb, which is now
-    // its own securable tab of Patient Data Management (divergence D-11). Cache's FunctionList has no
-    // MGENC row yet, so AuthFunctionsObj['MGENC'] is undefined and the shell's
-    // `getSubLevelSecurityLevelForFunction(MGENC) >= 0` gate reads false — the tab silently never renders.
-    //
-    // Derived from 'MG', the code legacy's single combined form used, so a user who can merge today gets
-    // the encounter half rather than silently losing it. **Remove this line once Cache registers MGENC**
-    // with its own default security; until then, MGENC's effective security is MG's.
+    // Merge Encounter routing discriminator: MGENC is used as the URL segment
+    // (/patient-data-management/MGENC) to distinguish the Merge Encounter tab from the Merge Patient
+    // tab (/patient-data-management/MG). Both are secured by MG at the API level — no separate IRIS
+    // FunctionList entry is needed. This derivation ensures the MGENC tab renders for any user who
+    // can access MG. Keep until the routing is consolidated or a dedicated IRIS code is added.
     this.groupAuthFunctions(user, ['MG'], 'MGENC');
 
     this.midasUser = user;

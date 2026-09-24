@@ -518,8 +518,37 @@ describe('MoveEncounterTabComponent', () => {
       expect(component.sourcePatientOID()).toBe(100);
       expect(component.sourcePatientLabel()).toBe('Richards,Irving');
       expect(component.sourcePatientDOB()).toBe('12/2/1971');
-      expect(component.sourcePatientMRN()).toBe('557-11-8580');
       expect(component.encounters()).toEqual([sourceRow]);
+    });
+
+    // AB#1763182: the lookup payload's `IDNumber1` is whatever a site configured as its first id
+    // slot — SSN on the environment this was reported from, not guaranteed to be MRN anywhere — so it
+    // must never be shown under the "MRN" label. The real MRN comes from `EncMoveGetPatData` instead,
+    // fetched below by patient OID (the same call `applyDestinationPatient` uses for its own card).
+    it('should NOT populate sourcePatientMRN from the lookup payload’s IDNumber1', () => {
+      mockEncMove.getDestinationPatient.and.returnValue(of({} as EncMove));
+      component.openSourcePatientLookup();
+
+      patientLookupDetails.next(selectSourcePatientDetails({ IDNumber1: '557-11-8580' }));
+
+      expect(component.sourcePatientMRN()).toBe('');
+    });
+
+    it('should fetch and display the real MRN via EncMoveGetPatData when a source patient is picked', () => {
+      mockEncMove.getDestinationPatient.and.returnValue(of({ MRNTo: '123-45-6789' } as EncMove));
+
+      component.openSourcePatientLookup();
+      patientLookupDetails.next(selectSourcePatientDetails());
+
+      expect(mockEncMove.getDestinationPatient).toHaveBeenCalledWith(100);
+      expect(component.sourcePatientMRN()).toBe('123-45-6789');
+    });
+
+    it('should NOT call getDestinationPatient for the source MRN when the picked patient has no OID', () => {
+      component.openSourcePatientLookup();
+      patientLookupDetails.next(selectSourcePatientDetails({ OID: 0 }));
+
+      expect(mockEncMove.getDestinationPatient).not.toHaveBeenCalled();
     });
 
     it('should reset the encounter/destination selection and keep the panel closed on a new source pick', () => {
@@ -641,6 +670,32 @@ describe('MoveEncounterTabComponent', () => {
       expect(component.encounter()?.MRNTo).toBe('M1');
       expect(component.encounter()?.PatientNameTo).toBe('Dee,Laura');
       expect(component.encounter()?.UniversalIDTo).toBe('U1');
+      // AB#1763182: the "Moving to" card's MRN comes from this same response, not from the lookup
+      // payload's IDNumber1 ('365-44-8699' above, which on the reporting environment is actually SSN).
+      expect(component.destinationPatientMRN()).toBe('M1');
+    });
+
+    // AB#1763182: blank until the real MRN arrives — the lookup payload's own IDNumber1 must never be
+    // shown under the "MRN" label (see the class-level comment on applyDestinationPatient).
+    it('should NOT populate destinationPatientMRN from the lookup payload’s IDNumber1', () => {
+      component.openDestinationPatientLookup();
+      patientLookupDetails.next({
+        OID: 200,
+        Name: 'Dee,Laura',
+        BirthDate: '5/13/1958',
+        IDNumber1: '365-44-8699',
+      } as PatientLookupDetails);
+
+      expect(component.destinationPatientMRN()).toBe('');
+    });
+
+    it('should blank destinationPatientMRN when getDestinationPatient returns no MRNTo', () => {
+      mockEncMove.getDestinationPatient.and.returnValue(of({} as EncMove));
+
+      component.openDestinationPatientLookup();
+      patientLookupDetails.next({ OID: 200, Name: 'Dee,Laura' } as PatientLookupDetails);
+
+      expect(component.destinationPatientMRN()).toBe('');
     });
 
     it('should blank SSNTo instead of merging the value the API returns', () => {
@@ -732,6 +787,23 @@ describe('MoveEncounterTabComponent', () => {
       component.selectEncounter(10);
 
       expect(component.encounter()?.SSNFrom).toBe('');
+    });
+
+    // AB#1763182: `sourcePatientMRN` is NOT sourced from `getEncounter`'s `MRNFrom` — the source MRN is
+    // fetched once, in `applySourcePatient`, via `EncMoveGetPatData` (see that describe block above).
+    // Picking an encounter must not disturb that already-correct display value.
+    it('should NOT change sourcePatientMRN when an encounter is selected', () => {
+      mockEncMove.getDestinationPatient.and.returnValue(of({ MRNTo: '999-99-9999' } as EncMove));
+      component.openSourcePatientLookup();
+      patientLookupDetails.next(selectSourcePatientDetails());
+      expect(component.sourcePatientMRN()).toBe('999-99-9999');
+
+      mockEncMove.getEncounter.and.returnValue(
+        of({ LockID: 5, LockMessage: '', MRNFrom: 'should-be-ignored' } as EncMove)
+      );
+      component.selectEncounter(10);
+
+      expect(component.sourcePatientMRN()).toBe('999-99-9999');
     });
 
     it('should set encounter() to null when the response is falsy', () => {
