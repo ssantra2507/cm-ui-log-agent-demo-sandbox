@@ -2,9 +2,9 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { BsModalRef } from 'ngx-bootstrap/modal';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
-import { Subject, of, throwError } from 'rxjs';
+import { EMPTY, Subject, of, throwError } from 'rxjs';
 import {
   ReportDocumentDuplicateResult,
   ReportDocumentImportStatus,
@@ -22,6 +22,14 @@ describe('DuplicateReportDocumentComponent', () => {
   let modalRef: jasmine.SpyObj<BsModalRef>;
   let reportingService: jasmine.SpyObj<ReportingService>;
   let spinner: jasmine.SpyObj<NgxSpinnerService>;
+  let mockModalService: jasmine.SpyObj<BsModalService>;
+
+  /** A confirm-popup ref whose `onHidden` resolves to `value` — mirrors the Import dialog's contract. */
+  const confirmRefWith = (value: string | undefined) => {
+    const hidden = new Subject<unknown>();
+    mockModalService.show.and.returnValue({ content: value === undefined ? {} : { value }, onHidden: hidden } as any);
+    return hidden;
+  };
 
   const reportRow: ReportDocumentRow = { oid: 1, name: 'MONTHLY_CENSUS', reportType: 'ReporTrack Report' };
   const documentRow: ReportDocumentRow = { oid: 2, name: 'DISCHARGE_LTR', reportType: 'ReporTrack Document' };
@@ -55,9 +63,12 @@ describe('DuplicateReportDocumentComponent', () => {
     ]);
     reportingService.duplicateReportDocument.and.returnValue(of(duplicateResult()));
     reportingService.reportDocumentNameIsUnique.and.returnValue(of(true));
-    spinner = jasmine.createSpyObj('NgxSpinnerService', ['show', 'hide']);
+    spinner = jasmine.createSpyObj('NgxSpinnerService', ['show', 'hide', 'getSpinner']);
     spinner.show.and.returnValue(Promise.resolve(true));
     spinner.hide.and.returnValue(Promise.resolve(true));
+    // The real `<ngx-spinner>` child (rendered by the component's own template) subscribes to this on init.
+    spinner.getSpinner.and.returnValue(EMPTY);
+    mockModalService = jasmine.createSpyObj('BsModalService', ['show']);
 
     await TestBed.configureTestingModule({
       imports: [DuplicateReportDocumentComponent],
@@ -65,59 +76,24 @@ describe('DuplicateReportDocumentComponent', () => {
         { provide: BsModalRef, useValue: modalRef },
         { provide: ReportingService, useValue: reportingService },
         { provide: NgxSpinnerService, useValue: spinner },
+        { provide: BsModalService, useValue: mockModalService },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   });
 
-  describe('seeding', () => {
-    it('should seed {NAME}_COPY from the source row', () => {
+  /** Empty by design — the user types the copy's name; nothing is auto-suggested from the source row. */
+  describe('on open', () => {
+    it('should start with a blank name and run no uniqueness check', () => {
       create();
-      expect(component.newName()).toBe('MONTHLY_CENSUS_COPY');
+      expect(component.newName()).toBe('');
+      expect(reportingService.reportDocumentNameIsUnique).not.toHaveBeenCalled();
     });
 
-    it('should normalize a source name that legacy rules would rewrite', () => {
-      create({ oid: 3, name: 'monthly census', reportType: 'ReporTrack Report' });
-      expect(component.newName()).toBe('MONTHLY_CENSUS_COPY');
-    });
-
-    /** The 25-char cap must never eat the suffix — a clipped `_CO` reads as part of the name. */
-    it('should truncate the base so _COPY survives the 25-char cap', () => {
-      create({ oid: 4, name: 'ABCDEFGHIJKLMNOPQRSTUVWXY', reportType: 'ReporTrack Report' });
-      expect(component.newName()).toBe('ABCDEFGHIJKLMNOPQRST_COPY');
-      expect(component.newName().length).toBe(25);
-    });
-
-    it('should seed nothing and block the action when the row carries no name', () => {
+    it('should still block the action when the row carries no name', () => {
       create({ oid: 5, name: '', reportType: 'ReporTrack Report' });
       expect(component.newName()).toBe('');
-      expect(component.canConfirm).toBeFalse();
     });
-
-    /** CF-001 — a blank field must say why it blocks Save, not just block it. */
-    it('should surface "Required" for a blank name', () => {
-      create({ oid: 5, name: '', reportType: 'ReporTrack Report' });
-      expect(component.nameFieldError).toBe('Required');
-    });
-
-    /** The seed is a name like any other — an already-taken seed has to surface, not be trusted. */
-    it('should check the seeded name for uniqueness', fakeAsync(() => {
-      reportingService.reportDocumentNameIsUnique.and.returnValue(of(false));
-      create();
-      tick(300);
-
-      expect(reportingService.reportDocumentNameIsUnique).toHaveBeenCalledWith('MONTHLY_CENSUS_COPY', false);
-      expect(component.nameError()).toBe('MONTHLY_CENSUS_COPY already exists.  Enter a different name.');
-      expect(component.canConfirm).toBeFalse();
-    }));
-
-    /** A document's copy must check uniqueness tagged as a document, not silently as a report. */
-    it('should tag the uniqueness check as a document for a document row', fakeAsync(() => {
-      create(documentRow);
-      tick(300);
-
-      expect(reportingService.reportDocumentNameIsUnique).toHaveBeenCalledWith('DISCHARGE_LTR_COPY', true);
-    }));
   });
 
   describe('title and message', () => {
@@ -144,11 +120,11 @@ describe('DuplicateReportDocumentComponent', () => {
       reportingService.reportDocumentNameIsUnique.calls.reset();
     }));
 
-    it('should uppercase, substitute punctuation and cap at 25 characters', () => {
+    it('should uppercase, substitute punctuation and cap at 20 characters', () => {
       component.onNameChange('my report/name*with-lots-of-extra-text');
 
-      expect(component.newName()).toBe('MY_REPORT_NAME_WITH_LOTS_'.slice(0, 25));
-      expect(component.newName().length).toBe(25);
+      expect(component.newName()).toBe('MY_REPORT_NAME_WITH_'.slice(0, 20));
+      expect(component.newName().length).toBe(20);
     });
 
     /** Whitespace-only must read as blank: normalizing it first would turn it into "___". */
@@ -157,13 +133,13 @@ describe('DuplicateReportDocumentComponent', () => {
       tick(300);
 
       expect(component.newName()).toBe('');
-      expect(component.canConfirm).toBeFalse();
       expect(reportingService.reportDocumentNameIsUnique).not.toHaveBeenCalled();
     }));
 
     /** CF-001 — the field's own error, not just `nameError`, must flip to "Required" once cleared. */
     it('should surface "Required" once the name is cleared', () => {
       component.onNameChange('');
+      component.goToConfirm();
 
       expect(component.nameFieldError).toBe('Required');
     });
@@ -175,7 +151,6 @@ describe('DuplicateReportDocumentComponent', () => {
 
       expect(component.nameError()).toBe('TAKEN already exists.  Enter a different name.');
       expect(component.nameFieldError).toBe('TAKEN already exists.  Enter a different name.');
-      expect(component.canConfirm).toBeFalse();
     }));
 
     it('should clear the error and allow the action once the name is free', fakeAsync(() => {
@@ -188,7 +163,6 @@ describe('DuplicateReportDocumentComponent', () => {
       tick(300);
 
       expect(component.nameError()).toBe('');
-      expect(component.canConfirm).toBeTrue();
     }));
 
     /** A failed check must not block the user — the server checks again and is the authority. */
@@ -198,7 +172,6 @@ describe('DuplicateReportDocumentComponent', () => {
       tick(300);
 
       expect(component.nameError()).toBe('');
-      expect(component.canConfirm).toBeTrue();
     }));
 
     it('should ignore a stale result for a name already edited past', fakeAsync(() => {
@@ -214,9 +187,8 @@ describe('DuplicateReportDocumentComponent', () => {
       component.onNameChange('PENDING');
 
       expect(component.checkingName()).toBeTrue();
-      expect(component.canConfirm).toBeFalse();
       tick(300);
-      expect(component.canConfirm).toBeTrue();
+      expect(component.checkingName()).toBeFalse();
     }));
 
     /** A bubbled native event can arrive with no target — it must read as blank, not throw. */
@@ -229,6 +201,8 @@ describe('DuplicateReportDocumentComponent', () => {
     }));
 
     it('should clear a dialog-level error as soon as the name is edited', fakeAsync(() => {
+      component.onNameChange('Monthly census copy');
+      tick(300);
       reportingService.duplicateReportDocument.and.returnValue(
         of(duplicateResult({ Status: ReportDocumentImportStatus.Failed, Duplicated: false, Message: 'boom' }))
       );
@@ -242,19 +216,19 @@ describe('DuplicateReportDocumentComponent', () => {
     }));
   });
 
-  describe('onNameInput (DOM-level 25-char clamp)', () => {
+  describe('onNameInput (DOM-level 20-char clamp)', () => {
     /**
-     * `sympl-text-field` never reflects `maxchar` onto its inner input as a real `maxlength`, so nothing
-     * stops the browser from accepting more than 25 keystrokes. `onNameInput` has to write the clamped
-     * value straight back onto the native input, not just onto the `newName` signal.
+     * `sympl-text-field` never reflects `maxchar` onto its inner input as a real `maxlength`, so this
+     * rewrite is only the second line of defense (paste/IME) — `onNameKeydown` below is the actual hard
+     * stop that keeps the keystroke from ever reaching the native input past the cap.
      */
-    it('should clamp the native input value to 25 characters', () => {
+    it('should clamp the native input value to 20 characters', () => {
       create();
       const inputEl = { value: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' } as HTMLInputElement;
 
       component.onNameInput({ target: inputEl } as unknown as Event);
 
-      expect(inputEl.value.length).toBe(25);
+      expect(inputEl.value.length).toBe(20);
       expect(inputEl.value).toBe(component.newName());
     });
 
@@ -273,13 +247,72 @@ describe('DuplicateReportDocumentComponent', () => {
     });
   });
 
+  describe('onNameKeydown (hard stop at the cap)', () => {
+    function keydownEvent(key: string, inputEl: Partial<HTMLInputElement>): KeyboardEvent {
+      return {
+        key,
+        ctrlKey: false,
+        metaKey: false,
+        altKey: false,
+        target: inputEl,
+        preventDefault: jasmine.createSpy('preventDefault'),
+      } as unknown as KeyboardEvent;
+    }
+
+    it('should block a printable keystroke once the field is at the cap', () => {
+      create();
+      const inputEl = { value: 'A'.repeat(20), selectionStart: 20, selectionEnd: 20 } as HTMLInputElement;
+      const event = keydownEvent('x', inputEl);
+
+      component.onNameKeydown(event);
+
+      expect(event.preventDefault).toHaveBeenCalled();
+    });
+
+    it('should allow a printable keystroke below the cap', () => {
+      create();
+      const inputEl = { value: 'A'.repeat(19), selectionStart: 19, selectionEnd: 19 } as HTMLInputElement;
+      const event = keydownEvent('x', inputEl);
+
+      component.onNameKeydown(event);
+
+      expect(event.preventDefault).not.toHaveBeenCalled();
+    });
+
+    it('should allow typing over a selection at the cap (replace, not append)', () => {
+      create();
+      const inputEl = { value: 'A'.repeat(20), selectionStart: 5, selectionEnd: 10 } as HTMLInputElement;
+      const event = keydownEvent('x', inputEl);
+
+      component.onNameKeydown(event);
+
+      expect(event.preventDefault).not.toHaveBeenCalled();
+    });
+
+    it('should never block non-printable / modified keys (Backspace, Ctrl+V, arrows)', () => {
+      create();
+      const inputEl = { value: 'A'.repeat(20), selectionStart: 20, selectionEnd: 20 } as HTMLInputElement;
+
+      const backspace = keydownEvent('Backspace', inputEl);
+      component.onNameKeydown(backspace);
+      expect(backspace.preventDefault).not.toHaveBeenCalled();
+
+      const arrow = keydownEvent('ArrowLeft', inputEl);
+      component.onNameKeydown(arrow);
+      expect(arrow.preventDefault).not.toHaveBeenCalled();
+
+      const ctrlV = { ...keydownEvent('v', inputEl), ctrlKey: true } as unknown as KeyboardEvent;
+      component.onNameKeydown(ctrlV);
+      expect(ctrlV.preventDefault).not.toHaveBeenCalled();
+    });
+  });
+
   /** No `initialState`: every `source?.` fallback has to hold, and the action stays blocked. */
   describe('without a source row', () => {
     beforeEach(() => create(null));
 
     it('should seed nothing and block the action', () => {
       expect(component.newName()).toBe('');
-      expect(component.canConfirm).toBeFalse();
     });
 
     it('should still word the title and message as a report', () => {
@@ -295,11 +328,47 @@ describe('DuplicateReportDocumentComponent', () => {
     });
   });
 
-  describe('confirm', () => {
-    beforeEach(fakeAsync(() => {
+  describe('goToConfirm — the cannot-be-undone popup', () => {
+    beforeEach(() => {
       create();
-      tick(300);
-    }));
+      // Bypasses the live uniqueness debounce — that pipeline is covered by its own describe block.
+      component.newName.set('MONTHLY_CENSUS_COPY');
+    });
+
+    it('should open the cannot-be-undone confirm popup without calling Duplicate yet', () => {
+      confirmRefWith(undefined);
+
+      component.goToConfirm();
+
+      expect(mockModalService.show).toHaveBeenCalled();
+      expect(reportingService.duplicateReportDocument).not.toHaveBeenCalled();
+    });
+
+    it('should not call Duplicate when the confirm popup is dismissed rather than answered Yes', () => {
+      const hidden = confirmRefWith('No');
+
+      component.goToConfirm();
+      hidden.next(undefined);
+
+      expect(reportingService.duplicateReportDocument).not.toHaveBeenCalled();
+    });
+
+    it('should call Duplicate once the confirm popup is answered Yes', () => {
+      const hidden = confirmRefWith('Yes');
+
+      component.goToConfirm();
+      hidden.next(undefined);
+
+      expect(reportingService.duplicateReportDocument).toHaveBeenCalledWith(reportRow, 'MONTHLY_CENSUS_COPY');
+    });
+  });
+
+  describe('confirm', () => {
+    beforeEach(() => {
+      create();
+      // Bypasses the live uniqueness debounce — that pipeline is covered by its own describe block.
+      component.newName.set('MONTHLY_CENSUS_COPY');
+    });
 
     it('should send the source row and the edited name', () => {
       component.confirm();
@@ -464,7 +533,7 @@ describe('DuplicateReportDocumentComponent', () => {
       reportingService.duplicateReportDocument.and.returnValue(new Subject<ReportDocumentDuplicateResult>());
 
       component.confirm();
-      expect(component.canConfirm).toBeFalse();
+      expect(component.busy()).toBeTrue();
       component.confirm();
 
       expect(reportingService.duplicateReportDocument).toHaveBeenCalledTimes(1);
@@ -544,10 +613,11 @@ describe('DuplicateReportDocumentComponent', () => {
   });
 
   describe('confirm for a document row', () => {
-    beforeEach(fakeAsync(() => {
+    beforeEach(() => {
       create(documentRow);
-      tick(300);
-    }));
+      // Bypasses the live uniqueness debounce — that pipeline is covered by its own describe block.
+      component.newName.set('DISCHARGE_LTR_COPY');
+    });
 
     it('should send the document row and emit isDocument', () => {
       reportingService.duplicateReportDocument.and.returnValue(

@@ -772,26 +772,37 @@ describe('ReportDocumentDefinitionComponent', () => {
       ]);
     });
 
-    it('should toggle open on click and anchor the flyout to the button that was clicked', () => {
+    /**
+     * `sympl-tiered-menu` has no `[visible]`/`[target]` inputs — `onCreateMenuToggle` calls `toggle(target)`
+     * imperatively on the `#createMenu` element ref, so the ref is stubbed here the same way a real Alloy
+     * custom element would expose the method.
+     */
+    function stubCreateMenuRef(): jasmine.Spy {
+      const toggleSpy = jasmine.createSpy('toggle');
+      (component as unknown as { createMenuRef: () => { nativeElement: { toggle: jasmine.Spy } } }).createMenuRef =
+        () => ({ nativeElement: { toggle: toggleSpy } });
+      return toggleSpy;
+    }
+
+    it('should call toggle() on the tiered-menu element, anchored to the button that was clicked', () => {
+      const toggleSpy = stubCreateMenuRef();
       const button = document.createElement('button');
-      component.onCreateMenuToggle({ currentTarget: button } as unknown as Event);
-
-      expect(component.createMenuVisible()).toBeTrue();
-      expect(component.createMenuTarget()).toBe(button);
 
       component.onCreateMenuToggle({ currentTarget: button } as unknown as Event);
-      expect(component.createMenuVisible()).toBeFalse();
+
+      expect(toggleSpy).toHaveBeenCalledWith(button);
     });
 
-    /** Alloy emits `menuClose` for an outside click and for Escape; both must leave the chevron reset. */
-    it('should close on menuClose', () => {
-      component.onCreateMenuToggle({ currentTarget: document.createElement('button') } as unknown as Event);
+    it('should track open state from menuOpen/menuClose', () => {
+      component.onCreateMenuOpened();
+      expect(component.createMenuVisible()).toBeTrue();
+
       component.onCreateMenuClosed();
       expect(component.createMenuVisible()).toBeFalse();
     });
 
     it('should close itself when an option is chosen', () => {
-      component.onCreateMenuToggle({ currentTarget: document.createElement('button') } as unknown as Event);
+      component.onCreateMenuOpened();
       component.onCreateOptionSelected(new CustomEvent('selected', { detail: 'document' }));
       expect(component.createMenuVisible()).toBeFalse();
     });

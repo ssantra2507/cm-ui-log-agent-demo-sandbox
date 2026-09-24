@@ -4,9 +4,11 @@ import {
   computed,
   CUSTOM_ELEMENTS_SCHEMA,
   DestroyRef,
+  ElementRef,
   inject,
   OnInit,
   signal,
+  viewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -14,7 +16,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { take } from 'rxjs';
 import { saveAs } from 'file-saver';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
+import { ISymplMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplMenuItem.model';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { MidasFunctions } from 'projects/cm-midas-api/model/midasFunctions';
 import { OpenComponent, PillParameter } from 'src/cm-core/classes/opencomponent';
@@ -376,11 +378,7 @@ export class ReportDocumentDefinitionComponent
         'warning'
       );
     } else {
-      this.toastService.genericToast(
-        `${outcome.importedAs} has been imported.`,
-        'The list is being refreshed.',
-        'success'
-      );
+      this.toastService.genericToast(`${outcome.importedAs} has been imported.`, '', 'success');
     }
     this.loadList();
   }
@@ -413,7 +411,7 @@ export class ReportDocumentDefinitionComponent
     } else {
       this.toastService.genericToast(
         `${outcome.sourceName} has been duplicated as ${outcome.duplicatedAs}.`,
-        'The list is being refreshed.',
+        '',
         'success'
       );
     }
@@ -424,18 +422,27 @@ export class ReportDocumentDefinitionComponent
   //
   // Two options, matching the two dictionary sets this list unions. Legacy's third ReporTrack type
   // (Linked Document) is deliberately absent — it never appears in this list either.
-  readonly createMenuItems: ISymplContextualMenuItem[] = [
+  readonly createMenuItems: ISymplMenuItem[] = [
     { key: 'report', text: 'Report definition', icon: 'si-file-text' },
     { key: 'document', text: 'Document definition', icon: 'si-file-text' },
   ];
 
   readonly createMenuVisible = signal(false);
-  /** The flyout's anchor, captured from the click — see the template comment on `target`. */
-  readonly createMenuTarget = signal<HTMLElement | null>(null);
+  /**
+   * `sympl-tiered-menu` has no `[visible]`/`[target]` inputs (unlike `sympl-contextual-menu`) — it is
+   * driven imperatively via `toggle(target)` on the element, so the anchor is resolved from this ref
+   * rather than a bound signal.
+   */
+  private readonly createMenuRef = viewChild<ElementRef<HTMLElement & { toggle(target: HTMLElement): Promise<void> }>>(
+    'createMenu'
+  );
 
   onCreateMenuToggle(event: Event): void {
-    this.createMenuTarget.set(event.currentTarget as HTMLElement);
-    this.createMenuVisible.update((visible) => !visible);
+    this.createMenuRef()?.nativeElement.toggle(event.currentTarget as HTMLElement);
+  }
+
+  onCreateMenuOpened(): void {
+    this.createMenuVisible.set(true);
   }
 
   /** Alloy emits `menuClose` for both an outside click and Escape, so this is the only close path needed. */
