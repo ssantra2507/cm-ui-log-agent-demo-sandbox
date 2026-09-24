@@ -1238,6 +1238,15 @@ export class Utilities {
     return urlRegex.test(url);
   }
 
+  // Names should always arrive as "Lastname,Firstname" but sometimes come back as
+  // "Lastname Firstname" instead - turn the separating space into a comma in that case.
+  public static formatLastFirst(name: string): string {
+    if (!name || name.includes(',')) {
+      return name;
+    }
+    return name.replace(' ', ',');
+  }
+
   /** function to Format a given DOB string to mm-dd-yyyy format */
   public static formatDOBDate(dob: string): string {
     let output: string = '';

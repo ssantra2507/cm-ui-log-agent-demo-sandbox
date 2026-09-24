@@ -176,8 +176,10 @@
     transition: all 0.2s ease;
     line-height: 1;
 
+    // Highlight only the text on hover (no grey background fill), matching the
+    // native tertiary-CTA hover treatment used elsewhere in the app.
     &:hover:not(.is-active) {
-      background-color: var(--alloy-alias-color-background-subtle, #e8eef3);
+      color: var(--alloy-comp-color-action-tertiary-cta-text-hover, #00586c);
     }
 
     &.is-active {
@@ -454,9 +456,10 @@
                 font-size: 0.75rem;
               }
 
-              &:hover {
-                background-color: var(--alloy-alias-color-background-subtle, #e8eef3);
-              }
+              // No custom hover background - matches the Scheduled Report Maintenance grid
+              // (report-table.component), which leaves sympl-tertiary-button's native hover
+              // (text-colour change on a transparent background) in place. The previous grey
+              // fill made these buttons look different from the rest of the app's grid actions.
             }
           }
         }
@@ -473,12 +476,10 @@
         font-size: 0.875rem;
         color: var(--alloy-alias-color-text-subtle, #6b7c93);
         font-weight: 400;
-      }
 
-      // Loading spinner styles
-      .p-datatable-loading-icon {
-        font-size: 2rem;
-        color: var(--alloy-alias-color-text-subtle);
+        .d-flex {
+          justify-content: center;
+        }
       }
     }
   }
