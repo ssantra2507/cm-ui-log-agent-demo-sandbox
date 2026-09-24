@@ -78,7 +78,15 @@ export class ListingPageComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   // ---- inputs ----
-  public title = input.required<string>();
+  /**
+   * Deliberately **not** named `title`: `title` is a global HTML attribute, so Angular leaves it on
+   * the `<cm-listing-page>` host element in the DOM as well as binding the signal input. The host
+   * spans the whole page (`:host { height: 100% }`), and a native `title` is inherited by every
+   * descendant without one of its own — so the page title showed up as a browser tooltip over every
+   * grid row, toolbar button, the search box and the pager (AB#1760328). Renaming the input is the
+   * fix; `[title]="…"` would put the attribute in the DOM just the same.
+   */
+  public pageTitle = input.required<string>();
   public subtitle = input<string>();
 
   public columns = input.required<ListingColumn[]>();
@@ -130,14 +138,7 @@ export class ListingPageComponent {
 
   public readonly pageSizeOptions = computed(() => this.paging()?.pageSizeOptions ?? [10, 25, 50, 100]);
 
-  /**
-   * No rows to render.
-   *
-   * There is **no** empty state (spec-01 §5, revised 2026-09-16): neither a message nor an empty
-   * body box. dx's own no-data panel is suppressed (`[noDataText]=""`) and this flag hides the
-   * rowsview, so an empty result — including a search miss — shows the header band and nothing
-   * else. Not gated on `loading()`, so the box is already gone while a fetch is in flight.
-   */
+  /** No rows to render — the table body shows dx's no-data panel instead. */
   public readonly isEmpty = computed(() => this.displayRows().length === 0);
 
   /**
