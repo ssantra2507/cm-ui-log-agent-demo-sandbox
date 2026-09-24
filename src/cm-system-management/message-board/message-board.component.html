@@ -92,7 +92,6 @@
         class="overflow-class table-selector"
         [value]="filteredMessages()"
         [sortMode]="'single'"
-        [loading]="isLoading()"
         [scrollable]="true"
         scrollHeight="flex"
         [columnResizeMode]="'expand'"
@@ -176,7 +175,10 @@
           <tr>
             <td colspan="5" class="empty-message">
               @if (isLoading()) {
-                Loading messages...
+                <div class="d-flex align-items-center gap-2">
+                  <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                  <span>Loading messages...</span>
+                </div>
               } @else {
                 No messages found.
               }

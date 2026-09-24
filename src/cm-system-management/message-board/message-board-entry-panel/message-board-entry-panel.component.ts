@@ -140,6 +140,7 @@ export class MessageBoardEntryPanelComponent implements OnInit {
     this.formDirty.set(false);
 
     const now = new Date();
+    const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 0, 0);
     const endDefault = new Date(now.getTime() + 24 * 60 * 60 * 1000); // +24 hours
     const currentMessageData = this.messageData();
     const currentRecipients = this.recipients();
@@ -160,10 +161,10 @@ export class MessageBoardEntryPanelComponent implements OnInit {
         {
           subject: new FormControl('', [Validators.required, this.customValidators.noInvalidCacheCharacters()]),
           message: new FormControl(''),
-          startDate: new FormControl(null, [Validators.required]),
-          startTime: new FormControl(null, [Validators.required, this.customValidators.validateTime()]),
-          endDate: new FormControl(null, [Validators.required]),
-          endTime: new FormControl(null, [Validators.required, this.customValidators.validateTime()]),
+          startDate: new FormControl(now, [Validators.required]),
+          startTime: new FormControl(this.formatTimeValue(now), [Validators.required, this.customValidators.validateTime()]),
+          endDate: new FormControl(now, [Validators.required]),
+          endTime: new FormControl(this.formatTimeValue(endOfToday), [Validators.required, this.customValidators.validateTime()]),
           sendToAll: new FormControl(false),
         },
         { validators: groupValidators }
