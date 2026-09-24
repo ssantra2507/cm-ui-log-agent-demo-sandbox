@@ -13,10 +13,10 @@
     [isInquiry]="isInquiry"
     titleValue="Interview log"
     entityLabel="interview"
-    addButtonText="Add entry"
-    emptyMessage="No interviews have been added."
+    addButtonText="Add interview"
+    emptyMessage="No interview log information have been added."
     [collapsible]="false"
-    [columnCount]="5"
+    [columnCount]="4"
     fileTitle="Interview"
     [hasDuplicate]="true"
     [tabIsSelected]="tabIsSelected"
@@ -32,11 +32,10 @@
 </div>
 
 <ng-template #intHeader>
-  <th>Note</th><th>Date</th><th>Time</th><th class="required-table-header">Person Interviewed</th>
+  <th>Date</th><th>Time</th><th class="required-table-header">Person Interviewed</th>
 </ng-template>
 
 <ng-template #intSummary let-row let-i="i" let-expand="expand">
-  <td class="p-2 text-ellipsis" (click)="expand(i)" title="" [tooltip]="row?.get('InterviewNotes')?.value" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('InterviewNotes')?.value || '—' }}</td>
   <td class="p-2 text-ellipsis" (click)="expand(i)" title="" [tooltip]="row?.get('DateOfInterview')?.value" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('DateOfInterview')?.value || '—' }}</td>
   <td class="p-2 text-ellipsis" (click)="expand(i)" title="" [tooltip]="row?.get('TimeOfInterview')?.value" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('TimeOfInterview')?.value || '—' }}</td>
   <td class="p-2 text-ellipsis" (click)="expand(i)" title="" [tooltip]="row?.get('PersonInterviewed')?.value" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('PersonInterviewed')?.value || '—' }}</td>

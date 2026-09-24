@@ -1,9 +1,5 @@
 @use 'src/cm-risk-mgmt/employee-health/eh-section-card' as eh;
 
-.actions-width {
-  width: 6rem;
-}
-
 /* Collapsible section-card wrapper (Figma tab-consolidation refactor) — 3 stacked cards on Medical,
  * each independently collapsible via a chevron header. Shared definition: eh-section-card.scss */
 .eh-section-card {

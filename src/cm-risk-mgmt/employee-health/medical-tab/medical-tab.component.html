@@ -10,12 +10,12 @@
     <div class="d-flex justify-content-between align-items-center pt-2 pb-1">
       <header class="heading-xsmall">Medication</header>
       @if (!isInquiry) {
-      <sympl-secondary-button size="sm" type="button" text="Add Medication" icon="si-plus" (click)="addRow('Medications')" [attr.data-testid]="testIds.addMedicationBtn"></sympl-secondary-button>
+      <sympl-secondary-button size="sm" type="button" text="Add medication" icon="si-plus" (click)="addRow('Medications')" [attr.data-testid]="testIds.addMedicationBtn"></sympl-secondary-button>
       }
     </div>
     <p-table [value]="getArray('Medications').controls" formArrayName="Medications" responsiveLayout="scroll">
       <ng-template pTemplate="header">
-        <tr><th>Plaintiff Attorney</th>@if (!isInquiry) {<th>Actions</th>}</tr>
+        <tr><th>Plaintiff Attorney</th>@if (!isInquiry) {<th class="actions-width text-center">Actions</th>}</tr>
       </ng-template>
       <ng-template pTemplate="body" let-row let-i="rowIndex">
         <tr [formGroupName]="i">
@@ -35,7 +35,7 @@
         </tr>
       </ng-template>
       <ng-template pTemplate="emptymessage">
-        <tr><td [attr.colspan]="isInquiry ? 1 : 2" class="text-center">No records have been added.</td></tr>
+        <tr><td [attr.colspan]="isInquiry ? 1 : 2" class="text-center">No medication information have been added.</td></tr>
       </ng-template>
     </p-table>
   </form>
@@ -45,12 +45,12 @@
     <div class="d-flex justify-content-between align-items-center pt-2 pb-1">
       <header class="heading-xsmall">Allergy</header>
       @if (!isInquiry) {
-      <sympl-secondary-button size="sm" type="button" text="Add Allergy" icon="si-plus" (click)="addRow('Allergies')" [attr.data-testid]="testIds.addAllergyBtn"></sympl-secondary-button>
+      <sympl-secondary-button size="sm" type="button" text="Add allergy" icon="si-plus" (click)="addRow('Allergies')" [attr.data-testid]="testIds.addAllergyBtn"></sympl-secondary-button>
       }
     </div>
     <p-table [value]="getArray('Allergies').controls" formArrayName="Allergies" responsiveLayout="scroll">
       <ng-template pTemplate="header">
-        <tr><th>Defendent Attorney</th>@if (!isInquiry) {<th>Actions</th>}</tr>
+        <tr><th>Defendent Attorney</th>@if (!isInquiry) {<th class="actions-width text-center">Actions</th>}</tr>
       </ng-template>
       <ng-template pTemplate="body" let-row let-i="rowIndex">
         <tr [formGroupName]="i">
@@ -70,7 +70,7 @@
         </tr>
       </ng-template>
       <ng-template pTemplate="emptymessage">
-        <tr><td [attr.colspan]="isInquiry ? 1 : 2" class="text-center">No records have been added.</td></tr>
+        <tr><td [attr.colspan]="isInquiry ? 1 : 2" class="text-center">No allergy information have been added.</td></tr>
       </ng-template>
     </p-table>
   </form>
@@ -89,12 +89,12 @@
     <div class="d-flex justify-content-between align-items-center pt-2 pb-1">
       <header class="heading-xsmall">History</header>
       @if (!isInquiry) {
-      <sympl-secondary-button size="sm" type="button" text="Add past history" icon="si-plus" [disabled]="isInquiry || isGridInvalid('PastHistory')" (click)="addRow('PastHistory')" [attr.data-testid]="testIds.addPastHistoryBtn"></sympl-secondary-button>
+      <sympl-secondary-button size="sm" type="button" text="Add history" icon="si-plus" [disabled]="isInquiry || isGridInvalid('PastHistory')" (click)="addRow('PastHistory')" [attr.data-testid]="testIds.addPastHistoryBtn"></sympl-secondary-button>
       }
     </div>
     <p-table [value]="getArray('PastHistory').controls" formArrayName="PastHistory" responsiveLayout="scroll">
       <ng-template pTemplate="header">
-        <tr><th>Existing / past conditions</th><th>Restrictions</th>@if (!isInquiry) {<th>Actions</th>}</tr>
+        <tr><th>Existing / past conditions</th><th>Restrictions</th>@if (!isInquiry) {<th class="actions-width text-center">Actions</th>}</tr>
       </ng-template>
       <ng-template pTemplate="body" let-row let-i="rowIndex">
         <tr [formGroupName]="i">
@@ -103,7 +103,7 @@
           @if (!isInquiry) {<td class="quick-menu-align p-2 text-center"><sympl-quick-menu [id]="'contextMenuSelector_PastHistory' + i" [items]="getRowMenuItems('PastHistory')" (selected)="onRowMenuSelected($event.detail, 'PastHistory', i)" [attr.data-testid]="testIds.symplQuickMenu3 + '-' + ('contextMenuSelector_PastHistory' + i)"></sympl-quick-menu></td>}
         </tr>
       </ng-template>
-      <ng-template pTemplate="emptymessage"><tr><td [attr.colspan]="isInquiry ? 2 : 3" class="text-center">No records have been added.</td></tr></ng-template>
+      <ng-template pTemplate="emptymessage"><tr><td [attr.colspan]="isInquiry ? 2 : 3" class="text-center">No historical conditions have been added.</td></tr></ng-template>
     </p-table>
   </form>
 
@@ -117,7 +117,7 @@
     </div>
     <p-table [value]="getArray('Visits').controls" formArrayName="Visits" responsiveLayout="scroll">
       <ng-template pTemplate="header">
-        <tr><th>Visit</th><th>Date</th><th>Disposition</th>@if (!isInquiry) {<th>Actions</th>}</tr>
+        <tr><th>Visit</th><th>Date</th><th>Disposition</th>@if (!isInquiry) {<th class="actions-width text-center">Actions</th>}</tr>
       </ng-template>
       <ng-template pTemplate="body" let-row let-i="rowIndex">
         <tr [formGroupName]="i">
@@ -138,7 +138,7 @@
           @if (!isInquiry) {<td class="quick-menu-align p-2 text-center"><sympl-quick-menu [id]="'contextMenuSelector_Visits' + i" [items]="getRowMenuItems('Visits')" (selected)="onRowMenuSelected($event.detail, 'Visits', i)" [attr.data-testid]="testIds.symplQuickMenu4 + '-' + ('contextMenuSelector_Visits' + i)"></sympl-quick-menu></td>}
         </tr>
       </ng-template>
-      <ng-template pTemplate="emptymessage"><tr><td [attr.colspan]="isInquiry ? 3 : 4" class="text-center">No records have been added.</td></tr></ng-template>
+      <ng-template pTemplate="emptymessage"><tr><td [attr.colspan]="isInquiry ? 3 : 4" class="text-center">No visit information have been added.</td></tr></ng-template>
     </p-table>
   </form>
   }
@@ -160,7 +160,7 @@
     </div>
     <p-table [value]="getArray('Risks').controls" formArrayName="Risks" responsiveLayout="scroll">
       <ng-template pTemplate="header">
-        <tr><th>Risk</th><th>Start Date</th><th>End Date</th>@if (!isInquiry) {<th>Actions</th>}</tr>
+        <tr><th>Risk</th><th>Start Date</th><th>End Date</th>@if (!isInquiry) {<th class="actions-width text-center">Actions</th>}</tr>
       </ng-template>
       <ng-template pTemplate="body" let-row let-i="rowIndex">
         <tr [formGroupName]="i">
@@ -195,7 +195,7 @@
           @if (!isInquiry) {<td class="quick-menu-align p-2 text-center"><sympl-quick-menu [id]="'contextMenuSelector_Risks' + i" [items]="getRowMenuItems('Risks')" (selected)="onRowMenuSelected($event.detail, 'Risks', i)" [attr.data-testid]="testIds.symplQuickMenu5 + '-' + ('contextMenuSelector_Risks' + i)"></sympl-quick-menu></td>}
         </tr>
       </ng-template>
-      <ng-template pTemplate="emptymessage"><tr><td [attr.colspan]="isInquiry ? 3 : 4" class="text-center">No records have been added.</td></tr></ng-template>
+      <ng-template pTemplate="emptymessage"><tr><td [attr.colspan]="isInquiry ? 3 : 4" class="text-center">No risk information have been added.</td></tr></ng-template>
     </p-table>
   </form>
   }
