@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { CanDeactivateGuard } from 'src/cm-core/guards/canDeactivate.guard';
+import { FeatureAccessGuard } from 'src/cm-core/guards/featureAccess.guard';
 
 /**
  * Dictionaries (System Management) child routes.
@@ -16,6 +17,9 @@ export const dictionariesRoutes: Routes = [
     // shadows cpms-mapping/:FunctionCode since Angular matches routes in array order.
     path: 'cpms-mapping/:FunctionCode',
     loadComponent: () => import('./cpms-mapping/cpms-mapping.component').then(m => m.CpmsMappingComponent),
+    // Enforces CDBM function security on the route itself — menu.service.ts only hides the menu
+    // entry, which is not access control. AuthenticationGuard is inherited from the parent route.
+    canActivate: [FeatureAccessGuard],
     canDeactivate: [CanDeactivateGuard],
   },
   /**
