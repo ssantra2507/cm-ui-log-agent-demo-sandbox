@@ -2379,6 +2379,9 @@ export class IndicatorLandingComponent
     const graphTab = this.theForm.get('GraphTab');
     this.submittedIGForm = true;
     graphTab?.markAllAsTouched();
+    if (graphTab.invalid) {
+    return;
+   }
 
     const selectAllChecked = graphTab?.get('selectAllFacilitiesCheckBox')?.value === true;
     const facilitiesCtrl = graphTab?.get('facilities');

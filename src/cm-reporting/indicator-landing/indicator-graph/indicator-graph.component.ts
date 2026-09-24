@@ -208,7 +208,12 @@ export class IndicatorGraphComponent implements OnInit, OnChanges {
           // User has single-facility restriction or no all-facilities permission
           if (allIndicatorsEmpHealth) {
             selectAllCtrl?.setValue(true, { emitEvent: false });
-            this.selectAllToggle.emit({ checked: true, tab: 'GraphTab' });
+            selectAllCtrl?.disable({ emitEvent: false }); // AB#1751606 (reopened): Also disable checkbox in restricted mode
+            // AB#1751606 (reopened): Tell parent to disable facility lookup (also needed in restricted mode)
+            this.selectAllToggle.emit({ checked: true, tab: 'GraphTab', enablefacility: false });
+          } else {
+            // AB#1751606 (reopened): Mixed/non-Employee Health indicators - re-enable facility lookup in restricted mode
+            this.selectAllToggle.emit({ checked: selectAllCtrl?.value ?? false, tab: 'GraphTab', enablefacility: true });
           }
         } else {
           // Normal mode - user has all-facilities permission
