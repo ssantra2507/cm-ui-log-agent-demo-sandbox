@@ -1,5 +1,4 @@
 import { Routes } from '@angular/router';
-import { FeatureAccessGuard } from 'src/cm-core/guards/featureAccess.guard';
 
 export const REPORTS_ROUTES: Routes = [
   {
@@ -75,9 +74,6 @@ export const REPORTS_ROUTES: Routes = [
       import('./file-structure-explorer/file-structure-explorer.component').then(
         (c) => c.FileStructureExplorerComponent
       ),
-    // Enforces FSE function security on the route itself — menu.service.ts only hides the menu
-    // entry, which is not access control. The sibling routes in this array still lack this guard.
-    canActivate: [FeatureAccessGuard],
   },
   {
     path: 'report-data-transfer/:FunctionCode',

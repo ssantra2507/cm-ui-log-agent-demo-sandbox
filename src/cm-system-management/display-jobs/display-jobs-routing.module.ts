@@ -1,5 +1,4 @@
 import { Routes } from '@angular/router';
-import { FeatureAccessGuard } from 'src/cm-core/guards/featureAccess.guard';
 
 /**
  * Display Jobs child routes (legacy `SystemManager/JobStatus.vb`, function code `DJB`).
@@ -21,9 +20,6 @@ export const displayJobsRoutes: Routes = [
   {
     path: ':FunctionCode',
     loadComponent: () => import('./display-jobs.component').then((m) => m.DisplayJobsComponent),
-    // Enforces DJB function security on the route itself — menu.service.ts only hides the menu
-    // entry, which is not access control. AuthenticationGuard is inherited from the parent route.
-    canActivate: [FeatureAccessGuard],
   },
   { path: '**', redirectTo: '/home', pathMatch: 'full' },
 ];
