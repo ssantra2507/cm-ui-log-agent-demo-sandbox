@@ -578,30 +578,6 @@ describe('CMValidators', () => {
       expect(result === null || result.pastDate === true).toBeTrue();
     });
 
-    it('should return error for a date before today when allowToday is true', () => {
-      const validator = cmv.noPastDateValidator(false, true);
-      const ctrl = new UntypedFormControl('01/01/2000');
-      expect(validator(ctrl)).toEqual({ pastDate: true });
-    });
-
-    it('should return null for today when allowToday is true', () => {
-      const validator = cmv.noPastDateValidator(false, true);
-      const today = new Date();
-      const formatted = `${String(today.getMonth() + 1).padStart(2, '0')}/${String(today.getDate()).padStart(2, '0')}/${today.getFullYear()}`;
-      const ctrl = new UntypedFormControl(formatted);
-      expect(validator(ctrl)).toBeNull();
-    });
-
-    it('should return null for a future date when allowToday is true', () => {
-      const validator = cmv.noPastDateValidator(false, true);
-      const ctrl = new UntypedFormControl('01/01/2099');
-      expect(validator(ctrl)).toBeNull();
-    });
-
-    it('should return null for unparseable date when allowToday is true', () => {
-      const validator = cmv.noPastDateValidator(false, true);
-      expect(validator(new UntypedFormControl('not-a-date'))).toBeNull();
-    });
   });
 
   describe('monthYearValidator', () => {

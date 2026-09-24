@@ -498,7 +498,7 @@ export class MessageBoardComponent
     const foundPill = this.getOrInitializePill({
       Name: 'Message Board',
       Description: '',
-      Route: `/files-interfaces/message-board/${this.functionCode}`,
+      Route: `/message-board/${this.functionCode}`,
       componentKey: `${this.functionCode}`,
     });
 

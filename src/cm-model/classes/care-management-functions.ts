@@ -1410,7 +1410,7 @@ export class CMFunctionsTree {
   public static MessageBoard: CMModuleFunction = {
     IDEdit: MidasFunctions.MBALL,
     FeatureLevel: FeatureLevel.System,
-    DefaultRoute: '/files-interfaces/message-board/',
+    DefaultRoute: '/message-board/',
     MidFMNumber: 1,
     GlobalReference: [MidasFunctions.MBALL],
     GetPillKey: (functionCode: MidasFunctions) => {
@@ -1431,7 +1431,7 @@ export class CMFunctionsTree {
   public static MessageBoardMyEntries: CMModuleFunction = {
     IDEdit: MidasFunctions.MBME,
     FeatureLevel: FeatureLevel.System,
-    DefaultRoute: '/files-interfaces/message-board/',
+    DefaultRoute: '/message-board/',
     MidFMNumber: 1,
     GlobalReference: [MidasFunctions.MBME],
     GetPillKey: (functionCode: MidasFunctions) => {

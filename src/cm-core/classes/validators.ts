@@ -492,12 +492,9 @@ export class CMValidators {
   }
 
   /** noPastDateValidator Validator that checks to see if date field represents a past date.
-   * @param currentDateCheck when true, sets a `currentDate` flag so the consumer can distinguish "today" from "truly past"
-   * @param allowToday when true, compares calendar dates only (time stripped) so today is valid — evaluates
-   *        "today" at validation time so the check stays correct across midnight
    * @return a JSON object with the validation error ({pastDate: true}) or null
    */
-  noPastDateValidator(currentDateCheck?: boolean, allowToday?: boolean) {
+  noPastDateValidator(currentDateCheck?) {
     const now: Date = new Date();
     return (control: AbstractControl): { pastDate: boolean; currentDate?: boolean } | null => {
       if (!control) {
@@ -510,17 +507,6 @@ export class CMValidators {
         return null;
       }
       const date = new Date(control?.value);
-      if (isNaN(date.getTime())) {
-        return null;
-      }
-      if (allowToday) {
-        const controlDate = this.toDateWithTimeOfDay(control.value, null);
-        const today = this.toDateWithTimeOfDay(new Date(), null);
-        if (!controlDate || !today) {
-          return null;
-        }
-        return controlDate < today ? { pastDate: true } : null;
-      }
       return date < now
         ? {
             pastDate: true,
