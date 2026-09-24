@@ -17,7 +17,6 @@ import { MidasFunctions } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { Utilities } from 'src/cm-core/classes/utilities';
-import { CanComponentDeactivate } from 'src/cm-core/guards/canDeactivate.guard';
 import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
@@ -28,7 +27,7 @@ import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions'
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { Observable, Subject } from 'rxjs';
+import { Subject } from 'rxjs';
 import { take } from 'rxjs/operators';
 import {
   AssignmentDefinitionStorageEntity,
