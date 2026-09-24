@@ -873,6 +873,20 @@ cm-app-fields-tab-v2 {
   .fields-tab-v2__checkbox {
     display: inline-block;
   }
+
+  /*
+   * Alloy's only disabled cue is `opacity: .5`, which on an unticked white box is barely distinguishable
+   * from an enabled one. Grey the box itself (Alloy's read-only palette) so a locked Active/Required reads
+   * as not editable. A ticked disabled box keeps its fill; the opacity already mutes it.
+   */
+  .fields-tab-v2__checkbox .sympl-checkbox--disabled {
+    .sympl-virtual-checkbox__box:not(.sympl-virtual-checkbox__box--selected):not(
+        .sympl-virtual-checkbox__box--indeterminate
+      ) {
+      background-color: var(--alloy-alias-color-background-subtle);
+      border-color: var(--alloy-alias-color-border-default);
+    }
+  }
 }
 
 
