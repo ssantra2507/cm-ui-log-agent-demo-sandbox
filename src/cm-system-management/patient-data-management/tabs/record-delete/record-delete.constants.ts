@@ -83,8 +83,7 @@ export const QM_REVIEW_REFUSAL =
   'also delete the attached reviews.';
 
 /** `PatDelete.vb:422-426` — global `MPAY`. See D-9 for the "Navigator" wording. */
-export const HCM_CERTIFICATION_REFUSAL =
-  'HCM Certification data is not allowed to be deleted from the Navigator.';
+export const HCM_CERTIFICATION_REFUSAL = 'HCM Certification data is not allowed to be deleted from the Navigator.';
 
 /**
  * `PatDelete.vb:428-436` — global `MCM` with entry function `CMGRE` (interventions) or `CMGPE`
@@ -130,8 +129,7 @@ export const allEpisodesConfirmLine = (nodeText: string): string =>
   `All ${nodeText} episodes will be permanently deleted.`;
 
 /** `PatDelete.vb:460` — the list-selection confirmation's first line. */
-export const singleEpisodeConfirmLine = (rowText: string): string =>
-  `Episode: ${rowText} will be permanently deleted.`;
+export const singleEpisodeConfirmLine = (rowText: string): string => `Episode: ${rowText} will be permanently deleted.`;
 
 /**
  * `PatDelete.vb:455-457`. The one node caption legacy rewrites before interpolating, so the
@@ -263,7 +261,7 @@ export const NOT_DELETABLE_TOOLTIP = 'This item cannot be deleted.';
 // ---------------------------------------------------------------------------
 
 /** Title on the shared patient-lookup modal when opened from this tab. */
-export const PATIENT_LOOKUP_TITLE = 'Record Delete — select patient';
+export const PATIENT_LOOKUP_TITLE = 'Patient Delete';
 
 /** Raised when the tree could not be read for the chosen patient. `Authority: Codebase standard`. */
 export const TREE_LOAD_ERROR_HEADER = 'Unable to open patient';

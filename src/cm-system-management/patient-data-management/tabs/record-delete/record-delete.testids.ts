@@ -18,8 +18,6 @@ export const RecordDeleteTestIds = {
   patientExplorerLink: 'record-delete-patient-explorer-link',
   /** The explicit "Selected for deletion: …" line (D-3). */
   scopeLine: 'record-delete-scope-line',
-  /** The inline refusal bar — the non-modal half of a refusal (D-9). */
-  refusalBar: 'record-delete-refusal-bar',
   //
   // Deliberately absent:
   //
@@ -31,4 +29,8 @@ export const RecordDeleteTestIds = {
   //   `patient-data-management.component.html`), matching legacy's bottom-of-form `btnDelete`, and its
   //   hook belongs to the footer. A second in-tab Delete would be a second trigger for an
   //   irreversible action, so there is no element here to hook.
+  //
+  // * **A refusal-bar hook.** The inline restatement of a refusal (D-9's non-modal half) was removed
+  //   on product feedback — the modal alone is now the sole announcement of every validation error and
+  //   failed-delete reason. See `record-delete-tab.component.html`'s note at the old bar's site.
 } as const;
