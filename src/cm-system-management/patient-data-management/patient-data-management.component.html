@@ -4,10 +4,14 @@
   Shell only: the title bar with the single shared Help affordance and the five-tab strip. Each tab
   renders one legacy data-correction utility and owns nothing global.
 
-  A page-level `cm-form-footer` renders below while the Move Encounter tab is active, carrying the page
-  exit only (Cancel / Close): `[showSave]="false"` and `[showSaveClose]="false"`, because the one
-  mutating action on this screen is the atomic Move, and it is triggered from the docked sidebar's own
-  footer. There is no plain Save and no form-level Delete (Exception B in spirit).
+  A page-level `cm-form-footer` renders below while one of the two *implemented* tabs is active; the
+  reserved tabs have nothing for it to drive. Neither variant shows a plain Save (`[showSave]="false"`) —
+  both tabs' mutating actions are atomic, so "save but stay" has no meaning:
+
+  * **Move Encounter** — page exit only (Cancel / Close), `[showSaveClose]="false"`, because the Move
+    itself is triggered from the docked sidebar's own footer.
+  * **Record Delete** — Cancel / **Delete**, the Delete in the `saveClose` slot and styled destructive,
+    matching legacy's bottom-of-form `btnDelete`. It is the only form-level Delete on this screen.
 
   Tabs render from `accessibleTabs`, which is `PATIENT_DATA_MANAGEMENT_TABS` filtered in place, so the
   rendered order is the fixed order and the rendered index is the index `selectTab()` clicks.
@@ -32,7 +36,17 @@
       @if (hasNoAccessibleTab) {
         <div class="container-fluid no-padding alloybody form-background">
           <div class="col-12 form-area mt-2 p-4">
+            <!--
+              `#noAccessBar` is read in `ngAfterViewInit` and `show()`n. That call is not optional
+              decoration: `sympl-message-bar` initialises its internal `state.visible` to `false` and its
+              render is gated on it (`@symplr-ux/alloy-components/dist/collection/components/
+              sympl-message-bar/sympl-message-bar.js:52, 194`), so a bar declared in a template and never
+              shown renders an **empty element** — present in the DOM, announcing nothing. The `visible`
+              prop would also work but is deprecated by the component and logs a warning; `show()` is what
+              it asks for, and `dashboard.component.ts:388-394` is the in-repo precedent.
+            -->
             <sympl-message-bar
+              #noAccessBar
               lang="en"
               icon-style="standard"
               message-bar-type="information"
@@ -115,7 +129,13 @@
                     </sympl-tab>
                   }
 
-                  <!-- Tab 5 — Record Delete (18.25). Reserved scaffolding (D-2). -->
+                  <!-- Tab 5 — Record Delete (PTDEL, legacy SystemManager/PatDelete.vb). Implemented by
+                       task 18.25. Same state contract as Move Encounter — [restoredState] in,
+                       (stateChange) out, the shell persisting it — plus `[entryAccessLogID]`, which
+                       hands down the access log `logAccessOnce()` wrote for this tab so the first
+                       deletion chains its exit log off it instead of writing a second entry
+                       (PatDelete.vb:227-230). `(deleteSucceeded)` deliberately does NOT close the page;
+                       see `onRecordDeleteSucceeded`. -->
                   @if (isTabRendered(TabId.RecordDelete)) {
                     <sympl-tab
                       [name]="tabLabel(TabId.RecordDelete)"
@@ -123,7 +143,14 @@
                       [selected]="isTabActive(TabId.RecordDelete)"
                       [attr.data-testid]="testIds.tab + '-' + TabId.RecordDelete"
                     >
-                      <cm-pdm-reserved-tab [tabLabel]="tabLabel(TabId.RecordDelete)"></cm-pdm-reserved-tab>
+                      <cm-record-delete-tab
+                        [functionCode]="tabDescriptor(TabId.RecordDelete)?.functionCode"
+                        [isInquiry]="isInquiryMode"
+                        [restoredState]="restoredRecordDeleteState"
+                        [entryAccessLogID]="AccessLogID"
+                        (stateChange)="onRecordDeleteStateChange($event)"
+                        (deleteSucceeded)="onRecordDeleteSucceeded()"
+                      ></cm-record-delete-tab>
                     </sympl-tab>
                   }
                 </sympl-tabs>
@@ -201,5 +228,38 @@
       (cancelled)="onCancel()"
       [attr.data-testid]="testIds.footer"
     ></cm-form-footer>
+  }
+
+  <!--
+    Record Delete's own footer: Cancel / **Delete**, and nothing else.
+
+    `Delete` occupies the footer's `saveClose` slot rather than a hand-built button. That is deliberate
+    reuse, not a compromise: `cm-form-footer` is the shipped footer every module uses, `saveClose` is its
+    primary-action slot, and a bespoke button in the (otherwise unused) `[actionsEnd]` projection slot
+    would put the page's most consequential action in the one part of the footer no screen in this repo
+    exercises. `[showSave]="false"` because a "delete but stay" state does not exist — the deletion is
+    immediate and irreversible, so there is exactly one mutating action and one exit.
+
+    Routing a *delete* through an output named `save` is the one wart, and `onSave` handles it by
+    dispatching on the active tab — see there. It is safe in the other direction too: the base's
+    Unsaved-Changes modal, whose "Save Changes" button also reaches `onSave`, can never appear on this
+    tab, because Record Delete never sets the dirty flag (`onRecordDeleteStateChange`).
+
+    Destructive styling comes from `.record-delete-footer` re-pointing Alloy's `primarycta` custom
+    properties at the `status-critical` tokens — Alloy publishes no destructive button variant, and
+    re-pointing the tokens the component already reads keeps the theme in charge of the actual colours.
+  -->
+  @if (isTabActive(TabId.RecordDelete)) {
+    <div class="record-delete-footer">
+      <cm-form-footer
+        [mode]="isInquiryMode ? 'inquiry' : 'edit'"
+        [showSave]="false"
+        [showSaveClose]="true"
+        [labels]="{ cancel: 'Cancel', save: 'Save', saveClose: 'Delete', close: 'Close' }"
+        (save)="onSave($event)"
+        (cancelled)="onCancel()"
+        [attr.data-testid]="testIds.footer"
+      ></cm-form-footer>
+    </div>
   }
 </div>

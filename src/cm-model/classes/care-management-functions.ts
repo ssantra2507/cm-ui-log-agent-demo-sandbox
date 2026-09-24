@@ -1445,12 +1445,13 @@ export class CMFunctionsTree {
   /**
    * Patient / Encounter Data — the shared shell behind the five legacy System Manager patient and
    * encounter data-correction utilities. Task 18.27 implements **Move Encounter** (`MVENC`, legacy
-   * `SystemManager/EncMove.vb`); Change Encounter Facility (18.28), Merge Patient (18.26), Merge
-   * Encounter and Record Delete (18.25) are reserved tabs today.
+   * `SystemManager/EncMove.vb`) and task 18.25 implements **Record Delete** (`PTDEL`, legacy
+   * `SystemManager/PatDelete.vb`, whose own entry is immediately below); Change Encounter Facility
+   * (18.28), Merge Patient (18.26) and Merge Encounter are reserved tabs today.
    *
    * One entry for the shell, named after it, because the shell resolves its route and pill key from it.
-   * `IDEdit` is `MVENC` because a `CMModuleFunction` has one primary code and it is the only
-   * implemented tab; each future tab is then gated on its own code inside the component. As those tasks
+   * `IDEdit` is `MVENC` because a `CMModuleFunction` has one primary code and it was the first
+   * implemented tab; each other tab is then gated on its own code inside the component. As those tasks
    * land, each new code needs **its own `CMModuleFunction` entry** here as well (the way
    * `SecureCommentMaintenance` / `ConfidentialityStatementDefinition` do for the System Security
    * shell), because `Navigation.renavigate()` re-resolves the clicked code through
@@ -1492,6 +1493,59 @@ export class CMFunctionsTree {
   };
 
   /**
+   * Record Delete (`PTDEL`, legacy `SystemManager/PatDelete.vb`) — the Patient Data Management shell's
+   * fifth tab, implemented by task 18.25.
+   *
+   * This is the sibling entry `PatientDataManagement`'s doc block above mandates, and it exists for one
+   * concrete reason rather than for symmetry: `Navigation.renavigate()` re-resolves whichever code was
+   * clicked through `getFunctionFromFunctionCode`/`dbValues` **independently** of the shell's own entry,
+   * so a `PTDEL` launch with no `PTDEL` entry resolves to `undefined` and shows the "Available in
+   * desktop application only" toast even though the shell is right there. Every field therefore matches
+   * `PatientDataManagement` — same `DefaultRoute`, same `MidFMNumber: 0`, same two lambdas — exactly the
+   * way `SecureCommentMaintenance`/`ConfidentialityStatementDefinition` mirror `SystemSecurity`. It is
+   * an alias of one shell, not a second screen.
+   *
+   * No `IDView`: `PatDelete.vb` has no inquiry sibling and no inquiry code exists for `PTDEL`, so
+   * `getViewFromEdit` must keep returning `''`. Read-only here is the shell's `isInquiryMode`, and the
+   * real gate on deleting is the per-node-type `CheckAllowDelete` refusal matrix plus the session-scoped
+   * `PatMergeLock` — neither of which is a second function code.
+   *
+   * `FeatureLevel.System` pins `Navigation`'s `lockCheckID` to the constant 1, so the pre-navigation
+   * lock check is a no-op — correct rather than tolerated: at page load there is no record to lock. The
+   * lockable thing is the *patient*, chosen after the page is open, and its lock is the session-scoped
+   * `PatMergeLock(iPtOID, 0, SessionID)` taken at delete time and released in a `finally` on every
+   * outcome (D-4). The screen surfaces the refusal itself (CF-024) rather than relying on `routeToPage`.
+   *
+   * `GetPillKey` returns the function code itself, so a `PTDEL` re-launch matches only a `PTDEL` pill
+   * and an `MVENC` click on an already-open shell falls to the sibling-shell branch, which switches the
+   * tab in place via `pillTabSwitch` instead of opening a second pill. Both codes are registered as one
+   * group in `PILL_TAB_SWITCH_FUNCTION_CODE_GROUPS` (`navigation.ts`) for exactly that.
+   *
+   * `GlobalReference` carries the **function code**, not a Cache global name, and that is deliberate:
+   * every one of the ~34 `FeatureLevel.System` entries in this file does the same (`SD`, `SCM`, `CS`,
+   * `MVENC`, `DJB`, …), because a System-level utility has no single backing global the way
+   * `Registration` has `MPT`/`MPTE`. It is also provably never read on this path — `renavigate()` only
+   * consults `globref` inside the `FeatureLevel.Episode` and `FeatureLevel.Patient` branches
+   * (`navigation.ts:190-208`), while `FeatureLevel.System` short-circuits to the constant `lockCheckID
+   * = 1`, and this code is in a `skipPreNavigationLockCheck` group so that switch is not even reached.
+   * Filling it with a real global would be inventing a mapping that nothing consumes, and leaving it
+   * empty would make this the only System entry in the file without one; it is kept for the shape.
+   */
+  public static RecordDelete: CMModuleFunction = {
+    IDEdit: MidasFunctions.PTDEL,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/patient-data-management/',
+    MidFMNumber: 0,
+    GlobalReference: [MidasFunctions.PTDEL],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  /**
    * System Management -> Interface Status (legacy `SystemManager/InterfaceStatus.vb`).
    *
    * `MPS` is Processor Status Monitor's own function code (`MainMDI/GetFormInstance.vb:640`), which is
@@ -1515,6 +1569,7 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode];
     },
   };
+
   /**
    * Display Jobs (`DJB`, legacy `SystemManager/JobStatus.vb`) — the System Manager utility that lists
    * logged-in MIDAS users and Cache background jobs, and carries the lock-out toggle, license display,
@@ -2468,24 +2523,32 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.CS,
       ClickAction: 'openDefaultRouteFunction',
     },
-    // Patient / Encounter Data — one row today, for MVENC (Move Encounter). The row is required for
-    // three reasons, the same three the System Security rows above document: `isFunctionSupported(MVENC)`
-    // must be true or `routeToPage` refuses to navigate; `openDefaultRouteFunction` has an explicit case
-    // in `sidebar.component.ts`'s `clickEventHandler`, so a **Favorite** on this form launches it
-    // instead of falling through to the default arm's "... is not a valid function." toast; and the
-    // mega-menu leaf below resolves its DisplayName from this list.
+    // Patient / Encounter Data — two rows now, for MVENC (Move Encounter, task 18.27) and PTDEL (Record
+    // Delete, task 18.25). Each implemented tab needs its own row, for the same three reasons the System
+    // Security rows above document: `isFunctionSupported(<code>)` must be true or `routeToPage` refuses
+    // to navigate; `openDefaultRouteFunction` has an explicit case in `sidebar.component.ts`'s
+    // `clickEventHandler`, so a **Favorite** on that tab launches it instead of falling through to the
+    // default arm's "... is not a valid function." toast; and the mega-menu leaf below resolves its
+    // DisplayName from this list.
     //
-    // No `AlternateFunctionCodes` yet: the other four tabs are reserved scaffolding with no function
-    // code of their own, so there is nothing to substitute. As each sibling task lands it adds its code
-    // here (its own row, plus this row's alternates) so a user holding only that code still reaches the
-    // shell.
+    // `AlternateFunctionCodes` cross-references the two so a user holding only one of them still reaches
+    // the shell. The three remaining tabs are reserved scaffolding with no function code of their own,
+    // so there is nothing further to substitute; as each sibling task lands it adds its code here (its
+    // own row, plus every sibling row's alternates).
     //
-    // No `inDevelopmentStatus`: the Move Encounter tab is implemented, and an absent flag defaults to
-    // EnvironmentType.Production (getFunctionStatus), so the entry ships visible.
+    // No `inDevelopmentStatus` on either: both tabs are implemented, and an absent flag defaults to
+    // EnvironmentType.Production (getFunctionStatus), so the entries ship visible.
     {
       DisplayName: 'Patient Encounter Management',
       FunctionCode: MidasFunctions.MVENC,
       ClickAction: 'openDefaultRouteFunction',
+      AlternateFunctionCodes: [MidasFunctions.PTDEL],
+    },
+    {
+      DisplayName: 'Record Delete',
+      FunctionCode: MidasFunctions.PTDEL,
+      ClickAction: 'openDefaultRouteFunction',
+      AlternateFunctionCodes: [MidasFunctions.MVENC],
     },
     // Interface Status — MPS is Processor Status Monitor's code, which is legacy's only way into the
     // form. This row is required for the same three reasons documented above: `isFunctionSupported(MPS)`
@@ -3068,20 +3131,25 @@ export class CareManagementFunctions {
       },
       /*
        * Patient / Encounter Data — one group, one submenu entry, because the five legacy data-correction
-       * utilities are five tabs of one screen rather than five destinations. Only MVENC (Move Encounter)
-       * is implemented today, so there are no alternates to declare yet; as each sibling task lands it
-       * adds its code to both the group's and the submenu's `AlternateFunctionCodes`, the way the
-       * System/User Securities group above does, so a user holding only that code still sees the entry
-       * and lands on the right tab (`menu.service.ts` checks the group's codes to decide whether the
-       * group renders and the submenu's to decide whether the leaf does).
+       * utilities are five tabs of one screen rather than five destinations. Two codes are implemented:
+       * MVENC (Move Encounter, 18.27) and PTDEL (Record Delete, 18.25). PTDEL is declared as an
+       * `AlternateFunctionCodes` entry on both the group and the submenu, the way the System/User
+       * Securities group above declares SCM and CS, so a user who holds *only* PTDEL still sees the entry
+       * and still lands on the shell — `menu.service.ts` checks the group's codes to decide whether the
+       * group renders and the submenu's to decide whether the leaf does, and `openDefaultRouteFunction`
+       * then substitutes the granted alternate for the denied primary before navigating. The three
+       * remaining tabs are reserved scaffolding with no code of their own, so nothing else to declare;
+       * each sibling task appends its code to both arrays as it lands.
        */
       {
         FunctionCode: MidasFunctions.MVENC,
         DisplayName: 'Patient Data Management',
         icon: 'si-user-circle',
+        AlternateFunctionCodes: [MidasFunctions.PTDEL],
         SubMenus: [
           {
             FunctionCode: MidasFunctions.MVENC,
+            AlternateFunctionCodes: [MidasFunctions.PTDEL],
           },
         ],
       },
@@ -3119,7 +3187,7 @@ export class CareManagementFunctions {
       {
         FunctionCode: MidasFunctions.DJB,
         DisplayName: 'System Management Utilities',
-        icon: 'si-activity',
+        icon: 'si-settings',
         SubMenus: [
           {
             FunctionCode: MidasFunctions.DJB,

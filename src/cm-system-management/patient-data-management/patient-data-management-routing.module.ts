@@ -3,8 +3,9 @@ import { Routes } from '@angular/router';
 /**
  * Patient / Encounter Data child routes.
  *
- * Keyed on `:FunctionCode` so one route serves every code the shell answers to — `MVENC` today, and the
- * four sibling utilities' codes as their tasks land. The code decides which tab opens first; the screen
+ * Keyed on `:FunctionCode` so one route serves every code the shell answers to — `MVENC` (18.27) and
+ * `PTDEL` (18.25) today, and the three remaining siblings' codes as their tasks land (Change Encounter
+ * Facility, Merge Patient, Merge Encounter). The code decides which tab opens first; the screen
  * itself is the same in every case, which is what lets a Favorite or a mega-menu entry on any one of
  * them land on the right tab. `CMModuleFunction.GetRouteParams` returns `[baseRoute, functionCode]`, so
  * Navigation builds `/patient-data-management/MVENC`.

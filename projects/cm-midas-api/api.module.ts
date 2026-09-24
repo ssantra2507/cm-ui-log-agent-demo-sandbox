@@ -31,6 +31,7 @@ import { PatientService } from './api/patient.service';
 import { QMService } from './api/qM.service';
 import { RDEService } from './api/rDE.service';
 import { RapidSpellAPIService } from './api/rapidSpellAPI.service';
+import { RecordDeleteService } from './api/recordDelete.service';
 import { RegistrationService } from './api/registration.service';
 import { ReporTrackService } from './api/reporTrack.service';
 import { RiskService } from './api/risk.service';
@@ -73,6 +74,7 @@ import { WorklistService } from './api/worklist.service';
     QMService,
     RDEService,
     RapidSpellAPIService,
+    RecordDeleteService,
     RegistrationService,
     ReporTrackService,
     RiskService,
