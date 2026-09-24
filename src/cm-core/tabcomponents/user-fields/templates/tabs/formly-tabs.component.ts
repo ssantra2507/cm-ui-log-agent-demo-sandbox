@@ -1,4 +1,14 @@
-import { AfterContentChecked, AfterViewInit, Component, inject, OnInit, ViewChild } from '@angular/core';
+import {
+  AfterContentChecked,
+  AfterViewInit,
+  Component,
+  DestroyRef,
+  inject,
+  OnDestroy,
+  OnInit,
+  ViewChild,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FieldType } from '@ngx-formly/core';
 import { TabsetComponent } from 'ngx-bootstrap/tabs';
 import { BehaviorSubject } from 'rxjs';
@@ -37,7 +47,10 @@ import { RulesService } from 'src/cm-services/core/rules.service';
   styleUrls: ['./formly-tabs.component.scss'],
 })
 /** tab component for our formly forms */
-export class FormlyTabTypeComponent extends FieldType implements AfterViewInit, OnInit, AfterContentChecked {
+export class FormlyTabTypeComponent
+  extends FieldType
+  implements AfterViewInit, OnInit, AfterContentChecked, OnDestroy
+{
   /** Actived step of formly tab type component */
   activedStep = 0;
   /** Array to hold the rendered tabs */
@@ -50,6 +63,9 @@ export class FormlyTabTypeComponent extends FieldType implements AfterViewInit, 
   tabMapping = {};
   public ruleService = inject(RulesService);
   public hideStatus = new BehaviorSubject(false);
+  private readonly destroyRef = inject(DestroyRef);
+  /** Single pending tab-visibility re-apply; coalesces the burst of emissions a rule pass fires. */
+  private applyVisibilityTimer: ReturnType<typeof setTimeout> | null = null;
   /** View child of formly tab type component */
   @ViewChild('userFieldFormTabs') formTabs: TabsetComponent;
 
@@ -124,20 +140,38 @@ export class FormlyTabTypeComponent extends FieldType implements AfterViewInit, 
     }
   }
   public handleTabVisibilityCheck() {
-    this.ruleService.tabIsVisibleModel$.subscribe((model: UserFieldsModel) => {
-      if (model?.isVisible.size > 0) {
-        for (const [key, value] of model.isVisible) {
-          if (key === this.field?.fieldGroup[this.tabIndex]?.id?.split('-')[1] && value === false) {
-            this.hideStatus.next(true);
-          } else {
-            this.hideStatus.next(false);
+    this.ruleService.tabIsVisibleModel$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((model: UserFieldsModel) => {
+        if (model?.isVisible.size > 0) {
+          for (const [key, value] of model.isVisible) {
+            if (key === this.field?.fieldGroup[this.tabIndex]?.id?.split('-')[1] && value === false) {
+              this.hideStatus.next(true);
+            } else {
+              this.hideStatus.next(false);
+            }
           }
+          // A rule pass emits once per changed field. Coalesce the burst into a single
+          // deferred re-apply — cancel any still-pending one and reschedule — so we touch the
+          // DOM once per burst instead of queuing an overlapping timeout per emission.
+          // The defer also lets the tabset <li> DOM settle when the rule pass runs before the
+          // tabs have rendered (the deterministic first apply is ngAfterViewInit, post-render).
+          if (this.applyVisibilityTimer) {
+            clearTimeout(this.applyVisibilityTimer);
+          }
+          this.applyVisibilityTimer = setTimeout(() => {
+            this.applyVisibilityTimer = null;
+            this.applyTabVisibility(model);
+          }, 0);
         }
-        // Re-apply header visibility for every tab from the model. Deferred so the tabset
-        // <li> DOM is present even when the rule pass runs before the tabs have rendered.
-        setTimeout(() => this.applyTabVisibility(model), 0);
-      }
-    });
+      });
+  }
+
+  ngOnDestroy() {
+    if (this.applyVisibilityTimer) {
+      clearTimeout(this.applyVisibilityTimer);
+      this.applyVisibilityTimer = null;
+    }
   }
 
   /**
