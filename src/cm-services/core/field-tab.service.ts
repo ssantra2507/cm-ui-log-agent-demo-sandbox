@@ -33,32 +33,13 @@ export class FieldTabService {
   public functionCode: MidasFunctions;
   public elapsStatus: boolean = false;
 
-  /**
-   * Field (Criteria) names may not contain a backtick, tilde, backslash or pipe; all cause downstream
-   * lookup/delimiter failures. The error value lists only the offending characters, e.g. `\ or |`.
-   */
-  private static noInvalidFieldNameCharacters(): ValidatorFn {
-    return (control: FormControl): { invalidFieldNameCharacter: string } | null => {
-      const val = control.value;
-      if (typeof val !== 'string') {
-        return null;
-      }
-      const found = ['`', '~', '\\', '|'].filter((char) => val.includes(char));
-      if (!found.length) {
-        return null;
-      }
-      const message = found.length === 1 ? found[0] : `${found.slice(0, -1).join(', ')} or ${found[found.length - 1]}`;
-      return { invalidFieldNameCharacter: message };
-    };
-  }
-
   public populateFieldTable(rowData): FormGroup {
     return new FormGroup({
       Criteria: new FormControl('', {
         validators: [
           Validators.required,
           this.customValidators.noInvalidCacheCharacters(),
-          FieldTabService.noInvalidFieldNameCharacters(),
+          this.customValidators.noInvalidFieldNameCharacters(),
           Validators.maxLength(80),
           Validators.minLength(1),
         ],

@@ -941,8 +941,8 @@ describe('FieldsTabV2Component', () => {
         // The *control* has to be disabled, not just the cell binding: Alloy's value accessor writes the
         // element's `disabled` from the control's state, after and over the template's own binding.
         expect(row.get('Mandatory')?.disabled).toBeTrue();
-        // And ticked: Alloy renders the check purely off `value`, so forcing it on is what shows the tick.
-        expect(row.get('Mandatory')?.value).toBeTrue();
+        // And unticked: Alloy renders the check purely off `value`, so a greyed box must never show a tick.
+        expect(row.get('Mandatory')?.value).toBeFalse();
         expect(component.isRequiredLocked(row)).toBeTrue();
       });
     });
@@ -956,15 +956,15 @@ describe('FieldsTabV2Component', () => {
       expect(component.isRequiredLocked(row)).toBeFalse();
     });
 
-    /** The forced tick must not survive as a real Required on a type the user *can* leave blank. */
+    /** The forced-off value must not wipe a Required the user chose on a type that allows it. */
     it('re-enables Required and restores the row value when the type becomes answerable again', () => {
-      const [row] = seedRows({ Criteria: 'A', FieldID: 1, ResponseType: 'DATE', Mandatory: false });
+      const [row] = seedRows({ Criteria: 'A', FieldID: 1, ResponseType: 'DATE', Mandatory: true });
       component.onResponseTypeChange(row, 'LABEL');
-      expect(row.get('Mandatory')?.value).toBeTrue();
+      expect(row.get('Mandatory')?.value).toBeFalse();
 
       component.onResponseTypeChange(row, 'DATE');
 
-      expect(row.get('Mandatory')?.value).toBeFalse();
+      expect(row.get('Mandatory')?.value).toBeTrue();
       expect(row.get('Mandatory')?.enabled).toBeTrue();
       expect(component.isRequiredLocked(row)).toBeFalse();
     });
@@ -986,13 +986,13 @@ describe('FieldsTabV2Component', () => {
       expect(component.isRequiredLocked(row)).toBeTrue();
     });
 
-    /** A locked row renders as a ticked, greyed box whatever it held before. */
-    it('shows Required ticked and greyed when the type changes to one that excludes it', () => {
-      const [row] = seedRows({ Criteria: 'A', FieldID: 1, ResponseType: 'DATE', Mandatory: false });
+    /** A locked row renders as an unticked, greyed box whatever it held before. */
+    it('shows Required unticked and greyed when the type changes to one that excludes it', () => {
+      const [row] = seedRows({ Criteria: 'A', FieldID: 1, ResponseType: 'DATE', Mandatory: true });
 
       component.onResponseTypeChange(row, 'LABEL');
 
-      expect(row.get('Mandatory')?.value).toBeTrue();
+      expect(row.get('Mandatory')?.value).toBeFalse();
       expect(row.get('Mandatory')?.disabled).toBeTrue();
       expect(component.isRequiredLocked(row)).toBeTrue();
     });
