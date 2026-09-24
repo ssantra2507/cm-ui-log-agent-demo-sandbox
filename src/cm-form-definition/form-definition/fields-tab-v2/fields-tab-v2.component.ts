@@ -782,12 +782,11 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
 
   /**
    * Required (legacy `Mandatory`) is not answerable for the response types in
-   * `ExcludeList.ExcludeFromMandatory`: those rows show a ticked, greyed box — the value is *forced* on,
-   * not merely locked, because for these types the field is never something the user can leave blank.
+   * `ExcludeList.ExcludeFromMandatory`: those rows show an unticked, greyed box — the value is *forced*
+   * off, not merely locked, so a disabled box never reads as a checked Required.
    *
    * The value the row had before the lock is kept in `mandatoryBeforeLock` so changing the response type
-   * back to an answerable one restores what the user actually chose instead of leaving the forced tick
-   * behind as a real Required.
+   * back to an answerable one restores what the user actually chose.
    *
    * It has to be the *control*, not only the cell's `[disabled]` binding: `sympl-check-box` +
    * `formControlName` resolves Alloy's `SymplValueAccessorDirective`, whose `setDisabledState` writes
@@ -809,9 +808,9 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       if (!this.mandatoryBeforeLock.has(row)) {
         this.mandatoryBeforeLock.set(row, !!mandatory.value);
       }
-      // Set before disabling: the tick is what the user sees, and a disabled control still reports its
-      // value through `getRawValue()`, which is how the save payload is built.
-      mandatory.setValue(true, { emitEvent: false });
+      // Set before disabling: a greyed box must read as "not applicable", never as a checked Required, and a
+      // disabled control still reports its value through `getRawValue()`, which is how the save payload is built.
+      mandatory.setValue(false, { emitEvent: false });
       mandatory.disable({ emitEvent: false });
     } else {
       if (this.mandatoryBeforeLock.has(row)) {
