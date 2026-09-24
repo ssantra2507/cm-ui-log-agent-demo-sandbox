@@ -846,6 +846,23 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     });
   }
 
+  /**
+   * Whether an open Customizations panel is holding unresolved errors, and so has not committed its row
+   * to the FormArray yet. Reveals the panel's own inline errors as a side effect, so the caller only has
+   * to add whatever message suits its own action (`CF-021`).
+   *
+   * Public because the shell's `Preview` has to ask: it can bypass the save path entirely, and nothing
+   * else on that route would ever notice the uncommitted row.
+   */
+  public hasBlockingOpenPanel(): boolean {
+    const blocking = this.blockingPanelRow(null);
+    if (!blocking) {
+      return false;
+    }
+    this.revealPanelErrors(blocking);
+    return true;
+  }
+
   /** Public entry point for external (save-handler) calls to mark all invalid rows as touched on failed save. */
   public markInvalidRowsAsTouched(): void {
     this.revealInvalidRows();

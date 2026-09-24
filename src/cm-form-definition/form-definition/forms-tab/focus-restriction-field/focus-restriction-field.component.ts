@@ -31,6 +31,8 @@ import { FormDefinitionComponent } from '../../formdefinition/form-definition.co
 export class FocusRestrictionFieldComponent implements OnInit, OnChanges, OnDestroy {
   @Input() focusRestrictionValue: string = '';
   @Input() focusRestrictionDropdown: boolean;
+  /** Read-only definition. `focusModal` is local, so `theForm.disable()` never reaches it. */
+  @Input() disabled = false;
   @ViewChild('Description') tooltip: TooltipDirective;
   @Output() ClickFocusRestrictionText = new EventEmitter<string>();
   @Output() SelectedData = new EventEmitter<string>();
@@ -56,7 +58,7 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges, OnDest
   }
   ngOnInit(): void {
     this.focusModal = new FormGroup({
-      focusRestricationField: new FormControl(this.focusRestrictionValue),
+      focusRestricationField: new FormControl({ value: this.focusRestrictionValue, disabled: this.disabled }),
     });
     this.dictionaryService.getfocusOutObs().subscribe(() => {
       this.listDisable = false;
@@ -92,6 +94,13 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges, OnDest
     if (this.focusRestrictionValue) {
       this.closeIcon = true;
     }
+    // `emitEvent: false`: a `valueChanges` emit here would fire the dictionary lookup and open the list.
+    const field = this.focusModal?.get('focusRestricationField');
+    if (field && this.disabled && field.enabled) {
+      field.disable({ emitEvent: false });
+    } else if (field && !this.disabled && field.disabled) {
+      field.enable({ emitEvent: false });
+    }
   }
 
   ngOnDestroy() {
@@ -110,6 +119,9 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges, OnDest
   }
 
   onClickFocusRestriction() {
+    if (this.disabled) {
+      return;
+    }
     this.ClickFocusRestrictionText.emit();
   }
 
