@@ -106,6 +106,15 @@
   }
 }
 
+/*
+ * Outer row for the patient chip + "Change patient" link.
+ * `gap: 0.75rem` matches `.patient-info-row` in `move-encounter-tab.component.scss:81` — without it
+ * the link sits flush against the card border. Also provides the row-gap for the wrapped layout.
+ */
+.patient-info-row {
+  gap: 0.75rem;
+}
+
 /* ── Patient chip action links (zero padding, matching move-encounter sibling) ────────────────── */
 
 ::ng-deep .patient-info-link .sympl-tertiary-button--xs,
