@@ -1207,7 +1207,12 @@ export class FormDefinitionComponent
       // preview has to come down first — a modal lives outside this component's view and would
       // otherwise hang over wherever the user lands (`CF-005`).
       this.closePreviewModal();
-      this.afterSuccessfulSave();
+      // `noAccessLog: true` - the Modify entry for this save was already posted in `saveDefinition`,
+      // before the save request went out. Letting the base class call `accessLogAdd` here as well would
+      // fire a *second* POST on the line immediately preceding its own `router.navigate()`, which
+      // `ngOnDestroy` -> `subSink.unsubscribe()` then cancels as the component is torn down
+      // (AB#1731676/AB#1733989) - that is the "accesslog call getting cancelled on Save & close" symptom.
+      this.afterSuccessfulSave(true);
     }
   }
 
@@ -1511,7 +1516,8 @@ export class FormDefinitionComponent
       showUnresolvedErrorsModal(this.modalService);
       return;
     }
-    // Read-only definition: nothing to save, and the trial `Save` is withheld (B-9).
+    // Read-only definition: nothing to save, so open straight away. The preview body and its trial
+    // `Save` stay enabled - neither persists anything.
     if (this.isInquiryMode) {
       this.revealPreview();
       return;
@@ -1540,8 +1546,8 @@ export class FormDefinitionComponent
    *
    * Scope of that guard, precisely: `previewRef` is a **per-instance** field, so it prevents a second
    * preview from *this* pill only, not app-wide. Two Form Definition pills each holding a preview is
-   * nonetheless unreachable through the UI — the modal is 96vw × 94dvh over a backdrop
-   * (`cm-core/styles/modal.scss`), which covers the footer pill bar, so the preview must be closed
+   * nonetheless unreachable through the UI — the modal fills the viewport (100vw × 100dvh,
+   * `cm-core/styles/modal.scss`), which covers the footer pill bar, so the preview must be closed
    * before another pill can be activated. If that modal ever stops covering the pill bar, this guard
    * needs to move to shared state (B-11).
    *
@@ -1565,9 +1571,8 @@ export class FormDefinitionComponent
    * worded the other way round (`chkBlockRules` → `PreviewBlockRules`), and it is a *preview* setting
    * only — nothing about it is persisted with the definition.
    *
-   * The trial `Save` is withheld in inquiry mode: it runs on-save rule evaluation against the user's
-   * entries and persists nothing (legacy's `FormDataSave()` always returns `False`), but a read-only
-   * viewer has no business entering data at all.
+   * `allowTrialSave` is passed through for information only: the trial `Save` persists nothing
+   * (legacy's `FormDataSave()` always returns `False`), so it stays enabled even in inquiry mode.
    */
   private openPreviewModal(): void {
     // `CF-024` — a negative pill slot is a client-side discriminator; the preview's `UserForm_Init`
