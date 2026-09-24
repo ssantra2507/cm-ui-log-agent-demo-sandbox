@@ -258,8 +258,8 @@ export class GeneralComponent
   public addRow(gridIndex: number, item: UntypedFormGroup): void {
     this.currentRow = gridIndex;
     const eventGrid = {
-      DateOfEvent: ['', [this.customValidators.dateSyntaxValidator(), this.customValidators.conditionallyRequired()]],
-      Event: ['', [this.customValidators.conditionallyRequired()]],
+      DateOfEvent: ['', [this.customValidators.dateSyntaxValidator(), this.customValidators.qmConditionallyRequired()]],
+      Event: ['', [this.customValidators.qmConditionallyRequired()]],
       Outcome: [''],
       QMReviewer: [''],
       Significance: [''],
