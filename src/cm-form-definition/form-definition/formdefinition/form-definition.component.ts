@@ -669,13 +669,15 @@ export class FormDefinitionComponent
       return true;
     }
     this.addInvalidTab('rulesTab');
-    // Switch to Rules so the popup's post-dismiss select/scroll/focus lands on a visible grid, then let the
-    // grid remeasure — it caches 0px while its panel is hidden (see `RulesTabComponent.repaintGrid`).
+    // Switch to Rules so the popup's post-dismiss select/scroll/focus lands on a visible grid. The grid's
+    // 0px-while-hidden remeasure is not triggered from here: `selectTab` clicks the Alloy tab button, which
+    // makes `sympl-tabs` emit `selectedTabWithInfo` -> `tabSelect`, and that handler calls `repaintGrid()`
+    // once the panel is actually the visible one. Repainting here as well would measure ahead of that
+    // switch and re-cache the same 0px the repaint exists to correct (see `RulesTabComponent.repaintGrid`).
     const rulesTabIndex = this.getTabReferences()?.ByField?.rulesTab;
     if (rulesTabIndex >= 0 && this.activeIndex !== 'Rules') {
       this.activeIndex = 'Rules';
       this.selectTab(rulesTabIndex);
-      this.rulesTab.repaintGrid();
     }
     // The save was abandoned, not completed, so re-enable the Save button (mirrors `processInvalidSave`).
     this.saveClicked = false;
@@ -910,6 +912,9 @@ export class FormDefinitionComponent
         (response: FocusCriteriaDefn) => {
           if ((!this.isNewFormSlot && response.OID === this.formOID) || this.isNewFormSlot) {
             this.formDefinitionService.fieldActiveStatusChanged = false;
+            // Only a save that actually landed suppresses the Cancel entry - see the note at the end of
+            // this method.
+            this.AccessLogSaved = true;
             this.saveAndContinueMessage(response);
           } else {
             this.handleError('Save Failed!', 'Unable to save the form');
@@ -938,6 +943,7 @@ export class FormDefinitionComponent
         (response: number) => {
           if ((!this.isNewFormSlot && response === this.formOID) || this.isNewFormSlot) {
             this.formDefinitionService.fieldActiveStatusChanged = false;
+            this.AccessLogSaved = true;
             this.saveAndContinueMessage(response);
           } else {
             this.handleError('Save Failed!', 'Unable to save the form');
@@ -950,7 +956,11 @@ export class FormDefinitionComponent
         }
       );
     }
-    this.AccessLogSaved = true;
+    // `AccessLogSaved` is deliberately NOT set here. It used to be, which meant a save that errored out or
+    // failed the OID check still marked the page as "saved" - `closeAccessLog` fires on `!AccessLogSaved`,
+    // so the Cancel entry that should record "the user left without persisting anything" was suppressed and
+    // the failed attempt left no closing audit row at all. Both success handlers above set it instead, which
+    // is the same success-side-only rule `afterAccessLoggedSave` documents (modulecomponent.ts:1337-1349).
   }
 
   /**
