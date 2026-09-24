@@ -96,7 +96,6 @@ describe('ImportReportDocumentComponent', () => {
   it('should create and open on the file-selection step', () => {
     expect(component).toBeTruthy();
     expect(component.step()).toBe('select');
-    expect(component.canConfirm).toBeFalse();
   });
 
   describe('file selection', () => {
@@ -130,7 +129,6 @@ describe('ImportReportDocumentComponent', () => {
       expect(component.step()).toBe('select');
       expect(component.errorMessage()).toBe('Not a ReporTrack file.');
       expect(component.selectedFile()).toBeNull();
-      expect(component.canConfirm).toBeFalse();
     });
 
     /** No server Message falls back to the generic "not a valid definition" wording. */
@@ -195,13 +193,12 @@ describe('ImportReportDocumentComponent', () => {
 
       component.onVersionContinue();
 
-      // Advanced to the name pane from the cached inspect result — no second Inspect call.
+      // Advanced to the (blank) name pane — no second Inspect call.
       expect(component.step()).toBe('name');
-      // Legacy always uppercases the rename field (`ReportName.vb` `KeyPress`), so a seeded suggestion
-      // is normalized too, not just what the user types.
-      expect(component.newName()).toBe('MONTHLY_CENSUS');
+      expect(component.newName()).toBe('');
       expect(reportingService.inspectReportDocumentImport).toHaveBeenCalledTimes(1);
 
+      component.newName.set('MONTHLY_CENSUS');
       component.confirm();
 
       expect(reportingService.importReportDocument).toHaveBeenCalledWith(
@@ -229,60 +226,13 @@ describe('ImportReportDocumentComponent', () => {
       expect(component.step()).toBe('version');
     });
 
-    /** Continue with a name ALREADY seeded (e.g. re-shown defensively on import) skips re-seeding it. */
-    it('should advance straight to the name pane when a name is already seeded', () => {
-      reportingService.inspectReportDocumentImport.and.returnValue(
-        of(
-          inspect({
-            Status: ReportDocumentImportStatus.VersionMismatchOlderNeedsConfirm,
-            Message: 'Do you wish to continue?',
-          })
-        )
-      );
-
-      component.onFileChosen(fileEvent());
-      component.newName.set('ALREADY_TYPED');
-
-      component.onVersionContinue();
-
-      expect(component.step()).toBe('name');
-      expect(component.newName()).toBe('ALREADY_TYPED');
-    });
-
-    /**
-     * A taken name comes back from Inspect as `Success` + `SuggestedNameIsUnique: false`, NOT as
-     * `NameNotUnique` — so the flag is what has to be tested (`ReporTrackController.cs:1451-1459`).
-     */
-    it('should flag a taken suggested name and block Import until it changes', () => {
-      reportingService.inspectReportDocumentImport.and.returnValue(
-        of(inspect({ SuggestedNameIsUnique: false }))
-      );
-
-      component.onFileChosen(fileEvent());
-
-      expect(component.step()).toBe('name');
-      expect(component.nameError()).toContain('already exists');
-      expect(component.canConfirm).toBeFalse();
-    });
-
-    /** Defensive: the same pane must handle an explicit `NameNotUnique` status from Inspect. */
-    it('should flag an explicit NameNotUnique inspect status', () => {
-      reportingService.inspectReportDocumentImport.and.returnValue(
-        of(inspect({ Status: ReportDocumentImportStatus.NameNotUnique, Message: 'X already exists.' }))
-      );
-
-      component.onFileChosen(fileEvent());
-
-      expect(component.step()).toBe('name');
-      expect(component.nameError()).toContain('already exists');
-    });
-
     /** The name pane's Import button opens the "cannot be undone" confirm popup, not the server call itself. */
     it('should open the cannot-be-undone confirm popup without calling Import yet', () => {
       reportingService.inspectReportDocumentImport.and.returnValue(of(inspect()));
       confirmRefWith(undefined);
 
       component.onFileChosen(fileEvent());
+      component.newName.set('MONTHLY_CENSUS');
       component.goToConfirm();
 
       expect(mockModalService.show).toHaveBeenCalled();
@@ -295,6 +245,7 @@ describe('ImportReportDocumentComponent', () => {
       const hidden = confirmRefWith('No');
 
       component.onFileChosen(fileEvent());
+      component.newName.set('MONTHLY_CENSUS');
       component.goToConfirm();
       hidden.next(undefined);
 
@@ -307,6 +258,7 @@ describe('ImportReportDocumentComponent', () => {
       const hidden = confirmRefWith('Yes');
 
       component.onFileChosen(fileEvent());
+      component.newName.set('MONTHLY_CENSUS');
       component.goToConfirm();
       hidden.next(undefined);
 
@@ -315,8 +267,8 @@ describe('ImportReportDocumentComponent', () => {
 
     /**
      * A name that is nothing BUT underscores (e.g. all-whitespace/punctuation before normalizing) still
-     * passes `canConfirm` (non-blank), but stripping trailing underscores at confirm-time empties it —
-     * the popup must never open on an empty name.
+     * passes the trimmed-name check in `goToConfirm`, but stripping trailing underscores at confirm-time
+     * empties it — the popup must never open on an empty name.
      */
     it('should not open the confirm popup when stripping trailing underscores empties the name', fakeAsync(() => {
       reportingService.inspectReportDocumentImport.and.returnValue(of(inspect()));
@@ -324,24 +276,12 @@ describe('ImportReportDocumentComponent', () => {
       component.onFileChosen(fileEvent());
       component.onNameChange('___');
       tick(300);
-      expect(component.canConfirm).toBeTrue();
 
       component.goToConfirm();
 
       expect(mockModalService.show).not.toHaveBeenCalled();
       expect(reportingService.importReportDocument).not.toHaveBeenCalled();
     }));
-
-    /** `SuggestedName` empty (a bare `_VIEW` name) falls back to `NameInFile`. */
-    it('should fall back to the name in the file when no suggestion came back', () => {
-      reportingService.inspectReportDocumentImport.and.returnValue(
-        of(inspect({ SuggestedName: '', NameInFile: 'Raw name' }))
-      );
-
-      component.onFileChosen(fileEvent());
-
-      expect(component.newName()).toBe('RAW_NAME');
-    });
 
     /** A transport failure on Inspect is reported, not swallowed, and the file is dropped. */
     it('should report a failed inspect and clear the selection', () => {
@@ -364,14 +304,12 @@ describe('ImportReportDocumentComponent', () => {
     it('should clear the collision when the edited name is unique', fakeAsync(() => {
       component.onNameChange('Fresh name');
       expect(component.checkingName()).toBeTrue();
-      expect(component.canConfirm).toBeFalse();
 
       tick(300);
 
       expect(reportingService.reportDocumentNameIsUnique).toHaveBeenCalledWith('FRESH_NAME', false);
       expect(component.checkingName()).toBeFalse();
       expect(component.nameError()).toBe('');
-      expect(component.canConfirm).toBeTrue();
     }));
 
     /** Verifies a taken name is surfaced inline and keeps Import gated (CF-001). */
@@ -383,7 +321,6 @@ describe('ImportReportDocumentComponent', () => {
 
       expect(component.nameError()).toContain('already exists');
       expect(component.nameFieldError).toContain('already exists');
-      expect(component.canConfirm).toBeFalse();
     }));
 
     /** Verifies a blank name gates Import without firing a pointless uniqueness call. */
@@ -392,12 +329,13 @@ describe('ImportReportDocumentComponent', () => {
       tick(300);
 
       expect(reportingService.reportDocumentNameIsUnique).not.toHaveBeenCalled();
-      expect(component.canConfirm).toBeFalse();
+      expect(component.newName().trim()).toBe('');
     }));
 
     /** CF-001 — a blank name must say why it blocks Import, not just block it. */
     it('should surface "Required" for a blank name', fakeAsync(() => {
       component.onNameChange('');
+      component.goToConfirm();
       tick(300);
 
       expect(component.nameFieldError).toBe('Required');
@@ -421,22 +359,21 @@ describe('ImportReportDocumentComponent', () => {
       tick(300);
 
       expect(component.nameError()).toBe('');
-      expect(component.canConfirm).toBeTrue();
     }));
   });
 
-  describe('onNameInput (DOM-level 25-char clamp)', () => {
+  describe('onNameInput (DOM-level 20-char clamp)', () => {
     /**
-     * `sympl-text-field` never reflects `maxchar` onto its inner input as a real `maxlength`, so nothing
-     * stops the browser from accepting more than 25 keystrokes. `onNameInput` has to write the clamped
-     * value straight back onto the native input, not just onto the `newName` signal.
+     * `sympl-text-field` never reflects `maxchar` onto its inner input as a real `maxlength`, so this
+     * rewrite is only the second line of defense (paste/IME) — `onNameKeydown` below is the actual hard
+     * stop that keeps the keystroke from ever reaching the native input past the cap.
      */
-    it('should clamp the native input value to 25 characters', () => {
+    it('should clamp the native input value to 20 characters', () => {
       const inputEl = { value: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' } as HTMLInputElement;
 
       component.onNameInput({ target: inputEl } as unknown as Event);
 
-      expect(inputEl.value.length).toBe(25);
+      expect(inputEl.value.length).toBe(20);
       expect(inputEl.value).toBe(component.newName());
     });
 
@@ -453,6 +390,62 @@ describe('ImportReportDocumentComponent', () => {
     });
   });
 
+  describe('onNameKeydown (hard stop at the cap)', () => {
+    function keydownEvent(key: string, inputEl: Partial<HTMLInputElement>): KeyboardEvent {
+      return {
+        key,
+        ctrlKey: false,
+        metaKey: false,
+        altKey: false,
+        target: inputEl,
+        preventDefault: jasmine.createSpy('preventDefault'),
+      } as unknown as KeyboardEvent;
+    }
+
+    it('should block a printable keystroke once the field is at the cap', () => {
+      const inputEl = { value: 'A'.repeat(20), selectionStart: 20, selectionEnd: 20 } as HTMLInputElement;
+      const event = keydownEvent('x', inputEl);
+
+      component.onNameKeydown(event);
+
+      expect(event.preventDefault).toHaveBeenCalled();
+    });
+
+    it('should allow a printable keystroke below the cap', () => {
+      const inputEl = { value: 'A'.repeat(19), selectionStart: 19, selectionEnd: 19 } as HTMLInputElement;
+      const event = keydownEvent('x', inputEl);
+
+      component.onNameKeydown(event);
+
+      expect(event.preventDefault).not.toHaveBeenCalled();
+    });
+
+    it('should allow typing over a selection at the cap (replace, not append)', () => {
+      const inputEl = { value: 'A'.repeat(20), selectionStart: 5, selectionEnd: 10 } as HTMLInputElement;
+      const event = keydownEvent('x', inputEl);
+
+      component.onNameKeydown(event);
+
+      expect(event.preventDefault).not.toHaveBeenCalled();
+    });
+
+    it('should never block non-printable / modified keys (Backspace, Ctrl+V, arrows)', () => {
+      const inputEl = { value: 'A'.repeat(20), selectionStart: 20, selectionEnd: 20 } as HTMLInputElement;
+
+      const backspace = keydownEvent('Backspace', inputEl);
+      component.onNameKeydown(backspace);
+      expect(backspace.preventDefault).not.toHaveBeenCalled();
+
+      const arrow = keydownEvent('ArrowLeft', inputEl);
+      component.onNameKeydown(arrow);
+      expect(arrow.preventDefault).not.toHaveBeenCalled();
+
+      const ctrlV = { ...keydownEvent('v', inputEl), ctrlKey: true } as unknown as KeyboardEvent;
+      component.onNameKeydown(ctrlV);
+      expect(ctrlV.preventDefault).not.toHaveBeenCalled();
+    });
+  });
+
   describe('ReportDocumentImportStatus branches — import', () => {
     let emitted: ImportReportDocumentOutcome[];
 
@@ -460,6 +453,8 @@ describe('ImportReportDocumentComponent', () => {
       emitted = [];
       component.imported.subscribe((outcome) => emitted.push(outcome));
       component.onFileChosen(fileEvent());
+      // Bypasses the live uniqueness debounce — that pipeline is covered by its own describe block.
+      component.newName.set('MONTHLY_CENSUS');
     });
 
     /** Success: emit once and close, so the caller refreshes exactly once. */
@@ -521,6 +516,7 @@ describe('ImportReportDocumentComponent', () => {
     it('should fall back to the inspected file type when the server omits IsDocument', () => {
       reportingService.inspectReportDocumentImport.and.returnValue(of(inspect({ IsDocument: true })));
       component.onFileChosen(fileEvent());
+      component.newName.set('MONTHLY_CENSUS');
       reportingService.importReportDocument.and.returnValue(of(importResult({ IsDocument: undefined as any })));
 
       component.confirm();

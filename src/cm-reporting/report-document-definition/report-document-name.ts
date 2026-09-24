@@ -3,8 +3,11 @@
  * rename field and the Duplicate dialog's copy name. One owner so the two can never drift apart.
  */
 
-/** Legacy `ReportName.vb:111` — `txtReportName.MaxLength = 25`. */
-export const REPORT_DOCUMENT_NAME_MAX_LENGTH = 25;
+/**
+ * Legacy `ReportName.vb:111` sets `txtReportName.MaxLength = 25`; the web Import/Duplicate name field is
+ * intentionally tighter at 20 (product decision, not a legacy port).
+ */
+export const REPORT_DOCUMENT_NAME_MAX_LENGTH = 20;
 
 /** Punctuation/symbols `CheckReport()` substitutes to `_` (`ReportName.vb:322`). */
 const SUBSTITUTED_CHARS = new Set('~`@#$%^&*()-{};\':"/<>,.=|\\!?[]'.split(''));

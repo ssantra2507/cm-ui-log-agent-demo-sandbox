@@ -14,7 +14,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Subject, of } from 'rxjs';
 import { catchError, debounceTime, distinctUntilChanged, map, switchMap, take } from 'rxjs/operators';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-import { NgxSpinnerService } from 'ngx-spinner';
+import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import {
   ReportDocumentImportInspectResult,
   ReportDocumentImportResult,
@@ -28,7 +28,11 @@ import {
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
 import { Utilities } from 'src/cm-core/classes/utilities';
-import { normalizeReportDocumentName, stripTrailingUnderscores } from '../report-document-name';
+import {
+  normalizeReportDocumentName,
+  REPORT_DOCUMENT_NAME_MAX_LENGTH,
+  stripTrailingUnderscores,
+} from '../report-document-name';
 import { ImportReportDocumentTestIds } from './import-report-document.testids';
 
 /** What the caller receives once — and only once — the server has actually imported the definition. */
@@ -52,6 +56,13 @@ export type ImportReportDocumentStep = 'select' | 'version' | 'name';
 const NAME_CHECK_DEBOUNCE_MS = 300;
 
 /**
+ * Scoped so `spinner.show()` here only toggles the `<ngx-spinner>` declared inside THIS dialog's own
+ * template (see the .html), not the unnamed one the parent list page declares — that one lives in the
+ * list page's DOM subtree, which sits visually behind the bs-modal this dialog renders in.
+ */
+const IMPORT_SPINNER_NAME = 'importReportDocumentSpinner';
+
+/**
  * Import Report/Document dialog for the Report & Document Definition landing list (17.13, `RTKI`).
  *
  * Legacy source: `SQLReporting/ReporTrackUtilities.vb` `ReportImport` (`:712-922`) plus its `GetNewName`
@@ -72,7 +83,7 @@ const NAME_CHECK_DEBOUNCE_MS = 300;
 @Component({
   selector: 'cm-import-report-document',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule],
+  imports: [CommonModule, NgxSpinnerModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './import-report-document.component.html',
   styleUrl: './import-report-document.component.scss',
@@ -84,6 +95,7 @@ export class ImportReportDocumentComponent implements OnDestroy {
   private spinner = inject(NgxSpinnerService);
 
   readonly testIds = ImportReportDocumentTestIds;
+  readonly spinnerName = IMPORT_SPINNER_NAME;
 
   /** Emits once on a successful (or partially successful) import. Never emits on cancel/close. */
   readonly imported = new EventEmitter<ImportReportDocumentOutcome>();
@@ -109,20 +121,15 @@ export class ImportReportDocumentComponent implements OnDestroy {
    */
   private confirmOverride = false;
 
+  /** Empty by default — the user types the name; nothing is auto-suggested from the file. */
   readonly newName = signal('');
   readonly nameError = signal('');
   readonly checkingName = signal(false);
+  /** Set once Import is clicked at least once — gates when a blank field shows "Required". */
+  readonly submitted = signal(false);
 
   /** The file's parsed type — carried through to the outcome so the caller can word its toast. */
   private isDocument = false;
-
-  /**
-   * The pre-flight result, kept so the version pane can advance to the name pane without a second
-   * Inspect: one Inspect already returns the parsed name AND its uniqueness alongside the version verdict
-   * (`ReporTrackController.cs:1451-1459`), and re-inspecting would re-upload and re-sniff the whole file
-   * to learn nothing new.
-   */
-  private lastInspect: ReportDocumentImportInspectResult | null = null;
 
   private readonly nameInput$ = new Subject<string>();
 
@@ -189,7 +196,7 @@ export class ImportReportDocumentComponent implements OnDestroy {
     this.nameError.set('');
     this.newName.set('');
     this.confirmOverride = false;
-    this.lastInspect = null;
+    this.submitted.set(false);
     this.step.set('select');
   }
 
@@ -212,7 +219,6 @@ export class ImportReportDocumentComponent implements OnDestroy {
 
   private applyInspect(result: ReportDocumentImportInspectResult): void {
     this.isDocument = !!result?.IsDocument;
-    this.lastInspect = result ?? null;
     switch (result?.Status) {
       case ReportDocumentImportStatus.InvalidFile:
         // Legacy's "Import Canceled." message. The file is dropped so only a NEW pick can proceed.
@@ -232,26 +238,19 @@ export class ImportReportDocumentComponent implements OnDestroy {
         return;
 
       default:
-        // Success, and defensively NameNotUnique — which Inspect does not currently return, reporting a
-        // taken name as Success + `SuggestedNameIsUnique: false` instead.
-        this.enterNameStep(result);
+        this.enterNameStep();
         return;
     }
   }
 
   /**
-   * Seed the rename field. `SuggestedName` is `NameInFile` with a trailing `_VIEW` stripped
-   * (`GetNewName`, `:945-949`); `NameInFile` is the fallback when the strip left nothing.
+   * Advance to the name pane. Deliberately does NOT seed the field from `SuggestedName`/`NameInFile` —
+   * the user types the name; nothing is auto-suggested from the file.
    */
-  private enterNameStep(result: ReportDocumentImportInspectResult): void {
-    const seeded = normalizeReportDocumentName(
-      (result?.SuggestedName || result?.NameInFile || '').trim()
-    );
-    this.newName.set(seeded);
-    const taken =
-      result?.Status === ReportDocumentImportStatus.NameNotUnique ||
-      (!!seeded && result?.SuggestedNameIsUnique === false);
-    this.nameError.set(taken ? `${seeded} already exists.  Enter a different name.` : '');
+  private enterNameStep(): void {
+    this.newName.set('');
+    this.nameError.set('');
+    this.submitted.set(false);
     this.step.set('name');
   }
 
@@ -270,20 +269,15 @@ export class ImportReportDocumentComponent implements OnDestroy {
     }
     this.confirmOverride = true;
     this.versionMessage.set('');
-    // No second Inspect — `lastInspect` already holds the parsed name and its uniqueness.
-    if (this.lastInspect && !this.newName()) {
-      this.enterNameStep(this.lastInspect);
-      return;
-    }
-    this.step.set('name');
+    this.enterNameStep();
   }
 
   // ---- Step 3: name and import
 
   onNameChange(rawValue: string): void {
     // Blank-ness is checked on the RAW input, before normalizing: `normalizeName` turns whitespace into
-    // `_`, so a whitespace-only value must not reach it — it would stop looking blank ("___") and both
-    // wrongly fire a uniqueness check and leave `canConfirm` gated on a non-empty string of underscores.
+    // `_`, so a whitespace-only value must not reach it — it would stop looking blank ("___") and wrongly
+    // fire a uniqueness check against a non-empty string of underscores.
     const raw = rawValue ?? '';
     this.nameError.set('');
     if (!raw.trim()) {
@@ -301,8 +295,10 @@ export class ImportReportDocumentComponent implements OnDestroy {
    * `sympl-text-field` has no native `maxlength` reflected onto its inner input (`maxchar` only drives its
    * own counter/validity, never truncates), so `[value]="newName()"` re-clamping through the Stencil prop
    * round-trip is the only signal-side enforcement — not visible fast enough while typing. Writing the
-   * ALREADY-normalized (25-char-capped) value straight back onto the real native input here, synchronously
-   * in the same `input` event, clamps what is on screen immediately rather than waiting on that round-trip.
+   * ALREADY-normalized (`REPORT_DOCUMENT_NAME_MAX_LENGTH`-capped) value straight back onto the real native
+   * input here, synchronously in the same `input` event, clamps what is on screen immediately rather than
+   * waiting on that round-trip. `onNameKeydown` below is the actual hard stop — this rewrite is a second
+   * line of defense (e.g. paste), not the primary enforcement.
    */
   onNameInput(event: Event): void {
     const inputEl = event.target as HTMLInputElement | null;
@@ -313,26 +309,32 @@ export class ImportReportDocumentComponent implements OnDestroy {
   }
 
   /**
-   * CF-001 — a blank name was already blocking `canConfirm` with no error affordance saying why. `nameError`
-   * itself stays reserved for the async taken-name check, so a blank field does not need to wait on that
-   * check (or its debounce) before showing anything.
+   * Hard stop at the cap, independent of `onNameInput`'s post-hoc clamp: that rewrite races
+   * `sympl-text-field`'s own render of its inner `sympl-input`, which can repaint the field with the
+   * raw, un-clamped, un-uppercased keystroke on the next tick — visibly letting typing run past
+   * `REPORT_DOCUMENT_NAME_MAX_LENGTH` in lowercase. Blocking the keystroke here, before it ever reaches
+   * the DOM value, removes the race instead of racing it. A selection (drag-select or select-all) is
+   * always let through so replacing text at the cap still works.
    */
-  get nameFieldError(): string {
-    return this.newName().trim() ? this.nameError() : 'Required';
+  onNameKeydown(event: KeyboardEvent): void {
+    if (event.key.length !== 1 || event.ctrlKey || event.metaKey || event.altKey) {
+      return;
+    }
+    const inputEl = event.target as HTMLInputElement | null;
+    const hasSelection = !!inputEl && inputEl.selectionStart !== inputEl.selectionEnd;
+    const currentLength = inputEl?.value?.length ?? this.newName().length;
+    if (!hasSelection && currentLength >= REPORT_DOCUMENT_NAME_MAX_LENGTH) {
+      event.preventDefault();
+    }
   }
 
   /**
-   * Import stays gated on a non-blank, known-unique name that is not mid-check — CF-001: the inline error
-   * is rendered next to the field AND blocks the action, rather than being wired and never surfaced.
+   * CF-001 — `Required` shows only once `submitted` (Import clicked at least once) — the field starts
+   * blank by design, and flashing "Required" before the user has typed anything would be a false alarm,
+   * not a validation result.
    */
-  get canConfirm(): boolean {
-    return (
-      !!this.selectedFile() &&
-      this.newName().trim().length > 0 &&
-      !this.nameError() &&
-      !this.checkingName() &&
-      !this.busy()
-    );
+  get nameFieldError(): string {
+    return this.newName().trim() ? this.nameError() : this.submitted() ? 'Required' : '';
   }
 
   /**
@@ -340,9 +342,15 @@ export class ImportReportDocumentComponent implements OnDestroy {
    * import actually runs, as its own stacked popup rather than a fourth pane — the same `MessageComponent`
    * nested-modal pattern `attachfile.component.ts:582-598` and this screen's own `showDeleteConfirm`
    * (`report-document-definition.component.ts:453-478`) already use.
+   *
+   * Import is never disabled by name validity — clicking it blank surfaces `nameFieldError`'s `Required`
+   * instead. It still no-ops while the live uniqueness check is in flight, while a taken name is known, or
+   * while `busy`, since none of those are safe to submit.
    */
   goToConfirm(): void {
-    if (!this.canConfirm) {
+    this.submitted.set(true);
+    const trimmed = this.newName().trim();
+    if (!trimmed || this.checkingName() || this.busy() || !!this.nameError() || !this.selectedFile()) {
       return;
     }
     this.newName.set(stripTrailingUnderscores(this.newName()));
@@ -373,24 +381,24 @@ export class ImportReportDocumentComponent implements OnDestroy {
 
   confirm(): void {
     const file = this.selectedFile();
-    if (!file || !this.canConfirm) {
+    if (!file || !this.newName().trim() || this.checkingName() || this.busy() || !!this.nameError()) {
       return;
     }
     this.busy.set(true);
     this.errorMessage.set('');
-    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    this.spinner.show(IMPORT_SPINNER_NAME, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.reportingService
       .importReportDocument(file, this.newName().trim(), this.confirmOverride)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (result) => {
           this.busy.set(false);
-          this.spinner.hide();
+          this.spinner.hide(IMPORT_SPINNER_NAME);
           this.applyImport(result);
         },
         error: (error: unknown) => {
           this.busy.set(false);
-          this.spinner.hide();
+          this.spinner.hide(IMPORT_SPINNER_NAME);
           // 400 bodies are plain strings (no file / over 25 MB / empty name) — surfaced verbatim.
           this.errorMessage.set(
             ImportReportDocumentComponent.serverText(error, 'The import could not be completed.')

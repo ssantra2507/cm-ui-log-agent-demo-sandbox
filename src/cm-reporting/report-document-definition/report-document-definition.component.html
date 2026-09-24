@@ -64,7 +64,7 @@
                 <!-- "Filter by" sits ABOVE the chips, level with "Search by name", and reuses Alloy's own
                      `sympl-label__text` class (the repo's convention for a standalone label) so the two
                      labels are typographically identical instead of approximated. -->
-                <label class="sympl-label__text type-filter-label">Filter by</label>
+                <sympl-label text="Filter by" class="type-filter-label"></sympl-label>
                 <div class="type-chip-row" role="group" aria-label="Filter by type">
                   <button
                     type="button"
@@ -130,7 +130,7 @@
               <!-- Create is a MENU button, not a split button: the design shows one unified control whose
                    whole surface opens the flyout, whereas `sympl-split-button` splits into a default action
                    plus a chevron half and would fire a primary action on the left click. So it is a
-                   `sympl-primary-button` anchoring a `sympl-contextual-menu`, the same pairing 17.1's list
+                   `sympl-primary-button` anchoring a `sympl-tiered-menu`, the same button pairing 17.1's list
                    uses for its row menu.
                    Two options only — Report / Document — because this screen is the union of exactly two
                    dictionary sets; legacy's third type (Linked Document) is not in this list. -->
@@ -146,18 +146,18 @@
                   [attr.data-testid]="testIds.create"
                   (click)="onCreateMenuToggle($event)"
                 ></sympl-primary-button>
-                <!-- `target` is set from the click rather than a `viewChild`, because the button is an Alloy
-                     custom element whose host is what the flyout must anchor to; `bottom-end` right-aligns
-                     the flyout under it so it never overhangs the page edge. -->
-                <sympl-contextual-menu
+                <!-- `sympl-tiered-menu` has no `[target]`/`[visible]` inputs — `toggle(target)` is called
+                     imperatively off the `#createMenu` ref (see `onCreateMenuToggle`); `bottom-end`
+                     right-aligns the flyout under the button so it never overhangs the page edge. -->
+                <sympl-tiered-menu
+                  #createMenu
                   [items]="createMenuItems"
                   directional-hint="bottom-end"
-                  [target]="createMenuTarget()"
-                  [visible]="createMenuVisible()"
                   [attr.data-testid]="testIds.createMenu"
                   (selected)="onCreateOptionSelected($event)"
+                  (menuOpen)="onCreateMenuOpened()"
                   (menuClose)="onCreateMenuClosed()"
-                ></sympl-contextual-menu>
+                ></sympl-tiered-menu>
               </div>
             </div>
           </div>

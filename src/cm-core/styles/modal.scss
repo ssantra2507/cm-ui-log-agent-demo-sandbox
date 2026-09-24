@@ -202,12 +202,16 @@ modal-container .document-details {
 }
 
 // Wider than the rename dialog: it also carries the server's multi-sentence version and error messages.
+// `min-height: auto` overrides the base `.modal-content` rule's `min-height: 490px` — these two dialogs'
+// content (title, one field, buttons) is far shorter than that floor, which was leaving dead white space
+// below the footer instead of the box sizing to its content.
 .import-report-document-dialog .modal-content,
 .duplicate-report-document-dialog .modal-content {
   resize: none;
   border-radius: 10px;
   opacity: 1;
   width: min(520px, 95vw);
+  min-height: auto;
 }
 
 .patient-lookup-modal .modal-content {
