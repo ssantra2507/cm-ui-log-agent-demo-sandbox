@@ -62,10 +62,15 @@ export class FormPreviewModalComponent {
   /**
    * initialState: `false` on a read-only (inquiry) definition.
    *
-   * Disables `Save` (B-9). That is all it does: the previewed body stays editable, as legacy's
-   * preview did over a read-only definition (see the renderer's `isInquiryMode`).
+   * Passed through to the renderer only. It no longer gates anything here: the body stays editable and
+   * the trial `Save` stays enabled over a read-only definition, since neither persists anything.
    */
   public allowTrialSave = true;
+
+  /** Whether the previewed definition is a Focus - the only type with a `Completed` toggle. */
+  public isFocusForm = false;
+  /** The footer `Completed` toggle's state, kept in step with the renderer's `completed` control. */
+  public completed = false;
 
   /** Emitted when the modal is dismissed by `Cancel`, the `X`, or a backdrop/ESC dismiss */
   @Output() public readonly cancelled = new EventEmitter<void>();
@@ -105,12 +110,34 @@ export class FormPreviewModalComponent {
    * sentinel here would collide with the host's own save/close plumbing (CF-008).
    */
   public save(): void {
-    // The button is disabled on a read-only definition; this keeps a stray click or keyboard
-    // activation from running the trial save anyway.
-    if (!this.allowTrialSave) {
-      return;
-    }
     this.previewForm?.saveForm();
+  }
+
+  /**
+   * The renderer resolved the definition's type.
+   * @param formType - `Focus` | `RDE` | `ExtendedScreen` | `Other`, or `''` while reloading
+   */
+  public onFormType(formType: string): void {
+    this.isFocusForm = formType === 'Focus';
+    this.cdRef.markForCheck();
+  }
+
+  /**
+   * The user flipped the footer `Completed` toggle.
+   * @param event - the `symplvalue` event; `detail` is the new state
+   */
+  public onCompletedToggle(event: CustomEvent<boolean>): void {
+    this.completed = !!event?.detail;
+    this.previewForm?.setCompleted(this.completed);
+  }
+
+  /**
+   * The renderer changed `Completed` itself (load, refresh, or a field rule).
+   * @param isCompleted - the new state
+   */
+  public onCompletedChange(isCompleted: boolean): void {
+    this.completed = isCompleted;
+    this.cdRef.markForCheck();
   }
 
   /** Dismisses the modal. */
@@ -129,7 +156,7 @@ export class FormPreviewModalComponent {
    * @param formOID - OID of the definition to preview
    * @param studyName - name for the title
    * @param blockRules - whether Cache should skip rule evaluation
-   * @param allowTrialSave - whether the trial `Save` is offered
+   * @param allowTrialSave - whether the definition is editable (passed through to the renderer)
    */
   public refresh(formOID: number, studyName: string, blockRules: boolean, allowTrialSave: boolean): void {
     this.formOID = formOID;

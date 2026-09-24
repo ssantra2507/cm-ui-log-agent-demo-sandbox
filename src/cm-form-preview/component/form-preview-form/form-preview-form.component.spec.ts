@@ -86,6 +86,7 @@ describe('FormPreviewFormComponent', () => {
     component.theForm = new FormGroup({
       focusDate: new FormControl('', { nonNullable: true }),
       focusID: new FormControl({ value: '', disabled: true }, { nonNullable: true }),
+      completed: new FormControl(false, { nonNullable: true }),
     }) as any;
     // Default child mock to avoid null references
     component.child = {
@@ -427,6 +428,41 @@ describe('FormPreviewFormComponent', () => {
 
     it('should not consult the duplicate-Focus-ID check', () => {
       expect(focusService.checkForDuplicateFocusID).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('Completed (editable under preview, per legacy)', () => {
+    it('should build completed false and enabled', () => {
+      const completed = component.getDefaultFocusEntryForm().get('completed');
+
+      expect(completed.value).toBeFalse();
+      expect(completed.enabled).toBeTrue();
+    });
+
+    it('setCompleted should set the control and push Y to the Completed app var', () => {
+      const updateAppVarData = jasmine.createSpy('updateAppVarData');
+      component.child = { ...component.child, updateAppVarData } as any;
+      component.theData = {
+        CompletedAppVarOID: 123,
+        Data: [{ ApplicationVariableOID: 123, DisplayValue: 'N', LogicalValue: 'N' }],
+      } as any;
+
+      component.setCompleted(true);
+
+      expect(component.theForm.get('completed').value).toBeTrue();
+      expect(component.theData.Data[0].LogicalValue).toBe('Y');
+      expect(updateAppVarData).toHaveBeenCalledWith(123, 'Y');
+    });
+
+    it('setCompleted should not touch the rules when the definition has no Completed app var', () => {
+      const updateAppVarData = jasmine.createSpy('updateAppVarData');
+      component.child = { ...component.child, updateAppVarData } as any;
+      component.theData = {} as any;
+
+      component.setCompleted(true);
+
+      expect(component.theForm.get('completed').value).toBeTrue();
+      expect(updateAppVarData).not.toHaveBeenCalled();
     });
   });
 
