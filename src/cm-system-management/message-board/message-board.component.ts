@@ -83,7 +83,7 @@ export class MessageBoardComponent
   functionCode: MidasFunctions = 'MBALL' as MidasFunctions;
 
   /** Display filter: 'all' | 'sentByYou' | 'sentToYou' */
-  selectedFilter = signal<string>('sentByYou');
+  selectedFilter = signal<string>('all');
   includeExpired = signal<boolean>(false);
   /** Current subject search text — filters the grid client-side as the user types */
   searchInputValue = signal<string>('');
