@@ -117,7 +117,6 @@ describe('MessageBoardComponent', () => {
       initializeItemList: jasmine.createSpy('initializeItemList'),
       accessArray: [],
       markTraversal: jasmine.createSpy('markTraversal'),
-      setItemIsDirty: jasmine.createSpy('setItemIsDirty'),
     };
 
     mockMessageBoardService.getMessageBoardDefinitions.and.returnValue(of(mockDefinitions));
