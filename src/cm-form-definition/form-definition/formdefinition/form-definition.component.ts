@@ -563,6 +563,21 @@ export class FormDefinitionComponent
     this.invalidTabAndFields?.clear();
 
     /**
+     * Rules tab gate, ahead of everything else that reads `theForm.valid`.
+     *
+     * The Rules tab's save rules are only partly expressible as Angular validators: legacy's row-change
+     * checks (at least one condition, mandatory condition/action values, group conditions with children)
+     * are business logic, so a half-authored rule leaves `theForm` valid and the definition used to save
+     * with it. And even the validator-backed failures (Rule Name required / duplicate) reached only
+     * `processInvalidSave`'s generic "One or more problems found" toast, which never turns the offending
+     * row's inline messages on. Delegating to the tab gives Save and Save & close the same treatment the
+     * Add-rule / Copy-row paths already have.
+     */
+    if (!this.validateRulesTab()) {
+      return;
+    }
+
+    /**
      * Re-run the cross-row field-name check before anything reads `theForm.valid`.
      *
      * The Fields tab flags a duplicate on the row's own `Criteria` control, which is what makes the
@@ -637,6 +652,34 @@ export class FormDefinitionComponent
         this.formDefinitionService?.triggercustomization();
       }
     }
+  }
+
+  /**
+   * Runs the Rules tab's own save gate (`RulesTabComponent.validateForSave`), marking the tab invalid and
+   * moving the user onto it when a rule blocks the save.
+   *
+   * @returns `true` when the tab raises no objection — including when it was never instantiated (nothing on
+   * it can have been broken) or the screen is read-only.
+   */
+  private validateRulesTab(): boolean {
+    if (!this.rulesTab || this.isInquiryMode) {
+      return true;
+    }
+    if (this.rulesTab.validateForSave()) {
+      return true;
+    }
+    this.addInvalidTab('rulesTab');
+    // Switch to Rules so the popup's post-dismiss select/scroll/focus lands on a visible grid, then let the
+    // grid remeasure — it caches 0px while its panel is hidden (see `RulesTabComponent.repaintGrid`).
+    const rulesTabIndex = this.getTabReferences()?.ByField?.rulesTab;
+    if (rulesTabIndex >= 0 && this.activeIndex !== 'Rules') {
+      this.activeIndex = 'Rules';
+      this.selectTab(rulesTabIndex);
+      this.rulesTab.repaintGrid();
+    }
+    // The save was abandoned, not completed, so re-enable the Save button (mirrors `processInvalidSave`).
+    this.saveClicked = false;
+    return false;
   }
 
   /**
@@ -879,6 +922,18 @@ export class FormDefinitionComponent
         }
       );
     } else {
+      // Save & Close posts its Modify audit entry HERE, before the save request is issued, rather than
+      // from `saveAndContinueMessage` like Save & Continue does. This branch ends in
+      // `afterSuccessfulSave` -> `router.navigate()`, which destroys the component synchronously and so
+      // fires `ngOnDestroy` -> `subSink.unsubscribe()`; an audit POST started inside the response handler
+      // is only a few statements old at that point and the browser cancels it mid-flight. Posting it up
+      // front buys it the whole save round-trip as a head start, which is the same remedy the base class
+      // documents on `logAccessOnSave` (modulecomponent.ts:1314, AB#1731676/AB#1733989).
+      //
+      // `accessLogAdd` is called directly instead of via `logAccessOnSave` because that helper downgrades
+      // a brand-new record to Action=Create/DataSaved=false; this flow must always record
+      // Modify/DataSaved=true (stamped for us by `getModifyAccessLog`, accesslog.service.ts:89).
+      this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
       this.subSink.sink = this.formDefinitionService?.setRdeUserFormData(this.theData).subscribe(
         (response: number) => {
           if ((!this.isNewFormSlot && response === this.formOID) || this.isNewFormSlot) {
@@ -1026,7 +1081,19 @@ export class FormDefinitionComponent
    * * Save and continue/Close Logic
    */
   private saveAndContinueMessage(response) {
+    // `theData.OID` is refreshed first since a first-time save's `theData` still carries the pre-save
+    // (0/undefined) OID and accessLogAdd's EncounterOID/GenericID fallbacks (modulecomponent.ts:1220
+    // `theData?.EncounterOID || theData?.OID`) read straight off it.
+    if (this.theData) {
+      this.theData.OID = this.saveAnCancelStatus ? response?.OID : Number(response);
+    }
     if (this.saveAnCancelStatus) {
+      // Save & Continue only. `saveDefinition` posts an Access entry on load, never a Modify on save - so
+      // every save of this definition went unaudited. `getModifyAccessLog` (accesslog.service.ts:89)
+      // stamps Action=Modify and DataSaved=true onto the payload for us. This path stays here (rather
+      // than moving ahead of the save request like Save & Close had to) because it never navigates, so
+      // nothing tears the component down and it gets to log the real, post-save OID.
+      this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
       this.formDefinitionService.formNameRef = this.name;
       this.NotDuplicateFormName = this.name;
       this.theForm.markAsUntouched();
@@ -1066,7 +1133,12 @@ export class FormDefinitionComponent
         type: this.type
       });
 
-      this.afterSuccessfulSave();
+      // `noAccessLog: true` - the Modify entry for this save was already posted in `saveDefinition`,
+      // before the save request went out. Letting the base class call `accessLogAdd` here as well would
+      // fire a *second* POST on the line immediately preceding its own `router.navigate()`, which
+      // `ngOnDestroy` -> `subSink.unsubscribe()` then cancels as the component is torn down
+      // (AB#1731676/AB#1733989) - that is the "accesslog call getting cancelled on Save & close" symptom.
+      this.afterSuccessfulSave(true);
     }
   }
 

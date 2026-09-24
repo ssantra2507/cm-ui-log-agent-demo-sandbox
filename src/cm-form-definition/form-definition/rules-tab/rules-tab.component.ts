@@ -381,6 +381,34 @@ export class RulesTabComponent
     return -1;
   }
 
+  /**
+   * Save-time gate for this tab, called by the parent's `Save` / `Save & close` before anything reads
+   * `theForm.valid`.
+   *
+   * Angular validity alone is not enough: legacy's row-change checks (at least one condition, mandatory
+   * condition values, group conditions with children, mandatory action values — `getRowChangeBlockMessage`)
+   * are business logic rather than validators, so a half-authored rule leaves `theForm` perfectly valid
+   * and the definition saved with it. This reuses the one definition of "blocked" the Add-rule and
+   * Copy-row guards already share (`isRuleBlocked`, which covers both that gate *and* the validators)
+   * across every row, so Save honours exactly what those paths do.
+   *
+   * On a failure the first offending row gets the shared "Unresolved errors" treatment — inline row
+   * errors, the popup, then selection + Edit + scroll + focus once it is dismissed — and `false` is
+   * returned so the caller abandons the save.
+   *
+   * @returns `true` when every rule may be saved as-is.
+   */
+  public validateForSave(): boolean {
+    const blockedIndex = this.firstInvalidRuleIndex();
+    if (blockedIndex < 0) {
+      this.updateTabValidity();
+      return true;
+    }
+    this.rulesTabService.setTabValid(false);
+    this.blockOnInvalidRow(blockedIndex);
+    return false;
+  }
+
   /** Whether the rule at `index` can't be left/copied as-is — legacy's row-change gate fails, or an
    * Angular validator (name required/duplicate) is unsatisfied. Shared by the add-rule and copy-row
    * popup guards so both use one definition of "blocked". */
