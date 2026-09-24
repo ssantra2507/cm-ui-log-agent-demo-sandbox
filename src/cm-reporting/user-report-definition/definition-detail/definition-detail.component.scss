@@ -16,14 +16,11 @@
     }
   }
 
-  // The rule under the identity row. Same metrics and token as the sibling User Report Processing
-  // screen's separator (`user-report-processing.component.scss`:68) — `opacity: 1` because Bootstrap's
-  // own `hr` reset fades it to 0.25 and the border token already carries the intended weight.
-  .form-separator {
+  // The rule under the identity row. `sympl-separator` carries its own border token and isn't subject to
+  // Bootstrap's `hr` opacity reset, so only the spacing needs setting here.
+  sympl-separator.form-separator {
     margin-top: 0.5rem;
     margin-bottom: 0.5rem;
-    border-color: var(--alloy-alias-color-border-subtle, #c0c7cf);
-    opacity: 1;
   }
 
   // A dropdown is a click target, so it gets the pointer. `cursor` is inherited, so setting it on the

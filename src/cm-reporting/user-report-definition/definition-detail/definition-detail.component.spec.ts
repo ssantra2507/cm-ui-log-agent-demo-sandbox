@@ -252,7 +252,7 @@ describe('DefinitionDetailComponent', () => {
     /** The rule closing off the identity row (Name · Code · Report Type). */
     it('should draw a separator under the identity row', () => {
       setData({ mode: 'create', definition: null });
-      expect(fixture.debugElement.query(By.css('.definition-detail > hr.form-separator'))).toBeTruthy();
+      expect(fixture.debugElement.query(By.css('.definition-detail > sympl-separator.form-separator'))).toBeTruthy();
     });
 
     /** Nothing below the separator has a meaning until a Report Type picks the mode. */
