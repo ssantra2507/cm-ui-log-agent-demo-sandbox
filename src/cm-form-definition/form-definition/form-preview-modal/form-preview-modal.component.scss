@@ -34,7 +34,9 @@
   display: flex;
   flex: 0 0 auto;
   gap: 0.5rem;
-  padding: 1rem 1.5rem;
+  /* 36px on the right, not 24: the body band between gives 24px of its right inset up to the scrollbar
+     gutter, so the pinned header and footer need the extra 12px to line up with the content. */
+  padding: 1rem 2.25rem 1rem 1.5rem;
   /* Divider under the title band, per the prototype - full-bleed, unlike the footer's inset
      `.form-preview-modal-separator` below, but the same token so the two band edges read as a pair. */
   @include border(--alloy-alias-color-border-midtone, 'bottom');
@@ -107,7 +109,9 @@ cm-form-preview-form {
   flex: 0 0 auto;
   flex-direction: column;
   gap: 1rem;
-  padding: 1px 1.5rem 1.5rem;
+  /* 48px on the right - 12px more than the header's 36px, so the buttons clear the scrollbar gutter and
+     still read as inset from the modal edge rather than tucked against it. */
+  padding: 1px 3rem 1.5rem 1.5rem;
 }
 
 .form-preview-modal-separator {
