@@ -889,6 +889,25 @@ export class CMValidators {
       return message.length > 0 ? { invalidCacheCharacters: message } : null;
     };
   }
+  /** noInvalidFieldNameCharacters Validator checks to see if Field (Criteria) names contain a backtick,
+   * tilde, backslash or pipe; all cause downstream lookup/delimiter failures.
+   * @return a JSON object with the validation error ({invalidFieldNameCharacter: string}) or null
+   */
+  noInvalidFieldNameCharacters(): ValidatorFn {
+    return (control: AbstractControl): { invalidFieldNameCharacter: string } | null => {
+      const val = control.value;
+      if (typeof val !== 'string') {
+        return null;
+      }
+      const found = ['`', '~', '\\', '|'].filter((char) => val.includes(char));
+      if (!found.length) {
+        return null;
+      }
+      const message = found.length === 1 ? found[0] : `${found.slice(0, -1).join(', ')} or ${found[found.length - 1]}`;
+      return { invalidFieldNameCharacter: message };
+    };
+  }
+
   public noWhitespaceValidator() {
     return (control: AbstractControl): { whitespace: boolean } | null => {
       const isWhitespace = control.value !== '' && (control.value || '').trim().length === 0;
