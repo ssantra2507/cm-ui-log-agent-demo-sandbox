@@ -3,6 +3,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { LogicContainerComponent } from './logic-container.component';
 import { RulesTabService } from 'src/cm-services/core/rules-tab.service';
+import { AuthenticationService } from 'src/cm-services/public-api';
+import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { DictTerm, RuleAction } from 'projects/cm-midas-api';
 
 // ---------------------------------------------------------------------------
@@ -42,6 +44,7 @@ describe('LogicContainerComponent', () => {
   let component: LogicContainerComponent;
   let fixture: ComponentFixture<LogicContainerComponent>;
   let svc: jasmine.SpyObj<RulesTabService>;
+  let authSvc: jasmine.SpyObj<AuthenticationService>;
 
   beforeEach(async () => {
     svc = jasmine.createSpyObj<RulesTabService>('RulesTabService', [
@@ -56,6 +59,7 @@ describe('LogicContainerComponent', () => {
       'getFixedValueOptions',
       'allowsBlankSetValue',
       'setValueUsesLocalCodedList',
+      'setValueUsesDictLookup',
       'getCategoricalValueOptions',
     ]);
 
@@ -70,11 +74,18 @@ describe('LogicContainerComponent', () => {
     svc.getFixedValueOptions.and.returnValue([]);
     svc.allowsBlankSetValue.and.returnValue(false);
     svc.setValueUsesLocalCodedList.and.returnValue(false);
+    svc.setValueUsesDictLookup.and.returnValue(false);
     svc.getCategoricalValueOptions.and.returnValue([]);
+
+    authSvc = jasmine.createSpyObj<AuthenticationService>('AuthenticationService', ['getSessionId']);
+    (authSvc.getSessionId as jasmine.Spy).and.returnValue('SID123');
 
     await TestBed.configureTestingModule({
       imports: [LogicContainerComponent, ReactiveFormsModule],
-      providers: [{ provide: RulesTabService, useValue: svc }],
+      providers: [
+        { provide: RulesTabService, useValue: svc },
+        { provide: AuthenticationService, useValue: authSvc },
+      ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
 
@@ -356,6 +367,132 @@ describe('LogicContainerComponent', () => {
     });
   });
 
+  // =========================================================================
+  // Set Value Multi Select value — live dictionary lookup (ADO 1761493)
+  // =========================================================================
+
+  describe('setValueUsesDictLookup getter', () => {
+    it('should delegate to service with the resolved response type', () => {
+      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }] });
+      component.criteria = [{ FieldID: 5, ResponseValidation: { Name: 'SELECT MULTIPLE' } } as any];
+      svc.setValueUsesDictLookup.and.returnValue(true);
+      expect(component.setValueUsesDictLookup).toBeTrue();
+      expect(svc.setValueUsesDictLookup).toHaveBeenCalledWith('SELECT MULTIPLE');
+    });
+
+    it('should be false for a response type the service does not flag', () => {
+      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }] });
+      component.criteria = [{ FieldID: 5, ResponseValidation: { Name: 'TEXT' } } as any];
+      svc.setValueUsesDictLookup.and.returnValue(false);
+      expect(component.setValueUsesDictLookup).toBeFalse();
+    });
+  });
+
+  describe('setValueDictionary getter', () => {
+    it('should return empty when no focus field is selected', () => {
+      component.rule = makeRule({ FieldIDs: [] });
+      expect(component.setValueDictionary).toBe('');
+    });
+
+    it('should return empty when the field is not found in criteria', () => {
+      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }] });
+      component.criteria = [];
+      expect(component.setValueDictionary).toBe('');
+    });
+
+    it('should return the enum key when the field dictionary matches a known enum value', () => {
+      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }] });
+      component.criteria = [
+        { FieldID: 5, ResponseValidation: { Name: 'SELECT MULTIPLE' }, DictionaryNumber: 'RiskEventTypes_8' } as any,
+      ];
+      expect(component.setValueDictionary).toBe('EventTypes');
+    });
+
+    it('should return NotDefinedInEnum when the field dictionary does not match any enum value', () => {
+      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }] });
+      component.criteria = [
+        { FieldID: 5, ResponseValidation: { Name: 'SELECT MULTIPLE' }, DictionaryNumber: 'SomeCustomDict_999' } as any,
+      ];
+      expect(component.setValueDictionary).toBe(DictionaryEnum.NotDefinedInEnum);
+    });
+  });
+
+  describe('setValueDictLookupID getter', () => {
+    it('should return empty when no dictionary is resolved', () => {
+      component.rule = makeRule({ FieldIDs: [] });
+      expect(component.setValueDictLookupID).toBe('');
+    });
+
+    it('should return empty when the dictionary is a known enum member', () => {
+      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }] });
+      component.criteria = [
+        { FieldID: 5, ResponseValidation: { Name: 'SELECT MULTIPLE' }, DictionaryNumber: 'RiskEventTypes_8' } as any,
+      ];
+      expect(component.setValueDictLookupID).toBe('');
+    });
+
+    it('should return SessionID.DictionaryNo for a non-enum dictionary', () => {
+      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }] });
+      component.criteria = [
+        {
+          FieldID: 5,
+          ResponseValidation: { Name: 'SELECT MULTIPLE' },
+          DictionaryNumber: 'SomeCustomDict_999',
+          DictionaryNo: 77,
+        } as any,
+      ];
+      expect(component.setValueDictLookupID).toBe('SID123.77');
+    });
+
+    it('should return empty when the dictionary is non-enum but the row has no DictionaryNo', () => {
+      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }] });
+      component.criteria = [
+        { FieldID: 5, ResponseValidation: { Name: 'SELECT MULTIPLE' }, DictionaryNumber: 'SomeCustomDict_999' } as any,
+      ];
+      expect(component.setValueDictLookupID).toBe('');
+    });
+  });
+
+  describe('onSetValueDictLookupChange', () => {
+    // Legacy SELECT-family Value save (UserFormDefinition.vb:13317-13339): the picked dictionary term is
+    // written to DictionaryTerm (OID + Name), and any stale free-text Value is cleared.
+    it('should write DictionaryTerm and clear Value, mark dirty, emit treeChanged', () => {
+      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }], Value: 'stale' });
+      const spy = spyOn(component.treeChanged, 'emit');
+      component.onSetValueDictLookupChange({ OID: 42, Code: '', Name: 'Agitation' });
+      expect(component.actionGroup.get('DictionaryTerm')!.value).toEqual({ OID: 42, Code: '', Name: 'Agitation' });
+      expect(component.actionGroup.get('Value')!.value).toBe('');
+      expect(component.rule.dirty).toBeTrue();
+      expect(spy).toHaveBeenCalled();
+    });
+
+    it('should ignore an echo of the already-held term (no dirtying)', () => {
+      component.rule = makeRule({
+        FieldIDs: [{ OID: 5, Code: '', Name: 'F' }],
+        DictionaryTerm: { OID: 42, Code: '', Name: 'Agitation' },
+      });
+      component.rule.markAsPristine();
+      const spy = spyOn(component.treeChanged, 'emit');
+      component.onSetValueDictLookupChange({ OID: 42, Code: '', Name: 'Agitation' });
+      expect(component.rule.dirty).toBeFalse();
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    it('should use empty Name when term Name is undefined', () => {
+      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }] });
+      component.onSetValueDictLookupChange({ OID: 42, Code: '', Name: undefined as any });
+      expect(component.actionGroup.get('DictionaryTerm')!.value).toEqual({ OID: 42, Code: '', Name: '' });
+    });
+
+    it('should treat a null OID as an echo of the unset DictionaryTerm (no-op)', () => {
+      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }] });
+      const spy = spyOn(component.treeChanged, 'emit');
+      component.onSetValueDictLookupChange({ OID: undefined as any, Code: '', Name: '' });
+      expect(component.actionGroup.get('DictionaryTerm')!.value).toBeNull();
+      expect(spy).not.toHaveBeenCalled();
+    });
+  });
+
   describe('setValueCodedOptions getter', () => {
     it('should return the field\'s coded options from the service', () => {
       const opts = [{ key: '1', text: 'One' }, { key: '2', text: 'Two' }];
@@ -447,6 +584,23 @@ describe('LogicContainerComponent', () => {
     it('should be empty when neither is set', () => {
       component.rule = makeRule({ Value: '', FieldTerm: null });
       expect(component.setValueDisplay).toBe('');
+    });
+
+    it('should fall back to DictionaryTerm.Name when Value and FieldTerm are both blank', () => {
+      component.rule = makeRule({
+        Value: '',
+        FieldTerm: null,
+        DictionaryTerm: { OID: 42, Code: '', Name: 'Agitation' },
+      });
+      expect(component.setValueDisplay).toBe('Agitation');
+    });
+
+    it('should prefer Value over a held DictionaryTerm', () => {
+      component.rule = makeRule({
+        Value: 'Kept',
+        DictionaryTerm: { OID: 42, Code: '', Name: 'Agitation' },
+      });
+      expect(component.setValueDisplay).toBe('Kept');
     });
   });
 

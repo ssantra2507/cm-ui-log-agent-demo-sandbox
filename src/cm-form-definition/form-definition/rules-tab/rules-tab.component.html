@@ -116,7 +116,7 @@
             ></dxi-column>
 
             <!-- Drag handle -->
-            <div *dxTemplate="let cell of 'dragCell'" class="rules-tab__cell rules-tab__drag">
+            <div *dxTemplate="let cell of 'dragCell'" class="rules-tab__cell rules-tab__drag rules-tab__cell-main">
               @if (!parentDisabled && !isRowReadOnly(cell.rowIndex)) {
               <i class="si-grip-vertical rules-tab__drag-handle" aria-hidden="true"></i>
               }
@@ -129,7 +129,7 @@
 
             <!-- Rule Name -->
             <div *dxTemplate="let cell of 'nameCell'" [formGroup]="cell.data" class="rules-tab__cell rules-tab__cell--name">
-              <div class="rule-name-cell">
+              <div class="rule-name-cell rules-tab__cell-main">
                 <cm-text
                   type="text"
                   formControlName="Name"
@@ -166,15 +166,17 @@
 
             <!-- Apply Rule (EventType) -->
             <div *dxTemplate="let cell of 'applyCell'" [formGroup]="cell.data" class="rules-tab__cell rules-tab__cell--apply">
-              <cm-staticdropdown
-                [Id]="'ruleEventType' + cell.rowIndex"
-                [optionList]="eventOptions"
-                [value]="cell.data?.get('EventType')?.value"
-                [Isdisabled]="isRowReadOnly(cell.rowIndex) ? true : null"
-                [showClear]="false"
-                [className]="hasError(cell.data?.get('EventType')) ? 'cm-fd-dropdown form-icon-field-invalid' : 'cm-fd-dropdown'"
-                (dropdownValueChanged)="onEventTypeChange(cell.rowIndex, $event.detail)"
-              ></cm-staticdropdown>
+              <div class="rules-tab__cell-main">
+                <cm-staticdropdown
+                  [Id]="'ruleEventType' + cell.rowIndex"
+                  [optionList]="eventOptions"
+                  [value]="cell.data?.get('EventType')?.value"
+                  [Isdisabled]="isRowReadOnly(cell.rowIndex) ? true : null"
+                  [showClear]="false"
+                  [className]="hasError(cell.data?.get('EventType')) ? 'cm-fd-dropdown form-icon-field-invalid' : 'cm-fd-dropdown'"
+                  (dropdownValueChanged)="onEventTypeChange(cell.rowIndex, $event.detail)"
+                ></cm-staticdropdown>
+              </div>
               @if (hasError(cell.data?.get('EventType'))) {
               <span class="d-block hasTexError text-invalid">
                 {{ validationError(cell.data?.get('EventType'), 'Apply Rule') }}
@@ -185,13 +187,15 @@
             <!-- Active. `sympl-check-box` + formControlName rather than a raw <input type="checkbox">: a
                  raw input bypasses the control's own disabled handling, which is CF-014's second mechanism. -->
             <div *dxTemplate="let cell of 'activeCell'" [formGroup]="cell.data" class="rules-tab__cell text-center">
-              <sympl-check-box
-                class="cm-fd-rule-checkbox"
-                formControlName="Active"
-                [attr.data-testid]="testIds.active + '-' + cell.rowIndex"
-                [disabled]="isRowReadOnly(cell.rowIndex)"
-                aria-label="Active"
-              ></sympl-check-box>
+              <div class="rules-tab__cell-main justify-content-center">
+                <sympl-check-box
+                  class="cm-fd-rule-checkbox"
+                  formControlName="Active"
+                  [attr.data-testid]="testIds.active + '-' + cell.rowIndex"
+                  [disabled]="isRowReadOnly(cell.rowIndex)"
+                  aria-label="Active"
+                ></sympl-check-box>
+              </div>
             </div>
 
             <!-- Always Apply. Not bound with formControlName: this change has to be *vetoed* when it
@@ -202,19 +206,21 @@
                  matching the vetoable pattern in duplicate-focus-study-modal. `onApplyAlwaysChange` guards
                  the echo the property write emits. -->
             <div *dxTemplate="let cell of 'alwaysCell'" class="rules-tab__cell text-center">
-              <sympl-check-box
-                class="cm-fd-rule-checkbox"
-                [value]="!!cell.data?.get('ApplyAlways')?.value"
-                [attr.data-testid]="testIds.alwaysApply + '-' + cell.rowIndex"
-                [disabled]="isRowReadOnly(cell.rowIndex)"
-                aria-label="Always Apply"
-                (symplvalue)="onApplyAlwaysChange(cell.rowIndex, $event.detail)"
-              ></sympl-check-box>
+              <div class="rules-tab__cell-main justify-content-center">
+                <sympl-check-box
+                  class="cm-fd-rule-checkbox"
+                  [value]="!!cell.data?.get('ApplyAlways')?.value"
+                  [attr.data-testid]="testIds.alwaysApply + '-' + cell.rowIndex"
+                  [disabled]="isRowReadOnly(cell.rowIndex)"
+                  aria-label="Always Apply"
+                  (symplvalue)="onApplyAlwaysChange(cell.rowIndex, $event.detail)"
+                ></sympl-check-box>
+              </div>
             </div>
 
             <!-- Row actions. `sympl-quick-menu`, matching the Fields tab — its popup renders in an overlay
                  so the grid's scroll container can't clip it. -->
-            <div *dxTemplate="let cell of 'actionsCell'" class="rules-tab__cell rules-tab__actions">
+            <div *dxTemplate="let cell of 'actionsCell'" class="rules-tab__cell rules-tab__actions rules-tab__cell-main">
               <sympl-quick-menu
                 [id]="'ruleRowMenu' + cell.rowIndex"
                 [items]="rowMenuItemsFor(cell.data)"
