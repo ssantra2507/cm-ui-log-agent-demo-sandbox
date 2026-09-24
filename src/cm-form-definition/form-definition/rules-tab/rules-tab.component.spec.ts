@@ -1560,6 +1560,45 @@ describe('RulesTabComponent', () => {
   });
 
   // =========================================================================
+  // focusFirstError (private)
+  // =========================================================================
+
+  describe('focusFirstError (private)', () => {
+    it('should not throw when wrapper element does not exist', fakeAsync(() => {
+      spyOn(document, 'querySelector').and.returnValue(null);
+      expect(() => {
+        component['focusFirstError']();
+        tick(200);
+      }).not.toThrow();
+    }));
+
+    it('should focus the first invalid input when found', fakeAsync(() => {
+      const mockInput = { focus: jasmine.createSpy('focus') } as any;
+      const mockWrapper = {
+        querySelector: jasmine.createSpy('querySelector').and.returnValue(mockInput),
+      } as any;
+      spyOn(document, 'querySelector').and.returnValue(mockWrapper);
+
+      component['focusFirstError']();
+      tick(200);
+
+      expect(mockInput.focus).toHaveBeenCalled();
+    }));
+
+    it('should not throw when no invalid input is found inside wrapper', fakeAsync(() => {
+      const mockWrapper = {
+        querySelector: jasmine.createSpy('querySelector').and.returnValue(null),
+      } as any;
+      spyOn(document, 'querySelector').and.returnValue(mockWrapper);
+
+      expect(() => {
+        component['focusFirstError']();
+        tick(200);
+      }).not.toThrow();
+    }));
+  });
+
+  // =========================================================================
   // focusFirstErrorInBuilder (private)
   // =========================================================================
 
@@ -2340,6 +2379,150 @@ describe('RulesTabComponent', () => {
       component.restoreSelection(99, 'edit');
       expect(component.selectedIndex).toBe(0);
       expect(component.builderMode).toBe('view');
+    });
+  });
+
+  // =========================================================================
+  // onRowClick — validation-error row-switch block
+  // =========================================================================
+
+  describe('onRowClick — blocks row switch when current rule has errors', () => {
+    it('should block row switch and set blockedRowErrors when selected rule is invalid', () => {
+      const row1 = makeRuleGroup({ Name: 'R1' });
+      const row2 = makeRuleGroup({ Name: 'R2' });
+      component.theForm = makeForm([row1, row2]);
+      component.selectedIndex = 0;
+      component.builderMode = 'edit';
+      svc.getRowChangeBlockMessage.and.returnValue('At least one condition required');
+      component.onRowClick({ rowType: 'data', data: row2 });
+      expect(component.selectedIndex).toBe(0);
+      expect(component.builderMode).toBe('edit');
+      expect(component['blockedRowErrors']).toBeTrue();
+    });
+
+    it('should block row switch when selected rule FormGroup is invalid', () => {
+      const row1 = makeRuleGroup({ Name: '' });
+      row1.get('Name')!.setErrors({ required: true });
+      const row2 = makeRuleGroup({ Name: 'R2' });
+      component.theForm = makeForm([row1, row2]);
+      component.selectedIndex = 0;
+      component.onRowClick({ rowType: 'data', data: row2 });
+      expect(component.selectedIndex).toBe(0);
+      expect(component['blockedRowErrors']).toBeTrue();
+    });
+
+    it('should mark the blocked row as touched so inline errors render', () => {
+      const row1 = makeRuleGroup({ Name: '' });
+      row1.get('Name')!.setErrors({ required: true });
+      const row2 = makeRuleGroup({ Name: 'R2' });
+      component.theForm = makeForm([row1, row2]);
+      component.selectedIndex = 0;
+      spyOn(row1, 'markAllAsTouched');
+      component.onRowClick({ rowType: 'data', data: row2 });
+      expect(row1.markAllAsTouched).toHaveBeenCalled();
+    });
+
+    it('should allow row switch when selected rule is valid', () => {
+      const row1 = makeRuleGroup({ Name: 'R1' });
+      const row2 = makeRuleGroup({ Name: 'R2' });
+      component.theForm = makeForm([row1, row2]);
+      component.selectedIndex = 0;
+      svc.getRowChangeBlockMessage.and.returnValue(null);
+      component.onRowClick({ rowType: 'data', data: row2 });
+      expect(component.selectedIndex).toBe(1);
+      expect(component.builderMode).toBe('view');
+    });
+
+    it('should not change builderMode when row switch is blocked', () => {
+      const row1 = makeRuleGroup({ Name: 'R1' });
+      const row2 = makeRuleGroup({ Name: 'R2' });
+      component.theForm = makeForm([row1, row2]);
+      component.selectedIndex = 0;
+      component.builderMode = 'edit';
+      svc.getRowChangeBlockMessage.and.returnValue('missing condition');
+      component.onRowClick({ rowType: 'data', data: row2 });
+      expect(component.builderMode).toBe('edit');
+    });
+
+    it('should call syncGridSelection to re-highlight the error row', () => {
+      const row1 = makeRuleGroup({ Name: '' });
+      row1.get('Name')!.setErrors({ required: true });
+      const row2 = makeRuleGroup({ Name: 'R2' });
+      component.theForm = makeForm([row1, row2]);
+      component.selectedIndex = 0;
+      const syncSpy = spyOn<any>(component, 'syncGridSelection').and.stub();
+      component.onRowClick({ rowType: 'data', data: row2 });
+      expect(syncSpy).toHaveBeenCalled();
+    });
+
+    it('should call scrollRuleRowIntoView for the error row', () => {
+      const row1 = makeRuleGroup({ Name: '' });
+      row1.get('Name')!.setErrors({ required: true });
+      const row2 = makeRuleGroup({ Name: 'R2' });
+      component.theForm = makeForm([row1, row2]);
+      component.selectedIndex = 0;
+      const scrollSpy = spyOn<any>(component, 'scrollRuleRowIntoView').and.stub();
+      component.onRowClick({ rowType: 'data', data: row2 });
+      expect(scrollSpy).toHaveBeenCalledWith(0);
+    });
+
+    it('should call focusFirstError to navigate to the error field', () => {
+      const row1 = makeRuleGroup({ Name: '' });
+      row1.get('Name')!.setErrors({ required: true });
+      const row2 = makeRuleGroup({ Name: 'R2' });
+      component.theForm = makeForm([row1, row2]);
+      component.selectedIndex = 0;
+      const focusSpy = spyOn<any>(component, 'focusFirstError').and.stub();
+      component.onRowClick({ rowType: 'data', data: row2 });
+      expect(focusSpy).toHaveBeenCalled();
+    });
+  });
+
+  // =========================================================================
+  // restoreSelection — re-evaluates blockedRowErrors on pill switch
+  // =========================================================================
+
+  describe('restoreSelection — validation state survives pill switch', () => {
+    it('should set blockedRowErrors when restored rule is invalid', () => {
+      const row = makeRuleGroup({ Name: '' });
+      row.get('Name')!.setErrors({ required: true });
+      component.theForm = makeForm([row]);
+      component['blockedRowErrors'] = false;
+      component.restoreSelection(0, 'edit');
+      expect(component['blockedRowErrors']).toBeTrue();
+    });
+
+    it('should mark the restored invalid row as touched', () => {
+      const row = makeRuleGroup({ Name: '' });
+      row.get('Name')!.setErrors({ required: true });
+      component.theForm = makeForm([row]);
+      spyOn(row, 'markAllAsTouched');
+      component.restoreSelection(0, 'edit');
+      expect(row.markAllAsTouched).toHaveBeenCalled();
+    });
+
+    it('should not set blockedRowErrors when restored rule is valid', () => {
+      const row = makeRuleGroup({ Name: 'ValidRule' });
+      component.theForm = makeForm([row]);
+      component['blockedRowErrors'] = false;
+      component.restoreSelection(0, 'view');
+      expect(component['blockedRowErrors']).toBeFalse();
+    });
+
+    it('should set blockedRowErrors when getRowChangeBlockMessage returns a message', () => {
+      const row = makeRuleGroup({ Name: 'R1' });
+      component.theForm = makeForm([row]);
+      svc.getRowChangeBlockMessage.and.returnValue('At least one condition required');
+      component['blockedRowErrors'] = false;
+      component.restoreSelection(0, 'edit');
+      expect(component['blockedRowErrors']).toBeTrue();
+    });
+
+    it('should not set blockedRowErrors when selectedIndex is -1 (empty array)', () => {
+      component.theForm = makeForm([]);
+      component['blockedRowErrors'] = false;
+      component.restoreSelection(99);
+      expect(component['blockedRowErrors']).toBeFalse();
     });
   });
 });
