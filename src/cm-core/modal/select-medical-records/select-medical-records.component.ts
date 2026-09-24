@@ -63,6 +63,17 @@ export class SelectMedicalRecordsComponent implements OnInit {
   ngOnInit(): void {
     this.allowLookup = this.authenticationService.allowLookupForSecuredEntry(this.episoderesult.FunctionCode);
 
+    // A medical record is identified by the PAIR (FocusOID = structure/definition, OID = EpisodeOID =
+    // record) — see patientlookup.openSelectMedicalRecords, which hands BOTH to Navigation. Neither
+    // field is unique on its own: several records can share a FocusOID (same structure) and several can
+    // share an OID (same episode). Using either alone as the PrimeNG selection dataKey makes every row
+    // that matches on that single field highlight together (AB#1758142; the earlier OID-only key hit the
+    // shared-episode case, FocusOID-only hit the shared-structure case). RowKey is the composite the
+    // table selects on, so exactly one row is ever selected.
+    for (const episode of this.episoderesult.Episodes ?? []) {
+      (episode as EpisodeLUResultsEpisode & { RowKey: string }).RowKey = `${episode.OID}_${episode.FocusOID}`;
+    }
+
     this.selectedEpisode = this.episoderesult.Episodes?.find((e) => !e.IsSecured) ?? null;
 
     if (this.selectedEpisode && this.episoderesult.Episodes?.some((e) => e.IsSecured)) {
