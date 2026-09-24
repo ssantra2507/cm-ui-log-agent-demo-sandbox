@@ -278,9 +278,13 @@ $dx-hovered-row: '.dx-data-row.dx-state-hover:not(.dx-selection):not(.dx-row-ins
    * centred and in the standard text colour rather than DevExtreme's default muted grey.
    */
   .dx-datagrid-nodata {
-    font-size: 12px;
-    color: var(--alloy-alias-color-text-strong);
     text-align: center;
+    font-family: var(--alloy-alias-type-bodysm-font);
+    font-size: var(--alloy-alias-type-bodysm-size);
+    line-height: var(--alloy-alias-type-bodysm-height);
+    letter-spacing: var(--alloy-alias-type-bodysm-spacing);
+    font-weight: var(--alloy-alias-type-bodysm-weight);
+    color: var(--alloy-alias-color-text-subtle);
   }
 
   // Hover — `table-background-light`, the row hover every other grid in the app uses.
@@ -449,10 +453,11 @@ $dx-hovered-row: '.dx-data-row.dx-state-hover:not(.dx-selection):not(.dx-row-ins
  */
 .rules-tab__header-required::after {
   content: '*';
-  color: $error;
+  color: var(--alloy-alias-color-status-critical-strong);
   display: inline;
-  margin-right: 0.125rem;
+  margin-right: 0.25rem;
   position: relative;
+  padding-left: 0.1875rem;
 }
 
 .rules-tab__actions {

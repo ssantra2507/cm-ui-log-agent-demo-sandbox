@@ -20,6 +20,9 @@
   }
 }
 
+:host ::ng-deep .sympl-radio-group--inline .sympl-radio {
+  border: none !important;
+}
 /* When the builder pane shrinks (100% zoom on a tight viewport), the Field name keeps a usable floor and
    the Condition column drops onto the next line instead of both being squeezed into slivers. With room
    (the 588px builder) they stay on one row exactly as before. */
@@ -47,17 +50,13 @@
   color: var(--alloy-alias-color-text-subtle);
 }
 
-/* Required-field marker for mandatory labels (Field name, Value/Values). Matches the sibling
-   `.rules-tab__header-required::after` used by the Rules-tab grid column headers (Rule Name, Apply Rule) —
-   the "*" trails the label text, `$error` (#c92500), so the whole Rules tab reads consistently. The leading
-   space in `content` reproduces the gap the header shows between its caption and the asterisk (the header
-   gets that space from template whitespace, which these flush labels don't have). */
 .req_field::after {
-  content: ' *';
-  color: $error;
+  content: '*';
+  color: var(--alloy-alias-color-status-critical-strong);
   display: inline;
-  margin-right: 0.125rem;
+  margin-right: 0.25rem;
   position: relative;
+  padding-left: 0.1875rem;
 }
 
 .cm-fd-value-row {
