@@ -13,12 +13,16 @@
           <span class="heading-small">Facilities</span>
         </div>
         <div class="px-3 py-2 border-bottom">
-          <sympl-text-field
-            label="Search facilities"
+          <label class="ControlLabel" for="interface-mapping-facility-search">Search facilities</label>
+          <sympl-search-box
+            id="interface-mapping-facility-search"
             placeholder="Search..."
-            [(ngModel)]="facilitySearchFilter"
+            [value]="facilitySearchFilter"
+            show-icon="true"
+            search-icon="Search"
+            (symplvalue)="facilitySearchFilter = $event.detail"
             [attr.data-testid]="'interface-mapping-facility-search'"
-          ></sympl-text-field>
+          ></sympl-search-box>
         </div>
         <div class="facility-list">
           @for (facility of filteredFacilities; track facility.OID) {

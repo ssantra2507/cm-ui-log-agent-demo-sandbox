@@ -592,8 +592,11 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
     // list it no longer describes.
     this.noticeMessage = '';
 
+    // Prepend "[" to enable contains search in IRIS FolderGet (mmFile.MAC:796-799).
+    // Without "[", IRIS defaults to starts-with search. An empty lookup gets no prefix.
+    const lookupParam = this.lookup ? `[${this.lookup}` : '';
     this.subSink.sink = this.systemManagerService
-      .getFileManagerFiles(this.selectedFolder, this.lookup)
+      .getFileManagerFiles(this.selectedFolder, lookupParam)
       .subscribe((list) => {
         this.files = list?.Files ?? [];
         // Legacy composes the count itself from the server's file array (`obj.Files.Length`,
