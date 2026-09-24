@@ -28,7 +28,12 @@
     signals/methods; this shell reaches them through `moveEncounterTabComponent`.
   -->
   <div class="patient-data-management-layout-container">
-    <div class="patient-data-management-content-area" [class.with-sidebar]="showMoveEncounterSidebar()">
+    <!--
+      `showAnySidebar()` rather than one tab's flag: the content area narrows for WHICHEVER tab has a
+      docked panel (Move Encounter or Merge Patient), and both computeds are gated on their own tab being
+      active, so the two can never be true at once.
+    -->
+    <div class="patient-data-management-content-area" [class.with-sidebar]="showAnySidebar()">
       <div class="d-flex flex-column pt-4 scrollbar patient-data-management-content">
         <div class="flex-grow-1 d-flex flex-column col-md-12 padding-content">
           <cm-form-header [title]="title" [attr.data-testid]="testIds.header"></cm-form-header>
@@ -105,7 +110,10 @@
                     </sympl-tab>
                   }
 
-                  <!-- Tab 3 — Merge Patient (18.26). Reserved scaffolding (D-2). -->
+                  <!-- Tab 3 — Merge Patient (MG, the Patient half of legacy SystemManager/PatEncMerge.vb,
+                       task 18.26a). Implemented. Same state contract as Move Encounter: [restoredState]
+                       in, (stateChange) out, the shell persisting it into the pill and releasing the
+                       session-scoped merge lock on teardown. -->
                   @if (isTabRendered(TabId.MergePatient)) {
                     <sympl-tab
                       [name]="tabLabel(TabId.MergePatient)"
@@ -113,7 +121,14 @@
                       [selected]="isTabActive(TabId.MergePatient)"
                       [attr.data-testid]="testIds.tab + '-' + TabId.MergePatient"
                     >
-                      <cm-pdm-reserved-tab [tabLabel]="tabLabel(TabId.MergePatient)"></cm-pdm-reserved-tab>
+                      <cm-merge-patient-tab
+                        [functionCode]="tabDescriptor(TabId.MergePatient)?.functionCode"
+                        [isInquiry]="isInquiryMode"
+                        [restoredState]="restoredMergePatientState"
+                        [accessLogID]="AccessLogID"
+                        (stateChange)="onMergePatientStateChange($event)"
+                        (mergeSucceeded)="onMergePatientSucceeded()"
+                      ></cm-merge-patient-tab>
                     </sympl-tab>
                   }
 
@@ -178,6 +193,58 @@
       }
         </div>
       </div>
+
+      <!--
+        Page exit / mutating action — moved INSIDE `.patient-data-management-content-area` (it used to sit
+        as a sibling AFTER `.patient-data-management-layout-container`, spanning the full row width
+        including the docked sidebar). Nesting it here makes `cm-form-footer` a flex child of the content
+        column, so it sizes to the CONTENT AREA's width (the same width `.tabs-container` above it has),
+        not the full page width — the footer no longer runs under the docked sidebar. The side effect is
+        the one that was actually wanted: the docked sidebar, `align-items: stretch`'d against this same
+        row, now stretches to the content area's full height INCLUDING this footer band, instead of
+        stopping above it.
+
+        Only rendered while a tab with a mutating action is active: the reserved tabs have nothing for it
+        to drive.
+
+        Cancel (edit mode) / Close (inquiry mode) is all it renders: `[showSave]="false"` because Move
+        Encounter is atomic — there is no "Save, stay open" state distinct from Save & close — and
+        `[showSaveClose]="false"` because Move Encounter itself now lives in `<cm-move-encounter-sidebar>`'s
+        own footer, next to the destination patient it acts on. A second copy of it down here would be a
+        duplicate trigger for the same atomic operation, so only one of the two renders.
+
+        Cancel runs the same dirty-check flow as every other module (`onCancel` -> `cancelForm`); the
+        sidebar's own header "X" icon remains a silent, non-prompting dismiss of the panel only. `(save)`
+        stays bound because `cancelForm`'s own Unsaved-Changes "Save Changes" button still routes through
+        `saveForm()` -> the tab's `moveEncounter()`; the footer itself no longer has a button that emits it.
+
+        **Merge Encounter (18.26b) shares this footer but not its configuration.** Unlike Move Encounter, its
+        action has no sidebar to live in, so the footer IS its trigger: `[showSaveClose]="true"` with the
+        caption `Merge Encounter`. Still no plain Save (`[showSave]="false"`) — the merge is atomic, there is
+        no "merge and stay editing" state distinct from it. Hence the per-tab `[showSaveClose]`/`[labels]`
+        below rather than the single fixed pair this footer carried when only one tab used it.
+
+        **Merge Patient (18.26a) shares this footer too, on Move Encounter's terms, not Merge Encounter's.**
+        Its single mutating action lives in the tab's own content area (not the sidebar, not the footer), so
+        `[showSaveClose]` stays `false` for it exactly as it does for Move Encounter — this footer carries
+        only the page exit (Cancel / Close) for that tab.
+      -->
+      @if (isTabActive(TabId.MoveEncounter) || isTabActive(TabId.MergeEncounter) || isTabActive(TabId.MergePatient)) {
+        <cm-form-footer
+          [mode]="isInquiryMode ? 'inquiry' : 'edit'"
+          [showSave]="false"
+          [showSaveClose]="isTabActive(TabId.MergeEncounter)"
+          [labels]="{
+            cancel: 'Cancel',
+            save: 'Save',
+            saveClose: isTabActive(TabId.MergeEncounter) ? 'Merge Encounter' : 'Move Encounter',
+            close: 'Close'
+          }"
+          (save)="onSave($event)"
+          (cancelled)="onCancel()"
+          [attr.data-testid]="testIds.footer"
+        ></cm-form-footer>
+      }
     </div>
 
     <!--
@@ -188,8 +255,13 @@
       `@if` guard keeps the bindings from evaluating against `undefined` before that (e.g. right after a
       pill restore, before the sympl-tab's content projects).
     -->
-    <div class="patient-data-management-sidebar-area" [class.visible]="showMoveEncounterSidebar()">
-      @if (moveEncounterTabComponent) {
+    <div class="patient-data-management-sidebar-area" [class.visible]="showAnySidebar()">
+      <!--
+        Each panel is gated on its OWN tab being active as well as on its ViewChild resolving. The
+        ViewChild alone was enough while one tab owned the only sidebar; now that the wrapper is shared,
+        the active-tab test is what guarantees exactly one panel can ever be inside it.
+      -->
+      @if (moveEncounterTabComponent && isTabActive(TabId.MoveEncounter)) {
         <cm-move-encounter-sidebar
           [panelTitle]="moveEncounterTabComponent.panelTitle"
           [lockBanner]="moveEncounterTabComponent.lockBanner()"
@@ -211,31 +283,11 @@
   </div>
 
   <!--
-    Page-exit footer — renders while Move Encounter or Merge Encounter is active.
-    Both tabs are atomic so neither shows a plain Save (`[showSave]="false"`).
-
-    * **Move Encounter** — Cancel / Close only. The Move action lives in the docked
-      sidebar's own footer, next to the destination patient it acts on.
-    * **Merge Encounter** — Cancel / Close only. The Merge Encounter action button
-      lives inside `<cm-merge-encounter-tab>` itself (below the two encounter cards),
-      not here — `[showSaveClose]="false"`. The `(save)` binding is kept so
-      `cancelForm`'s Unsaved-Changes "Save Changes" button still routes through
-      `saveForm()` → `mergeEncounterTabComponent.mergeEncounter(closeOnSuccess=true)`.
-  -->
-  @if (isTabActive(TabId.MoveEncounter) || isTabActive(TabId.MergeEncounter)) {
-    <cm-form-footer
-      [mode]="isInquiryMode ? 'inquiry' : 'edit'"
-      [showSave]="false"
-      [showSaveClose]="false"
-      [labels]="{ cancel: 'Cancel', save: 'Save', saveClose: 'Move Encounter', close: 'Close' }"
-      (save)="onSave($event)"
-      (cancelled)="onCancel()"
-      [attr.data-testid]="testIds.footer"
-    ></cm-form-footer>
-  }
-
-  <!--
-    Record Delete's own footer: Cancel / **Delete**, and nothing else.
+    Record Delete's own footer: Cancel / **Delete**, and nothing else. Rendered as a page-level sibling
+    of `.patient-data-management-layout-container`, NOT nested inside `.patient-data-management-content-area`
+    like the Move/Merge Encounter/Merge Patient footer above — Record Delete has no docked sidebar, so
+    there is nothing narrowing the content area for it to match, and the destructive band should run the
+    page's full width.
 
     `Delete` occupies the footer's `saveClose` slot rather than a hand-built button. That is deliberate
     reuse, not a compromise: `cm-form-footer` is the shipped footer every module uses, `saveClose` is its
