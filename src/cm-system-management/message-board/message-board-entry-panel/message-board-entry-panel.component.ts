@@ -161,9 +161,9 @@ export class MessageBoardEntryPanelComponent implements OnInit {
         {
           subject: new FormControl('', [Validators.required, this.customValidators.noInvalidCacheCharacters()]),
           message: new FormControl(''),
-          startDate: new FormControl(now, [Validators.required]),
+          startDate: new FormControl(this.formatDateValue(now), [Validators.required]),
           startTime: new FormControl(this.formatTimeValue(now), [Validators.required, this.customValidators.validateTime()]),
-          endDate: new FormControl(now, [Validators.required]),
+          endDate: new FormControl(this.formatDateValue(now), [Validators.required]),
           endTime: new FormControl(this.formatTimeValue(endOfToday), [Validators.required, this.customValidators.validateTime()]),
           sendToAll: new FormControl(false),
         },
@@ -181,7 +181,7 @@ export class MessageBoardEntryPanelComponent implements OnInit {
           ]),
           message: new FormControl(currentMessageData?.Message ?? ''),
           startDate: new FormControl(
-            currentMessageData?.StartDate ? new Date(currentMessageData.StartDate) : now,
+            currentMessageData?.StartDate ? this.formatDateValue(new Date(currentMessageData.StartDate)) : this.formatDateValue(now),
             [Validators.required]
           ),
           startTime: new FormControl(
@@ -189,7 +189,7 @@ export class MessageBoardEntryPanelComponent implements OnInit {
             [Validators.required, this.customValidators.validateTime()]
           ),
           endDate: new FormControl(
-            currentMessageData?.EndDate ? new Date(currentMessageData.EndDate) : endDefault,
+            currentMessageData?.EndDate ? this.formatDateValue(new Date(currentMessageData.EndDate)) : this.formatDateValue(endDefault),
             [Validators.required]
           ),
           endTime: new FormControl(
@@ -249,9 +249,9 @@ export class MessageBoardEntryPanelComponent implements OnInit {
       {
         subject: snapshot.subject,
         message: snapshot.messageText,
-        startDate: snapshot.startDate ? new Date(snapshot.startDate) : null,
+        startDate: snapshot.startDate ? this.formatDateValue(new Date(snapshot.startDate)) : null,
         startTime: snapshot.startTime,
-        endDate: snapshot.endDate ? new Date(snapshot.endDate) : null,
+        endDate: snapshot.endDate ? this.formatDateValue(new Date(snapshot.endDate)) : null,
         endTime: snapshot.endTime,
         sendToAll: snapshot.sendToAll,
       },
@@ -299,6 +299,10 @@ export class MessageBoardEntryPanelComponent implements OnInit {
   // MsgBoardMessageDefinition.StartTime/EndTime are already strings when present.
   private formatTimeValue(date: Date): string {
     return moment(date).format('h:mm A');
+  }
+
+  private formatDateValue(date: Date): string {
+    return moment(date).format('MM/DD/YYYY');
   }
 
   private checkAuthorization(): void {
