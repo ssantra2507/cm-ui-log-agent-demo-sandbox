@@ -173,8 +173,8 @@ describe('MessageBoardComponent', () => {
       expect(component).toBeTruthy();
     });
 
-    it('should default selectedFilter to sentByYou', () => {
-      expect(component.selectedFilter()).toBe('sentByYou');
+    it('should default selectedFilter to all', () => {
+      expect(component.selectedFilter()).toBe('all');
     });
 
     it('should default includeExpired to false', () => {
@@ -740,7 +740,7 @@ describe('MessageBoardComponent', () => {
     it('should not change defaults when storedData is null', () => {
       spyOn(component as any, 'getStoredData').and.returnValue(null);
       component['assignDataFromStorage']();
-      expect(component.selectedFilter()).toBe('sentByYou');
+      expect(component.selectedFilter()).toBe('all');
       expect(component.includeExpired()).toBeFalse();
     });
 
