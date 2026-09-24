@@ -72,8 +72,8 @@ export const PATIENT_DATA_MANAGEMENT_TABS: readonly PatientDataManagementTabDesc
   {
     id: PatientDataManagementTabId.MergePatient,
     label: 'Merge Patient',
-    functionCode: null,
-    implemented: false,
+    functionCode: MidasFunctions.MG,
+    implemented: true,
     helpDocumentKey: '',
   },
   {
@@ -113,6 +113,70 @@ export interface PatientDataManagementEntity extends IDEntity {
   mergeEncounter?: MergeEncounterState;
   /** Record Delete tab state that has to survive a pill round-trip. */
   recordDelete?: RecordDeleteState;
+  /** Merge Patient tab state that has to survive a pill round-trip. */
+  mergePatient?: MergePatientState;
+}
+
+/**
+ * The Merge Patient tab's restorable state.
+ *
+ * Same principle as {@link MoveEncounterState}: only what cannot be recomputed. Both patients' cards
+ * come back from `PatMergePatInfoGet`, so they are stored whole — unlike Move Encounter there is no
+ * grid to rebuild, and the two cards *are* the screen.
+ *
+ * `lockHeld` is a boolean, not a lock id, and that is the substantive difference from
+ * {@link MoveEncounterState}'s `lockId`. The legacy patient-merge lock is keyed on the **session**:
+ * `PatMergeLock` returns only a message and `PatMergeUnlock` takes only a session id, so there is no id
+ * to carry. A restored pill therefore cannot release "its" lock by id; it releases the session's lock,
+ * which is why `lockHeld` only needs to record *that* something is held.
+ */
+export interface MergePatientState {
+  /** The patient being merged away (its records move to the destination). 0 when none selected. */
+  sourcePatientOID: number;
+  /** The source patient's card, as returned by `PatMergePatInfoGet`. */
+  sourcePatient: MergePatientCard | null;
+  /** The surviving patient. 0 when none selected. */
+  destinationPatientOID: number;
+  /** The destination patient's card. */
+  destinationPatient: MergePatientCard | null;
+  /** True while this session holds the merge lock on the selected pair. */
+  lockHeld: boolean;
+  /** Contention message from `PatMergeLock`; non-empty forces the merge action read-only. */
+  lockMessage: string;
+}
+
+/**
+ * One patient's merge summary card — the client-side shape of `ServerClasses.PatMergeInfo`.
+ *
+ * `items` is the server-composed prompt/value demographic list the legacy screen shows under each
+ * patient's name. It is rendered **as given** rather than reconstructed from named fields, which is
+ * what keeps the web UI and the WinForms client showing the same comparison to the user deciding
+ * whether to merge — the server owns which demographics matter, and it has changed over time.
+ */
+export interface MergePatientCard {
+  /** `PatMergeInfo.PatientOID`. */
+  patientOID: number;
+  /** `PatMergeInfo.PatientName`. */
+  patientName: string;
+  /** `PatMergeInfo.Facility.Name`, flattened — the card shows the name, never the OID or code. */
+  facilityName: string;
+  /**
+   * `PatientLookupDetails.BirthDate` — captured from the **patient-lookup pick**, not from
+   * `PatMergeInfo.Items`. `PatMergePatInfoGet`'s `Items` list does not carry a DOB row (confirmed against
+   * the Merge Encounter sibling, whose chip sources the same two fields from the lookup payload), so a
+   * `Prompt`-text filter over `Items` can never find one.
+   */
+  dob: string;
+  /** `PatientLookupDetails.IDNumber1` — same lookup-payload source as {@link dob}, same reason. */
+  mrn: string;
+  /** `PatMergeInfo.Items`, in server order. */
+  items: MergePatientCardItem[];
+}
+
+/** One prompt/value row of a merge card — `ServerClasses.ValueList`. */
+export interface MergePatientCardItem {
+  prompt: string;
+  value: string;
 }
 
 /**

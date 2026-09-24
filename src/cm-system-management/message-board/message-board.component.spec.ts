@@ -173,7 +173,7 @@ describe('MessageBoardComponent', () => {
       expect(component).toBeTruthy();
     });
 
-    it('should default selectedFilter to all', () => {
+    it('should default selectedFilter to all before ngOnInit narrows it for non-MBALL users', () => {
       expect(component.selectedFilter()).toBe('all');
     });
 
@@ -738,6 +738,10 @@ describe('MessageBoardComponent', () => {
     });
 
     it('should not change defaults when storedData is null', () => {
+      // `fixture.detectChanges()` in this describe's `beforeEach` already ran ngOnInit with the outer
+      // mock's `hasFunctionOrWorklistFunctionSecurity` returning true, so hasMBALL is true and
+      // selectedFilter stays at its field-initializer default ('all') rather than narrowing to
+      // 'sentByYou' — a null storedData must leave that untouched.
       spyOn(component as any, 'getStoredData').and.returnValue(null);
       component['assignDataFromStorage']();
       expect(component.selectedFilter()).toBe('all');

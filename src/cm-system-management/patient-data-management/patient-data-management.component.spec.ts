@@ -32,6 +32,7 @@ import { RulesService } from 'src/cm-services/core/rules.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { EncMergeDataService } from 'src/cm-services/system-management/enc-merge.service';
 import { EncMoveDataService } from 'src/cm-services/system-management/enc-move.service';
+import { PatMergeDataService } from 'src/cm-services/system-management/pat-merge.service';
 import { RecordDeleteDataService } from 'src/cm-services/system-management/record-delete.service';
 
 import { PatientDataManagementComponent } from './patient-data-management.component';
@@ -62,6 +63,7 @@ describe('PatientDataManagementComponent', () => {
   let encMove: jasmine.SpyObj<EncMoveDataService>;
   let encMerge: jasmine.SpyObj<EncMergeDataService>;
   let recordDelete: jasmine.SpyObj<RecordDeleteDataService>;
+  let patMerge: jasmine.SpyObj<PatMergeDataService>;
   let toastService: jasmine.SpyObj<ToastNotificationService>;
   let functionCode = MidasFunctions.MVENC;
 
@@ -205,6 +207,16 @@ describe('PatientDataManagementComponent', () => {
     recordDelete.getRecordTreeDetails.and.returnValue(of({} as any));
     recordDelete.releaseLock.and.returnValue(of(true));
 
+    // The shell template renders `cm-merge-patient-tab`, so that tab's injected data service resolves
+    // through this TestBed. Without a stub it reaches the real `PatMergeDataService`, which injects the
+    // generated `PatMergeService` client and fails every spec in this file with NG0201. `releaseLock()`
+    // takes no argument — `PatMergeUnlock` is session-keyed and has no lock id, same as `EncMergeDataService`.
+    patMerge = jasmine.createSpyObj('PatMergeDataService', ['getPatient', 'acquireLock', 'mergePatient', 'releaseLock']);
+    patMerge.getPatient.and.returnValue(of(null as any));
+    patMerge.acquireLock.and.returnValue(of({ Locked: true, Message: '' }));
+    patMerge.mergePatient.and.returnValue(of({ Succeeded: true, Message: '' }));
+    patMerge.releaseLock.and.returnValue(of(true));
+
     toastService = jasmine.createSpyObj('ToastNotificationService', ['ErrorToast', 'genericToast', 'successToast']);
 
     const modalService = jasmine.createSpyObj('BsModalService', ['show', 'getModalsCount', 'hide'], {
@@ -265,6 +277,7 @@ describe('PatientDataManagementComponent', () => {
         { provide: EncMoveDataService, useValue: encMove },
         { provide: EncMergeDataService, useValue: encMerge },
         { provide: RecordDeleteDataService, useValue: recordDelete },
+        { provide: PatMergeDataService, useValue: patMerge },
         { provide: Location, useValue: location },
         { provide: BsModalRef, useValue: { hide: jasmine.createSpy('hide') } },
         { provide: ChangeDetectorRef, useValue: { detectChanges: jasmine.createSpy(), markForCheck: jasmine.createSpy() } },

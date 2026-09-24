@@ -570,6 +570,14 @@ export class DictionaryService {
             if (item[code] === MidasFunctions.PTDEL) {
               item[label] = 'Record Delete';
             }
+            // Same reconciliation for Merge Patient (task 18.26a). Cache's FunctionList caption for `MG`
+            // is the legacy menu's "Patient/Encounter Merge" — one form that handled both halves — while
+            // the migrated screen splits it into two tabs and `MG` lands on 'Merge Patient'
+            // (patient-data-management-tab.ts). Without this, a favourited MG opens a tab labelled
+            // 'Merge Patient' from a Favorites entry labelled 'Patient/Encounter Merge'.
+            if (item[code] === MidasFunctions.MG) {
+              item[label] = 'Merge Patient';
+            }
           }
           // If ENTRY function, do not filter
           // If INQUIRY function - filter only if ENTRY function exists

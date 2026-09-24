@@ -35,6 +35,7 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
 import { EncMergeDataService } from 'src/cm-services/system-management/enc-merge.service';
 import { EncMoveDataService } from 'src/cm-services/system-management/enc-move.service';
 import { RecordDeleteDataService } from 'src/cm-services/system-management/record-delete.service';
+import { PatMergeDataService } from 'src/cm-services/system-management/pat-merge.service';
 import {
   AuthenticationService,
   CoreService,
@@ -50,11 +51,13 @@ import {
   PatientDataManagementTabDescriptor,
   PatientDataManagementTabId,
   MergeEncounterState,
+  MergePatientState,
   MoveEncounterState,
   RecordDeleteState,
 } from './models/patient-data-management-tab';
 import { PatientDataManagementTestIds } from './patient-data-management.testids';
 import { MergeEncounterTabComponent } from './tabs/merge-encounter/merge-encounter-tab.component';
+import { MergePatientTabComponent } from './tabs/merge-patient/merge-patient-tab.component';
 import { MoveEncounterSidebarComponent } from './tabs/move-encounter/move-encounter-sidebar/move-encounter-sidebar.component';
 import { MoveEncounterTabComponent } from './tabs/move-encounter/move-encounter-tab.component';
 import { RecordDeleteTabComponent } from './tabs/record-delete/record-delete-tab.component';
@@ -127,6 +130,7 @@ import { ReservedTabComponent } from './tabs/reserved-tab/reserved-tab.component
     MoveEncounterSidebarComponent,
     MergeEncounterTabComponent,
     RecordDeleteTabComponent,
+    MergePatientTabComponent,
     ReservedTabComponent,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
@@ -168,6 +172,12 @@ export class PatientDataManagementComponent
   private readonly encMerge = inject(EncMergeDataService);
   private readonly recordDelete = inject(RecordDeleteDataService);
 
+  /**
+   * Injected at the shell level for exactly one reason: releasing the Merge Patient lock from
+   * `cleanupPage`, which runs while the tab is already being destroyed and so cannot delegate to it.
+   */
+  private readonly patMerge = inject(PatMergeDataService);
+
   /** The active tab, as a signal so the one shared Help key can be a `computed()`. */
   readonly activeTabId = signal<PatientDataManagementTabId | null>(null);
 
@@ -193,7 +203,7 @@ export class PatientDataManagementComponent
   /**
    * Reference to the mounted Merge Encounter tab (18.26b), the same relationship
    * `moveEncounterTabComponent` has. Used only by `saveForm()`, which must route the Unsaved-Changes
-   * modal's *Save Changes* to whichever tab is actually active.
+   * modal's *Save Changes* to whichever tab actually has the pending edit.
    */
   @ViewChild(MergeEncounterTabComponent) mergeEncounterTabComponent?: MergeEncounterTabComponent;
 
@@ -206,6 +216,13 @@ export class PatientDataManagementComponent
    * projects, and the footer can be clicked on the frame that happens.
    */
   @ViewChild(RecordDeleteTabComponent) recordDeleteTabComponent?: RecordDeleteTabComponent;
+
+  /**
+   * Reference to the mounted Merge Patient tab (task 18.26a). Unlike Move Encounter, this tab has no
+   * docked sidebar — its single mutating action lives in its own content area — so this reference is
+   * used only to dispatch the page-level Save (`saveForm()`) onto the tab's `mergePatient()`.
+   */
+  @ViewChild(MergePatientTabComponent) mergePatientTabComponent?: MergePatientTabComponent;
 
   /**
    * The no-access bar, which has to be `show()`n to render at all — see the note at its declaration in
@@ -233,10 +250,16 @@ export class PatientDataManagementComponent
    * `.patient-data-management-sidebar-area`'s `.visible` class — gated on the Move Encounter tab
    * actually being the active one, the same way `indicator-landing.component.html`'s crosstab sidebar
    * gates on `activeTab === 'ProfileTab'` so a sidebar owned by one tab never bleeds into another.
+   *
+   * Merge Patient has no docked sidebar of its own (its single mutating action lives in the tab's own
+   * content area), so this is the only tab that can ever open the shared sidebar wrapper.
    */
   readonly showMoveEncounterSidebar = computed(
     () => this.moveEncounterPanelOpen() && this.isTabActive(PatientDataManagementTabId.MoveEncounter)
   );
+
+  /** True when the shared sidebar wrapper should be docked open. */
+  readonly showAnySidebar = computed(() => this.showMoveEncounterSidebar());
 
   /**
    * **One** Help affordance for the whole screen, whose topic follows the active tab. Empty for every
@@ -285,6 +308,19 @@ export class PatientDataManagementComponent
 
   /** State handed to the Record Delete tab on creation after a pill restore, `null` on a fresh open. */
   restoredRecordDeleteState: RecordDeleteState | null = null;
+
+  /**
+   * The latest Merge Patient tab state, mirrored up via `(stateChange)` — persisted by `getDataToStore`
+   * and read by `cleanupPage` when the tab is already being destroyed.
+   *
+   * Unlike `moveEncounterState` this carries no lock **id**, only `lockHeld`: the patient-merge lock is
+   * keyed on the session (`PatMergeUnlock` takes a session id and nothing else), so the shell releases
+   * "the session's merge lock" rather than a specific one.
+   */
+  private mergePatientState: MergePatientState | null = null;
+
+  /** Merge Patient state handed to the tab on creation after a pill restore. */
+  restoredMergePatientState: MergePatientState | null = null;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -376,25 +412,37 @@ export class PatientDataManagementComponent
    * when `theForm.dirty`, which is only ever set once the tab exists to report a destination pick) but
    * is still checked so a call from anywhere else can never throw on a null `ViewChild`.
    *
-   * **Dispatched to the tab that actually has the pending edit** — not to the active tab. Two tabs now
-   * claim this one entry point and their actions are not interchangeable (a Merge is irreversible; a
-   * Move is not), and the page's dirty flag is the *union* of both, so the user can pick a merge
-   * duplicate, switch to Move Encounter, hit Cancel, and get the Unsaved-Changes prompt for an edit that
-   * lives on the tab they are no longer looking at. Dispatching on the active tab there would run
-   * nothing and silently discard the pending merge; dispatching on the pending state performs it.
+   * **Dispatched to the tab that actually has the pending edit** — not to the active tab. Three tabs now
+   * claim this one entry point (Merge Patient, Merge Encounter, Move Encounter) and their actions are not
+   * interchangeable (a merge is irreversible; a move is not), and the page's dirty flag is the *union* of
+   * all three, so the user can pick a merge duplicate, switch to a sibling tab, hit Cancel, and get the
+   * Unsaved-Changes prompt for an edit that lives on the tab they are no longer looking at. Dispatching on
+   * the active tab there would run nothing and silently discard the pending merge; dispatching on the
+   * pending state performs it. All three tabs are mounted whenever accessible (never gated on
+   * `isTabActive`), so every `ViewChild` reference stays valid regardless of which tab is visible.
    *
-   * `true` tells the Merge tab to emit `mergeSucceeded` on success — this is the one path where the user
-   * has already chosen to leave the page. Its own in-tab Merge button passes nothing and keeps the pill
-   * open so the D-13 reconciliation notice can be read.
+   * Checked in a fixed order — Merge Patient, then Merge Encounter, then Move Encounter — since at most
+   * one can ever be genuinely pending (each tab clears its own state on completion) and the order costs
+   * nothing when only one condition is ever true.
+   *
+   * `true` tells the Merge Encounter tab to emit `mergeSucceeded` on success — this is the one path where
+   * the user has already chosen to leave the page. Its own in-tab Merge button passes nothing and keeps
+   * the pill open so the D-13 reconciliation notice can be read.
    */
   public saveForm(): void {
-    const mergePending =
+    if (this.isMergePatientPending()) {
+      this.mergePatientTabComponent?.mergePatient();
+      return;
+    }
+
+    const mergeEncounterPending =
       (this.mergeEncounterState?.duplicateEncounterOID ?? 0) > 0 ||
       (this.mergeEncounterState?.keeperEncounterOID ?? 0) > 0;
-    if (mergePending) {
+    if (mergeEncounterPending) {
       this.mergeEncounterTabComponent?.mergeEncounter(true);
       return;
     }
+
     this.moveEncounterTabComponent?.moveEncounter();
   }
 
@@ -420,6 +468,17 @@ export class PatientDataManagementComponent
    * `cleanupPage` / `router.navigate` still run, so the page actually leaves.
    */
   onMergeEncounterSucceeded(): void {
+    this.afterSuccessfulSave(true, false, false);
+  }
+
+  /**
+   * A completed patient merge. Same contract as `onMoveEncounterSucceeded`: the tab's own success path
+   * has already reset its state, toasted, and posted the detailed Modify entry naming **both** patient
+   * OIDs, so `noAccessLog: true` stops the base posting a second, less specific one and the omitted
+   * fourth argument stops a second toast. `cleanupPage`/`router.navigate` still run, so a Save-and-close
+   * from the Unsaved-Changes modal actually leaves the page.
+   */
+  onMergePatientSucceeded(): void {
     this.afterSuccessfulSave(true, false, false);
   }
 
@@ -744,23 +803,24 @@ export class PatientDataManagementComponent
    */
   override cleanupPage(lockOID?: number): void {
     this.releaseHeldLock(lockOID);
-    this.releaseHeldMergeLock();
+    this.releaseHeldEncounterMergeLock();
     this.releaseRecordDeleteLock();
+    this.releaseHeldPatientMergeLock();
     super.cleanupPage(0);
   }
 
   /**
-   * Fire-and-forget release of the **merge** lock, which is a different animal from the encounter lock
-   * above: `PatMergeLock` locks the *patient* for the *session* and returns a message rather than a lock
-   * id, and `PatMergeUnlock(SessionID)` takes only the session — so there is no id to pass, only a flag
-   * to check.
+   * Fire-and-forget release of the **Merge Encounter** lock, which is a different animal from the record
+   * lock above: `PatMergeLock` locks the *patient* for the *session* and returns a message rather than a
+   * lock id, and `PatMergeUnlock(SessionID)` takes only the session — so there is no id to pass, only a
+   * flag to check.
    *
    * Deliberately **not** routed through `subSink`, for the same reason as `releaseHeldLock`: teardown
    * would cancel the request, and a session-keyed patient lock left standing blocks every session
    * including the legacy WinForms client, which shares the same globref. Releasing when nothing is held
    * is a server-side no-op, so the double release (tab + shell) is safe.
    */
-  private releaseHeldMergeLock(): void {
+  private releaseHeldEncounterMergeLock(): void {
     if (!this.mergeEncounterState?.mergeLockHeld) {
       return;
     }
@@ -783,6 +843,35 @@ export class PatientDataManagementComponent
     }
     this.recordDelete.releaseLock().subscribe({
       error: (err) => console.error('Unable to release the record delete session lock', err),
+    });
+  }
+
+  /**
+   * Fire-and-forget release of the **Merge Patient** lock on page teardown.
+   *
+   * Separate from `releaseHeldLock` and `releaseHeldEncounterMergeLock` because these are three
+   * different mechanisms, not variations of one: the encounter record lock is released **by id**
+   * (`LockRelease`), while both merge locks are released **by session** (`PatMergeUnlock`) and have no id
+   * at all — merging any of these would mean inventing an id for something that has none.
+   *
+   * Deliberately **not** routed through `subSink`, for the same reason as `releaseHeldLock`: this runs
+   * while the page is being torn down, and `ngOnDestroy` -> `subSink.unsubscribe()` would cancel the
+   * in-flight request and leave both patients locked for the rest of the session — including for the
+   * legacy WinForms client, which contends over the same Cache globref.
+   *
+   * Guarded on `lockHeld` so a page that never took the lock does not post a pointless request, and the
+   * flag is cleared first so a second teardown path cannot fire it twice (harmless server-side, but the
+   * guard is what makes that fact untested rather than relied on).
+   */
+  private releaseHeldPatientMergeLock(): void {
+    if (!this.mergePatientState?.lockHeld) {
+      return;
+    }
+
+    this.mergePatientState = { ...this.mergePatientState, lockHeld: false, lockMessage: '' };
+
+    this.patMerge.releaseLock().subscribe({
+      error: (err) => console.error('Unable to release the patient merge lock', err),
     });
   }
 
@@ -886,19 +975,59 @@ export class PatientDataManagementComponent
   }
 
   /**
+   * The Merge Patient tab's state, mirrored up on every transition — same contract as
+   * `onMoveEncounterStateChange`, including keeping it on `theData` because `getDataToStore` is called by
+   * the base at arbitrary times (including from `ngOnDestroy`, after the tab may already be gone).
+   *
+   * Dirty is folded into the same `computeIsDirty()` union as the other two tabs, scoped to a
+   * **complete, distinct pair** — the merge's exact analogue of Move Encounter's "destination picked":
+   * one patient selected is not yet a pending change, and two selections that are the same patient can
+   * never be committed. Anything wider would raise an Unsaved-Changes prompt on a page with nothing to
+   * save.
+   */
+  onMergePatientStateChange(state: MergePatientState): void {
+    this.mergePatientState = state;
+    this.theData = { ...(this.theData ?? { OID: 0 }), mergePatient: state };
+
+    this.isDirty = this.computeIsDirty();
+    this.setFormStatus();
+
+    // Same one-way-latch reset as the Move Encounter handler: the base's `ngDoCheck` only ever sets the
+    // pill-level dirty flag to true, so without this explicit clear, closing the panel leaves the PILL
+    // reporting dirty forever and every later exit raises a stale Unsaved-Changes prompt.
+    this.openItemsService.setItemIsDirty(this.footerItemIndex, this.isDirty);
+  }
+
+  /**
    * The page's dirty flag, as the **union** of every tab's pending edit.
    *
-   * Computed rather than assigned per tab because two tabs now write this one flag, and a tab reporting
-   * *its* state cleared must not clear a sibling tab's still-pending edit — the user would then leave a
-   * picked-but-unmerged encounter behind with no Unsaved-Changes prompt. Each tab contributes its own
-   * condition; the page is dirty if any of them holds.
+   * Computed rather than assigned per tab because three tabs now write this one flag, and a tab
+   * reporting *its* state cleared must not clear a sibling tab's still-pending edit — the user would
+   * otherwise leave a picked-but-unmerged encounter (or patient pair) behind with no Unsaved-Changes
+   * prompt. Each tab contributes its own condition; the page is dirty if any of them holds. Also used by
+   * `saveForm()` (via `isMergePatientPending()`/the inline Merge Encounter check) to dispatch to whichever
+   * tab actually has the pending edit, not the merely-active one.
    */
   private computeIsDirty(): boolean {
     const movePending = (this.moveEncounterState?.destinationPatientOID ?? 0) > 0;
-    const mergePending =
+    const mergeEncounterPending =
       (this.mergeEncounterState?.duplicateEncounterOID ?? 0) > 0 ||
       (this.mergeEncounterState?.keeperEncounterOID ?? 0) > 0;
-    return movePending || mergePending;
+    return movePending || mergeEncounterPending || this.isMergePatientPending();
+  }
+
+  /**
+   * Whether the Merge Patient tab has a complete, distinct pair chosen — its exact analogue of Move
+   * Encounter's "destination picked". Extracted out of `computeIsDirty()` so `saveForm()` can check this
+   * one tab's condition without duplicating it (and without the two ever silently drifting apart).
+   */
+  private isMergePatientPending(): boolean {
+    const state = this.mergePatientState;
+    return (
+      (state?.sourcePatientOID ?? 0) > 0 &&
+      (state?.destinationPatientOID ?? 0) > 0 &&
+      state.sourcePatientOID !== state.destinationPatientOID
+    );
   }
 
   // ---------------------------------------------------------------------------
@@ -934,9 +1063,9 @@ export class PatientDataManagementComponent
     this.restoredMoveEncounterState = this.moveEncounterState;
     this.moveEncounterPanelOpen.set(this.moveEncounterState?.panelOpen ?? false);
 
-    // Merge state is identifiers + verdicts only; the tab re-GETs the card bodies in its own `ngOnInit`
-    // (no PHI is persisted). Passed through the tab's defensive `applyState`, which coerces every field
-    // because session storage is client-writable.
+    // Merge Encounter state is identifiers + verdicts only; the tab re-GETs the card bodies in its own
+    // `ngOnInit` (no PHI is persisted). Passed through the tab's defensive `applyState`, which coerces
+    // every field because session storage is client-writable.
     this.mergeEncounterState = this.theData?.mergeEncounter ?? null;
     this.restoredMergeEncounterState = this.mergeEncounterState;
 
@@ -945,6 +1074,12 @@ export class PatientDataManagementComponent
     // hand-edited scope can never outlive the tree refetch it is checked against.
     this.recordDeleteState = this.theData?.recordDelete ?? null;
     this.restoredRecordDeleteState = this.recordDeleteState;
+
+    // Merge Patient restores on the same terms: session storage is client-writable, so the state is
+    // handed to the tab through its own defensive `applyState`, which coerces every field (including both
+    // patient OIDs, so a tampered value cannot become an OID a merge would act on).
+    this.mergePatientState = this.theData?.mergePatient ?? null;
+    this.restoredMergePatientState = this.mergePatientState;
 
     if (stored.activeTabId && this.accessibleTabs.some((tab) => tab.id === stored.activeTabId)) {
       this.activeTabId.set(stored.activeTabId);
