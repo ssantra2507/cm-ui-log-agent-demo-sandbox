@@ -409,6 +409,10 @@ export class MessageBoardComponent
     return endDate < today;
   }
 
+  formatName(name?: string): string {
+    return Utilities.formatLastFirst(name);
+  }
+
   /** Format time string for display */
   formatTime(timeString?: string): string {
     if (!timeString) {

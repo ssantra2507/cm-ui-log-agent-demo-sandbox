@@ -295,6 +295,10 @@ export class MessageBoardEntryPanelComponent implements OnInit {
     this.pushSnapshot();
   }
 
+  formatName(name?: string): string {
+    return Utilities.formatLastFirst(name);
+  }
+
   // cm-time (and CMValidators.validateTime()) work off a "h:mm A" string, not a Date -
   // MsgBoardMessageDefinition.StartTime/EndTime are already strings when present.
   private formatTimeValue(date: Date): string {
