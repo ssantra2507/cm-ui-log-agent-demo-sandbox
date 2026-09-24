@@ -98,10 +98,15 @@ export class MessageBoardEntryPanelComponent implements OnInit {
   protected readonly hasError = Utilities.hasError;
   protected readonly validationError = Utilities.validationError;
 
-  // Surfaced under End Date - alongside its own required error - so the two never show in
-  // different spots. Not a computed(): form errors don't invalidate the entryForm signal.
+  // Group-level error helpers. Not computed(): form errors don't invalidate the entryForm signal.
   protected dateRangeError(): string {
     return (this.entryForm()?.getError('dateRangeInvalid') as string) ?? '';
+  }
+  protected startDatePastError(): string {
+    return (this.entryForm()?.getError('startDatePast') as string) ?? '';
+  }
+  protected endDatePastError(): string {
+    return (this.entryForm()?.getError('endDatePast') as string) ?? '';
   }
 
   // OIDs already selected, so cm-dictionary's typeahead excludes them from further results
@@ -152,7 +157,8 @@ export class MessageBoardEntryPanelComponent implements OnInit {
         'startTime',
         'endDate',
         'endTime',
-        'End date/time cannot be before start date/time.'
+        'End date/time cannot be before start date/time.',
+        createMode
       ),
     ];
 
