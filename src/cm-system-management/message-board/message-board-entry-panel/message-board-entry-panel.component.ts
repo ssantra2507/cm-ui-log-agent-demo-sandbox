@@ -327,23 +327,24 @@ export class MessageBoardEntryPanelComponent implements OnInit {
   }
 
   private initializeCommentComponent(): void {
-    // Initialize cm-comment component with template params
-    // This is required for the comment component to render properly in the sidebar
+    // Deliver the sidebar template params synchronously. templateParams is a BehaviorSubject
+    // and cm-comment subscribes in its own ngOnInit, so setting it here (rather than behind a
+    // setTimeout as before) hands the comment its `inSidebar` layout config in time for the
+    // first change-detection pass. Deferring it meant the message field re-laid-out a macrotask
+    // after the plain inputs, so it visibly "appeared late" - and because that raced Angular's
+    // own CD it was intermittent.
+    this.uiControlService?.setTemplateParams({
+      id: 'messageBoardMessage',
+      inSidebar: true,
+      showTemplateSelection: false,
+      showNewCommentLabel: false,
+    });
+
+    // Spell-check init needs the textarea in the DOM; render it, then refresh Keyoti on the
+    // next macrotask once the element exists.
     setTimeout(() => {
-      this.uiControlService?.setTemplateParams({
-        id: 'messageBoardMessage',
-        inSidebar: true,
-        showTemplateSelection: false,
-        showNewCommentLabel: false,
-      });
-
-      // Trigger change detection to ensure component updates
       this.cdr.detectChanges();
-
-      // Refresh spell checking after a delay to ensure textarea is rendered
-      setTimeout(() => {
-        Utilities.refreshKeyotiControls();
-      }, 100);
+      Utilities.refreshKeyotiControls();
     }, 0);
   }
 
