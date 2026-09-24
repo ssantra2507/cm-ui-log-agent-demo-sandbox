@@ -89,10 +89,13 @@
           >
             @if (theData?.RootField) {
             <!-- Always editable, even over a read-only definition: legacy's preview never received
-                 `InquiryMode` (Focus/WebFocusEntry.vb:979-982). A read-only host only withholds `Save`. -->
+                 `InquiryMode` (Focus/WebFocusEntry.vb:979-982). The trial `Save` stays enabled there too -
+                 nothing in a preview is persisted. -->
             <cm-tab-user-fields
+              #userFields
               [formRawData]="theData"
               [isInquiry]="isInquiryMode"
+              (loaded)="onUserFieldsLoaded(userFields)"
               (keydown)="this.activity.emit()"
               (mousedown)="this.activity.emit()"
             ></cm-tab-user-fields>

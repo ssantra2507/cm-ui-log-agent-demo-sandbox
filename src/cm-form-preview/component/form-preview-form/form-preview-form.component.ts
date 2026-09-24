@@ -16,7 +16,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-import { skip } from 'rxjs';
+import { Subscription, skip } from 'rxjs';
 import { FocusDefnCriteriaOrigin, FocusDefnType, UserFormForm, UserFormGetParams } from 'projects/cm-midas-api';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -207,6 +207,8 @@ export class FormPreviewFormComponent implements OnInit, OnDestroy {
   private attachModalRef: BsModalRef;
   /** guards `dirtyChange` so the host is told once, not on every keystroke */
   private dirtyAnnounced = false;
+  /** dirty watch on the rendered user fields' form; replaced each time they (re)load */
+  private userFieldsDirtySubscription: Subscription;
 
   /**
    * Whether the previewed body is read-only. Never, in a preview — including over a read-only definition.
@@ -395,6 +397,26 @@ export class FormPreviewFormComponent implements OnInit, OnDestroy {
     return !!this.theForm?.dirty || !!this.child?.theForm?.dirty;
   }
 
+  /**
+   * Watches the rendered user fields for their first edit, the counterpart of `watchHeaderDirty`.
+   * Hooked to `cm-tab-user-fields`' `loaded` rather than to `ngOnInit`: that component replaces its
+   * `theForm` on every (re)build and only marks it pristine once loading finishes, so an earlier
+   * subscription would watch a discarded instance or count the load itself as an edit. The host
+   * this was extracted from covered the same case with a 2s `setTimeout` against `child.theForm`.
+   * @param userFields - the user fields component that just finished loading
+   */
+  public onUserFieldsLoaded(userFields: UserFieldsComponent): void {
+    this.userFieldsDirtySubscription?.unsubscribe();
+    const userFieldsForm = userFields?.theForm;
+    this.userFieldsDirtySubscription = userFieldsForm?.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        if (userFieldsForm.dirty) {
+          this.announceDirty();
+        }
+      });
+  }
+
   /** Open Qualifying Critera Modal */
   public OpenQualifyingCriteria(): void {
     const modalOptions = Utilities.getModalOptions<DetailMessageComponent>(
@@ -491,9 +513,9 @@ export class FormPreviewFormComponent implements OnInit, OnDestroy {
         this.ready.emit(formData);
         this.initForm();
       },
-      // Error: Typically due to invalid FormOID
-      (err) => {
-        console.error(err);
+      // Error: Typically due to invalid FormOID. The raw error is not logged: an `HttpErrorResponse`
+      // carries the server's response body, which may hold PHI; `loadFailed` surfaces a safe message.
+      () => {
         this.loadFailed.emit({
           stage: 'basicInfo',
           message: 'Cannot open preview',
@@ -551,8 +573,7 @@ export class FormPreviewFormComponent implements OnInit, OnDestroy {
         params.WorkID = initResponse?.WorkID;
         this.getForm(params);
       },
-      (err) => {
-        console.error(err);
+      () => {
         this.finishLoading();
         this.loadFailed.emit({
           stage: 'init',
@@ -596,8 +617,7 @@ export class FormPreviewFormComponent implements OnInit, OnDestroy {
           });
         }
       },
-      (err) => {
-        console.error(err);
+      () => {
         this.finishLoading();
         this.loadFailed.emit({
           stage: 'get',

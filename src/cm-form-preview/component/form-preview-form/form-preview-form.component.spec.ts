@@ -3,7 +3,7 @@ import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { FormControl, FormGroup, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-import { Subject, of, throwError } from 'rxjs';
+import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 import { FocusDefnCriteriaOrigin, FocusDefnType } from 'projects/cm-midas-api';
 import * as FilefunctionsModule from 'src/cm-core/classes/filefunctions';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -40,7 +40,10 @@ describe('FormPreviewFormComponent', () => {
     focusService = jasmine.createSpyObj('FocusService', ['checkForDuplicateFocusID']);
     lockingService = jasmine.createSpyObj('LockingService', ['removeLock']);
     helpService = jasmine.createSpyObj('HelpService', ['loadHelpDocument']);
-    rulesService = jasmine.createSpyObj('RulesService', ['setValidationDisplayStatus', 'setclikedsaveformStatus']);
+    // `completedStatus$` is a replaying BehaviorSubject in the real service; `ngOnInit` skips that replay.
+    rulesService = jasmine.createSpyObj('RulesService', ['setValidationDisplayStatus', 'setclikedsaveformStatus'], {
+      completedStatus$: new BehaviorSubject<boolean>(false).asObservable(),
+    });
     modalService = jasmine.createSpyObj('BsModalService', ['show', 'hide', 'getModalsCount'], {
       onHidden: new Subject<void>(),
     });
