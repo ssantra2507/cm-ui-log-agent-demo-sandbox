@@ -454,6 +454,15 @@ export class LogicBlockComponent implements OnChanges {
     return this.effectiveFieldId > 0;
   }
 
+  /** Whether the Condition (operator) dropdown is still empty. Mirrors legacy's `MandatoryCondValues`
+   * operator check (`!Operator || Operator === None`) so the Condition dropdown surfaces its own inline
+   * error like Field name and Value do — without it a rule with a picked field but no operator lit up
+   * neither the dropdown nor an inline message, so Done was blocked with nothing to point at. */
+  public get operatorMissing(): boolean {
+    const op = this.condition?.get('Operator')?.value as RuleOperator;
+    return !op || op === RuleOperator.None;
+  }
+
   /** The operator's own semantics decide the value slot, so the template asks these rather than
    * re-deriving the operator comparison in three places. */
   public get needsNoValue(): boolean {

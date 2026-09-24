@@ -1,3 +1,5 @@
+@use 'src/cm-app/variables' as *;
+
 .cm-fd-logic {
   display: flex;
   flex-direction: column;
@@ -10,27 +12,32 @@
   gap: 8px;
 }
 
-/* Figma: subhead colour #2D4460. */
+/* Figma: subhead colour #2D4460 -> Alloy text-strong. */
 .cm-fd-subhead {
   margin: 0;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 20px;
-  color: #2d4460;
+  font-family: var(--alloy-alias-type-supportsubheadmd-font);
+  font-size: var(--alloy-alias-type-supportsubheadmd-size);
+  line-height: var(--alloy-alias-type-supportsubheadmd-height);
+  letter-spacing: var(--alloy-alias-type-supportsubheadmd-spacing);
+  font-weight: var(--alloy-alias-type-supportsubheadmd-weight);
+  color: var(--alloy-alias-color-text-strong);
 }
 
 .cm-fd-note {
   margin: 0;
-  font-size: 12px;
-  line-height: 16px;
-  color: #5f6268;
+  font-family: var(--alloy-alias-type-bodysm-font);
+  font-size: var(--alloy-alias-type-bodysm-size);
+  line-height: var(--alloy-alias-type-bodysm-height);
+  letter-spacing: var(--alloy-alias-type-bodysm-spacing);
+  font-weight: var(--alloy-alias-type-bodysm-weight);
+  color: var(--alloy-alias-color-text-subtle);
 }
 
 .cm-fd-action-card {
   padding: 12px;
-  border: 1px solid #c0c7cf;
+  border: 1px solid var(--alloy-alias-color-border-subtle);
   border-radius: 2px;
-  background-color: #fff;
+  background-color: var(--alloy-alias-color-background-light);
 }
 
 .cm-fd-action-row {
@@ -69,33 +76,54 @@
 
 .cm-fd-then-label {
   flex: 0 0 auto;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 16px;
-  color: #2d4460;
+  font-family: var(--alloy-alias-type-supportsubheadsm-font);
+  font-size: var(--alloy-alias-type-supportsubheadsm-size);
+  line-height: var(--alloy-alias-type-supportsubheadsm-height);
+  letter-spacing: var(--alloy-alias-type-supportsubheadsm-spacing);
+  font-weight: var(--alloy-alias-type-supportsubheadsm-weight);
+  color: var(--alloy-alias-color-text-strong);
 }
 
 .cm-fd-action-card--view .cm-fd-action-summary {
   flex: 1 1 auto;
   min-height: 36px;
   padding: 8px;
-  border: 1px solid #c0c7cf;
+  border: 1px solid var(--alloy-alias-color-border-subtle);
   border-radius: 4px;
-  background-color: #fff;
+  background-color: var(--alloy-alias-color-background-light);
 }
 
 .cm-fd-action-operator-text {
-  font-size: 12px;
-  line-height: 16px;
-  color: #2d4460;
+  font-family: var(--alloy-alias-type-bodysm-font);
+  font-size: var(--alloy-alias-type-bodysm-size);
+  line-height: var(--alloy-alias-type-bodysm-height);
+  letter-spacing: var(--alloy-alias-type-bodysm-spacing);
+  font-weight: var(--alloy-alias-type-bodysm-weight);
+  color: var(--alloy-alias-color-text-strong);
 }
 
 .cm-fd-label {
   display: block;
   margin-bottom: 4px;
-  font-size: 12px;
-  line-height: 16px;
-  color: #5f6268;
+  font-family: var(--alloy-alias-type-bodysm-font);
+  font-size: var(--alloy-alias-type-bodysm-size);
+  line-height: var(--alloy-alias-type-bodysm-height);
+  letter-spacing: var(--alloy-alias-type-bodysm-spacing);
+  font-weight: var(--alloy-alias-type-bodysm-weight);
+  color: var(--alloy-alias-color-text-subtle);
+}
+
+/* Required-field marker for mandatory labels (Action, Fields, Message, Focus field, Value). Matches the
+   sibling `.rules-tab__header-required::after` used by the Rules-tab grid column headers (Rule Name, Apply
+   Rule) — the "*" trails the label text, `$error` (#c92500), so the whole Rules tab reads consistently. The
+   leading space in `content` reproduces the gap the header shows between its caption and the asterisk (the
+   header gets that space from template whitespace, which these flush labels don't have). */
+.req_field::after {
+  content: ' *';
+  color: $error;
+  display: inline;
+  margin-right: 0.125rem;
+  position: relative;
 }
 
 .cm-fd-action-chips {
@@ -112,10 +140,13 @@
   max-width: 100%;
   padding: 4px 8px;
   border-radius: 8px;
-  background-color: #e6f7fb;
-  color: #007b97;
-  font-size: 12px;
-  line-height: 16px;
+  background-color: var(--alloy-alias-color-background-primary-light);
+  color: var(--alloy-alias-color-text-primary-default);
+  font-family: var(--alloy-alias-type-bodysm-font);
+  font-size: var(--alloy-alias-type-bodysm-size);
+  line-height: var(--alloy-alias-type-bodysm-height);
+  letter-spacing: var(--alloy-alias-type-bodysm-spacing);
+  font-weight: var(--alloy-alias-type-bodysm-weight);
 }
 
 .cm-fd-chip-text {

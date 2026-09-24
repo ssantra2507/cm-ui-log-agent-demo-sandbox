@@ -4,6 +4,7 @@ import {
   ChangeDetectorRef,
   Component,
   DestroyRef,
+  ElementRef,
   Input,
   OnInit,
   ViewChild,
@@ -170,6 +171,8 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   @ViewChild(DxDataGridComponent) private grid: DxDataGridComponent;
 
   private readonly destroyRef = inject(DestroyRef);
+
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   /** Response-type options for a normal Form Definition. */
   readonly responseTypes = signal<ResponseTypeOption[]>([]);
@@ -370,6 +373,37 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
 
   ngAfterViewInit(): void {
     this.restoreOpenConfig();
+    this.containDropdownWheel();
+  }
+
+  /**
+   * Keep a wheel over an open Response Type / Member Of dropdown scrolling the *list*, not the grid.
+   *
+   * The dropdown callout (`cm-staticdropdown` → `sympl-dropdown` → `sympl-callout`) renders inline in
+   * the grid's light DOM and is its own bounded scroller. But DevExtreme's DataGrid attaches its own
+   * `wheel` listener to the grid's scroll container (an ancestor of the callout), so a wheel over the
+   * callout bubbles up to that listener and DevExtreme scrolls — and `preventDefault`s — the grid,
+   * cancelling the callout's native scroll. CSS `overscroll-behavior` cannot stop this: it governs
+   * native scroll chaining, not the propagation of the wheel *event* to an ancestor's JS listener.
+   *
+   * A capture-phase listener on this component's host runs before any descendant listener (DevExtreme's
+   * included), so stopping propagation there when the wheel originates inside a `.sympl-callout` keeps
+   * the event from ever reaching the grid. `stopPropagation` does not cancel the browser's default
+   * scroll action, so the callout still scrolls natively; the listener is `passive` (it never calls
+   * `preventDefault`). Scoped to callouts only, so a wheel anywhere else in the grid scrolls it as before.
+   */
+  private containDropdownWheel(): void {
+    const el = this.host?.nativeElement as HTMLElement | undefined;
+    if (!el) {
+      return;
+    }
+    const onWheel = (event: Event): void => {
+      if ((event.target as HTMLElement | null)?.closest?.('.sympl-callout')) {
+        event.stopPropagation();
+      }
+    };
+    el.addEventListener('wheel', onWheel, { capture: true, passive: true });
+    this.destroyRef.onDestroy(() => el.removeEventListener('wheel', onWheel, { capture: true }));
   }
 
 
@@ -910,6 +944,11 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    * `memberOfOptionsFor`, but as the `{key, text}` options `sympl-dropdown` takes. `validateMemberOfList`
    * returns plain field names, so `key` and `text` are both that name.
    *
+   * `validateMemberOfList` always prepends `''` as a "no selection" placeholder for the legacy
+   * `dx-select-box`, which renders a blank item natively. `sympl-dropdown` has no such affordance — it
+   * already gets a clear button from `[showClear]` — so an unfiltered `''` becomes a real, selectable,
+   * blank-looking option instead of the built-in "No results found" state.
+   *
    * Cached the same way as `memberOfOptionsFor` and invalidated alongside it, rather than mapped inline
    * on every call — see `responseTypeItems` for why a fresh array per render is the wrong shape for a
    * `sympl-dropdown`'s `[options]`.
@@ -919,7 +958,9 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     if (this.memberOfItemsByFieldId.has(fieldId)) {
       return this.memberOfItemsByFieldId.get(fieldId);
     }
-    const items = this.memberOfOptionsFor(row).map((name) => ({ key: name, text: name }));
+    const items = this.memberOfOptionsFor(row)
+      .filter((name) => name !== '')
+      .map((name) => ({ key: name, text: name }));
     this.memberOfItemsByFieldId.set(fieldId, items);
     return items;
   }

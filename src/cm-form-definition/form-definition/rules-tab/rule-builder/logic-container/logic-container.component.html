@@ -65,21 +65,24 @@
       } @else {
         <div class="cm-fd-action-row">
           <div class="cm-fd-action-type">
-            <label class="cm-fd-label" for="cm-fd-action-type">Action</label>
+            <label class="cm-fd-label req_field" for="cm-fd-action-type">Action</label>
             <cm-staticdropdown
               Id="cm-fd-action-type"
               [optionList]="actionOptions"
               [value]="selectedAction"
               [Isdisabled]="readOnly ? true : null"
               [showClear]="false"
-              className="cm-fd-dropdown"
+              [className]="actionMissing && actionGroup?.get('Action')?.touched ? 'cm-fd-dropdown form-icon-field-invalid' : 'cm-fd-dropdown'"
               (dropdownValueChanged)="onActionChange($event.detail)"
             ></cm-staticdropdown>
+            @if (actionMissing && actionGroup?.get('Action')?.touched) {
+              <span class="d-block hasTexError text-invalid">An Action is mandatory for Rule {{ rule?.get('Name')?.value }}.</span>
+            }
           </div>
 
           @if (isFieldListAction) {
             <div class="cm-fd-action-payload">
-              <label class="cm-fd-label" for="cm-fd-action-fields">Fields</label>
+              <label class="cm-fd-label req_field" for="cm-fd-action-fields">Fields</label>
               <!-- Dictionary control fed from a LOCAL data source (the definition's own criteria), not a
                    dropdown — legacy `dicActionField.UseLocalDataSource = True`. The selected field shows
                    inside the input (single target field, held as `FieldIDs[0]`). -->
@@ -103,7 +106,7 @@
 
           @if (isMessageAction) {
             <div class="cm-fd-action-payload">
-              <label class="cm-fd-label" for="cm-fd-action-message">Message</label>
+              <label class="cm-fd-label req_field" for="cm-fd-action-message">Message</label>
               <!-- Plain bounded text, not `cm-comment` (D-14): this string is rule metadata shown to the
                    end user at save time, not clinical narrative, so it carries no comment security. -->
               <cm-text
@@ -126,7 +129,7 @@
 
           @if (isSetValueAction) {
             <div class="cm-fd-action-payload">
-              <label class="cm-fd-label" for="cm-fd-action-setfield">Focus field</label>
+              <label class="cm-fd-label req_field" for="cm-fd-action-setfield">Focus field</label>
               <cm-dictionarylocal
                 id="cm-fd-action-setfield"
                 [dictdata]="actionFieldDict"
@@ -142,7 +145,7 @@
                 <span class="d-block hasTexError text-invalid">A Focus field is mandatory for Action Set Value.</span>
               }
 
-              <label class="cm-fd-label mt-2" for="cm-fd-action-setvalue">Value</label>
+              <label class="cm-fd-label mt-2 req_field" for="cm-fd-action-setvalue">Value</label>
               @if (setValueHasFixedOptions) {
                 <cm-staticdropdown
                   Id="cm-fd-action-setvalue"
