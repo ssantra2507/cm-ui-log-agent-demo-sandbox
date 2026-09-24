@@ -13,27 +13,18 @@
   padding: 0;
 }
 
+/*
+ * Standalone route only: here this band owns its own scrolling, so it needs a definite height. Embedded
+ * in the preview modal it deliberately has none - the modal's body band is the single scroll container
+ * (`.form-preview-modal-body`), which is what lets the tools row and the study title strip scroll with
+ * the fields instead of staying frozen above them.
+ */
 .form-section-nonmodal-focus {
   height: calc(100vh - 17.9rem);
 }
 
 .form-section-nonmodal {
   height: calc(100vh - 16.3rem);
-}
-
-/*
- * Inside the full-screen modal the body is bounded by the modal header and footer bands.
- *
- * A definite height, deliberately, rather than a `flex: 1` remainder: the rows between here and the
- * modal body are Bootstrap `.row`/`.col`, and threading a flex chain through them collapsed this band
- * to zero height - the previewed fields vanished while the title row and footer stayed put. The basis
- * is the modal's own `94dvh` (see `.form-preview-modal` in `cm-core/styles/modal.scss`) less the modal
- * header and footer bands and this renderer's own chrome above the scroll area.
- */
-.form-section-modal {
-  height: calc(94dvh - 16rem);
-  min-height: 0;
-  overflow-y: auto;
 }
 
 .container-alignment {
@@ -57,4 +48,24 @@
 
 .focus-card-embedded {
   margin: 0.5rem 0 0;
+}
+
+/*
+ * `focus-header` / `focus-label` are applied by this template (the study title / `Date` / `Focus ID`
+ * strip) but were only defined in the component-scoped `cm-focus/focus-entry/focus-entry.component.scss`,
+ * so they were inert here and the labels lost their rule and right alignment.
+ *
+ * Copied verbatim from that sheet so the preview matches the form it previews. The pair is also applied
+ * -- equally inertly -- by `cm-focus-unauth` and `cm-rde`; the real fix is to hoist these two rules into
+ * `cm-core/styles/module-form.scss` once and delete all the copies, which is its own change.
+ */
+.focus-header {
+  @include border(--alloy-alias-color-border-default, 'bottom');
+}
+
+.focus-label {
+  @include typography-content(supportlabelsm, --alloy-alias-color-text-strong);
+  padding-left: 0;
+  padding-right: 0;
+  text-align: right;
 }

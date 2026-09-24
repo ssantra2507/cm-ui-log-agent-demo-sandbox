@@ -47,7 +47,6 @@
                   formControlName="focusDate"
                   [cmclass]="hasError(theForm.get('focusDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
                   [currentDateError]="validationError(theForm.get('focusDate'), 'Focus Date')"
-                  (onblur)="focusIDAutoAssign()"
                   ngDefaultControl
                 ></cm-date>
                 @if (hasError(theForm.get('focusDate'))) {
@@ -56,21 +55,22 @@
                 <span>&nbsp;</span>
                 }
               </div>
-              <div class="col-2 focus-label required pt-1 mt-2">Focus ID &nbsp;</div>
+              <!--
+                Blank and disabled, always (disabled on the FormControl - see `getDefaultFocusEntryForm`). Legacy skips the Focus-ID auto-assign while previewing
+                (Focus/WebFocusEntry.vb:703-704, guarded on `mPreviewOID = 0`) and makes the control
+                read-only on load (:2002), so a preview neither shows nor invents an entry's identity.
+                It is not a mandatory field either (:374), hence no `required` label and no error slot.
+              -->
+              <div class="col-2 focus-label pt-1 mt-2">Focus ID &nbsp;</div>
               <div class="col-4 form-icon-wrapper px-1">
                 <cm-text
                   name="focusID"
                   formControlName="focusID"
-                  [cmclass]="hasError(theForm.get('focusID')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                  cmclass="form-icon-field"
                   ngDefaultControl
                   maxlength="30"
-                  [disabled]="this.formSaved"
                 ></cm-text>
-                @if (hasError(theForm.get('focusID'))) {
-                <span class="text-invalid">{{ validationError(theForm.get('focusID'), 'Focus ID') }}</span>
-                } @if (!hasError(theForm.get('focusID'))) {
                 <span>&nbsp;</span>
-                }
               </div>
             </div>
           </div>
@@ -88,8 +88,8 @@
             "
           >
             @if (theData?.RootField) {
-            <!-- `isInquiry` follows `allowTrialSave`: a host that withholds the trial Save has decided
-                 this viewer may not enter data, so the body must not stay editable either (CF-014). -->
+            <!-- Always editable, even over a read-only definition: legacy's preview never received
+                 `InquiryMode` (Focus/WebFocusEntry.vb:979-982). A read-only host only withholds `Save`. -->
             <cm-tab-user-fields
               [formRawData]="theData"
               [isInquiry]="isInquiryMode"

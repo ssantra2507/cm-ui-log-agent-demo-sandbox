@@ -62,8 +62,8 @@ export class FormPreviewModalComponent {
   /**
    * initialState: `false` on a read-only (inquiry) definition.
    *
-   * Hides `Save` entirely, and the renderer also reads it as "this viewer may not enter data" and
-   * disables the previewed body (`CF-014`).
+   * Disables `Save` (B-9). That is all it does: the previewed body stays editable, as legacy's
+   * preview did over a read-only definition (see the renderer's `isInquiryMode`).
    */
   public allowTrialSave = true;
 
@@ -96,7 +96,7 @@ export class FormPreviewModalComponent {
 
   /** @returns the modal title */
   public get headerText(): string {
-    return this.studyName ? `Form preview: ${this.studyName}` : 'Form preview';
+    return this.studyName ? `Form Preview: ${this.studyName}` : 'Form Preview';
   }
 
   /**
@@ -105,6 +105,11 @@ export class FormPreviewModalComponent {
    * sentinel here would collide with the host's own save/close plumbing (CF-008).
    */
   public save(): void {
+    // The button is disabled on a read-only definition; this keeps a stray click or keyboard
+    // activation from running the trial save anyway.
+    if (!this.allowTrialSave) {
+      return;
+    }
     this.previewForm?.saveForm();
   }
 
