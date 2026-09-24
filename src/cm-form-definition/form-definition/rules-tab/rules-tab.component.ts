@@ -432,10 +432,9 @@ export class RulesTabComponent
    * previously selected rule. Driving user selection off `onRowClick` leaves the programmatic paths
    * (add / duplicate / delete / reorder / restore) as the sole authority over their own `builderMode`.
    *
-   * Selection switches freely — a plain row click never raises the "Unresolved errors" popup (that is
-   * reserved for the add-condition / add-group / add-rule paths). The builder edits the row's live
-   * `FormGroup` in place, so a switch mid-edit keeps whatever the user typed; the newly clicked row
-   * simply opens in View.
+   * When the currently selected rule has validation errors (rule-builder fields, Rule Name, Apply Rule),
+   * the switch is blocked and the "Unresolved errors" popup surfaces the offending row — matching the
+   * guard already applied to Add / Copy paths. The user must resolve the errors before navigating away.
    */
   public onRowClick(event: DxRowEvent): void {
     if (event?.rowType !== 'data') {
@@ -443,6 +442,15 @@ export class RulesTabComponent
     }
     const index = this.indexOf(event.data ?? null);
     if (index < 0 || index === this.selectedIndex) {
+      return;
+    }
+    if (this.selectedIndex >= 0 && this.isRuleBlocked(this.selectedIndex)) {
+      this.blockedRowErrors = true;
+      this.rulesArray?.at(this.selectedIndex)?.markAllAsTouched();
+      this.syncGridSelection();
+      this.detectChanges();
+      this.scrollRuleRowIntoView(this.selectedIndex);
+      this.focusFirstError();
       return;
     }
     this.selectedIndex = index;
@@ -480,13 +488,18 @@ export class RulesTabComponent
   }
 
   /** D-12 — pill restore reinstates the selected row **and the builder mode**, so the user returns
-   * exactly where they left off. If `mode` is omitted (older stored data), falls back to `'view'`. */
+   * exactly where they left off. If `mode` is omitted (older stored data), falls back to `'view'`.
+   * Re-evaluates `blockedRowErrors` so inline validation messages survive a pill switch. */
   public restoreSelection(index: number, mode?: RuleBuilderMode): void {
     if (index >= 0 && index < (this.rulesArray?.length ?? 0)) {
       this.selectedIndex = index;
       this.builderMode = mode && mode !== 'empty' ? mode : 'view';
     } else {
       this.selectFirstAvailableRow();
+    }
+    if (this.selectedIndex >= 0 && this.isRuleBlocked(this.selectedIndex)) {
+      this.blockedRowErrors = true;
+      this.rulesArray?.at(this.selectedIndex)?.markAllAsTouched();
     }
     this.syncGridSelection();
     this.detectChanges();
@@ -998,6 +1011,24 @@ export class RulesTabComponent
     }, 0);
   }
 
+  private static readonly INVALID_SELECTOR =
+    'input.form-icon-field-invalid, select.form-icon-field-invalid, ' +
+    '.form-icon-field-invalid input, .form-icon-field-invalid select, ' +
+    '.ng-invalid input, .ng-invalid select, ' +
+    'input.ng-invalid, select.ng-invalid';
+
+  /** Focuses the first invalid input/select across the grid row and the builder pane. */
+  private focusFirstError(): void {
+    setTimeout(() => {
+      const wrapper = document.querySelector('.rules-tab-split');
+      if (!wrapper) {
+        return;
+      }
+      const invalidEl = wrapper.querySelector<HTMLElement>(RulesTabComponent.INVALID_SELECTOR);
+      invalidEl?.focus();
+    }, 150);
+  }
+
   /** Focuses the first invalid input/select inside the rule builder pane. Deferred so that the builder
    * has rendered in edit mode and Angular has applied the error classes before the DOM query runs. */
   private focusFirstErrorInBuilder(): void {
@@ -1006,12 +1037,7 @@ export class RulesTabComponent
       if (!builderEl) {
         return;
       }
-      const invalidEl = builderEl.querySelector<HTMLElement>(
-        'input.form-icon-field-invalid, select.form-icon-field-invalid, ' +
-        '.form-icon-field-invalid input, .form-icon-field-invalid select, ' +
-        '.ng-invalid input, .ng-invalid select, ' +
-        'input.ng-invalid, select.ng-invalid'
-      );
+      const invalidEl = builderEl.querySelector<HTMLElement>(RulesTabComponent.INVALID_SELECTOR);
       invalidEl?.focus();
     }, 150);
   }
