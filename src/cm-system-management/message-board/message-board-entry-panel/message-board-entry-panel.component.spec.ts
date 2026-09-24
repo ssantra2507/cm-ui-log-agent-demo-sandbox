@@ -4,6 +4,7 @@ import { ReactiveFormsModule } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { EventEmitter } from '@angular/core';
 import { of, Subject, throwError } from 'rxjs';
+import moment from 'moment';
 import { MessageBoardEntryPanelComponent } from './message-board-entry-panel.component';
 import { MessageBoardService } from 'src/cm-services/message-board/message-board.service';
 import { AuthenticationService } from 'src/cm-services/public-api';
@@ -63,6 +64,7 @@ describe('MessageBoardEntryPanelComponent', () => {
     mockMessageBoardService = jasmine.createSpyObj('MessageBoardService', [
       'saveMessageBoardMessage',
       'setupMessageBoardRecipientDLU',
+      'getMessageBoardRecipient',
     ]);
     mockAuthService = {
       getUser: jasmine.createSpy('getUser').and.returnValue({ OID: 100 }),
@@ -83,6 +85,9 @@ describe('MessageBoardEntryPanelComponent', () => {
 
     mockMessageBoardService.saveMessageBoardMessage.and.returnValue(of(true));
     mockMessageBoardService.setupMessageBoardRecipientDLU.and.returnValue(of(null));
+    mockMessageBoardService.getMessageBoardRecipient.and.callFake((oid: number) =>
+      of({ Recipient: { OID: oid, DisplayValue: 'Resolved' }, IsGroup: false } as any)
+    );
 
     const mockCoreService: any = {
       userHasSecurityForPatient: jasmine.createSpy('userHasSecurityForPatient'),
@@ -163,8 +168,8 @@ describe('MessageBoardEntryPanelComponent', () => {
       expect(component.entryForm().get('message')?.value).toBe('');
     });
 
-    it('should leave startDate empty so the user supplies it', () => {
-      expect(component.entryForm().get('startDate')?.value).toBeNull();
+    it('should default startDate to today', () => {
+      expect(component.entryForm().get('startDate')?.value).toBe(moment().format('MM/DD/YYYY'));
     });
 
     it('should initialize sendToAll as false', () => {
@@ -627,6 +632,26 @@ describe('MessageBoardEntryPanelComponent', () => {
       expect(component.recipientList().length).toBe(1);
       expect(component.recipientList()[0].Recipient?.OID).toBe(99);
       expect(component.recipientSearch.value).toBeNull();
+    });
+
+    it('should call getMessageBoardRecipient to re-resolve the typeahead pick', () => {
+      component.onRecipientSelected({ OID: 99, Name: 'Stale, Name' } as any);
+      expect(mockMessageBoardService.getMessageBoardRecipient).toHaveBeenCalledWith(99);
+    });
+
+    it('should use the resolved recipient, not the raw typeahead value', () => {
+      mockMessageBoardService.getMessageBoardRecipient.and.returnValue(
+        of({ Recipient: { OID: 99, Name: 'Resolved, Correct' }, IsGroup: true } as any)
+      );
+      component.onRecipientSelected({ OID: 99, Name: 'Stale, Name' } as any);
+      expect(component.recipientList()[0].Recipient?.Name).toBe('Resolved, Correct');
+      expect(component.recipientList()[0].IsGroup).toBeTrue();
+    });
+
+    it('should not add a recipient and should show an error toast when the resolve fails', () => {
+      mockMessageBoardService.getMessageBoardRecipient.and.returnValue(throwError(() => new Error('fail')));
+      component.onRecipientSelected({ OID: 99, DisplayValue: 'New User' } as any);
+      expect(component.recipientList().length).toBe(0);
     });
 
     it('should mark formDirty after adding a recipient', () => {

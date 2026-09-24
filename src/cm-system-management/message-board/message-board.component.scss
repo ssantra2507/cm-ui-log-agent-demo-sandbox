@@ -476,12 +476,10 @@
         font-size: 0.875rem;
         color: var(--alloy-alias-color-text-subtle, #6b7c93);
         font-weight: 400;
-      }
 
-      // Loading spinner styles
-      .p-datatable-loading-icon {
-        font-size: 2rem;
-        color: var(--alloy-alias-color-text-subtle);
+        .d-flex {
+          justify-content: center;
+        }
       }
     }
   }

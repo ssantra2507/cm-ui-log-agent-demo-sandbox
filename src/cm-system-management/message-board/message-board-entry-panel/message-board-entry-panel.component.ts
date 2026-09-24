@@ -140,6 +140,7 @@ export class MessageBoardEntryPanelComponent implements OnInit {
     this.formDirty.set(false);
 
     const now = new Date();
+    const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 0, 0);
     const endDefault = new Date(now.getTime() + 24 * 60 * 60 * 1000); // +24 hours
     const currentMessageData = this.messageData();
     const currentRecipients = this.recipients();
@@ -160,10 +161,10 @@ export class MessageBoardEntryPanelComponent implements OnInit {
         {
           subject: new FormControl('', [Validators.required, this.customValidators.noInvalidCacheCharacters()]),
           message: new FormControl(''),
-          startDate: new FormControl(null, [Validators.required]),
-          startTime: new FormControl(null, [Validators.required, this.customValidators.validateTime()]),
-          endDate: new FormControl(null, [Validators.required]),
-          endTime: new FormControl(null, [Validators.required, this.customValidators.validateTime()]),
+          startDate: new FormControl(this.formatDateValue(now), [Validators.required]),
+          startTime: new FormControl(this.formatTimeValue(now), [Validators.required, this.customValidators.validateTime()]),
+          endDate: new FormControl(this.formatDateValue(now), [Validators.required]),
+          endTime: new FormControl(this.formatTimeValue(endOfToday), [Validators.required, this.customValidators.validateTime()]),
           sendToAll: new FormControl(false),
         },
         { validators: groupValidators }
@@ -180,7 +181,7 @@ export class MessageBoardEntryPanelComponent implements OnInit {
           ]),
           message: new FormControl(currentMessageData?.Message ?? ''),
           startDate: new FormControl(
-            currentMessageData?.StartDate ? new Date(currentMessageData.StartDate) : now,
+            currentMessageData?.StartDate ? this.formatDateValue(new Date(currentMessageData.StartDate)) : this.formatDateValue(now),
             [Validators.required]
           ),
           startTime: new FormControl(
@@ -188,7 +189,7 @@ export class MessageBoardEntryPanelComponent implements OnInit {
             [Validators.required, this.customValidators.validateTime()]
           ),
           endDate: new FormControl(
-            currentMessageData?.EndDate ? new Date(currentMessageData.EndDate) : endDefault,
+            currentMessageData?.EndDate ? this.formatDateValue(new Date(currentMessageData.EndDate)) : this.formatDateValue(endDefault),
             [Validators.required]
           ),
           endTime: new FormControl(
@@ -248,9 +249,9 @@ export class MessageBoardEntryPanelComponent implements OnInit {
       {
         subject: snapshot.subject,
         message: snapshot.messageText,
-        startDate: snapshot.startDate ? new Date(snapshot.startDate) : null,
+        startDate: snapshot.startDate ? this.formatDateValue(new Date(snapshot.startDate)) : null,
         startTime: snapshot.startTime,
-        endDate: snapshot.endDate ? new Date(snapshot.endDate) : null,
+        endDate: snapshot.endDate ? this.formatDateValue(new Date(snapshot.endDate)) : null,
         endTime: snapshot.endTime,
         sendToAll: snapshot.sendToAll,
       },
@@ -294,10 +295,18 @@ export class MessageBoardEntryPanelComponent implements OnInit {
     this.pushSnapshot();
   }
 
+  formatName(name?: string): string {
+    return Utilities.formatLastFirst(name);
+  }
+
   // cm-time (and CMValidators.validateTime()) work off a "h:mm A" string, not a Date -
   // MsgBoardMessageDefinition.StartTime/EndTime are already strings when present.
   private formatTimeValue(date: Date): string {
     return moment(date).format('h:mm A');
+  }
+
+  private formatDateValue(date: Date): string {
+    return moment(date).format('MM/DD/YYYY');
   }
 
   private checkAuthorization(): void {
@@ -505,11 +514,25 @@ export class MessageBoardEntryPanelComponent implements OnInit {
       return;
     }
 
-    // IsGroup is always false today - the dictionary lookup carries no user/group
-    // discriminator, so group recipients aren't distinguishable yet (pre-existing gap).
-    this.recipientList.update((current) => [...current, { Recipient: term, IsGroup: false }]);
     this.recipientSearch.setValue(null, { emitEvent: false });
-    this.formDirty.set(true);
-    this.pushSnapshot();
+
+    // The MsgBoardRecipients typeahead can return a stale/mismatched Name+Code for the
+    // picked OID, so re-resolve through the same MsgBoardRecipientGet call the legacy
+    // WinForms client always makes before adding a pick to its grid (MsgBoardEntry.vb
+    // grdRecipients_AfterColUpdate) - saving the raw typeahead value skips that and
+    // persists the bad Name/Code.
+    this.messageBoardService
+      .getMessageBoardRecipient(Number(term.OID))
+      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (resolved) => {
+          this.recipientList.update((current) => [...current, resolved]);
+          this.formDirty.set(true);
+          this.pushSnapshot();
+        },
+        error: () => {
+          this.toastService.ErrorToast();
+        },
+      });
   }
 }
