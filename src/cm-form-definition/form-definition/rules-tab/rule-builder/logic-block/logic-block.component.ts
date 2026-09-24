@@ -5,12 +5,15 @@ import {
   Component,
   computed,
   CUSTOM_ELEMENTS_SCHEMA,
+  DestroyRef,
   effect,
+  inject,
   Input,
   OnChanges,
   Signal,
   SimpleChanges,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormArray, FormControl, FormGroup, ReactiveFormsModule, ValidatorFn } from '@angular/forms';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import {
@@ -29,6 +32,7 @@ import { SymplBindingModule, SymplFormBindingModule } from '@symplr-ux/alloy-ng'
 import { ConditionValueKind, RuleOption, RulesTabService } from 'src/cm-services/core/rules-tab.service';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
+import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { LogicPillComponent } from '../logic-pill/logic-pill.component';
 import { LogicBlockTestIds } from './logic-block.testids';
 
@@ -114,6 +118,9 @@ export class LogicBlockComponent implements OnChanges {
   public fixedValueOptions: RuleOption[] = [];
   public responseType: string = '';
   readonly testIds: Readonly<Record<string, string>> = LogicBlockTestIds;
+
+  private destroyRef = inject(DestroyRef);
+  private formDefinitionService = inject(FormDefinitionService);
 
   constructor(
     public rulesTabService: RulesTabService,
@@ -213,6 +220,15 @@ export class LogicBlockComponent implements OnChanges {
     );
     this.valueFieldDict = this.rulesTabService.toLocalFieldDict(this.valueFieldOptions);
     this.fixedValueOptions = this.rulesTabService.getFixedValueOptions(this.responseType);
+    // SET-type fields (e.g. Patient Sex) carry their value domain on the condition's own SetItems
+    // (from UserFormDefnConditionNewGet), not from a hardcoded list. Legacy populates cboCondValue
+    // with ExternalValue items (UserFormDefinition.vb:12538-12556, :14331-14370).
+    if (!this.fixedValueOptions.length && (this.responseType ?? '').toUpperCase() === 'SET') {
+      const setItems = (this.condition?.get('SetItems')?.value ?? []) as Array<{ ExternalValue?: string; InternalValue?: string }>;
+      this.fixedValueOptions = setItems
+        .filter((s) => s?.ExternalValue != null)
+        .map((s) => ({ key: s.ExternalValue ?? '', text: s.ExternalValue ?? '' }));
+    }
     this.refreshCategoricalOptions();
     this.syncValueValidators();
   }
@@ -651,6 +667,45 @@ export class LogicBlockComponent implements OnChanges {
     // it rather than persist a value the new editor can't display or the evaluator can't read.
     this.resetValues();
     this.condition.markAsDirty();
+
+    // Fetch the field's authoritative FieldType + Dictionary from the server (legacy
+    // `UserFormDefnConditionNewGet`, UserFormDefinition.vb:22381). The local criteria/DB-fields metadata
+    // doesn't carry the real response type for every field (DB dictionary appvars are mapped as
+    // 'CATEGORICAL' locally, but the server knows them as 'SELECT SINGLE' with a specific Dictionary
+    // enum like Payer_31). When the response arrives, override the locally-guessed values and rebuild
+    // the picker domains so the value editor switches to the correct kind (e.g. live dictionary lookup
+    // instead of a blank local picker).
+    const workId = this.rulesTabService.condDictWorkId();
+    if (fieldId > 0 && workId > 0) {
+      this.formDefinitionService
+        .getUserFormDefnConditionNew(fieldId, workId)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe((ruleCondition) => {
+          if (!ruleCondition) {
+            return;
+          }
+          const serverFieldType = ruleCondition.FieldType?.Name ?? '';
+          const serverDict = ruleCondition.Dictionary ?? null;
+          const serverSetItems = ruleCondition.SetItems ?? null;
+          let changed = false;
+          if (serverFieldType && serverFieldType !== responseTypeName) {
+            this.condition.get('FieldType')?.setValue({ OID: 0, Code: '', Name: serverFieldType });
+            changed = true;
+          }
+          if (serverDict && serverDict !== (pickedRow?.DictionaryNumber as Dictionary)) {
+            this.condition.get('Dictionary')?.setValue(serverDict);
+            changed = true;
+          }
+          if (serverSetItems?.length) {
+            this.condition.get('SetItems')?.setValue(serverSetItems);
+            changed = true;
+          }
+          if (changed) {
+            this.rebuildPickerDomains();
+            this.cdRef.markForCheck();
+          }
+        });
+    }
   }
 
   /** `Comparison = Field` value pick — the value slot is another Focus field, so keep `FieldID` and
