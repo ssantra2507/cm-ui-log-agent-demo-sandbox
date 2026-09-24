@@ -8,9 +8,23 @@
   border-top-color: var(--alloy-alias-color-border-subtle);
 }
 
-/* Modal chrome: the modal header already provides the divider, so drop the rule and the outer pad. */
+/*
+ * Modal chrome: the modal header already provides the divider, so drop the rule and the outer pad. The
+ * left border is the card edge the prototype runs the full height of the previewed form, so it belongs on
+ * this container rather than on `.focus-card` (which starts below the tools row).
+ */
 .form-divide-embedded {
   padding: 0;
+
+  /*
+   * `!important` is needed, not preference: the same element carries the global `.ipad-container-padding`
+   * (`cm-core/styles/module-form.scss`), whose 20px left/right are `!important`, so an unflagged
+   * `padding: 0` here loses on those two sides. The modal body band owns the horizontal inset now, so
+   * this container must sit flush against its own border.
+   */
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  @include border(--alloy-alias-color-border-midtone, 'left');
 }
 
 /*

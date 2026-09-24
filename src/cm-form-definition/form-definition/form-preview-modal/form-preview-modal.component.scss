@@ -34,7 +34,7 @@
   display: flex;
   flex: 0 0 auto;
   gap: 0.5rem;
-  padding: 0.5rem 1rem;
+  padding: 1rem 1.5rem;
   /* Divider under the title band, per the prototype - full-bleed, unlike the footer's inset
      `.form-preview-modal-separator` below, but the same token so the two band edges read as a pair. */
   @include border(--alloy-alias-color-border-midtone, 'bottom');
@@ -44,9 +44,8 @@
   @include typography-content('headingsm', --alloy-alias-color-text-strong);
   flex: 1 1 auto;
 
-  /* Alloy has no 18px heading token (`headingsm` is 20px); 18/24 matches the design's `_Header1-Bold`
-     and is what makes the header band exactly 40px tall. */
-  font-size: 1.125rem;
+  /* `headingsm` is 20px, which is the design's size; only the leading differs (30px, not the token's). */
+  line-height: 1.875rem;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -86,9 +85,10 @@
   overflow-x: hidden;
   overflow-y: auto;
 
-  /* No right padding - the scrollbar sits inside this box at the modal's right edge, where the
-     prototype shows it. The 16px inset moves to the renderer below, so only the scrollbar shifts. */
-  padding-left: 1rem;
+  /* 24px on three sides; no bottom pad - the footer band below owns that gap. The scrollbar's gutter is
+     taken at this box's inner border edge, so it still sits flush with the modal's right edge and only
+     the content is inset from it. */
+  padding: 1.5rem 1.5rem 0;
 
   /* `ngx-spinner` at `[fullScreen]="false"` positions itself against the nearest positioned ancestor. */
   position: relative;
@@ -96,11 +96,10 @@
 
 /*
  * Content-height so the band above scrolls past it: as a flex item it would otherwise be free to shrink
- * (`flex-shrink` defaults to 1). `padding-right` is the inset the band gives up to the scrollbar.
+ * (`flex-shrink` defaults to 1). The horizontal inset is the band's own padding, above.
  */
 cm-form-preview-form {
   flex: 0 0 auto;
-  padding-right: 1rem;
 }
 
 .form-preview-modal-footer {
@@ -108,7 +107,7 @@ cm-form-preview-form {
   flex: 0 0 auto;
   flex-direction: column;
   gap: 1rem;
-  padding: 1px 1rem 1rem;
+  padding: 1px 1.5rem 1.5rem;
 }
 
 .form-preview-modal-separator {
