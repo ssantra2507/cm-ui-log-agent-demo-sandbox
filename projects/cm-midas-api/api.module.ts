@@ -28,6 +28,7 @@ import { InterQualIntegrationService } from './api/interQualIntegration.service'
 import { MCGIntegrationService } from './api/mCGIntegration.service';
 import { MessageBoardService } from './api/messageBoard.service';
 import { NeonatalService } from './api/neonatal.service';
+import { PatMergeService } from './api/patMerge.service';
 import { PatientService } from './api/patient.service';
 import { QMService } from './api/qM.service';
 import { RDEService } from './api/rDE.service';
@@ -72,6 +73,7 @@ import { WorklistService } from './api/worklist.service';
     MCGIntegrationService,
     MessageBoardService,
     NeonatalService,
+    PatMergeService,
     PatientService,
     QMService,
     RDEService,

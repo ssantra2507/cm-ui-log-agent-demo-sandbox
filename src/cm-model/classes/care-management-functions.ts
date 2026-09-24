@@ -1530,6 +1530,41 @@ export class CMFunctionsTree {
   };
 
   /**
+   * Merge Patient (`MG`, the Patient half of legacy `SystemManager/PatEncMerge.vb`) — the second
+   * implemented tab of the Patient Data Management shell above.
+   *
+   * Its **own** entry rather than only an `AlternateFunctionCodes` addition, exactly as the shell's
+   * doc comment above instructs and as `SecureCommentMaintenance` / `ConfidentialityStatementDefinition`
+   * do for the System Security shell: `Navigation.renavigate()` re-resolves the clicked code through
+   * `getFunctionFromFunctionCode`/`dbValues` independently, so a code with no entry of its own resolves
+   * to `undefined` and produces the "Available in desktop application only" toast even though the shell
+   * exists and the user holds the permission.
+   *
+   * Everything else deliberately matches `PatientDataManagement`: same `DefaultRoute` (one shell, one
+   * route, the code chooses the tab), same `MidFMNumber: 0` reserved for the whole family, and
+   * `GetPillKey` returning the function code itself so an `MG` launch while Move Encounter is open
+   * falls to `renavigate()`'s sibling-shell branch and switches the tab in place instead of opening a
+   * second pill on the same shell. See `PILL_TAB_SWITCH_FUNCTION_CODE_GROUPS` in `navigation.ts`.
+   *
+   * No `IDView`: `PatEncMerge.vb` has no inquiry sibling and there is no `MGI` in `MidasFunctions`, so
+   * `getViewFromEdit` must keep returning `''`. Read-only here is never inferred from a second function
+   * code — it comes from merge-lock contention, which the tab surfaces itself (CF-024).
+   */
+  public static MergePatient: CMModuleFunction = {
+    IDEdit: MidasFunctions.MG,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/patient-data-management/',
+    MidFMNumber: 0,
+    GlobalReference: [MidasFunctions.MG],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  /**
    * System Management -> Interface Status (legacy `SystemManager/InterfaceStatus.vb`).
    *
    * `MPS` is Processor Status Monitor's own function code (`MainMDI/GetFormInstance.vb:640`), which is
@@ -2520,30 +2555,41 @@ export class CareManagementFunctions {
     // default arm's "... is not a valid function." toast; and the mega-menu leaf below resolves its
     // DisplayName from this list.
     //
-    // `AlternateFunctionCodes` lists MGENC (Merge Encounter, 18.26b) and PTDEL (Record Delete, 18.25)
-    // so a user holding only one of them still reaches the shell. The two remaining reserved tabs have
-    // no function code yet; each sibling task adds its code here (its own row, plus every sibling's
-    // alternates) as it lands.
+    // `AlternateFunctionCodes` lists MG (Merge Patient, 18.26a), MGENC (Merge Encounter, 18.26b) and
+    // PTDEL (Record Delete, 18.25), so a user holding only one of them still reaches the shell. The one
+    // remaining reserved tab has no function code yet; its sibling task adds its code here (its own row,
+    // plus every sibling's alternates) as it lands.
     //
-    // No `inDevelopmentStatus` on either: both tabs are implemented, and an absent flag defaults to
+    // No `inDevelopmentStatus` on any of the four: all are implemented, and an absent flag defaults to
     // EnvironmentType.Production (getFunctionStatus), so the entries ship visible.
     {
       DisplayName: 'Patient Encounter Management',
       FunctionCode: MidasFunctions.MVENC,
+      AlternateFunctionCodes: [MidasFunctions.MG, MidasFunctions.MGENC, MidasFunctions.PTDEL],
       ClickAction: 'openDefaultRouteFunction',
-      AlternateFunctionCodes: [MidasFunctions.MGENC, MidasFunctions.PTDEL],
+    },
+    // Merge Patient — its own row, for the same three reasons the row above documents:
+    // `isFunctionSupported(MG)` must be true or `routeToPage` refuses to navigate; the
+    // `openDefaultRouteFunction` case in `sidebar.component.ts`'s `clickEventHandler` is what makes a
+    // **Favorite** on Merge Patient launch the shell instead of falling through to the default arm's
+    // "... is not a valid function." toast; and the mega-menu leaf resolves its DisplayName from here.
+    {
+      DisplayName: 'Merge Patient',
+      FunctionCode: MidasFunctions.MG,
+      AlternateFunctionCodes: [MidasFunctions.MVENC, MidasFunctions.MGENC, MidasFunctions.PTDEL],
+      ClickAction: 'openDefaultRouteFunction',
     },
     {
       DisplayName: 'Merge Encounter',
       FunctionCode: MidasFunctions.MGENC,
       ClickAction: 'openDefaultRouteFunction',
-      AlternateFunctionCodes: [MidasFunctions.MVENC, MidasFunctions.PTDEL],
+      AlternateFunctionCodes: [MidasFunctions.MVENC, MidasFunctions.MG, MidasFunctions.PTDEL],
     },
     {
       DisplayName: 'Record Delete',
       FunctionCode: MidasFunctions.PTDEL,
       ClickAction: 'openDefaultRouteFunction',
-      AlternateFunctionCodes: [MidasFunctions.MVENC, MidasFunctions.MGENC],
+      AlternateFunctionCodes: [MidasFunctions.MVENC, MidasFunctions.MG, MidasFunctions.MGENC],
     },
     // Monitor Processor Status — MPS is Processor Status Monitor's code. This row is required for the
     // same three reasons documented above: `isFunctionSupported(MPS)` must be true or `routeToPage`
@@ -3126,22 +3172,27 @@ export class CareManagementFunctions {
       },
       /*
        * Patient / Encounter Data — one group, one submenu entry, because the five legacy data-correction
-       * utilities are five tabs of one screen rather than five destinations. Three codes are implemented:
-       * MVENC (Move Encounter, 18.27), MGENC (Merge Encounter, 18.26b), PTDEL (Record Delete, 18.25).
-       * All three appear in both the group's and the submenu's `AlternateFunctionCodes` so a user holding
-       * any one of them still sees the entry — `menu.service.ts` checks the group's codes to decide
-       * whether the group renders and the submenu's to decide whether the leaf does. The two remaining
-       * reserved tabs add their codes to both arrays as their tasks land.
+       * utilities are five tabs of one screen rather than five destinations. Four codes are implemented:
+       * MVENC (Move Encounter, 18.27), MG (Merge Patient, 18.26a), MGENC (Merge Encounter, 18.26b) and
+       * PTDEL (Record Delete, 18.25). All four appear in both the group's and the submenu's
+       * `AlternateFunctionCodes` so a user holding any one of them still sees the entry and lands on the
+       * right tab — `menu.service.ts` checks the group's codes to decide whether the group renders and
+       * the submenu's to decide whether the leaf does. The one remaining reserved tab adds its code to
+       * both arrays as its task lands.
+       *
+       * Deliberately still ONE leaf, not one per tab: the shell opens on the tab matching the clicked
+       * code, and `setTabAccess()` falls back to the first implemented accessible tab, so a single entry
+       * serves all four codes. A second leaf would put two mega-menu rows on one destination.
        */
       {
         FunctionCode: MidasFunctions.MVENC,
+        AlternateFunctionCodes: [MidasFunctions.MG, MidasFunctions.MGENC, MidasFunctions.PTDEL],
         DisplayName: 'Patient Data Management',
         icon: 'si-user-circle',
-        AlternateFunctionCodes: [MidasFunctions.MGENC, MidasFunctions.PTDEL],
         SubMenus: [
           {
             FunctionCode: MidasFunctions.MVENC,
-            AlternateFunctionCodes: [MidasFunctions.MGENC, MidasFunctions.PTDEL],
+            AlternateFunctionCodes: [MidasFunctions.MG, MidasFunctions.MGENC, MidasFunctions.PTDEL],
           },
         ],
       },
