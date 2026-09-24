@@ -794,6 +794,21 @@ export class RulesService {
     return true;
   }
 
+  /** Parses a CheckBox value, handling the literal string "True"/"False" — `Boolean('False')` is `true` in JS. */
+  private toCheckboxBoolean(value: unknown): unknown {
+    if (typeof value === 'string') {
+      const normalized = value.trim().toLowerCase();
+      if (normalized === 'false') {
+        return false;
+      }
+      if (normalized === 'true') {
+        return true;
+      }
+    }
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return value ? Boolean(value) : value;
+  }
+
   /**
    * Equals condition
    * @param condition rule condition
@@ -833,8 +848,8 @@ export class RulesService {
       if (userFieldType) {
         switch (userFieldType) {
           case BaseFieldTypes.CheckBox: {
-            checkValue = checkValue ? Boolean(checkValue) : checkValue;
-            value = value ? Boolean(value) : value;
+            checkValue = this.toCheckboxBoolean(checkValue);
+            value = this.toCheckboxBoolean(value);
             break;
           }
           case BaseFieldTypes.DateField: {
@@ -1126,17 +1141,13 @@ export class RulesService {
       case RuleOperator.HasAnyValue:
         if (Array.isArray(value)) {
           let dictFieldCondition = value?.some((val) => {
-            if (
-              (typeof val === 'object' && val?.OID && val?.OID !== 0) ||
-              (val[condition.FieldID] && val[condition.FieldID] !== '')
-            ) {
-              return true;
-            } else {
-              //condition for multi-text string if no oid as literal string for multi-text
-              // false if this condition fails and maintaining existing false for failed condition
-              let hasValueinMultiText = value.some(values => !!values) ? true : false;
-              return hasValueinMultiText;
+            if (typeof val === 'object' && val !== null) {
+              const nested = val[condition.FieldID];
+              return typeof nested === 'object' && nested !== null
+                ? Number(nested?.OID) > 0
+                : !!nested && nested !== '';
             }
+            return !!val; // for primitives in array
           });
           isMet = dictFieldCondition ? true : false;
         } else {
@@ -1147,8 +1158,12 @@ export class RulesService {
         if (Array.isArray(value)) {
           // true if all values are empty or OID=0
           let dictFieldCondition = value.every((val) => {
-            if (typeof val === 'object') {
-              return (val?.OID === 0 || val?.OID === '0') && (!val[condition.FieldID] || val[condition.FieldID] === '');
+            if (typeof val === 'object' && val !== null) {
+              const nested = val[condition.FieldID];
+              const rowHasValue = typeof nested === 'object' && nested !== null
+                ? Number(nested?.OID) > 0
+                : !!nested && nested !== '';
+              return !rowHasValue;
             }
             return !val; // for primitives in array
           });
