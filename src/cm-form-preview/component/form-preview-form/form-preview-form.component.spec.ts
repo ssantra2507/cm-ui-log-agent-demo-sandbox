@@ -3,7 +3,7 @@ import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { FormControl, FormGroup, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-import { Observable, Subject, of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { FocusDefnCriteriaOrigin, FocusDefnType } from 'projects/cm-midas-api';
 import * as FilefunctionsModule from 'src/cm-core/classes/filefunctions';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -85,7 +85,7 @@ describe('FormPreviewFormComponent', () => {
     // Override theForm to avoid async validators making HTTP calls
     component.theForm = new FormGroup({
       focusDate: new FormControl('', { nonNullable: true }),
-      focusID: new FormControl('', { nonNullable: true }),
+      focusID: new FormControl({ value: '', disabled: true }, { nonNullable: true }),
     }) as any;
     // Default child mock to avoid null references
     component.child = {
@@ -119,10 +119,10 @@ describe('FormPreviewFormComponent', () => {
       expect(component.isInquiryMode).toBeFalse();
     });
 
-    /** CF-014: withholding the trial Save is a statement that this viewer may not enter data. */
-    it('should be true when the trial save is withheld, so the body is read-only', () => {
+    /** Legacy's preview stays editable over a read-only definition; only `Save` is withheld (B-9). */
+    it('should stay false when the trial save is withheld, so the body is still editable', () => {
       component.allowTrialSave = false;
-      expect(component.isInquiryMode).toBeTrue();
+      expect(component.isInquiryMode).toBeFalse();
     });
   });
 
@@ -403,74 +403,31 @@ describe('FormPreviewFormComponent', () => {
     });
   });
 
-  describe('focusIDAutoAssign', () => {
-    it('should auto-assign focus ID when focusDate is valid and focusID is empty', () => {
-      component.theForm.get('focusDate').setValue('01/01/2025');
-      component.theForm.get('focusID').setValue('');
-      const finishSpy = spyOn(component, 'finishLoading');
+  describe('Focus ID (blank under preview, per legacy)', () => {
+    it('should build focusID blank, unvalidated and disabled on the model', () => {
+      // Read from the real builder - `beforeEach` swaps `theForm` for a hand-built stub.
+      const form = component.getDefaultFocusEntryForm();
+      const focusID = form.get('focusID');
 
-      component.focusIDAutoAssign();
-
-      expect(component.theForm.get('focusID').value).toBe('25-999');
-      expect(finishSpy).toHaveBeenCalled();
+      expect(focusID.value).toBe('');
+      expect(focusID.validator).toBeNull();
+      expect(focusID.asyncValidator).toBeNull();
+      // Disabled on the control, not the template, so `setDisabledState()` cannot re-enable the box.
+      expect(focusID.disabled).toBeTrue();
     });
 
-    it('should not auto-assign when focusDate is empty', () => {
-      component.theForm.get('focusDate').setValue('');
-      component.theForm.get('focusID').setValue('');
+    it('should not let the disabled focusID block the trial save', () => {
+      const form = component.getDefaultFocusEntryForm();
+      // Take the date out of the picture so only focusID's contribution to group validity is measured.
+      form.get('focusDate').clearValidators();
+      form.get('focusDate').updateValueAndValidity();
 
-      component.focusIDAutoAssign();
-
-      expect(component.theForm.get('focusID').value).toBe('');
+      expect(form.valid).toBeTrue();
     });
 
-    it('should not auto-assign when focusID already has value', () => {
-      component.theForm.get('focusDate').setValue('01/01/2025');
-      component.theForm.get('focusID').setValue('EXISTING');
-
-      component.focusIDAutoAssign();
-
-      expect(component.theForm.get('focusID').value).toBe('EXISTING');
+    it('should not consult the duplicate-Focus-ID check', () => {
+      expect(focusService.checkForDuplicateFocusID).not.toHaveBeenCalled();
     });
-
-    it('should not auto-assign when focusDate is invalid', () => {
-      component.theForm.get('focusDate').setValue('invalid');
-      component.theForm.get('focusDate').setErrors({ invalid: true });
-      component.theForm.get('focusID').setValue('');
-
-      component.focusIDAutoAssign();
-
-      expect(component.theForm.get('focusID').value).toBe('');
-    });
-  });
-
-  describe('validateNoDuplicateFocusID', () => {
-    it('should return duplicateID error when duplicate found', fakeAsync(() => {
-      focusService.checkForDuplicateFocusID.and.returnValue(of(true));
-      component.formOID = 100;
-      component.episodeOID = 0;
-
-      const validatorFn = component.validateNoDuplicateFocusID();
-      const control = new FormControl('TEST-ID');
-      let result: any;
-      (validatorFn(control) as Observable<any>).subscribe((r) => (result = r));
-      tick();
-
-      expect(result).toEqual({ duplicateID: true });
-      expect(focusService.checkForDuplicateFocusID).toHaveBeenCalledWith('TEST-ID', 100, 0);
-    }));
-
-    it('should return null when no duplicate', fakeAsync(() => {
-      focusService.checkForDuplicateFocusID.and.returnValue(of(false));
-
-      const validatorFn = component.validateNoDuplicateFocusID();
-      const control = new FormControl('UNIQUE-ID');
-      let result: any;
-      (validatorFn(control) as Observable<any>).subscribe((r) => (result = r));
-      tick();
-
-      expect(result).toBeNull();
-    }));
   });
 
   describe('saveForm', () => {

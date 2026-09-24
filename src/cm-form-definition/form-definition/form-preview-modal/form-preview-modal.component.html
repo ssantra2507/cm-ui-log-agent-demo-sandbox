@@ -47,9 +47,9 @@
   </div>
 
   <!--
-    Cancel then Save, per the repo's footer contract. `Save` is omitted rather than disabled on a
-    read-only definition: there is nothing the user could do to enable it, so a greyed button would
-    only be noise. The band itself stays in both states so the modal's height does not change.
+    Cancel then Save, per the repo's footer contract. On a read-only definition `Save` is shown
+    disabled rather than omitted, so the footer reads the same in both modes and the viewer can see the
+    trial save exists but is not available to them. `save()` guards the same flag.
   -->
   <div class="form-preview-modal-footer">
     <div class="form-preview-modal-separator"></div>
@@ -61,15 +61,14 @@
         (click)="cancel()"
         [attr.data-testid]="testIds.cancelBtn"
       ></sympl-secondary-button>
-      @if (allowTrialSave) {
       <sympl-primary-button
         id="form-preview-save"
         type="button"
         text="Save"
+        [disabled]="!allowTrialSave"
         (click)="save()"
         [attr.data-testid]="testIds.saveBtn"
       ></sympl-primary-button>
-      }
     </div>
   </div>
 </div>

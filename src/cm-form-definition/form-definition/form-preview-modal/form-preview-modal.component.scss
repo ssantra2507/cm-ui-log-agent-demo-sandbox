@@ -6,11 +6,12 @@
  */
 /*
  * ngx-bootstrap drops this component's element straight into `.modal-body`, which `modal.scss` makes a
- * flex column of the modal's 94dvh. A custom element is blockified as a flex item but does *not* grow,
- * so without this the host stayed content-height and `height: 100%` on the shell below resolved against
- * an auto-height parent - i.e. to `auto`. The footer then sat at the bottom of the *content* rather than
- * the bottom of the modal: dead space beneath it on a tall viewport, and on a short one the shell grew
- * past 94dvh and `.modal-content`'s `overflow: hidden` clipped `Cancel` / `Save` off screen entirely.
+ * flex column of the modal's full `100dvh`. A custom element is blockified as a flex item but does *not*
+ * grow, so without this the host stayed content-height and `height: 100%` on the shell below resolved
+ * against an auto-height parent - i.e. to `auto`. The footer then sat at the bottom of the *content*
+ * rather than the bottom of the modal: dead space beneath it on a tall viewport, and on a short one the
+ * shell grew past the modal and `.modal-content`'s `overflow: hidden` clipped `Cancel` / `Save` off
+ * screen entirely. `.modal-content` must be a flex column for the same reason - see `modal.scss`.
  */
 :host {
   display: flex;
@@ -33,6 +34,9 @@
   flex: 0 0 auto;
   gap: 0.5rem;
   padding: 0.5rem 1rem;
+  /* Divider under the title band, per the prototype - full-bleed, unlike the footer's inset
+     `.form-preview-modal-separator` below, but the same token so the two band edges read as a pair. */
+  @include border(--alloy-alias-color-border-midtone, 'bottom');
 }
 
 .form-preview-modal-title {
@@ -64,22 +68,38 @@
 }
 
 /*
- * The renderer owns its own scrolling, so this band only has to be the flex remainder.
+ * This band is the modal's one scroll container: everything between the pinned title strip and the
+ * pinned footer scrolls with it - the tools row and the study title / `Date` / `Focus ID` strip
+ * included, per the prototype - so the renderer needs no height of its own when embedded.
  *
- * Note for anyone tempted to make the renderer fill this band with `flex: 1` instead of its own height
- * calc: that was tried and reverted. The renderer's scroll area sits under several Bootstrap
- * `.row`/`.col` levels, and threading a flex chain through them collapsed it to zero height - the
- * preview kept its title row and this modal's footer, but every previewed field disappeared.
+ * Note for anyone tempted to make the renderer fill this band with `flex: 1`: that was tried and
+ * reverted. Its content sits under several Bootstrap `.row`/`.col` levels, and threading a flex chain
+ * through them collapsed it to zero height - the title row and footer stayed, every previewed field
+ * disappeared. The renderer is content-height here (`flex: 0 0 auto` below) and this band scrolls past it.
  */
 .form-preview-modal-body {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
   min-height: 0;
-  overflow: hidden;
-  padding: 0 1rem;
+  overflow-x: hidden;
+  overflow-y: auto;
+
+  /* No right padding - the scrollbar sits inside this box at the modal's right edge, where the
+     prototype shows it. The 16px inset moves to the renderer below, so only the scrollbar shifts. */
+  padding-left: 1rem;
+
   /* `ngx-spinner` at `[fullScreen]="false"` positions itself against the nearest positioned ancestor. */
   position: relative;
+}
+
+/*
+ * Content-height so the band above scrolls past it: as a flex item it would otherwise be free to shrink
+ * (`flex-shrink` defaults to 1). `padding-right` is the inset the band gives up to the scrollbar.
+ */
+cm-form-preview-form {
+  flex: 0 0 auto;
+  padding-right: 1rem;
 }
 
 .form-preview-modal-footer {

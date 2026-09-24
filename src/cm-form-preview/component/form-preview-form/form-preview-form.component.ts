@@ -14,19 +14,8 @@ import {
   ViewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import {
-  AbstractControl,
-  AsyncValidatorFn,
-  FormArray,
-  FormControl,
-  FormGroup,
-  ReactiveFormsModule,
-  ValidationErrors,
-  Validators,
-} from '@angular/forms';
+import { AbstractControl, FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-import { Observable } from 'rxjs';
-import { map } from 'rxjs/operators';
 import { FocusDefnCriteriaOrigin, FocusDefnType, UserFormForm, UserFormGetParams } from 'projects/cm-midas-api';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -41,7 +30,6 @@ import {
 } from 'src/cm-core/modal/message/message.component';
 import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { FocusService } from 'src/cm-services/core/focus.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { CoreService, LockingService } from 'src/cm-services/public-api';
@@ -56,7 +44,11 @@ interface PreviewFileEntry {
 interface PreviewHeaderControls {
   /** event date, `MM/dd/yyyy` */
   focusDate: FormControl<string>;
-  /** Focus ID, auto-assigned as `yy-999` to mimic the RDE preview's generated Event No. */
+  /**
+   * Focus ID. Always blank and never editable in a preview: legacy skips its auto-assign while
+   * previewing (`Focus/WebFocusEntry.vb:703-704`, guarded on `mPreviewOID = 0`) and makes the control
+   * read-only on load (`:2002`), so a preview never shows nor consumes a real Focus ID.
+   */
   focusID: FormControl<string>;
   /** attachments; the Attachments button is permanently disabled in preview, so this stays as loaded */
   Files: FormArray<FormControl<PreviewFileEntry>>;
@@ -119,18 +111,6 @@ export class FormPreviewFormComponent implements OnInit, OnDestroy {
    */
   @Input() public blockRules = false;
   /**
-   * Episode OID, used only by the duplicate-Focus-ID check.
-   *
-   * **Deliberately bound by neither host, so this is always `0`.** That is not an oversight and not a
-   * regression: before this renderer was extracted the same value was a plain field hardcoded to `0`
-   * and never reassigned, so the check has always run episode-agnostic. Leaving it unbound is also
-   * what keeps the preview usable — `focusIDAutoAssign()` mints a fixed `yy-999`, so on a tenant that
-   * already has that Focus ID a live check would fail the trial save every time, for a reason that
-   * looks identical to a rules-validation failure. Kept as an `@Input()` rather than deleted so a host
-   * that wants the real check has a seam; binding it is a behaviour change, not a fix.
-   */
-  @Input() public episodeOID = 0;
-  /**
    * When `true` the trial-save affordance is offered by the host, so this component exposes
    * `saveForm()`. Read-only hosts pass `false` and never call it.
    */
@@ -169,7 +149,6 @@ export class FormPreviewFormComponent implements OnInit, OnDestroy {
   public readonly modalService = inject(BsModalService);
 
   private readonly coreService = inject(CoreService);
-  private readonly focusService = inject(FocusService);
   private readonly lockingService = inject(LockingService);
   private readonly customValidators = inject(CMValidators);
   private readonly helpService = inject(HelpService);
@@ -218,19 +197,18 @@ export class FormPreviewFormComponent implements OnInit, OnDestroy {
   private dirtyAnnounced = false;
 
   /**
-   * Whether the previewed body is read-only.
+   * Whether the previewed body is read-only. Never, in a preview — including over a read-only definition.
    *
-   * Tied to `allowTrialSave` rather than declared separately: the two answer the same question. A host
-   * that withholds the trial `Save` has decided this viewer may not enter data, so leaving the body
-   * editable would only let them type into fields nothing will ever evaluate (`CF-014`). The reason
-   * the preview body is normally interactive — the trial save has to have inputs to act on — stops
-   * applying the moment that save is taken away.
-   *
-   * @returns true when the rendered user fields should be disabled
+   * Deliberately **not** derived from `allowTrialSave`. Legacy opens the same editable preview whether
+   * or not the definition is read-only: `PreviewDefnForm()` passes nothing but `PreviewOID` /
+   * `PreviewBlockRules` (`Focus/UserFormDefinition.vb:17202-17206`), the preview URL carries no
+   * `InquiryMode` (`Focus/WebFocusEntry.vb:979-982`), and under preview only the header controls are
+   * locked (`:1999-2005`). Filling the fields in is the point of a preview — it is how a designer sees
+   * their rules and skip logic fire — and nothing typed here is ever persisted, so a read-only
+   * definition has nothing to protect in the body. Withholding `Save` (B-9) is the whole of what a
+   * read-only definition changes.
    */
-  public get isInquiryMode(): boolean {
-    return !this.allowTrialSave;
-  }
+  public readonly isInquiryMode = false;
 
   /** Initialization - fetch the definition's basic info, then initialize and get the form */
   public ngOnInit(): void {
@@ -318,44 +296,18 @@ export class FormPreviewFormComponent implements OnInit, OnDestroy {
         nonNullable: true,
         validators: [this.customValidators.dateSyntaxValidator(), Validators.required],
       }),
-      focusID: new FormControl('', {
-        nonNullable: true,
-        validators: [Validators.required, Validators.maxLength(30), this.customValidators.noInvalidCacheCharacters()],
-        asyncValidators: [this.validateNoDuplicateFocusID().bind(this)],
-        // this onblur doesn't seem to be working correctly, it is always firing on change.
-        updateOn: 'blur',
-      }),
+      // No validators: legacy's Focus ID is not a mandatory field (`SetMandatory(txtFocusID, False)`,
+      // `Focus/WebFocusEntry.vb:374`) and it is read-only under preview (`:2002`), so it stays blank and
+      // nothing the user can do could make it fail. A `required` here would fail every trial save, and a
+      // duplicate-ID check has no value to check.
+      // Disabled here, on the model, not via `[disabled]` in the template: `formControlName` pushes the
+      // control's own state into `cm-text` through `setDisabledState()` after input binding, so a
+      // template-only `[disabled]="true"` is overwritten by the enabled control and the box stays editable.
+      focusID: new FormControl({ value: '', disabled: true }, { nonNullable: true }),
       Files: new FormArray([
         new FormControl<PreviewFileEntry>({ File: { OID: 0, Code: '', Name: '' } }, { nonNullable: true }),
       ]),
     });
-  }
-
-  /** focusIDAutoAssign automatically generates a new Focus ID if the form does not have one. Called on blur of date.
-   *  Note: set to 'yy-999' to mimic RDE preview generated Event No.
-   */
-  public focusIDAutoAssign(): void {
-    const focusDate = this.theForm.get('focusDate').value;
-    if (!this.theForm.controls.focusDate.invalid) {
-      if (focusDate && (!this.theForm.get('focusID').value || this.theForm.get('focusID').value === '')) {
-        const yy = focusDate.substring(focusDate.length - 2);
-        this.theForm.get('focusID').setValue(yy + '-999');
-        this.finishLoading();
-      }
-    }
-  }
-
-  /** This asynchronous validator takes the entered value of the FocusID and makes sure it doesn't already exist.
-   * @return Reference to async validator function
-   */
-  public validateNoDuplicateFocusID(): AsyncValidatorFn {
-    return (control: AbstractControl): Observable<ValidationErrors | null> => {
-      return this.focusService.checkForDuplicateFocusID(control.value, this.formOID, this.episodeOID).pipe(
-        map((result) => {
-          return result ? { duplicateID: true } : null;
-        })
-      );
-    };
   }
 
   /**
@@ -364,12 +316,11 @@ export class FormPreviewFormComponent implements OnInit, OnDestroy {
    * `FormDataSave()`, which always returns `False` (`Focus/ExtScreenDefnPreview.vb`).
    */
   public async saveForm(): Promise<void> {
-    // Update validators for non-Focus forms
+    // The date strip only renders for Focus forms, so its validators must not block anything else.
+    // `focusID` carries no validators at all (see `getDefaultFocusEntryForm`).
     if (this.formType !== 'Focus') {
       this.theForm.controls.focusDate.setValidators(null);
-      this.theForm.controls.focusID.setValidators(null);
       this.theForm.controls.focusDate.setErrors(null);
-      this.theForm.controls.focusID.setErrors(null);
     }
     // Allow child form to display validation errors
     this.rulesService.setValidationDisplayStatus(true);
@@ -585,7 +536,10 @@ export class FormPreviewFormComponent implements OnInit, OnDestroy {
           this.theData = response;
           this.qualifyingCriteria = response.HelpText;
           this.lockId = response.LockID;
-          this.cdRef.markForCheck();
+          // The load is what settles `isLoading`, which `saveForm()` gates the trial save on. It used to
+          // be cleared by the Focus-ID auto-assign on date blur — a side effect that left the flag stuck
+          // on for non-Focus forms and for anyone who saved without touching the date.
+          this.finishLoading();
         } else {
           // A 2xx with an empty body is still a failed load. Without this arm the modal kept its
           // spinner forever with no data, no toast and no way out but `Cancel` — `finishLoading()` is
