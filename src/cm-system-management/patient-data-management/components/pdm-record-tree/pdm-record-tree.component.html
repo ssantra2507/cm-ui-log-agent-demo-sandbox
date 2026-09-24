@@ -45,7 +45,19 @@
       }
     </div>
 
-    @if (nodes().length === 0) {
+    @if (loadingTree && nodes().length === 0) {
+    <!--
+      The *first* load — a pill restore (tab-switch-away-and-back, or Home-and-back) included, since the
+      tree is never persisted (`RecordDeleteState`'s own doc) and always refetches on restore. Before
+      this branch existed, `nodes().length === 0` was also true for that whole in-flight window, so the
+      empty-state branch below rendered "no items" while the request was still on the wire — reported
+      live as the pane going blank on a tab switch. `[loading]` on `p-tree` itself only helps once
+      there is a tree to overlay it on, which this window by definition does not have yet.
+    -->
+    <div class="pane-loading" [attr.data-testid]="testIds.treeLoading">
+      <sympl-spinner aria-label="Loading patient record tree"></sympl-spinner>
+    </div>
+    } @else if (nodes().length === 0) {
     <!--
       Explicit empty state rather than an empty `p-tree`, which renders as a bare bordered box
       indistinguishable from a failed load.
@@ -99,7 +111,20 @@
       <span class="pane-header-title">{{ episodesHeading }}</span>
     </div>
 
-    @if (noEpisodeList && !loadingDetails) {
+    @if (loadingTree) {
+    <!--
+      The tree hasn't finished its own first load (a pill restore included — see the tree pane's
+      matching branch), so no node has been selected yet and neither `noEpisodeList` nor
+      `isEpisodesEmpty()` below means anything yet; both still hold whatever they were left at by the
+      *previous* patient. Showing this pane's own empty state during that window is what read as
+      "blank" on a tab-switch-away-and-back restore. Once `loadingTree` clears, `loadTree`'s success
+      handler has already auto-selected a default node and kicked off its own `loadingDetails`, so
+      control falls through to the branches below exactly as before.
+    -->
+    <div class="pane-loading" [attr.data-testid]="testIds.episodesLoading">
+      <sympl-spinner aria-label="Loading episodes"></sympl-spinner>
+    </div>
+    } @else if (noEpisodeList && !loadingDetails) {
     <!--
       The selected node has no globref, so no request was made (see the tab's `loadDetails`). Its own
       message, not D-8's: "this folder has no list" and "this list is empty" are different facts, and

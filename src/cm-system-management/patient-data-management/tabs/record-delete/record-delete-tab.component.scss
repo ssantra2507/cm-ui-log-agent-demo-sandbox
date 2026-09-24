@@ -42,6 +42,17 @@
 
 /* ── Patient card ─────────────────────────────────────────────────────────── */
 
+/*
+ * The row that holds the patient card and the "Change patient" link. Restates Move Encounter's own
+ * fix for the same defect (AB#1762452, `move-encounter-tab.component.scss:79-81`): the `gap: 0.5rem`
+ * on `.patient-info-card` below is the card's *inner* fields only, so without a gap on this outer row
+ * the "Change patient" link sat flush against the card's border. The gap (rather than a margin on the
+ * link) also gives the wrapped layout a row gap, since this row is `flex-wrap`.
+ */
+.patient-info-row {
+  gap: 0.75rem;
+}
+
 .patient-info-card {
   display: flex;
   align-items: center;
@@ -137,38 +148,12 @@
   font-style: italic;
 }
 
-/* ── Refusal / failure bar (D-9) ──────────────────────────────────────────── */
-
-.refusal-bar {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.5rem;
-  margin-top: 0.75rem;
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--alloy-alias-color-status-critical-strong);
-  border-radius: 0.25rem;
-  background: var(--alloy-alias-color-status-critical-subtle);
-}
-
-.refusal-bar-icon {
-  flex-shrink: 0;
-  margin-top: 0.125rem;
-}
-
-.refusal-bar-text {
-  margin: 0;
-  font-size: 0.825rem;
-  line-height: 1.25rem;
-  color: var(--alloy-alias-color-text-strong, #2d4460);
-  /*
-   * Load-bearing. Every refusal string is carried verbatim from `PatDelete.vb`, newlines included
-   * (D-9), and the default `normal` would collapse them into one reflowed run.
-   *
-   * `pre-wrap`, not `pre-line`: legacy's wording carries *runs of spaces* as well as newlines —
-   * `LOCK_REFUSAL_SUFFIX` (`record-delete.constants.ts:151`) is `'.  The deletion cannot be
-   * completed.'`, two spaces after the period — and `pre-line` preserves newlines but still collapses
-   * whitespace runs, so it silently reflows text D-9 says is verbatim. `pre-wrap` preserves both and
-   * still wraps at the container edge (`pre` would not).
-   */
-  white-space: pre-wrap;
-}
+/*
+ * ── Refusal / failure bar (D-9) — REMOVED on product feedback ──────────────
+ *
+ * The persistent inline restatement of the modal's own message read as a second, redundant
+ * validation error next to the footer. The modal alone (via `messageToHtml`, which independently
+ * satisfies D-9's verbatim-whitespace requirement — see its own doc comment) is now the sole
+ * announcement. `.refusal-bar`/`.refusal-bar-icon`/`.refusal-bar-text` no longer have a template
+ * consumer; left out entirely rather than kept as dead rules.
+ */
