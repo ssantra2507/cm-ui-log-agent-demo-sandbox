@@ -26,6 +26,7 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { DisplayJobsService } from 'src/cm-services/system-management/display-jobs.service';
 import { DISPLAY_JOBS_MESSAGES, formatMessage } from './display-jobs.model';
+import { DisplayJobsTestIds } from './display-jobs.testids';
 import { JobsTabComponent } from './jobs-tab/jobs-tab.component';
 import { LicenseInfoModalComponent } from './license-info-modal/license-info-modal.component';
 import { SessionPanelComponent } from './session-panel/session-panel.component';
@@ -130,6 +131,8 @@ export class DisplayJobsComponent extends OpenComponent<DisplayJobsStorageEntity
   protected canOpenMessageQueue = false;
 
   protected readonly messages = DISPLAY_JOBS_MESSAGES;
+
+  protected readonly testIds: Readonly<Record<string, string>> = DisplayJobsTestIds;
 
   @ViewChild(UsersTabComponent) protected usersTab: UsersTabComponent;
 
@@ -336,10 +339,11 @@ export class DisplayJobsComponent extends OpenComponent<DisplayJobsStorageEntity
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
         title: locking ? DISPLAY_JOBS_MESSAGES.lockOutTitle : DISPLAY_JOBS_MESSAGES.removeLockTitle,
-        message: formatMessage(
-          locking ? DISPLAY_JOBS_MESSAGES.lockOutConfirm : DISPLAY_JOBS_MESSAGES.removeLockConfirm,
-          { area }
-        ),
+        // removeLockConfirm carries no {area} token (prototype wording) — only lockOutConfirm (legacy
+        // verbatim) needs substitution.
+        message: locking
+          ? formatMessage(DISPLAY_JOBS_MESSAGES.lockOutConfirm, { area })
+          : DISPLAY_JOBS_MESSAGES.removeLockConfirm,
         // Same si-lock/si-unlock icons as the header's toggle button (D-13's status chip row) —
         // the confirm modal should read as "this is the lock action", not a generic warning.
         icon: locking ? MessageIcon.lock : MessageIcon.unlock,

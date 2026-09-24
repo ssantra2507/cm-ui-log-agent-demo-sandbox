@@ -314,7 +314,14 @@ cm-patient-data-management {
       flex: 0 0 auto;
     }
 
-    cm-move-encounter-tab {
+    /*
+     * Every implemented tab host needs this, not just the first one: a bare custom element is
+     * `display: inline` by default, so without it the tab's own internal flex column has no block-level
+     * host to lay out in and the content collapses. Grouped so the next sibling task (18.26a Merge
+     * Patient, 18.25 Record Delete) adds a selector rather than rediscovering the rule.
+     */
+    cm-move-encounter-tab,
+    cm-merge-encounter-tab {
       display: flex;
       flex-direction: column;
       flex: 0 0 auto;

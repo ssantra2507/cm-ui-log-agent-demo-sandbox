@@ -1,0 +1,163 @@
+/*
+ * PDM Record Card — used by Merge Encounter (and Merge Patient) tabs.
+ *
+ * Two-section layout matching the confirmed design:
+ *   ┌──────────────────────────────────────────────┐  ← 3px accent top border
+ *   │ Title                          Badge         │  ← header (own padding + border-bottom)
+ *   ├──────────────────────────────────────────────┤
+ *   │ Lead line                                    │  ← body (own padding)
+ *   │ Key   Value                                  │
+ *   │ ...                                          │
+ *   ├──────────────────────────────────────────────┤
+ *   │ Action link                                  │  ← actions (own padding + border-top)
+ *   └──────────────────────────────────────────────┘  ← 1px gray border
+ *
+ * Card-level padding is ZERO — each section carries its own padding so the header
+ * border-bottom and actions border-top span the full card width cleanly.
+ */
+
+/* ── Card shell ────────────────────────────────────────────────────────────── */
+
+.pdm-record-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--alloy-alias-color-border-default, #627388);
+  border-top: 3px solid var(--alloy-alias-color-border-default, #627388);
+  border-radius: 0.25rem;
+  background-color: var(--alloy-alias-color-background-default, #f2f6fa);
+  min-width: 0;
+  overflow: hidden; /* keeps rounded corners clean with full-width section borders */
+}
+
+.pdm-record-card--critical {
+  border-top-color: var(--alloy-alias-color-status-critical-strong);
+}
+
+.pdm-record-card--success {
+  border-top-color: var(--alloy-alias-color-status-success-strong);
+}
+
+/* ── Header ────────────────────────────────────────────────────────────────── */
+
+.pdm-record-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.625rem 1rem;
+  border-bottom: 1px solid var(--alloy-alias-color-border-default, #627388);
+}
+
+.pdm-record-card-title {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--alloy-alias-color-text-strong, #2d4460);
+}
+
+.pdm-record-card-badge {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--alloy-alias-color-text-subtle, #627388);
+}
+
+.pdm-record-card-badge--critical {
+  color: var(--alloy-alias-color-status-critical-strong);
+}
+
+.pdm-record-card-badge--success {
+  color: var(--alloy-alias-color-status-success-strong);
+}
+
+/* ── Body wrapper (white background, below the gray header) ───────────────── */
+
+.pdm-record-card-body {
+  background-color: #ffffff;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 0.75rem 1rem;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+/* ── Body: lead + items ────────────────────────────────────────────────────── */
+
+.pdm-record-card-lead {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--alloy-alias-color-text-strong, #2d4460);
+}
+
+.pdm-record-card-items {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+  border: none;
+}
+
+.pdm-record-card-item {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.pdm-record-card-key {
+  flex: 0 0 auto;
+  font-size: 0.70rem;
+  font-weight: 600;
+  text-transform: uppercase; /* matches destination-card-label in move-encounter-sidebar */
+  margin: 0;
+  color: var(--alloy-alias-color-text-subtle, #627388);
+}
+
+.pdm-record-card-value {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  margin-block-end: 0;
+  font-size: 0.82rem; /* matches destination-card-value in move-encounter-sidebar */
+  color: var(--alloy-alias-color-text-strong, #2d4460);
+}
+
+.pdm-record-card-value--private::before {
+  content: '🔒';
+  font-size: 0.7rem;
+  opacity: 0.6;
+}
+
+.text-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── Divider — only rendered when items exist (filled state) ──────────────── */
+
+.pdm-record-card-divider {
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--alloy-alias-color-border-default, #627388);
+  opacity: 1; /* Override Bootstrap's default 0.25 */
+}
+
+/* ── Actions ───────────────────────────────────────────────────────────────── */
+
+.pdm-record-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+/*
+ * Reset padding on tertiary-button links ("Change encounter", "Open in Patient Explorer")
+ * inside the actions area — same pattern as the patient chip links in
+ * merge-encounter-tab.component.scss and move-encounter-tab.component.scss.
+ */
+:host ::ng-deep .pdm-record-card-actions .sympl-tertiary-button--xs {
+  padding: 0;
+}

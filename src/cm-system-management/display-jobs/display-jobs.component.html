@@ -41,21 +41,21 @@
             -->
             @if (canOpenMessageQueue) {
               <sympl-tertiary-button
-                icon="si-mail"
+                icon="si-message-square"
                 text="Message Queue"
                 class="mirror-sympl-tools-menu -mx-1"
                 aria-label="Open Message Queue"
-                [attr.data-testid]="'display-jobs-message-queue-button'"
+                [attr.data-testid]="testIds.messageQueueButton"
               ></sympl-tertiary-button>
             }
 
             <sympl-tertiary-button
-              icon="si-file-text"
+              icon="si-shield"
               text="License Info"
               class="mirror-sympl-tools-menu -mx-1"
               aria-label="Open License Information"
               (click)="onLicenseInfo()"
-              [attr.data-testid]="'display-jobs-license-info-button'"
+              [attr.data-testid]="testIds.licenseInfoButton"
             ></sympl-tertiary-button>
 
             <sympl-tertiary-button
@@ -64,7 +64,7 @@
               class="mirror-sympl-tools-menu -mx-1"
               aria-label="Open Help Document"
               (click)="onHelp()"
-              [attr.data-testid]="'display-jobs-help-button'"
+              [attr.data-testid]="testIds.helpButton"
             ></sympl-tertiary-button>
           </div>
         </div>
@@ -87,7 +87,7 @@
             container="body"
             [adaptivePosition]="false"
             triggers="mouseenter:mouseleave"
-            [attr.data-testid]="'display-jobs-lockout-chip'"
+            [attr.data-testid]="testIds.lockoutChip"
           >
             {{ isLockedOut() ? 'System locked' : 'System open' }}
           </span>
@@ -97,19 +97,17 @@
             [icon]="isLockedOut() ? 'si-unlock' : 'si-lock'"
             [text]="isLockedOut() ? messages.removeLockTitle : messages.lockOutTitle"
             [disabled]="isTogglingLockOut()"
-            class="-mx-1"
             [class.lockout-toggle--remove]="isLockedOut()"
             (click)="onToggleLockOut()"
-            [attr.data-testid]="'display-jobs-lockout-toggle-button'"
+            [attr.data-testid]="testIds.lockoutToggleButton"
           ></sympl-secondary-button>
 
           <sympl-primary-button
             type="button"
             icon="si-refresh-cw"
             text="Refresh"
-            class="-mx-1"
             (click)="onRefresh()"
-            [attr.data-testid]="'display-jobs-refresh-button'"
+            [attr.data-testid]="testIds.refreshButton"
           ></sympl-primary-button>
         </div>
       </div>
@@ -126,7 +124,7 @@
               has-separator="true"
               has-extended-separator="false"
               (selectedTabWithInfo)="onTabSelect($event.detail.name)"
-              [attr.data-testid]="'display-jobs-tabs'"
+              [attr.data-testid]="testIds.tabs"
             >
               <sympl-tab [name]="tabs.users" [selected]="activeTab() === tabs.users">
                 <cm-display-jobs-users-tab

@@ -1,0 +1,195 @@
+<!--
+  Merge Encounter (MGENC) — the encounter half of legacy `SystemManager/PatEncMerge.vb`.
+
+  Top to bottom: the PATIENT chip (stage 0 — picked first, D-2 revised), then the two encounter cards
+  side by side. Both cards are always visible once a patient is picked; the keeper is disabled until the
+  duplicate resolves and `PatMergeCheckEncounter` passes. Cards render through `<cm-pdm-record-card>` so
+  privacy blanking and CF-022 truncation are handled once, structurally.
+
+  Patient chip matches the Move Encounter tab's `.patient-info-card` markup
+  (`move-encounter-tab.component.html:31-46`).
+-->
+<div class="merge-encounter-content-area" [attr.data-testid]="testIds.tab">
+  <p class="instruction-text" [attr.data-testid]="testIds.instruction">{{ instruction }}</p>
+
+  <!--
+    The standing refusal: the `PatMergeCheckEncounter` "no other encounters for this facility" message,
+    a lock-contention message, or the D-12 Explorer-open message. A bar rather than only a modal because
+    it describes the CURRENT SELECTION and must stay visible for as long as that selection does
+    ("the modal is once; the bar is always" — the System Security precedent).
+  -->
+  @if (refusalMessage()) {
+  <sympl-message-bar
+    lang="en"
+    icon-style="standard"
+    message-bar-type="warning"
+    overlay="false"
+    persistent="true"
+    class="d-block mb-3"
+    [message]="refusalMessage()"
+    [attr.data-testid]="testIds.refusalBanner"
+  ></sympl-message-bar>
+  }
+
+  <!--
+    D-13 / product Scenario 5: after a successful merge some modules keep episodes from both encounters,
+    so the user has a follow-up task. Persistent, because an auto-dismissing toast can be missed.
+  -->
+  @if (reconciliationNotice()) {
+  <sympl-message-bar
+    lang="en"
+    icon-style="standard"
+    message-bar-type="informational"
+    overlay="false"
+    persistent="true"
+    class="d-block mb-3"
+    [message]="reconciliationNotice()"
+    [attr.data-testid]="testIds.reconciliationBanner"
+  ></sympl-message-bar>
+  }
+
+  <!--
+    ── Stage 0: the patient ──────────────────────────────────────────────────
+    Legacy starts here (`ButtonPatient_Click`, `PatEncMerge.vb:1886+`). The chip shows name/DOB/MRN
+    immediately from the lookup payload; facility fills in later once the duplicate encounter is picked
+    and `PatMergePatInfoGet` runs (it requires encounter context on the IRIS side).
+  -->
+  <div class="field-label">Patient</div>
+  @if (patientOID() > 0) {
+  <div class="d-flex align-items-center flex-wrap gap-2 mb-3" [attr.data-testid]="testIds.patientCard">
+    <div class="patient-info-card">
+      <span class="patient-info-name">{{ patientName() || 'Selected patient' }}</span>
+      <span class="patient-info-sep">|</span>
+      <span class="patient-info-field"
+        ><span class="fw-bold patient-info-key">DOB: </span> {{ pickedPatientDOB() || '—' }}</span
+      >
+      <span class="patient-info-sep">|</span>
+      <span class="patient-info-field"
+        ><span class="fw-bold patient-info-key">MRN&nbsp;/&nbsp;ID: </span> {{ pickedPatientMRN() || '—' }}</span
+      >
+      <span class="patient-info-sep">|</span>
+      <sympl-tertiary-button
+        type="button"
+        size="xs"
+        text="Open in Patient Explorer"
+        class="patient-info-link"
+        (click)="openPatientExplorer(0)"
+        [attr.data-testid]="testIds.patientExplorerLink"
+      ></sympl-tertiary-button>
+    </div>
+    <sympl-tertiary-button
+      type="button"
+      size="xs"
+      text="Change patient"
+      [disabled]="isInquiry"
+      (click)="openPatientPicker()"
+      [attr.data-testid]="testIds.changePatientBtn"
+    ></sympl-tertiary-button>
+  </div>
+  } @else {
+  <div class="mb-3">
+    <sympl-primary-button
+      type="button"
+      size="sm"
+      text="Select patient"
+      [disabled]="isInquiry"
+      (click)="openPatientPicker()"
+      [attr.data-testid]="testIds.selectPatientBtn"
+    ></sympl-primary-button>
+  </div>
+  }
+
+  <!--
+    ── Stages 1 & 2: the two encounter cards, always side by side ────────────
+    Both cards appear as soon as a patient is picked. The keeper (left) is gated on `canPickKeeper` —
+    disabled until the duplicate resolves and `PatMergeCheckEncounter` passes. The duplicate (right)
+    is available immediately (`canPickDuplicate` only requires a patient).
+
+    `cm-pdm-record-card` is used for both empty and loaded states: null `items` produces just the card
+    chrome (header + badge), and the `ng-content` action slot carries the context-appropriate affordance.
+  -->
+  @if (patientOID() > 0) {
+  <div class="merge-encounter-cards mb-3">
+    <!-- ── Encounter to keep (LEFT) ────────────────────────────────────── -->
+    <cm-pdm-record-card
+      cardTitle="Encounter to keep"
+      badgeText="Keep"
+      accent="success"
+      [leadText]="keeperLead()"
+      [items]="keeperDisplayItems()"
+      [attr.data-testid]="testIds.keeperCard"
+    >
+      @if (keeperEncounterOID() > 0) {
+      <sympl-tertiary-button
+        type="button"
+        size="xs"
+        text="Open in Patient Explorer"
+        (click)="openPatientExplorer(keeperEncounterOID())"
+        [attr.data-testid]="testIds.keeperExplorerLink"
+      ></sympl-tertiary-button>
+      <sympl-tertiary-button
+        type="button"
+        size="xs"
+        text="Change encounter"
+        [disabled]="!canPickKeeper()"
+        (click)="openKeeperLookup()"
+        [attr.data-testid]="testIds.changeKeeperBtn"
+      ></sympl-tertiary-button>
+      } @else {
+      <sympl-primary-button
+        type="button"
+        size="sm"
+        text="Select encounter"
+        [disabled]="!canPickKeeper()"
+        (click)="openKeeperLookup()"
+        [attr.data-testid]="testIds.selectKeeperBtn"
+      ></sympl-primary-button>
+      }
+    </cm-pdm-record-card>
+
+    <!-- ── Duplicate encounter (RIGHT) ─────────────────────────────────── -->
+    <cm-pdm-record-card
+      cardTitle="Duplicate encounter"
+      badgeText="Will be deleted"
+      accent="critical"
+      [leadText]="duplicateLead()"
+      [items]="duplicateDisplayItems()"
+      [attr.data-testid]="testIds.duplicateCard"
+    >
+      @if (duplicateEncounterOID() > 0) {
+      <sympl-tertiary-button
+        type="button"
+        size="xs"
+        text="Change encounter"
+        [disabled]="!canPickDuplicate()"
+        (click)="openDuplicateLookup()"
+        [attr.data-testid]="testIds.changeDuplicateBtn"
+      ></sympl-tertiary-button>
+      } @else {
+      <sympl-primary-button
+        type="button"
+        size="sm"
+        text="Select encounter"
+        [disabled]="!canPickDuplicate()"
+        (click)="openDuplicateLookup()"
+        [attr.data-testid]="testIds.selectDuplicateBtn"
+      ></sympl-primary-button>
+      }
+    </cm-pdm-record-card>
+  </div>
+  }
+
+  <!-- Merge action — right-aligned, inside the tab content area (not in the page footer). -->
+  @if (patientOID() > 0) {
+  <div class="d-flex justify-content-end mt-2">
+    <sympl-primary-button
+      type="button"
+      size="sm"
+      text="Merge encounter"
+      [disabled]="!canMerge()"
+      (click)="mergeEncounter()"
+      [attr.data-testid]="testIds.mergeBtn"
+    ></sympl-primary-button>
+  </div>
+  }
+</div>

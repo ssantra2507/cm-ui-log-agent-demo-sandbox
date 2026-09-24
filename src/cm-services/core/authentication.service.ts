@@ -373,6 +373,16 @@ export class AuthenticationService {
     this.groupAuthFunctions(user, ['FPE', 'FEE', 'FPRE'], 'ANGFE');
     this.groupAuthFunctions(user, ['FCI', 'FPRI'], 'ANGFI');
 
+    // Merge Encounter ('MGENC', task 18.26b) — the encounter half of legacy PatEncMerge.vb, which is now
+    // its own securable tab of Patient Data Management (divergence D-11). Cache's FunctionList has no
+    // MGENC row yet, so AuthFunctionsObj['MGENC'] is undefined and the shell's
+    // `getSubLevelSecurityLevelForFunction(MGENC) >= 0` gate reads false — the tab silently never renders.
+    //
+    // Derived from 'MG', the code legacy's single combined form used, so a user who can merge today gets
+    // the encounter half rather than silently losing it. **Remove this line once Cache registers MGENC**
+    // with its own default security; until then, MGENC's effective security is MG's.
+    this.groupAuthFunctions(user, ['MG'], 'MGENC');
+
     this.midasUser = user;
     this.commonProperties.setMidasUser(this.midasUser);
 
@@ -613,7 +623,15 @@ export class AuthenticationService {
       localStorage.setItem('doc-viewer-session', Date.now().toString()); // using timestamp as value
     }
     this.clearAppMode();
-    this.modalService.hide();
+    // Only close a modal that is actually open right now. BsModalService.hide() with no id doesn't hide
+    // synchronously - it defers to a setTimeout(TRANSITION_DURATIONS.BACKDROP) that then hides whatever is
+    // in its internal `loaders` array at the time the timeout FIRES, not at call time. Calling this
+    // unconditionally schedules that deferred hide-all even when nothing is open, so if the post-logout
+    // navigation to /login shows a new modal (e.g. showSystemUnavailableMessage()) within that ~150ms
+    // window, the stale timeout wipes it out and fires its onDismiss (e.g. redirect to about:blank).
+    if (this.modalService.getModalsCount() > 0) {
+      this.modalService.hide();
+    }
     this.logoutReason = logoutReason;
 
     switch (logoutReason) {

@@ -7,7 +7,7 @@
   choosing. The destructive action is last and visually separated for the same reason.
 -->
 @if (session) {
-  <aside class="session-panel" [attr.data-testid]="'display-jobs-session-panel'">
+  <aside class="session-panel" [attr.data-testid]="testIds.panel">
     <!--
       Header shape matches Move Encounter sidebar: fixed "Session details" title in `.sidebar-title`,
       a close icon, and `sympl-separator` below the header row. Username appears in the header per
@@ -21,7 +21,7 @@
           size="sm"
           aria-label="Close the session details"
           (click)="closePanel.emit()"
-          [attr.data-testid]="'display-jobs-session-panel-close'"
+          [attr.data-testid]="testIds.close"
         ></sympl-icon>
       </div>
       <div class="session-panel__user-info">
@@ -46,7 +46,7 @@
             text="Open User Definition"
             [disabled]="isBusy"
             (click)="openUserDefinition.emit(session)"
-            [attr.data-testid]="'display-jobs-session-panel-user-definition'"
+            [attr.data-testid]="testIds.userDefinition"
           ></sympl-tertiary-button>
         }
       </div>
@@ -59,7 +59,7 @@
           text="Message user"
           [disabled]="isBusy"
           (click)="messageUser.emit(session)"
-          [attr.data-testid]="'display-jobs-session-panel-message-user'"
+          [attr.data-testid]="testIds.messageUser"
         ></sympl-secondary-button>
 
         <sympl-secondary-button
@@ -68,7 +68,7 @@
           text="Message All Users"
           [disabled]="isBusy"
           (click)="messageAllUsers.emit()"
-          [attr.data-testid]="'display-jobs-session-panel-message-all'"
+          [attr.data-testid]="testIds.messageAll"
         ></sympl-secondary-button>
       </div>
 
@@ -83,7 +83,7 @@
           <!-- D-10: legacy returns LoginTime and renders it nowhere. -->
           <div class="session-panel__field">
             <span class="session-panel__label">Login time</span>
-            <span class="session-panel__value" [attr.data-testid]="'display-jobs-session-panel-logintime'">{{ session.LoginTime || '—' }}</span>
+            <span class="session-panel__value" [attr.data-testid]="testIds.loginTime">{{ session.LoginTime || '—' }}</span>
           </div>
 
           <div class="session-panel__field">
@@ -125,7 +125,7 @@
           text="Terminate session"
           [disabled]="isBusy"
           (click)="terminateSession.emit(session)"
-          [attr.data-testid]="'display-jobs-session-panel-terminate'"
+          [attr.data-testid]="testIds.terminate"
         ></sympl-tertiary-button>
       </div>
     </div>
