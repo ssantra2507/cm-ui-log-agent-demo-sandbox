@@ -176,6 +176,7 @@ describe('SidebarComponent', () => {
   const customValidatorsMock = {
     noInvalidCacheCharacters: jasmine.createSpy('noInvalidCacheCharacters').and.returnValue(() => null),
     noPastDateValidator: jasmine.createSpy('noPastDateValidator').and.returnValue(() => null),
+    dateSyntaxValidator: jasmine.createSpy('dateSyntaxValidator').and.returnValue(() => null),
   };
 
   let rendererSpies: {
