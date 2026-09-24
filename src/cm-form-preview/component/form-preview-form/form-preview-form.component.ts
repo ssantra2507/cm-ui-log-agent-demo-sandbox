@@ -16,6 +16,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { skip } from 'rxjs';
 import { FocusDefnCriteriaOrigin, FocusDefnType, UserFormForm, UserFormGetParams } from 'projects/cm-midas-api';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -50,6 +51,12 @@ interface PreviewHeaderControls {
    * read-only on load (`:2002`), so a preview never shows nor consumes a real Focus ID.
    */
   focusID: FormControl<string>;
+  /**
+   * Focus `Completed`. Editable in a preview: legacy's preview arm locks the header, Focus ID and
+   * Save but never `chkCompleted` (`Focus/WebFocusEntry.vb:1998-2004`), so a designer can toggle it to
+   * exercise rules keyed on the Completed field. The toggle itself lives in the host's footer.
+   */
+  completed: FormControl<boolean>;
   /** attachments; the Attachments button is permanently disabled in preview, so this stays as loaded */
   Files: FormArray<FormControl<PreviewFileEntry>>;
 }
@@ -111,8 +118,8 @@ export class FormPreviewFormComponent implements OnInit, OnDestroy {
    */
   @Input() public blockRules = false;
   /**
-   * When `true` the trial-save affordance is offered by the host, so this component exposes
-   * `saveForm()`. Read-only hosts pass `false` and never call it.
+   * Whether the definition behind the preview is editable. The modal no longer changes anything on
+   * it - its trial `Save` stays enabled either way - so this is informational only.
    */
   @Input() public allowTrialSave = true;
   /**
@@ -137,6 +144,11 @@ export class FormPreviewFormComponent implements OnInit, OnDestroy {
   @Output() public readonly activity = new EventEmitter<void>();
   /** Emitted the first time either the header form or the user fields become dirty. */
   @Output() public readonly dirtyChange = new EventEmitter<void>();
+  /**
+   * Emitted whenever `Completed` changes from inside this component - on load, on refresh, or when a
+   * field rule sets it - so a host rendering the toggle can follow. Not emitted for `setCompleted()`.
+   */
+  @Output() public readonly completedChange = new EventEmitter<boolean>();
 
   /*
    * Injected dependencies are declared FIRST, and must stay first: field initializers run in
@@ -205,8 +217,8 @@ export class FormPreviewFormComponent implements OnInit, OnDestroy {
    * `InquiryMode` (`Focus/WebFocusEntry.vb:979-982`), and under preview only the header controls are
    * locked (`:1999-2005`). Filling the fields in is the point of a preview — it is how a designer sees
    * their rules and skip logic fire — and nothing typed here is ever persisted, so a read-only
-   * definition has nothing to protect in the body. Withholding `Save` (B-9) is the whole of what a
-   * read-only definition changes.
+   * definition has nothing to protect in the body - nor in the trial `Save`, which the modal therefore
+   * leaves enabled over a read-only definition too.
    */
   public readonly isInquiryMode = false;
 
@@ -218,6 +230,19 @@ export class FormPreviewFormComponent implements OnInit, OnDestroy {
 
     // Announce dirtiness from the header form (date / focus ID).
     this.watchHeaderDirty();
+
+    // A field rule can set Completed, as legacy's does through `mhtAppVarRuleAction`
+    // (`Focus/WebFocusEntry.vb:2397-2400`). `completedStatus$` is a root-level BehaviorSubject, so its
+    // replayed value is whatever the last Focus entry left behind - `skip(1)` ignores it.
+    this.rulesService.completedStatus$
+      .pipe(skip(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe((isCompleted) => {
+        if (typeof isCompleted === 'boolean') {
+          this.theForm.controls.completed.setValue(isCompleted);
+          this.completedChange.emit(isCompleted);
+          this.cdRef.markForCheck();
+        }
+      });
 
     if (!this.formOID) {
       this.loadFailed.emit({
@@ -257,6 +282,7 @@ export class FormPreviewFormComponent implements OnInit, OnDestroy {
     this.formSaved = false;
     this.dirtyAnnounced = false;
     this.theForm = this.getDefaultFocusEntryForm();
+    this.completedChange.emit(false);
     // Same reset `ngOnInit` performs. `RulesService` is `providedIn: 'root'` with a single mutable
     // context, so a trial save run before this refresh left both flags on app-wide, and the re-pointed
     // preview would open already showing validation errors the user never triggered.
@@ -304,6 +330,7 @@ export class FormPreviewFormComponent implements OnInit, OnDestroy {
       // control's own state into `cm-text` through `setDisabledState()` after input binding, so a
       // template-only `[disabled]="true"` is overwritten by the enabled control and the box stays editable.
       focusID: new FormControl({ value: '', disabled: true }, { nonNullable: true }),
+      completed: new FormControl(false, { nonNullable: true }),
       Files: new FormArray([
         new FormControl<PreviewFileEntry>({ File: { OID: 0, Code: '', Name: '' } }, { nonNullable: true }),
       ]),
@@ -326,6 +353,9 @@ export class FormPreviewFormComponent implements OnInit, OnDestroy {
     this.rulesService.setValidationDisplayStatus(true);
     this.rulesService.setclikedsaveformStatus(true);
     this.submittedInvalid = this.theForm.invalid;
+
+    // OnSave rules read Completed from the user fields' app-var snapshot, as in the Focus entry.
+    this.syncCompletedToRules();
 
     let userFieldsValid = true;
     const userFieldRulesPassed = await this.child?.processOnSaveRules();
@@ -412,6 +442,16 @@ export class FormPreviewFormComponent implements OnInit, OnDestroy {
   public finishLoading(): void {
     this.isLoading = false;
     this.cdRef.markForCheck();
+  }
+
+  /**
+   * Sets `Completed` from the host's footer toggle and pushes it to the rules engine, so rules keyed
+   * on the Completed field fire in the preview the way they do in the Focus entry.
+   * @param isCompleted - the toggle's new state
+   */
+  public setCompleted(isCompleted: boolean): void {
+    this.theForm.controls.completed.setValue(isCompleted);
+    this.syncCompletedToRules();
   }
 
   /** hasError determines if the field has an error.
@@ -536,6 +576,10 @@ export class FormPreviewFormComponent implements OnInit, OnDestroy {
           this.theData = response;
           this.qualifyingCriteria = response.HelpText;
           this.lockId = response.LockID;
+          // Legacy seeds the checkbox from the form (`Focus/WebFocusEntry.vb:1982`).
+          const completed = !!response.Completed;
+          this.theForm.controls.completed.setValue(completed);
+          this.completedChange.emit(completed);
           // The load is what settles `isLoading`, which `saveForm()` gates the trial save on. It used to
           // be cleared by the Focus-ID auto-assign on date blur — a side effect that left the flag stuck
           // on for non-Focus forms and for anyone who saved without touching the date.
@@ -590,6 +634,24 @@ export class FormPreviewFormComponent implements OnInit, OnDestroy {
         this.announceDirty();
       }
     });
+  }
+
+  /**
+   * Rules read Completed from the app-var snapshot taken at init, so push the live value into it.
+   * Same shape as `FocusEntryComponent.syncCompletedToRules`; conditions compare against `'Y'`/`'N'`.
+   */
+  private syncCompletedToRules(): void {
+    const completedAppVarOID = this.theData?.CompletedAppVarOID;
+    if (!completedAppVarOID || !this.child) {
+      return;
+    }
+    const completedValue = this.theForm.controls.completed.value ? 'Y' : 'N';
+    const completedDataEntry = this.theData?.Data?.find((d) => d.ApplicationVariableOID === completedAppVarOID);
+    if (completedDataEntry) {
+      completedDataEntry.LogicalValue = completedValue;
+      completedDataEntry.DisplayValue = completedValue;
+    }
+    this.child.updateAppVarData(completedAppVarOID, completedValue);
   }
 
   /** Tells the host, once, that the previewed form has been edited. */

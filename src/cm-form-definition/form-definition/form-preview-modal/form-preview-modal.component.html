@@ -43,17 +43,31 @@
       [embedded]="true"
       (ready)="onReady()"
       (loadFailed)="onLoadFailed($event)"
+      (formTypeChange)="onFormType($event)"
+      (completedChange)="onCompletedChange($event)"
     ></cm-form-preview-form>
   </div>
 
   <!--
-    Cancel then Save, per the repo's footer contract. On a read-only definition `Save` is shown
-    disabled rather than omitted, so the footer reads the same in both modes and the viewer can see the
-    trial save exists but is not available to them. `save()` guards the same flag.
+    Completed, Cancel, Save - the Focus entry's footer order. `Completed` is Focus-only and editable, as
+    legacy's preview left `chkCompleted` unlocked (Focus/WebFocusEntry.vb:1998-2004). `Save` is the trial
+    save and is enabled even over a read-only definition: it persists nothing.
   -->
   <div class="form-preview-modal-footer">
     <div class="form-preview-modal-separator"></div>
     <div class="form-preview-modal-actions" [ngClass]="{ 'pb-sm-3': isIOSDevice() }">
+      @if (isFocusForm) {
+      <sympl-toggle
+        name="chkCompleted"
+        class="mirror-sympl-toggle form-preview-modal-completed"
+        read-only="false"
+        [value]="completed"
+        text-on="Completed"
+        text-off="Completed"
+        (symplvalue)="onCompletedToggle($event)"
+        [attr.data-testid]="testIds.completedToggle"
+      ></sympl-toggle>
+      }
       <sympl-secondary-button
         id="form-preview-cancel"
         type="button"
@@ -65,7 +79,6 @@
         id="form-preview-save"
         type="button"
         text="Save"
-        [disabled]="!allowTrialSave"
         (click)="save()"
         [attr.data-testid]="testIds.saveBtn"
       ></sympl-primary-button>

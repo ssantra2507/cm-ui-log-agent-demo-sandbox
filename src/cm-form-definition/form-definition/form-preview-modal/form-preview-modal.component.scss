@@ -121,6 +121,11 @@ cm-form-preview-form {
   gap: 1rem;
   justify-content: flex-end;
 
+  /* Vertically centred against the buttons, not top-aligned as a flex item otherwise would be. */
+  .form-preview-modal-completed {
+    align-self: center;
+  }
+
   ::ng-deep button {
     min-height: 2.25rem;
   }
