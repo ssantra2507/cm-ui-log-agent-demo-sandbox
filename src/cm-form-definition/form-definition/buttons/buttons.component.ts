@@ -12,6 +12,7 @@ export class ButtonsTabComponent {
 
 
   @Input() theForm;
+  @Input() isInquiryMode = false;
   @Output() public formClose: EventEmitter<boolean> = new EventEmitter();
   @Output() public formSaveAndClose: EventEmitter<boolean> = new EventEmitter();
   @Output() public formSaveAndContinue: EventEmitter<boolean> = new EventEmitter();
