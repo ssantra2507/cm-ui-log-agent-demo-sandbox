@@ -70,6 +70,16 @@
  * role below, land exactly on an existing `--alloy-alias-color-*` value — this is a design-system
  * card, not a plain Bootstrap one.
  */
+/*
+ * AB#1762452 (issue 3): the row that holds the patient card and the "Change patient" link. The
+ * `gap: 0.5rem` below belongs to the card's *inner* fields only, so without a gap here the link sat
+ * flush against the card's border. The gap (rather than a margin on the link) also gives the wrapped
+ * layout a row gap, since this row is `flex-wrap`.
+ */
+.patient-info-row {
+  gap: 0.75rem;
+}
+
 .patient-info-card {
   display: flex;
   align-items: center;

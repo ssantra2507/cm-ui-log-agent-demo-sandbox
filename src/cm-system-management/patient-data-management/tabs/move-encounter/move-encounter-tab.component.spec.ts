@@ -1264,6 +1264,20 @@ describe('MoveEncounterTabComponent', () => {
       expect(btn?.getAttribute('type')).toBe('button');
     });
 
+    // AB#1762452 (issue 3): the card's own `gap` only spaces its inner fields, so the row that holds the
+    // card and the "Change patient" link needs its own gap — without `patient-info-row` the link sits
+    // flush against the card border, unlike the prototype.
+    it('should put the patient card and "Change patient" in a gapped patient-info-row', () => {
+      component.sourcePatientOID.set(100);
+      fixture.detectChanges();
+
+      const host = fixture.nativeElement as HTMLElement;
+      const row = host.querySelector('.patient-info-row');
+      expect(row).toBeTruthy();
+      expect(row?.querySelector('.patient-info-card')).toBeTruthy();
+      expect(row?.querySelector('sympl-tertiary-button[text="Change patient"]')).toBeTruthy();
+    });
+
     it('should disable "Change patient" button when isInquiry is true', () => {
       component.sourcePatientOID.set(100);
       component.isInquiry = true;
