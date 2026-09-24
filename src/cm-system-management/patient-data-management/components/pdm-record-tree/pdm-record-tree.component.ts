@@ -566,14 +566,22 @@ export class PdmRecordTreeComponent {
    * just the one root (see the {@link tree} setter), and the folder this method is looking for is
    * nested one level under it, not a top-level entry.
    *
-   * @returns `true` when a node was selected. `false` leaves the selection untouched, so the empty
-   *   state still covers a genuinely empty tree.
+   * **Falls back to the root itself** when neither folder is found — which, now that the root is a real
+   * selectable node (see {@link toPatientRootNode}), covers both "the patient has folders, but none of
+   * them is `Encounters`" and the zero-encounter case: a patient with no encounters and no other folder
+   * has *nothing else to fall back to but the root*, and legacy's screenshot for exactly that patient
+   * shows the root as the thing selected. Previously this returned `false` and left the pane blank.
+   *
+   * @returns `true` when a node was selected. `false` only when there is no root at all — i.e. no
+   *   patient loaded — which is the one case the empty state still needs to cover.
    */
   selectDefaultNode(): boolean {
-    const folders = this.nodes()[0]?.children ?? [];
+    const root = this.nodes()[0];
+    const folders = root?.children ?? [];
     const target =
       folders.find((node) => !!node.data?.ListOfEncounterOIDs) ??
-      folders.find((node) => (node.label ?? '').toUpperCase() === ENCOUNTERS_NODE_TEXT.toUpperCase());
+      folders.find((node) => (node.label ?? '').toUpperCase() === ENCOUNTERS_NODE_TEXT.toUpperCase()) ??
+      root;
 
     if (!target) {
       return false;
