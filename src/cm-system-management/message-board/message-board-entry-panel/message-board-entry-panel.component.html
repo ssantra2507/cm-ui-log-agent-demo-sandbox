@@ -16,6 +16,7 @@
         formControlName="subject"
         [required]="true"
         [disabled]="isReadOnly()"
+        [maxlength]="80"
         placeholder="Enter subject..."
         [cmclass]="hasError(entryForm()?.get('subject'), submittedInvalid()) ? 'form-icon-field-invalid' : ''"
       ></cm-text>

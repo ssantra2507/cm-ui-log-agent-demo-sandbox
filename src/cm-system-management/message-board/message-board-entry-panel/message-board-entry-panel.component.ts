@@ -281,9 +281,15 @@ export class MessageBoardEntryPanelComponent implements OnInit {
     });
   }
 
+  // Mirrors the legacy chkAllRecipients_CheckedChanged behavior (MsgBoardEntry.vb) - checking
+  // Send To All clears the recipients grid, so a stale selection can never ride along with a
+  // SendToAll:true save.
   onSendToAllChange(value: boolean): void {
     this.entryForm()?.get('sendToAll')?.setValue(value);
     this.sendToAll.set(value);
+    if (value) {
+      this.recipientList.set([]);
+    }
     this.formDirty.set(true);
     this.pushSnapshot();
   }
