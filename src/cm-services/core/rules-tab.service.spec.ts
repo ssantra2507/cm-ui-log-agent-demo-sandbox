@@ -711,6 +711,22 @@ describe('RulesTabService', () => {
   });
 
   // =========================================================================
+  // setValueUsesDictLookup (ADO 1761493 — Multi Select Set Value dictionary lookup)
+  // =========================================================================
+
+  describe('setValueUsesDictLookup', () => {
+    it('should return true for SELECT MULTIPLE', () =>
+      expect(service.setValueUsesDictLookup('SELECT MULTIPLE')).toBeTrue());
+    it('should be case-insensitive', () => expect(service.setValueUsesDictLookup('select multiple')).toBeTrue());
+    it('should return false for SELECT SINGLE', () =>
+      expect(service.setValueUsesDictLookup('SELECT SINGLE')).toBeFalse());
+    it('should return false for RADIO GROUP (local coded list, not a live lookup)', () =>
+      expect(service.setValueUsesDictLookup('RADIO GROUP')).toBeFalse());
+    it('should return false for TEXT', () => expect(service.setValueUsesDictLookup('TEXT')).toBeFalse());
+    it('should return false for null', () => expect(service.setValueUsesDictLookup(null as any)).toBeFalse());
+  });
+
+  // =========================================================================
   // ruleHasRealConditions / clearRuleConditions / seedEmptyCondition
   // =========================================================================
 

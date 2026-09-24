@@ -64,7 +64,7 @@
   display: flex;
   align-items: center;
   gap: 4px;
-
+  position: relative;
   & + .cm-fd-value-row {
     margin-top: 4px;
   }

@@ -17,9 +17,10 @@ import { FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular
 import { merge, Observable, Subscription } from 'rxjs';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { SymplBindingModule, SymplFormBindingModule } from '@symplr-ux/alloy-ng';
-import { DictTerm, FocusCriteriaDefnCriteria, RuleAction } from 'projects/cm-midas-api';
+import { Dictionary, DictTerm, FocusCriteriaDefnCriteria, RuleAction } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
+import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
+import { AuthenticationService } from 'src/cm-services/public-api';
 import { RuleOption, RulesTabService } from 'src/cm-services/core/rules-tab.service';
 import { LogicGroupComponent } from '../logic-group/logic-group.component';
 import { LogicPillComponent } from '../logic-pill/logic-pill.component';
@@ -77,7 +78,11 @@ export class LogicContainerComponent implements OnChanges {
    * `rule` input swaps to a different row, torn down on the previous rule before re-subscribing. */
   private ruleWatch?: Subscription;
 
-  constructor(public rulesTabService: RulesTabService, private cdRef: ChangeDetectorRef) {}
+  constructor(
+    public rulesTabService: RulesTabService,
+    private cdRef: ChangeDetectorRef,
+    private authService: AuthenticationService
+  ) {}
 
   public ngOnChanges(changes: SimpleChanges): void {
     if (changes?.rule || changes?.criteria) {
@@ -242,12 +247,85 @@ export class LogicContainerComponent implements OnChanges {
     return { OID: i >= 0 ? i + 1 : 0, Code: code, Name: held?.Name ?? '' };
   }
 
+  /** True when the Set Value focus field is Multi Select — its value is a live dictionary lookup on the
+   * field's own dictionary (legacy `dicActionValue`, `UserFormDefinition.vb:13317-13339`), not a free-text
+   * box. Mirrors the condition side's `'dictlookup'` case (`RulesTabService.conditionValueKind`). */
+  public get setValueUsesDictLookup(): boolean {
+    return this.rulesTabService.setValueUsesDictLookup(this.setValueResponseType);
+  }
+
+  /** The Set Value focus field's own dictionary, as a cm-midas-api `Dictionary` VALUE — legacy's
+   * `CondObj.Dictionary = dicObj.DictNum`. Resolved off the same `criteria` row {@link setValueResponseType}
+   * reads. */
+  private get setValueDictionaryValue(): Dictionary | '' {
+    const fieldId = Number(this.setValueFieldTerm.OID) || 0;
+    if (!fieldId) {
+      return '';
+    }
+    const row = (this.criteria ?? []).find((c) => c?.FieldID === fieldId);
+    return (row?.DictionaryNumber as Dictionary) ?? '';
+  }
+
+  /** Reverse-maps a `Dictionary` VALUE to a `DictionaryEnum` KEY — `cm-dictionary` resolves its
+   * `[dictionary]` input through `DictionaryEnum[key]`, mirroring `LogicBlockComponent.dictionaryEnumKeyFor`. */
+  private dictionaryEnumKeyFor(value: Dictionary): string | undefined {
+    return Object.keys(DictionaryEnum).find(
+      (k) => DictionaryEnum[k as keyof typeof DictionaryEnum] === value
+    );
+  }
+
+  /** The `DictionaryEnum` KEY the Set Value `cm-dictionary` picker searches. Empty when the field's
+   * dictionary isn't resolved yet, so the picker stays inert rather than pointed at a wrong one. */
+  public get setValueDictionary(): string {
+    const value = this.setValueDictionaryValue;
+    if (!value) {
+      return '';
+    }
+    return this.dictionaryEnumKeyFor(value) ?? DictionaryEnum.NotDefinedInEnum;
+  }
+
+  /** `DictLookupID` for the Set Value `cm-dictionary` picker when its dictionary isn't a `^MIDIC(0` enum
+   * member — the server session id joined to the field's `DictionaryNo`, mirroring
+   * `LogicBlockComponent.valueDictLookupID`. */
+  public get setValueDictLookupID(): string {
+    const value = this.setValueDictionaryValue;
+    if (!value || this.dictionaryEnumKeyFor(value)) {
+      return '';
+    }
+    const fieldId = Number(this.setValueFieldTerm.OID) || 0;
+    const row = (this.criteria ?? []).find((c) => c?.FieldID === fieldId);
+    const no = Number(row?.DictionaryNo) || 0;
+    return no ? `${this.authService.getSessionId()}.${no}` : '';
+  }
+
+  /** A Set Value Multi Select dictionary pick, written to `DictionaryTerm` (OID + display name, no
+   * `Code`) — the same slot legacy's SELECT-family Value save persists, mirroring
+   * `LogicBlockComponent.onDictLookupValueChange`. */
+  public onSetValueDictLookupChange(term: DictTerm): void {
+    const oid = Number(term?.OID) || 0;
+    const held = this.actionGroup?.get('DictionaryTerm')?.value as DictTerm;
+    // Ignore `cm-dictionary`'s initial `[value]`-bind echo (see `onSetValueFieldChange`): re-entering Edit
+    // re-binds the held term, and re-writing it would needlessly dirty the rule.
+    if (oid === (Number(held?.OID) || 0) && (term?.Name ?? '') === (held?.Name ?? '')) {
+      return;
+    }
+    this.actionGroup?.get('DictionaryTerm')?.setValue({ OID: oid, Code: '', Name: term?.Name ?? '' });
+    this.actionGroup?.get('Value')?.setValue('');
+    this.rule?.markAsDirty();
+    this.treeChanged.emit();
+  }
+
   /** The Set Value value shown in the read-only "Then … to …" summary pill. Every type persists the
    * display text in `Value` (legacy `RuleAction.Value`, the slot Cache stores), so read that; a coded
-   * (RADIO GROUP) value's `FieldTerm.Name` is an equivalent backstop. */
+   * (RADIO GROUP) value's `FieldTerm.Name` or a Multi Select dictionary pick's `DictionaryTerm.Name` are
+   * equivalent backstops. */
   public get setValueDisplay(): string {
     const value = (this.actionGroup?.get('Value')?.value as string) ?? '';
-    return value || ((this.actionGroup?.get('FieldTerm')?.value as DictTerm)?.Name ?? '');
+    return (
+      value ||
+      ((this.actionGroup?.get('FieldTerm')?.value as DictTerm)?.Name ?? '') ||
+      ((this.actionGroup?.get('DictionaryTerm')?.value as DictTerm)?.Name ?? '')
+    );
   }
 
   /** A coded (RADIO GROUP) Set Value pick. Legacy persists it in two slots

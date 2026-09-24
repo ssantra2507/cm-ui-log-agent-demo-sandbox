@@ -1092,10 +1092,17 @@ export class RulesTabService {
    * (its radio buttons), rather than a free-text box. Legacy renders `dicActionValue` with
    * `UseLocalDataSource = True` for a RADIO GROUP target field (`UserFormDefinition.vb:13355-13366`) —
    * so the value picker offers exactly the field's defined options. Its coded options come from
-   * {@link getCategoricalValueOptions}. (SELECT-family target fields use a live dictionary lookup in
-   * legacy; that path is not yet wired for actions, so they stay free text here.) */
+   * {@link getCategoricalValueOptions}. */
   public setValueUsesLocalCodedList(responseType: string): boolean {
     return (responseType ?? '').toUpperCase() === 'RADIO GROUP';
+  }
+
+  /** True when a **Set Value** action's target field is Multi Select — its value is a live dictionary
+   * lookup on the field's own dictionary, not a free-text box. Legacy renders `dicActionValue` bound to
+   * the field's dictionary for this response type (`UserFormDefinition.vb:13317-13339`), a single pick —
+   * no checkbox/multi-pick list, no delimiter-joined value. */
+  public setValueUsesDictLookup(responseType: string): boolean {
+    return (responseType ?? '').toUpperCase() === 'SELECT MULTIPLE';
   }
 
   /** The fixed value-dropdown options for a Yes/No-family or Checkbox field ({@link FIXED_VALUE_OPTIONS}).

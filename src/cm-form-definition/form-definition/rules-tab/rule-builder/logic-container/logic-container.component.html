@@ -156,6 +156,22 @@
                   [className]="setValueValueMissing && actionGroup?.get('Action')?.touched ? 'cm-fd-dropdown form-icon-field-invalid' : 'cm-fd-dropdown'"
                   (dropdownValueChanged)="actionGroup?.get('Value')?.setValue($event.detail ?? ''); rule?.markAsDirty(); treeChanged.emit()"
                 ></cm-staticdropdown>
+              } @else if (setValueUsesDictLookup) {
+                <!-- Multi Select focus field: a live dictionary lookup on the field's own dictionary —
+                     legacy `dicActionValue` (`UserFormDefinition.vb:13317-13339`), a single pick, mirroring
+                     the condition side's `'dictlookup'` case (`logic-block.component.html`). -->
+                <cm-dictionary
+                  id="cm-fd-action-setvalue"
+                  [dictionary]="setValueDictionary"
+                  [dictLookupID]="setValueDictLookupID"
+                  [displayFields]="['Name']"
+                  [dictDisplayFields]="'Name'"
+                  fieldLabelText="Value"
+                  [value]="actionGroup?.get('DictionaryTerm')?.value"
+                  [readonly]="readOnly"
+                  [cmclass]="setValueValueMissing && actionGroup?.get('Action')?.touched ? 'form-icon-field-invalid' : ''"
+                  (changed)="onSetValueDictLookupChange($event)"
+                ></cm-dictionary>
               } @else if (setValueUsesLocalCodedList) {
                 <!-- RADIO GROUP focus field: the value is one of the field's own coded options, not free
                      text — legacy renders `dicActionValue` with a local data source. Coded value round-trips

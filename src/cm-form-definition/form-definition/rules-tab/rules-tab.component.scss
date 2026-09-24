@@ -254,17 +254,22 @@ $dx-hovered-row: '.dx-data-row.dx-state-hover:not(.dx-selection):not(.dx-row-ins
   }
 
   /**
-   * Rule rows: every cell is vertically centred, matching the Figma design (file "Menu Structure - Form
-   * Designer", node 17639:130780 "Rule Row / default" = 48px, whose cell contents all sit at y=12 and are
-   * 24px tall — i.e. centred with a 12px top/bottom margin). `height` acts as a min-height, so the row
-   * still grows past 48px when the Rule Name cell shows its validation message (node 17639:130790, "Rule
-   * Row / edit" = 56px); the drag grip, checkboxes and menu then centre against the taller row.
+   * Rule rows: top-aligned, not centred (`vertical-align: middle` recentred the *whole cell*, including
+   * any error line following the control, as one block — so a Rule Name / Apply Rule validation error
+   * shifted that cell's own control up while every other cell's control, unmoved but recentred against the
+   * now-taller row, shifted down: the exact cross-column misalignment this replaces. Matches the same fix
+   * in `fields-tab-v2.component.scss`). Each cell's `.rules-tab__cell-main` box (below) is a fixed height
+   * and sits first, so it lands on the same line for every column whether or not this row has an error.
+   * `height` acts as a min-height (Figma "Menu Structure - Form Designer", node 17639:130780 "Rule Row /
+   * default" = 48px) — the row still grows past it when the Rule Name or Apply Rule cell shows its
+   * validation message (node 17639:130790, "Rule Row / edit" = 56px), but growth only adds error space
+   * below the shared line, never moves it.
    */
   .dx-datagrid-content .dx-datagrid-table .dx-data-row > td {
     height: 48px;
     padding: 5px;
     font-size: 12px;
-    vertical-align: middle;
+    vertical-align: top;
   }
 
   // A row that failed validation, flagged from onRowPrepared.
@@ -388,6 +393,21 @@ $dx-hovered-row: '.dx-data-row.dx-state-hover:not(.dx-selection):not(.dx-row-ins
     display: block;
     width: 100%;
   }
+}
+
+/**
+ * The fixed-height, vertically-centred box every cell's actual control sits in — the same 38px the row's
+ * `td` used to be entirely (48px minus its 5px top/bottom padding), just carved out explicitly now instead
+ * of implied by `vertical-align: middle` on the `td` (see the note there). Because it is a fixed height
+ * rather than shrink-wrapped, and because it always comes first, it lands in the same place whether or not
+ * an error line follows it in this cell — a normal row looks exactly as it did under the old centring, and
+ * a row with an error grows the `td` below this box instead of shifting it. Mirrors `fields-tab-v2`'s
+ * `&__cell-main`.
+ */
+.rules-tab__cell-main {
+  display: flex;
+  align-items: center;
+  height: 38px;
 }
 
 /**
