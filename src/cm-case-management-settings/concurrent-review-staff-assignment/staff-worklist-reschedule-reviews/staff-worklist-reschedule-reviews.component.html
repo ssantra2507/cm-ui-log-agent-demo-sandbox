@@ -38,7 +38,7 @@
                   class="swrr-sort-button"
                   (click)="$event.stopPropagation(); toggleSort(column.key)"
                 >
-                  {{ column.label }}
+                  <span class="swrr-sort-label">{{ column.label }}</span>
                   <span class="visually-hidden">Sort {{ nextSortDirection(column.key) }}</span>
                   <sympl-icon [name]="sortIcon(column.key)" size="sm"></sympl-icon>
                 </button>
