@@ -509,11 +509,25 @@ export class MessageBoardEntryPanelComponent implements OnInit {
       return;
     }
 
-    // IsGroup is always false today - the dictionary lookup carries no user/group
-    // discriminator, so group recipients aren't distinguishable yet (pre-existing gap).
-    this.recipientList.update((current) => [...current, { Recipient: term, IsGroup: false }]);
     this.recipientSearch.setValue(null, { emitEvent: false });
-    this.formDirty.set(true);
-    this.pushSnapshot();
+
+    // The MsgBoardRecipients typeahead can return a stale/mismatched Name+Code for the
+    // picked OID, so re-resolve through the same MsgBoardRecipientGet call the legacy
+    // WinForms client always makes before adding a pick to its grid (MsgBoardEntry.vb
+    // grdRecipients_AfterColUpdate) - saving the raw typeahead value skips that and
+    // persists the bad Name/Code.
+    this.messageBoardService
+      .getMessageBoardRecipient(Number(term.OID))
+      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (resolved) => {
+          this.recipientList.update((current) => [...current, resolved]);
+          this.formDirty.set(true);
+          this.pushSnapshot();
+        },
+        error: () => {
+          this.toastService.ErrorToast();
+        },
+      });
   }
 }
