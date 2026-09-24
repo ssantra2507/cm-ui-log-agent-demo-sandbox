@@ -30,9 +30,10 @@ import {
 } from 'src/cm-core/modal/message/message.component';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { PillEntity } from 'src/cm-model/public-api';
+import { GetDefaultAccessLog, PillEntity } from 'src/cm-model/public-api';
 import { MessageBoardFormSnapshot } from 'src/cm-model/sidebarComments';
 import { AuthenticationService, OpenitemsService, PatientService } from 'src/cm-services/public-api';
+import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
@@ -73,7 +74,11 @@ export class MessageBoardComponent
   private patientService = inject(PatientService);
   private authenticationService = inject(AuthenticationService);
   private helpService = inject(HelpService);
+  private accessLogService = inject(AccessLogService);
   private cdr = inject(ChangeDetectorRef);
+
+  /** Set once the entry Access row's id comes back, so the exit log (logExit) can close it out. */
+  private accessLogId = 0;
 
   functionCode: MidasFunctions = 'MBALL' as MidasFunctions;
 
@@ -149,6 +154,10 @@ export class MessageBoardComponent
     // Initialize pill tracking
     this.initializePageTracking();
 
+    // One Access entry per open, mirroring DisplayJobsComponent - this is a system-level utility
+    // with no record of its own, so there is nothing to key the entry to beyond the function code.
+    this.logEntry();
+
     // Subscribe to save events from the sidebar entry panel
     this.sidebarCommentService.messageBoardSaved$
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -199,6 +208,72 @@ export class MessageBoardComponent
     this.destroyRef.onDestroy(() => {
       this.saveDataToSessionStorage();
       this.sidebarCommentService.setMessageBoardSidebarStatus(false);
+      this.logExit();
+    });
+  }
+
+  /**
+   * Entry access log. `GenericID` carries the function code so the row is identifiable in the audit
+   * trail; every patient/encounter/employee OID is zeroed because this is a system-level function.
+   * Mirrors DisplayJobsComponent.logEntry - `Action` stays null since `General.SetAccessLogAction`
+   * is only invoked for Patient/Encounter-level functions (`FormFunctions/General.vb:55-73`).
+   */
+  private logEntry(): void {
+    const accessLog = GetDefaultAccessLog();
+
+    accessLog.FunctionCode = this.functionCode;
+    accessLog.Action = null;
+    accessLog.DataSaved = false;
+    accessLog.EntryLog = true;
+    accessLog.OID = 0;
+    accessLog.GenericID = this.functionCode;
+    accessLog.EncounterOID = 0;
+    accessLog.PatientOID = 0;
+    accessLog.EmployeeOID = 0;
+    accessLog.IncorrectPatientOID = 0;
+    accessLog.NonPatientName = null;
+
+    this.accessLogService.addAuditLog(accessLog).subscribe({
+      next: (logId: number) => {
+        this.accessLogId = logId;
+      },
+      error: (err) => {
+        console.error('Failed to create entry access log:', err);
+      },
+    });
+  }
+
+  /**
+   * Exit access log. Fire-and-forget, deliberately not on `takeUntilDestroyed` - the component is
+   * already tearing down when this fires, so nothing must be left around to cancel the request.
+   */
+  private logExit(): void {
+    if (!this.accessLogId) {
+      return;
+    }
+
+    if (!(this.authenticationService.isUserLoggedIn() || this.authenticationService.loggedIn)) {
+      return;
+    }
+
+    const accessLog = GetDefaultAccessLog();
+
+    accessLog.FunctionCode = this.functionCode;
+    accessLog.Action = null;
+    accessLog.DataSaved = false;
+    accessLog.EntryLog = false;
+    accessLog.OID = this.accessLogId;
+    accessLog.GenericID = this.functionCode;
+    accessLog.EncounterOID = 0;
+    accessLog.PatientOID = 0;
+    accessLog.EmployeeOID = 0;
+    accessLog.IncorrectPatientOID = 0;
+    accessLog.NonPatientName = null;
+
+    this.accessLogService.addAuditLog(accessLog).subscribe({
+      error: (err) => {
+        console.error('Failed to create exit access log:', err);
+      },
     });
   }
 

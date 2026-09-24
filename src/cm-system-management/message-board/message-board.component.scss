@@ -82,10 +82,11 @@
     border: 1px solid var(--alloy-alias-color-border-default, #d0d7de);
     background: #ffffff;
     padding: 0.375rem 0.75rem;
-    transition: border-color 0.2s ease;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
 
     &:focus-within {
-      border-color: #2D7D8E;
+      border-color: var(--alloy-alias-color-border-secondary-strong);
+      box-shadow: 0 0 0.25rem 0 var(--alloy-alias-color-border-secondary-subtle);
     }
 
     .search-icon {
@@ -97,6 +98,27 @@
     ::ng-deep {
       cm-text {
         flex: 1;
+        display: flex;
+        align-items: center;
+        min-width: 0;
+
+        // cm-text's own template is input-div then a floated, negative-margined clear button
+        // (the app-wide .form-icon overlap technique, tuned for a standard 36px .form-control).
+        // This pill's input has no fixed height to overlap onto, so lay the button out as a
+        // normal flex sibling of the input instead of relying on that float/negative-margin trick.
+        > div {
+          flex: 1;
+          min-width: 0;
+        }
+
+        button.form-icon {
+          position: static;
+          float: none;
+          flex-shrink: 0;
+          margin: 0 !important;
+          right: auto;
+          color: var(--alloy-alias-color-text-subtle, #6b7c93);
+        }
       }
 
       cm-text input,
@@ -474,6 +496,12 @@
   // flow, and 100vw would push Cancel under the side panel.
   &.global-actions {
     width: auto;
+  }
+
+  sympl-tertiary-button {
+    ::ng-deep button {
+      padding-right: 0;
+    }
   }
 }
 

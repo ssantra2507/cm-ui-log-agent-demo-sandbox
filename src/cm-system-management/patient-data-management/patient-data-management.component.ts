@@ -531,6 +531,21 @@ export class PatientDataManagementComponent
       componentKey,
     });
 
+    // AB#1762452 (issue 1): when APIs are slow, a destroyed HomeComponent's async continuation
+    // (`loadClientOnlyURL` awaits getSystemInfo then encryptString) finally calls its own
+    // initializePageTracking() → getOrInitializePill → selectItem(homeIndex), which deselects this pill,
+    // then hideSelf() → hidePill() → notifyPillEvent. `hidePill` never clears `selected`, so the Home
+    // pill ends up selected-but-hidden and no visible pill looks selected — which the user sees after the
+    // Patient Look-up round trip simply because that interaction is long enough for the continuation to
+    // land. Re-assert selection on each notifyPillEvent so this pill stays selected while alive.
+    // Same guard as system-security.component.ts.
+    this.subSink.sink = this.openItemsService.notifyPillEvent.subscribe(() => {
+      const myPill = this.openItemsService.getItem(this.footerItemIndex);
+      if (myPill && !myPill.isHidden && !myPill.selected) {
+        this.openItemsService.selectItem(this.footerItemIndex);
+      }
+    });
+
     // Covers both sibling-switch delivery paths (a live `pillTabSwitch` emission when this shell is
     // already mounted, and a replayed `requestedSiblingFunctionCode` when it was just constructed for
     // the click). Called before the access-log call below reads `activeTabId()`, so a not-mounted-case

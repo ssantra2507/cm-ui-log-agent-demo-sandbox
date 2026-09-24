@@ -2196,7 +2196,12 @@ describe('PatientlookupComponent', () => {
       component.openPatientLookupDocumentUtility();
       expect(closeSpy).toHaveBeenCalled();
       expect(component.opening).toBeFalse();
-      expect(nextSpy).toHaveBeenCalledWith({ OID: 1, Name: 'Test', SelectedEncounter: { OID: 2 } } as any);
+      expect(nextSpy).toHaveBeenCalledWith({
+        OID: 1,
+        Name: 'Test',
+        Encounters: [],
+        SelectedEncounter: { OID: 2 },
+      } as any);
     });
   });
 
@@ -7858,6 +7863,7 @@ describe('PatientlookupComponent', () => {
       expect(nextSpy).toHaveBeenCalledWith({
         OID: 100,
         Name: 'John Doe',
+        Encounters: [],
         SelectedEncounter: { OID: 200, FacilityName: 'Main Hospital' },
       });
     });
@@ -7875,6 +7881,7 @@ describe('PatientlookupComponent', () => {
       expect(nextSpy).toHaveBeenCalledWith({
         OID: 300,
         Name: 'Jane Smith',
+        Encounters: [],
         SelectedEncounter: null,
       });
     });
@@ -7892,8 +7899,72 @@ describe('PatientlookupComponent', () => {
       expect(nextSpy).toHaveBeenCalledWith({
         OID: 400,
         Name: 'Bob Johnson',
+        Encounters: [],
         SelectedEncounter: undefined,
       });
+    });
+
+    // ==========================================================================
+    // AB#1762452 (issue 2): the payload must always carry the encounters the modal was showing.
+    // On the main Search path `selectedPatient` comes from `getPatientInfoByParamsWithoutEnc`, so it has
+    // no `Encounters` of its own and the rows live only in `currentEncounters`.
+    // ==========================================================================
+
+    it('should fall back to currentEncounters when selectedPatient carries no Encounters', () => {
+      const patientService = TestBed.inject(PatientService);
+      const nextSpy = spyOn(patientService.patientLookupDetails, 'next');
+      spyOn(component, 'close');
+
+      component.selectedPatient = { OID: 500, Name: 'Search Path' } as any;
+      component.currentEncounters = [{ OID: 11 }, { OID: 12 }] as any;
+      component.selectedEncounter = { OID: 11 } as any;
+
+      component.openPatientLookupDocumentUtility();
+
+      expect(nextSpy).toHaveBeenCalledWith({
+        OID: 500,
+        Name: 'Search Path',
+        Encounters: [{ OID: 11 }, { OID: 12 }],
+        SelectedEncounter: { OID: 11 },
+      } as any);
+    });
+
+    it("should prefer selectedPatient's own Encounters when the row-click path populated them", () => {
+      const patientService = TestBed.inject(PatientService);
+      const nextSpy = spyOn(patientService.patientLookupDetails, 'next');
+      spyOn(component, 'close');
+
+      component.selectedPatient = { OID: 600, Name: 'Row Click', Encounters: [{ OID: 21 }] } as any;
+      component.currentEncounters = [{ OID: 99 }] as any;
+      component.selectedEncounter = { OID: 21 } as any;
+
+      component.openPatientLookupDocumentUtility();
+
+      expect(nextSpy).toHaveBeenCalledWith({
+        OID: 600,
+        Name: 'Row Click',
+        Encounters: [{ OID: 21 }],
+        SelectedEncounter: { OID: 21 },
+      } as any);
+    });
+
+    it('should emit an empty Encounters array when there are no encounters anywhere', () => {
+      const patientService = TestBed.inject(PatientService);
+      const nextSpy = spyOn(patientService.patientLookupDetails, 'next');
+      spyOn(component, 'close');
+
+      component.selectedPatient = { OID: 700, Name: 'No Encounters' } as any;
+      component.currentEncounters = null;
+      component.selectedEncounter = null;
+
+      component.openPatientLookupDocumentUtility();
+
+      expect(nextSpy).toHaveBeenCalledWith({
+        OID: 700,
+        Name: 'No Encounters',
+        Encounters: [],
+        SelectedEncounter: null,
+      } as any);
     });
   });
 

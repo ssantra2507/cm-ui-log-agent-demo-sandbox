@@ -201,6 +201,7 @@
               "../cm-services/system-security/system-security.service.spec.ts",
               "../cm-system-management/system-security/**/*.spec.ts",
               "../cm-system-management/patient-data-management/**/*.spec.ts",
+              "../cm-system-management/message-board/**/*.spec.ts",
               "../cm-services/system-management/enc-move.service.spec.ts",
               "../cm-dictionaries/cpms-mapping/**/*.spec.ts",
               "../cm-services/core/cpms.service.spec.ts",

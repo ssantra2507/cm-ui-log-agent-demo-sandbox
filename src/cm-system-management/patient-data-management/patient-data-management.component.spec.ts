@@ -116,7 +116,14 @@ describe('PatientDataManagementComponent', () => {
         'getPreviousAvailablePill',
         'markTraversal',
       ],
-      { pillCloseEvent: new Subject(), pillTabSwitch: new Subject(), accessArray: [], loadAction: null }
+      {
+        pillCloseEvent: new Subject(),
+        pillTabSwitch: new Subject(),
+        // AB#1762452 (issue 1): `initializePageTracking` subscribes to this to re-assert pill selection.
+        notifyPillEvent: new Subject(),
+        accessArray: [],
+        loadAction: null,
+      }
     );
     openItemsService.getItemList.and.returnValue([]);
     openItemsService.registerItem.and.returnValue(0);
@@ -530,6 +537,59 @@ describe('PatientDataManagementComponent', () => {
 
       expect(component.theForm.dirty).toBeTrue();
       expect(openItemsService.setItemIsDirty).toHaveBeenCalledWith(component.footerItemIndex, true);
+    });
+  });
+
+  // AB#1762452 (issue 1): a slow HomeComponent continuation (`loadClientOnlyURL` awaits getSystemInfo
+  // then encryptString) lands after the user has already navigated here, runs Home's own
+  // initializePageTracking() → selectItem(homeIndex) → hideSelf() → hidePill() → notifyPillEvent, and
+  // leaves this screen's pill un-selected. Because the Patient Look-up round trip is long enough for
+  // that continuation to arrive, the symptom looks like "the pill deselects when the look-up closes".
+  describe('pill selection re-assert on notifyPillEvent (AB#1762452)', () => {
+    /** The spy's `notifyPillEvent` subject, used to simulate another component's pill activity. */
+    const notifyPillEvent = (): Subject<void> => (openItemsService as any).notifyPillEvent as Subject<void>;
+
+    it('should re-select this pill when a notifyPillEvent left it un-selected', () => {
+      create();
+      component.ngOnInit();
+      openItemsService.getItem.and.returnValue({ isHidden: false, selected: false } as any);
+      openItemsService.selectItem.calls.reset();
+
+      notifyPillEvent().next();
+
+      expect(openItemsService.selectItem).toHaveBeenCalledWith(component.footerItemIndex);
+    });
+
+    it('should not re-select when this pill is already selected', () => {
+      create();
+      component.ngOnInit();
+      openItemsService.getItem.and.returnValue({ isHidden: false, selected: true } as any);
+      openItemsService.selectItem.calls.reset();
+
+      notifyPillEvent().next();
+
+      expect(openItemsService.selectItem).not.toHaveBeenCalled();
+    });
+
+    it('should not re-select a hidden pill (it is no longer a visible tab)', () => {
+      create();
+      component.ngOnInit();
+      openItemsService.getItem.and.returnValue({ isHidden: true, selected: false } as any);
+      openItemsService.selectItem.calls.reset();
+
+      notifyPillEvent().next();
+
+      expect(openItemsService.selectItem).not.toHaveBeenCalled();
+    });
+
+    it('should not throw when this pill no longer exists', () => {
+      create();
+      component.ngOnInit();
+      openItemsService.getItem.and.returnValue(null);
+      openItemsService.selectItem.calls.reset();
+
+      expect(() => notifyPillEvent().next()).not.toThrow();
+      expect(openItemsService.selectItem).not.toHaveBeenCalled();
     });
   });
 

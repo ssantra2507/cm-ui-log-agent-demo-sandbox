@@ -543,6 +543,16 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     this.opening = false;
     this.patientservice.patientLookupDetails.next({
       ...this.selectedPatient,
+      // AB#1762452: on the main Search path `selectedPatient` is taken from the
+      // `getPatientInfoByParamsWithoutEnc` response, so it carries no `Encounters` — the encounters are
+      // merged into a separate result graph and only ever reach `currentEncounters`, which is what this
+      // modal's own encounters grid renders. Spreading `selectedPatient` alone therefore handed consumers
+      // (Move Encounter, Merge Encounter) an empty encounter list even though the user could see
+      // encounter rows in the modal. Prefer the patient's own encounters when the patient-row-click path
+      // populated them, otherwise fall back to the rows the user was just looking at.
+      Encounters: this.selectedPatient?.Encounters?.length
+        ? this.selectedPatient.Encounters
+        : this.currentEncounters ?? [],
       SelectedEncounter: this.selectedEncounter,
     });
   }
