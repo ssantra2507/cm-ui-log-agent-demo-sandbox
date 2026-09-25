@@ -6,7 +6,7 @@
   via the open-items pill "X" only (D-11).
 -->
 <div class="processor-status-monitor-page position-relative">
-  <div class="d-flex flex-column pt-4 scrollbar processor-status-monitor-content">
+  <div class="d-flex flex-column pt-4 processor-status-monitor-content">
     <div class="flex-grow-1 d-flex flex-column col-md-12 padding-content">
       <div class="container-fluid form-top-bar">
         <div class="main-title-container">
@@ -101,7 +101,10 @@
                     [attr.data-testid]="'psm-processors-refresh-btn'"
                   ></sympl-primary-button>
                 </div>
-                <cm-processor-status-processors [processors]="processors"></cm-processor-status-processors>
+                <cm-processor-status-processors
+                  #processorsTab
+                  [processors]="processors"
+                ></cm-processor-status-processors>
               </sympl-tab>
 
               <!-- Tab 2 — Disks -->
@@ -115,7 +118,7 @@
                     [attr.data-testid]="'psm-disks-refresh-btn'"
                   ></sympl-primary-button>
                 </div>
-                <cm-processor-status-disks [disks]="disks"></cm-processor-status-disks>
+                <cm-processor-status-disks #disksTab [disks]="disks"></cm-processor-status-disks>
               </sympl-tab>
 
               <!-- Tab 3 — Databases -->
@@ -130,11 +133,32 @@
                   ></sympl-primary-button>
                 </div>
                 <cm-processor-status-databases
+                  #databasesTab
                   [databases]="databases"
                   (sortChanged)="onDatabasesSortChanged($event)"
                 ></cm-processor-status-databases>
               </sympl-tab>
             </sympl-tabs>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- bottom bar (page actions) -->
+  <div class="container-fluid bottom-buttons global-actions py-2">
+    <div class="padding-content">
+      <div class="row">
+        <div class="col">
+          <div class="lower-btn-row d-flex justify-content-end align-items-center gap-2">
+            <sympl-tertiary-button
+              type="button"
+              text="Cancel"
+              class="text-nowrap"
+              aria-label="Close Monitor Processor Status"
+              (click)="onCancel()"
+              [attr.data-testid]="'psm-cancel-btn'"
+            ></sympl-tertiary-button>
           </div>
         </div>
       </div>
