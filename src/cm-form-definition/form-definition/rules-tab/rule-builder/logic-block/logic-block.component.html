@@ -32,6 +32,7 @@
                join — response type, operators, the D-3(b) cascade, the save payload — keys on the local
                FieldID, not the dictionary OID. -->
           <cm-dictionary
+            #fieldDict
             [id]="blockId + '-field'"
             dictionary="FocusDefnConditions"
             [dictLookupID]="condDictLookupID()"

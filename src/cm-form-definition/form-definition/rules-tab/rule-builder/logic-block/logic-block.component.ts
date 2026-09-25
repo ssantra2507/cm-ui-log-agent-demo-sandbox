@@ -12,12 +12,14 @@ import {
   OnChanges,
   Signal,
   SimpleChanges,
+  ViewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormArray, FormControl, FormGroup, ReactiveFormsModule, ValidatorFn } from '@angular/forms';
+import { BsModalService } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
-import { Subject } from 'rxjs';
-import { switchMap } from 'rxjs/operators';
+import { Observable, Subject } from 'rxjs';
+import { map, switchMap, take } from 'rxjs/operators';
 import {
   Dictionary,
   DictTerm,
@@ -30,8 +32,10 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
+import { DictionaryComponent } from 'src/cm-core/controls/dictionary/dictionary.component';
+import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { SymplBindingModule, SymplFormBindingModule } from '@symplr-ux/alloy-ng';
-import { ConditionValueKind, RuleOption, RulesTabService } from 'src/cm-services/core/rules-tab.service';
+import { ConditionValueKind, RuleMessages, RuleOption, RulesTabService } from 'src/cm-services/core/rules-tab.service';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
@@ -121,6 +125,11 @@ export class LogicBlockComponent implements OnChanges {
   public responseType: string = '';
   readonly testIds: Readonly<Record<string, string>> = LogicBlockTestIds;
 
+  /** The condition's Field-name picker, so a cancelled field change can push the held field term back
+   * through the control's value setter and revert its visible text (the pick landed inside the control,
+   * not through the one-way `[value]` binding, so re-running change detection alone won't restore it). */
+  @ViewChild('fieldDict') private fieldDict?: DictionaryComponent;
+
   private destroyRef = inject(DestroyRef);
   private formDefinitionService = inject(FormDefinitionService);
 
@@ -134,7 +143,8 @@ export class LogicBlockComponent implements OnChanges {
     private cdRef: ChangeDetectorRef,
     private authService: AuthenticationService,
     private fieldTabService: FieldTabService,
-    private customValidators: CMValidators
+    private customValidators: CMValidators,
+    private modalService: BsModalService
   ) {
     // The `Field name` picker's domain includes the definition's underlying database appvar fields
     // (`UserFormDefnCondDBFieldsGet`), which arrive from an async fetch that usually resolves *after* this
@@ -653,6 +663,95 @@ export class LogicBlockComponent implements OnChanges {
       }
       return;
     }
+
+    // Legacy `dicCondField_Validated` (`UserFormDefinition.vb:14349-14364`): changing the Field of a
+    // condition that already has an operator and/or values discards those, so it is confirmed first
+    // (`OKToRemoveCondValues`, default Cancel). A fresh, unconfigured condition has nothing to lose, so it
+    // changes silently. On Cancel the field pick is reverted so the operator and values stay intact.
+    // `wasConfigured` also decides whether the cleared Condition/Value show their mandatory errors after the
+    // change: a configured condition being discarded already had touched-and-dirty entries, so both errors
+    // surface to prompt re-entry; a fresh first pick had nothing, so it stays clean.
+    const wasConfigured = this.conditionIsConfigured();
+    if (wasConfigured) {
+      this.confirmClearCondition()
+        .pipe(take(1))
+        .subscribe((confirmed) => {
+          if (confirmed) {
+            this.applyFieldChange(term, fieldId, displayOid, wasConfigured);
+            // OnPush: applyFieldChange runs here inside the modal's `onHide` callback, not inside the
+            // `cm-dictionary` change event, so the reset it performs (cleared Condition + value slots)
+            // isn't repainted until the next CD tick. Without this the values-cleared only surfaced after
+            // the user clicked elsewhere on a *repeat* field change (the first, unconfigured change runs
+            // synchronously in the change event and so repainted on its own).
+            this.cdRef.markForCheck();
+          } else {
+            this.revertFieldPick();
+          }
+        });
+      return;
+    }
+
+    this.applyFieldChange(term, fieldId, displayOid, wasConfigured);
+  }
+
+  /** Whether the condition already carries an operator or any entered value — legacy's
+   * `bIncludecboCondType OrElse <any value control non-empty>` guard in `OKToRemoveCondValues`
+   * (`UserFormDefinition.vb:14575-14578`). Only then does changing the Field warrant the confirm. */
+  private conditionIsConfigured(): boolean {
+    const op = this.condition?.get('Operator')?.value as RuleOperator;
+    if (!!op && op !== RuleOperator.None) {
+      return true;
+    }
+    const rows = this.valuesArray?.controls ?? [];
+    return rows.some((_, i) => !this.valueMissing(i));
+  }
+
+  /** The "…current Condition values will be deleted." OK/Cancel confirm (default Cancel), mirroring the
+   * sibling Apply-Always confirm in `rules-tab.component`. Resolves true only on OK. */
+  private confirmClearCondition(): Observable<boolean> {
+    const modalRef = this.modalService.show(
+      MessageComponent,
+      Utilities.getModalOptions<MessageComponent>(
+        {
+          title: 'Field name',
+          message: RuleMessages.condFieldChangeDeletesValues,
+          icon: MessageIcon.warning,
+          responseButtons: [
+            { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+            { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.save },
+          ],
+        },
+        'message-dialog'
+      )
+    );
+    return this.modalService.onHide.pipe(
+      take(1),
+      map(() => {
+        const confirmed = modalRef?.content?.value === 'OK';
+        modalRef?.hide();
+        return confirmed;
+      })
+    );
+  }
+
+  /** Reverts a cancelled field pick. The model was never touched, but the `cm-dictionary` already changed
+   * its own visible text when the user picked (that happened inside the control, not through the one-way
+   * `[value]` binding, so change detection alone won't restore it — see legacy restoring
+   * `dicCondField.Text`/`OID` at `UserFormDefinition.vb:14354-14355`). Re-push the held field term through
+   * the control's value setter to repaint the original field; the `changed` it re-emits re-enters
+   * `onFieldChange` and is swallowed by the echo guard above. */
+  private revertFieldPick(): void {
+    if (this.fieldDict) {
+      this.fieldDict.value = this.fieldTerm;
+    }
+    this.cdRef.markForCheck();
+  }
+
+  /** Commits a confirmed (or unconfigured) field change: keeps `FieldID`/`FieldTerm` in step, refreshes the
+   * field's dictionary/response-type metadata and every dependent picker domain, blanks the operator so the
+   * Condition must be re-picked for the new field, clears the now-mismatched values, and fetches the field's
+   * authoritative metadata from the server. */
+  private applyFieldChange(term: DictTerm, fieldId: number, displayOid: number, wasConfigured: boolean): void {
     this.condition.get('FieldID')?.setValue(fieldId);
     this.condition.get('FieldTerm')?.setValue({ OID: displayOid, Code: '', Name: term?.Name ?? '' });
     // Persist the field's own dictionary onto the condition (legacy `CondObj.Dictionary =
@@ -679,17 +778,30 @@ export class LogicBlockComponent implements OnChanges {
     // those two stale from the pre-selection build, so a freshly-picked CHECKBOX field rendered its
     // `@case ('select')` value dropdown empty ("No results found") and the Field picker offered nothing.
     this.rebuildPickerDomains();
-    // A response-type change can invalidate the selected operator; fall back to the first legal one
-    // rather than leaving an operator the new field cannot evaluate.
-    const current = this.condition.get('Operator')?.value;
-    if (!this.operatorOptions.some((o) => o.key === current)) {
-      this.condition.get('Operator')?.setValue(this.operatorOptions[0]?.key ?? RuleOperator.Equal);
-    }
+    // Blank the operator on a field change: legacy re-derives the Condition dropdown for the new field's
+    // response type with the operator defaulted to "None" (`UpdatecboConditionTypes`,
+    // `UserFormDefinition.vb:14410`), so the user must re-pick a Condition for the new field rather than
+    // carry over one the previous field's response type made legal. `operatorMissing` surfaces the
+    // mandatory error until they do.
+    this.condition.get('Operator')?.setValue(RuleOperator.None);
     // The value editor kind is a function of the new field's response type; a value carried over from
     // the previous field would be the wrong shape (a typed string against a coded field, say), so clear
     // it rather than persist a value the new editor can't display or the evaluator can't read.
     this.resetValues();
     this.condition.markAsDirty();
+    // Surface (or suppress) the cleared Condition/Value mandatory errors based on whether this change
+    // discarded a configured condition. The Condition dropdown is a `cm-staticdropdown` bound by `[value]`
+    // (not `formControlName`), so it and the values array are only marked touched on a Done attempt —
+    // set both explicitly here. Discarding a configured condition (`wasConfigured`) shows both errors to
+    // prompt re-entry; a fresh first pick leaves them pristine so nothing lights up before the user acts.
+    const operator = this.condition.get('Operator');
+    if (wasConfigured) {
+      operator?.markAsTouched();
+      this.valuesArray?.markAsTouched();
+    } else {
+      operator?.markAsUntouched();
+      this.valuesArray?.markAsUntouched();
+    }
 
     // Fetch the field's authoritative FieldType + Dictionary from the server (legacy
     // `UserFormDefnConditionNewGet`, UserFormDefinition.vb:22381). The subject is piped through switchMap

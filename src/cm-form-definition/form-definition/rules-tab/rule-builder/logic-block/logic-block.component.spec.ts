@@ -1,4 +1,4 @@
-import { SimpleChange, SimpleChanges, NO_ERRORS_SCHEMA } from '@angular/core';
+import { EventEmitter, SimpleChange, SimpleChanges, NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { LogicBlockComponent } from './logic-block.component';
@@ -10,6 +10,7 @@ import { signal } from '@angular/core';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
+import { BsModalService } from 'ngx-bootstrap/modal';
 import { of, EMPTY, Subject } from 'rxjs';
 
 // ---------------------------------------------------------------------------
@@ -72,6 +73,15 @@ describe('LogicBlockComponent', () => {
   let authSvc: jasmine.SpyObj<AuthenticationService>;
   let fieldTabSvc: jasmine.SpyObj<FieldTabService>;
   let formDefSvc: jasmine.SpyObj<FormDefinitionService>;
+  let modalSvc: jasmine.SpyObj<BsModalService>;
+  let onHideSubject: EventEmitter<unknown>;
+  let modalRefStub: { content: { value: string }; hide: jasmine.Spy };
+
+  /** Resolves the field-change confirm modal with the given button, mirroring the user clicking it. */
+  function resolveConfirm(value: 'OK' | 'Cancel'): void {
+    modalRefStub.content.value = value;
+    onHideSubject.next(null);
+  }
 
   beforeEach(async () => {
     svc = jasmine.createSpyObj<RulesTabService>('RulesTabService', [
@@ -126,6 +136,11 @@ describe('LogicBlockComponent', () => {
     ]);
     formDefSvc.getUserFormDefnConditionNew.and.returnValue(EMPTY);
 
+    onHideSubject = new EventEmitter<unknown>();
+    modalRefStub = { content: { value: 'OK' }, hide: jasmine.createSpy('hide') };
+    modalSvc = jasmine.createSpyObj<BsModalService>('BsModalService', ['show'], { onHide: onHideSubject });
+    modalSvc.show.and.returnValue(modalRefStub as never);
+
     await TestBed.configureTestingModule({
       imports: [LogicBlockComponent, ReactiveFormsModule],
       providers: [
@@ -133,9 +148,14 @@ describe('LogicBlockComponent', () => {
         { provide: AuthenticationService, useValue: authSvc },
         { provide: FieldTabService, useValue: fieldTabSvc },
         { provide: FormDefinitionService, useValue: formDefSvc },
+        { provide: BsModalService, useValue: modalSvc },
       ],
       schemas: [NO_ERRORS_SCHEMA],
-    }).compileComponents();
+    })
+      // `CmCoreModule` (imported by the standalone component) brings `ModalModule.forRoot()`, whose real
+      // `BsModalService` shadows the root-level mock above — override it everywhere so the confirm uses the spy.
+      .overrideProvider(BsModalService, { useValue: modalSvc })
+      .compileComponents();
 
     fixture = TestBed.createComponent(LogicBlockComponent);
     component = fixture.componentInstance;
@@ -492,27 +512,53 @@ describe('LogicBlockComponent', () => {
       expect(spy).not.toHaveBeenCalled();
     });
 
-    it('should set FieldID and FieldTerm on a genuine pick', () => {
-      component.condition = makeCondition({ FieldID: 0 });
+    it('should apply a genuine pick without a confirm when the condition is unconfigured', () => {
+      // No operator and no values → nothing to lose, so the field changes silently (no modal).
+      component.condition = makeCondition({ FieldID: 0, Operator: RuleOperator.None, Values: [{}] });
       svc.getConditionFieldDomain.and.returnValue([makeCriteria(10, 'NewField', 'DATE')]);
       svc.getOperatorsForResponseType.and.returnValue([{ key: RuleOperator.Equal, text: 'Equal' }]);
 
       component.onFieldChange({ OID: 10, Code: '', Name: 'NewField' });
 
+      expect(modalSvc.show).not.toHaveBeenCalled();
       expect(component.condition.get('FieldID')!.value).toBe(10);
       expect((component.condition.get('FieldTerm')!.value as DictTerm).Name).toBe('NewField');
       expect(component.condition.dirty).toBeTrue();
     });
 
-    it('should reset values on a genuine pick', () => {
-      component.condition = makeCondition({ FieldID: 0, Values: [{ UserEntered: 'old' }] });
-      svc.getConditionFieldDomain.and.returnValue([makeCriteria(10, 'New')]);
+    it('should confirm before changing the field of a configured condition, and apply on OK', () => {
+      // Operator + a value → configured, so the field change must be confirmed first.
+      component.condition = makeCondition({ FieldID: 3, FieldTerm: { OID: 3, Code: '', Name: 'Old' }, Values: [{ UserEntered: 'old' }] });
+      svc.getConditionFieldDomain.and.returnValue([makeCriteria(3, 'Old'), makeCriteria(10, 'New')]);
       svc.getOperatorsForResponseType.and.returnValue([{ key: RuleOperator.Equal, text: 'Equal' }]);
 
       component.onFieldChange({ OID: 10, Code: '', Name: 'New' });
+      expect(modalSvc.show).toHaveBeenCalled();
+      // Not applied until the user confirms.
+      expect(component.condition.get('FieldID')!.value).toBe(3);
 
+      resolveConfirm('OK');
+
+      expect(component.condition.get('FieldID')!.value).toBe(10);
+      expect((component.condition.get('FieldTerm')!.value as DictTerm).Name).toBe('New');
+      // Values cleared and the operator blanked so a new Condition must be picked.
       expect(component.valuesArray.length).toBe(1);
       expect(component.valuesArray.at(0).get('UserEntered')!.value).toBe('');
+      expect(component.condition.get('Operator')!.value).toBe(RuleOperator.None);
+    });
+
+    it('should leave the field, operator and values intact when the confirm is cancelled', () => {
+      component.condition = makeCondition({ FieldID: 3, FieldTerm: { OID: 3, Code: '', Name: 'Old' }, Values: [{ UserEntered: 'old' }] });
+      svc.getConditionFieldDomain.and.returnValue([makeCriteria(3, 'Old'), makeCriteria(10, 'New')]);
+      const revertSpy = spyOn<any>(component, 'revertFieldPick').and.callThrough();
+
+      component.onFieldChange({ OID: 10, Code: '', Name: 'New' });
+      resolveConfirm('Cancel');
+
+      expect(revertSpy).toHaveBeenCalled();
+      expect(component.condition.get('FieldID')!.value).toBe(3);
+      expect(component.condition.get('Operator')!.value).toBe(RuleOperator.Equal);
+      expect(component.valuesArray.at(0).get('UserEntered')!.value).toBe('old');
     });
   });
 
@@ -1169,16 +1215,18 @@ describe('LogicBlockComponent', () => {
       expect((component.condition.get('FieldTerm')!.value as DictTerm).Name).toBe('AppVar');
     });
 
-    it('should fall back to operator equal when current operator is not in new options', () => {
-      component.condition = makeCondition({ FieldID: 0, Operator: 'InList' });
+    it('should blank the operator to None on a field change (must re-pick a Condition)', () => {
+      // Legacy `UpdatecboConditionTypes` re-derives the Condition dropdown for the new field with the
+      // operator defaulted to "None" — it is never carried over or re-mapped to the previous field's operator.
+      component.condition = makeCondition({ FieldID: 0, Operator: RuleOperator.None });
       svc.getConditionFieldDomain.and.returnValue([makeCriteria(10, 'New', 'DATE')]);
       svc.getOperatorsForResponseType.and.returnValue([{ key: RuleOperator.GreaterThan, text: 'Greater Than' }]);
       component.onFieldChange({ OID: 10, Code: '', Name: 'New' });
-      expect(component.condition.get('Operator')!.value).toBe(RuleOperator.GreaterThan);
+      expect(component.condition.get('Operator')!.value).toBe(RuleOperator.None);
     });
 
     it('should set FieldType on the condition from the picked row response type', () => {
-      component.condition = makeCondition({ FieldID: 0 });
+      component.condition = makeCondition({ FieldID: 0, Operator: RuleOperator.None });
       svc.getConditionFieldDomain.and.returnValue([makeCriteria(10, 'New', 'DATE')]);
       svc.getOperatorsForResponseType.and.returnValue([{ key: RuleOperator.Equal, text: 'Equal' }]);
       component.onFieldChange({ OID: 10, Code: '', Name: 'New' });
@@ -1187,7 +1235,7 @@ describe('LogicBlockComponent', () => {
     });
 
     it('should set Dictionary on the condition from the picked row DictionaryNumber', () => {
-      component.condition = makeCondition({ FieldID: 0 });
+      component.condition = makeCondition({ FieldID: 0, Operator: RuleOperator.None });
       svc.getConditionFieldDomain.and.returnValue([
         makeCriteria(10, 'New', 'SELECT SINGLE', { DictionaryNumber: 'MyDict_42' }),
       ]);
@@ -1208,7 +1256,7 @@ describe('LogicBlockComponent', () => {
     });
 
     it('should use displayOid from term OID when fieldId resolves to 0', () => {
-      component.condition = makeCondition({ FieldID: 0 });
+      component.condition = makeCondition({ FieldID: 0, Operator: RuleOperator.None });
       svc.getConditionFieldDomain.and.returnValue([]);
       svc.getOperatorsForResponseType.and.returnValue([{ key: RuleOperator.Equal, text: 'Equal' }]);
       component.onFieldChange({ OID: 77, Code: '', Name: 'Unknown' });
@@ -1385,7 +1433,7 @@ describe('LogicBlockComponent', () => {
   describe('null-fallback branches', () => {
     // onFieldChange: term?.Name ?? '' (line 607)
     it('onFieldChange should handle term with undefined Name', () => {
-      component.condition = makeCondition({ FieldID: 0 });
+      component.condition = makeCondition({ FieldID: 0, Operator: RuleOperator.None });
       svc.getConditionFieldDomain.and.returnValue([makeCriteria(10, 'F')]);
       svc.getOperatorsForResponseType.and.returnValue([{ key: RuleOperator.Equal, text: 'Equal' }]);
       component.onFieldChange({ OID: 10, Code: '', Name: undefined as any });
@@ -1394,22 +1442,13 @@ describe('LogicBlockComponent', () => {
 
     // onFieldChange: pickedRow with no ResponseValidation (line 622 ?? '' fallback)
     it('onFieldChange should handle pickedRow with no ResponseValidation', () => {
-      component.condition = makeCondition({ FieldID: 0 });
+      component.condition = makeCondition({ FieldID: 0, Operator: RuleOperator.None });
       const criteria = makeCriteria(10, 'F');
       (criteria as any).ResponseValidation = null;
       svc.getConditionFieldDomain.and.returnValue([criteria]);
       svc.getOperatorsForResponseType.and.returnValue([{ key: RuleOperator.Equal, text: 'Equal' }]);
       component.onFieldChange({ OID: 10, Code: '', Name: 'F' });
       expect(component.condition.get('FieldType')!.value).toBeNull();
-    });
-
-    // onFieldChange: operatorOptions empty → RuleOperator.Equal fallback (line 636)
-    it('onFieldChange should fall back to RuleOperator.Equal when operator options are empty', () => {
-      component.condition = makeCondition({ FieldID: 0, Operator: 'InList' });
-      svc.getConditionFieldDomain.and.returnValue([makeCriteria(10, 'F')]);
-      svc.getOperatorsForResponseType.and.returnValue([]);
-      component.onFieldChange({ OID: 10, Code: '', Name: 'F' });
-      expect(component.condition.get('Operator')!.value).toBe(RuleOperator.Equal);
     });
 
     // onValueFieldChange: term?.Name ?? '' (line 655)
@@ -1618,6 +1657,7 @@ describe('LogicBlockComponent', () => {
     it('onFieldChange should not echo for new condition when names differ', () => {
       component.condition = makeCondition({
         FieldID: 0,
+        Operator: RuleOperator.None,
         FieldTerm: { OID: 0, Code: '', Name: 'OldName' },
       });
       svc.getConditionFieldDomain.and.returnValue([]);
@@ -1773,6 +1813,7 @@ describe('LogicBlockComponent', () => {
             { provide: AuthenticationService, useValue: authSvc },
             { provide: FieldTabService, useValue: fieldTabSvc },
             { provide: FormDefinitionService, useValue: formDefSvc },
+            { provide: BsModalService, useValue: modalSvc },
           ],
           schemas: [NO_ERRORS_SCHEMA],
         })
@@ -1941,24 +1982,11 @@ describe('LogicBlockComponent', () => {
 
   describe('onFieldChange (pickedRow with DictionaryNumber=null)', () => {
     it('should set Dictionary to null when picked row has no DictionaryNumber', () => {
-      component.condition = makeCondition({ FieldID: 0 });
+      component.condition = makeCondition({ FieldID: 0, Operator: RuleOperator.None });
       svc.getConditionFieldDomain.and.returnValue([makeCriteria(10, 'New', 'TEXT')]);
       svc.getOperatorsForResponseType.and.returnValue([{ key: RuleOperator.Equal, text: 'Equal' }]);
       component.onFieldChange({ OID: 10, Code: '', Name: 'New' });
       expect(component.condition.get('Dictionary')!.value).toBeNull();
-    });
-  });
-
-  describe('onFieldChange (operator retained when still valid)', () => {
-    it('should keep current operator when it is in the new operator options', () => {
-      component.condition = makeCondition({ FieldID: 0, Operator: RuleOperator.Equal });
-      svc.getConditionFieldDomain.and.returnValue([makeCriteria(10, 'New', 'DATE')]);
-      svc.getOperatorsForResponseType.and.returnValue([
-        { key: RuleOperator.Equal, text: 'Equal' },
-        { key: RuleOperator.GreaterThan, text: 'Greater Than' },
-      ]);
-      component.onFieldChange({ OID: 10, Code: '', Name: 'New' });
-      expect(component.condition.get('Operator')!.value).toBe(RuleOperator.Equal);
     });
   });
 
@@ -2047,7 +2075,9 @@ describe('LogicBlockComponent', () => {
     beforeEach(() => {
       const payerCriteria = makeCriteria(10, 'Payer', 'SELECT SINGLE', { DictionaryNumber: 'Payer_31' });
       component.criteria = [payerCriteria];
-      component.condition = makeCondition({ FieldID: 0 });
+      // Unconfigured (Operator None, no values) so the field change applies without the confirm gate —
+      // the confirm/cancel flow is covered by the dedicated onFieldChange tests above.
+      component.condition = makeCondition({ FieldID: 0, Operator: RuleOperator.None });
       svc.getConditionFieldDomain.and.returnValue([payerCriteria]);
       svc.resolveResponseType.and.returnValue('SELECT SINGLE');
       (svc.condDictWorkId as any).set(99);
@@ -2374,7 +2404,7 @@ describe('LogicBlockComponent', () => {
       formDefSvc.getUserFormDefnConditionNew.and.returnValues(deferred, immediate);
 
       // Pick field A (request starts but hasn't resolved)
-      component.condition = makeCondition({ FieldID: 0 });
+      component.condition = makeCondition({ FieldID: 0, Operator: RuleOperator.None });
       component.onFieldChange({ OID: 10, Code: '', Name: 'Payer' });
 
       // Pick field B immediately (should cancel field A's request via switchMap)

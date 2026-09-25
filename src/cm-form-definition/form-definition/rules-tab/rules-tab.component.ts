@@ -163,6 +163,23 @@ export class RulesTabComponent
   });
 
   /**
+   * The grid's selection, driven **declaratively** off `selectedIndex`. Bound to `[selectedRowKeys]`, so
+   * DevExtreme owns the reconciliation: it re-applies this selection whenever its (async, virtual) data
+   * source materialises the key — including right after a structural change that inserts a not-yet-loaded
+   * row — which is what makes the highlight land without any imperative `selectRows` / `onContentReady`
+   * fix-up. Reads `rowsRevision` so a re-key or reorder re-emits, and returns `[]` (clears) when nothing
+   * is selected. This is one-way from our own state, so it has no echo back into `builderMode` — user
+   * selection is still driven solely by `onRowClick`.
+   */
+  readonly selectedKeys = computed<number[]>(() => {
+    this.rowsRevision();
+    const index = this.rulesTabService.selectedIndex();
+    const row = index >= 0 ? (this.rulesArray?.at(index) as FormGroup) : null;
+    const key = row ? this.rowKey(row) : undefined;
+    return key == null ? [] : [key];
+  });
+
+  /**
    * Grid height is bound `100%` in the template (`auto` when empty); the grid's list container is pinned
    * to the viewport in the SCSS (mirroring the Fields tab) so that percentage resolves and the grid's own
    * scroller — not the page — takes over a long list. See `rules-tab.component.scss`.
@@ -487,14 +504,15 @@ export class RulesTabComponent
   }
 
   /**
-   * Push `selectedIndex` onto the grid's own selection (highlight only). Called after every path that
-   * moves the selection programmatically, `selectedIndex` set first.
+   * Bring the selected row into the grid's (virtual) render window. Selection *highlight* is declarative
+   * now — `[selectedRowKeys]="selectedKeys()"` — so this only handles *scrolling*: on a top insert the
+   * reloaded data source hasn't materialised the new row 0 yet, so `navigateToRow` forces the page
+   * containing the key to load/render and land it in view (the "focus stuck on the old row after Add to
+   * top" symptom). It is a no-op when the row is already visible.
    *
-   * The actual `selectRows` is **deferred**: a row inserted this turn only lands in the grid's
-   * (async-reloaded) data source on a later task, and selecting a key the grid hasn't loaded is a no-op
-   * that would leave the stale row highlighted. Selecting after the reload makes the highlight land on
-   * the intended row. This no longer needs an echo guard: `onSelectionChanged` is unbound, so the
-   * `selectRows` echo has nowhere to go and cannot disturb `builderMode`.
+   * Deferred a tick because a row inserted this turn only lands in the grid's (async-reloaded) data source
+   * on a later task. Called after every path that moves the selection programmatically, `selectedIndex`
+   * set first.
    */
   private syncGridSelection(): void {
     if (!this.grid?.instance) {
@@ -507,9 +525,7 @@ export class RulesTabComponent
       }
       const row = this.selectedIndex >= 0 ? (this.rulesArray?.at(this.selectedIndex) as FormGroup) : null;
       if (row) {
-        instance.selectRows([this.rowKey(row)], false);
-      } else {
-        instance.clearSelection();
+        instance.navigateToRow(this.rowKey(row));
       }
       this.detectChanges();
     }, 0);
@@ -592,9 +608,9 @@ export class RulesTabComponent
     this.markRowsChanged();
     this.updateTabValidity();
     // `detectChanges` flushes the new row into the grid's `[dataSource]="rows()"` binding; the highlight
-    // is applied by the deferred `selectRows` in `syncGridSelection` once that reload has loaded the row.
-    // Neither disturbs `builderMode`: user selection is driven by `onRowClick`, so nothing here echoes
-    // back through the selection handler.
+    // follows automatically from the `[selectedRowKeys]="selectedKeys()"` binding once that reload has
+    // loaded the row. Neither disturbs `builderMode`: the selection binding is one-way from our own state
+    // and user selection is driven by `onRowClick`, so nothing here echoes back through a selection handler.
     this.detectChanges();
     this.syncGridSelection();
     this.scrollSelectedRowIntoView();
@@ -644,8 +660,8 @@ export class RulesTabComponent
     this.builderMode = 'edit';
     this.markRowsChanged();
     this.updateTabValidity();
-    // See `onAddRuleMenu`: flush the inserted row into the grid, then highlight it via the deferred
-    // `selectRows`. `builderMode` stays 'edit' — user selection is driven by `onRowClick`, not the echo.
+    // See `onAddRuleMenu`: flush the inserted row into the grid; the `[selectedRowKeys]` binding lands the
+    // highlight once the row loads. `builderMode` stays 'edit' — user selection is driven by `onRowClick`.
     this.detectChanges();
     this.syncGridSelection();
     this.scrollSelectedRowIntoView();
