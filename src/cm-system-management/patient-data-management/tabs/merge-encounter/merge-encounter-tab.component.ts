@@ -32,6 +32,7 @@ import { PatientService } from 'src/cm-services/core/patient.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { OpenitemsService } from 'src/cm-services/public-api';
 import { EncMergeDataService } from 'src/cm-services/system-management/enc-merge.service';
+import { EncMoveDataService } from 'src/cm-services/system-management/enc-move.service';
 
 import { PdmRecordCardComponent } from '../../components/pdm-record-card.component';
 import { MergeEncounterState } from '../../models/patient-data-management-tab';
@@ -184,6 +185,7 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
 
   private readonly router = inject(Router);
   private readonly encMerge = inject(EncMergeDataService);
+  private readonly encMove = inject(EncMoveDataService);
   private readonly patientService = inject(PatientService);
   private readonly openItemsService = inject(OpenitemsService);
   private readonly accessLogService = inject(AccessLogService);
@@ -201,6 +203,13 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
    * so it can arm **four** times in one session. Unsubscribing before arming keeps at most one live.
    */
   private lookupResultSubscription?: Subscription;
+
+  /**
+   * The one live real-MRN fetch, if any (AB#1763182 reopened). Dropped before arming a new one so a
+   * previously-picked patient's late-arriving response can never overwrite a later pick's MRN — the
+   * same reasoning {@link lookupResultSubscription} documents, applied to `getDestinationPatient`.
+   */
+  private mrnSubscription?: Subscription;
 
   // ---------------------------------------------------------------------------
   // State
@@ -349,6 +358,7 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
   override ngOnDestroy(): void {
     this.releaseMergeLock();
     this.lookupResultSubscription?.unsubscribe();
+    this.mrnSubscription?.unsubscribe();
     super.ngOnDestroy();
   }
 
@@ -394,7 +404,7 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
     this.pickedPatientName.set(details?.Name ?? '');
     this.pickedPatientDOB.set(details?.BirthDate ?? '');
     // AB#1763182: IDNumber1 is whatever the site configured as its first ID slot (could be SSN).
-    // Blank it here — the real MRN arrives from PatMergePatInfoGet via loadPatientChip().
+    // Blank it here — the real MRN arrives from EncMoveGetPatData via loadMrn().
     this.pickedPatientMRN.set('');
     this.encounterPatient.set(null);
     this.duplicateEncounterOID.set(0);
@@ -409,6 +419,55 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
     this.reconciliationNotice.set('');
     this.emitState();
     this.cd?.detectChanges();
+
+    this.refreshPickedPatientMRN(patientOID);
+    this.registerRecentPatientAccess(patientOID);
+  }
+
+  /**
+   * Fetches the patient's real MRN — `EncMoveController.GetDestinationPatient` (`GET
+   * /api/EncMove/patient/{patientOID}`, legacy `EncMoveGetPatData`), the same call `move-encounter-tab`,
+   * `record-delete-tab` and `merge-patient-tab` all use for the identical AB#1763182 fix. `PatMergePatInfoGet`
+   * (`encounterPatient`'s payload) carries no MRN field, so this tab needs the same cross-domain call —
+   * it takes no lock, so browsing here has no side effect on the shared merge lock.
+   *
+   * Re-emits state once the response lands: `applyPatientPick` above already emitted with a blank MRN
+   * before this async call resolves, so a pill saved in that window would otherwise persist the
+   * pre-fetch blank instead of the real value.
+   *
+   * Any still-armed subscription from a previous pick is dropped first — see {@link mrnSubscription}.
+   */
+  private refreshPickedPatientMRN(patientOID: number): void {
+    this.mrnSubscription?.unsubscribe();
+    this.mrnSubscription = this.encMove.getDestinationPatient(patientOID).subscribe({
+      next: (payload) => {
+        this.pickedPatientMRN.set(payload?.MRNTo ?? '');
+        this.emitState();
+        this.cd?.detectChanges();
+      },
+      // No `err` in the log: the error body/URL can carry PHI (patient name, MRN, OID). This is a
+      // display-only fetch failure, not a merge failure, so leaving the MRN blank is a safe outcome.
+      error: () => console.error('Unable to load the real MRN for the picked patient'),
+    });
+  }
+
+  /**
+   * AB#1763182 (reopened): a patient picked here never showed up in the patient-lookup modal's own
+   * "Recent Patients" list on a later open — while picks made from patient-context modules did.
+   * `ModuleComponent.beforeOnInit()` calls `patientService.getPatDemo(patientOID, encounterOID)`
+   * (`GET /api/Patient/patientdemographics/{oid}/{oid}`) for every navigating module — this shell is
+   * `FeatureLevel.System` and deliberately skips `beforeOnInit()` entirely (no patient context of its
+   * own), so that call, which the server-side "recent" cache is keyed off, never fires for a patient
+   * picked here. Fired as a side effect only, mirroring `move-encounter-tab.component.ts`'s identical
+   * fix — the response is not needed and a failure must not block the pick itself.
+   */
+  private registerRecentPatientAccess(patientOID: number): void {
+    if (!(patientOID > 0)) {
+      return;
+    }
+    this.patientService.getPatDemo(patientOID, 0).subscribe({
+      error: (err) => console.error('Unable to register recent patient access', err),
+    });
   }
 
   // ---------------------------------------------------------------------------
