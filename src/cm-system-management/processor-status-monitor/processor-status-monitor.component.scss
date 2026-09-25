@@ -35,10 +35,6 @@
     align-items: center;
   }
 
-  .button-group {
-    gap: 1.5rem;
-  }
-
   // Refresh Interval dropdown holds only short values (0s–60s, max 3 characters), so constrain it
   // to fit the content plus dropdown arrow.
   .refresh-interval-select {
