@@ -357,6 +357,45 @@ describe('CommonDictionaryComponent', () => {
       expect(result.find((t: DictTerm) => t.OID === 2)).toBeUndefined();
     });
 
+    // MsgBoardRecipients reports OID as a string while callers build oidIgnoreList from numbers,
+    // so the filter has to compare numerically - a strict indexOf silently matches nothing.
+    it('should filter string OIDs against a numeric oidIgnoreList', () => {
+      const mockResponse: DictLookupResults = {
+        ColumnHeaders: ['Name'],
+        ColumnWidths: [200],
+        Results: { Dict: [] }
+      };
+      spyOn(Dictionaries, 'parseDictionary').and.returnValue([
+        { OID: '1', Name: 'Term 1' } as unknown as DictTerm,
+        { OID: '2', Name: 'Term 2' } as unknown as DictTerm,
+        { OID: '3', Name: 'Term 3' } as unknown as DictTerm
+      ]);
+      component.oidIgnoreList = [2];
+
+      const result = (component as any).parseDictionary(mockResponse);
+
+      expect(result.length).toBe(2);
+      expect(result.find((t: DictTerm) => Number(t.OID) === 2)).toBeUndefined();
+    });
+
+    it('should filter numeric OIDs against a string oidIgnoreList', () => {
+      const mockResponse: DictLookupResults = {
+        ColumnHeaders: ['Name'],
+        ColumnWidths: [200],
+        Results: { Dict: [] }
+      };
+      spyOn(Dictionaries, 'parseDictionary').and.returnValue([
+        { OID: 1, Name: 'Term 1' } as DictTerm,
+        { OID: 2, Name: 'Term 2' } as DictTerm
+      ]);
+      component.oidIgnoreList = ['2'] as unknown as number[];
+
+      const result = (component as any).parseDictionary(mockResponse);
+
+      expect(result.length).toBe(1);
+      expect(result.find((t: DictTerm) => Number(t.OID) === 2)).toBeUndefined();
+    });
+
     it('should not filter when oidIgnoreList is null', () => {
       const mockResponse: DictLookupResults = {
         ColumnHeaders: ['Name'],
