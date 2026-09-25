@@ -60,10 +60,9 @@
           @for (view of pagedRows(); track view.group) {
             <tr
               class="swrr-table-row"
-              [class.swrr-row-rescheduled]="isRescheduled(view.group)"
               [class.swrr-row-selected]="selectedIndex() === view.index"
               id="RescheduleGrid{{ view.index }}"
-              [attr.role]="isRescheduled(view.group) ? null : 'button'"
+              role="button"
               (click)="selectRow(view.index)"
             >
               <td class="swrr-table-cell swrr-cell-truncate">{{ view.group.get('PatientName')?.value }}</td>

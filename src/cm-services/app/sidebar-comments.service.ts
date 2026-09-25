@@ -336,6 +336,9 @@ export class SidebarCommentsService {
   readonly #rescheduleReviewSave = new Subject<RescheduleReviewSaveRequest>();
   readonly rescheduleReviewSave$ = this.#rescheduleReviewSave.asObservable();
 
+  readonly #rescheduleReviewDraft = new Subject<RescheduleReviewSaveRequest>();
+  readonly rescheduleReviewDraft$ = this.#rescheduleReviewDraft.asObservable();
+
   readonly #assignmentRuleAdd = new Subject<void>();
   readonly assignmentRuleAdd$ = this.#assignmentRuleAdd.asObservable();
 
@@ -637,6 +640,11 @@ export class SidebarCommentsService {
   /** requestRescheduleReviewSave - drawer asks the owning tab to apply the reschedule to its row. */
   requestRescheduleReviewSave(request: RescheduleReviewSaveRequest): void {
     this.#rescheduleReviewSave.next(request);
+  }
+
+  /** updateRescheduleReviewDraft - drawer hands the owning tab the values typed so far, before Reschedule. */
+  updateRescheduleReviewDraft(draft: RescheduleReviewSaveRequest): void {
+    this.#rescheduleReviewDraft.next(draft);
   }
 
   getCrossTabSidebarStatus(): Observable<boolean> {

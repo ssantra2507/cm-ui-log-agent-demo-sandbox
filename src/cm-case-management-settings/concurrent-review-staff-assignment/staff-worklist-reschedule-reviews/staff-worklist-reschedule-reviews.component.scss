@@ -156,16 +156,6 @@
   &.swrr-row-selected {
     background-color: var(--alloy-comp-color-table-background-light);
   }
-
-  // A rescheduled row is locked. The Status column carries the state, so the row itself is not
-  // tinted - it stays the same colour as every other row.
-  &.swrr-row-rescheduled {
-    cursor: default;
-
-    &:hover {
-      background-color: white;
-    }
-  }
 }
 
 .swrr-table-cell {

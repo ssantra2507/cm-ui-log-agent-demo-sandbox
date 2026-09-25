@@ -644,7 +644,7 @@ export class ConcurrentReviewStaffAssignmentComponent
         this.sidebarCommentsService.setWorkAssignmentSidebarStatus(false);
       }
       if (tabName !== 'Reschedule Reviews') {
-        // Closes the drawer and deselects its row; the grid itself is kept, as on Pending Reviews.
+        // Hides the drawer but keeps its row selected, so it reopens on return, as on Work Assignment.
         this.rescheduleReviews?.onTabDeactivated();
       }
       if (tabName === 'Work Assignment') {
