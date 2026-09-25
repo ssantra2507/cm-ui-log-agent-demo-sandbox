@@ -227,6 +227,17 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
   private lookupResultSubscription?: Subscription;
 
   /**
+   * The one live subscription on the real-MRN fetch, if any — see {@link refreshPatientMRN}.
+   *
+   * Not left to `subSink` alone: `subSink` only unsubscribes everything on teardown, it does not cancel
+   * an individual in-flight request when a *newer* one of the same kind starts. Without this field,
+   * picking patient A then quickly picking patient B leaves both HTTP requests alive; whichever
+   * response lands last wins, so A's MRN can land after B's and overwrite the screen — and the
+   * `emitState()` that follows would persist patient A's MRN under patient B's pill state.
+   */
+  private mrnSubscription?: Subscription;
+
+  /**
    * Set once this component's view is gone, so the in-flight delete's callbacks can still post their
    * audit row and release the lock without calling `detectChanges()` on a destroyed view (which throws).
    *
@@ -467,16 +478,24 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
    * Re-emits state once the response lands (AB#1763182 reopened): `applyPatient` above already emitted
    * with a blank MRN before this async call resolves, so a pill saved in that window would otherwise
    * persist the pre-fetch blank instead of the real value.
+   *
+   * Any still-armed subscription from a previous pick is dropped first — see {@link mrnSubscription}.
    */
   private refreshPatientMRN(patientOID: number): void {
-    this.subSink.sink = this.encMove.getDestinationPatient(patientOID).subscribe({
+    this.mrnSubscription?.unsubscribe();
+    this.mrnSubscription = this.encMove.getDestinationPatient(patientOID).subscribe({
       next: (payload) => {
         this.patientMRN.set(payload?.MRNTo ?? '');
         this.emitState();
         this.cd.detectChanges();
       },
-      error: (err) => console.error('Unable to load the patient MRN', err),
+      // No `err` in the log: `GetDestinationPatient`'s error body/URL can carry PHI (patient name, MRN,
+      // OID), and logging it verbatim would put that in front of browser dev-tools and any
+      // log-scraping infrastructure. This is a display-only fetch failure, not a delete failure, so
+      // there is nothing else to surface to the user either — the MRN simply stays blank.
+      error: () => console.error('Unable to load the patient MRN'),
     });
+    this.subSink.sink = this.mrnSubscription;
   }
 
   /**

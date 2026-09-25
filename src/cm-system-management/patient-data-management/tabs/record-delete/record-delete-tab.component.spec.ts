@@ -496,6 +496,37 @@ describe('RecordDeleteTabComponent — real MRN fetch (AB#1763182)', () => {
     expect(component.patientMRN()).toBe('');
   });
 
+  it('never logs the raw HTTP error object — its body/URL can carry PHI (name, MRN, OID)', () => {
+    const errorSpy = spyOn(console, 'error');
+    const phiBearingError = { status: 404, url: '/api/EncMove/patient/100', error: { PatientName: 'Doe, Jane' } };
+    mockEncMove.getDestinationPatient.and.returnValue(throwError(() => phiBearingError));
+
+    pickPatient();
+
+    expect(errorSpy).toHaveBeenCalled();
+    for (const call of errorSpy.calls.allArgs()) {
+      expect(call).not.toContain(phiBearingError);
+      expect(JSON.stringify(call)).not.toContain('Doe, Jane');
+    }
+  });
+
+  it('cancels a still-in-flight fetch for the previously picked patient before starting the next one', () => {
+    // The user picks patient A, then quickly picks patient B before A's response has landed. A's
+    // response arriving AFTER B's must not overwrite B's MRN on screen or in the emitted state.
+    const patientA = new Subject<{ MRNTo: string }>();
+    const patientB = new Subject<{ MRNTo: string }>();
+    mockEncMove.getDestinationPatient.and.returnValues(patientA, patientB);
+
+    pickPatient({ ...pickedPatient, OID: 1 } as PatientLookupDetails);
+    pickPatient({ ...pickedPatient, OID: 2 } as PatientLookupDetails);
+
+    // B resolves first (the realistic case), then A's stale response lands late.
+    patientB.next({ MRNTo: 'B-MRN' });
+    patientA.next({ MRNTo: 'A-MRN' });
+
+    expect(component.patientMRN()).toBe('B-MRN');
+  });
+
   it('restores the persisted MRN from the pill state without re-fetching it', () => {
     component.restoredState = { patientOID: 0, patientMRN: '12345678' } as never;
 
