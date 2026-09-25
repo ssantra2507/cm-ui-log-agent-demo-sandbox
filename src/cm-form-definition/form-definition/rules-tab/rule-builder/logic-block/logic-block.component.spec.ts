@@ -101,6 +101,7 @@ describe('LogicBlockComponent', () => {
       'getOperatorLabel',
       'buildConditionValueGroup',
       'responseTypeHasFixedValueList',
+      'resolveFieldDictionary',
     ], {
       condComparisonFields: signal<FocusCriteriaDefnCriteria[]>([]),
       condDictWorkId: signal<number>(0),
@@ -122,6 +123,13 @@ describe('LogicBlockComponent', () => {
     svc.getOperatorLabel.and.returnValue('Equal');
     svc.buildConditionValueGroup.and.callFake(() => makeValueGroup());
     svc.responseTypeHasFixedValueList.and.returnValue(false);
+    // Delegated to the real implementation rather than stubbed: the dictionary-resolution cascade moved into
+    // the service (shared with the Set Value action picker), but these specs assert the *resolved* binding —
+    // `[dictionary]` key vs. session-staged `DictLookupID` — which is the behaviour under test here. A
+    // hand-stubbed return would assert only that the component forwards a value. The method is pure.
+    svc.resolveFieldDictionary.and.callFake((fieldId, criteria, persisted) =>
+      new RulesTabService().resolveFieldDictionary(fieldId, criteria, persisted)
+    );
 
     authSvc = jasmine.createSpyObj<AuthenticationService>('AuthenticationService', ['getSessionId']);
     (authSvc.getSessionId as jasmine.Spy).and.returnValue('SID123');

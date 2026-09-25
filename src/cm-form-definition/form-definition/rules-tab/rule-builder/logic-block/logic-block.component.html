@@ -142,13 +142,20 @@
                          dictionary lookup, not a local coded list — legacy renders `dicCondValue` with
                          `dicCondValue.Dictionary = CondObj.Dictionary` (`UserFormDefinition.vb:14290-14309`,
                          :14213). The picked term is written to `DictionaryTerm` (OID + Name) — the slot
-                         legacy's SELECT-SINGLE Value save persists (:15413). -->
+                         legacy's SELECT-SINGLE Value save persists (:15413).
+                         NO `dictDisplayFields` override here: unlike the FIELD picker above (an on-the-fly
+                         dictionary that returns nothing under `DefaultValue`), this points at a REAL
+                         dictionary, and legacy leaves `dicCondValue.DictDisplayFields =
+                         DictDisplayFields.DefaultValue` (`UserFormDefinition.vb:4447`, vs. `dicCondField`'s
+                         `.Name` at :4499). Forcing `'Name'` made `DictLookupExecute` return only the
+                         Description column, so a code-bearing dictionary (e.g. Patient Payer) lost its Code
+                         column and Search-by-Code in the lookup modal — the same failure documented at
+                         `cm-core/modal/dictlookup/dictlookup.component.ts:447-454`. -->
                     <cm-dictionary
                       [id]="blockId + '-valdictlookup-' + $index"
                       [dictionary]="valueDictionary"
                       [dictLookupID]="valueDictLookupID"
                       [displayFields]="['Name']"
-                      [dictDisplayFields]="'Name'"
                       fieldLabelText="Value"
                       [value]="dictLookupValueTerm($index)"
                       [readonly]="readOnly"

@@ -443,6 +443,21 @@ $dx-hovered-row: '.dx-data-row.dx-state-hover:not(.dx-selection):not(.dx-row-ins
 }
 
 /**
+ * The fixed-height, vertically-centred box every cell's actual control sits in — the same 38px the row's
+ * `td` used to be entirely (48px minus its 5px top/bottom padding), just carved out explicitly now instead
+ * of implied by `vertical-align: middle` on the `td` (see the note there). Because it is a fixed height
+ * rather than shrink-wrapped, and because it always comes first, it lands in the same place whether or not
+ * an error line follows it in this cell — a normal row looks exactly as it did under the old centring, and
+ * a row with an error grows the `td` below this box instead of shifting it. Mirrors `fields-tab-v2`'s
+ * `&__cell-main`.
+ */
+.rules-tab__cell-main {
+  display: flex;
+  align-items: center;
+  height: 38px;
+}
+
+/**
  * The reorder grip. Only the glyph is the drag handle (`rowDragging.handle`), so the cursor is set here
  * rather than on the cell — anywhere else in the row is a click-to-select target for the builder.
  */

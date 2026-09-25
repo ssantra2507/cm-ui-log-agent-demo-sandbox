@@ -782,12 +782,11 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
 
   /**
    * Required (legacy `Mandatory`) is not answerable for the response types in
-   * `ExcludeList.ExcludeFromMandatory`: those rows show a ticked, greyed box — the value is *forced* on,
-   * not merely locked, because for these types the field is never something the user can leave blank.
+   * `ExcludeList.ExcludeFromMandatory`: those rows show an unticked, greyed box — the value is *forced*
+   * off, not merely locked, so a disabled box never reads as a checked Required.
    *
    * The value the row had before the lock is kept in `mandatoryBeforeLock` so changing the response type
-   * back to an answerable one restores what the user actually chose instead of leaving the forced tick
-   * behind as a real Required.
+   * back to an answerable one restores what the user actually chose.
    *
    * It has to be the *control*, not only the cell's `[disabled]` binding: `sympl-check-box` +
    * `formControlName` resolves Alloy's `SymplValueAccessorDirective`, whose `setDisabledState` writes
@@ -809,9 +808,9 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       if (!this.mandatoryBeforeLock.has(row)) {
         this.mandatoryBeforeLock.set(row, !!mandatory.value);
       }
-      // Set before disabling: the tick is what the user sees, and a disabled control still reports its
-      // value through `getRawValue()`, which is how the save payload is built.
-      mandatory.setValue(true, { emitEvent: false });
+      // Set before disabling: a greyed box must read as "not applicable", never as a checked Required, and a
+      // disabled control still reports its value through `getRawValue()`, which is how the save payload is built.
+      mandatory.setValue(false, { emitEvent: false });
       mandatory.disable({ emitEvent: false });
     } else {
       if (this.mandatoryBeforeLock.has(row)) {
@@ -845,6 +844,23 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
         row.markAsTouched();
       }
     });
+  }
+
+  /**
+   * Whether an open Customizations panel is holding unresolved errors, and so has not committed its row
+   * to the FormArray yet. Reveals the panel's own inline errors as a side effect, so the caller only has
+   * to add whatever message suits its own action (`CF-021`).
+   *
+   * Public because the shell's `Preview` has to ask: it can bypass the save path entirely, and nothing
+   * else on that route would ever notice the uncommitted row.
+   */
+  public hasBlockingOpenPanel(): boolean {
+    const blocking = this.blockingPanelRow(null);
+    if (!blocking) {
+      return false;
+    }
+    this.revealPanelErrors(blocking);
+    return true;
   }
 
   /** Public entry point for external (save-handler) calls to mark all invalid rows as touched on failed save. */

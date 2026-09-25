@@ -317,21 +317,24 @@ export class RulesTabComponent
    * system-field cascade can change (a `SystemField` flag toggled on the Fields tab in the same session),
    * hence the call from `refreshCriteria` as well as every structural change.
    *
-   * `Active`/`Apply Always`/`Apply Rule` are not `formControlName`-bound cm-core controls, so their
-   * `[disabled]`/`[Isdisabled]` inputs already lock correctly and are left alone.
+   * `Active` is `formControlName`-bound too (alloy's `BooleanValueAccessor` on `sympl-check-box`), so it
+   * has the same trap and is synced alongside `Name`. `Apply Always`/`Apply Rule` are not
+   * `formControlName`-bound, so their `[disabled]`/`[Isdisabled]` inputs already lock correctly.
    */
   private syncRowLockStates(): void {
     (this.rulesArray?.controls ?? []).forEach((row, index) => {
-      const nameControl = (row as FormGroup).get('Name');
-      if (!nameControl) {
-        return;
-      }
       const locked = this.isRowReadOnly(index);
-      if (locked && nameControl.enabled) {
-        nameControl.disable({ emitEvent: false });
-      } else if (!locked && nameControl.disabled) {
-        nameControl.enable({ emitEvent: false });
-      }
+      ['Name', 'Active'].forEach((key) => {
+        const control = (row as FormGroup).get(key);
+        if (!control) {
+          return;
+        }
+        if (locked && control.enabled) {
+          control.disable({ emitEvent: false });
+        } else if (!locked && control.disabled) {
+          control.enable({ emitEvent: false });
+        }
+      });
     });
   }
 

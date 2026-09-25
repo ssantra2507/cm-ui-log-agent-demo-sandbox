@@ -48,6 +48,7 @@
           (ClickFocusRestrictionText)="onClickFocusRestriction()"
           (SelectedData)="updateSelectedData($event)"
           [focusRestrictionDropdown]="focusRestrictionDropdown"
+          [disabled]="theForm?.disabled"
         ></cm-app-focus-restriction-field>
       </div>
     </div>
