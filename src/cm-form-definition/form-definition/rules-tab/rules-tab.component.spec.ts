@@ -1850,18 +1850,35 @@ describe('RulesTabComponent', () => {
       expect(navigateToRowSpy).toHaveBeenCalledWith(component.rowKey(row));
     }));
 
-    it('should not navigateToRow when selectedIndex is -1', fakeAsync(() => {
+    it('should clearSelection (and not navigateToRow) when selectedIndex is -1', fakeAsync(() => {
       component.theForm = makeForm([]);
       component.selectedIndex = -1;
       const navigateToRowSpy = jasmine.createSpy('navigateToRow');
+      const clearSelectionSpy = jasmine.createSpy('clearSelection');
       component['grid'] = {
-        instance: { navigateToRow: navigateToRowSpy },
+        instance: { navigateToRow: navigateToRowSpy, clearSelection: clearSelectionSpy },
       } as any;
 
       component['syncGridSelection']();
       tick(10);
 
       expect(navigateToRowSpy).not.toHaveBeenCalled();
+      expect(clearSelectionSpy).toHaveBeenCalled();
+    }));
+
+    it('should not clearSelection when a row is selected', fakeAsync(() => {
+      const row = makeRuleGroup();
+      component.theForm = makeForm([row]);
+      component.selectedIndex = 0;
+      const clearSelectionSpy = jasmine.createSpy('clearSelection');
+      component['grid'] = {
+        instance: { navigateToRow: jasmine.createSpy('navigateToRow'), clearSelection: clearSelectionSpy },
+      } as any;
+
+      component['syncGridSelection']();
+      tick(10);
+
+      expect(clearSelectionSpy).not.toHaveBeenCalled();
     }));
 
     it('should not throw when grid instance becomes null during timeout', fakeAsync(() => {

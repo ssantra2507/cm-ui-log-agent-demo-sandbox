@@ -18,7 +18,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormArray, FormControl, FormGroup, ReactiveFormsModule, ValidatorFn } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
-import { Observable, Subject } from 'rxjs';
+import { Observable, of, Subject } from 'rxjs';
 import { map, switchMap, take } from 'rxjs/operators';
 import {
   Dictionary,
@@ -646,7 +646,7 @@ export class LogicBlockComponent implements OnChanges {
     const wasConfigured = this.conditionIsConfigured();
     if (wasConfigured) {
       this.confirmClearCondition()
-        .pipe(take(1))
+        .pipe(take(1), takeUntilDestroyed(this.destroyRef))
         .subscribe((confirmed) => {
           if (confirmed) {
             this.applyFieldChange(term, fieldId, displayOid, wasConfigured);
@@ -696,7 +696,13 @@ export class LogicBlockComponent implements OnChanges {
         'message-dialog'
       )
     );
-    return this.modalService.onHide.pipe(
+    // Resolve off *this* modal's own `onHide`, not the app-wide `modalService.onHide` — the global stream
+    // fires for any modal closing anywhere, so `take(1)` on it could consume an unrelated hide and silently
+    // resolve this confirm as Cancel without the user answering it.
+    if (!modalRef?.onHide) {
+      return of(false);
+    }
+    return modalRef.onHide.pipe(
       take(1),
       map(() => {
         const confirmed = modalRef?.content?.value === 'OK';

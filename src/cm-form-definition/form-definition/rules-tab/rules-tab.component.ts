@@ -529,6 +529,11 @@ export class RulesTabComponent
       const row = this.selectedIndex >= 0 ? (this.rulesArray?.at(this.selectedIndex) as FormGroup) : null;
       if (row) {
         instance.navigateToRow(this.rowKey(row));
+      } else if (this.selectedIndex < 0) {
+        // Nothing selected (last rule deleted / selection cleared). `selectedKeys()` already emits `[]`, but
+        // a computed only re-emits on a dependency change, so DevExtreme's own internal selection can outlive
+        // it across a data-source reload — clear it explicitly so no stale highlight lingers.
+        instance.clearSelection();
       }
       this.detectChanges();
     }, 0);

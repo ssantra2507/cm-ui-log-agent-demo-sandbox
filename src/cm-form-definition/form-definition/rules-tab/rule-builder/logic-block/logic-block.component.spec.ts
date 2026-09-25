@@ -75,7 +75,8 @@ describe('LogicBlockComponent', () => {
   let formDefSvc: jasmine.SpyObj<FormDefinitionService>;
   let modalSvc: jasmine.SpyObj<BsModalService>;
   let onHideSubject: EventEmitter<unknown>;
-  let modalRefStub: { content: { value: string }; hide: jasmine.Spy };
+  let globalOnHide: EventEmitter<unknown>;
+  let modalRefStub: { content: { value: string }; hide: jasmine.Spy; onHide: EventEmitter<unknown> };
 
   /** Resolves the field-change confirm modal with the given button, mirroring the user clicking it. */
   function resolveConfirm(value: 'OK' | 'Cancel'): void {
@@ -144,9 +145,12 @@ describe('LogicBlockComponent', () => {
     ]);
     formDefSvc.getUserFormDefnConditionNew.and.returnValue(EMPTY);
 
+    // `onHideSubject` is the confirm modal's *own* `BsModalRef.onHide`; `globalOnHide` is the app-wide
+    // `modalService.onHide`, kept separate so specs can prove an unrelated modal closing doesn't resolve it.
     onHideSubject = new EventEmitter<unknown>();
-    modalRefStub = { content: { value: 'OK' }, hide: jasmine.createSpy('hide') };
-    modalSvc = jasmine.createSpyObj<BsModalService>('BsModalService', ['show'], { onHide: onHideSubject });
+    globalOnHide = new EventEmitter<unknown>();
+    modalRefStub = { content: { value: 'OK' }, hide: jasmine.createSpy('hide'), onHide: onHideSubject };
+    modalSvc = jasmine.createSpyObj<BsModalService>('BsModalService', ['show'], { onHide: globalOnHide });
     modalSvc.show.and.returnValue(modalRefStub as never);
 
     await TestBed.configureTestingModule({
@@ -567,6 +571,39 @@ describe('LogicBlockComponent', () => {
       expect(component.condition.get('FieldID')!.value).toBe(3);
       expect(component.condition.get('Operator')!.value).toBe(RuleOperator.Equal);
       expect(component.valuesArray.at(0).get('UserEntered')!.value).toBe('old');
+    });
+
+    it('should not resolve the confirm when an unrelated modal fires the global modalService.onHide', () => {
+      component.condition = makeCondition({ FieldID: 3, FieldTerm: { OID: 3, Code: '', Name: 'Old' }, Values: [{ UserEntered: 'old' }] });
+      svc.getConditionFieldDomain.and.returnValue([makeCriteria(3, 'Old'), makeCriteria(10, 'New')]);
+      const revertSpy = spyOn<any>(component, 'revertFieldPick').and.callThrough();
+      const applySpy = spyOn<any>(component, 'applyFieldChange').and.callThrough();
+
+      component.onFieldChange({ OID: 10, Code: '', Name: 'New' });
+      modalRefStub.content.value = 'Cancel';
+      globalOnHide.next(null);
+
+      // Still pending — neither reverted nor applied, and the confirm modal wasn't closed.
+      expect(revertSpy).not.toHaveBeenCalled();
+      expect(applySpy).not.toHaveBeenCalled();
+      expect(modalRefStub.hide).not.toHaveBeenCalled();
+
+      // The confirm's own hide still resolves it.
+      resolveConfirm('OK');
+      expect(applySpy).toHaveBeenCalled();
+      expect(component.condition.get('FieldID')!.value).toBe(10);
+    });
+
+    it('should tear down the pending confirm subscription when the component is destroyed', () => {
+      component.condition = makeCondition({ FieldID: 3, FieldTerm: { OID: 3, Code: '', Name: 'Old' }, Values: [{ UserEntered: 'old' }] });
+      svc.getConditionFieldDomain.and.returnValue([makeCriteria(3, 'Old'), makeCriteria(10, 'New')]);
+      const applySpy = spyOn<any>(component, 'applyFieldChange').and.callThrough();
+
+      component.onFieldChange({ OID: 10, Code: '', Name: 'New' });
+      fixture.destroy();
+      resolveConfirm('OK');
+
+      expect(applySpy).not.toHaveBeenCalled();
     });
   });
 
