@@ -155,6 +155,7 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
     const tabTitleMappings = {
       Categorical: 'CategoricalFields',
       'Radio Group': 'RadioGroups',
+      Computed: 'ComputedFields',
     };
 
     const updatedTabSetConfig = this.updateTabConfigs(this.tabSetConfig, tabTitleMappings);
@@ -168,6 +169,7 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
     errortabs = this.updateTabConfigs(errortabs, {
       CategoricalFields: 'Categorical',
       RadioGroups: 'RadioGroup',
+      ComputedFields: 'Computed',
     });
 
     if (errortabs?.length > 0) {

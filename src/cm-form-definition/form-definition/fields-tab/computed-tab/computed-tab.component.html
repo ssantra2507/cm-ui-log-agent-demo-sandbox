@@ -1,0 +1,92 @@
+<form [formGroup]="definitionGridData">
+  <div class="focus-container pb-1 pt-3">
+    <p-table
+      class="color-table computed-tab-row-width"
+      [id]="'tblComputedtab'"
+      [value]="computedTab?.controls"
+      [columnResizeMode]="'expand'"
+      responsiveLayout="scroll"
+      [scrollable]="true"
+      [lazy]="true"
+    >
+      <ng-template pTemplate="header">
+        <tr class="computed-tab-row-width">
+          <th class="required-table-header-col computed-tab-col-width">Field</th>
+          <th class="required-table-header-col computed-tab-col-width">Weight</th>
+          <th class="computed-tab-actions-column"></th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-ComputedGridData let-index="rowIndex" formArrayName="ComputedFields">
+        <tr formGroupName="{{ index }}" class="computed-tab-row-width">
+          <td class="computed-tab-col-width">
+            <cm-dictionary
+              dictionary="FocusDefnComputedFields"
+              [removeCodeDiscribe]="true"
+              [dictLookupID]="lookUpID"
+              [detachFromBody]="true"
+              formControlName="ReferenceField"
+              [attr.data-testid]="testIds.referenceField + '-' + index"
+            ></cm-dictionary>
+            <span
+              class="d-block hasTexError text-invalid"
+              [class.invisible]="!ComputedGridData?.get('ReferenceField')?.invalid"
+            >
+              {{ validationError(ComputedGridData?.get('ReferenceField')) }}
+            </span>
+          </td>
+          <td class="computed-tab-col-width">
+            <cm-text
+              type="text"
+              formControlName="Weight"
+              [placeholder]="'Weight'"
+              onkeypress="return event.charCode > 47 && event.charCode < 58;"
+              pattern="\d*"
+              maxlength="20"
+              minlength="1"
+              required="true"
+              [showMaxLengthError]="false"
+              class="inputstyle"
+              [cmclass]="ComputedGridData?.get('Weight')?.invalid ? 'form-icon-field-invalid' : ''"
+              [setTooltip]="false"
+              [attr.data-testid]="testIds.weight + '-' + index"
+            ></cm-text>
+            <span
+              class="d-block hasTexError text-invalid"
+              [class.invisible]="!ComputedGridData?.get('Weight')?.invalid"
+            >
+              {{ validationError(ComputedGridData?.get('Weight')) }}
+            </span>
+          </td>
+          <td class="computed-tab-actions-column">
+            <div class="quick-action-menu col-auto">
+              <sympl-quick-menu
+                #computedQuickMenu
+                [items]="computedContextList"
+                (selected)="onHeaderMenu($event, index)"
+                [disabled]="isInquiryMode ? true : false"
+                (menuOpen)="setHeaderItems(computedQuickMenu)"
+                [attr.data-testid]="testIds.symplQuickMenu + '-' + index"
+              >
+              </sympl-quick-menu>
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+  <div class="mt-2 d-flex align-items-center justify-content-end">
+    <div class="enableEditBInfo col-auto">
+      <sympl-secondary-button
+        id="addComputedTabRow"
+        (click)="addRow()"
+        size="sm"
+        type="button"
+        text="Add Row"
+        icon="si-plus-circle"
+        [disabled]="isInquiryMode || addRowDisabled"
+        [attr.data-testid]="testIds.addRowBtn"
+      >
+      </sympl-secondary-button>
+    </div>
+  </div>
+</form>

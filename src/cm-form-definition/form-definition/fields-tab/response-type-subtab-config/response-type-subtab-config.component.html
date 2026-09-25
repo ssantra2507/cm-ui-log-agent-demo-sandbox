@@ -3,36 +3,6 @@
     <div class="grid">
       <div class="d-flex">
         <div class="header-Customizations pt-2 pl-3">Customizations</div>
-
-        <div class="checkbox-text fieldTab-custom-checkbox-style text-center checkbox-padding">
-          <label
-            class="checkbox-label-style pt-0 d-flex align-items-center"
-            for="defaultChecked"
-            [ngClass]="
-              isReadOnlyDisabled(defGridRowData?.get('ResponseValidation')?.get('Name')?.value) ||
-              isMandatoryFieldDisabled(defGridRowData)
-                ? 'disabled-font-color'
-                : ''
-            "
-          >
-            <input
-              class="form-check-input-style form-check-input checkbox ml-2 mr-2"
-              type="checkbox"
-              ng-true-value="true"
-              ng-false-value="false"
-              id="defaultChecked"
-              formControlName="Mandatory"
-              [checked]="defGridRowData?.get('Mandatory')?.value"
-              [attr.data-testid]="testIds.mandatory"
-            />
-            <!--
-              Labelled "Required" to match the Fields tab's Required column, which binds this same
-              `Mandatory` control. The persisted property stays `Mandatory` — only the label changed,
-              so nothing about the save payload or the legacy contract moves.
-            -->
-            <span class="mandatory-label lbl-check">Required </span></label
-          >
-        </div>
       </div>
     </div>
     <div class="grid col-12 responseType_sub_tab">
@@ -108,6 +78,10 @@
             } @case ('Categorical') {
             <div>
               <cm-app-categorical-tab [definitionGridData]="defGridRowData" [attr.data-testid]="testIds.cmAppCategoricalTab + '-' + $index"></cm-app-categorical-tab>
+            </div>
+            } @case ('Computed') {
+            <div>
+              <cm-app-computed-tab [definitionGridData]="defGridRowData" [isInquiryMode]="isInquiryMode" [attr.data-testid]="testIds.cmAppComputedTab + '-' + $index"></cm-app-computed-tab>
             </div>
             } @case ('Explorer') {
             <div>

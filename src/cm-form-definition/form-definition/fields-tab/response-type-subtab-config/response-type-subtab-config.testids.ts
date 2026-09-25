@@ -17,6 +17,7 @@ export const ResponseTypeSubtabConfigTestIds = {
   cmAppElapsed3: 'response-type-subtab-config-cm-app-elapsed-3',
   cmAppCommentsTab: 'response-type-subtab-config-cm-app-comments-tab',
   cmAppCategoricalTab: 'response-type-subtab-config-cm-app-categorical-tab',
+  cmAppComputedTab: 'response-type-subtab-config-cm-app-computed-tab',
   cmAppExplorerTab: 'response-type-subtab-config-cm-app-explorer-tab',
   cmAppLookupTab: 'response-type-subtab-config-cm-app-lookup-tab',
 } as const;

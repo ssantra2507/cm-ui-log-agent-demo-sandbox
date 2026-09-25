@@ -3,6 +3,7 @@ export const CustomizationTabs = {
   Layout: ['PromptWidth', 'LayoutRow', 'FieldWidth', 'LayoutColumn', 'FieldHeight'],
   Instructions: ['CriteriaInstructions'],
   CategoricalFields: ['LowValue', 'HiValue', 'CodedValue', 'DisplayValue'],
+  ComputedFields: ['ReferenceField', 'Weight'],
   Comments: ['PromptWidth', 'LayoutRow', 'FieldWidth', 'LayoutColumn', 'FieldHeight'],
   HTML: ['HTMLCode'],
   'Single/Multi-Select': ['MidicDictionary', 'SubCriteria', 'SubCriteriaBeginWith', 'SubCriteriaEndWith'],
@@ -18,6 +19,7 @@ export const GetCustomizationTabs = {
   Layout: CustomizationTabs.Layout,
   Instructions: CustomizationTabs.Instructions,
   Categorical: CustomizationTabs.CategoricalFields,
+  Computed: CustomizationTabs.ComputedFields,
   Comments: CustomizationTabs.Comments,
 
   HTML: CustomizationTabs.HTML,

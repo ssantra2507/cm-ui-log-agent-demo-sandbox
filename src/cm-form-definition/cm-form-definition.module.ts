@@ -59,6 +59,7 @@ import { TextTabComponent } from './form-definition/fields-tab/text-tab/text-tab
 import { ElapsedComponent } from './form-definition/fields-tab/elapsed/elapsed.component';
 import { CommentsTabComponent } from './form-definition/fields-tab/comments-tab/comments-tab.component';
 import { CategoricalTabComponent } from './form-definition/fields-tab/categorical-tab/categorical-tab.component';
+import { ComputedTabComponent } from './form-definition/fields-tab/computed-tab/computed-tab.component';
 import { ExplorerTabComponent } from './form-definition/fields-tab/explorer-tab/explorer-tab.component';
 import { LookupTabComponent } from './form-definition/fields-tab/lookup-tab/lookup-tab.component';
 import { RuleBuilderComponent } from './form-definition/rules-tab/rule-builder/rule-builder.component';
@@ -111,6 +112,7 @@ import { RuleBuilderComponent } from './form-definition/rules-tab/rule-builder/r
     ElapsedComponent,
     CommentsTabComponent,
     CategoricalTabComponent,
+    ComputedTabComponent,
     ExplorerTabComponent,
     LookupTabComponent,
   ],
