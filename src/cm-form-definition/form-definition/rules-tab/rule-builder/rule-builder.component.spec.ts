@@ -1,11 +1,10 @@
 import { SimpleChange, SimpleChanges, NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { BsModalService } from 'ngx-bootstrap/modal';
-import { EventEmitter } from '@angular/core';
 import { Component, Input } from '@angular/core';
 import { RuleBuilderComponent } from './rule-builder.component';
 import { RulesTabService } from 'src/cm-services/core/rules-tab.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { RuleAction, RuleOperator } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { LogicContainerComponent } from './logic-container/logic-container.component';
@@ -62,12 +61,9 @@ describe('RuleBuilderComponent', () => {
   let component: RuleBuilderComponent;
   let fixture: ComponentFixture<RuleBuilderComponent>;
   let svc: jasmine.SpyObj<RulesTabService>;
-  let modalService: jasmine.SpyObj<BsModalService>;
-  let modalOnHidden$: EventEmitter<any>;
+  let toastService: jasmine.SpyObj<ToastNotificationService>;
 
   beforeEach(async () => {
-    modalOnHidden$ = new EventEmitter();
-
     svc = jasmine.createSpyObj<RulesTabService>('RulesTabService', [
       'getConditionsBlockMessage',
       'buildConditionGroup',
@@ -95,15 +91,13 @@ describe('RuleBuilderComponent', () => {
     svc.buildResponseTypeMap.and.returnValue(new Map());
     svc.getRowChangeBlockMessage.and.returnValue('');
 
-    modalService = jasmine.createSpyObj<BsModalService>('BsModalService', ['show'], {
-      onHidden: modalOnHidden$,
-    });
+    toastService = jasmine.createSpyObj<ToastNotificationService>('ToastNotificationService', ['genericToast']);
 
     await TestBed.configureTestingModule({
       imports: [RuleBuilderComponent, ReactiveFormsModule],
       providers: [
         { provide: RulesTabService, useValue: svc },
-        { provide: BsModalService, useValue: modalService },
+        { provide: ToastNotificationService, useValue: toastService },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     })
@@ -750,22 +744,21 @@ describe('RuleBuilderComponent', () => {
       expect(svc.getConditionsBlockMessage).toHaveBeenCalledWith(component.rule);
     });
 
-    it('should scroll and focus after modal onHidden fires', fakeAsync(() => {
+    it('should toast, scroll and focus on the next tick when blocked', fakeAsync(() => {
       component.readOnly = false;
       component.rule = makeRuleGroup();
       svc.getConditionsBlockMessage.and.returnValue('field mandatory');
       const scrollSpy = spyOn<any>(component, 'scrollFirstProblemIntoView');
       const focusSpy = spyOn<any>(component, 'focusFirstErrorInBuilder');
 
-      // Verify the onHidden property is reachable from the component's injected service
-      const injectedModal = component['modalService'] as any;
-      expect(injectedModal.onHidden).toBeDefined();
-
       component['conditionsBlocked']();
 
-      // Fire the onHidden event
-      injectedModal.onHidden.emit();
+      expect(toastService.genericToast).not.toHaveBeenCalled();
+      expect(scrollSpy).not.toHaveBeenCalled();
 
+      tick();
+
+      expect(toastService.genericToast).toHaveBeenCalledWith(jasmine.any(String), 'A problem was found', 'error');
       expect(scrollSpy).toHaveBeenCalled();
       expect(focusSpy).toHaveBeenCalled();
     }));
