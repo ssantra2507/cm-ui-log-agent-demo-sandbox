@@ -34,7 +34,7 @@ export const REFERENCING_WINDOWS_MESSAGE =
  * closing mechanics. `{name}` is replaced with that side's patient name.
  */
 export const EXPLORER_OPEN_MESSAGE =
-  'You cannot merge encounters while the Patient Explorer window for Patient: {name} is open. Would you ' +
+  'You cannot merge patients while the Patient Explorer window for Patient: {name} is open. Would you ' +
   'like to close it and proceed with the merge?';
 
 /**
