@@ -4,6 +4,7 @@ import { FormControl, Validators } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { constantFocusDefinition, constantRDE } from 'src/cm-core/classes/constant';
 import { isIOSDevice } from 'src/cm-core/classes/utilities';
+import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { SubSink } from 'subsink';
@@ -81,9 +82,16 @@ export class StudyDetailsModalComponent implements OnInit {
   /** Set once Save or Cancel has been handled, so a backdrop dismiss cannot emit twice. */
   private settled = false;
 
-  constructor(public modalRef: BsModalRef, private formDefinitionService: FormDefinitionService) {}
+  constructor(
+    public modalRef: BsModalRef,
+    private formDefinitionService: FormDefinitionService,
+    private customValidators: CMValidators
+  ) {}
 
   public ngOnInit(): void {
+    // `^ ~ \` are hard-rejected on this field by legacy (`DictLU/DLUcontrol.vb:864-885`). Attached here,
+    // not in the field initializer, because `customValidators` is a constructor parameter property.
+    this.nameControl.addValidators(this.customValidators.noInvalidCacheCharacters());
     this.nameControl.setValue((this.studyName ?? '').toUpperCase());
     this.typeControl.setValue(this.studyType ?? '');
     if (!this.isTypeEditable) {
@@ -143,10 +151,19 @@ export class StudyDetailsModalComponent implements OnInit {
     return this.name.length === 0;
   }
 
-  /** One message under the field — required first, then length, then duplicate. */
+  /** The offending delimiters, already formatted by the validator as `^`, `^ or ~`, `^, ~, or \`. */
+  public get invalidCacheCharacters(): string {
+    return (this.nameControl.errors?.invalidCacheCharacters as string) ?? '';
+  }
+
+  /** One message under the field — required, then invalid characters, then length, then duplicate. */
   public get validationMessage(): string {
     if (this.isEmpty) {
       return `${this.nameLabel} is required.`;
+    }
+    // Typing is not blocked: the module surfaces the characters instead (`fields-tab-v2` does the same).
+    if (this.invalidCacheCharacters) {
+      return CMValidators.noInvalidCacheCharactersErrMsg(this.invalidCacheCharacters);
     }
     if (this.isTooLong) {
       return `${this.nameLabel} must be ${this.nameMaxLength} characters or fewer.`;
@@ -159,7 +176,13 @@ export class StudyDetailsModalComponent implements OnInit {
    * disabling the button on that same tick eats the click. A mid-check click is queued instead.
    */
   public get isSaveDisabled(): boolean {
-    return this.isEmpty || this.isTooLong || this.isDuplicateName || (this.isTypeEditable && !this.type);
+    return (
+      this.isEmpty ||
+      !!this.invalidCacheCharacters ||
+      this.isTooLong ||
+      this.isDuplicateName ||
+      (this.isTypeEditable && !this.type)
+    );
   }
 
   public onNameBlur(): void {
@@ -217,7 +240,13 @@ export class StudyDetailsModalComponent implements OnInit {
   /** Reuses the editor's own check and message — no new endpoint, no second wording. */
   private checkForDuplicate(): void {
     const candidate = this.name;
-    if (!candidate || this.isTooLong || candidate === (this.studyName ?? '').toUpperCase()) {
+    // A name carrying a delimiter can never be saved — nothing to ask the server.
+    if (
+      !candidate ||
+      this.isTooLong ||
+      !!this.invalidCacheCharacters ||
+      candidate === (this.studyName ?? '').toUpperCase()
+    ) {
       // The name it already has is not a duplicate of itself.
       this.isDuplicateName = false;
       this.lastCheckedName = null;

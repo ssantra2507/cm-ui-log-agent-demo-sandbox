@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { Subject, of, throwError } from 'rxjs';
 import { constantFocusDefinition, constantRDE } from 'src/cm-core/classes/constant';
+import { CMValidators } from 'src/cm-core/classes/validators';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { StudyDetailsModalComponent } from './study-details-modal.component';
 
@@ -25,6 +26,7 @@ describe('StudyDetailsModalComponent', () => {
       providers: [
         { provide: BsModalRef, useValue: modalRef },
         { provide: FormDefinitionService, useValue: formDefinitionService },
+        CMValidators,
       ],
     }).compileComponents();
 
@@ -183,6 +185,95 @@ describe('StudyDetailsModalComponent', () => {
       component.isDuplicateName = true;
       component.duplicateMessage = 'ALPHA is duplicate';
       expect(component.validationMessage).toBe('ALPHA is duplicate');
+    });
+  });
+
+  // AB#1763977 — `^ ~ \` are hard-rejected on a definition name by legacy
+  // (`DictLU/DLUcontrol.vb:864-885`). Typing is allowed; the message is inline.
+  describe('invalid Cache characters (AB#1763977)', () => {
+    beforeEach(() => component.ngOnInit());
+
+    it('attaches noInvalidCacheCharacters to the name control in ngOnInit', () => {
+      component.nameControl.setValue('ALPHA~');
+      expect(component.nameControl.hasError('invalidCacheCharacters')).toBeTrue();
+    });
+
+    it('reports no offending characters for a clean name', () => {
+      component.nameControl.setValue('ALPHA STUDY');
+      expect(component.invalidCacheCharacters).toBe('');
+      expect(component.validationMessage).toBe('');
+      expect(component.isSaveDisabled).toBeFalse();
+    });
+
+    it('does not block typing — the value is kept, not stripped', () => {
+      component.nameControl.setValue('ALPHA~^\\');
+      expect(component.nameControl.value).toBe('ALPHA~^\\');
+    });
+
+    it('surfaces a single offending character', () => {
+      component.nameControl.setValue('ALPHA~');
+      expect(component.invalidCacheCharacters).toBe('~');
+      expect(component.validationMessage).toBe('Cannot contain ~');
+    });
+
+    it('surfaces two offending characters in the validator’s wording', () => {
+      component.nameControl.setValue('ALPHA^~');
+      expect(component.validationMessage).toBe('Cannot contain ^ or ~');
+    });
+
+    it('surfaces all three offending characters, as the bug reproduced them', () => {
+      component.nameControl.setValue('TESTTEST~^\\');
+      expect(component.validationMessage).toBe('Cannot contain ^, ~, or \\');
+    });
+
+    it('surfaces a lone backslash', () => {
+      component.nameControl.setValue('ALPHA\\BETA');
+      expect(component.validationMessage).toBe('Cannot contain \\');
+    });
+
+    it('ranks the character message above length and duplicate', () => {
+      component.nameControl.setValue('A'.repeat(component.nameMaxLength + 1) + '^');
+      component.isDuplicateName = true;
+      component.duplicateMessage = 'dupe';
+      expect(component.validationMessage).toBe('Cannot contain ^');
+    });
+
+    it('still reports required ahead of the character message', () => {
+      component.nameControl.setValue('');
+      expect(component.validationMessage).toBe(`${component.nameLabel} is required.`);
+    });
+
+    it('disables Apply while the name carries a delimiter, and re-enables it when removed', () => {
+      component.nameControl.setValue('ALPHA^');
+      expect(component.isSaveDisabled).toBeTrue();
+      component.nameControl.setValue('ALPHA');
+      expect(component.isSaveDisabled).toBeFalse();
+    });
+
+    it('save() commits nothing while the name carries a delimiter', () => {
+      const confirmed = jasmine.createSpy('confirmed');
+      component.confirmed.subscribe(confirmed);
+      component.nameControl.setValue('ALPHA^');
+      component.save();
+      expect(confirmed).not.toHaveBeenCalled();
+      expect(modalRef.hide).not.toHaveBeenCalled();
+    });
+
+    it('does not issue a duplicate check for a name that can never be saved', () => {
+      formDefinitionService.isRdeFormExist.calls.reset();
+      component.nameControl.setValue('ALPHA^');
+      component.onNameBlur();
+      expect(formDefinitionService.isRdeFormExist).not.toHaveBeenCalled();
+    });
+
+    it('resumes duplicate checking once the delimiter is removed', () => {
+      formDefinitionService.isRdeFormExist.calls.reset();
+      component.nameControl.setValue('ALPHA^');
+      component.onNameBlur();
+      component.nameControl.setValue('ALPHA');
+      component.onNameInput();
+      component.onNameBlur();
+      expect(formDefinitionService.isRdeFormExist).toHaveBeenCalledWith('ALPHA');
     });
   });
 

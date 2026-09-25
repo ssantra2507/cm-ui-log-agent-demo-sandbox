@@ -4,6 +4,7 @@ import { FormControl, Validators } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { constantFocusDefinition } from 'src/cm-core/classes/constant';
 import { isIOSDevice } from 'src/cm-core/classes/utilities';
+import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { SubSink } from 'subsink';
@@ -81,9 +82,16 @@ export class DuplicateFocusStudyModalComponent implements OnInit {
   /** A `Duplicate` click that arrived while a check was in flight, replayed when it settles. */
   private confirmAfterCheck = false;
 
-  constructor(public modalRef: BsModalRef, private formDefinitionService: FormDefinitionService) {}
+  constructor(
+    public modalRef: BsModalRef,
+    private formDefinitionService: FormDefinitionService,
+    private customValidators: CMValidators
+  ) {}
 
   public ngOnInit(): void {
+    // Same delimiter rule as the editor's `Focus Study detail` modal — `^ ~ \` are hard-rejected on a
+    // definition name by legacy (`DictLU/DLUcontrol.vb:864-885`), and the copy's name is typed here.
+    this.nameControl.addValidators(this.customValidators.noInvalidCacheCharacters());
     // The full proposed name, over-length or not (spec-02 §3a — never clip the prefill).
     this.nameControl.setValue((this.proposedName ?? '').toUpperCase());
     this.checkForDuplicate();
@@ -106,10 +114,19 @@ export class DuplicateFocusStudyModalComponent implements OnInit {
     return this.name.length === 0;
   }
 
-  /** The single message shown under the field — length first, then duplicate. */
+  /** The offending delimiters, already formatted by the validator as `^`, `^ or ~`, `^, ~, or \`. */
+  public get invalidCacheCharacters(): string {
+    return (this.nameControl.errors?.invalidCacheCharacters as string) ?? '';
+  }
+
+  /** The single message shown under the field — invalid characters, then length, then duplicate. */
   public get validationMessage(): string {
     if (this.isEmpty) {
       return 'Name is required.';
+    }
+    // Typing is not blocked: the module surfaces the characters instead (`fields-tab-v2` does the same).
+    if (this.invalidCacheCharacters) {
+      return CMValidators.noInvalidCacheCharactersErrMsg(this.invalidCacheCharacters);
     }
     if (this.isTooLong) {
       return `Name must be ${this.maxLength} characters or fewer.`;
@@ -123,7 +140,7 @@ export class DuplicateFocusStudyModalComponent implements OnInit {
    * landing mid-check is queued by `confirm()` instead.
    */
   public get isConfirmDisabled(): boolean {
-    return this.isEmpty || this.isTooLong || this.isDuplicateName;
+    return this.isEmpty || !!this.invalidCacheCharacters || this.isTooLong || this.isDuplicateName;
   }
 
   /**
@@ -175,7 +192,8 @@ export class DuplicateFocusStudyModalComponent implements OnInit {
   /** Reuses the editor's own check + message — no new endpoint, no second wording. */
   private checkForDuplicate(): void {
     const candidate = this.name;
-    if (!candidate || this.isTooLong) {
+    // A name carrying a delimiter can never be saved — nothing to ask the server.
+    if (!candidate || this.isTooLong || !!this.invalidCacheCharacters) {
       this.isDuplicateName = false;
       this.lastCheckedName = null;
       return;
