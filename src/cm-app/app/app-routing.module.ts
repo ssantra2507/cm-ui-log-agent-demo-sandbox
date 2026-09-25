@@ -95,6 +95,20 @@ export const routes: Routes = [
     canActivate: [AuthenticationGuard],
     runGuardsAndResolvers: 'pathParamsChange',
   },
+  /*
+   * Message Queue (System Management -> System Management Utilities), engg-task 18.38. Top-level for
+   * the same reason files-interfaces and system-security are: 'system-management' children are a bare
+   * ':FunctionCode' catch-all owned by the dictionaries screen, which would swallow ERR.
+   */
+  {
+    path: 'message-queue',
+    loadChildren: () =>
+      import('src/cm-system-management/message-queue/message-queue-routing.module').then(
+        (m) => m.messageQueueRoutes
+      ),
+    canActivate: [AuthenticationGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+  },
   {
     path: 'preview',
     loadChildren: () => import('src/cm-form-preview/cm-form-preview.module').then((m) => m.CmFormPreviewModule),

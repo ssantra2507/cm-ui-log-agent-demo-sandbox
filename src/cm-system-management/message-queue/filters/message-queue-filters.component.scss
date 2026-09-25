@@ -1,0 +1,128 @@
+@use 'src/cm-app/commonmixins' as *;
+
+.message-queue-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.filter-section {
+  @include border(--alloy-alias-color-border-default, 'bottom');
+  padding-bottom: 12px;
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.filter-section-disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.filter-section-heading {
+  @include typography-content('supportlabelsm', --alloy-alias-color-text-strong);
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  margin-bottom: 8px;
+}
+
+.variable-row {
+  margin-bottom: 8px;
+}
+
+// Message-type selectable rows — visual match for the UX prototype's colored-dot toggle
+// buttons (verified against https://ux-research.caremanagement.symplr.com/prototypes/MCM-AWS-Proto-2026-06/message-queue,
+// real Alloy tokens read off the live DOM, not the invented `-info-subtle`/`-border-info` pair this
+// used before). Functionally these remain plain checkboxes bound via formControlName; the count badge
+// is intentionally omitted — no count-by-type exists on MsgQueue_Messages.
+.filter-type-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  margin-bottom: 6px;
+  @include border(--alloy-alias-color-border-default);
+  border-radius: 4px;
+  cursor: pointer;
+  // No Alloy alias exists for a plain white surface — the prototype itself falls back to a literal
+  // `bg-white` here rather than a token, so this matches that (verified: no `--alloy-alias-color-
+  // surface-*` / `-background-*-default` token resolves to white in @symplr-ux/alloy-theme).
+  background-color: #fff;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+
+  &:hover {
+    border-color: var(--alloy-alias-color-border-strong);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  }
+
+  // Prototype's selected accent (`[border-left-color:#2D7D8E]`) is a fixed hardcoded value, not an
+  // Alloy token, and applies the same regardless of which type is selected — it is a "this row is
+  // active" indicator, not the type's own semantic color.
+  &.selected {
+    background-color: var(--alloy-alias-color-background-primary-subtle);
+    border-left: 3px solid #2d7d8e;
+  }
+}
+
+.filter-type-row-input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+.filter-type-row-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  min-width: 10px;
+  border-radius: 50%;
+}
+
+.filter-type-row-label {
+  flex: 1 1 auto;
+  // Prototype renders this at 13px/500 — not a real Alloy tier (the system only defines 12px/14px at
+  // 400/700). `bodymd` (14px/400) is the closest tier; the codebase wins over the proto's own drift.
+  @include typography-content('bodymd', --alloy-alias-color-text-strong);
+}
+
+.filter-type-row-error .filter-type-row-dot {
+  background-color: var(--alloy-alias-color-status-critical-default);
+}
+
+.filter-type-row-high-priority .filter-type-row-dot {
+  background-color: var(--alloy-alias-color-status-warning-default);
+}
+
+.filter-type-row-low-priority .filter-type-row-dot {
+  background-color: var(--alloy-alias-color-status-draft-default);
+}
+
+.filter-type-row-interface .filter-type-row-dot {
+  background-color: var(--alloy-alias-color-status-info-default);
+}
+
+.filter-type-row-backup .filter-type-row-dot {
+  background-color: var(--alloy-alias-color-status-success-default);
+}
+
+.filter-refresh-footer {
+  position: sticky;
+  bottom: 0;
+  padding-top: 8px;
+  // No Alloy alias exists for a plain white surface — the prototype itself falls back to a literal
+  // `bg-white` here rather than a token, so this matches that (verified: no `--alloy-alias-color-
+  // surface-*` / `-background-*-default` token resolves to white in @symplr-ux/alloy-theme).
+  background-color: #fff;
+
+  sympl-primary-button {
+    // Auto-width button (not full-width) to match the prototype
+    display: inline-block;
+  }
+}

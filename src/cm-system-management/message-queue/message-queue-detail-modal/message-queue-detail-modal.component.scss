@@ -1,0 +1,235 @@
+// Message Queue Detail Modal Styles
+
+.modal-header {
+  border-bottom: 1px solid var(--alloy-alias-color-border-default);
+  padding: 1rem 1.5rem;
+
+  .modal-title {
+    font-size: 1.25rem;
+    font-weight: 600;
+    margin: 0;
+  }
+
+  .btn-close {
+    padding: 0.5rem;
+    background: transparent;
+    border: none;
+    font-size: 1.5rem;
+    line-height: 1;
+    color: var(--alloy-alias-color-text-default);
+    opacity: 0.5;
+    cursor: pointer;
+
+    &:hover {
+      opacity: 0.75;
+    }
+  }
+}
+
+.modal-body {
+  padding: 1.5rem;
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+.error-section {
+  margin-bottom: 2rem;
+
+  .section-label {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--alloy-alias-color-text-subdued);
+    margin-bottom: 0.5rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .error-message {
+    padding: 1rem;
+    background-color: #f0f2f5;
+    border: 1px solid #d1d5db;
+    border-radius: 4px;
+    font-size: 0.875rem;
+    color: #374151;
+    white-space: pre-wrap;
+    word-break: break-word;
+    line-height: 1.5;
+  }
+}
+
+.variables-section {
+  .section-label {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--alloy-alias-color-text-subdued);
+    margin-bottom: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .search-tabs {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+    align-items: center;
+
+    .search-label {
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--alloy-alias-color-text-default);
+      margin-right: 0.25rem;
+    }
+
+    .tab-button {
+      padding: 0.5rem 1rem;
+      background-color: #f9fafb;
+      border: 1px solid #d1d5db;
+      border-radius: 4px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: #374151;
+      cursor: pointer;
+      transition: all 0.2s ease;
+
+      &:hover:not(:disabled) {
+        background-color: #f3f4f6;
+      }
+
+      &.active {
+        background-color: #0f766e;
+        color: white;
+        border-color: #0f766e;
+      }
+
+      &:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+        background-color: #f9fafb;
+      }
+    }
+  }
+
+  .search-input-container {
+    margin-bottom: 1rem;
+
+    .search-input {
+      width: 100%;
+      padding: 0.5rem 0.75rem;
+      border: 1px solid var(--alloy-alias-color-border-default);
+      border-radius: 4px;
+      font-size: 0.875rem;
+
+      &:focus {
+        outline: none;
+        border-color: var(--alloy-alias-color-border-focused);
+        box-shadow: 0 0 0 3px var(--alloy-alias-color-focus-ring);
+      }
+    }
+  }
+
+  .variables-count {
+    font-size: 0.875rem;
+    color: var(--alloy-alias-color-text-subdued);
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+  }
+
+  .variables-table-container {
+    margin-bottom: 1rem;
+    border: 1px solid var(--alloy-alias-color-border-default);
+    border-radius: 4px;
+    overflow: hidden;
+
+    ::ng-deep {
+      .p-datatable {
+        .p-datatable-thead > tr > th {
+          background-color: var(--alloy-alias-color-background-surface-raised);
+          color: var(--alloy-alias-color-text-subdued);
+          font-weight: 600;
+          font-size: 0.875rem;
+          padding: 0.75rem;
+          border-bottom: 1px solid var(--alloy-alias-color-border-default);
+        }
+
+        .p-datatable-tbody > tr > td {
+          padding: 0.75rem;
+          font-size: 0.875rem;
+          border-bottom: 1px solid var(--alloy-alias-color-border-default);
+          word-break: break-word;
+        }
+
+        .p-datatable-tbody > tr:last-child > td {
+          border-bottom: none;
+        }
+
+        .p-datatable-tbody > tr:hover {
+          background-color: var(--alloy-alias-color-background-surface-hovered);
+        }
+
+        .p-datatable-emptymessage > td {
+          text-align: center;
+          color: var(--alloy-alias-color-text-subdued);
+          font-style: italic;
+        }
+      }
+    }
+  }
+
+  .download-section {
+    .download-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem;
+      font-size: 0.875rem;
+      color: var(--alloy-alias-color-text-link);
+      text-decoration: none;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      font-weight: 500;
+
+      &:hover:not(:disabled) {
+        color: var(--alloy-alias-color-text-link-hovered);
+        text-decoration: underline;
+      }
+
+      &:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      i {
+        font-size: 1rem;
+      }
+    }
+  }
+}
+
+.modal-footer {
+  border-top: 1px solid var(--alloy-alias-color-border-default);
+  padding: 1rem 1.5rem;
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+
+  .btn {
+    padding: 0.5rem 1.5rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+
+    &.btn-primary {
+      background-color: var(--alloy-alias-color-background-brand-default);
+      color: var(--alloy-alias-color-text-on-brand);
+      border: 1px solid var(--alloy-alias-color-background-brand-default);
+
+      &:hover {
+        background-color: var(--alloy-alias-color-background-brand-hovered);
+      }
+    }
+  }
+}

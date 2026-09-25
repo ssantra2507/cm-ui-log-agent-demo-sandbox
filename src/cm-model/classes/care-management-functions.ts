@@ -1217,6 +1217,33 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode];
     },
   };
+
+  /**
+   * Message Queue (System Management -> System Management Utilities), engg-task 18.38. Legacy:
+   * SystemManager/MsgQueueExam.vb, a single read-only surface with no inquiry sibling — no `IDView`,
+   * same shape as DictionaryMaintenance above, so `getViewFromEdit('ERR')` keeps returning ''.
+   *
+   * `FeatureLevel.System` pins Navigation's lockCheckID to the constant 1 (navigation.ts:108-110), which
+   * is correct here: no `MsgQueue_*` class carries an OID/LockID, so no record lock is ever taken.
+   *
+   * Own top-level route, not nested under `/system-management/` or `/files-interfaces/` — both of
+   * those paths' children are a bare `:FunctionCode` catch-all owned by another screen (the
+   * dictionaries component), which would swallow ERR. Same reason `files-interfaces` and
+   * `system-security` are top-level.
+   */
+  public static MessageQueue: CMModuleFunction = {
+    IDEdit: MidasFunctions.ERR,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/message-queue/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.ERR],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
 }
 
 /** Reference Class for all Care Management Functions */
@@ -1925,6 +1952,16 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.CS,
       ClickAction: 'openDefaultRouteFunction',
     },
+    // Message Queue (engg-task 18.38) — one entry, no alternates: a single function code with no
+    // inquiry sibling. `openDefaultRouteFunction` is the non-patient-lookup verb every other System
+    // Management entry above uses, and it already has an explicit case in
+    // sidebar.component.ts clickEventHandler's switch, so a Favorite launches instead of falling
+    // through to the default arm's "... is not a valid function." toast (CF-023).
+    {
+      DisplayName: 'Message Queue',
+      FunctionCode: MidasFunctions.ERR,
+      ClickAction: 'openDefaultRouteFunction',
+    },
   ];
 
   /** Care Management Functions class constructor */
@@ -2374,6 +2411,23 @@ export class CareManagementFunctions {
           {
             FunctionCode: MidasFunctions.SD,
             AlternateFunctionCodes: [MidasFunctions.SCM, MidasFunctions.CS],
+          },
+        ],
+      },
+      /*
+       * System Management Utilities (engg-task 18.38) — new group. Position and name come from the
+       * UX prototype's own menu source, SystemManagementMenu.tsx:136-150, which lists this group below
+       * Dictionaries and System/User Securities. Only Message Queue is added now; the prototype's other
+       * five utilities (Display Jobs, Message Board, Monitor Processor Status, Midas Interface,
+       * Worklist/Rule Definition) are their own plan rows.
+       */
+      {
+        FunctionCode: MidasFunctions.ERR,
+        DisplayName: 'System Management Utilities',
+        icon: 'si-settings',
+        SubMenus: [
+          {
+            FunctionCode: MidasFunctions.ERR,
           },
         ],
       },

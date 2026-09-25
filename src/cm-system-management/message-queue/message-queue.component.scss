@@ -1,0 +1,87 @@
+/*
+ * Page frame. Same flex chain as files-and-interfaces so the content scrolls
+ * while the title bar stays put — no viewport calc(), so it holds at any zoom.
+ */
+.message-queue-page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.message-queue-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+
+  /* The padding-content div inside needs proper flex setup too */
+  .padding-content {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+/* Title bar stays fixed height */
+.form-top-bar {
+  flex: 0 0 auto;
+}
+
+/* Form background - flex container but scroll is deeper in the tree */
+.form-background {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+
+  .form-area {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden; /* Prevent content from overflowing and causing layout issues */
+  }
+}
+
+/* Title container - flexbox layout matching Files and Interfaces */
+.main-title-container {
+  justify-content: space-between;
+  display: flex;
+  align-items: center;
+}
+
+.title-container {
+  display: flex;
+}
+
+.button-group {
+  gap: 0.5rem;
+}
+
+/* Message Queue body - horizontal layout with results on left, sidebar on right */
+.message-queue-body {
+  display: flex !important; /* Override Bootstrap col-* */
+  flex-direction: row !important;
+  gap: 16px;
+  align-items: flex-start;
+  padding: 0 1rem; /* Horizontal padding instead of Bootstrap's col padding */
+  width: 100%; /* Full width for the container */
+}
+
+.message-queue-results-region {
+  flex: 1 1 auto;
+  min-width: 0; /* Allow flex shrinking */
+}
+
+.message-queue-sidebar-region {
+  flex: 0 0 320px; /* Fixed width sidebar */
+  width: 320px;
+  max-height: calc(100vh - 260px);
+  overflow-y: auto;
+  border: 1px solid var(--alloy-alias-color-border-default, #e0e0e0);
+  border-radius: 4px;
+  padding: 16px;
+  background-color: #fff; /* Ensure sidebar has white background */
+}
