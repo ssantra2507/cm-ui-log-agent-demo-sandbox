@@ -40,10 +40,13 @@ export const FOCUS_FIELD_ID = {
   focusIds: '9011',
   selectedBy: '9012',
   patients: '9013',
+  encounterIds: '9014',
 } as const;
 
-/** "Selected By" dropdown values — which of the two Entry-report filters is active. */
-export const SELECTED_BY = { Patient: 'Patient', FocusID: 'FocusID' } as const;
+/** "Selected By" dropdown values — which of the two Entry-report filters is active.
+ *  Encounter/Entry offers Encounter/FocusID; Patient/Entry offers Patient/FocusID;
+ *  Process/Entry has no toggle at all (Focus ID is always the only filter). */
+export const SELECTED_BY = { Patient: 'Patient', Encounter: 'Encounter', FocusID: 'FocusID' } as const;
 
 const USER_FIELD_ID_BASE = 9100;
 
@@ -250,29 +253,60 @@ export class FocusReportOptionsService {
       }
     );
 
-    // Entry reports let the user narrow the report to either specific patients or specific,
-    // already-known focus records instead of a date range (legacy FocusRptOptions.vb).
-    // "Selected By" picks which of the two filters below is active; the other stays hidden
-    // (see StandardReportTabComponent.attachSelectedByToggle).
+    // Entry reports let the user narrow the report to specific, already-known records instead
+    // of a date range (legacy FocusRptOptions.vb). What that looks like depends on the focus
+    // type: Encounter/Patient offer a "Selected By" toggle between their own subject (Encounter
+    // ID / Patient — a dictionary multi-select) and Focus ID (typed, resolved via
+    // resolveFocusIds); Process has no toggle at all — its Focus ID is always visible. Focus ID
+    // stays a typed list for every focus type: the generic /api/Core/dictionarylookup endpoint
+    // rejects a "ProcessFocusLookup" filter (confirmed against a live QA server — server error),
+    // and processFocusLookup is a separate, dedicated API with its own request shape, not a
+    // filter the generic dictionary control can drive. No browsable dictionary of individual
+    // focus entries exists for any focus type, so resolveFocusIds (focusLookupByIDAllTypes) is
+    // the only working mechanism.
+    // See StandardReportTabComponent.attachSelectedByToggle for the show/hide wiring.
     if (input.reportType === FocusStdRptType.Entry) {
-      set.fields.push(
-        {
-          ...blank(FOCUS_FIELD_ID.selectedBy, 'SelectSingleFromList', 'Selected By:'),
-          mandatory: false,
-          selectItems: [
-            { key: '', text: '' },
-            { key: SELECTED_BY.Patient, text: 'Patient' },
-            { key: SELECTED_BY.FocusID, text: 'Focus ID' },
-          ],
-          defaultValue: '',
-        },
-        {
-          ...blank(FOCUS_FIELD_ID.patients, 'SelectMultipleFromLookup', 'Patient:'),
-          mandatory: false,
-          dictionary: 'Patient',
-        },
-        { ...blank(FOCUS_FIELD_ID.focusIds, 'TextMultiple', 'Focus ID:'), mandatory: false }
-      );
+      if (input.focusType === FocusDefnType.Process) {
+        set.fields.push({ ...blank(FOCUS_FIELD_ID.focusIds, 'TextMultiple', 'Focus ID:'), mandatory: false });
+      } else if (input.focusType === FocusDefnType.Encounter) {
+        set.fields.push(
+          {
+            ...blank(FOCUS_FIELD_ID.selectedBy, 'SelectSingleFromList', 'Selected By:'),
+            mandatory: false,
+            selectItems: [
+              { key: '', text: '' },
+              { key: SELECTED_BY.Encounter, text: 'Encounter' },
+              { key: SELECTED_BY.FocusID, text: 'Focus ID' },
+            ],
+            defaultValue: '',
+          },
+          {
+            ...blank(FOCUS_FIELD_ID.encounterIds, 'SelectMultipleFromLookup', 'Encounter ID:'),
+            mandatory: false,
+            dictionary: 'Encounter',
+          },
+          { ...blank(FOCUS_FIELD_ID.focusIds, 'TextMultiple', 'Focus ID:'), mandatory: false }
+        );
+      } else if (input.focusType === FocusDefnType.Patient) {
+        set.fields.push(
+          {
+            ...blank(FOCUS_FIELD_ID.selectedBy, 'SelectSingleFromList', 'Selected By:'),
+            mandatory: false,
+            selectItems: [
+              { key: '', text: '' },
+              { key: SELECTED_BY.Patient, text: 'Patient' },
+              { key: SELECTED_BY.FocusID, text: 'Focus ID' },
+            ],
+            defaultValue: '',
+          },
+          {
+            ...blank(FOCUS_FIELD_ID.patients, 'SelectMultipleFromLookup', 'Patient:'),
+            mandatory: false,
+            dictionary: 'Patient',
+          },
+          { ...blank(FOCUS_FIELD_ID.focusIds, 'TextMultiple', 'Focus ID:'), mandatory: false }
+        );
+      }
     }
 
     set.fields.push(
@@ -492,12 +526,17 @@ export class FocusReportOptionsService {
     const reportType = (readValue(form, FOCUS_FIELD_ID.rptType) as FocusStdRptType) || input.reportType;
     const sumBy1 = String(readValue(form, FOCUS_FIELD_ID.sumBy1) ?? '');
     const sumBy2 = String(readValue(form, FOCUS_FIELD_ID.sumBy2) ?? '');
-    // Directly-picked patients (Selected By = Patient) merge with any Patients resolved from
-    // the Focus ID grid (Selected By = FocusID) — only one of the two is answered at a time.
+    // Directly-picked patients/encounters (Selected By = Patient/Encounter) merge with any
+    // Patients/Encounters resolved from the Focus ID list (Selected By = FocusID) — only one of
+    // the two fields is answered at a time per focus type.
     const directPatients = ((readValue(form, FOCUS_FIELD_ID.patients) as DictTerm[]) ?? [])
       .map((p) => p.OID)
       .filter((oid): oid is number => !!oid);
     const patients = [...new Set([...(resolvedFocusIds?.Patients ?? []), ...directPatients])];
+    const directEncounters = ((readValue(form, FOCUS_FIELD_ID.encounterIds) as DictTerm[]) ?? [])
+      .map((e) => e.OID)
+      .filter((oid): oid is number => !!oid);
+    const encounters = [...new Set([...(resolvedFocusIds?.Encounters ?? []), ...directEncounters])];
 
     return {
       CrystalReportName: this.crystalReportName(input.focusType, reportType),
@@ -520,7 +559,7 @@ export class FocusReportOptionsService {
       })),
       UserOID: input.userOid,
       Patients: patients,
-      Encounters: resolvedFocusIds?.Encounters ?? [],
+      Encounters: encounters,
       Episodes: resolvedFocusIds?.Episodes ?? [],
       Providers: resolvedFocusIds?.Providers ?? [],
       Organizations: resolvedFocusIds?.Organizations ?? [],

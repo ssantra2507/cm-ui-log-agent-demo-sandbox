@@ -53,18 +53,37 @@ describe('FocusReportOptionsService', () => {
     expect(set.sumByLocToStore['Wound Type']).toBe('UF(1)');
   });
 
-  it('adds Selected By, Patient, and Focus ID fields for Entry reports only', () => {
-    const entrySet = service.buildFields({ ...input, reportType: FocusStdRptType.Entry });
+  it('adds Selected By + Encounter ID + Focus ID for Encounter/Entry only', () => {
+    const entrySet = service.buildFields({ ...input, focusType: FocusDefnType.Encounter, reportType: FocusStdRptType.Entry });
+    const entryLabels = entrySet.fields.map((f) => f.label);
+    expect(entryLabels).toContain('Selected By:');
+    expect(entryLabels).toContain('Encounter ID:');
+    expect(entryLabels).toContain('Focus ID:');
+    expect(entryLabels).not.toContain('Patient:');
+
+    const summarySet = service.buildFields({ ...input, focusType: FocusDefnType.Encounter, reportType: FocusStdRptType.Summary });
+    const summaryLabels = summarySet.fields.map((f) => f.label);
+    expect(summaryLabels).not.toContain('Selected By:');
+    expect(summaryLabels).not.toContain('Encounter ID:');
+    expect(summaryLabels).not.toContain('Focus ID:');
+  });
+
+  it('adds Selected By + Patient + Focus ID for Patient/Entry only', () => {
+    const entrySet = service.buildFields({ ...input, focusType: FocusDefnType.Patient, reportType: FocusStdRptType.Entry });
     const entryLabels = entrySet.fields.map((f) => f.label);
     expect(entryLabels).toContain('Selected By:');
     expect(entryLabels).toContain('Patient:');
     expect(entryLabels).toContain('Focus ID:');
+    expect(entryLabels).not.toContain('Encounter ID:');
+  });
 
-    const summarySet = service.buildFields({ ...input, reportType: FocusStdRptType.Summary });
-    const summaryLabels = summarySet.fields.map((f) => f.label);
-    expect(summaryLabels).not.toContain('Selected By:');
-    expect(summaryLabels).not.toContain('Patient:');
-    expect(summaryLabels).not.toContain('Focus ID:');
+  it('adds only an always-visible Focus ID for Process/Entry — no Selected By toggle', () => {
+    const entrySet = service.buildFields({ ...input, focusType: FocusDefnType.Process, reportType: FocusStdRptType.Entry });
+    const entryLabels = entrySet.fields.map((f) => f.label);
+    expect(entryLabels).toContain('Focus ID:');
+    expect(entryLabels).not.toContain('Selected By:');
+    expect(entryLabels).not.toContain('Patient:');
+    expect(entryLabels).not.toContain('Encounter ID:');
   });
 
   it('includes deactivated criteria when the flag is set', () => {
@@ -136,7 +155,7 @@ describe('FocusReportOptionsService', () => {
   });
 
   it('merges directly-picked patients into the FocusStdRpt payload', () => {
-    const entryInput: FocusOptionsInput = { ...input, reportType: FocusStdRptType.Entry, focusDefn: null };
+    const entryInput: FocusOptionsInput = { ...input, focusType: FocusDefnType.Patient, reportType: FocusStdRptType.Entry, focusDefn: null };
     const set = service.buildFields(entryInput);
     const form = new FormGroup<Record<string, FormControl>>({});
     form.addControl('f_' + FOCUS_FIELD_ID.focus, new FormControl({ OID: '99', Name: 'WOUNDS', Code: 'W' }));
@@ -153,4 +172,24 @@ describe('FocusReportOptionsService', () => {
     const payload = service.buildPayload(form, set, entryInput);
     expect(payload.Patients).toEqual([501]);
   });
+
+  it('merges directly-picked encounters into the FocusStdRpt payload', () => {
+    const entryInput: FocusOptionsInput = { ...input, focusType: FocusDefnType.Encounter, reportType: FocusStdRptType.Entry, focusDefn: null };
+    const set = service.buildFields(entryInput);
+    const form = new FormGroup<Record<string, FormControl>>({});
+    form.addControl('f_' + FOCUS_FIELD_ID.focus, new FormControl({ OID: '99', Name: 'WOUNDS', Code: 'W' }));
+    form.addControl('f_' + FOCUS_FIELD_ID.rptType, new FormControl({ label: 'Entry', value: 'Entry' }));
+    form.addControl('f_' + FOCUS_FIELD_ID.selectedBy, new FormControl({ label: 'Encounter', value: 'Encounter' }));
+    form.addControl(
+      'f_' + FOCUS_FIELD_ID.encounterIds,
+      new FormControl([{ Name: { OID: 777, Name: 'ENC-777' } }])
+    );
+    form.addControl('f_' + FOCUS_FIELD_ID.startDate, new FormControl(new Date(2026, 0, 2)));
+    form.addControl('f_' + FOCUS_FIELD_ID.endDate, new FormControl(new Date(2026, 0, 31)));
+    form.addControl('f_' + FOCUS_FIELD_ID.encTypes, new FormControl('I,O'));
+
+    const payload = service.buildPayload(form, set, entryInput);
+    expect(payload.Encounters).toEqual([777]);
+  });
+
 });

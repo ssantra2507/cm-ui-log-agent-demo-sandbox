@@ -2120,27 +2120,25 @@ export class StandardReportTabComponent implements OnInit {
     this.watchFocusPanel();
   }
 
-  /** Entry reports offer two mutually exclusive filters — Patient or Focus ID. Only the one
-   *  picked in "Selected By" is shown; the other stays hidden until picked (see
-   *  FOCUS_FIELD_ID.selectedBy in focus-report-options.service.ts). */
+  /** Encounter/Patient Entry reports offer two mutually exclusive filters — their own subject
+   *  (Encounter ID / Patient) or Focus ID. Only the one picked in "Selected By" is shown; the
+   *  other stays hidden until picked. Process/Entry has no "Selected By" field at all — its
+   *  Focus ID list is always visible, so there is nothing to gate. */
   private attachSelectedByToggle(): void {
     const rows = this.selectionCriteriaFields();
+    if (!this.findFieldWrapper(rows, this.fkey(FOCUS_FIELD_ID.selectedBy))) return;
+
     const patientWrapper = this.findFieldWrapper(rows, this.fkey(FOCUS_FIELD_ID.patients));
+    const encounterIdWrapper = this.findFieldWrapper(rows, this.fkey(FOCUS_FIELD_ID.encounterIds));
     const focusIdWrapper = this.findFieldWrapper(rows, this.fkey(FOCUS_FIELD_ID.focusIds));
-    if (patientWrapper) {
-      patientWrapper.hide = true;
-      patientWrapper.expressions = {
-        ...patientWrapper.expressions,
-        hide: () => this.selectedByValue() !== SELECTED_BY.Patient,
-      };
-    }
-    if (focusIdWrapper) {
-      focusIdWrapper.hide = true;
-      focusIdWrapper.expressions = {
-        ...focusIdWrapper.expressions,
-        hide: () => this.selectedByValue() !== SELECTED_BY.FocusID,
-      };
-    }
+    if (patientWrapper) this.gateOnSelectedBy(patientWrapper, SELECTED_BY.Patient);
+    if (encounterIdWrapper) this.gateOnSelectedBy(encounterIdWrapper, SELECTED_BY.Encounter);
+    if (focusIdWrapper) this.gateOnSelectedBy(focusIdWrapper, SELECTED_BY.FocusID);
+  }
+
+  private gateOnSelectedBy(wrapper: FormlyFieldConfig, activeWhen: string): void {
+    wrapper.hide = true;
+    wrapper.expressions = { ...wrapper.expressions, hide: () => this.selectedByValue() !== activeWhen };
   }
 
   /** Finds the per-field wrapper (the object toFormlyField returns) whose input node has `key`. */
@@ -2172,13 +2170,18 @@ export class StandardReportTabComponent implements OnInit {
       // fixed answers as blank and ping-pongs the panel through a rebuild per registration.
       if (!form.get(this.fkey(FOCUS_FIELD_ID.focus)) || !form.get(this.fkey(FOCUS_FIELD_ID.rptType))) return;
 
-      // Clear whichever of Patient/Focus ID isn't the current "Selected By" answer, so a stale
-      // pick from before a toggle never silently rides along into the compiled payload.
-      const selectedBy = this.selectedByValue();
-      if (selectedBy !== lastSelectedBy) {
-        lastSelectedBy = selectedBy;
-        if (selectedBy !== SELECTED_BY.Patient) form.get(this.fkey(FOCUS_FIELD_ID.patients))?.setValue([], { emitEvent: false });
-        if (selectedBy !== SELECTED_BY.FocusID) form.get(this.fkey(FOCUS_FIELD_ID.focusIds))?.setValue([], { emitEvent: false });
+      // Clear whichever of Encounter ID/Patient/Focus ID isn't the current "Selected By" answer,
+      // so a stale pick from before a toggle never silently rides along into the compiled
+      // payload. Process/Entry has no "Selected By" control, so this is a no-op there.
+      if (form.get(this.fkey(FOCUS_FIELD_ID.selectedBy))) {
+        const selectedBy = this.selectedByValue();
+        if (selectedBy !== lastSelectedBy) {
+          lastSelectedBy = selectedBy;
+          if (selectedBy !== SELECTED_BY.Patient) form.get(this.fkey(FOCUS_FIELD_ID.patients))?.setValue([], { emitEvent: false });
+          if (selectedBy !== SELECTED_BY.Encounter)
+            form.get(this.fkey(FOCUS_FIELD_ID.encounterIds))?.setValue([], { emitEvent: false });
+          if (selectedBy !== SELECTED_BY.FocusID) form.get(this.fkey(FOCUS_FIELD_ID.focusIds))?.setValue([], { emitEvent: false });
+        }
       }
 
       const snap = this.focusOptionsService.snapshot(form);
@@ -2226,11 +2229,13 @@ export class StandardReportTabComponent implements OnInit {
       return;
     }
 
-    const selectedBy =
-      focusInput.reportType === FocusStdRptType.Entry ? this.focusOptionsService.readSelectedBy(this.criteriaForm) : '';
-    // Patient picks are already resolved OIDs (no lookup needed) — only "Selected By: Focus ID"
-    // needs the async resolve-then-compile path.
-    if (selectedBy !== SELECTED_BY.FocusID) {
+    // Patient/Encounter ID picks are already resolved OIDs (no lookup needed) — only Focus ID
+    // needs the async resolve-then-compile path. Process/Entry has no "Selected By" toggle, so
+    // its Focus ID list is always the active filter there.
+    const isEntry = focusInput.reportType === FocusStdRptType.Entry;
+    const selectedBy = isEntry ? this.focusOptionsService.readSelectedBy(this.criteriaForm) : '';
+    const focusIdActive = isEntry && (focusInput.focusType === FocusDefnType.Process || selectedBy === SELECTED_BY.FocusID);
+    if (!focusIdActive) {
       this.emitFocusCompile(focusInput, set, raw);
       return;
     }
