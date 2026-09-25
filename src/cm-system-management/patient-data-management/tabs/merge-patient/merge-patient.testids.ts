@@ -24,8 +24,6 @@ export const MergePatientTestIds = {
   cardMrn: 'merge-patient-card-mrn',
   cardName: 'merge-patient-card-name',
 
-  /** Lock-contention banner, in the tab's own content area. */
-  lockBanner: 'merge-patient-lock-banner',
   /** The screen's single mutating action. */
   mergeBtn: 'merge-patient-merge-btn',
 } as const;

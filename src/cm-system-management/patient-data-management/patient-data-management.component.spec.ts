@@ -433,6 +433,26 @@ describe('PatientDataManagementComponent', () => {
 
       expect(moveEncounterSpy).toHaveBeenCalled();
     });
+
+    it('saveForm() should call mergePatient(true) on the mounted tab when a merge is pending', () => {
+      create();
+      component['mergePatientState'] = {
+        sourcePatientOID: 100,
+        sourcePatient: null,
+        destinationPatientOID: 200,
+        destinationPatient: null,
+        lockHeld: false,
+        lockMessage: '',
+      };
+      const mergePatientSpy = jasmine.createSpy('mergePatient');
+      component.mergePatientTabComponent = { mergePatient: mergePatientSpy } as any;
+
+      component.saveForm();
+
+      // `true` is load-bearing: it is what tells the tab to emit `mergeSucceeded` (and so the shell to
+      // close/navigate away) rather than leave the pill open the way its own in-tab Merge button does.
+      expect(mergePatientSpy).toHaveBeenCalledWith(true);
+    });
   });
 
   describe('page-level footer: onSave / onCancel', () => {
