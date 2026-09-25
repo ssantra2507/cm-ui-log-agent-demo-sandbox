@@ -17,20 +17,24 @@ import {
 import { Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
+import { ToastrService } from 'ngx-toastr';
 import { Subscription } from 'rxjs';
 import { filter, skip, take } from 'rxjs/operators';
 
 import { AccessLogAction, MidasFunctions, PatExplorerDetails, PatExplorerNode } from 'projects/cm-midas-api';
+import { Navigation } from 'src/cm-core/classes/navigation';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
-import { CMFunction } from 'src/cm-model/classes/care-management-functions';
+import { CMFunction, FeatureLevel } from 'src/cm-model/classes/care-management-functions';
 import { PatientLookupDetails } from 'src/cm-model/patient';
 import { CMComponent, GetDefaultAccessLog } from 'src/cm-model/public-api';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
+import { LockingService } from 'src/cm-services/core/locking.service';
+import { EncounterService } from 'src/cm-services/encounter/encounter.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { RecordDeleteDataService } from 'src/cm-services/system-management/record-delete.service';
@@ -210,6 +214,9 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
   private readonly accessLogService = inject(AccessLogService);
   private readonly authenticationService = inject(AuthenticationService);
   private readonly toastService = inject(ToastNotificationService);
+  private readonly toastr = inject(ToastrService);
+  private readonly lockingService = inject(LockingService);
+  private readonly encounterService = inject(EncounterService);
   private readonly openItems = inject(OpenitemsService);
   private readonly cd = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
@@ -669,6 +676,91 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
     this.source.set('none');
     this.restoredScope.set(null);
     this.refusalMessage.set('');
+  }
+
+  // ---------------------------------------------------------------------------
+  // "Open" — redirect to the owning module (Patient Explorer parity)
+  // ---------------------------------------------------------------------------
+
+  /**
+   * An episode row's Open affordance — `pt-explorer.component.ts:1223-1240` `goToEpisode`'s row branch.
+   * The Focus branch (`goToForm`) has no counterpart here: `PdmRecordTreeComponent.isRowOpenDisabled`
+   * already keeps a Focus episode's Open affordance from firing at all (see that component's class doc),
+   * so this only ever needs to resolve the ordinary entry/inquiry choice.
+   *
+   * ⚠ **Reproduces `goToEpisode`'s own function-code selection verbatim, including its apparent
+   * asymmetry.** The entry branch computes its access check off `getEditFromView(functionCodeEntry)`
+   * (falling back to `functionCodeEntry` itself) but then assigns the **raw** `functionCodeEntry` as the
+   * function to navigate to, not the computed one. That is Patient Explorer's own behaviour, not a typo
+   * introduced here — matching it is what "Refer patient explorer redirection logic" means for this
+   * affordance, and diverging would make this tab route somewhere Patient Explorer would not.
+   */
+  onOpenEpisodeRequested(selection: EpisodeSelection): void {
+    if (!selection) {
+      return;
+    }
+
+    const midasUser = this.authenticationService.getUser();
+    let functionCode: MidasFunctions | null = null;
+
+    if (midasUser?.AuthFunctionsObj?.hasOwnProperty(selection.functionCodeInquiry)) {
+      functionCode = selection.functionCodeInquiry as MidasFunctions;
+    }
+
+    const editAccessCheckCode =
+      this.authenticationService.cmFunctions.getEditFromView(selection.functionCodeEntry as MidasFunctions) ||
+      selection.functionCodeEntry;
+    const hasEntryAccess = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === editAccessCheckCode);
+
+    if (hasEntryAccess && !selection.isSecured) {
+      functionCode = selection.functionCodeEntry as MidasFunctions;
+    }
+
+    if (!functionCode) {
+      return;
+    }
+
+    let navParam = {};
+    const moduleFunction = this.authenticationService.cmFunctions.getFunctionFromFunctionCode(functionCode);
+    if (moduleFunction?.FeatureLevel === FeatureLevel.Encounter) {
+      navParam = { episodeOID: selection.episodeOID };
+    }
+
+    this.navigateToFunction(
+      functionCode,
+      selection.patientOID || this.patientOID(),
+      selection.encounterOID,
+      selection.episodeOID,
+      navParam
+    );
+  }
+
+  /**
+   * Launches a target module — `pt-explorer.component.ts:1253-1273`'s own `Navigation` construction and
+   * `navigate()` call, reused verbatim. Unlike {@link openPatientExplorer}'s direct `router.navigate`
+   * (a read-only browse of a patient already loaded here, deliberately not a `Navigation` launch — see
+   * that method's doc block), this **is** an entry point into another secured function: it takes that
+   * function's lock and registers its own pill, exactly as a menu launch or a Patient Explorer row-open
+   * would.
+   */
+  private navigateToFunction(
+    functionCode: MidasFunctions,
+    patientOID: number,
+    encounterOID: number,
+    episodeOID: number,
+    navParams: {}
+  ): void {
+    const nv = new Navigation(
+      this.toastr,
+      this.toastService,
+      this.router,
+      this.authenticationService,
+      this.modalService,
+      this.openItems,
+      this.lockingService,
+      this.encounterService
+    );
+    nv.navigate(functionCode, patientOID, encounterOID, episodeOID, null, this.messageRef, null, navParams);
   }
 
   // ---------------------------------------------------------------------------
