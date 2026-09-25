@@ -1,5 +1,6 @@
 import { MidasFunctions } from 'projects/cm-midas-api';
 import { EncMove } from 'projects/cm-midas-api/model/encMove';
+import { PatLUResultsEncounter } from 'projects/cm-midas-api/model/patLUResultsEncounter';
 import { IDEntity, PillEntity } from 'src/cm-model/core';
 
 import { DeleteScope, DeleteScopeSource } from '../tabs/record-delete/delete-scope';
@@ -223,17 +224,12 @@ export interface MoveEncounterState {
 /**
  * The Merge Encounter tab's restorable state (task 18.26b).
  *
- * **Narrower than `MoveEncounterState` on purpose: it carries no PHI at all.** `getDataToStore()`
- * writes to *unencrypted* session storage, and the three cards this tab renders are built from
- * `PatMergeInfo.Items` — a **server-authored** `Prompt`/`Value` list. The client composes none of those
- * field names and therefore cannot know which row holds an SSN, a diagnosis or a privacy-blocked value,
- * so the sibling's trick of blanking two named fields (`SSNFrom` / `SSNTo`) has no equivalent here.
- *
- * The resolution is to persist **only the identifiers and the verdicts** and re-issue the three GETs on
- * restore. They are cheap, they already exist, and re-fetching re-runs
- * `[RequiredPermissions(MidasFunctions.MG)]` on the way back — a *stronger* guarantee than trusting a
- * client-writable store. Consequence to keep in mind: a restored pill shows its cards after the GETs
- * settle, not synchronously.
+ * Persists OIDs, verdicts, the patient's DOB / MRN (unavailable from `PatMergePatInfoGet`), and
+ * the two encounter lookup payloads (source of StartDate / EncounterType / FacilityName / Diagnosis
+ * displayed on the cards — `PatMergeEncInfoGet` does not return these named fields).
+ * The unstructured `PatMergeInfo.Items` lists are **not** stored: the client cannot know which
+ * server-authored row holds an SSN or a privacy-blocked value and therefore cannot sanitise them,
+ * so those cards are re-fetched on restore.
  *
  * `merging` and `loadingCard` are deliberately absent for the reason `MoveEncounterState` omits
  * `moving` / `loadingEncounter`: a restored pill is by definition not mid-request, and persisting `true`
@@ -272,6 +268,27 @@ export interface MergeEncounterState {
    * can only ever release its own.
    */
   mergeLockHeld: boolean;
+  /**
+   * DOB from the patient lookup payload (`PatientLookupDetails.BirthDate`).
+   * `PatMergePatInfoGet` does not return a DOB row, so this must be persisted to survive a pill
+   * round-trip. Mirrors the pattern established by `MoveEncounterState.sourcePatientDOB`.
+   */
+  pickedPatientDOB: string;
+  /**
+   * MRN / ID from the patient lookup payload (`PatientLookupDetails.IDNumber1`).
+   * Same reason as {@link pickedPatientDOB}.
+   */
+  pickedPatientMRN: string;
+  /**
+   * The lookup payload for the duplicate encounter. Provides StartDate / EncounterType / FacilityName /
+   * Diagnosis for card display — `PatMergeEncInfoGet` does not expose these as named fields. `null`
+   * when no duplicate has been picked.
+   */
+  selectedDuplicateLookup: PatLUResultsEncounter | null;
+  /**
+   * Same as {@link selectedDuplicateLookup} for the keeper encounter.
+   */
+  selectedKeeperLookup: PatLUResultsEncounter | null;
 }
 
 /**
