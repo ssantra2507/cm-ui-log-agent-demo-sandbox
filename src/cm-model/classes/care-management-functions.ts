@@ -15,6 +15,20 @@ export class PatientLookupOptions {
   SearchByQMNumber?: boolean;
   EventLabel?: string;
   RequireEpisode?: boolean;
+  /** Encounter OID to exclude from the lookup results — used by Merge Encounter to hide the
+   *  already-selected duplicate encounter when opening the keeper lookup, matching legacy's
+   *  `ptluparams.IncorrectEncounterOID` (`PatEncMerge.vb:1856`). */
+  IncorrectEncounterOID?: number;
+  /**
+   * When set, the lookup auto-loads this patient's data and encounters on open — the search
+   * form stays visible so the user can refine if needed, but the patient is already shown
+   * in results with their encounters pre-populated.
+   */
+  AutoLoadPatientOID?: number;
+  /** Pre-fills the Last Name search field when the lookup opens. */
+  InitialLastName?: string;
+  /** Pre-fills the First Name search field when the lookup opens. */
+  InitialFirstName?: string;
 }
 
 export class CMFunction {

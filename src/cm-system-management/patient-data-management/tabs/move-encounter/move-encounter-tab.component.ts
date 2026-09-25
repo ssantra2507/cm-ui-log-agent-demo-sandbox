@@ -414,6 +414,26 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
   }
 
   /**
+   * AB#1763182 (reopened): a patient picked here never showed up in the patient-lookup modal's own
+   * "Recent Patients" list on a later open — while picks made from patient-context modules did.
+   * `ModuleComponent.beforeOnInit()` calls `patientService.getPatDemo(patientOID, encounterOID)`
+   * (`GET /api/Patient/patientdemographics/{oid}/{oid}`) for every navigating module — this shell is
+   * `FeatureLevel.System` and deliberately skips `beforeOnInit()` entirely (no patient context of its
+   * own, see the class-level comment), so that call, which the server-side "recent" cache keys off of,
+   * never fires for a patient picked here. Fired here as a side effect only — the response is not
+   * needed and a failure must not block the pick itself, which is why this is fire-and-forget rather
+   * than routed through `subSink` (a page teardown mid-flight cancelling it is harmless either way).
+   */
+  private registerRecentPatientAccess(patientOID: number, encounterOID: number = 0): void {
+    if (!(patientOID > 0)) {
+      return;
+    }
+    this.patientService.getPatDemo(patientOID, encounterOID).subscribe({
+      error: (err) => console.error('Unable to register recent patient access', err),
+    });
+  }
+
+  /**
    * Applies a source-patient selection: releases any lock the previous selection held, replaces the
    * encounters table, and pre-selects the encounter the user picked in the modal.
    */
@@ -421,6 +441,7 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
     this.releaseCurrentLock();
 
     const patientOID = details?.OID ?? 0;
+    this.registerRecentPatientAccess(patientOID);
     this.sourcePatientOID.set(patientOID);
     this.sourcePatientLabel.set(details?.Name ?? '');
     this.sourcePatientDOB.set(details?.BirthDate ?? '');
@@ -604,6 +625,10 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
       this.openMessage(MOVE_ENCOUNTER_TITLE, SAME_PATIENT_MESSAGE, MessageIcon.error);
       return;
     }
+
+    // AB#1763182 (reopened): registers this pick with the server-side "recent" cache — see
+    // `registerRecentPatientAccess`'s own comment above `applySourcePatient`.
+    this.registerRecentPatientAccess(patientOID);
 
     // The lookup detail already carries Name/DOB, so the "Moving to" card's name/DOB render
     // immediately — no need to wait on a round trip for what the user just picked. MRN is different
