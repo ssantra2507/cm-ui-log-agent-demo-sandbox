@@ -37,8 +37,9 @@
   }
 
   .instruction-text {
-    color: #6c757d;
-    margin-bottom: 0.75rem;
+    color: var(--alloy-alias-color-text-subtle);
+    margin-bottom: 1.5rem;
+    font-size: 0.815rem;
   }
 }
 
@@ -120,6 +121,10 @@
 ::ng-deep .patient-info-link .sympl-tertiary-button--xs,
 .change-patient-link .sympl-tertiary-button--xs {
   padding: 0px;
+}
+
+.adjust-btm-margin {
+  margin-bottom: -0.5rem;
 }
 
 /* ── The irreversibility warning (no longer rendered; styles kept for reference) ─────────────── */

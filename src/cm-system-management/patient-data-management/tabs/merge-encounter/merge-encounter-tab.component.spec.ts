@@ -69,6 +69,9 @@ describe('MergeEncounterTabComponent', () => {
     Items: [],
   };
 
+  /** Minimum two-encounter payload that satisfies the duplicate-pick count gate (< 2 → blocked). */
+  const twoEncounters = [{ OID: 10 } as never, { OID: 11 } as never];
+
   const mockEncMerge = {
     getEncounterMergeInfo: jasmine.createSpy('getEncounterMergeInfo').and.returnValue(of(duplicateInfo)),
     getEncounterPatientInfo: jasmine.createSpy('getEncounterPatientInfo').and.returnValue(of(patientInfo)),
@@ -237,15 +240,58 @@ describe('MergeEncounterTabComponent', () => {
       expect(mockBsModalService.show).not.toHaveBeenCalled();
     });
 
-    it('should set the patient OID and capture name/DOB/MRN from the lookup payload', () => {
-      // loadPatientChip (getEncounterPatientInfo) is no longer called on patient pick —
-      // it fires only after the duplicate encounter is loaded (PatMergeEncInfoGet sets the
-      // session context IRIS needs). The chip shows name/DOB/MRN from the lookup payload directly.
-      pickPatient();
+    it('should set the patient OID and name/DOB from the lookup payload, but blank MRN (AB#1763182)', () => {
+      // IDNumber1 from the lookup payload can be SSN on some site configurations — never safe to
+      // show under an "MRN" label. MRN is blanked here and populated later from PatMergePatInfoGet.
+      component.openPatientPicker();
+      emitLookupResult({ OID: 100, Name: 'Richards,Irving', BirthDate: '8/3/1970', IDNumber1: '999-99-9999' });
 
       expect(component.patientOID()).toBe(100);
-      expect(mockEncMerge.getEncounterPatientInfo).not.toHaveBeenCalled();
-      expect(component.patientName()).toBe('Richards,Irving'); // from pickedPatientName signal
+      expect(component.pickedPatientDOB()).toBe('8/3/1970');
+      expect(component.pickedPatientMRN()).toBe('');   // NOT IDNumber1 — could be SSN
+      expect(component.patientName()).toBe('Richards,Irving');
+    });
+
+    it('should populate MRN from PatMergePatInfoGet Items once loadPatientChip resolves', () => {
+      const infoWithMRN: PatMergeInfo = {
+        ...patientInfo,
+        Items: [{ Prompt: 'MRN', Value: 'MRN-12345' }, { Prompt: 'Facility', Value: 'MMC' }],
+      };
+      mockEncMerge.getEncounterPatientInfo.and.returnValue(of(infoWithMRN));
+
+      pickPatient();
+      component.openDuplicateLookup();
+      emitLookupResult({ OID: 100, SelectedEncounter: { OID: 10 } as never, Encounters: twoEncounters });
+
+      expect(component.pickedPatientMRN()).toBe('MRN-12345');
+    });
+
+    it('should leave MRN blank when no MRN-like item is in PatMergePatInfoGet Items', () => {
+      const infoNoMRN: PatMergeInfo = {
+        ...patientInfo,
+        Items: [{ Prompt: 'Facility', Value: 'MMC' }, { Prompt: 'Payer', Value: 'Blue Cross' }],
+      };
+      mockEncMerge.getEncounterPatientInfo.and.returnValue(of(infoNoMRN));
+
+      pickPatient();
+      component.openDuplicateLookup();
+      emitLookupResult({ OID: 100, SelectedEncounter: { OID: 10 } as never, Encounters: twoEncounters });
+
+      expect(component.pickedPatientMRN()).toBe('');
+    });
+
+    it('should not show a blocked MRN value', () => {
+      const infoBlocked: PatMergeInfo = {
+        ...patientInfo,
+        Items: [{ Prompt: 'MRN', Value: '<Blocked>' }],
+      };
+      mockEncMerge.getEncounterPatientInfo.and.returnValue(of(infoBlocked));
+
+      pickPatient();
+      component.openDuplicateLookup();
+      emitLookupResult({ OID: 100, SelectedEncounter: { OID: 10 } as never, Encounters: twoEncounters });
+
+      expect(component.pickedPatientMRN()).toBe('');
     });
 
     it('should open the duplicate pick only once a patient exists', () => {
@@ -295,7 +341,7 @@ describe('MergeEncounterTabComponent', () => {
     beforeEach(() => {
       pickPatient();
       component.openDuplicateLookup();
-      emitLookupResult({ OID: 100, Name: 'Richards,Irving', SelectedEncounter: { OID: 10 } as never });
+      emitLookupResult({ OID: 100, Name: 'Richards,Irving', SelectedEncounter: { OID: 10 } as never, Encounters: twoEncounters });
     });
 
     it('should set the duplicate OID and keep the patient picked at stage 0', () => {
@@ -317,7 +363,7 @@ describe('MergeEncounterTabComponent', () => {
 
       component.openDuplicateLookup();
       // The payload's own OID matches, so only the loaded card can catch this.
-      emitLookupResult({ OID: 100, SelectedEncounter: { OID: 11 } as never });
+      emitLookupResult({ OID: 100, SelectedEncounter: { OID: 11 } as never, Encounters: twoEncounters });
 
       expect(component.duplicateEncounterOID()).toBe(0);
       expect(component.duplicateEncounter()).toBeNull();
@@ -335,7 +381,7 @@ describe('MergeEncounterTabComponent', () => {
       component.keeperEncounter.set(keeperInfo);
 
       component.openDuplicateLookup();
-      emitLookupResult({ OID: 100, SelectedEncounter: { OID: 11 } as never });
+      emitLookupResult({ OID: 100, SelectedEncounter: { OID: 11 } as never, Encounters: twoEncounters });
 
       expect(component.duplicateEncounterOID()).toBe(11);
       expect(component.keeperEncounterOID()).toBe(0);
@@ -350,13 +396,38 @@ describe('MergeEncounterTabComponent', () => {
       expect(lastMessageArgs().message).toBe(NO_DUPLICATE_SELECTED_MESSAGE);
     });
 
+    it('should block the pick and show the no-merge modal when the patient has fewer than 2 encounters', () => {
+      // api/Patient/lookup returns only 1 encounter — not enough for a merge (needs duplicate + keeper).
+      mockBsModalService.show.calls.reset();
+      component.openDuplicateLookup();
+      emitLookupResult({
+        OID: 100,
+        SelectedEncounter: { OID: 11 } as never,
+        Encounters: [{ OID: 11 } as never],
+      });
+
+      expect(component.duplicateEncounterOID()).toBe(10); // previous pick unchanged
+      expect(lastMessageArgs().message).toBe(NO_MERGEABLE_ENCOUNTER_MESSAGE);
+    });
+
+    it('should allow the pick when the patient has 2 or more encounters', () => {
+      component.openDuplicateLookup();
+      emitLookupResult({
+        OID: 100,
+        SelectedEncounter: { OID: 11 } as never,
+        Encounters: [{ OID: 11 } as never, { OID: 12 } as never],
+      });
+
+      expect(component.duplicateEncounterOID()).toBe(11);
+    });
+
     it('should leave stage 0\'s patient intact when the card reports no PatientOID (D-10 / CF-024)', () => {
       // A server card with PatientOID 0 is not an instruction to zero the patient — the merge lock is
       // taken with that OID, so losing it would turn a valid merge into `PatMergeLock(0, 0, …)`.
       mockEncMerge.getEncounterMergeInfo.and.returnValue(of({ ...duplicateInfo, PatientOID: 0 }));
 
       component.openDuplicateLookup();
-      emitLookupResult({ OID: 100, SelectedEncounter: { OID: 12 } as never });
+      emitLookupResult({ OID: 100, SelectedEncounter: { OID: 12 } as never, Encounters: twoEncounters });
 
       expect(component.duplicateEncounterOID()).toBe(12);
       expect(component.patientOID()).toBe(100);
@@ -369,7 +440,7 @@ describe('MergeEncounterTabComponent', () => {
 
       pickPatient();
       component.openDuplicateLookup();
-      emitLookupResult({ OID: 100, SelectedEncounter: { OID: 10 } as never });
+      emitLookupResult({ OID: 100, SelectedEncounter: { OID: 10 } as never, Encounters: twoEncounters });
 
       expect(component.keeperPickAllowed()).toBeFalse();
       expect(component.refusalMessage()).toBe(NO_MERGEABLE_ENCOUNTER_MESSAGE);
@@ -381,10 +452,31 @@ describe('MergeEncounterTabComponent', () => {
 
       pickPatient();
       component.openDuplicateLookup();
-      emitLookupResult({ OID: 100, SelectedEncounter: { OID: 10 } as never });
+      emitLookupResult({ OID: 100, SelectedEncounter: { OID: 10 } as never, Encounters: twoEncounters });
 
       expect(component.keeperPickAllowed()).toBeFalse();
       expect(mockToastService.ErrorToast).toHaveBeenCalled();
+    });
+
+    it('should enable the keeper pick even when loadCard resolves before checkEligible (race condition)', () => {
+      // Simulate race: checkEligible resolves AFTER loadCard has already set duplicateEncounter.
+      // The fix: checkEligibility checks duplicateEncounter() !== null and sets keeperPickAllowed.
+      const eligibleSubject = new Subject<boolean>();
+      mockEncMerge.checkEligible.and.returnValue(eligibleSubject.asObservable());
+
+      pickPatient();
+      component.openDuplicateLookup();
+      emitLookupResult({ OID: 100, SelectedEncounter: { OID: 10 } as never, Encounters: twoEncounters });
+
+      // At this point loadCard has synchronously resolved (of(duplicateInfo)) but
+      // checkEligible hasn't emitted yet — keeperPickAllowed is still false.
+      expect(component.keeperPickAllowed()).toBeFalse();
+
+      // Now eligibility resolves — the race-condition guard should set keeperPickAllowed.
+      eligibleSubject.next(true);
+      eligibleSubject.complete();
+
+      expect(component.keeperPickAllowed()).toBeTrue();
     });
   });
 
@@ -392,7 +484,7 @@ describe('MergeEncounterTabComponent', () => {
     beforeEach(() => {
       pickPatient();
       component.openDuplicateLookup();
-      emitLookupResult({ OID: 100, SelectedEncounter: { OID: 10 } as never });
+      emitLookupResult({ OID: 100, SelectedEncounter: { OID: 10 } as never, Encounters: twoEncounters });
       mockEncMerge.getEncounterMergeInfo.and.returnValue(of(keeperInfo));
       mockBsModalService.show.calls.reset();
     });
@@ -444,7 +536,7 @@ describe('MergeEncounterTabComponent', () => {
 
     it('should refuse the duplicate encounter as its own keeper', () => {
       component.openKeeperLookup();
-      emitLookupResult({ OID: 100, SelectedEncounter: { OID: 10 } as never });
+      emitLookupResult({ OID: 100, SelectedEncounter: { OID: 10 } as never, Encounters: twoEncounters });
 
       expect(component.keeperEncounterOID()).toBe(0);
       expect(lastMessageArgs().message).toBe(SAME_ENCOUNTER_MESSAGE);
@@ -636,7 +728,7 @@ describe('MergeEncounterTabComponent', () => {
 
       pickPatient();
       component.openDuplicateLookup();
-      emitLookupResult({ OID: 100, SelectedEncounter: { OID: 10 } as never });
+      emitLookupResult({ OID: 100, SelectedEncounter: { OID: 10 } as never, Encounters: twoEncounters });
 
       expect(emissions.length).toBeGreaterThan(1);
       expect(emissions[emissions.length - 1].duplicateEncounterOID).toBe(10);
@@ -707,6 +799,42 @@ describe('MergeEncounterTabComponent', () => {
       component.ngOnDestroy();
 
       expect(emitted).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('LOOKUP NAME PRE-FILL (buildInitialNameOptions)', () => {
+    it('should split "LAST,FIRST" into InitialLastName and InitialFirstName when autoLoadPatientOID > 0', () => {
+      component.patientOID.set(100);
+      component.pickedPatientName.set('Richards,Irving');
+      component.duplicateEncounterOID.set(10);
+      component.keeperPickAllowed.set(true);
+
+      component.openKeeperLookup();
+
+      const options = mockBsModalService.show.calls.mostRecent()?.args[1]?.initialState?.cmFunction?.LookupOptions;
+      expect(options?.InitialLastName).toBe('Richards');
+      expect(options?.InitialFirstName).toBe('Irving');
+    });
+
+    it('should handle a name with no comma by using the whole string as LastName', () => {
+      component.patientOID.set(100);
+      component.pickedPatientName.set('Richards');
+      component.keeperPickAllowed.set(true);
+      component.duplicateEncounterOID.set(10);
+
+      component.openKeeperLookup();
+
+      const options = mockBsModalService.show.calls.mostRecent()?.args[1]?.initialState?.cmFunction?.LookupOptions;
+      expect(options?.InitialLastName).toBe('Richards');
+      expect(options?.InitialFirstName).toBeUndefined();
+    });
+
+    it('should not add name options when autoLoadPatientOID is 0 (patient pick)', () => {
+      component.openPatientPicker();
+
+      const options = mockBsModalService.show.calls.mostRecent()?.args[1]?.initialState?.cmFunction?.LookupOptions;
+      expect(options?.InitialLastName).toBeUndefined();
+      expect(options?.InitialFirstName).toBeUndefined();
     });
   });
 
