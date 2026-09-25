@@ -1,17 +1,12 @@
 /*
-  Page frame — same flex chain as files-and-interfaces.component.scss (page -> content -> ... ->
-  .tabs-container -> sympl-tabs -> .sympl-tabs__content), so each tab's own grid (see
-  processors-tab/disks-tab/databases-tab .component.scss) scrolls in place instead of the whole page
-  growing. `min-height: 0` at every level is what lets a flex child shrink below its content's natural
-  height rather than pushing the ancestor above it taller than the real viewport — without it, each of
-  these divs would just grow to fit the (now internally-scrollable) grid anyway, and the page-level
-  scrollbar the fix is meant to remove would still appear.
-
-  This chain is also what ProcessorsTabComponent/DisksTabComponent/DatabasesTabComponent.
-  recalculateMaxHeight measures against (`.closest('.sympl-tabs__content')`) — without it,
-  `.sympl-tabs__content` has no real bound of its own (Alloy's compiled `sympl-tab.css` gives it none),
-  so the measurement would just echo back the grid's own unbounded height instead of the true available
-  space.
+  Page frame — same flex chain as display-jobs.component.scss (page -> content -> ... ->
+  .tabs-container -> sympl-tabs -> .sympl-tabs__content -> .sympl-tab--selected), so each tab's own grid
+  (see processors-tab/disks-tab/databases-tab .component.scss, which each `@include scrollableGrid(...)`)
+  scrolls in place instead of the whole page growing. `min-height: 0` at every level is what lets a flex
+  child shrink below its content's natural height rather than pushing the ancestor above it taller than
+  the real viewport — without it, each of these divs would just grow to fit the (now
+  internally-scrollable) grid anyway, and the page-level scrollbar the fix is meant to remove would still
+  appear.
 
   `:host { height: 100% }` constrains the component to its routing container (the same height constraint
   message-board.component.scss uses) so the footer stays visible at all zoom levels.
@@ -128,20 +123,15 @@
     overflow: hidden !important;
   }
 
-  // In-flow footer with Cancel button — mirrors message-board.component.scss's
-  // `.message-board-footer`. The grid's scrollHeight="flex" needs this strip to consume flex space
-  // instead of overlaying it. Negative margin bleeds past .padding-content's 3.5rem horizontal padding
-  // so the divider extends to full width. `margin-top` creates spacing between tabs and footer.
-  .processor-status-footer {
+  // In-flow footer with Cancel button. `.bottom-buttons` is the class the template actually carries
+  // (the class name used here previously, `.processor-status-footer`, was never on the template — dead
+  // CSS). `flex: 0 0 auto` keeps it fixed-height so the grid's `scrollHeight="flex"` consumes the rest of
+  // the flex space instead of overlaying it. `margin-top`/`margin-bottom` give it breathing room above
+  // (off the grid) and below (off the app shell's pinned open-items pill strip), matching
+  // files-and-interfaces.component.scss's `.bottom-buttons { margin-top: 1.8rem }` convention.
+  .bottom-buttons {
     flex: 0 0 auto;
-    margin: 0.75rem -3.5rem 0;
-    padding: 0 3.5rem;
-
-    // layout.component.scss stretches .global-actions to 100vw for fixed footers; this one is in flow,
-    // and 100vw would push Cancel under the side panel.
-    &.global-actions {
-      width: auto;
-    }
+    margin-top: 0.75rem;
 
     sympl-tertiary-button {
       ::ng-deep button {
@@ -174,9 +164,31 @@
     .sympl-tabs__content {
       flex: 1 1 auto;
       min-height: 0;
-      // No overflow here — each tab's own grid (.psm-table-wrapper) handles scrolling
+      // No overflow here — each tab's own grid (.psm-tab__grid) handles scrolling
       overflow: hidden;
       max-height: 100%;
+    }
+
+    // The chain has to continue INTO the Alloy tab wrapper itself: `sympl-tab.css` ships
+    // `.sympl-tab--selected { display: block; }`, a plain block box with no height of its own, so a
+    // `height: 100%` on the projected tab component below never has anything to resolve against.
+    // Mirrors display-jobs.component.scss's identical block — see that file's comment for the full
+    // DOM-inspection detail (the class actually lands on `<sympl-segment>`, and Stencil's scoped-slot
+    // polyfill wraps the slotted tab component in a bare, class-less `<div>` one level below that).
+    .sympl-tab--selected {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 auto;
+      min-height: 0;
+      height: 100%;
+
+      > div {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 auto;
+        min-height: 0;
+        height: 100%;
+      }
     }
   }
 }
