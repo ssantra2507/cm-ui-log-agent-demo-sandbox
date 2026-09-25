@@ -1188,6 +1188,26 @@ describe('SystemSecurityComponent', () => {
       expect(group(SystemSecurityTabId.SecurityDefinition).dirty).toBeFalse();
     });
 
+    it('never leaves the root form dirty when every dirtyTabIds entry fails its own eligibility check', () => {
+      // A real, accessible tab id that the restoring instance never actually loaded — e.g. tampered
+      // session storage where dirtyTabIds and loadedTabIds have drifted apart. Before the fix,
+      // `theForm.markAsDirty()` ran unconditionally whenever `dirtyTabIds` was non-empty, so the root
+      // group ended up dirty even though no child group ever did — a false "Unsaved Changes" prompt
+      // on Cancel with nothing for Save to actually act on.
+      create();
+      component.ngOnInit();
+      const stored = (component as any).getDataToStore();
+      stored.dirtyTabIds = [SystemSecurityTabId.SecureComments];
+      stored.loadedTabIds = [];
+
+      const restored = create();
+      restored.ngOnInit();
+      (restored as any).assignDataFromStorage(stored);
+
+      expect(restored.theForm.dirty).toBeFalse();
+      expect(group(SystemSecurityTabId.SecureComments)?.dirty).toBeFalse();
+    });
+
     it(
       'AB#1764018 — Save reports only the tab actually edited after a leave-and-return round trip, ' +
         'not every tab that was merely loaded',

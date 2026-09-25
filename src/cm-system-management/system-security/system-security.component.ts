@@ -1468,15 +1468,19 @@ export class SystemSecurityComponent
     // which tab. Editing only Comments Security Maintenance, visiting Confidentiality Statement, then
     // leaving and returning re-dirtied both, plus the auto-loaded Security Parameters tab — so Save's
     // "changes on multiple tabs" modal named all three even though only one was ever touched.
-    const dirtyTabIds = (stored.dirtyTabIds ?? []).filter(isAccessibleTabId);
-    if (dirtyTabIds.length > 0) {
+    // `dirtyTabIds` is untrusted input like everything else restored above, so `isAccessibleTabId`
+    // alone does not guarantee every entry is still one this instance can actually mark: eligibility
+    // (loaded and not read-only) is resolved fully BEFORE touching `theForm`, so a stored id that no
+    // longer qualifies can never leave the root group dirty with no child group to match it.
+    const eligibleDirtyGroups = (stored.dirtyTabIds ?? [])
+      .filter(isAccessibleTabId)
+      .filter((id) => this.loadedTabs.has(id) && !this.readOnlyTabs.has(id))
+      .map((id) => this.tabForm(id))
+      .filter((group): group is UntypedFormGroup => !!group);
+
+    if (eligibleDirtyGroups.length > 0) {
       this.theForm.markAsDirty();
-      dirtyTabIds.forEach((id) => {
-        const group = this.tabForm(id);
-        if (group && this.loadedTabs.has(id) && !this.readOnlyTabs.has(id)) {
-          group.markAsDirty();
-        }
-      });
+      eligibleDirtyGroups.forEach((group) => group.markAsDirty());
     }
   }
 
