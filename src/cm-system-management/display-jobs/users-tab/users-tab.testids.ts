@@ -5,6 +5,7 @@ export const UsersTabTestIds = {
   sortStatus: 'display-jobs-users-sort-status',
   sortArea: 'display-jobs-users-sort-area',
   sortIdleTime: 'display-jobs-users-sort-idle-time',
+  sortSessionId: 'display-jobs-users-sort-session-id',
   sortWorkstation: 'display-jobs-users-sort-workstation',
   sortIpAddress: 'display-jobs-users-sort-ip-address',
   sortServer: 'display-jobs-users-sort-server',
