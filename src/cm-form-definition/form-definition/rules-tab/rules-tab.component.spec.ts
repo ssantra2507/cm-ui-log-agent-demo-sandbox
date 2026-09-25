@@ -1,11 +1,12 @@
 import { SimpleChange, SimpleChanges, NO_ERRORS_SCHEMA, signal, computed } from '@angular/core';
-import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
+import { ComponentFixture, fakeAsync, flush, TestBed, tick } from '@angular/core/testing';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { of, Subject } from 'rxjs';
 import { RulesTabComponent } from './rules-tab.component';
 import { RulesTabService, RuleBuilderMode } from 'src/cm-services/core/rules-tab.service';
 import { RuleAction, UserFormDefnRule } from 'projects/cm-midas-api';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -636,17 +637,20 @@ describe('RulesTabComponent', () => {
       expect(svc.buildNewRuleGroup).not.toHaveBeenCalled();
     });
 
-    it('should block and show error when an existing rule is invalid', () => {
+    it('should block and show the error toast when an existing rule is invalid', fakeAsync(() => {
+      const toastSpy = spyOn(TestBed.inject(ToastNotificationService), 'genericToast');
       const invalidRow = makeRuleGroup({ Name: '' });
       invalidRow.get('Name')!.setErrors({ required: true });
       component.theForm = makeForm([invalidRow]);
       component.selectedIndex = 0;
 
       component.onAddRuleMenu('AddTop');
+      flush();
 
-      expect(component['openMessage']).toHaveBeenCalled();
+      expect(toastSpy).toHaveBeenCalled();
+      expect(component['openMessage']).not.toHaveBeenCalled();
       expect(svc.buildNewRuleGroup).not.toHaveBeenCalled();
-    });
+    }));
 
     it('should insert at index 0 for AddTop key', () => {
       component.theForm = makeForm([makeRuleGroup({ Name: 'Existing' })]);
@@ -887,7 +891,7 @@ describe('RulesTabComponent', () => {
 
       const mockInstance = {
         getVisibleRows: () => [{ rowType: 'data', data: row }],
-        selectRows: jasmine.createSpy('selectRows'),
+        navigateToRow: jasmine.createSpy('navigateToRow'),
         clearSelection: jasmine.createSpy('clearSelection'),
       };
       component['grid'] = { instance: mockInstance } as any;
@@ -906,7 +910,7 @@ describe('RulesTabComponent', () => {
 
       const mockInstance = {
         getVisibleRows: () => [{ rowType: 'data', data: row }],
-        selectRows: jasmine.createSpy('selectRows'),
+        navigateToRow: jasmine.createSpy('navigateToRow'),
         clearSelection: jasmine.createSpy('clearSelection'),
       };
       component['grid'] = { instance: mockInstance } as any;
@@ -921,7 +925,7 @@ describe('RulesTabComponent', () => {
       component.isInquiry = false;
       const mockInstance = {
         getVisibleRows: () => [],
-        selectRows: jasmine.createSpy('selectRows'),
+        navigateToRow: jasmine.createSpy('navigateToRow'),
         clearSelection: jasmine.createSpy('clearSelection'),
       };
       component['grid'] = { instance: mockInstance } as any;
@@ -941,7 +945,7 @@ describe('RulesTabComponent', () => {
       component.theForm = makeForm([makeRuleGroup()]);
       const mockInstance = {
         getVisibleRows: () => [{ rowType: 'header', data: null }],
-        selectRows: jasmine.createSpy('selectRows'),
+        navigateToRow: jasmine.createSpy('navigateToRow'),
         clearSelection: jasmine.createSpy('clearSelection'),
       };
       component['grid'] = { instance: mockInstance } as any;
@@ -962,7 +966,7 @@ describe('RulesTabComponent', () => {
           { rowType: 'data', data: r2 },
           { rowType: 'data', data: r3 },
         ],
-        selectRows: jasmine.createSpy('selectRows'),
+        navigateToRow: jasmine.createSpy('navigateToRow'),
         clearSelection: jasmine.createSpy('clearSelection'),
       };
       component['grid'] = { instance: mockInstance } as any;
@@ -983,7 +987,7 @@ describe('RulesTabComponent', () => {
           { rowType: 'data', data: r1 },
           { rowType: 'data', data: r2 },
         ],
-        selectRows: jasmine.createSpy('selectRows'),
+        navigateToRow: jasmine.createSpy('navigateToRow'),
         clearSelection: jasmine.createSpy('clearSelection'),
       };
       component['grid'] = { instance: mockInstance } as any;
@@ -1003,7 +1007,7 @@ describe('RulesTabComponent', () => {
           { rowType: 'data', data: r1 },
           { rowType: 'data', data: r2 },
         ],
-        selectRows: jasmine.createSpy('selectRows'),
+        navigateToRow: jasmine.createSpy('navigateToRow'),
         clearSelection: jasmine.createSpy('clearSelection'),
       };
       component['grid'] = { instance: mockInstance } as any;
@@ -1021,7 +1025,7 @@ describe('RulesTabComponent', () => {
           { rowType: 'data', data: r1 },
           { rowType: 'data', data: null }, // target resolves to indexOf=-1
         ],
-        selectRows: jasmine.createSpy('selectRows'),
+        navigateToRow: jasmine.createSpy('navigateToRow'),
         clearSelection: jasmine.createSpy('clearSelection'),
       };
       component['grid'] = { instance: mockInstance } as any;
@@ -2074,7 +2078,7 @@ describe('RulesTabComponent', () => {
           { rowType: 'data', data: r1 },
           { rowType: 'data' }, // no data property
         ],
-        selectRows: jasmine.createSpy('selectRows'),
+        navigateToRow: jasmine.createSpy('navigateToRow'),
         clearSelection: jasmine.createSpy('clearSelection'),
       };
       component['grid'] = { instance: mockInstance } as any;
@@ -2093,7 +2097,7 @@ describe('RulesTabComponent', () => {
           { rowType: 'data', data: r1 },
           { rowType: 'data', data: orphan }, // target is truthy but indexOf returns -1
         ],
-        selectRows: jasmine.createSpy('selectRows'),
+        navigateToRow: jasmine.createSpy('navigateToRow'),
         clearSelection: jasmine.createSpy('clearSelection'),
       };
       component['grid'] = { instance: mockInstance } as any;
@@ -2256,7 +2260,7 @@ describe('RulesTabComponent', () => {
       component['grid'] = {
         instance: {
           getVisibleRows: () => undefined as any,
-          selectRows: jasmine.createSpy('selectRows'),
+          navigateToRow: jasmine.createSpy('navigateToRow'),
           clearSelection: jasmine.createSpy('clearSelection'),
         },
       } as any;
