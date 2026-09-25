@@ -9,22 +9,29 @@
 }
 
 /*
- * Modal chrome: the modal header already provides the divider, so drop the rule and the outer pad. The
- * left border is the card edge the prototype runs the full height of the previewed form, so it belongs on
- * this container rather than on `.focus-card` (which starts below the tools row).
+ * Modal chrome: the modal header already provides the divider, so drop the rule and the outer pad. No
+ * left border either - the handoff frame has the previewed form running flush inside the modal, with the
+ * header's bottom rule as the only divider.
  */
 .form-divide-embedded {
   padding: 0;
 
   /*
+   * This container is the modal's `padding-content` - the repo's scroll pattern (see `.scrollbar` +
+   * `.padding-content` in `cm-encounter/emergency-room`, `cm-encounter/observation` and
+   * `cm-case-management/discharge-planning`): the scroll container owns vertical padding only and
+   * reserves the scrollbar gutter, and the symmetric horizontal padding lives on the wrapper *inside*
+   * it. That is what keeps the content's left and right gaps equal - the scrollbar sits in the
+   * reserved gutter beside this box rather than eating into its right side.
+   *
+   * 12px matches the modal header's sides, so the previewed form lines up under the title.
+   *
    * `!important` is needed, not preference: the same element carries the global `.ipad-container-padding`
-   * (`cm-core/styles/module-form.scss`), whose 20px left/right are `!important`, so an unflagged
-   * `padding: 0` here loses on those two sides. The modal body band owns the horizontal inset now, so
-   * this container must sit flush against its own border.
+   * (`cm-core/styles/module-form.scss`), whose 20px left/right are `!important`, so unflagged values
+   * here lose on those two sides.
    */
-  padding-left: 0 !important;
-  padding-right: 0 !important;
-  @include border(--alloy-alias-color-border-midtone, 'left');
+  padding-left: 0.75rem !important;
+  padding-right: 0.75rem !important;
 }
 
 /*

@@ -29,25 +29,44 @@
   min-height: 0;
 }
 
+/*
+ * 12px left and 16/17px top/bottom, per the handoff frame (Figma node 17639:126845); 24px on the right
+ * so the close icon clears the modal edge by more than the design's 12px.
+ */
 .form-preview-modal-header {
   align-items: center;
   display: flex;
   flex: 0 0 auto;
-  gap: 0.5rem;
-  /* 48px on the right, not 24, matching the footer: the body band between gives part of its right inset
-     up to the scrollbar gutter, so the pinned header and footer need the extra to line up with content. */
-  padding: 1rem 3rem 1rem 1.5rem;
-  /* Divider under the title band, per the prototype - full-bleed, unlike the footer's inset
+  gap: 0.75rem;
+  padding: 1rem 1.5rem 1.0625rem 0.75rem;
+  /* Divider under the title band, per the design - full-bleed, unlike the footer's inset
      `.form-preview-modal-separator` below, but the same token so the two band edges read as a pair. */
   @include border(--alloy-alias-color-border-midtone, 'bottom');
 }
 
-.form-preview-modal-title {
-  @include typography-content('headingsm', --alloy-alias-color-text-strong);
-  flex: 1 1 auto;
+/*
+ * The back affordance: a bare 24px icon in a 4px box, no button chrome (Figma node 17639:126850). It
+ * dismisses the modal, so it needs no separate handler from `X`.
+ */
+.form-preview-modal-back {
+  background: transparent;
+  border: 0;
+  border-radius: 0.25rem;
+  display: flex;
+  flex-shrink: 0;
+  padding: 0.25rem;
 
-  /* `headingsm` is 20px, which is the design's size; only the leading differs (30px, not the token's). */
-  line-height: 1.875rem;
+  .si {
+    color: var(--alloy-alias-color-graphic-default);
+    font-size: 1.5rem;
+    line-height: 1.5rem;
+  }
+}
+
+.form-preview-modal-title {
+  /* `bodyxlbold` is the design's `Body/Extra Large - Bold` - 18px/24px Lato Bold, `text/strong`. */
+  @include typography-content('bodyxlbold', --alloy-alias-color-text-strong);
+  flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -87,10 +106,22 @@
   overflow-x: hidden;
   overflow-y: auto;
 
-  /* 24px on three sides; no bottom pad - the footer band below owns that gap. The scrollbar's gutter is
-     taken at this box's inner border edge, so it still sits flush with the modal's right edge and only
-     the content is inset from it. */
-  padding: 1.5rem 1.5rem 0;
+  /*
+   * Vertical padding only, as the repo's scroll pattern requires (`.scrollbar` in
+   * `cm-encounter/observation`, `cm-encounter/emergency-room`, `cm-case-management/discharge-planning`):
+   * a scroll container that also carries horizontal padding is where the left/right asymmetry comes
+   * from, because the scrollbar is taken out of that same content box. The 12px sides live on the
+   * renderer's own `.form-divide-embedded` inside this band instead - the `padding-content` half of the
+   * pattern. No bottom pad either: the footer band owns that gap.
+   */
+  padding: 1.5rem 0 0;
+
+  /*
+   * Reserves the scrollbar's strip whether or not the content overflows, so the previewed form does not
+   * shift sideways as soon as a form is long enough to scroll - the same reason the three pages above
+   * set it.
+   */
+  scrollbar-gutter: stable;
 
   /* `ngx-spinner` at `[fullScreen]="false"` positions itself against the nearest positioned ancestor. */
   position: relative;
@@ -109,9 +140,9 @@ cm-form-preview-form {
   flex: 0 0 auto;
   flex-direction: column;
   gap: 1rem;
-  /* 48px on the right - 12px more than the header's 36px, so the buttons clear the scrollbar gutter and
-     still read as inset from the modal edge rather than tucked against it. */
-  padding: 1px 3rem 1.5rem 1.5rem;
+  /* 36px left, 48px right: the extra 12px on the right is the scrollbar gutter the body band above
+     reserves, so the buttons read as inset from the modal edge rather than tucked against it. */
+  padding: 1px 3rem 1.5rem 2.25rem;
 }
 
 .form-preview-modal-separator {
