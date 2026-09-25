@@ -3645,6 +3645,24 @@ describe('FormDefinitionComponent', () => {
       expect(headerSpy).toHaveBeenCalled();
       expect(component.onSettingChanged).not.toHaveBeenCalled();
     });
+
+    /** `preview` is exempt from the inquiry lock — a read-only definition can still toggle its rules. */
+    it('should apply preview in inquiry mode without dirtying the definition', () => {
+      component['isInquiryMode'] = true;
+      component.preview = false;
+      spyOn(component, 'onSettingChanged');
+      const syncSpy = spyOn(component as any, 'syncToggleElement');
+      const event = { detail: true } as any;
+
+      component.onSettingToggle('preview', event);
+
+      expect(component.theForm.get('preview').value).toBe(true);
+      expect(component.preview).toBe(true);
+      // `detectChanges()` re-renders the toggle, whose re-emitted `symplvalue` re-enters and syncs to the
+      // *new* value (see `syncToggleElement`) - what must never happen is a revert to the old one.
+      expect(syncSpy.calls.allArgs().some(([, value]) => value === false)).toBe(false);
+      expect(component.onSettingChanged).not.toHaveBeenCalled();
+    });
   });
 
   // ====== syncToggleElement ======

@@ -207,12 +207,16 @@
                           ></sympl-toggle>
                           <span class="settings-option-name">Display inactive items</span>
                         </div>
+                        <!--
+                          No `[disabled]` on this one: `preview` is never persisted and never dirties
+                          the form, so it stays live in inquiry mode - a read-only definition can still
+                          be previewed with or without its rules.
+                        -->
                         <div class="settings-option">
                           <sympl-toggle
                             name="chkPreview"
                             class="settings-toggle"
                             read-only="false"
-                            [disabled]="isInquiryMode ? true : false"
                             [attr.value]="preview"
                             (symplvalue)="onSettingToggle('preview', $event)"
                             [attr.data-testid]="testIds.chkPreview"

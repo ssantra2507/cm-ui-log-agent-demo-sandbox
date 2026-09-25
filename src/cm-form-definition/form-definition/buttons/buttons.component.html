@@ -4,13 +4,18 @@
     <div class="col-md-12">
       <div class="float-end">
         @if (isInquiryMode) {
+        <!--
+          No `button-pad` here: that margin is the gap *between* buttons, and `Close` is the only one in
+          inquiry mode - with it, `Close` stopped 16px short of the card's right edge, where `Save & close`
+          (which carries no `button-pad` either) sits in edit mode.
+        -->
         <sympl-secondary-button
           tabindex="97"
-          class="button-pad"
           (click)="onCancel()"
           size="sm"
           text="Close"
           icon=""
+          [attr.data-testid]="testIds.closeBtn"
         >
         </sympl-secondary-button>
         } @else {

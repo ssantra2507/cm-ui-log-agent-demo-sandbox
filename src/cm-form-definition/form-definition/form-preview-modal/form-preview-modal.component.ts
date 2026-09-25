@@ -44,7 +44,7 @@ import { FormPreviewModalTestIds } from './form-preview-modal.testids';
 })
 export class FormPreviewModalComponent {
   /** data-testid values */
-  public readonly testIds: Readonly<Record<string, string>> = FormPreviewModalTestIds;
+  public readonly testIds = FormPreviewModalTestIds;
   /** iOS footer padding helper, matching the other Form Definition modals */
   public readonly isIOSDevice = isIOSDevice;
 
@@ -99,9 +99,16 @@ export class FormPreviewModalComponent {
 
   private readonly cdRef = inject(ChangeDetectorRef);
 
-  /** @returns the modal title */
+  /**
+   * @returns the header title
+   *
+   * The design's header is a *back affordance*, not a record label - "Back to Focus Study Form" next to
+   * the arrow (Figma node 17639:126851). The definition's own name is not repeated here: the renderer
+   * already shows it in the study title / `Date` / `Focus ID` strip at the top of the body band, which
+   * is why `studyName` no longer feeds this getter.
+   */
   public get headerText(): string {
-    return this.studyName ? `Form Preview: ${this.studyName}` : 'Form Preview';
+    return 'Back to Focus Study Form';
   }
 
   /**

@@ -5,6 +5,21 @@
 -->
 <div class="form-preview-modal-shell">
   <div class="form-preview-modal-header">
+    <!--
+      Back arrow + title, per the handoff frame (Figma `Menu Structure - Form Designer - HANDOFF`,
+      node 17639:126845). The arrow is the same dismiss as `X` / `Cancel` - the preview sits over the
+      definition screen, so "back" is the modal closing. Its label is a bare `Back`, not `headerText`: the
+      title beside it already reads that text, and naming the button the same made a screen reader say it twice.
+    -->
+    <button
+      type="button"
+      class="form-preview-modal-back"
+      aria-label="Back"
+      (click)="cancel()"
+      [attr.data-testid]="testIds.backBtn"
+    >
+      <i class="si si-arrow-left"></i>
+    </button>
     <span class="form-preview-modal-title" [attr.data-testid]="testIds.title">{{ headerText }}</span>
     <button
       type="button"
@@ -45,6 +60,7 @@
       (loadFailed)="onLoadFailed($event)"
       (formTypeChange)="onFormType($event)"
       (completedChange)="onCompletedChange($event)"
+      [attr.data-testid]="testIds.renderer"
     ></cm-form-preview-form>
   </div>
 

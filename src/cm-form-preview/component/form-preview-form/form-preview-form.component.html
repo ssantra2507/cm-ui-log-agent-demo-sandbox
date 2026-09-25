@@ -4,21 +4,25 @@
   <div class="container-fluid ipad-container-padding" [ngClass]="embedded ? 'form-divide-embedded' : 'form-divide'">
     <div class="row justify-content-end" [ngClass]="embedded ? 'mx-0' : 'mx-5'">
       <div class="d-flex flex-row-reverse align-items-end align-self-end">
+        <!-- Not in the Form Definition preview modal (`embedded`): the standalone preview route keeps it. -->
+        @if (!embedded) {
         <sympl-tertiary-button
           icon="si-help-circle"
           text="Help"
           class="mirror-sympl-tools-menu"
           (click)="loadHelpDocument()"
           disabled="true"
+          [attr.data-testid]="testIds.helpBtn"
         >
         </sympl-tertiary-button>
-        @if (this.formType === 'Focus' || this.formType === 'RDE') {
+        } @if (this.formType === 'Focus' || this.formType === 'RDE') {
         <sympl-tertiary-button
           icon="si-paperclip"
           [text]="'Attachments (' + CountFiles() + ')'"
           (click)="AttachFiles()"
           class="mirror-sympl-tools-menu"
           disabled="true"
+          [attr.data-testid]="testIds.attachmentsBtn"
         >
         </sympl-tertiary-button>
         } @if (this.qualifyingCriteria?.length > 0) {
@@ -28,16 +32,17 @@
           [text]="this.formType === 'RDE' ? 'Description' : 'Qualifying Criteria'"
           type="button"
           class="mirror-sympl-tools-menu"
+          [attr.data-testid]="testIds.qualifyingCriteriaBtn"
         >
         </sympl-tertiary-button>
         }
-        <cm-field-rules-icon cmclass="mt-1"></cm-field-rules-icon>
+        <cm-field-rules-icon cmclass="mt-1" [attr.data-testid]="testIds.fieldRulesIcon"></cm-field-rules-icon>
       </div>
     </div>
     <div class="row focus-card" [ngClass]="embedded ? 'focus-card-embedded' : ''">
       <div class="col">
         <div class="row pt-3 mx-3 focus-header">
-          <div class="col-4 page-title px-0 wb-bw">{{ focusName }}</div>
+          <div class="col-4 page-title px-0 wb-bw" [attr.data-testid]="testIds.focusName">{{ focusName }}</div>
           @if (this.formType === 'Focus') {
           <div class="col-8">
             <div class="row">
@@ -48,6 +53,7 @@
                   [cmclass]="hasError(theForm.get('focusDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
                   [currentDateError]="validationError(theForm.get('focusDate'), 'Focus Date')"
                   ngDefaultControl
+                  [attr.data-testid]="testIds.focusDate"
                 ></cm-date>
                 @if (hasError(theForm.get('focusDate'))) {
                 <span class="text-invalid">{{ validationError(theForm.get('focusDate'), 'Date') }}</span>
@@ -69,6 +75,7 @@
                   cmclass="form-icon-field"
                   ngDefaultControl
                   maxlength="30"
+                  [attr.data-testid]="testIds.focusID"
                 ></cm-text>
                 <span>&nbsp;</span>
               </div>
@@ -98,6 +105,7 @@
               (loaded)="onUserFieldsLoaded(userFields)"
               (keydown)="this.activity.emit()"
               (mousedown)="this.activity.emit()"
+              [attr.data-testid]="testIds.userFields"
             ></cm-tab-user-fields>
             }
           </div>
