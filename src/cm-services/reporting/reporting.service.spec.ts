@@ -459,15 +459,72 @@ describe('ReportingService (17.15 Report Group definition + 17.1 User Report Def
   describe('primeUserReportLookups', () => {
     /**
      * CF-015 — every RPD dictionary reads `^TPO("SESSION",…)`, which is empty WITHOUT an error until the
-     * prime has run, so the call must be made and its result reported.
+     * prime has run, so the first call within a session must always reach the server.
+     * AB#1748914 fix: the flag starts false on each fresh service instance, so the first call fires through.
      */
-    it('should prime the session lookup sets', (done) => {
+    it('should call the server on the first call and return true', (done) => {
       reporTrack.userReportDefnLookupsPrime.and.returnValue(of(true) as never);
 
       service.primeUserReportLookups().subscribe((ok) => {
-        expect(reporTrack.userReportDefnLookupsPrime).toHaveBeenCalled();
+        expect(reporTrack.userReportDefnLookupsPrime).toHaveBeenCalledTimes(1);
         expect(ok).toBeTrue();
         done();
+      });
+    });
+
+    /**
+     * AB#1748914 — the prime sets a session-scoped flag after a successful round-trip.
+     * A second call within the same Angular session must be short-circuited to `of(true)` without a
+     * server round-trip; `userReportDefnLookupsPrime` spy call count must stay at 1.
+     */
+    it('should short-circuit on the second call and not hit the server again', (done) => {
+      reporTrack.userReportDefnLookupsPrime.and.returnValue(of(true) as never);
+
+      service.primeUserReportLookups().subscribe(() => {
+        // Second call — must return immediately from the cache.
+        service.primeUserReportLookups().subscribe((ok) => {
+          expect(reporTrack.userReportDefnLookupsPrime).toHaveBeenCalledTimes(1);
+          expect(ok).toBeTrue();
+          done();
+        });
+      });
+    });
+
+    /**
+     * AB#1748914 — a failed prime must NOT set the cache flag so the next component mount retries.
+     * After an error the flag stays false; a subsequent call reaches the server again.
+     */
+    it('should not cache after a failure, allowing the next call to retry', (done) => {
+      reporTrack.userReportDefnLookupsPrime.and.returnValue(throwError(() => new Error('500')) as never);
+
+      service.primeUserReportLookups().subscribe((first) => {
+        expect(first).toBeFalse();
+        // Now succeed on the retry — the flag was not set, so the server is called again.
+        reporTrack.userReportDefnLookupsPrime.and.returnValue(of(true) as never);
+        service.primeUserReportLookups().subscribe((second) => {
+          expect(reporTrack.userReportDefnLookupsPrime).toHaveBeenCalledTimes(2);
+          expect(second).toBeTrue();
+          done();
+        });
+      });
+    });
+
+    /**
+     * AB#1748914 — `resetLookupCache()` lets a logout path re-arm the flag so a new session
+     * re-primes from the server rather than serving stale server-session data.
+     */
+    it('should re-arm after resetLookupCache() so the next call fires through again', (done) => {
+      reporTrack.userReportDefnLookupsPrime.and.returnValue(of(true) as never);
+
+      service.primeUserReportLookups().subscribe(() => {
+        // After a successful prime the flag is set — reset it.
+        service.resetLookupCache();
+        // The next call must reach the server again (call count 2).
+        service.primeUserReportLookups().subscribe((ok) => {
+          expect(reporTrack.userReportDefnLookupsPrime).toHaveBeenCalledTimes(2);
+          expect(ok).toBeTrue();
+          done();
+        });
       });
     });
 

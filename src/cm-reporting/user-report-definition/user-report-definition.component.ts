@@ -612,6 +612,9 @@ export class UserReportDefinitionComponent
     // Session storage FIRST: `getDataToStore` needs the lock id, and the release below clears it. The lock
     // itself is only dropped when the page is genuinely going away, which is what this is.
     this.saveDataToSessionStorage();
+    // Release any held definition lock so a pill-close or navigation-away (not via the detail's own close
+    // button) doesn't leave the lock orphaned for the rest of the session.
+    this.releaseLock();
     super.ngOnDestroy();
   }
 

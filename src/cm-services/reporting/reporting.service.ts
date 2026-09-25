@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, forkJoin, of, throwError } from 'rxjs';
-import { catchError, map, switchMap } from 'rxjs/operators';
+import { catchError, map, switchMap, tap } from 'rxjs/operators';
 import { Configuration } from 'projects/cm-midas-api/configuration';
 import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.service';
 import { ReporTrackService } from 'projects/cm-midas-api/api/reporTrack.service';
@@ -193,6 +193,11 @@ export class ReportingService {
 
   /** Function codes that reveal the Focus field. Legacy `ReportItemsBuildFromGrid`:92. */
   public static readonly FocusFunctionCodes = ['FEE', 'FPE', 'FPRE', 'FBE', 'FOE'];
+
+  // Set once the RPD prime round-trip completes; cleared on logout so a new session re-primes.
+  // Safe to skip because the IRIS server session that holds ^TPO("SESSION",…) persists for the
+  // lifetime of the Angular session, so re-priming within one login is always a no-op on the server.
+  private lookupsWerePrimed = false;
 
   /**
    * Legacy `dicFunction_Validated` expands three function codes into a comma list before
@@ -408,7 +413,20 @@ export class ReportingService {
    * pre-7.0 classification reads `ReporTrackDocumentsOnly`.
    */
   public primeUserReportLookups(): Observable<boolean> {
-    return this.reporTrackService.userReportDefnLookupsPrime().pipe(catchError(() => of(false)));
+    if (this.lookupsWerePrimed) {
+      return of(true);
+    }
+    return this.reporTrackService
+      .userReportDefnLookupsPrime()
+      .pipe(
+        tap(() => { this.lookupsWerePrimed = true; }),
+        catchError(() => of(false)),
+      );
+  }
+
+  /** Resets the prime cache so the next session login re-primes from the server. */
+  public resetLookupCache(): void {
+    this.lookupsWerePrimed = false;
   }
 
   /** Rebuild the Crystal report file lookup set — legacy re-primes after File Maintenance closes. */
