@@ -69,6 +69,19 @@ export const routes: Routes = [
     runGuardsAndResolvers: 'pathParamsChange',
   },
   /*
+   * Message Board (System Management -> Message Board). Top-level for the same reason
+   * system-security and others are: 'system-management' children are a bare ':FunctionCode'
+   * catch-all owned by the dictionaries screen, so MBALL / MBME would be swallowed by it.
+   */
+  {
+    path: 'message-board/:FunctionCode',
+    loadComponent: () =>
+      import('src/cm-system-management/message-board/message-board.component').then((m) => m.MessageBoardComponent),
+    canActivate: [AuthenticationGuard],
+    canDeactivate: [CanDeactivateGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+  },
+  /*
    * Files and Interfaces (System Management -> System Management Utilities). Its own top-level path
    * rather than a child of 'system-management': that route's children are a bare ':FunctionCode'
    * catch-all, so any code added under it would be swallowed by the dictionaries component.

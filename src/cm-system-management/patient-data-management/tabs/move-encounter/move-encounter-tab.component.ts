@@ -420,10 +420,15 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
   private applySourcePatient(details: PatientLookupDetails): void {
     this.releaseCurrentLock();
 
-    this.sourcePatientOID.set(details?.OID ?? 0);
+    const patientOID = details?.OID ?? 0;
+    this.sourcePatientOID.set(patientOID);
     this.sourcePatientLabel.set(details?.Name ?? '');
     this.sourcePatientDOB.set(details?.BirthDate ?? '');
-    this.sourcePatientMRN.set(details?.IDNumber1 ?? '');
+    // AB#1763182: the patient-lookup payload's `IDNumber1` is whatever a site configured as its FIRST
+    // id slot — SSN, not MRN, on the environment this was reported from — so it is never safe to show
+    // under an "MRN" label in the patient-and-encounters listing. Leave this blank until the real MRN
+    // arrives below.
+    this.sourcePatientMRN.set('');
     this.encounters.set(
       (details?.Encounters ?? []).map((encounter) => ({
         OID: encounter?.OID ?? 0,
@@ -448,6 +453,20 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
     this.panelOpen.set(false);
     this.emitState();
     this.cd?.detectChanges();
+
+    // AB#1763182: `EncMoveGetPatData` (`GET /api/EncMove/patient/{oid}`) — the same call the
+    // destination card uses (`applyDestinationPatient` below) — returns the real, unambiguous MRN by
+    // patient OID. Fetched here, as soon as the patient-and-encounters listing renders, rather than
+    // waiting on an encounter pick, since the listing itself must not show the wrong field either.
+    if (patientOID > 0) {
+      this.subSink.sink = this.encMove.getDestinationPatient(patientOID).subscribe({
+        next: (payload) => {
+          this.sourcePatientMRN.set(payload?.MRNTo ?? '');
+          this.cd?.detectChanges();
+        },
+        error: (err) => console.error('Unable to load the source patient MRN', err),
+      });
+    }
   }
 
   /** Clears the source patient and everything derived from it, releasing the lock first. */
@@ -502,6 +521,9 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
           // sent back on save (`moveEncounter()`'s command carries only OIDs and the lock id) — nothing
           // downstream needs the real value.
           this.encounter.set(payload ? { ...payload, SSNFrom: '' } : null);
+          // Note: `sourcePatientMRN` is NOT sourced from `payload.MRNFrom` here — `applySourcePatient`
+          // already fetched the real MRN via `EncMoveGetPatData` (AB#1763182), the single source of
+          // truth for that display value, as soon as the patient was picked.
           this.lockId.set(payload?.LockID ?? 0);
           const lockMessage = payload?.LockMessage ?? '';
           this.lockMessage.set(lockMessage);
@@ -560,6 +582,12 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
    * `SSNTo` is blanked rather than merged in: this state round-trips through unencrypted session
    * storage on every pill save, and the SSN is never displayed (the "Moving to" card shows
    * name/DOB/MRN only) or sent back on save — there is no reason to carry the real value at all.
+   *
+   * AB#1763182: `MRNTo` **is** read back for display, unlike `SSNTo` — the patient-lookup payload's own
+   * `IDNumber1` is whatever a site configured as its first id slot (SSN on the environment this was
+   * reported from, not guaranteed to be MRN anywhere), so it is never shown under the "MRN" label.
+   * `EncMoveGetPatData` returns the real, unambiguous MRN by patient OID; the card is blank until that
+   * resolves.
    */
   private applyDestinationPatient(details: PatientLookupDetails): void {
     const patientOID = details?.OID ?? 0;
@@ -572,19 +600,21 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
       return;
     }
 
-    // The lookup detail already carries Name/DOB/MRN, so the "Moving to" card renders immediately —
-    // no need to wait on a round trip for what the user just picked.
+    // The lookup detail already carries Name/DOB, so the "Moving to" card's name/DOB render
+    // immediately — no need to wait on a round trip for what the user just picked. MRN is different
+    // (see the class-level comment above) and stays blank until the API call below resolves.
     this.destinationPatientOID.set(patientOID);
     this.destinationPatientLabel.set(details?.Name ?? '');
     this.destinationPatientDOB.set(details?.BirthDate ?? '');
-    this.destinationPatientMRN.set(details?.IDNumber1 ?? '');
+    this.destinationPatientMRN.set('');
     this.emitState();
 
-    // `EncMoveGetPatData`'s four To-side fields still merge onto `encounter()` for the save payload's
-    // legacy round-trip contract (never the whole payload — that would zero `LockID`), but are no
-    // longer read back for display; the card above is authoritative for what the user sees.
+    // `EncMoveGetPatData`'s four To-side fields merge onto `encounter()` for the save payload's legacy
+    // round-trip contract (never the whole payload — that would zero `LockID`) AND now back-fill the
+    // "Moving to" card's MRN display (AB#1763182) — `MRNTo` is the one field read for both purposes.
     this.subSink.sink = this.encMove.getDestinationPatient(patientOID).subscribe({
       next: (payload) => {
+        this.destinationPatientMRN.set(payload?.MRNTo ?? '');
         this.encounter.update((current) =>
           current
             ? {

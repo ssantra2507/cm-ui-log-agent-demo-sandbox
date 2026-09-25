@@ -97,15 +97,18 @@
         -->
         <div class="d-flex align-items-end gap-2 p-2 fm-toolbar">
           <div class="fm-lookup">
-            <sympl-text-field
-              label="Lookup"
+            <label class="ControlLabel" for="file-manager-lookup">Lookup</label>
+            <sympl-search-box
+              id="file-manager-lookup"
               placeholder="File name contains"
               [value]="lookup"
               [disabled]="!selectedFolder || isLocked"
+              show-icon="true"
+              search-icon="Search"
               (symplvalue)="onLookupChange($event.detail)"
-              (keyup.enter)="runLookup()"
+              (searchMethod)="runLookup()"
               [attr.data-testid]="'file-manager-lookup-input'"
-            ></sympl-text-field>
+            ></sympl-search-box>
           </div>
 
           <div class="flex-grow-1"></div>

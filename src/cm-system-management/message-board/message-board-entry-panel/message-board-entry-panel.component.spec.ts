@@ -37,10 +37,10 @@ describe('MessageBoardEntryPanelComponent', () => {
     ReferenceID: 1,
     Subject: 'Test Subject',
     Message: 'Test message body',
-    StartDate: '2026-09-01',
-    StartTime: '08:00',
-    EndDate: '2026-12-31',
-    EndTime: '17:00',
+    StartDate: '2099-01-01',
+    StartTime: '8:00 AM',
+    EndDate: '2099-12-31',
+    EndTime: '5:00 PM',
     SendToAll: false,
     From: { OID: 100, DisplayValue: 'Admin' },
   };
@@ -210,6 +210,15 @@ describe('MessageBoardEntryPanelComponent', () => {
     it('should not be read-only when user is author', () => {
       expect(component.isReadOnly()).toBeFalse();
     });
+
+    it('should allow saving when the existing start date is in the past', () => {
+      // Start date is in the past — valid for an existing message (edit mode skips past-date check)
+      component.entryForm().get('startDate')?.setValue('01/01/2020');
+      component.onSendToAllChange(true);
+      component.onSave();
+      expect(component.submittedInvalid()).toBeFalse();
+      expect(mockMessageBoardService.saveMessageBoardMessage).toHaveBeenCalled();
+    });
   });
 
   // ─────────────────────────────────────────────────────────────────────────────
@@ -270,46 +279,157 @@ describe('MessageBoardEntryPanelComponent', () => {
       expect(component.entryForm().get('endDate')?.hasError('required')).toBeTrue();
     });
 
+    it('should flag start date when it is before today', () => {
+      const yesterday = new Date();
+      yesterday.setDate(yesterday.getDate() - 1);
+      component.entryForm().get('startDate')?.setValue(yesterday);
+      expect(component.entryForm().hasError('startDatePast')).toBeTrue();
+    });
+
+    it('should not flag start date when it is today', () => {
+      const today = new Date();
+      const formatted = `${String(today.getMonth() + 1).padStart(2, '0')}/${String(today.getDate()).padStart(2, '0')}/${today.getFullYear()}`;
+      component.entryForm().get('startDate')?.setValue(formatted);
+      expect(component.entryForm().hasError('startDatePast')).toBeFalse();
+    });
+
+    it('should not flag start date when it is in the future', () => {
+      component.entryForm().get('startDate')?.setValue(new Date('2099-01-01'));
+      expect(component.entryForm().hasError('startDatePast')).toBeFalse();
+    });
+
+    it('should not save when start date is before today', () => {
+      fillValidEntry();
+      const yesterday = new Date();
+      yesterday.setDate(yesterday.getDate() - 1);
+      component.entryForm().get('startDate')?.setValue(yesterday);
+      component.onSendToAllChange(true);
+      component.onSave();
+      expect(component.submittedInvalid()).toBeTrue();
+      expect(mockMessageBoardService.saveMessageBoardMessage).not.toHaveBeenCalled();
+    });
+
+    it('should flag end date when it is before today', () => {
+      const yesterday = new Date();
+      yesterday.setDate(yesterday.getDate() - 1);
+      component.entryForm().get('endDate')?.setValue(yesterday);
+      expect(component.entryForm().hasError('endDatePast')).toBeTrue();
+    });
+
+    it('should not flag end date when it is today', () => {
+      const today = new Date();
+      const formatted = `${String(today.getMonth() + 1).padStart(2, '0')}/${String(today.getDate()).padStart(2, '0')}/${today.getFullYear()}`;
+      component.entryForm().get('endDate')?.setValue(formatted);
+      expect(component.entryForm().hasError('endDatePast')).toBeFalse();
+    });
+
+    it('should not save when end date is before today', () => {
+      fillValidEntry();
+      const yesterday = new Date();
+      yesterday.setDate(yesterday.getDate() - 1);
+      component.entryForm().get('endDate')?.setValue(yesterday);
+      component.onSendToAllChange(true);
+      component.onSave();
+      expect(component.submittedInvalid()).toBeTrue();
+      expect(mockMessageBoardService.saveMessageBoardMessage).not.toHaveBeenCalled();
+    });
+
     it('should flag the range when end date is before start date', () => {
       fillValidEntry();
-      component.entryForm().get('endDate')?.setValue(new Date('2026-08-01'));
+      component.entryForm().get('startDate')?.setValue(new Date('2099-06-01'));
+      component.entryForm().get('endDate')?.setValue(new Date('2099-01-01'));
       expect(component.entryForm().hasError('dateRangeInvalid')).toBeTrue();
     });
 
     it('should flag the range when end time is before start time on the same date', () => {
       fillValidEntry();
-      component.entryForm().get('endDate')?.setValue(new Date('2026-09-01'));
-      component.entryForm().get('endTime')?.setValue('7:00 AM');
-      expect(component.entryForm().getError('dateRangeInvalid')).toBe(
+      const form = component.entryForm();
+      form.get('startDate')?.setValue(new Date('2099-06-01'));
+      form.get('startTime')?.setValue('8:00 AM');
+      form.get('endDate')?.setValue(new Date('2099-06-01'));
+      form.get('endTime')?.setValue('7:00 AM');
+      expect(form.getError('dateRangeInvalid')).toBe(
         'End date/time cannot be before start date/time.'
       );
     });
 
     it('should not flag the range when end time is after start time on the same date', () => {
       fillValidEntry();
-      component.entryForm().get('endDate')?.setValue(new Date('2026-09-01'));
-      component.entryForm().get('endTime')?.setValue('9:00 AM');
-      expect(component.entryForm().hasError('dateRangeInvalid')).toBeFalse();
+      const form = component.entryForm();
+      form.get('startDate')?.setValue(new Date('2099-06-01'));
+      form.get('startTime')?.setValue('8:00 AM');
+      form.get('endDate')?.setValue(new Date('2099-06-01'));
+      form.get('endTime')?.setValue('9:00 AM');
+      expect(form.hasError('dateRangeInvalid')).toBeFalse();
     });
 
     it('should expose the range error for the End Date slot and clear it once valid', () => {
       fillValidEntry();
-      component.entryForm().get('endDate')?.setValue(new Date('2026-09-01'));
-      component.entryForm().get('endTime')?.setValue('7:00 AM');
+      const form = component.entryForm();
+      form.get('startDate')?.setValue(new Date('2099-06-01'));
+      form.get('startTime')?.setValue('8:00 AM');
+      form.get('endDate')?.setValue(new Date('2099-06-01'));
+      form.get('endTime')?.setValue('7:00 AM');
       expect(component['dateRangeError']()).toBe('End date/time cannot be before start date/time.');
 
-      component.entryForm().get('endTime')?.setValue('9:00 AM');
+      form.get('endTime')?.setValue('9:00 AM');
       expect(component['dateRangeError']()).toBe('');
     });
 
     it('should not save when end time is before start time on the same date', () => {
       fillValidEntry();
-      component.entryForm().get('endDate')?.setValue(new Date('2026-09-01'));
-      component.entryForm().get('endTime')?.setValue('7:00 AM');
+      const form = component.entryForm();
+      form.get('startDate')?.setValue(new Date('2099-06-01'));
+      form.get('startTime')?.setValue('8:00 AM');
+      form.get('endDate')?.setValue(new Date('2099-06-01'));
+      form.get('endTime')?.setValue('7:00 AM');
       component.onSendToAllChange(true);
       component.onSave();
       expect(component.submittedInvalid()).toBeTrue();
       expect(mockMessageBoardService.saveMessageBoardMessage).not.toHaveBeenCalled();
+    });
+
+    it('should flag both dates when both start and end dates are before today', () => {
+      const lastWeek = new Date();
+      lastWeek.setDate(lastWeek.getDate() - 7);
+      const lastMonth = new Date();
+      lastMonth.setDate(lastMonth.getDate() - 30);
+      component.entryForm().get('startDate')?.setValue(lastMonth);
+      component.entryForm().get('endDate')?.setValue(lastWeek);
+      expect(component.entryForm().hasError('startDatePast')).toBeTrue();
+      expect(component.entryForm().hasError('endDatePast')).toBeTrue();
+    });
+
+    it('should flag startDatePast and dateRangeInvalid when start is past and after end', () => {
+      const twoDaysAgo = new Date();
+      twoDaysAgo.setDate(twoDaysAgo.getDate() - 2);
+      component.entryForm().get('startDate')?.setValue(new Date('2099-06-01'));
+      component.entryForm().get('endDate')?.setValue(twoDaysAgo);
+      expect(component.entryForm().hasError('endDatePast')).toBeTrue();
+      expect(component.entryForm().hasError('dateRangeInvalid')).toBeTrue();
+    });
+
+    it('should allow save when both dates are today with valid time range', () => {
+      const today = new Date();
+      const formatted = `${String(today.getMonth() + 1).padStart(2, '0')}/${String(today.getDate()).padStart(2, '0')}/${today.getFullYear()}`;
+      fillValidEntry();
+      component.entryForm().get('startDate')?.setValue(formatted);
+      component.entryForm().get('startTime')?.setValue('8:00 AM');
+      component.entryForm().get('endDate')?.setValue(formatted);
+      component.entryForm().get('endTime')?.setValue('5:00 PM');
+      component.onSendToAllChange(true);
+      component.onSave();
+      expect(component.submittedInvalid()).toBeFalse();
+      expect(mockMessageBoardService.saveMessageBoardMessage).toHaveBeenCalled();
+    });
+
+    it('should display the past date error message with formatted date', () => {
+      const yesterday = new Date();
+      yesterday.setDate(yesterday.getDate() - 1);
+      component.entryForm().get('startDate')?.setValue(yesterday);
+      const today = new Date();
+      const expected = `Date cannot be before ${String(today.getMonth() + 1).padStart(2, '0')}/${String(today.getDate()).padStart(2, '0')}/${today.getFullYear()}`;
+      expect(component['startDatePastError']()).toBe(expected);
     });
 
     it('should not save when form is invalid', () => {
@@ -863,10 +983,12 @@ describe('MessageBoardEntryPanelComponent', () => {
   // ─────────────────────────────────────────────────────────────────────────────
   function fillValidEntry(): void {
     const form = component.entryForm();
+    const today = new Date();
+    const todayFormatted = `${String(today.getMonth() + 1).padStart(2, '0')}/${String(today.getDate()).padStart(2, '0')}/${today.getFullYear()}`;
     form.get('subject')?.setValue('Valid Subject');
-    form.get('startDate')?.setValue(new Date('2026-09-01'));
+    form.get('startDate')?.setValue(todayFormatted);
     form.get('startTime')?.setValue('8:00 AM');
-    form.get('endDate')?.setValue(new Date('2026-12-31'));
+    form.get('endDate')?.setValue(new Date('2099-12-31'));
     form.get('endTime')?.setValue('5:00 PM');
   }
 });

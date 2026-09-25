@@ -17,24 +17,17 @@
 
   <!-- Search field -->
   <div class="row mb-3">
-    <div class="col-md-6">
-      <div class="position-relative">
-        <sympl-text-field
-          label="Search interfaces"
-          placeholder="Search..."
-          [(ngModel)]="searchFilter"
-          [attr.data-testid]="'outbound-export-search'"
-        ></sympl-text-field>
-        @if (searchFilter) {
-          <button
-            type="button"
-            class="btn-clear-search"
-            (click)="searchFilter = ''"
-            [attr.data-testid]="'outbound-export-search-clear'"
-            aria-label="Clear search"
-          ></button>
-        }
-      </div>
+    <div class="col-md-4">
+      <label class="ControlLabel" for="outbound-export-search">Search interfaces</label>
+      <sympl-search-box
+        id="outbound-export-search"
+        placeholder="Search..."
+        [value]="searchFilter"
+        show-icon="true"
+        search-icon="Search"
+        (symplvalue)="searchFilter = $event.detail"
+        [attr.data-testid]="'outbound-export-search'"
+      ></sympl-search-box>
     </div>
   </div>
 

@@ -30,9 +30,13 @@
     <div class="patient-info-card">
       <span class="patient-info-name">{{ sourcePatientLabel() || 'Selected patient' }}</span>
       <span class="patient-info-sep">|</span>
-      <span class="patient-info-field"><span class="fw-bold patient-info-key">DOB: </span> {{ sourcePatientDOB() || '—' }}</span>
+      <span class="patient-info-field"
+        ><span class="fw-bold patient-info-key">DOB: </span> {{ sourcePatientDOB() || '—' }}</span
+      >
       <span class="patient-info-sep">|</span>
-      <span class="patient-info-field"><span class="fw-bold patient-info-key">MRN&nbsp;/&nbsp;ID: </span> {{ sourcePatientMRN() || '—' }}</span>
+      <span class="patient-info-field"
+        ><span class="fw-bold patient-info-key">MRN&nbsp;/&nbsp;ID: </span> {{ sourcePatientMRN() || '—' }}</span
+      >
       <span class="patient-info-sep">|</span>
       <sympl-tertiary-button
         type="button"
@@ -54,7 +58,7 @@
     ></sympl-tertiary-button>
   </div>
   } @else {
-  <div class="mb-3">
+  <div class="adjust-btm-margin">
     <sympl-primary-button
       type="button"
       size="sm"
