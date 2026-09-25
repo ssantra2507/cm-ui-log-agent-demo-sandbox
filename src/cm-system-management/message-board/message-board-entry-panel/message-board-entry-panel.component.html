@@ -1,11 +1,3 @@
-<!-- Read-only warning banner -->
-@if (isReadOnly()) {
-<div class="alert alert-warning mb-3" role="alert">
-  <sympl-icon name="si-alert-triangle" size="sm"></sympl-icon>
-  Only the author or a System Manager can edit this message.
-</div>
-}
-
 <form [formGroup]="entryForm()" (ngSubmit)="onSave()">
   <div class="form-content">
   <!-- Subject -->

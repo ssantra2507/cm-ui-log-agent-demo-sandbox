@@ -67,6 +67,8 @@ export interface MessageBoardEntryObj {
   message?: MsgBoardMessageDefinition;
   recipients?: Array<MsgBoardMessageRecipient>;
   isCreateMode?: boolean;
+  /** Force the panel into read-only "View message" mode (e.g. opened from the "Sent to you" filter). */
+  viewOnly?: boolean;
   id?: string; // 'sidebarMessageBoard' — used for filtering in the subscription
 }
 

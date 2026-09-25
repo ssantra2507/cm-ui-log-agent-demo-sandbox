@@ -154,9 +154,20 @@ export class MessageBoardComponent
     // CF-030: Clear patient context for system-level utility
     this.patientService.clearPatient();
 
-    // Check MBALL security
+    // Check MBALL ("Access to Messages from all Users") security. Mirror legacy
+    // MsgBoardEntry.vb:691 — mbLimitedToUser = Not CurrentUser.HasFunctionSecurity("MBALL"),
+    // where HasFunctionSecurity = AuthorizedFunctions.ContainsKey (UserInfo.vb:219-222). That is
+    // an AUTH-functions-only presence check: NOT the worklist union, and no edit-from-view/module
+    // gating. Using the default (worklist-unioned) overload wrongly grants "All Messages" to users
+    // who only carry MBALL as a worklist function.
     this.hasMBALL.set(
-      this.authenticationService.hasFunctionOrWorklistFunctionSecurity('MBALL' as MidasFunctions)
+      this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+        'MBALL' as MidasFunctions,
+        true,
+        false,
+        false,
+        false
+      )
     );
 
     // Default filter: users without MBALL only see "sentByYou"
@@ -369,8 +380,18 @@ export class MessageBoardComponent
       message: definition,
       recipients: definition.Recipients ?? [],
       isCreateMode: false,
+      viewOnly: this.isViewOnly(definition),
       id: 'sidebarMessageBoard',
     });
+  }
+
+  /**
+   * A row is view-only when the "Sent to you" filter is active (these are messages sent to the
+   * user, so they open read-only as "View message") or when the user otherwise can't modify it.
+   * Drives both the row's Open/Delete affordances and the panel's read-only state.
+   */
+  isViewOnly(message: MsgBoardMessageDefinition): boolean {
+    return this.selectedFilter() === 'sentToYou' || !this.canModify(message);
   }
 
   deleteMessage(definition: MsgBoardMessageDefinition): void {

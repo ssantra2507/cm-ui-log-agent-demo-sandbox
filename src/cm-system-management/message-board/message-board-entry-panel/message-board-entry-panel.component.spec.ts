@@ -52,11 +52,13 @@ describe('MessageBoardEntryPanelComponent', () => {
   const setInputs = (
     isCreateMode: boolean,
     messageData: any = null,
-    recipients: any[] = []
+    recipients: any[] = [],
+    viewOnly = false
   ) => {
     fixture.componentRef.setInput('isCreateMode', isCreateMode);
     fixture.componentRef.setInput('messageData', messageData);
     fixture.componentRef.setInput('recipients', recipients);
+    fixture.componentRef.setInput('viewOnly', viewOnly);
     fixture.detectChanges();
   };
 
@@ -253,6 +255,22 @@ describe('MessageBoardEntryPanelComponent', () => {
       mockAuthService.getUser.and.returnValue({ OID: 999 });
       mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
       setInputs(true, null);
+
+      expect(component.isReadOnly()).toBeFalse();
+    });
+
+    it('should be read-only when viewOnly is set even if the user is the author', () => {
+      // viewOnly (e.g. opened from the "Sent to you" filter) forces read-only regardless of author/MBALL
+      mockAuthService.getUser.and.returnValue({ OID: 100 }); // author OID matches mockMessageData.From.OID
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
+      setInputs(false, mockMessageData, [], true);
+
+      expect(component.isReadOnly()).toBeTrue();
+      expect(component.entryForm().disabled).toBeTrue();
+    });
+
+    it('should not force read-only in create mode even when viewOnly is set', () => {
+      setInputs(true, null, [], true);
 
       expect(component.isReadOnly()).toBeFalse();
     });

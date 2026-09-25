@@ -60,6 +60,9 @@ export class MessageBoardEntryPanelComponent implements OnInit {
   messageData = input<MsgBoardMessageDefinition>(null);
   recipients = input<MsgBoardMessageRecipient[]>([]);
   isCreateMode = input<boolean>(true);
+  /** When true, the panel is opened purely to view a message (e.g. from the "Sent to you" filter):
+   *  every input and the Send button are disabled regardless of author/MBALL. */
+  viewOnly = input<boolean>(false);
 
   saved = output<void>();
   cancelled = output<void>();
@@ -323,10 +326,18 @@ export class MessageBoardEntryPanelComponent implements OnInit {
     if (!createMode && currentMessageData) {
       const currentUserOID = this.authenticationService.getUser()?.OID;
       const isAuthor = currentMessageData?.From?.OID === currentUserOID;
+      // Auth-functions-only MBALL check, matching legacy HasFunctionSecurity("MBALL")
+      // (AuthorizedFunctions.ContainsKey) — not the worklist-unioned overload. See
+      // message-board.component.ts for the full rationale.
       const hasMBALL = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
-        'MBALL' as MidasFunctions
+        'MBALL' as MidasFunctions,
+        true,
+        false,
+        false,
+        false
       );
-      this.isReadOnly.set(!isAuthor && !hasMBALL);
+      // viewOnly (e.g. "Sent to you" filter) forces read-only regardless of author/MBALL.
+      this.isReadOnly.set(this.viewOnly() || (!isAuthor && !hasMBALL));
 
       if (this.isReadOnly()) {
         form?.disable();
