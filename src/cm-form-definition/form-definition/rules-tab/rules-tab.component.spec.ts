@@ -1834,37 +1834,51 @@ describe('RulesTabComponent', () => {
       }).not.toThrow();
     }));
 
-    it('should call selectRows when selectedIndex >= 0 and row exists', fakeAsync(() => {
+    it('should navigateToRow (scroll only) when selectedIndex >= 0 and row exists', fakeAsync(() => {
       const row = makeRuleGroup();
       component.theForm = makeForm([row]);
       component.selectedIndex = 0;
-      const selectRowsSpy = jasmine.createSpy('selectRows');
-      const clearSelectionSpy = jasmine.createSpy('clearSelection');
+      const navigateToRowSpy = jasmine.createSpy('navigateToRow');
       component['grid'] = {
-        instance: { selectRows: selectRowsSpy, clearSelection: clearSelectionSpy },
+        instance: { navigateToRow: navigateToRowSpy },
       } as any;
 
       component['syncGridSelection']();
       tick(10);
 
-      expect(selectRowsSpy).toHaveBeenCalledWith([component.rowKey(row)], false);
-      expect(clearSelectionSpy).not.toHaveBeenCalled();
+      // Highlight is declarative (`[selectedRowKeys]`); this method only scrolls the row into view.
+      expect(navigateToRowSpy).toHaveBeenCalledWith(component.rowKey(row));
     }));
 
-    it('should call clearSelection when selectedIndex is -1', fakeAsync(() => {
+    it('should clearSelection (and not navigateToRow) when selectedIndex is -1', fakeAsync(() => {
       component.theForm = makeForm([]);
       component.selectedIndex = -1;
-      const selectRowsSpy = jasmine.createSpy('selectRows');
+      const navigateToRowSpy = jasmine.createSpy('navigateToRow');
       const clearSelectionSpy = jasmine.createSpy('clearSelection');
       component['grid'] = {
-        instance: { selectRows: selectRowsSpy, clearSelection: clearSelectionSpy },
+        instance: { navigateToRow: navigateToRowSpy, clearSelection: clearSelectionSpy },
       } as any;
 
       component['syncGridSelection']();
       tick(10);
 
+      expect(navigateToRowSpy).not.toHaveBeenCalled();
       expect(clearSelectionSpy).toHaveBeenCalled();
-      expect(selectRowsSpy).not.toHaveBeenCalled();
+    }));
+
+    it('should not clearSelection when a row is selected', fakeAsync(() => {
+      const row = makeRuleGroup();
+      component.theForm = makeForm([row]);
+      component.selectedIndex = 0;
+      const clearSelectionSpy = jasmine.createSpy('clearSelection');
+      component['grid'] = {
+        instance: { navigateToRow: jasmine.createSpy('navigateToRow'), clearSelection: clearSelectionSpy },
+      } as any;
+
+      component['syncGridSelection']();
+      tick(10);
+
+      expect(clearSelectionSpy).not.toHaveBeenCalled();
     }));
 
     it('should not throw when grid instance becomes null during timeout', fakeAsync(() => {
@@ -1875,6 +1889,27 @@ describe('RulesTabComponent', () => {
       component['grid'] = { instance: null } as any;
       expect(() => tick(10)).not.toThrow();
     }));
+  });
+
+  // =========================================================================
+  // selectedKeys (declarative grid selection)
+  // =========================================================================
+
+  describe('selectedKeys', () => {
+    it('should return the selected row key when a row is selected', () => {
+      const row = makeRuleGroup();
+      component.theForm = makeForm([row]);
+      component.selectedIndex = 0;
+
+      expect(component.selectedKeys()).toEqual([component.rowKey(row)]);
+    });
+
+    it('should return an empty array when nothing is selected', () => {
+      component.theForm = makeForm([makeRuleGroup()]);
+      component.selectedIndex = -1;
+
+      expect(component.selectedKeys()).toEqual([]);
+    });
   });
 
   // =========================================================================

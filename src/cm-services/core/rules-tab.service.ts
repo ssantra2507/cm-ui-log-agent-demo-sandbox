@@ -79,6 +79,11 @@ export const RuleMessages = {
    * `applyAlwaysVsPreventSave` message). */
   applyAlwaysDeletesConditions: (ruleName: string) =>
     `Checking Apply Always will delete all Conditions and Condition values for Rule ${ruleName}.`,
+  /** Legacy `OKToRemoveCondValues("Field for this Condition", …)` (`UserFormDefinition.vb:14579`) — the
+   * confirm shown when changing an already-configured condition's Field discards its operator and values.
+   * Verbatim legacy wording. */
+  condFieldChangeDeletesValues:
+    'If you change the Field for this Condition, current Condition values will be deleted.',
 };
 
 /** The six ordered comparisons legacy offers as a block. */

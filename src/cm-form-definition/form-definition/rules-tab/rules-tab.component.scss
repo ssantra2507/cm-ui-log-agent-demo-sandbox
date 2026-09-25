@@ -143,6 +143,19 @@
   overflow: hidden;
 }
 
+/**
+ * The control band shared by every cell: a fixed 38px line (48px row − 2×5px td padding) that vertically
+ * centres its control. Top-anchored by the td's `vertical-align: top`, so a Rule Name cell showing its
+ * validation message grows *downward* below this band while every other cell's control stays on the same
+ * y — the input, Apply Rule dropdown and both checkboxes line up whether or not the error is shown.
+ */
+.rule-name-cell,
+.rules-tab__drag,
+.rules-tab__actions,
+.rules-tab__cell.text-center {
+  min-height: 38px;
+}
+
 .rule-name-cell {
   display: flex;
   align-items: center;
@@ -154,6 +167,31 @@
     flex: 1 1 auto;
     min-width: 0;
   }
+}
+
+:host ::ng-deep .rule-name-cell :is(input, textarea).form-control {
+  &:focus,
+  &:focus-visible {
+    outline: none;
+    box-shadow: none;
+  }
+
+  /* Also hold the border at its resting colour on focus. The control otherwise recolours the border on
+     focus, which — with the outline/glow already gone — is the last thing that made the auto-focused row
+     read as highlighted. Excludes the invalid state so a required Rule Name still shows its error border
+     (`form-icon-field-invalid`, added via the template's `cmclass`) while focused. #627388 is the resting
+     border colour the control paints when unfocused. */
+  &:not(.form-icon-field-invalid):focus,
+  &:not(.form-icon-field-invalid):focus-visible {
+    border-color: #627388;
+  }
+}
+
+/* Checkbox cells centre their box within the band. */
+.rules-tab__cell.text-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .rule-lock {
@@ -254,16 +292,16 @@ $dx-hovered-row: '.dx-data-row.dx-state-hover:not(.dx-selection):not(.dx-row-ins
   }
 
   /**
-   * Rule rows: top-aligned, not centred (`vertical-align: middle` recentred the *whole cell*, including
-   * any error line following the control, as one block — so a Rule Name / Apply Rule validation error
-   * shifted that cell's own control up while every other cell's control, unmoved but recentred against the
-   * now-taller row, shifted down: the exact cross-column misalignment this replaces. Matches the same fix
-   * in `fields-tab-v2.component.scss`). Each cell's `.rules-tab__cell-main` box (below) is a fixed height
-   * and sits first, so it lands on the same line for every column whether or not this row has an error.
-   * `height` acts as a min-height (Figma "Menu Structure - Form Designer", node 17639:130780 "Rule Row /
-   * default" = 48px) — the row still grows past it when the Rule Name or Apply Rule cell shows its
-   * validation message (node 17639:130790, "Rule Row / edit" = 56px), but growth only adds error space
-   * below the shared line, never moves it.
+   * Rule rows: matching the Figma design (file "Menu Structure - Form Designer", node 17639:130780 "Rule
+   * Row / default" = 48px, whose cell contents all sit at y=12 and are 24px tall). `height` acts as a
+   * min-height, so the row still grows past 48px when the Rule Name cell shows its validation message
+   * (node 17639:130790, "Rule Row / edit" = 56px).
+   *
+   * `vertical-align: top` (not `middle`): each cell's control lives in a fixed 38px band (= 48px row −
+   * 2×5px padding), centred within that band by `.rules-tab__cell-band` below. Top-anchoring the bands
+   * keeps every control on the same y whether or not a row is showing its error — the validation message
+   * extends the Rule Name cell *downward* below its band rather than re-centring the whole row, which is
+   * what used to shove the input up out of line with the Apply Rule dropdown and the checkboxes.
    */
   .dx-datagrid-content .dx-datagrid-table .dx-data-row > td {
     height: 48px;
@@ -393,8 +431,13 @@ $dx-hovered-row: '.dx-data-row.dx-state-hover:not(.dx-selection):not(.dx-row-ins
 .rules-tab__cell {
   min-width: 0;
 
+  /* `display: grid` so the dropdown still stretches to the cell's full width (grid's default
+     `justify-items: stretch`) while `align-content: center` centres it within the 38px band, keeping it
+     level with the Rule Name input and the checkboxes. */
   cm-staticdropdown {
-    display: block;
+    display: grid;
+    align-content: center;
+    min-height: 38px;
     width: 100%;
   }
 }
