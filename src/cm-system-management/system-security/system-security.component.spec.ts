@@ -1147,6 +1147,77 @@ describe('SystemSecurityComponent', () => {
       expect(stored.activeTabId).toBe(SystemSecurityTabId.SecureComments);
     });
 
+    it('getDataToStore() records only the tab(s) actually dirty right now, not every loaded tab', () => {
+      create();
+      component.ngOnInit(); // auto-loads Security Parameters
+      selectTab(SystemSecurityTabId.SecureComments);
+      selectTab(SystemSecurityTabId.ConfidentialityStatement); // loaded, but never edited
+      group(SystemSecurityTabId.SecureComments)?.markAsDirty();
+
+      const stored = (component as any).getDataToStore();
+
+      expect(stored.dirtyTabIds).toEqual([SystemSecurityTabId.SecureComments]);
+    });
+
+    it("assignDataFromStorage() re-dirties only the tabs stored.dirtyTabIds names, even when other tabs were also loaded", () => {
+      create();
+      component.ngOnInit();
+      selectTab(SystemSecurityTabId.SecureComments);
+      selectTab(SystemSecurityTabId.ConfidentialityStatement);
+      group(SystemSecurityTabId.SecureComments)?.markAsDirty();
+      const stored = (component as any).getDataToStore();
+
+      const restored = create();
+      restored.ngOnInit();
+      (restored as any).assignDataFromStorage(stored);
+
+      expect(group(SystemSecurityTabId.SecureComments)?.dirty).toBeTrue();
+      expect(group(SystemSecurityTabId.SecurityDefinition).dirty).toBeFalse();
+      expect(group(SystemSecurityTabId.ConfidentialityStatement).dirty).toBeFalse();
+    });
+
+    it('drops a tampered dirtyTabIds entry naming a tab id the restore does not otherwise recognise', () => {
+      create();
+      component.ngOnInit();
+      const stored = (component as any).getDataToStore();
+      stored.dirtyTabIds = ['NotARealTab'];
+
+      const restored = create();
+      restored.ngOnInit();
+      expect(() => (restored as any).assignDataFromStorage(stored)).not.toThrow();
+      expect(group(SystemSecurityTabId.SecurityDefinition).dirty).toBeFalse();
+    });
+
+    it(
+      'AB#1764018 — Save reports only the tab actually edited after a leave-and-return round trip, ' +
+        'not every tab that was merely loaded',
+      () => {
+        create();
+        component.ngOnInit(); // auto-loads Security Parameters
+        selectTab(SystemSecurityTabId.SecureComments);
+        group(SystemSecurityTabId.SecureComments)?.markAsDirty(); // the only tab actually edited
+        selectTab(SystemSecurityTabId.ConfidentialityStatement); // merely visited — loads it, never edits it
+
+        // Simulates "leave the pill (Home) and come back": a fresh instance restored from the exact
+        // entity `getDataToStore()` wrote for the live one above.
+        const stored = (component as any).getDataToStore();
+        const restored = create();
+        restored.ngOnInit();
+        (restored as any).assignDataFromStorage(stored);
+
+        restored.saveForm(false);
+
+        // Before the fix, `stored.isDirty` (one whole-form bit) re-dirtied every loaded tab on
+        // restore, so this Save would have opened the "Save changes on multiple tabs" modal naming
+        // Security Parameters, Comments Security Maintenance AND Confidentiality Statement Definition,
+        // and gone on to persist all three. Only Comments Security Maintenance was ever edited.
+        expect(modalService.show).not.toHaveBeenCalled();
+        expect(systemSecurity.saveSecureComments).toHaveBeenCalled();
+        expect(systemSecurity.saveSecurityDefinition).not.toHaveBeenCalled();
+        expect(systemSecurity.saveConfidentialityStatement).not.toHaveBeenCalled();
+      }
+    );
+
     it('re-hydrates a restored tab without calling its GET again', () => {
       create();
       component.ngOnInit();
