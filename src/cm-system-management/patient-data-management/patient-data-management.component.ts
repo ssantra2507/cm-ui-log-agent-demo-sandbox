@@ -425,13 +425,13 @@ export class PatientDataManagementComponent
    * one can ever be genuinely pending (each tab clears its own state on completion) and the order costs
    * nothing when only one condition is ever true.
    *
-   * `true` tells the Merge Encounter tab to emit `mergeSucceeded` on success — this is the one path where
-   * the user has already chosen to leave the page. Its own in-tab Merge button passes nothing and keeps
-   * the pill open so the D-13 reconciliation notice can be read.
+   * `true` tells the Merge Patient / Merge Encounter tab to emit `mergeSucceeded` on success — this is the
+   * one path where the user has already chosen to leave the page. Each tab's own in-tab Merge button
+   * passes nothing (defaults to `false`) and keeps the pill open so the user can merge another pair.
    */
   public saveForm(): void {
     if (this.isMergePatientPending()) {
-      this.mergePatientTabComponent?.mergePatient();
+      this.mergePatientTabComponent?.mergePatient(true);
       return;
     }
 
@@ -472,11 +472,15 @@ export class PatientDataManagementComponent
   }
 
   /**
-   * A completed patient merge. Same contract as `onMoveEncounterSucceeded`: the tab's own success path
-   * has already reset its state, toasted, and posted the detailed Modify entry naming **both** patient
-   * OIDs, so `noAccessLog: true` stops the base posting a second, less specific one and the omitted
-   * fourth argument stops a second toast. `cleanupPage`/`router.navigate` still run, so a Save-and-close
-   * from the Unsaved-Changes modal actually leaves the page.
+   * A completed patient merge. Reached **only** from the shell-driven save path — the Merge Patient tab
+   * emits `mergeSucceeded` solely when `saveForm()` called `mergePatient(true)`, never from its own in-tab
+   * Merge button (default `closeOnSuccess = false`), which keeps the pill open instead.
+   *
+   * Same contract as `onMoveEncounterSucceeded`: the tab's own success path has already reset its state,
+   * toasted, and posted the detailed Modify entry naming **both** patient OIDs, so `noAccessLog: true`
+   * stops the base posting a second, less specific one and the omitted fourth argument stops a second
+   * toast. `cleanupPage`/`router.navigate` still run, so a Save-and-close from the Unsaved-Changes modal
+   * actually leaves the page.
    */
   onMergePatientSucceeded(): void {
     this.afterSuccessfulSave(true, false, false);

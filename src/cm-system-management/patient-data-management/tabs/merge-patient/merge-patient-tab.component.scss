@@ -27,7 +27,7 @@
 .merge-columns {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 1.5rem;
+  gap: 1.25rem;
   flex: 1 1 auto;
   min-height: 0;
 }
@@ -50,18 +50,18 @@
  * for "duplicate") that runs the full width of the card, flush with its rounded top corners.
  */
 .patient-merge-card {
-  border: 1px solid var(--alloy-alias-color-border-default, #dee2e6);
+  border: 1px solid var(--alloy-alias-color-border-default, #627388);
   border-radius: 0.25rem;
   overflow: hidden;
   background-color: #fff;
   border-top: 4px solid transparent;
 
   &.keep-card {
-    border-top-color: #1a7a8a;
+    border-top-color: #2d7d8e;
   }
 
   &.duplicate-card {
-    border-top-color: #d9534f;
+    border-top-color: #c0392b;
   }
 }
 
@@ -77,7 +77,7 @@
 
 .card-header-title {
   font-weight: 700;
-  font-size: .6875rem;
+  font-size: 0.75rem;
   color: var(--alloy-alias-color-text-strong, #2d4460);
 }
 
@@ -93,18 +93,18 @@
   &--keep {
     color: #2d7d8e;
     background-color: #e6f4f6;
-    font-weight: 500;
+    font-weight: 700;
     border-radius: 1rem;
     padding: 0.125rem 0.625rem;
   }
 
   &--delete {
     color: #c0392b;
-    font-weight: 500;
+    font-weight: 700;
     background-color: #fdf2f2;
     border: 1px solid #f5c6c6;
     border-radius: 1rem;
-    padding: 0.125rem 0.625rem;
+    padding: 0.125rem 0.5rem;
   }
 }
 
@@ -147,7 +147,7 @@
   display: flex;
   align-items: center;
   gap: 1rem;
-  margin-top: 0.625rem;
+  margin-top: 0.25rem;
   flex-wrap: wrap;
 }
 
@@ -162,43 +162,19 @@
   flex: 0 0 auto;
 }
 
-.lock-banner-retry {
-  margin-left: 0.5rem;
-}
-
-/*
- * The lock-contention banner. Same warning palette `merge-patient-sidebar` used to carry — moved here
- * now that the confirm flow lives in the tab's own content rather than a docked panel.
- */
-.warning-banner {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.5rem;
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--alloy-alias-color-status-warning-strong);
-  border-radius: 0.25rem;
-  background: var(--alloy-alias-color-status-warning-subtle);
-}
-
-.warning-banner-icon {
-  flex-shrink: 0;
-  margin-top: 0.125rem;
-}
-
-.warning-banner-text {
-  margin: 0;
-  font-size: 0.825rem;
-  line-height: 1.25rem;
-  color: var(--alloy-alias-color-text-strong, #2d4460);
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-}
-
 ::ng-deep .patient-card-link .sympl-tertiary-button--xs {
   padding: 0px;
 }
 
 ::ng-deep sympl-separator .sympl-separator.sympl-separator--vertical {
   margin: 0px;
+}
+
+::ng-deep .sympl-icon.si-sm.sympl-icon--default.si-search {
+  width: 0.875rem;
+  height: 0.875rem;
+  &::before {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
 }

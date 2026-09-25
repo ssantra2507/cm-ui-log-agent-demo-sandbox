@@ -197,7 +197,7 @@ describe('MergeEncounterTabComponent', () => {
       expect(component.reconciliationNotice()).toBe('');
     });
 
-    it('emptyMergeEncounterState() should return exactly the six persisted fields', () => {
+    it('emptyMergeEncounterState() should return exactly the ten persisted fields', () => {
       expect(emptyMergeEncounterState()).toEqual({
         duplicateEncounterOID: 0,
         keeperEncounterOID: 0,
@@ -205,6 +205,10 @@ describe('MergeEncounterTabComponent', () => {
         keeperPickAllowed: false,
         refusalMessage: '',
         mergeLockHeld: false,
+        pickedPatientDOB: '',
+        pickedPatientMRN: '',
+        selectedDuplicateLookup: null,
+        selectedKeeperLookup: null,
       });
     });
   });
@@ -601,7 +605,7 @@ describe('MergeEncounterTabComponent', () => {
   });
 
   describe('STATE PLUMBING', () => {
-    it('currentState() should carry the six identifiers/verdicts and NO PatMergeInfo payload', () => {
+    it('currentState() should carry the ten persisted fields and NO unstructured PatMergeInfo payload', () => {
       component.duplicateEncounterOID.set(10);
       component.keeperEncounterOID.set(20);
       component.patientOID.set(100);
@@ -617,7 +621,11 @@ describe('MergeEncounterTabComponent', () => {
         'keeperPickAllowed',
         'mergeLockHeld',
         'patientOID',
+        'pickedPatientDOB',
+        'pickedPatientMRN',
         'refusalMessage',
+        'selectedDuplicateLookup',
+        'selectedKeeperLookup',
       ]);
       expect(JSON.stringify(state)).not.toContain('Richards');
     });
@@ -636,12 +644,11 @@ describe('MergeEncounterTabComponent', () => {
 
     it('should apply restored state, echo it back to the shell and re-GET the cards', () => {
       component.restoredState = {
+        ...emptyMergeEncounterState(),
         duplicateEncounterOID: 10,
         keeperEncounterOID: 20,
         patientOID: 100,
         keeperPickAllowed: true,
-        refusalMessage: '',
-        mergeLockHeld: false,
       };
       const emitted = jasmine.createSpy('stateChange');
       component.stateChange.subscribe(emitted);
