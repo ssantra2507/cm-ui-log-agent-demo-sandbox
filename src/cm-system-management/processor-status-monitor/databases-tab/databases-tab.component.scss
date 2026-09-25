@@ -18,13 +18,15 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
 
   /*
     Forces PrimeNG's `scrollHeight="flex"` to measure the scrollable body against THIS wrapper's real,
     runtime-bounded height rather than floating free of it — see file-manager.component.scss's
     `.fm-table-wrapper` for the full explanation. `!important` matches PrimeNG's own
     `.p-datatable-flex-scrollable` rule specificity, the same reason that file uses it.
+    `overflow-x: auto` enables horizontal scrolling when the table exceeds the viewport width.
   */
   p-table {
     display: flex !important;

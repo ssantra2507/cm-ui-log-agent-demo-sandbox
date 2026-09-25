@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit, inject } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -103,6 +103,10 @@ export class ProcessorStatusMonitorComponent
 {
   private processorStatusService = inject(ProcessorStatusDataService);
 
+  @ViewChild('processorsTab') processorsTab?: ProcessorsTabComponent;
+  @ViewChild('disksTab') disksTab?: DisksTabComponent;
+  @ViewChild('databasesTab') databasesTab?: DatabasesTabComponent;
+
   title = 'Monitor Processor Status';
 
   functionCode: MidasFunctions;
@@ -181,7 +185,6 @@ export class ProcessorStatusMonitorComponent
     const pillKey = moduleFunction.GetPillKey(this.functionCode, 0);
     const routeParams = moduleFunction.GetRouteParams(moduleFunction.DefaultRoute, this.functionCode, 0);
     const newRoute = routeParams.join('');
-
     const foundPill = this.getOrInitializePill({
       Name: this.title,
       Description: this.activeTab,
@@ -200,8 +203,25 @@ export class ProcessorStatusMonitorComponent
 
     this.updateMyFooter({ description: this.activeTab });
 
-    this.loadActiveTab();
+    // Load all tab data on initialization so all tabs show data when rendered, regardless of which is
+    // active. The poll (Processors only) still runs on its own schedule after this.
+    this.loadAllTabs();
     this.startPolling();
+
+    // Recalculate height for the active tab after view initialization completes
+    setTimeout(() => {
+      switch (this.activeTab) {
+        case 'Processors':
+          this.processorsTab?.recalculateMaxHeight();
+          break;
+        case 'Disks':
+          this.disksTab?.recalculateMaxHeight();
+          break;
+        case 'Databases':
+          this.databasesTab?.recalculateMaxHeight();
+          break;
+      }
+    }, 200);
 
     // D-8: pause polling while the tab/window is hidden, resume on return.
     document.addEventListener('visibilitychange', this.onVisibilityChange);
@@ -225,6 +245,21 @@ export class ProcessorStatusMonitorComponent
     // Not required for correctness — the poll tick already re-checks activeTab each time — but restarts
     // the phase so a switch back onto Processors gets a fresh full interval rather than an already-aged one.
     this.startPolling();
+
+    // Recalculate height for the newly active tab after it becomes visible
+    setTimeout(() => {
+      switch (this.activeTab) {
+        case 'Processors':
+          this.processorsTab?.recalculateMaxHeight();
+          break;
+        case 'Disks':
+          this.disksTab?.recalculateMaxHeight();
+          break;
+        case 'Databases':
+          this.databasesTab?.recalculateMaxHeight();
+          break;
+      }
+    }, 100);
   }
 
   private isProcessorStatusTab(tab: string): tab is ProcessorStatusTab {
@@ -268,19 +303,41 @@ export class ProcessorStatusMonitorComponent
     });
   }
 
+  /**
+   * Loads data for all three tabs. Called on initialization so all tabs have data ready when rendered.
+   * After this, the poll (Processors only) and manual refresh/tab-switch paths use {@link loadActiveTab}.
+   * Triggers height recalculation after data loads to ensure grids display correctly when returning
+   * to the page.
+   */
+  private loadAllTabs(): void {
+    this.processorStatusService.getProcessors().subscribe((r) => {
+      this.processors = r.Processors ?? [];
+      // Trigger height recalculation after data loads and DOM updates
+      setTimeout(() => this.processorsTab?.recalculateMaxHeight(), 100);
+    });
+    this.processorStatusService.getDisks().subscribe((r) => {
+      this.disks = r.Drives ?? [];
+      setTimeout(() => this.disksTab?.recalculateMaxHeight(), 100);
+    });
+    // loadDatabases() already handles height recalculation
+    this.loadDatabases();
+  }
+
   private loadActiveTab(): void {
     switch (this.activeTab) {
       case 'Processors':
         this.dataLoadSub?.unsubscribe();
-        this.dataLoadSub = this.processorStatusService
-          .getProcessors()
-          .subscribe((r) => (this.processors = r.Processors ?? []));
+        this.dataLoadSub = this.processorStatusService.getProcessors().subscribe((r) => {
+          this.processors = r.Processors ?? [];
+          setTimeout(() => this.processorsTab?.recalculateMaxHeight(), 100);
+        });
         break;
       case 'Disks':
         this.dataLoadSub?.unsubscribe();
-        this.dataLoadSub = this.processorStatusService
-          .getDisks()
-          .subscribe((r) => (this.disks = r.Drives ?? []));
+        this.dataLoadSub = this.processorStatusService.getDisks().subscribe((r) => {
+          this.disks = r.Drives ?? [];
+          setTimeout(() => this.disksTab?.recalculateMaxHeight(), 100);
+        });
         break;
       case 'Databases':
         this.loadDatabases();
@@ -290,15 +347,24 @@ export class ProcessorStatusMonitorComponent
 
   private loadDatabases(): void {
     this.dataLoadSub?.unsubscribe();
-    this.dataLoadSub = this.processorStatusService
-      .getDatabases(this.dbSortColumn, this.dbSortOrder)
-      .subscribe((r) => (this.databases = r.Databases ?? []));
+    this.dataLoadSub = this.processorStatusService.getDatabases(this.dbSortColumn, this.dbSortOrder).subscribe((r) => {
+      this.databases = r.Databases ?? [];
+      // Trigger height recalculation after database data loads
+      setTimeout(() => this.databasesTab?.recalculateMaxHeight(), 100);
+    });
   }
 
   onHelp(): void {
     // See HELP_DOCUMENT_KEY_TODO — an empty key opens the help root; a guessed topic would silently
     // open the wrong document.
     this.helpService.loadHelpDocument(HELP_DOCUMENT_KEY_TODO);
+  }
+
+  /** Cancel (close) — mirrors MessageBoardComponent.onCancel. Navigates to the return route or home. */
+  onCancel(): void {
+    const returnRoute = this.getReturnRoute();
+    const targetRoute = returnRoute && returnRoute !== '' ? returnRoute : '/home';
+    this.router.navigate([targetRoute]);
   }
 
   /**

@@ -11,49 +11,56 @@
   own bounded space, sized by DatabasesTabComponent.recalculateMaxHeight, rather than letting
   `.sympl-tabs__content` (or the page) grow to fit every row.
 -->
-<div class="psm-grid-viewport" [style.height.px]="maxHeightPx">
-  <div class="psm-table-wrapper">
-    <p-table
-      [value]="databases"
-      dataKey="Name"
-      [rowTrackBy]="trackByName"
-      styleClass="p-datatable-sm psm-grid"
-      [attr.data-testid]="'psm-databases-grid'"
-      [scrollable]="true"
-      scrollHeight="flex"
-    >
-      <ng-template pTemplate="header">
-        <tr>
-          @for (col of columns; track col.index) {
-          <th
-            class="psm-sortable"
-            (click)="onColumnClick(col.index)"
-            [attr.data-testid]="'psm-databases-col-' + col.field"
-          >
-            {{ col.label }}
-            <i class="si-sm float-end" [ngClass]="{
-              'si-arrow-up-down': currentSortColumn !== col.index,
-              'si-arrow-up': currentSortColumn === col.index && currentSortOrder === 0,
-              'si-arrow-down': currentSortColumn === col.index && currentSortOrder === 1
-            }"></i>
-          </th>
-          }
-        </tr>
-      </ng-template>
+<!-- <div class="psm-grid-viewport" [style.height.px]="maxHeightPx"> -->
+<div class="container-fluid no-padding">
+  <!-- <div class="psm-table-wrapper"> -->
+  <div class="row">
+    <div class="col-md-12">
+      <p-table
+        [value]="databases"
+        dataKey="Name"
+        [rowTrackBy]="trackByName"
+        styleClass="p-datatable-sm psm-grid"
+        [attr.data-testid]="'psm-databases-grid'"
+        [scrollable]="true"
+        scrollHeight="flex"
+      >
+        <ng-template pTemplate="header">
+          <tr>
+            @for (col of columns; track col.index) {
+            <th
+              class="psm-sortable"
+              (click)="onColumnClick(col.index)"
+              [attr.data-testid]="'psm-databases-col-' + col.field"
+            >
+              {{ col.label }}
+              <i
+                class="si-sm float-end"
+                [ngClass]="{
+                  'si-arrow-up-down': currentSortColumn !== col.index,
+                  'si-arrow-up': currentSortColumn === col.index && currentSortOrder === 0,
+                  'si-arrow-down': currentSortColumn === col.index && currentSortOrder === 1
+                }"
+              ></i>
+            </th>
+            }
+          </tr>
+        </ng-template>
 
-      <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
-        <tr [attr.data-testid]="'psm-databases-row-' + rowIndex">
-          @for (col of columns; track col.index) {
-          <td class="p-2">{{ cellText(row[col.field]) }}</td>
-          }
-        </tr>
-      </ng-template>
+        <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
+          <tr [attr.data-testid]="'psm-databases-row-' + rowIndex">
+            @for (col of columns; track col.index) {
+            <td class="p-2">{{ cellText(row[col.field]) }}</td>
+            }
+          </tr>
+        </ng-template>
 
-      <ng-template pTemplate="emptymessage">
-        <tr>
-          <td [attr.colspan]="columns.length" class="p-3">No databases to display.</td>
-        </tr>
-      </ng-template>
-    </p-table>
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td [attr.colspan]="columns.length" class="p-3">No databases to display.</td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
   </div>
 </div>

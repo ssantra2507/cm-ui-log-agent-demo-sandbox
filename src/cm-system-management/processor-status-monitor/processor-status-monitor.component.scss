@@ -12,12 +12,25 @@
   `.sympl-tabs__content` has no real bound of its own (Alloy's compiled `sympl-tab.css` gives it none),
   so the measurement would just echo back the grid's own unbounded height instead of the true available
   space.
+
+  `:host { height: 100% }` constrains the component to its routing container (the same height constraint
+  message-board.component.scss uses) so the footer stays visible at all zoom levels.
 */
+:host {
+  display: block;
+  height: 100%;
+  overflow: hidden !important;
+}
+
 .processor-status-monitor-page {
   height: 100%;
   display: flex;
   flex-direction: column;
   min-height: 0;
+  // Prevent outer scrollbar — the tabs' own grids handle internal scrolling
+  overflow: hidden !important;
+  // Match message-board: no bottom padding so the footer can bleed to the bottom edge
+  padding-bottom: 0;
 
   // Title left, link bar right-justified in line with the title (the shared form-header
   // `space-between` rule is scoped to cm-form-header, which this FeatureLevel.System page doesn't use).
@@ -31,11 +44,11 @@
     gap: 1.5rem;
   }
 
-  // Refresh Interval dropdown holds only short values (0s–60s), so constrain it well below the
-  // default full width.
+  // Refresh Interval dropdown holds only short values (0s–60s, max 3 characters), so constrain it
+  // to fit the content plus dropdown arrow.
   .refresh-interval-select {
     display: inline-block;
-    width: 8.5rem;
+    width: 4rem;
   }
 
   // The dropdown's own internal label (sympl-label) is bold and stacks above the control with no prop
@@ -55,12 +68,31 @@
   }
 
   .processor-status-monitor-content {
+    display: flex;
+    flex-direction: column;
+    // Use flex instead of fixed height so padding doesn't cause overflow
     flex: 1 1 auto;
     min-height: 0;
+    // Match message-board: no bottom padding so the footer can bleed to the bottom edge
+    padding-bottom: 0 !important;
+    // Prevent this container from causing outer scrollbar - override any .scrollbar class
+    overflow: hidden !important;
   }
 
   .padding-content {
+    // Override Bootstrap's `.flex-grow-1` to prevent growing beyond the parent's height constraint
+    flex: 0 1 auto !important;
+    // Use max-height instead of height to prevent overflow when returning to page
+    max-height: 100%;
     min-height: 0;
+    // Standard horizontal padding matching other forms (observation, focus-study-landing, etc.)
+    padding-left: 3.5rem !important;
+    padding-right: 3.5rem !important;
+    // Ensure footer at bottom is visible — without overflow control, .form-background's flex: 1 1 auto
+    // can push the footer out of view
+    overflow: hidden !important;
+    display: flex;
+    flex-direction: column;
   }
 
   .form-top-bar {
@@ -70,8 +102,11 @@
   .form-background {
     flex: 1 1 auto;
     min-height: 0;
+    max-height: 100%;
     display: flex;
     flex-direction: column;
+    // Prevent form-background from pushing the footer out of view
+    overflow: hidden !important;
   }
 
   .form-area {
@@ -79,6 +114,8 @@
     min-height: 0;
     display: flex;
     flex-direction: column;
+    // Prevent form-area from consuming all space — the footer outside this needs to be visible
+    overflow: hidden !important;
   }
 
   .tabs-container {
@@ -87,6 +124,30 @@
     min-height: 0;
     display: flex;
     flex-direction: column;
+    // Tabs take available space but don't push the footer out of view
+    overflow: hidden !important;
+  }
+
+  // In-flow footer with Cancel button — mirrors message-board.component.scss's
+  // `.message-board-footer`. The grid's scrollHeight="flex" needs this strip to consume flex space
+  // instead of overlaying it. Negative margin bleeds past .padding-content's 3.5rem horizontal padding
+  // so the divider extends to full width. `margin-top` creates spacing between tabs and footer.
+  .processor-status-footer {
+    flex: 0 0 auto;
+    margin: 0.75rem -3.5rem 0;
+    padding: 0 3.5rem;
+
+    // layout.component.scss stretches .global-actions to 100vw for fixed footers; this one is in flow,
+    // and 100vw would push Cancel under the side panel.
+    &.global-actions {
+      width: auto;
+    }
+
+    sympl-tertiary-button {
+      ::ng-deep button {
+        padding-right: 0;
+      }
+    }
   }
 }
 
@@ -103,6 +164,7 @@
     flex: 1 1 auto;
     min-height: 0;
     max-height: 100%;
+    overflow: hidden;
 
     // Tabs header stays a fixed height; only the content area below it scrolls.
     .sympl-tabs__header__container {
@@ -112,7 +174,8 @@
     .sympl-tabs__content {
       flex: 1 1 auto;
       min-height: 0;
-      overflow-y: auto;
+      // No overflow here — each tab's own grid (.psm-table-wrapper) handles scrolling
+      overflow: hidden;
       max-height: 100%;
     }
   }

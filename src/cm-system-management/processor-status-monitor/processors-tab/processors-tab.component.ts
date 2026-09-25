@@ -19,12 +19,10 @@ import { ProcStatusProcessor } from 'projects/cm-midas-api';
  * There is no `FormGroup` anywhere on this screen, so the form-slice contract those base classes carry
  * (`theForm`/`theModel`/`isInquiry`/`submittedInvalid`) has nothing to bind to.
  *
- * Column notes (see the task's tools-bar table, D-1..D-3):
+ * Column notes (see the task's tools-bar table, D-1..D-2):
  * - **Status** is colour-coded (green RUNNING, red STOPPED, grey other) — {@link statusClass}.
  * - **Last Untried** is wired to `LastCreated`, the only server field available (D-2). The label is
  *   AC-required; there is no separate "oldest untried" value computed server-side.
- * - **Keyword** renders blank (D-3): no field on `ProcStatus_Processor` provides this data, so the
- *   column shows the placeholder rather than repurposing `Requeued`.
  *
  * Every cell is an opaque, server-pre-formatted string (e.g. "0/0 in 10sec", "4765 - 9/16/2026
  * 2:33 PM"). They are rendered verbatim — never parsed or reformatted. Empty cells show the placeholder
@@ -40,16 +38,14 @@ import { ProcStatusProcessor } from 'projects/cm-midas-api';
  * order until a user actually clicks a header, so the one legacy guarantee that DOES exist (initial
  * order matches what the server sent) is preserved.
  *
- * PrimeNG's `pSortableColumn` sorts the RAW string every column above is bound to — fine for Name,
- * Status and (usually) Keyword's placeholder, but Processed/Rejected/LastCreated/LastCompleted/Backlog
- * are compound, opaque strings (see the examples above) with no source-verified numeric or
- * chronological parse rule, so their sort order is lexicographic on that string, not numeric/
- * chronological — the same class of limitation `DatabasesTabComponent`'s docstring calls out for its
- * own size columns, which is why THAT tab instead re-sorts server-side. Inventing a parser here (e.g.
- * splitting "4765 - 9/16/2026 2:33 PM" to sort on the date) would be an unverified business rule, so
- * this does not attempt one; the divergence is left visible rather than silently "fixed" with a guess.
- * Keyword is excluded from `pSortableColumn` entirely — D-3 already establishes it never carries data,
- * so offering to sort an always-identical column has no fix to make honest.
+ * PrimeNG's `pSortableColumn` sorts the RAW string every column above is bound to — fine for Name and
+ * Status, but Processed/Rejected/LastCreated/LastCompleted/Backlog are compound, opaque strings (see
+ * the examples above) with no source-verified numeric or chronological parse rule, so their sort order
+ * is lexicographic on that string, not numeric/chronological — the same class of limitation
+ * `DatabasesTabComponent`'s docstring calls out for its own size columns, which is why THAT tab instead
+ * re-sorts server-side. Inventing a parser here (e.g. splitting "4765 - 9/16/2026 2:33 PM" to sort on
+ * the date) would be an unverified business rule, so this does not attempt one; the divergence is left
+ * visible rather than silently "fixed" with a guess.
  */
 @Component({
   selector: 'cm-processor-status-processors',
