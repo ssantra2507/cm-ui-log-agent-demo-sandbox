@@ -37,6 +37,7 @@ import { LockingService } from 'src/cm-services/core/locking.service';
 import { EncounterService } from 'src/cm-services/encounter/encounter.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { EncMoveDataService } from 'src/cm-services/system-management/enc-move.service';
 import { RecordDeleteDataService } from 'src/cm-services/system-management/record-delete.service';
 
 import {
@@ -210,6 +211,7 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
 
   private readonly router = inject(Router);
   private readonly recordDelete = inject(RecordDeleteDataService);
+  private readonly encMove = inject(EncMoveDataService);
   private readonly patientService = inject(PatientService);
   private readonly accessLogService = inject(AccessLogService);
   private readonly authenticationService = inject(AuthenticationService);
@@ -440,7 +442,10 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
     this.patientOID.set(patientOID);
     this.patientLabel.set(details?.Name ?? '');
     this.patientDOB.set(details?.BirthDate ?? '');
-    this.patientMRN.set(details?.IDNumber1 ?? '');
+    // `IDNumber1` is whatever a site configured as its FIRST id slot — SSN, not MRN, on the environment
+    // AB#1763182 was reported from — so it is never safe to show under an "MRN" label. Left blank until
+    // the real MRN arrives below, same as Move Encounter's own fix for the identical defect.
+    this.patientMRN.set('');
     this.clearSelection();
     this.tree.set(null);
     this.details.set(null);
@@ -449,7 +454,29 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
 
     if (patientOID > 0) {
       this.loadTree(patientOID, { reselect: false });
+      this.refreshPatientMRN(patientOID);
     }
+  }
+
+  /**
+   * Fetches the patient's real MRN — `EncMoveController.GetDestinationPatient` (`GET
+   * /api/EncMove/patient/{patientOID}`, legacy `EncMoveGetPatData`), the same call and the same
+   * `MRNTo` field Move Encounter's source-patient card uses for the identical AB#1763182 fix. Takes no
+   * lock, so browsing here has no side effect on the shared merge/delete lock.
+   *
+   * Re-emits state once the response lands (AB#1763182 reopened): `applyPatient` above already emitted
+   * with a blank MRN before this async call resolves, so a pill saved in that window would otherwise
+   * persist the pre-fetch blank instead of the real value.
+   */
+  private refreshPatientMRN(patientOID: number): void {
+    this.subSink.sink = this.encMove.getDestinationPatient(patientOID).subscribe({
+      next: (payload) => {
+        this.patientMRN.set(payload?.MRNTo ?? '');
+        this.emitState();
+        this.cd.detectChanges();
+      },
+      error: (err) => console.error('Unable to load the patient MRN', err),
+    });
   }
 
   /**

@@ -16,6 +16,7 @@ import { LockingService } from 'src/cm-services/core/locking.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { EncounterService } from 'src/cm-services/encounter/encounter.service';
+import { EncMoveDataService } from 'src/cm-services/system-management/enc-move.service';
 import { RecordDeleteDataService } from 'src/cm-services/system-management/record-delete.service';
 
 import { DeleteScope } from './delete-scope';
@@ -87,6 +88,11 @@ const mockOpenItems = {
   getItemList: jasmine.createSpy('getItemList').and.returnValue([] as CMComponent[]),
 };
 
+/** The real-MRN fetch (`EncMoveGetPatData`) — `applyPatient`'s `refreshPatientMRN` call. */
+const mockEncMove = {
+  getDestinationPatient: jasmine.createSpy('getDestinationPatient').and.returnValue(of({ MRNTo: '' })),
+};
+
 /**
  * Only ever handed to `new Navigation(...)` inside {@link RecordDeleteTabComponent.navigateToFunction} —
  * no test here drives that path (it belongs to `PdmRecordTreeComponent`'s spec via `onOpenEpisodeRequested`
@@ -132,6 +138,8 @@ function resetMocks(): void {
 
   mockOpenItems.getItemList.calls.reset();
   mockOpenItems.getItemList.and.returnValue([]);
+  mockEncMove.getDestinationPatient.calls.reset();
+  mockEncMove.getDestinationPatient.and.returnValue(of({ MRNTo: '' }));
   mockBsModalService.show.calls.reset();
   mockBsModalService.show.and.returnValue({ content: {}, hide: () => undefined });
   mockAccessLogService.setAccessLogAction.calls.reset();
@@ -166,6 +174,7 @@ async function createTab(): Promise<ComponentFixture<RecordDeleteTabComponent>> 
       { provide: ToastrService, useValue: mockToastr },
       { provide: LockingService, useValue: mockLockingService },
       { provide: EncounterService, useValue: mockEncounterService },
+      { provide: EncMoveDataService, useValue: mockEncMove },
     ],
     schemas: [CUSTOM_ELEMENTS_SCHEMA],
   }).compileComponents();
@@ -404,6 +413,96 @@ describe('RecordDeleteTabComponent — Patient Explorer launch gating (NAV)', ()
     component.openPatientExplorer();
 
     expect(mockRouter.navigate).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * The patient card's MRN — AB#1763182. `IDNumber1` on the patient-lookup payload is whatever a site
+ * configured as its FIRST id slot (SSN, not MRN, on the environment that bug was reported from), so it
+ * must never reach `patientMRN` directly. The real value comes from `EncMoveGetPatData`'s `MRNTo` —
+ * the same call and field Move Encounter's own source-patient card uses for the identical defect.
+ */
+describe('RecordDeleteTabComponent — real MRN fetch (AB#1763182)', () => {
+  let component: RecordDeleteTabComponent;
+
+  const pickedPatient = {
+    OID: THIS_PATIENT,
+    Name: 'Doe, Jane',
+    BirthDate: '01/02/1980',
+    IDNumber1: '999-88-7777', // The site's slot-1 id — SSN here, not MRN. Must never surface as MRN.
+  } as PatientLookupDetails;
+
+  function pickPatient(details: PatientLookupDetails = pickedPatient): void {
+    component.openPatientLookup();
+    patientLookupDetails.next(details);
+  }
+
+  beforeEach(async () => {
+    resetMocks();
+    component = (await createTab()).componentInstance;
+  });
+
+  it('never shows the patient-lookup payload’s IDNumber1 under the MRN label', () => {
+    mockEncMove.getDestinationPatient.and.returnValue(of({ MRNTo: '12345678' }));
+
+    pickPatient();
+
+    expect(component.patientMRN()).not.toBe(pickedPatient.IDNumber1);
+    expect(component.patientMRN()).toBe('12345678');
+  });
+
+  it('fetches the real MRN by patient OID, exactly as Move Encounter does', () => {
+    pickPatient();
+
+    expect(mockEncMove.getDestinationPatient).toHaveBeenCalledWith(THIS_PATIENT);
+  });
+
+  it('leaves the MRN blank rather than wrong while the fetch is in flight', () => {
+    const pending = new Subject<{ MRNTo: string }>();
+    mockEncMove.getDestinationPatient.and.returnValue(pending);
+
+    pickPatient();
+
+    expect(component.patientMRN()).toBe('');
+
+    pending.next({ MRNTo: '12345678' });
+
+    expect(component.patientMRN()).toBe('12345678');
+  });
+
+  it('re-emits state once the MRN fetch resolves, so a pill saved right after does not persist a blank', () => {
+    const pending = new Subject<{ MRNTo: string }>();
+    mockEncMove.getDestinationPatient.and.returnValue(pending);
+    const emissions: string[] = [];
+    component.stateChange.subscribe((state) => emissions.push(state.patientMRN));
+
+    pickPatient();
+    pending.next({ MRNTo: '12345678' });
+
+    expect(emissions.length).toBeGreaterThanOrEqual(2);
+    expect(emissions[emissions.length - 1]).toBe('12345678');
+  });
+
+  it('does not fetch when no patient is picked (OID 0)', () => {
+    pickPatient({ OID: 0, Name: '', BirthDate: '', IDNumber1: '' } as PatientLookupDetails);
+
+    expect(mockEncMove.getDestinationPatient).not.toHaveBeenCalled();
+  });
+
+  it('logs and leaves the MRN blank on a transport failure, without throwing', () => {
+    mockEncMove.getDestinationPatient.and.returnValue(throwError(() => new Error('network')));
+
+    expect(() => pickPatient()).not.toThrow();
+    expect(component.patientMRN()).toBe('');
+  });
+
+  it('restores the persisted MRN from the pill state without re-fetching it', () => {
+    component.restoredState = { patientOID: 0, patientMRN: '12345678' } as never;
+
+    component.ngOnInit();
+
+    expect(component.patientMRN()).toBe('12345678');
+    expect(mockEncMove.getDestinationPatient).not.toHaveBeenCalled();
   });
 });
 
