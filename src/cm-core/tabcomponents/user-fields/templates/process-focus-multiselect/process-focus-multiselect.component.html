@@ -1,6 +1,6 @@
 <div class="process-focus-multiselect">
   <div *ngFor="let row of rows; let i = index" class="input-group input-group-multiple form-icon-wrapper mb-1">
-    <input type="text" class="form-control doubleicon form-icon-field" [value]="row.NameName" readonly />
+    <input type="text" class="form-control doubleicon form-icon-field lookup-input" [value]="row.NameName" readonly [disabled]="to.disabled" />
     <button
       type="button"
       class="fa fa-times form-icon form-icon-mult-x"
@@ -10,7 +10,7 @@
     ></button>
   </div>
   <div class="input-group input-group-multiple form-icon-wrapper">
-    <input type="text" class="form-control doubleicon form-icon-field" value="" readonly [disabled]="to.disabled" />
+    <input type="text" class="form-control doubleicon form-icon-field lookup-input" value="" readonly [disabled]="to.disabled" />
     <button
       type="button"
       class="fa fa-search form-icon form-icon-mult-select"
