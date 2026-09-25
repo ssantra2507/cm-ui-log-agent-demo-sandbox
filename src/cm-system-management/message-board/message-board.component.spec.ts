@@ -784,6 +784,13 @@ describe('MessageBoardComponent', () => {
       expect(component.includeExpired()).toBeFalse();
     });
 
+    it('should fall back to sentByYou when restoring an "all" filter for a user without MBALL (Scenario 16)', () => {
+      component.hasMBALL.set(false);
+      spyOn(component as any, 'getStoredData').and.returnValue({ selectedFilter: 'all' });
+      component['assignDataFromStorage']();
+      expect(component.selectedFilter()).toBe('sentByYou');
+    });
+
     it('should reopen sidebar when pendingEntry is present in stored state', () => {
       const snapshot = { isCreateMode: true, recipients: [], subject: 'draft' } as any;
       const storedState = { selectedFilter: 'sentByYou', pendingEntry: snapshot };
