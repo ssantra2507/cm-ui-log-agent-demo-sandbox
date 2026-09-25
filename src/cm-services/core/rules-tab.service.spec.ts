@@ -701,8 +701,16 @@ describe('RulesTabService', () => {
 
   describe('allowsBlankSetValue', () => {
     it('should return true for NUMERIC', () => expect(service.allowsBlankSetValue('NUMERIC')).toBeTrue());
-    it('should return true for SELECT SINGLE', () => expect(service.allowsBlankSetValue('SELECT SINGLE')).toBeTrue());
     it('should return false for TEXT', () => expect(service.allowsBlankSetValue('TEXT')).toBeFalse());
+    // Intended divergence from legacy's `msAllowBlankSetValue`: a dictionary-backed value is picked, so a
+    // blank one is a rule that does nothing — Done must block it with an inline error, not close silently.
+    it('should return false for SELECT SINGLE', () =>
+      expect(service.allowsBlankSetValue('SELECT SINGLE')).toBeFalse());
+    it('should return false for DROP DOWN SINGLE SELECT', () =>
+      expect(service.allowsBlankSetValue('DROP DOWN SINGLE SELECT')).toBeFalse());
+    it('should return false for SELECT MULTIPLE', () =>
+      expect(service.allowsBlankSetValue('SELECT MULTIPLE')).toBeFalse());
+    it('should return false for RADIO GROUP', () => expect(service.allowsBlankSetValue('RADIO GROUP')).toBeFalse());
   });
 
   describe('setValueUsesLocalCodedList', () => {

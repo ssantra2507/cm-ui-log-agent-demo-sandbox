@@ -1,6 +1,7 @@
 import { Injectable, Signal, computed, signal } from '@angular/core';
 import { AbstractControl, FormArray, FormControl, FormGroup, ValidationErrors, Validators } from '@angular/forms';
 import {
+  Dictionary,
   DictTerm,
   FocusCriteriaDefnCriteria,
   RuleAction,
@@ -13,7 +14,7 @@ import {
   UserFormDefnRuleConditionValue,
 } from 'projects/cm-midas-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
-import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
+import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 
 /** Option shape consumed by `cm-staticdropdown` (`[optionList]`). */
 export interface RuleOption {
@@ -197,15 +198,18 @@ const FILTER_SET_VALUE = [
 ];
 const FILTER_MAND_NOT_MAND = [...FILTER_DELETE, 'CHECKBOX', 'GROUP', 'TAB'];
 
-/** Response types for which legacy exempts `Set Value` from the mandatory-value check
- * (`msAllowBlankSetValue`, `UserFormDefinition.vb:5867`). */
-const ALLOW_BLANK_SET_VALUE = [
-  'NUMERIC',
-  'SELECT SINGLE',
-  'DROP DOWN SINGLE SELECT',
-  'SELECT MULTIPLE',
-  'RADIO GROUP',
-];
+/** Response types for which `Set Value` is exempt from the mandatory-value check — legacy's
+ * `msAllowBlankSetValue` (`UserFormDefinition.vb:5867`), which lists
+ * `NUMERIC, SELECT SINGLE, DROP DOWN SINGLE SELECT, SELECT MULTIPLE, RADIO GROUP`.
+ *
+ * **Intended divergence:** the three SELECT-family types are NOT exempt here. A `Set Value` with no value
+ * is a rule that does nothing, and on a dictionary-backed field the value is *picked*, not typed — there is
+ * no "typed it and it didn't take" case to be lenient about. Legacy's exemption let Done close the panel
+ * silently on a blank dictionary value, leaving an inert rule with no cue that anything was missing; the
+ * `Value` label carried its mandatory asterisk regardless, so the UI already promised this rule.
+ * RADIO GROUP is likewise required (its value is picked from the field's own coded options). `NUMERIC` keeps
+ * legacy's exemption: its value is free text, and a blank one is how legacy clears a numeric field. */
+const ALLOW_BLANK_SET_VALUE = ['NUMERIC'];
 
 /** Response types that offer the `Value` / `Field` comparison choice — legacy's `lblComparison` +
  * `rbValue`/`rbField` pair (`PositionConditionControls`:13771). Per the Rules spec (Rules.xlsx,
@@ -1074,8 +1078,8 @@ export class RulesTabService {
       .map((c) => ({ key: String(c.FieldID), text: c.Criteria }));
   }
 
-  /** True when legacy exempts a `Set Value` action on this response type from needing a value
-   * (`msAllowBlankSetValue`). */
+  /** True when a `Set Value` action on this response type may be left without a value — see
+   * {@link ALLOW_BLANK_SET_VALUE} for the one type that qualifies and why the SELECT family no longer does. */
   public allowsBlankSetValue(responseType: string): boolean {
     return ALLOW_BLANK_SET_VALUE.includes((responseType ?? '').toUpperCase());
   }
@@ -1095,7 +1099,8 @@ export class RulesTabService {
    * (its radio buttons), rather than a free-text box. Legacy renders `dicActionValue` with
    * `UseLocalDataSource = True` for a RADIO GROUP target field (`UserFormDefinition.vb:13355-13366`) —
    * so the value picker offers exactly the field's defined options. Its coded options come from
-   * {@link getCategoricalValueOptions}. */
+   * {@link getCategoricalValueOptions}. SELECT-family target fields also pick their value from a dictionary,
+   * but through a different domain — see {@link setValueUsesDictionaryLookup}. */
   public setValueUsesLocalCodedList(responseType: string): boolean {
     return (responseType ?? '').toUpperCase() === 'RADIO GROUP';
   }
@@ -1226,6 +1231,111 @@ export class RulesTabService {
         key: (r?.RadioButtonValue ?? r?.RadioButtonLabel ?? '').toString(),
         text: (r?.RadioButtonLabel ?? r?.RadioButtonValue ?? '').toString(),
       }));
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Focus-field dictionary resolution — the one owner, shared by the condition and action sides
+  // ---------------------------------------------------------------------------------------------
+
+  /** Reverse-maps a `Dictionary` VALUE (e.g. `'RiskEventTypes_8'`) to its `DictionaryEnum` KEY.
+   *
+   * `cm-dictionary` resolves its `[dictionary]` input through `DictionaryEnum[key]`
+   * (`commondictionary.component.ts`, `getDictionary(this.dictionaryList[this.dictionary], …)`), so that
+   * input must be a KEY, not a value — passing a raw `Dictionary` value yields `undefined` and an HTTP 500.
+   * Returns `undefined` for a value that isn't a `^MIDIC(0` enum member (a DataVision dictionary, or the
+   * `NotDefinedInEnum` sentinel), which routes to the `LookupID` path instead. */
+  public dictionaryEnumKeyFor(value: Dictionary): string | undefined {
+    return Object.keys(DictionaryEnum).find((k) => DictionaryEnum[k as keyof typeof DictionaryEnum] === value);
+  }
+
+  /** Resolve the dictionary a `cm-dictionary` must point at for a given Focus field.
+   *
+   * This is legacy's shared dictionary-resolution step, written once for both sides of a rule: the
+   * condition value picker (`CreateCondHashTables`, `CondValues.Dictionary` / `.LookupID`,
+   * `UserFormDefinition.vb:12491-12502`) and the `Set Value` action value picker
+   * (`CreateActionHashTables`, `ActionValues.Dictionary` / `.LookupID`, :11897-11932) run the *identical*
+   * cascade — persisted dictionary first, else the field-domain row's `DictionaryNumber`; a non-enum or
+   * DataVision dictionary degrades to the `NotDefinedInEnum` sentinel plus the field's `DictionaryNo`.
+   *
+   * `dictionaryNo` is returned rather than a finished `LookupID` because the session id belongs to the
+   * component's `AuthenticationService`, not here; callers join it as `` `${sessionId}.${dictionaryNo}` ``
+   * (legacy `MidasObj.SessionID.ToString & "." & objDependent.DictionaryNo.ToString`, :12494, :11922).
+   *
+   * @param fieldId the Focus field's `FieldID`
+   * @param criteria the definition's own criteria (the field domain)
+   * @param persisted the dictionary already persisted on the condition/action, which wins when present
+   * @returns `dictionary` — the `DictionaryEnum` KEY for `[dictionary]`, `''` when nothing is resolved yet
+   *          (so the picker stays inert rather than pointing at a wrong dictionary); `dictionaryNo` —
+   *          non-zero only when the dictionary needs the session-staged `LookupID` path. */
+  public resolveFieldDictionary(
+    fieldId: number,
+    criteria: FocusCriteriaDefnCriteria[] = [],
+    persisted?: Dictionary
+  ): { dictionary: string; dictionaryNo: number } {
+    if (!fieldId) return { dictionary: '', dictionaryNo: 0 };
+    const row = (criteria ?? []).find((c) => Number(c?.FieldID) === Number(fieldId));
+    const value = (persisted || (row?.DictionaryNumber as Dictionary) || '') as Dictionary | '';
+    if (!value) {
+      return { dictionary: '', dictionaryNo: 0 };
+    }
+    const key = this.dictionaryEnumKeyFor(value);
+    // A real `^MIDIC(0` enum member is bound by key and carries no LookupID (legacy sets none there).
+    if (key && value !== Dictionary.NotDefinedInEnum) {
+      return { dictionary: key, dictionaryNo: 0 };
+    }
+    return { dictionary: DictionaryEnum.NotDefinedInEnum, dictionaryNo: Number(row?.DictionaryNo) || 0 };
+  }
+
+  /** The Focus field's own `Dictionary` VALUE, as legacy stamps onto `RuleAction.Dictionary` /
+   * `RuleCondition.Dictionary` at save time (`ValueObj.Dictionary = dicObj.DictNum`,
+   * `UserFormDefinition.vb:11915`). Returns `null` when the field has no dictionary. Unlike
+   * {@link resolveFieldDictionary} this is the raw persisted VALUE, not the control-binding key. */
+  public fieldDictionaryValue(fieldId: number, criteria: FocusCriteriaDefnCriteria[] = []): Dictionary | null {
+    const row = (criteria ?? []).find((c) => Number(c?.FieldID) === (Number(fieldId) || 0));
+    if (row?.DictionaryNumber) {
+      return row.DictionaryNumber as Dictionary;
+    }
+    // DataVision definitions carry a hardcoded `DictionaryNo` above 2500 that may not be in `^MIDIC(0`;
+    // legacy records those as the `NotDefinedInEnum` sentinel (`UserFormDefinition.vb:11928-11931`).
+    return Number(row?.DictionaryNo) > 0 ? Dictionary.NotDefinedInEnum : null;
+  }
+
+  /** True when a **Set Value** action's value is picked from a **live dictionary lookup** — the SELECT
+   * family. Legacy makes `dicActionValue` visible and binds it to `ValueObj.Dictionary`
+   * (`DisplayActionSetValueControls`, `UserFormDefinition.vb:13317-13340`), exactly as the condition side
+   * does for the same response types. A free-text box here silently accepted any string into a slot
+   * legacy only ever fills from a dictionary term. */
+  public setValueUsesDictionaryLookup(responseType: string): boolean {
+    const rt = (responseType ?? '').toUpperCase();
+    return rt === 'SELECT SINGLE' || rt === 'DROP DOWN SINGLE SELECT' || rt === 'SELECT MULTIPLE';
+  }
+
+  /** The Focus field's **SubCriteria** terms, as `{key: OID, text: Name}` options.
+   *
+   * When a SELECT-family field restricts itself to a defined subset of its dictionary, legacy switches the
+   * value picker from the live dictionary to a LOCAL data source over exactly those terms —
+   * `ValueObj.UseSubCriteriaList = True` / `DictDataSource = sSubCriteriaList`
+   * (`UserFormDefinition.vb:11936-11958`), consumed at `:13323-13329`. Without this the picker offers the
+   * whole dictionary and a rule can set a value the field itself won't accept. Terms with `OID = 0` are
+   * skipped and names de-duplicated, both matching legacy's guards. */
+  public getSubCriteriaOptions(fieldId: number, criteria: FocusCriteriaDefnCriteria[] = []): RuleOption[] {
+    const row = (criteria ?? []).find((c) => Number(c?.FieldID) === (Number(fieldId) || 0));
+    const seen = new Set<string>();
+    return (row?.SubCriteria ?? [])
+      // Each entry is `{ SubCriteria: DictTerm }` on both paths the field domain can arrive by (the GET
+      // payload and the live Fields-tab FormArray, `FieldTabService.getSubCriteria`), but tolerate a bare
+      // term so a shape change on either side degrades to "no terms" rather than a runtime throw.
+      .map((s) => (s?.SubCriteria ?? (s as unknown as DictTerm)) as DictTerm)
+      .filter((t) => !!Number(t?.OID))
+      .filter((t) => {
+        const name = t?.Name ?? '';
+        if (seen.has(name)) {
+          return false;
+        }
+        seen.add(name);
+        return true;
+      })
+      .map((t) => ({ key: String(t.OID), text: t?.Name ?? '' }));
   }
 
   /** D-3(b) — the single read-only predicate for a rule. Any of the three system flags locks it.

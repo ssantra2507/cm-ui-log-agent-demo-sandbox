@@ -29,7 +29,7 @@ import {
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { Utilities } from 'src/cm-core/classes/utilities';
-import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
+import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { SymplBindingModule, SymplFormBindingModule } from '@symplr-ux/alloy-ng';
 import { ConditionValueKind, RuleOption, RulesTabService } from 'src/cm-services/core/rules-tab.service';
 import { AuthenticationService } from 'src/cm-services/public-api';
@@ -523,40 +523,20 @@ export class LogicBlockComponent implements OnChanges {
     return this.rulesTabService.isUserRoleConditionField(this.valueFieldName);
   }
 
-  /** The selected field's own dictionary as a cm-midas-api `Dictionary` VALUE (e.g. `'RiskEventTypes_8'`) —
-   * legacy's `CondObj.Dictionary = dicObj.DictNum` (`UserFormDefinition.vb:12491`). Prefers the condition's
-   * own persisted `Dictionary` (legacy's `CondObj.Dictionary = RuleCond.Dictionary`) and falls back to the
-   * field-domain row's `DictionaryNumber`. Empty when neither is resolved yet. */
-  private get valueDictionaryValue(): Dictionary | '' {
-    const condDict = this.condition?.get('Dictionary')?.value as Dictionary;
-    if (condDict) {
-      return condDict;
-    }
-    const row = this.conditionFields.find((c) => Number(c?.FieldID) === this.effectiveFieldId);
-    return (row?.DictionaryNumber as Dictionary) ?? '';
-  }
-
-  /** Reverse-maps a `Dictionary` VALUE to a `DictionaryEnum` KEY. `cm-dictionary` resolves its `[dictionary]`
-   * input through `DictionaryEnum[key]` (`commondictionary.component.ts:565`,
-   * `getDictionary(this.dictionaryList[this.dictionary], …)`), so the input must be a KEY, not a value —
-   * passing a raw `Dictionary` value produced `DictionaryEnum['RiskEventTypes_8'] === undefined` and an
-   * HTTP 500. Returns `undefined` for a value that isn't a `^MIDIC(0` enum member (a DataVision dict, or the
-   * `NotDefinedInEnum` sentinel), which routes to the LookupID path below. */
-  private dictionaryEnumKeyFor(value: Dictionary): string | undefined {
-    return Object.keys(DictionaryEnum).find(
-      (k) => DictionaryEnum[k as keyof typeof DictionaryEnum] === value
+  /** The condition's dictionary binding, resolved by the shared owner
+   * {@link RulesTabService.resolveFieldDictionary} — legacy's `CreateCondHashTables` cascade
+   * (`CondObj.Dictionary = dicObj.DictNum`, `UserFormDefinition.vb:12491-12502`): the condition's own
+   * persisted `Dictionary` wins, else the field-domain row's `DictionaryNumber`, and a non-enum /
+   * DataVision dictionary degrades to the `NotDefinedInEnum` sentinel plus the field's `DictionaryNo`.
+   *
+   * The action side (`LogicContainerComponent`) runs the identical cascade for its `Set Value` picker
+   * (`CreateActionHashTables`, :11897-11932), which is why it lives in the service rather than here. */
+  private get valueDictBinding(): { dictionary: string; dictionaryNo: number } {
+    return this.rulesTabService.resolveFieldDictionary(
+      this.effectiveFieldId,
+      this.conditionFields,
+      this.condition?.get('Dictionary')?.value as Dictionary
     );
-  }
-
-  /** True when the field's dictionary isn't a known `^MIDIC(0` enum member and so must be resolved by the
-   * server from a session-staged LookupID — legacy's `CondObj.Dictionary = Dictionary.NotDefinedInEnum`
-   * branch (`UserFormDefinition.vb:12493`, and the DataVision `DictionaryNo > 0` branch :12496-12502). */
-  private get valueDictIsNotInEnum(): boolean {
-    const value = this.valueDictionaryValue;
-    if (!value || value === Dictionary.NotDefinedInEnum) {
-      return true;
-    }
-    return !this.dictionaryEnumKeyFor(value);
   }
 
   /** The `DictionaryEnum` KEY the `'dictlookup'` value picker searches — legacy binds
@@ -567,11 +547,7 @@ export class LogicBlockComponent implements OnChanges {
    * resolved by {@link valueDictLookupID} instead (legacy `UserFormDefinition.vb:12493`, :12501). Empty when
    * the field's dictionary isn't resolved yet, so the picker is inert rather than pointed at a wrong one. */
   public get valueDictionary(): string {
-    const value = this.valueDictionaryValue;
-    if (!value) {
-      return '';
-    }
-    return this.dictionaryEnumKeyFor(value) ?? DictionaryEnum.NotDefinedInEnum;
+    return this.valueDictBinding.dictionary;
   }
 
   /** `DictLookupID` for a `'dictlookup'` picker whose dictionary isn't a `^MIDIC(0` enum member — legacy's
@@ -582,11 +558,7 @@ export class LogicBlockComponent implements OnChanges {
    * NOT the bare number — sending `DictionaryNo` alone was the second cause of the 500. Empty for an enum
    * dictionary (legacy sets no LookupID there) or before the field's `DictionaryNo` is resolved. */
   public get valueDictLookupID(): string {
-    if (!this.valueDictIsNotInEnum) {
-      return '';
-    }
-    const row = this.conditionFields.find((c) => Number(c?.FieldID) === this.effectiveFieldId);
-    const no = Number(row?.DictionaryNo) || 0;
+    const no = this.valueDictBinding.dictionaryNo;
     return no ? `${this.authService.getSessionId()}.${no}` : '';
   }
 

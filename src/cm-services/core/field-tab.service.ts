@@ -204,12 +204,21 @@ export class FieldTabService {
     });
   }
 
+  /** Builds one sub-criteria row for `SubCriteria` / `SubCriteriaBeginWith` / `SubCriteriaEndWith`.
+   *
+   * The term is read from the control's **own** key. It used to be read from `SubCriteriaBeginWith`
+   * unconditionally, so only the Begin-With array ever hydrated: `SubCriteria` and `SubCriteriaEndWith`
+   * rows were built with the right row count but a blank `{Name:'',OID:'',Code:''}` term. That silently
+   * dropped a Select Single/Multiple field's defined term subset from the live Fields-tab form — which the
+   * Rules tab reads as its field domain (`RulesTabService.getSubCriteriaOptions`), leaving a Set Value
+   * action with no terms to offer. */
   getSubCriteria(subItem, subCriteria): FormGroup {
+    const term = subItem?.[subCriteria] as { Name?: string; OID?: string | number; Code?: string } | undefined;
     const subCriteriaFormGroup = this.nonNullFormBuilder.group({
       [subCriteria]: new FormGroup({
-        Name: new FormControl(subItem?.SubCriteriaBeginWith?.Name || ''),
-        OID: new FormControl(subItem?.SubCriteriaBeginWith?.OID || ''),
-        Code: new FormControl(subItem?.SubCriteriaBeginWith?.Code || ''),
+        Name: new FormControl(term?.Name || ''),
+        OID: new FormControl(term?.OID || ''),
+        Code: new FormControl(term?.Code || ''),
       }),
     });
     return subCriteriaFormGroup;

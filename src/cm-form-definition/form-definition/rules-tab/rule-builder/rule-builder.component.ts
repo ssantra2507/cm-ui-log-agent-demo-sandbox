@@ -235,7 +235,7 @@ export class RuleBuilderComponent implements OnChanges {
       // are stripped from the banner so a problem is never shown twice, in two places.
       this.blockMessage = this.bannerMessageFor(gateMessage, (this.rule?.get('Name')?.value as string) || '');
       this.blocked.emit();
-      this.scrollFirstProblemIntoView();
+      this.scrollFirstProblemIntoView(gateMessage);
       this.cdRef.markForCheck();
       return;
     }
@@ -300,24 +300,34 @@ export class RuleBuilderComponent implements OnChanges {
   /** D-22 — bring the first offending node into view and focus it. Targets the actual invalid field
    * inside the builder (which may be nested inside a grouping condition), falling back to the section
    * header when no invalid element is found. */
-  private scrollFirstProblemIntoView(): void {
-    const sectionId = this.blockMessage?.toLowerCase().includes('action') ? 'cm-fd-then-section' : 'cm-fd-if-section';
+  private scrollFirstProblemIntoView(gateMessage = ''): void {
+    // Which section to fall back to is decided from the **gate** message, not `blockMessage`: the latter is
+    // deliberately stripped to the two banner-only structural problems (`bannerMessageFor`), so it is empty
+    // for every per-field error — including every Then-section one. Reading it here always answered "If",
+    // and a blank Set Value scrolled the user to the conditions instead of to the field at fault.
+    const thenFirst = gateMessage.toLowerCase().includes('action');
     setTimeout(() => {
-      const section = document.getElementById(sectionId);
-      if (!section) {
+      // Search BOTH sections, in the order the offending one is most likely to be in, rather than only the
+      // one the message names: the invalid element itself is the target, and the highlight is applied
+      // per-control regardless of which section the gate happened to report first.
+      const sectionIds = thenFirst
+        ? ['cm-fd-then-section', 'cm-fd-if-section']
+        : ['cm-fd-if-section', 'cm-fd-then-section'];
+      const sections = sectionIds.map((id) => document.getElementById(id)).filter((el): el is HTMLElement => !!el);
+      if (!sections.length) {
         return;
       }
-      const invalidEl = section.querySelector<HTMLElement>(
+      const invalidSelector =
         'input.form-icon-field-invalid, select.form-icon-field-invalid, ' +
         '.form-icon-field-invalid input, .form-icon-field-invalid select, ' +
         '.ng-invalid input, .ng-invalid select, ' +
-        'input.ng-invalid, select.ng-invalid'
-      );
+        'input.ng-invalid, select.ng-invalid';
+      const invalidEl = sections.map((s) => s.querySelector<HTMLElement>(invalidSelector)).find((el) => !!el);
       if (invalidEl) {
         invalidEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
         invalidEl.focus();
       } else {
-        section.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        sections[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
     }, 150);
   }
