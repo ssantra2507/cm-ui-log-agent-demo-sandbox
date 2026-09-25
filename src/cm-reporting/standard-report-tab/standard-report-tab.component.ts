@@ -45,8 +45,10 @@ import {
 import {
   FOCUS_FIELD_ID,
   FocusFieldSet,
+  FocusIdResolution,
   FocusOptionsInput,
   FocusReportOptionsService,
+  SELECTED_BY,
 } from 'src/cm-reporting/focus-report-options/focus-report-options.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { ReportService, SubReportField } from 'src/cm-services/reporting/report.service';
@@ -1835,6 +1837,70 @@ export class StandardReportTabComponent implements OnInit {
           ],
         };
 
+      // Process Focus entries (legacy Focus ID grid, Process focus type) — searched via the
+      // dedicated FocusService.getProcessFocusLookup API (same call cm-core-processlookup makes),
+      // not the generic dictionary lookup endpoint, so this gets its own formly type.
+      case 'ProcessFocusLookup':
+        return {
+          className: 'col-lg-6 col-md-6',
+          expressions: field.mandatory
+            ? this.errorClassExpressions(key, 'SelectMultipleFromLookup', 'col-lg-6 col-md-6')
+            : undefined,
+          fieldGroup: [
+            this.labelTemplate(label, field.mandatory, field.displayStar),
+            this.inputField({
+              key,
+              type: 'cm-formly-process-focus-multiselect',
+              defaultValue: [],
+              props: { label, required: field.mandatory },
+              data: {
+                fieldID: key,
+                fieldType: 'ProcessFocusLookup',
+                inGrid: false,
+                fieldWidth: '100%',
+                field: null,
+                model: null,
+                getFocusOID: () => {
+                  const raw = this.criteriaForm.get(this.fkey(FOCUS_FIELD_ID.focus))?.value;
+                  return raw && typeof raw === 'object' && 'OID' in raw ? Number((raw as { OID: unknown }).OID) || 0 : 0;
+                },
+              },
+            }),
+            ...(field.mandatory ? [this.requiredErrorTemplate(key, 'SelectMultipleFromLookup')] : []),
+          ],
+        };
+
+      // Encounter ID / Patient (legacy Focus ID grid, Encounter/Patient focus types) — reuse the
+      // app's existing "Patient lookup" modal (cm-core-patientlookup) in its multi-select mode
+      // rather than the generic dictionary lookup, matching Process's ProcessFocusLookup case.
+      case 'EncounterMultiselect':
+      case 'PatientMultiselect':
+        return {
+          className: 'col-lg-6 col-md-6',
+          expressions: field.mandatory
+            ? this.errorClassExpressions(key, 'SelectMultipleFromLookup', 'col-lg-6 col-md-6')
+            : undefined,
+          fieldGroup: [
+            this.labelTemplate(label, field.mandatory, field.displayStar),
+            this.inputField({
+              key,
+              type: 'cm-formly-patient-encounter-multiselect',
+              defaultValue: [],
+              props: { label, required: field.mandatory },
+              data: {
+                fieldID: key,
+                fieldType: field.fieldType,
+                inGrid: false,
+                fieldWidth: '100%',
+                field: null,
+                model: null,
+                lookupType: field.fieldType === 'EncounterMultiselect' ? 'Encounter' : 'Patient',
+              },
+            }),
+            ...(field.mandatory ? [this.requiredErrorTemplate(key, 'SelectMultipleFromLookup')] : []),
+          ],
+        };
+
       default:
         return {};
     }
@@ -2099,7 +2165,6 @@ export class StandardReportTabComponent implements OnInit {
       userOid: this.userOid,
       focusType,
       reportType: FocusStdRptType.Summary,
-      primaryFacility: this.authService.getUser()?.PrimaryFacility ?? null,
     };
     this.applyFocusFields();
   }
@@ -2114,8 +2179,44 @@ export class StandardReportTabComponent implements OnInit {
     this.focusSet = set;
     this.applyFields(set.fields);
     this.attachMultiselectRestoreHooks(this.selectionCriteriaFields(), set.multiDefaults);
+    this.attachSelectedByToggle();
     this.criteriaForm.get('output')?.setValue('gen');
     this.watchFocusPanel();
+  }
+
+  /** Encounter/Patient Entry reports offer two mutually exclusive filters — their own subject
+   *  (Encounter ID / Patient) or Focus ID. Only the one picked in "Selected By" is shown; the
+   *  other stays hidden until picked. Process/Entry has no "Selected By" field at all — its
+   *  Focus ID list is always visible, so there is nothing to gate. */
+  private attachSelectedByToggle(): void {
+    const rows = this.selectionCriteriaFields();
+    if (!this.findFieldWrapper(rows, this.fkey(FOCUS_FIELD_ID.selectedBy))) return;
+
+    const patientWrapper = this.findFieldWrapper(rows, this.fkey(FOCUS_FIELD_ID.patients));
+    const encounterIdWrapper = this.findFieldWrapper(rows, this.fkey(FOCUS_FIELD_ID.encounterIds));
+    const focusIdWrapper = this.findFieldWrapper(rows, this.fkey(FOCUS_FIELD_ID.focusIds));
+    if (patientWrapper) this.gateOnSelectedBy(patientWrapper, SELECTED_BY.Patient);
+    if (encounterIdWrapper) this.gateOnSelectedBy(encounterIdWrapper, SELECTED_BY.Encounter);
+    if (focusIdWrapper) this.gateOnSelectedBy(focusIdWrapper, SELECTED_BY.FocusID);
+  }
+
+  private gateOnSelectedBy(wrapper: FormlyFieldConfig, activeWhen: string): void {
+    wrapper.hide = true;
+    wrapper.expressions = { ...wrapper.expressions, hide: () => this.selectedByValue() !== activeWhen };
+  }
+
+  /** Finds the per-field wrapper (the object toFormlyField returns) whose input node has `key`. */
+  private findFieldWrapper(rows: FormlyFieldConfig[], key: string): FormlyFieldConfig | undefined {
+    for (const row of rows) {
+      for (const fieldWrapper of row.fieldGroup ?? []) {
+        if ((fieldWrapper.fieldGroup ?? []).some((node) => node.key === key)) return fieldWrapper;
+      }
+    }
+    return undefined;
+  }
+
+  private selectedByValue(): string {
+    return this.focusOptionsService.readSelectedBy(this.criteriaForm);
   }
 
   private watchFocusPanel(): void {
@@ -2125,12 +2226,28 @@ export class StandardReportTabComponent implements OnInit {
     let lastFocusOid = this.focusInput?.focus?.OID ?? 0;
     let lastDeact = !!this.focusInput?.includeDeact;
     let lastRptType = this.focusInput?.reportType;
+    let lastSelectedBy = '';
     this.focusWatch = form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       // A rebuild replaces criteriaForm; the old form keeps emitting while it is torn down.
       if (this.criteriaForm !== form || !this.focusInput) return;
       // formly registers the controls one by one — snapshotting before they all exist reads the
       // fixed answers as blank and ping-pongs the panel through a rebuild per registration.
       if (!form.get(this.fkey(FOCUS_FIELD_ID.focus)) || !form.get(this.fkey(FOCUS_FIELD_ID.rptType))) return;
+
+      // Clear whichever of Encounter ID/Patient/Focus ID isn't the current "Selected By" answer,
+      // so a stale pick from before a toggle never silently rides along into the compiled
+      // payload. Process/Entry has no "Selected By" control, so this is a no-op there.
+      if (form.get(this.fkey(FOCUS_FIELD_ID.selectedBy))) {
+        const selectedBy = this.selectedByValue();
+        if (selectedBy !== lastSelectedBy) {
+          lastSelectedBy = selectedBy;
+          if (selectedBy !== SELECTED_BY.Patient) form.get(this.fkey(FOCUS_FIELD_ID.patients))?.setValue([], { emitEvent: false });
+          if (selectedBy !== SELECTED_BY.Encounter)
+            form.get(this.fkey(FOCUS_FIELD_ID.encounterIds))?.setValue([], { emitEvent: false });
+          if (selectedBy !== SELECTED_BY.FocusID) form.get(this.fkey(FOCUS_FIELD_ID.focusIds))?.setValue([], { emitEvent: false });
+        }
+      }
+
       const snap = this.focusOptionsService.snapshot(form);
       this.focusInput = { ...this.focusInput, ...snap };
       const focusOid = snap.focus?.OID ?? 0;
@@ -2159,7 +2276,8 @@ export class StandardReportTabComponent implements OnInit {
   }
 
   /** Compile path for FOCUS SUMMARY — validates the generated panel and emits the FocusStdRpt
-   *  payload instead of a Fields-based one (legacy ProcessCompileFocus). */
+   *  payload instead of a Fields-based one (legacy ProcessCompileFocus). Entry reports with
+   *  Focus ID grid entries resolve those IDs to OIDs first (async) before emitting. */
   private compileFocusReport(): void {
     const focusInput = this.focusInput;
     const set = this.focusSet;
@@ -2174,7 +2292,41 @@ export class StandardReportTabComponent implements OnInit {
       this.toastService.ErrorToast('Please fix all invalid fields');
       return;
     }
-    const focusStdRpt = this.focusOptionsService.buildPayload(this.criteriaForm, set, focusInput);
+
+    // Patient/Encounter ID picks are already resolved OIDs (no lookup needed) — only Focus ID
+    // needs the async resolve-then-compile path. Process/Entry has no "Selected By" toggle, so
+    // its Focus ID list is always the active filter there.
+    const isEntry = focusInput.reportType === FocusStdRptType.Entry;
+    const selectedBy = isEntry ? this.focusOptionsService.readSelectedBy(this.criteriaForm) : '';
+    const focusIdActive = isEntry && (focusInput.focusType === FocusDefnType.Process || selectedBy === SELECTED_BY.FocusID);
+    if (!focusIdActive) {
+      this.emitFocusCompile(focusInput, set, raw);
+      return;
+    }
+    const focusIds = this.focusOptionsService.readFocusIds(this.criteriaForm);
+    if (!focusIds.length) {
+      this.emitFocusCompile(focusInput, set, raw);
+      return;
+    }
+    this.focusOptionsService
+      .resolveFocusIds(focusIds)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(({ resolved, notFound }) => {
+        if (notFound.length) {
+          this.toastService.ErrorToast('Focus ID not found: ' + notFound.join(', '));
+          return;
+        }
+        this.emitFocusCompile(focusInput, set, raw, resolved);
+      });
+  }
+
+  private emitFocusCompile(
+    focusInput: FocusOptionsInput,
+    set: FocusFieldSet,
+    raw: StdReport,
+    resolvedFocusIds?: FocusIdResolution['resolved']
+  ): void {
+    const focusStdRpt = this.focusOptionsService.buildPayload(this.criteriaForm, set, focusInput, resolvedFocusIds);
     if (!focusStdRpt.CrystalReportName) {
       this.toastService.ErrorToast('This focus report type is not supported yet');
       return;
