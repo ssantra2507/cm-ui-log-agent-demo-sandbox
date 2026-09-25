@@ -1,23 +1,35 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { FormGroup, UntypedFormArray } from '@angular/forms';
+import { forkJoin, map, Observable, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import {
   BaseField,
   DictTerm,
   FocusCriteriaDefn,
   FocusCriteriaDefnCriteria,
   FocusDefnType,
+  FocusLookupByIDAllTypesResult,
   FocusStdRpt,
   FocusStdRptType,
 } from 'projects/cm-midas-api';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { SubReportField } from 'src/cm-services/reporting/report.service';
+import { FocusService } from 'src/cm-services/core/focus.service';
+
+/** Buckets a resolved Focus ID's OIDs fall into on FocusStdRpt — which one(s) apply
+ *  depends on the focus's subject and is unverified against the legacy M routine. */
+export type FocusIdBucket = 'Patients' | 'Encounters' | 'Episodes' | 'Providers';
+
+export interface FocusIdResolution {
+  resolved: Partial<Record<FocusIdBucket, number[]>> & { Organizations?: DictTerm[] };
+  notFound: string[];
+}
 
 /** Field ids for the fixed part of the panel — legacy FocusRptOptions has named controls, not
  *  BaseFields, so these ids exist only to key the formly controls. */
 export const FOCUS_FIELD_ID = {
   focus: '9001',
   rptType: '9002',
-  facility: '9003',
   startDate: '9004',
   endDate: '9005',
   encTypes: '9006',
@@ -25,7 +37,13 @@ export const FOCUS_FIELD_ID = {
   inclDeact: '9008',
   sumBy1: '9009',
   sumBy2: '9010',
+  focusIds: '9011',
+  selectedBy: '9012',
+  patients: '9013',
 } as const;
+
+/** "Selected By" dropdown values — which of the two Entry-report filters is active. */
+export const SELECTED_BY = { Patient: 'Patient', FocusID: 'FocusID' } as const;
 
 const USER_FIELD_ID_BASE = 9100;
 
@@ -52,13 +70,11 @@ export interface FocusOptionsInput {
   reportType: FocusStdRptType;
   /** Current values, kept across a rebuild (legacy keeps its static controls). */
   focus?: DictTerm | null;
-  facilities?: DictTerm[];
   startDate?: string;
   endDate?: string;
   encTypes?: string;
   completedOnly?: boolean;
   includeDeact?: boolean;
-  primaryFacility?: DictTerm | null;
   focusDefn?: FocusCriteriaDefn | null;
   sumBy1?: string;
   sumBy2?: string;
@@ -193,6 +209,8 @@ const userFieldValues = (baseField: BaseField, value: unknown): DictTerm[] => {
  */
 @Injectable({ providedIn: 'root' })
 export class FocusReportOptionsService {
+  private readonly focusService = inject(FocusService);
+
   /** FocusEncSummary.rpt etc. — legacy derives 15 names from FocusType × ReportType
    *  (FocusRptOptions.vb:6008+); only the Care Management Encounter ones are wired up. */
   crystalReportName(focusType: FocusDefnType, reportType: FocusStdRptType): string {
@@ -209,11 +227,6 @@ export class FocusReportOptionsService {
 
   buildFields(input: FocusOptionsInput): FocusFieldSet {
     const set: FocusFieldSet = { fields: [], userFields: [], sumByLocToStore: {}, multiDefaults: {} };
-    const facilities = input.facilities?.length
-      ? input.facilities
-      : input.primaryFacility?.OID
-      ? [input.primaryFacility]
-      : [];
 
     set.fields.push(
       {
@@ -234,14 +247,35 @@ export class FocusReportOptionsService {
           { key: FocusStdRptType.Entry, text: 'Entry' },
         ],
         defaultValue: input.reportType,
-      },
-      {
-        ...blank(FOCUS_FIELD_ID.facility, 'SelectMultipleFromLookup', 'Facility:'),
-        mandatory: true,
-        dictionary: 'Facilities',
-        filter: 'FacilitiesForUser',
-        filterParameter: 'R',
-      },
+      }
+    );
+
+    // Entry reports let the user narrow the report to either specific patients or specific,
+    // already-known focus records instead of a date range (legacy FocusRptOptions.vb).
+    // "Selected By" picks which of the two filters below is active; the other stays hidden
+    // (see StandardReportTabComponent.attachSelectedByToggle).
+    if (input.reportType === FocusStdRptType.Entry) {
+      set.fields.push(
+        {
+          ...blank(FOCUS_FIELD_ID.selectedBy, 'SelectSingleFromList', 'Selected By:'),
+          mandatory: false,
+          selectItems: [
+            { key: '', text: '' },
+            { key: SELECTED_BY.Patient, text: 'Patient' },
+            { key: SELECTED_BY.FocusID, text: 'Focus ID' },
+          ],
+          defaultValue: '',
+        },
+        {
+          ...blank(FOCUS_FIELD_ID.patients, 'SelectMultipleFromLookup', 'Patient:'),
+          mandatory: false,
+          dictionary: 'Patient',
+        },
+        { ...blank(FOCUS_FIELD_ID.focusIds, 'TextMultiple', 'Focus ID:'), mandatory: false }
+      );
+    }
+
+    set.fields.push(
       { ...blank('9098', 'Literal', 'Focus Date Range:') },
       {
         ...blank(FOCUS_FIELD_ID.startDate, 'DateField', 'From:'),
@@ -269,10 +303,6 @@ export class FocusReportOptionsService {
         defaultValue: input.includeDeact ? 'Y' : '',
       }
     );
-
-    if (facilities.length) {
-      set.multiDefaults[fkey(FOCUS_FIELD_ID.facility)] = facilities.map((f) => ({ Name: f, NameName: f.Name ?? '' }));
-    }
 
     // User-defined fields + Summarize By come from the selected focus definition
     // (FocusRptOptions.vb:5172 UserFieldsPnlSetup). Entry reports have neither.
@@ -422,7 +452,6 @@ export class FocusReportOptionsService {
   snapshot(form: FormGroup): Partial<FocusOptionsInput> {
     return {
       focus: (readValue(form, FOCUS_FIELD_ID.focus) as DictTerm) ?? null,
-      facilities: (readValue(form, FOCUS_FIELD_ID.facility) as DictTerm[]) ?? [],
       reportType: (readValue(form, FOCUS_FIELD_ID.rptType) as FocusStdRptType) || undefined,
       startDate: formatDate(readValue(form, FOCUS_FIELD_ID.startDate)) || undefined,
       endDate: formatDate(readValue(form, FOCUS_FIELD_ID.endDate)) || undefined,
@@ -432,6 +461,11 @@ export class FocusReportOptionsService {
       sumBy1: String(readValue(form, FOCUS_FIELD_ID.sumBy1) ?? ''),
       sumBy2: String(readValue(form, FOCUS_FIELD_ID.sumBy2) ?? ''),
     };
+  }
+
+  /** "Selected By" answer ('Patient' | 'FocusID' | ''). Entry reports only. */
+  readSelectedBy(form: FormGroup): string {
+    return String(readValue(form, FOCUS_FIELD_ID.selectedBy) ?? '');
   }
 
   /** First mandatory field left blank, or null when the panel is complete. */
@@ -445,18 +479,32 @@ export class FocusReportOptionsService {
     return null;
   }
 
-  /** Answered panel → FocusStdRpt (legacy FormDataSave, FocusRptOptions.vb:5800/6008/6196). */
-  buildPayload(form: FormGroup, set: FocusFieldSet, input: FocusOptionsInput): FocusStdRpt {
+  /** Answered panel → FocusStdRpt (legacy FormDataSave, FocusRptOptions.vb:5800/6008/6196).
+   *  `resolvedFocusIds` — OIDs resolved from the Entry-report Focus ID grid via
+   *  resolveFocusIds(), merged in as a best-effort filter (legacy sends no Facilities at all,
+   *  so this panel never restricts by facility). */
+  buildPayload(
+    form: FormGroup,
+    set: FocusFieldSet,
+    input: FocusOptionsInput,
+    resolvedFocusIds?: FocusIdResolution['resolved']
+  ): FocusStdRpt {
     const reportType = (readValue(form, FOCUS_FIELD_ID.rptType) as FocusStdRptType) || input.reportType;
     const sumBy1 = String(readValue(form, FOCUS_FIELD_ID.sumBy1) ?? '');
     const sumBy2 = String(readValue(form, FOCUS_FIELD_ID.sumBy2) ?? '');
+    // Directly-picked patients (Selected By = Patient) merge with any Patients resolved from
+    // the Focus ID grid (Selected By = FocusID) — only one of the two is answered at a time.
+    const directPatients = ((readValue(form, FOCUS_FIELD_ID.patients) as DictTerm[]) ?? [])
+      .map((p) => p.OID)
+      .filter((oid): oid is number => !!oid);
+    const patients = [...new Set([...(resolvedFocusIds?.Patients ?? []), ...directPatients])];
 
     return {
       CrystalReportName: this.crystalReportName(input.focusType, reportType),
       FocusType: input.focusType,
       ReportType: reportType,
       Focus: (readValue(form, FOCUS_FIELD_ID.focus) as DictTerm) ?? { OID: 0, Name: '', Code: '' },
-      Facilities: (readValue(form, FOCUS_FIELD_ID.facility) as DictTerm[]) ?? [],
+      Facilities: [],
       FocusStartDate: formatDate(readValue(form, FOCUS_FIELD_ID.startDate)),
       FocusEndDate: formatDate(readValue(form, FOCUS_FIELD_ID.endDate)),
       EncounterTypes: String(readValue(form, FOCUS_FIELD_ID.encTypes) ?? ''),
@@ -471,6 +519,64 @@ export class FocusReportOptionsService {
         Values: userFieldValues(uf.baseField, readValue(form, uf.fieldId)),
       })),
       UserOID: input.userOid,
+      Patients: patients,
+      Encounters: resolvedFocusIds?.Encounters ?? [],
+      Episodes: resolvedFocusIds?.Episodes ?? [],
+      Providers: resolvedFocusIds?.Providers ?? [],
+      Organizations: resolvedFocusIds?.Organizations ?? [],
     };
+  }
+
+  /** Non-empty, trimmed row values typed into the Entry-report Focus ID grid.
+   *  cm-formly-multitext stores rows as { value: string }[] (see standard-report-tab.component.ts). */
+  readFocusIds(form: FormGroup): string[] {
+    const ctrl = form.get(fkey(FOCUS_FIELD_ID.focusIds));
+    const rows = (ctrl?.value as { value?: string }[]) ?? [];
+    return rows
+      .map((row) => row?.value?.trim())
+      .filter((value): value is string => !!value);
+  }
+
+  /** Resolves typed Focus IDs (e.g. "26-531") to OIDs via the same lookup the "Focus lookup"
+   *  modal uses (focusLookupByIDAllTypes), validate-only. Which FocusStdRpt bucket(s) each
+   *  resolved OID belongs in is unverified against the legacy M routine — every non-zero OID
+   *  on the result is added to its matching bucket rather than guessing a single one. */
+  resolveFocusIds(ids: string[]): Observable<FocusIdResolution> {
+    if (!ids.length) return of({ resolved: {}, notFound: [] });
+    return forkJoin(
+      ids.map((id) =>
+        this.focusService.findFocusID(id, true, true).pipe(
+          map((result) => ({ id, result })),
+          catchError(() => of({ id, result: null as FocusLookupByIDAllTypesResult | null }))
+        )
+      )
+    ).pipe(
+      map((entries) => {
+        const resolution: FocusIdResolution = { resolved: {}, notFound: [] };
+        const buckets: { bucket: FocusIdBucket; key: keyof FocusLookupByIDAllTypesResult }[] = [
+          { bucket: 'Patients', key: 'PatientOID' },
+          { bucket: 'Encounters', key: 'EncounterOID' },
+          { bucket: 'Episodes', key: 'EpisodeOID' },
+          { bucket: 'Providers', key: 'ProviderOID' },
+        ];
+        for (const { id, result } of entries) {
+          if (!result?.FocusOID) {
+            resolution.notFound.push(id);
+            continue;
+          }
+          for (const { bucket, key } of buckets) {
+            const oid = result[key] as number | undefined;
+            if (!oid) continue;
+            const list = (resolution.resolved[bucket] ??= []);
+            if (!list.includes(oid)) list.push(oid);
+          }
+          if (result.OrganizationOID && result.OrganizationName) {
+            const orgs = (resolution.resolved.Organizations ??= []);
+            if (!orgs.some((o) => o.OID === result.OrganizationOID)) orgs.push(result.OrganizationName);
+          }
+        }
+        return resolution;
+      })
+    );
   }
 }
