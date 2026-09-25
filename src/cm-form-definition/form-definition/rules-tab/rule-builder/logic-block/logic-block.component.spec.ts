@@ -605,6 +605,36 @@ describe('LogicBlockComponent', () => {
 
       expect(applySpy).not.toHaveBeenCalled();
     });
+
+    it('should keep the Condition/Value mandatory errors after a blocked Done, when only the field is picked', () => {
+      // Done on an empty rule marks everything touched, so Field name, Condition and Value all show
+      // "Required". Picking a Field name must clear ONLY the field's own error — the operator and value are
+      // still empty, so un-touching them here made their errors vanish while the controls stayed blank.
+      component.condition = makeCondition({ FieldID: 0, Operator: RuleOperator.None, Values: [{}] });
+      svc.getConditionFieldDomain.and.returnValue([makeCriteria(10, 'NewField', 'DATE')]);
+      svc.getOperatorsForResponseType.and.returnValue([{ key: RuleOperator.Equal, text: 'Equal' }]);
+      component.condition.markAllAsTouched();
+      component.valuesArray.markAsTouched();
+
+      component.onFieldChange({ OID: 10, Code: '', Name: 'NewField' });
+
+      expect(component.hasFieldSelected).toBeTrue();
+      expect(component.operatorMissing).toBeTrue();
+      expect(component.condition.get('Operator')!.touched).toBeTrue();
+      expect(component.valuesMissing).toBeTrue();
+      expect(component.valuesArray.touched).toBeTrue();
+    });
+
+    it('should leave the Condition/Value untouched on a first pick when Done was never attempted', () => {
+      component.condition = makeCondition({ FieldID: 0, Operator: RuleOperator.None, Values: [{}] });
+      svc.getConditionFieldDomain.and.returnValue([makeCriteria(10, 'NewField', 'DATE')]);
+      svc.getOperatorsForResponseType.and.returnValue([{ key: RuleOperator.Equal, text: 'Equal' }]);
+
+      component.onFieldChange({ OID: 10, Code: '', Name: 'NewField' });
+
+      expect(component.condition.get('Operator')!.touched).toBeFalse();
+      expect(component.valuesArray.touched).toBeFalse();
+    });
   });
 
   // =========================================================================

@@ -160,7 +160,7 @@
               </div>
               @if (hasError(cell.data?.get('Name'))) {
               <span class="d-block hasTexError text-invalid">
-                {{ validationError(cell.data?.get('Name'), 'Rule Name') }}
+                {{ validationError(cell.data?.get('Name')) }}
               </span>
               }
             </div>

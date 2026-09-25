@@ -798,9 +798,9 @@ describe('LogicContainerComponent', () => {
       expect(component.setValueValueMissing).toBeFalse();
     });
 
-    it('should be false when no focus field is selected', () => {
+    it('should be true when no focus field is selected and the value is blank', () => {
       component.rule = makeRule({ FieldIDs: [], Value: '' });
-      expect(component.setValueValueMissing).toBeFalse();
+      expect(component.setValueValueMissing).toBeTrue();
     });
 
     it('should be true when a focus field is selected but value is blank and blank is not allowed', () => {
@@ -1236,10 +1236,10 @@ describe('LogicContainerComponent', () => {
       expect(component.setValueValueRequired).toBeFalse();
     });
 
-    it('should be false when no focus field is selected', () => {
+    it('should be true when no focus field is selected', () => {
       svc.isSetValueAction.and.returnValue(true);
       component.rule = makeRule({ FieldIDs: [] });
-      expect(component.setValueValueRequired).toBeFalse();
+      expect(component.setValueValueRequired).toBeTrue();
     });
 
     it('should be true when the response type does not allow a blank value', () => {

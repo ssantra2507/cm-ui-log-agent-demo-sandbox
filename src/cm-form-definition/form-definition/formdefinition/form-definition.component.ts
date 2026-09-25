@@ -39,7 +39,7 @@ import {
   theDataInterface,
   warningMessages,
 } from 'src/cm-core/classes/constant';
-import { showUnresolvedErrorsModal } from 'src/cm-core/classes/grid-messages';
+import { countInlineErrors, showProblemsFoundToast } from 'src/cm-core/classes/grid-messages';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -1511,9 +1511,10 @@ export class FormDefinitionComponent
     // Gate 1, ahead of every arm below: an open Customizations panel holding unresolved errors has not
     // committed its row to the FormArray, so previewing would render the definition without it — and on
     // the clean arm nothing else would ever ask (`CF-021`). The tab reveals the panel's own errors; this
-    // adds the message, because the Preview click itself gets no other explanation.
+    // adds the error toast, because the Preview click itself gets no other explanation. Deferred a tick so
+    // the revealed errors have rendered before they are counted for the toast's wording.
     if (this.fieldsTabComponent?.hasBlockingOpenPanel?.()) {
-      showUnresolvedErrorsModal(this.modalService);
+      setTimeout(() => showProblemsFoundToast(this.toastService, countInlineErrors(this.elementRef.nativeElement)));
       return;
     }
     // Read-only definition: nothing to save, so open straight away. The preview body and its trial

@@ -3,12 +3,14 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
+  ElementRef,
   Input,
   OnChanges,
   OnInit,
   SimpleChanges,
   ViewChild,
   computed,
+  inject,
   signal,
 } from '@angular/core';
 import { FormArray, FormGroup } from '@angular/forms';
@@ -18,8 +20,8 @@ import { take } from 'rxjs/operators';
 import { FocusCriteriaDefnCriteria, RuleAction, UserFormDefnRule } from 'projects/cm-midas-api';
 import {
   confirmDeleteRow,
-  UNRESOLVED_ERRORS_MESSAGE,
-  UNRESOLVED_ERRORS_TITLE,
+  countInlineErrors,
+  showProblemsFoundToast,
 } from 'src/cm-core/classes/grid-messages';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import {
@@ -28,6 +30,7 @@ import {
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
 import { RuleBuilderMode, RuleMessages, RULE_EVENT_OPTIONS, RulesTabService } from 'src/cm-services/core/rules-tab.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { RulesTabTestIds } from './rules-tab.testids';
 
 /**
@@ -190,6 +193,9 @@ export class RulesTabComponent
 
   /** Row-menu items cached per row FormGroup; recomputed only when the row's lock state changes. */
   private readonly rowMenuCache = new WeakMap<FormGroup, { signature: string; items: Array<{}> }>();
+
+  private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly toastService = inject(ToastNotificationService);
 
   constructor(
     protected modalService: BsModalService,
@@ -381,7 +387,7 @@ export class RulesTabComponent
   }
 
   /** `Add rule` stays clickable while a rule is open in the builder: adding another rule is now gated by
-   * the confirmed validation popup (fired from `onAddRuleMenu`) rather than a silent disable, so only the
+   * the confirmed validation toast (fired from `onAddRuleMenu`) rather than a silent disable, so only the
    * whole-definition lock removes the menu entirely. */
   public get addRuleMenuItems(): Array<{}> {
     return this.rulesTabService.getAddRuleMenuItems(this.parentDisabled, this.selectedIndex >= 0);
@@ -412,8 +418,8 @@ export class RulesTabComponent
    * Copy-row guards already share (`isRuleBlocked`, which covers both that gate *and* the validators)
    * across every row, so Save honours exactly what those paths do.
    *
-   * On a failure the first offending row gets the shared "Unresolved errors" treatment — inline row
-   * errors, the popup, then selection + Edit + scroll + focus once it is dismissed — and `false` is
+   * On a failure the first offending row gets the shared blocked-row treatment — inline row errors,
+   * selection + Edit + scroll + focus, and the "Cannot Save Form" error toast — and `false` is
    * returned so the caller abandons the save.
    *
    * @returns `true` when every rule may be saved as-is.
@@ -431,7 +437,7 @@ export class RulesTabComponent
 
   /** Whether the rule at `index` can't be left/copied as-is — legacy's row-change gate fails, or an
    * Angular validator (name required/duplicate) is unsatisfied. Shared by the add-rule and copy-row
-   * popup guards so both use one definition of "blocked". */
+   * toast guards so both use one definition of "blocked". */
   private isRuleBlocked(index: number): boolean {
     if (index < 0) {
       return false;
@@ -444,7 +450,7 @@ export class RulesTabComponent
   /** CF-021: `Delete` is the escape hatch — never disabled for an invalid row, only for a genuinely
    * locked (system) row — so an unfixable row can always be removed. `Copy & paste` is an add path, so
    * it too is gated only by the per-row lock; when the grid is invalid the *click* is blocked by the
-   * shared "Unresolved errors" popup (see `duplicateRow`), matching `Add rule`, rather than a dead menu
+   * shared "Cannot Save Form" error toast (see `duplicateRow`), matching `Add rule`, rather than a dead menu
    * item.
    *
    * WeakMap-cached per row FormGroup (matching the Fields tab): the signature is exactly the inputs
@@ -481,7 +487,7 @@ export class RulesTabComponent
    * (add / duplicate / delete / reorder / restore) as the sole authority over their own `builderMode`.
    *
    * When the currently selected rule has validation errors (rule-builder fields, Rule Name, Apply Rule),
-   * the switch is blocked and the "Unresolved errors" popup surfaces the offending row — matching the
+   * the switch is blocked and the "Cannot Save Form" error toast surfaces the offending row — matching the
    * guard already applied to Add / Copy paths. The user must resolve the errors before navigating away.
    */
   public onRowClick(event: DxRowEvent): void {
@@ -583,11 +589,10 @@ export class RulesTabComponent
     if (this.parentDisabled) {
       return;
     }
-    // Confirmed UX: the "Unresolved errors" popup appears when starting a NEW rule while any existing
-    // row is still invalid — the one place adding is blocked. Beyond the popup, surface the offending
-    // row's inline errors (`blockedRowErrors` flips the required/duplicate messages on) and, once the
-    // popup is dismissed, scroll it into view, so the user is taken straight to the row they have to fix
-    // rather than left hunting.
+    // Confirmed UX: the "Cannot Save Form" error toast appears when starting a NEW rule while any existing
+    // row is still invalid — the one place adding is blocked. Beyond the toast, surface the offending
+    // row's inline errors (`blockedRowErrors` flips the required/duplicate messages on) and scroll it into
+    // view, so the user is taken straight to the row they have to fix rather than left hunting.
     const blockedIndex = this.firstInvalidRuleIndex();
     if (blockedIndex >= 0) {
       this.blockOnInvalidRow(blockedIndex);
@@ -643,8 +648,8 @@ export class RulesTabComponent
    * is valid the moment it exists. */
   private duplicateRow(index: number): void {
     // CF-021: the menu item is enabled, but copying a row that is itself invalid would stack bad data —
-    // so the click reports through the shared "Unresolved errors" popup (as Add rule does) instead, then
-    // scrolls the offending row into view once the popup is dismissed.
+    // so the click reports through the shared "Cannot Save Form" error toast (as Add rule does) instead,
+    // and scrolls the offending row into view.
     if (this.isRuleBlocked(index)) {
       this.blockOnInvalidRow(index);
       return;
@@ -1027,27 +1032,23 @@ export class RulesTabComponent
     this.scrollRuleRowIntoView(this.selectedIndex);
   }
 
-  /** Shared "Unresolved errors" block for the add / copy paths: surface the offending row's inline errors,
-   * raise the popup, and — **only once the user dismisses it** — select the invalid row, open it in Edit
-   * mode so the builder expands, scroll it into view, and focus the first error field in the builder. */
+  /** Shared blocked-row handling for the add / copy paths: surface the offending row's inline errors,
+   * select it, open it in Edit mode so the builder expands, scroll it into view, and focus the first error
+   * field in the builder. A "Cannot Save Form" error toast reads "A problem was found" or "Multiple
+   * problems found" by the number of inline errors shown. */
   private blockOnInvalidRow(index: number): void {
     this.blockedRowErrors = true;
     this.rulesArray?.at(index)?.markAllAsTouched();
+    this.selectedIndex = index;
+    if (!this.isRowReadOnly(index)) {
+      this.builderMode = 'edit';
+    }
+    this.scrollRuleRowIntoView(index);
+    this.syncGridSelection();
     this.detectChanges();
-    this.subSink.sink = this.openMessage(UNRESOLVED_ERRORS_TITLE, UNRESOLVED_ERRORS_MESSAGE, MessageIcon.warning, [
-      { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close },
-    ])
-      .pipe(take(1))
-      .subscribe(() => {
-        this.selectedIndex = index;
-        if (!this.isRowReadOnly(index)) {
-          this.builderMode = 'edit';
-        }
-        this.scrollRuleRowIntoView(index);
-        this.syncGridSelection();
-        this.detectChanges();
-        this.focusFirstErrorInBuilder();
-      });
+    // Deferred a tick so the builder has rendered the row's inline errors before they are counted.
+    setTimeout(() => showProblemsFoundToast(this.toastService, countInlineErrors(this.elementRef.nativeElement)));
+    this.focusFirstErrorInBuilder();
   }
 
   /** Brings a specific rule row into view via the grid's own navigation. Deferred a frame so a
