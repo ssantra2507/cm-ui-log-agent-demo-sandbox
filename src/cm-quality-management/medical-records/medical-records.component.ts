@@ -171,6 +171,10 @@ export class MedicalRecordsComponent
    *  (legacy `txtFocusID_Validating` compares against `txtFocusID.Tag`). */
   public originalFocusID = '';
 
+  /** once-only guard for the page's Access row. The blank-new path logs it at open and the Structure
+   *  pick that follows re-runs onAssignedField(), which must not post a second one. */
+  private accessLogged = false;
+
   /** dictionary ids, held as fields so the template never inlines a literal (CF-015).
    *  These must be DictionaryEnum KEY names (e.g. 'FocusCriteriaDefn'), NOT the cm-midas-api
    *  Dictionary value strings (e.g. 'FocusCriteriaDefn_27'): cm-dictionary resolves via
@@ -372,9 +376,6 @@ export class MedicalRecordsComponent
       return;
     }
     if (this.formOID() > 0) {
-      // Create is audited when the blank assessment OPENS, not only when it first saves (AC 9.1) —
-      // opening the form is the event the legacy client logs.
-      this.logCreateOnOpen();
       this.loadMedicalRecords(this.formOID(), 0, true);
       return;
     }
@@ -382,7 +383,8 @@ export class MedicalRecordsComponent
     this.medicalRecords = {} as Focus;
     this.theData = this.medicalRecords;
     this.applyStructureGate();
-    this.logCreateOnOpen();
+    // A new form is audited as Access when it opens; Create is written by the first successful save.
+    this.logAccessOnOpen();
     this.moduleInitialized.set(true);
     this.spinner.hide();
     this.cd.markForCheck();
@@ -424,6 +426,7 @@ export class MedicalRecordsComponent
       .subscribe(
         (record) => {
           this.medicalRecords = record ?? ({} as Focus);
+          this.stampPatientIdentity();
           this.theData = this.medicalRecords;
           this.formOID.set(this.medicalRecords.FocusOID || focusOID);
           this.recordOID.set(this.medicalRecords.EpisodeOID || episodeOID);
@@ -504,8 +507,8 @@ export class MedicalRecordsComponent
     }
 
     this.setFormStatus();
-    if (!fromStorage && this.recordOID() !== 0) {
-      this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.medicalRecords);
+    if (!fromStorage) {
+      this.logAccessOnOpen();
     }
   }
 
@@ -907,32 +910,54 @@ export class MedicalRecordsComponent
     this.location.go(route);
   }
 
-  /** logCreateOnOpen posts the Create audit row when a NEW assessment is opened (AC 9.1). Legacy logs
-   *  the creation attempt at open time, so an abandoned new form still leaves a trace of who opened
-   *  it. `formState` is the once-only guard shared with `logUpdates`. */
-  private logCreateOnOpen(): void {
-    if (this.isInquiryMode || this.formState !== undefined) {
+  /** stampPatientIdentity copies the route's patient/encounter onto the record when the API left them
+   *  unset. accessLogAdd() reads PatientOID/EncounterOID off the data it is given, so without this the
+   *  audit row posts with no patient and lands under "Reporting/Other Functions" (mirrors Microbiology). */
+  private stampPatientIdentity(): void {
+    if (!this.medicalRecords) {
       return;
     }
-    this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.medicalRecords);
-    this.formState = 'New';
+    if (this.patientOID && !this.medicalRecords.PatientOID) this.medicalRecords.PatientOID = this.patientOID;
+    if (this.encounterOID && !this.medicalRecords.EncounterOID) this.medicalRecords.EncounterOID = this.encounterOID;
   }
 
-  /** logUpdates posts the audit entry for a save: Create on the first save of a record that was never
-   *  audited as created, Modify on every save after (AC 9.2).
+  /** logAccessOnOpen posts the page's single Access row — for a new assessment as well as an existing
+   *  one (a new form opened and closed without saving audits as Access only). Create/Modify are written
+   *  by logUpdates() once a save succeeds. */
+  private logAccessOnOpen(): void {
+    if (this.accessLogged) {
+      return;
+    }
+    this.accessLogged = true;
+    this.formState = this.recordOID() > 0 ? 'Modify' : 'New';
+    this.stampPatientIdentity();
+    this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.medicalRecords);
+  }
+
+  /** logUpdates posts the audit entry for a successful save: Create on the save that gave the record its
+   *  OID, Modify on every save after (AC 9.2). Mirrors Infection Control / Microbiology: the row is
+   *  DataSaved and carries the saved record OID.
    * @param wasNew true when the record had no OID before this save
    */
   public logUpdates(wasNew: boolean): AccessLogAction {
-    if (wasNew && this.formState === undefined) {
-      this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.medicalRecords);
-      this.formState = 'Modify';
-      return AccessLogAction.Create;
-    }
-    this.accessLog.Action = AccessLogAction.Modify;
-    this.accessLog.OID = null;
+    const action = wasNew ? AccessLogAction.Create : AccessLogAction.Modify;
+    this.stampPatientIdentity();
+    this.accessLog.Action = action;
+    this.accessLog.DataSaved = true;
+    this.accessLog.OID = this.recordOID() || null;
+    this.accessLog.PatientOID = this.medicalRecords?.PatientOID;
+    this.accessLog.EncounterOID = this.medicalRecords?.EncounterOID;
+    this.accessLog.FunctionCode = this.functionCode;
+    this.accessLog.GenericID = this.medicalRecords?.FocusIDNumber;
+    this.accessLog.FocusName = this.medicalRecords?.FocusName || this.focusName();
     this.formState = 'Modify';
-    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe();
-    return AccessLogAction.Modify;
+    // Not on subSink: Save & close navigates away in the same tick, and the destroy-time unsubscribe
+    // would cancel this POST in flight.
+    this.accesslogService.addAuditLog(this.accessLog).subscribe({
+      // The data save succeeded; an audit failure must not make the save appear to fail.
+      error: () => {},
+    });
+    return action;
   }
 
   // --- ModuleComponent abstract members -----------------------------------------------------------
