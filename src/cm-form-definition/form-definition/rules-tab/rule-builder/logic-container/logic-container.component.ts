@@ -372,12 +372,38 @@ export class LogicContainerComponent implements OnChanges {
     return no ? `${this.authService.getSessionId()}.${no}` : '';
   }
 
+  /** Memo for {@link setValueDictBinding}, keyed on that resolve's own three inputs. */
+  private dictBindingCache?: {
+    fieldId: number;
+    criteria: FocusCriteriaDefnCriteria[];
+    persisted: Dictionary | null;
+    value: { dictionary: string; dictionaryNo: number };
+  };
+
+  /**
+   * The field's resolved dictionary binding, shared by both public bindings.
+   *
+   * Memoized because {@link setValueDictionary} and {@link setValueDictLookupID} are *both* bound in the
+   * template and both read this same `{dictionary, dictionaryNo}` pair, while `resolveFieldDictionary` is an
+   * O(n) scan of `criteria` — so an un-memoized getter scans twice per change-detection cycle. Sharing one
+   * result also means the two bindings can never disagree by pairing a key from one scan with a LookupID
+   * from another.
+   *
+   * The key is the resolve's three inputs by identity, so it re-resolves the moment the focus field, the
+   * `criteria` array or the persisted `Dictionary` changes. `criteria` is compared by reference (it arrives
+   * as an `@Input()` and is replaced, not mutated in place); a caller that mutated the same array in place
+   * would keep the previous result until one of the three changes.
+   */
   private get setValueDictBinding(): { dictionary: string; dictionaryNo: number } {
-    return this.rulesTabService.resolveFieldDictionary(
-      Number(this.setValueFieldTerm.OID) || 0,
-      this.criteria,
-      this.actionGroup?.get('Dictionary')?.value as Dictionary
-    );
+    const fieldId = Number(this.setValueFieldTerm.OID) || 0;
+    const persisted = (this.actionGroup?.get('Dictionary')?.value as Dictionary) ?? null;
+    const cached = this.dictBindingCache;
+    if (cached && cached.fieldId === fieldId && cached.criteria === this.criteria && cached.persisted === persisted) {
+      return cached.value;
+    }
+    const value = this.rulesTabService.resolveFieldDictionary(fieldId, this.criteria, persisted as Dictionary);
+    this.dictBindingCache = { fieldId, criteria: this.criteria, persisted, value };
+    return value;
   }
 
   /** The `DictTerm` the Set Value dictionary picker displays — legacy's load step reads

@@ -540,6 +540,59 @@ describe('LogicContainerComponent', () => {
     });
   });
 
+  // `resolveFieldDictionary` is an O(n) scan of `criteria` and BOTH public bindings are in the template, so
+  // an un-memoized getter scans twice per change-detection cycle — and could pair a key from one scan with a
+  // LookupID from another if `criteria` were swapped between the two reads.
+  describe('setValueDictBinding memoization', () => {
+    beforeEach(() => {
+      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }] });
+      component.criteria = [{ FieldID: 5, ResponseValidation: { Name: 'SELECT MULTIPLE' } } as any];
+      svc.resolveFieldDictionary.and.returnValue({
+        dictionary: DictionaryEnum.NotDefinedInEnum,
+        dictionaryNo: 77,
+      });
+    });
+
+    it('should resolve once for both bindings in the same cycle', () => {
+      expect(component.setValueDictionary).toBe(DictionaryEnum.NotDefinedInEnum);
+      expect(component.setValueDictLookupID).toBe('SID123.77');
+      expect(svc.resolveFieldDictionary).toHaveBeenCalledTimes(1);
+    });
+
+    it('should re-resolve when the focus field changes', () => {
+      component.setValueDictionary;
+      component.onSetValueFieldChange({ OID: 9, Code: '', Name: 'Other' });
+      component.setValueDictionary;
+      expect(svc.resolveFieldDictionary).toHaveBeenCalledTimes(2);
+      expect(svc.resolveFieldDictionary.calls.mostRecent().args[0]).toBe(9);
+    });
+
+    it('should re-resolve when the criteria input is replaced', () => {
+      component.setValueDictionary;
+      const next = [{ FieldID: 5, ResponseValidation: { Name: 'SELECT SINGLE' } } as any];
+      component.criteria = next;
+      component.setValueDictionary;
+      expect(svc.resolveFieldDictionary).toHaveBeenCalledTimes(2);
+      expect(svc.resolveFieldDictionary.calls.mostRecent().args[1]).toBe(next);
+    });
+
+    it('should re-resolve when the persisted Dictionary changes', () => {
+      component.setValueDictionary;
+      component.actionGroup.get('Dictionary')!.setValue('RiskEventTypes_8');
+      component.setValueDictionary;
+      expect(svc.resolveFieldDictionary).toHaveBeenCalledTimes(2);
+      expect(svc.resolveFieldDictionary.calls.mostRecent().args[2]).toBe('RiskEventTypes_8' as any);
+    });
+
+    it('should keep the two bindings in step across a re-resolve', () => {
+      expect(component.setValueDictionary).toBe(DictionaryEnum.NotDefinedInEnum);
+      svc.resolveFieldDictionary.and.returnValue({ dictionary: 'EventTypes', dictionaryNo: 0 });
+      component.criteria = [{ FieldID: 5, ResponseValidation: { Name: 'SELECT SINGLE' } } as any];
+      expect(component.setValueDictionary).toBe('EventTypes');
+      expect(component.setValueDictLookupID).toBe('');
+    });
+  });
+
   describe('onSetValueDictLookupChange', () => {
     // Legacy SELECT-family Value save (UserFormDefinition.vb:13317-13339): the picked dictionary term is
     // written to DictionaryTerm (OID + Name), and any stale free-text Value is cleared.
