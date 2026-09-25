@@ -340,7 +340,14 @@ export interface RecordDeleteState {
   patientLabel: string;
   /** Patient date of birth, as the info card's `DOB:` field. */
   patientDOB: string;
-  /** Patient MRN/ID, as the info card's `MRN/ID:` field. */
+  /**
+   * Patient MRN/ID, as the info card's `MRN/ID:` field.
+   *
+   * Sourced from `EncMoveGetPatData`'s `MRNTo` (`EncMoveDataService.getDestinationPatient`), the same
+   * real, unambiguous MRN Move Encounter's own card uses — never from the patient-lookup payload's
+   * `IDNumber1`, which is whatever a site configured as its first id slot (AB#1763182). Persisted so a
+   * pill round-trip does not need to re-fetch it.
+   */
   patientMRN: string;
   /**
    * The `p-tree` key of the selected node (`'n-0-3-1'`), `''` when none.
