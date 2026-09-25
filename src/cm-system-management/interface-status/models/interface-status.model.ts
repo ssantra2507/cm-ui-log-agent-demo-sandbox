@@ -42,6 +42,8 @@ export interface InterfaceStatusStorageEntity extends PillEntity {
   refreshSeconds: number;
   /** Whether the search panel was expanded. */
   searchExpanded: boolean;
+  /** Active status filter chips (prototype pattern) — preserves filter state across pill navigation. */
+  activeStatusFilters?: string[];
 }
 
 /** What kind of row a flattened tree line is. */
