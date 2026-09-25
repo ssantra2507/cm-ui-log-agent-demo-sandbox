@@ -48,6 +48,9 @@ describe('MoveEncounterTabComponent', () => {
     get patientLookupDetails() {
       return patientLookupDetails;
     },
+    // AB#1763182 (reopened): `registerRecentPatientAccess` fires this as a side effect on every
+    // source/destination patient pick — see that method's own comment.
+    getPatDemo: jasmine.createSpy('getPatDemo').and.returnValue(of({})),
   };
 
   const mockAccessLogService = {
@@ -139,6 +142,9 @@ describe('MoveEncounterTabComponent', () => {
 
     mockSidebarCommentsService.setMoveEncounterSidebarStatus.calls.reset();
     mockSidebarCommentsService.requestCloseMoveEncounterSidebar.calls.reset();
+
+    mockPatientService.getPatDemo.calls.reset();
+    mockPatientService.getPatDemo.and.returnValue(of({}));
 
     await TestBed.configureTestingModule({
       imports: [MoveEncounterTabComponent],
@@ -551,6 +557,24 @@ describe('MoveEncounterTabComponent', () => {
       expect(mockEncMove.getDestinationPatient).not.toHaveBeenCalled();
     });
 
+    // AB#1763182 (reopened): a patient picked here never showed up in the lookup modal's own "Recent
+    // Patients" list on a later open. `ModuleComponent.beforeOnInit()`'s `getPatDemo` call is what a
+    // navigating module fires (and what the server-side "recent" cache is keyed off), and this
+    // patient-less shell skips `beforeOnInit()` entirely — so the pick must register itself explicitly.
+    it('should register the picked source patient for the "recent" cache via getPatDemo', () => {
+      component.openSourcePatientLookup();
+      patientLookupDetails.next(selectSourcePatientDetails());
+
+      expect(mockPatientService.getPatDemo).toHaveBeenCalledWith(100, 0);
+    });
+
+    it('should NOT register a recent access when the picked patient has no OID', () => {
+      component.openSourcePatientLookup();
+      patientLookupDetails.next(selectSourcePatientDetails({ OID: 0 }));
+
+      expect(mockPatientService.getPatDemo).not.toHaveBeenCalled();
+    });
+
     it('should reset the encounter/destination selection and keep the panel closed on a new source pick', () => {
       component.selectedEncounterOID.set(10);
       component.destinationPatientOID.set(200);
@@ -666,6 +690,25 @@ describe('MoveEncounterTabComponent', () => {
 
       expect(lastMessageArgs().message).toBe(SAME_PATIENT_MESSAGE);
       expect(component.destinationPatientOID()).toBe(0);
+    });
+
+    // AB#1763182 (reopened): same "recent" cache registration as the source pick — see the
+    // `registerRecentPatientAccess` comment above `applySourcePatient`.
+    it('should register the picked destination patient for the "recent" cache via getPatDemo', () => {
+      component.openDestinationPatientLookup();
+      patientLookupDetails.next({ OID: 200, Name: 'Dee,Laura' } as PatientLookupDetails);
+
+      expect(mockPatientService.getPatDemo).toHaveBeenCalledWith(200, 0);
+    });
+
+    it('should NOT register a recent access when the destination pick is rejected (no OID / same patient)', () => {
+      component.sourcePatientOID.set(100);
+
+      component.openDestinationPatientLookup();
+      patientLookupDetails.next({ OID: 0, Name: '' } as PatientLookupDetails);
+      patientLookupDetails.next({ OID: 100, Name: 'Richards,Irving' } as PatientLookupDetails);
+
+      expect(mockPatientService.getPatDemo).not.toHaveBeenCalled();
     });
 
     it('should apply the destination patient and fetch the four To-side fields', () => {
