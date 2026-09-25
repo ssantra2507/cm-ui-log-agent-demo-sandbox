@@ -103,7 +103,8 @@ export class SharedAssignmentConfigurationComponent extends CleanUpComponent imp
       }
     });
 
-    this.load();
+    // The page always opens on empty dropdowns, even when a site-wide method is already stored.
+    this.load(false);
   }
 
   get assignByMode(): AssignByMode {
@@ -285,7 +286,7 @@ export class SharedAssignmentConfigurationComponent extends CleanUpComponent imp
     return this.hcmApiService.hCMStaffAssignMethodSet(this.getConfiguration()).pipe(
       tap(() => {
         this.theForm.markAsPristine();
-        this.load();
+        this.load(true);
       })
     );
   }
@@ -297,8 +298,12 @@ export class SharedAssignmentConfigurationComponent extends CleanUpComponent imp
    * The options come from `readAssignmentFieldOptions`, shared with the per-facility screen: the two
    * sides of the toggle have to offer the same fields, and the dictionary the list stands in for is
    * documented in one place rather than in each caller.
+   *
+   * `fillFromStored` is false on the initial load: the page opens on empty dropdowns whatever is stored,
+   * so the site's assignment fields are chosen afresh. The re-read after a save passes true, so the
+   * form shows what was just written.
    */
-  private load(): void {
+  private load(fillFromStored: boolean): void {
     this.subSink.sink = forkJoin({
       options: readAssignmentFieldOptions(this.dictionaryService),
       assignMethod: this.hcmApiService.hCMStaffAssignMethodGet(),
@@ -312,7 +317,9 @@ export class SharedAssignmentConfigurationComponent extends CleanUpComponent imp
         }
         this.assignmentFieldOptions = options;
         this.assignmentFieldsLoaded = true;
-        this.applyAssignMethod(assignMethod);
+        if (fillFromStored) {
+          this.applyAssignMethod(assignMethod);
+        }
         this.cdr.markForCheck();
       },
       error: () => {

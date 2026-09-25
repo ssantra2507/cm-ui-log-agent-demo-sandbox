@@ -197,6 +197,8 @@ describe('StaffWorkAssignmentComponent', () => {
 
     fixture = TestBed.createComponent(StaffWorkAssignmentComponent);
     component = fixture.componentInstance;
+    // The tab under test is the one on screen unless a case says otherwise.
+    fixture.componentRef.setInput('isActive', true);
   });
 
   it('should create', () => {
@@ -214,6 +216,20 @@ describe('StaffWorkAssignmentComponent', () => {
       expect(lastDetails()?.facilities?.map((facility) => facility.facilityOID)).toEqual([FACILITY_OID]);
       expect(lastDetails()?.facilityOID).toBe(FACILITY_OID);
       expect(lastDetails()?.view).toBe('rules');
+      expect(sidebarCommentsService.setWorkAssignmentSidebarStatus).toHaveBeenCalledWith(true);
+    });
+
+    it('restores the employee without opening the drawer while another tab is on screen', () => {
+      store[WORK_ASSIGNMENT_STORAGE_KEY] = storedState();
+      fixture.componentRef.setInput('isActive', false);
+
+      fixture.detectChanges();
+
+      expect(component.selectedEmployeeOID).toBe(EMPLOYEE_OID);
+      expect(sidebarCommentsService.setWorkAssignmentSidebarStatus).not.toHaveBeenCalledWith(true);
+
+      component.onTabActivated();
+
       expect(sidebarCommentsService.setWorkAssignmentSidebarStatus).toHaveBeenCalledWith(true);
     });
 

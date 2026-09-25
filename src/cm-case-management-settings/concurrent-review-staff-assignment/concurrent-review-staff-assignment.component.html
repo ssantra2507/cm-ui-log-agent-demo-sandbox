@@ -21,6 +21,7 @@
               has-separator="false"
               has-extended-separator="false"
               class="hydrated"
+              [activeIndex]="activeTabIndex"
               (selectedTabWithInfo)="onTabSelect($event.detail?.name)"
             >
               @if (tabAccess.pendingReviews) {
@@ -35,7 +36,10 @@
               }
               @if (tabAccess.workAssignment) {
                 <sympl-tab name="Work Assignment" [selected]="activeTab === 'Work Assignment'">
-                  <cm-staff-work-assignment (saveComplete)="onTabSaveComplete($event)"></cm-staff-work-assignment>
+                  <cm-staff-work-assignment
+                    [isActive]="activeTab === 'Work Assignment'"
+                    (saveComplete)="onTabSaveComplete($event)"
+                  ></cm-staff-work-assignment>
                 </sympl-tab>
               }
               @if (tabAccess.reassignmentProcessing) {

@@ -98,6 +98,18 @@
   left: 0 !important;
 }
 
+// ── Required marker ──
+// Alloy states a required field with an asterisk after its label. The other tabs on this screen lead
+// with it — Pending Reviews' "* Date" — so the marker is moved in front of the label text instead.
+.sac-field ::ng-deep .sympl-label__text--required::after {
+  content: none;
+}
+
+.sac-field ::ng-deep .sympl-label__text--required::before {
+  content: '* ';
+  color: var(--alloy-alias-color-status-critical-strong);
+}
+
 // Matches the label the two Alloy dropdowns below render for themselves: the design's 12px bold.
 .sac-group-label {
   margin: 0;

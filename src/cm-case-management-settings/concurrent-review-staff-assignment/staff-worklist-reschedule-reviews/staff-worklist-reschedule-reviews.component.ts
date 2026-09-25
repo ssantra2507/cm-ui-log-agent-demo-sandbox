@@ -36,10 +36,27 @@ import { AuthenticationService } from 'src/cm-services/core/authentication.servi
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 /** Reschedule pool options - map to the legacy HCMReschReviewOptions dialog radios. */
-type RescheduleOption = 'ADD' | 'MD' | 'CE';
+export type RescheduleOption = 'ADD' | 'MD' | 'CE';
 
 /** Columns the Scheduled Reviews grid can be sorted by. */
 export type RescheduleSortColumn = 'PatientName' | 'EncounterNumber' | 'AssignedTo' | 'ReviewDate' | 'Status';
+
+/** A stored grid row: the case plus the new date applied from the drawer (empty while Pending). */
+type RescheduleCaseState = HCMReschReviewCase & { RescheduleDate: string };
+
+/**
+ * Reschedule Reviews tab state, carried in the pill's session storage entity so switching to another
+ * pill and back re-opens the grid - and the drawer, when one was open - where the user left it.
+ */
+export interface RescheduleReviewsStorageEntity {
+  option: RescheduleOption;
+  cases: RescheduleCaseState[];
+  sortColumn: RescheduleSortColumn;
+  sortAscending: boolean;
+  currentPage: number;
+  /** FormArray index of the row whose drawer was open, or null when none was. */
+  selectedIndex: number | null;
+}
 
 /** A grid row paired with its position in the Cases FormArray, which the drawer edits by index. */
 interface RescheduleRowView {
@@ -87,6 +104,18 @@ export class StaffWorklistRescheduleReviewsComponent extends MidasTabComponent<H
 
   /** Set once the initial options/cases load has been kicked off, so `onTabActivated` only triggers it once. */
   private initialLoadRequested = false;
+
+  /** Set once the grid holds a result set (loaded or restored), so an untouched tab stores nothing. */
+  private casesLoaded = false;
+
+  /** Set when the grid came back from session storage, so the initial load does not replace it. */
+  private casesRestored = false;
+
+  /**
+   * Set while the tab itself hides the drawer (tab switch, pill switch) rather than the user closing it,
+   * so the row stays selected and the drawer can be reopened on return.
+   */
+  private suspendingDrawer = false;
 
   /** Selected reschedule pool. Defaults to Select Reviews (ADD). */
   readonly option = signal<RescheduleOption>('ADD');
@@ -155,25 +184,77 @@ export class StaffWorklistRescheduleReviewsComponent extends MidasTabComponent<H
     });
 
     this.registerRescheduleApplied();
+    this.registerDrawerStatus();
     if (this.isActive) {
       this.loadOptions();
     }
   }
 
   /**
-   * Called by the shell the first time this tab is selected, so a pill that opened on some other tab
-   * still gets its initial load once the user actually switches here.
+   * Called by the shell whenever this tab is selected. The first visit kicks off the initial load, so a
+   * pill that opened on some other tab still gets it. Later visits change nothing: like Pending Reviews,
+   * the grid is left exactly as it was.
    */
   onTabActivated(): void {
-    if (this.initialLoadRequested) {
-      return;
+    if (!this.initialLoadRequested) {
+      this.loadOptions();
     }
-    this.loadOptions();
+  }
+
+  /**
+   * Called by the shell when another tab is selected. Like Pending Reviews, switching tabs keeps the
+   * grid but not a selection - the drawer is closed and its row deselected.
+   */
+  onTabDeactivated(): void {
+    this.closeDrawer();
   }
 
   override ngOnDestroy(): void {
-    this.closeDrawer();
+    // Leaving the pill is not the user closing the drawer - the selection is kept for getDataToStore.
+    this.suspendDrawer();
     super.ngOnDestroy();
+  }
+
+  /**
+   * getDataToStore - snapshot of the tab for the pill's session storage. Undefined until the grid has
+   * a result set, so an unvisited tab does not overwrite what the pill already holds for it.
+   */
+  getDataToStore(): RescheduleReviewsStorageEntity | undefined {
+    if (!this.casesLoaded) {
+      return undefined;
+    }
+    return {
+      option: this.option(),
+      cases: (this.cases.controls as FormGroup[]).map((row) => row.getRawValue() as RescheduleCaseState),
+      sortColumn: this.sortColumn(),
+      sortAscending: this.sortAscending(),
+      currentPage: this.currentPage(),
+      selectedIndex: this.selectedIndex(),
+    };
+  }
+
+  /**
+   * assignDataFromStorage - re-applies a snapshot taken by `getDataToStore()`. The restored grid wins
+   * over the initial load (added-but-unrescheduled cases exist only here), and the drawer is reopened
+   * when this tab is the one on screen. A drawer can only be open on the active tab, so a selection
+   * restored onto an inactive tab is dropped rather than left highlighted without its drawer.
+   */
+  assignDataFromStorage(state: RescheduleReviewsStorageEntity | undefined): void {
+    if (!state) {
+      return;
+    }
+    this.casesRestored = true;
+    this.casesLoaded = true;
+    this.option.set(state.option ?? this.option());
+    this.sortColumn.set(state.sortColumn ?? this.sortColumn());
+    this.sortAscending.set(state.sortAscending ?? this.sortAscending());
+    this.cases.clear();
+    (state.cases ?? []).forEach((c) => this.cases.push(this.createCaseGroup(c, c.RescheduleDate)));
+    this.currentPage.set(state.currentPage ?? 1);
+    this.syncRows();
+    this.selectedIndex.set(this.isActive ? state.selectedIndex ?? null : null);
+    this.reopenDrawer();
+    this.cdRef.markForCheck();
   }
 
   /** cases - the Cases FormArray backing the grid + save payload. */
@@ -190,7 +271,9 @@ export class StaffWorklistRescheduleReviewsComponent extends MidasTabComponent<H
       .subscribe({
         next: (opts) => {
           this.options.set(opts ?? null);
-          this.loadCases(this.option());
+          if (!this.casesRestored) {
+            this.loadCases(this.option());
+          }
           this.cdRef.markForCheck();
         },
         error: (err) => this.toastService.ErrorToast('Unable to load options', err?.message),
@@ -220,6 +303,7 @@ export class StaffWorklistRescheduleReviewsComponent extends MidasTabComponent<H
           // A fresh pool is a different result set, so start the grid back at page one.
           this.currentPage.set(1);
           this.syncRows();
+          this.casesLoaded = true;
           this.dirty.set(false);
           this.cdRef.markForCheck();
         },
@@ -233,8 +317,9 @@ export class StaffWorklistRescheduleReviewsComponent extends MidasTabComponent<H
       });
   }
 
-  /** createCaseGroup - build a row FormGroup from a case. RescheduleDate is the editable new date. */
-  private createCaseGroup(c: HCMReschReviewCase): FormGroup {
+  /** createCaseGroup - build a row FormGroup from a case. RescheduleDate is the editable new date,
+   * only non-empty for a row restored from session storage after it was rescheduled. */
+  private createCaseGroup(c: HCMReschReviewCase, rescheduleDate = ''): FormGroup {
     return this.fb.group({
       PatientName: [c?.PatientName ?? ''],
       EncounterNumber: [c?.EncounterNumber ?? ''],
@@ -242,7 +327,7 @@ export class StaffWorklistRescheduleReviewsComponent extends MidasTabComponent<H
       // Current review date - shown read-only in the drawer.
       ReviewDate: [c?.ReviewDate ?? ''],
       // New (rescheduled) date - set from the drawer. Empty until the user reschedules the row.
-      RescheduleDate: [''],
+      RescheduleDate: [rescheduleDate ?? ''],
       ReschReason: [c?.ReschReason ?? null],
       Comments: [c?.Comments ?? ''],
       ReviewOID: [c?.ReviewOID ?? 0],
@@ -455,6 +540,43 @@ export class StaffWorklistRescheduleReviewsComponent extends MidasTabComponent<H
   private closeDrawer(): void {
     this.selectedIndex.set(null);
     this.sidebarCommentsService.setRescheduleReviewSidebarStatus(false);
+  }
+
+  /** suspendDrawer - hide the drawer but keep the row selected, so it can be reopened on return. */
+  private suspendDrawer(): void {
+    this.suspendingDrawer = true;
+    this.sidebarCommentsService.setRescheduleReviewSidebarStatus(false);
+    this.suspendingDrawer = false;
+  }
+
+  /** reopenDrawer - bring the drawer back for the selected row, unless it has since been rescheduled. */
+  private reopenDrawer(): void {
+    const index = this.selectedIndex();
+    if (index === null) {
+      return;
+    }
+    const row = this.cases.at(index) as FormGroup;
+    if (!row || this.isRescheduled(row)) {
+      this.selectedIndex.set(null);
+      return;
+    }
+    this.openRescheduleDrawer(index);
+  }
+
+  /**
+   * registerDrawerStatus - the drawer closed by the user (X, backdrop, Reschedule) drops the row
+   * highlight, so a drawer they closed is not brought back on the next visit.
+   */
+  private registerDrawerStatus(): void {
+    this.sidebarCommentsService
+      .getRescheduleReviewSidebarStatus()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((open) => {
+        if (!open && !this.suspendingDrawer && this.selectedIndex() !== null) {
+          this.selectedIndex.set(null);
+          this.cdRef.markForCheck();
+        }
+      });
   }
 
   /** registerRescheduleApplied - apply a Reschedule from the drawer onto the selected row.

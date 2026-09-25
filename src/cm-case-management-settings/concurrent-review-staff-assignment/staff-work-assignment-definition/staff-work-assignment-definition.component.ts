@@ -51,6 +51,11 @@ export interface AssignmentDefinitionStorageEntity {
   sortAscending?: boolean;
   currentPage?: number;
   selectedFacilityOID?: number;
+  /**
+   * The "Multiple Facility Assignments" toggle as the user left it, which may not be what is stored yet.
+   * Restoring it is what brings the per-facility grid - and its drawer - back on the side it was left on.
+   */
+  multipleFacilityAssignments?: boolean;
   /** State of the "Multiple Facility Assignments" grid, when the tab was left on that side. */
   facilityAssignment?: FacilityAssignmentStorageEntity;
 }
@@ -152,6 +157,12 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
    */
   private savedMultipleFacilityAssignments = false;
 
+  /**
+   * Toggle position read back from session storage, held until `readAssignmentToggle` has read the stored
+   * one - applying it any earlier would just be overwritten by that read. Null when there is none pending.
+   */
+  private restoreMultipleFacilityAssignments: boolean | null = null;
+
   /** The two assignment-field screens, whichever of them the toggle currently has on screen. */
   @ViewChild(SharedAssignmentConfigurationComponent)
   sharedConfiguration: SharedAssignmentConfigurationComponent;
@@ -172,6 +183,12 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
   currentPage = 1;
 
   private assignmentRulesSidebarEnabled = false;
+
+  /**
+   * Set while the tab itself hides the rules drawer on teardown (a pill switch) rather than the user
+   * closing it, so the facility stays selected for `getDataToStore` and the drawer comes back on return.
+   */
+  private suspendingDrawer = false;
 
   /**
    * Tab state read back from session storage, held until the facility grid this restores onto has
@@ -229,6 +246,8 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
 
   override ngOnDestroy(): void {
     this.releaseLock();
+    // Leaving the pill is not the user closing the drawer - the selection is kept for getDataToStore.
+    this.suspendingDrawer = true;
     this.sidebarCommentsService.setAssignmentRulesSidebarStatus(false);
     super.ngOnDestroy();
   }
@@ -363,6 +382,12 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
       if (!this.multipleFacilityAssignments) {
         // The drawer belongs to a single facility's row, so it has nothing to edit once the grid goes.
         this.sidebarCommentsService.setFacilityAssignmentSidebarStatus(false);
+        // The grid is about to be destroyed, so its filter/sort/page are kept for when it is switched
+        // back on - without the facility, since its drawer was just closed.
+        const gridState = this.facilityAssignment?.getDataToStore();
+        if (gridState) {
+          this.facilityAssignmentRestoreState = { ...gridState, selectedFacilityOID: undefined };
+        }
       }
       this.cdr.markForCheck();
     });
@@ -408,17 +433,33 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
       next: (assignMethod) => {
         this.multipleFacilityAssignments = !!assignMethod?.MultipleAssignment;
         this.savedMultipleFacilityAssignments = this.multipleFacilityAssignments;
+        this.applyRestoredToggle();
         this.assignmentToggleResolved = true;
         this.cdr.markForCheck();
       },
       error: () => {
         // The shared page is where a site with nothing stored belongs, so a failed read opens on it
         // rather than leaving the tab empty.
+        this.applyRestoredToggle();
         this.assignmentToggleResolved = true;
         this.toastService.ErrorToast('Failed to load the assignment configuration', 'Please try again.');
         this.cdr.markForCheck();
       },
     });
+  }
+
+  /**
+   * Puts the toggle back where the pill was left, once the stored position has been read. Only the
+   * current position is replaced: `savedMultipleFacilityAssignments` keeps the stored one, so a toggle
+   * left moved but unsaved still reads as a change to save. Setting it before the grid is rendered is
+   * what lets the per-facility grid come up with its restore state and reopen its drawer.
+   */
+  private applyRestoredToggle(): void {
+    if (this.restoreMultipleFacilityAssignments === null) {
+      return;
+    }
+    this.multipleFacilityAssignments = this.restoreMultipleFacilityAssignments;
+    this.restoreMultipleFacilityAssignments = null;
   }
 
   /**
@@ -450,6 +491,19 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
     this.readAssignmentToggle();
   }
 
+  /**
+   * Called by the shell when another tab is selected. Like Pending Reviews, switching tabs keeps the
+   * grid but not a selection - whichever drawer is open is closed and its facility deselected, so the
+   * re-read in `onTabActivated` has no facility to reopen it on. The per-facility grid deselects its
+   * own row when its drawer closes.
+   */
+  onTabDeactivated(): void {
+    this.selectedFacilityIndex = null;
+    this.sidebarCommentsService.setAssignmentRulesSidebarStatus(false);
+    this.sidebarCommentsService.setFacilityAssignmentSidebarStatus(false);
+    this.cdr.markForCheck();
+  }
+
   // ── Pill state ──────────────────────────────────────────────────────────────
 
   /** Tab state for the pill to hand to session storage when it is left. */
@@ -460,6 +514,10 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
       sortAscending: this.sortAscending,
       currentPage: this.currentPage,
       selectedFacilityOID: Number(this.selectedFacility?.OID) || undefined,
+      // Until the stored position has been read, the one still waiting to be restored is what there is.
+      multipleFacilityAssignments: this.assignmentToggleResolved
+        ? this.multipleFacilityAssignments
+        : this.restoreMultipleFacilityAssignments ?? undefined,
       // The per-facility grid only exists on one side of the toggle; on the other side its own last
       // state is all there is to store back.
       facilityAssignment: this.facilityAssignment?.getDataToStore() ?? this.facilityAssignmentRestoreState ?? undefined,
@@ -471,15 +529,29 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
    * loaded — the facility the rules drawer was open on. The grid is read asynchronously, and only once
    * this tab is actually shown, so a restore arriving first is held in `restoreState` until
    * `loadAssignMethByRules` has something to select against.
+   *
+   * A drawer can only be open on the active tab, so a selection restored onto an inactive tab is
+   * dropped rather than reopened on some later visit - tab switches never bring a drawer back.
    */
   assignDataFromStorage(state: AssignmentDefinitionStorageEntity | undefined): void {
     if (!state) {
       return;
     }
+    if (!this.isActive) {
+      state = {
+        ...state,
+        selectedFacilityOID: undefined,
+        facilityAssignment: state.facilityAssignment && { ...state.facilityAssignment, selectedFacilityOID: undefined },
+      };
+    }
     this.filterText = state.filterText ?? this.filterText;
     this.sortColumn = state.sortColumn ?? this.sortColumn;
     this.sortAscending = state.sortAscending ?? this.sortAscending;
     this.facilityAssignmentRestoreState = state.facilityAssignment ?? null;
+    this.restoreMultipleFacilityAssignments = state.multipleFacilityAssignments ?? null;
+    if (this.assignmentToggleResolved) {
+      this.applyRestoredToggle();
+    }
     this.restoreState = state;
     if (this.facilitiesFormArray.length) {
       this.applyRestoreState();
@@ -585,6 +657,12 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
       .pipe(
         tap((status: boolean) => {
           this.assignmentRulesSidebarEnabled = status;
+          // Closed by the user (X, header icons) - drop the selection so a drawer they closed is not
+          // brought back by the next reload or pill restore.
+          if (!status && !this.suspendingDrawer && this.selectedFacilityIndex != null) {
+            this.selectedFacilityIndex = null;
+            this.cdr.markForCheck();
+          }
         }),
         switchMap((status: boolean) =>
           status ? this.sidebarCommentsService.getAssignmentRulesDetails() : EMPTY

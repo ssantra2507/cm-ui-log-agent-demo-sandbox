@@ -708,6 +708,17 @@
   .facility-assignment-field ::ng-deep sympl-error .sympl-error__message {
     padding-left: 0;
   }
+
+  // Alloy states a required field with an asterisk after its label. The shared assignment configuration
+  // card and Pending Reviews' "* Date" lead with it, so the marker is moved in front of the label text.
+  .facility-assignment-field ::ng-deep .sympl-label__text--required::after {
+    content: none;
+  }
+
+  .facility-assignment-field ::ng-deep .sympl-label__text--required::before {
+    content: '* ';
+    color: var(--alloy-alias-color-status-critical-strong);
+  }
 }
 
 // ── Drawers that run to the bottom of the page ───────────────────────────────
