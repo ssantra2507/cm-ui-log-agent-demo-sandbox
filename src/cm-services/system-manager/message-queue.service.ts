@@ -191,7 +191,7 @@ export class MessageQueueService {
 
     const request: MessageQueueErrorRequest = {
       Code: code,
-      Namespace: options?.namespace ?? 'CMQA3',
+      Namespace: options?.namespace ?? 'ALL',
       ContainsMode: options?.containsMode ?? 'ShowAllVariables',
       Contains: options?.contains ?? false,
       ContainsText: options?.containsText ?? '',
