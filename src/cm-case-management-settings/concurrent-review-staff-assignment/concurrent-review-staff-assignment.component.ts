@@ -353,7 +353,8 @@ export class ConcurrentReviewStaffAssignmentComponent
     } else if (this.activeTab === 'Work Assignment') {
       this.workAssignment?.triggerSave(false);
     } else if (this.activeTab === 'Pending Reviews') {
-      this.subSink.sink = this.pendingReviews?.save().subscribe({
+      // save() returns nothing when it stops on its own validation (reviewer or date missing, no changes).
+      this.subSink.sink = this.pendingReviews?.save()?.subscribe({
         next: () => {
           this.pendingReviews.isDirty = false;
         },
@@ -467,7 +468,15 @@ export class ConcurrentReviewStaffAssignmentComponent
           }
 
           if (this.saveWarningRef?.content?.formsaved) {
-            if (this.saveWarningRef.content.value === 'Save') {
+            if (
+              this.saveWarningRef.content.value === 'Save' &&
+              (this.activeTab === 'Assignment Definition' ||
+                this.activeTab === 'Work Assignment' ||
+                this.activeTab === 'Pending Reviews')
+            ) {
+              // These tabs save in place - the user stays on the page after "Save Changes".
+              this.saveForm();
+            } else if (this.saveWarningRef.content.value === 'Save') {
               // User selected "Save" in modal - save the active tab's changes, then close only once
               // that save genuinely completes (saveAndClose is wired to each tab's saveComplete output,
               // so this doesn't race ahead of an in-progress save the way a fixed setTimeout did).
