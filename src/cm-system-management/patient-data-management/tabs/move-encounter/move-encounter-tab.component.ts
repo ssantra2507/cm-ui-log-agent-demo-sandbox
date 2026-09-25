@@ -462,6 +462,11 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
       this.subSink.sink = this.encMove.getDestinationPatient(patientOID).subscribe({
         next: (payload) => {
           this.sourcePatientMRN.set(payload?.MRNTo ?? '');
+          // AB#1763182 (reopened): the state snapshot above was emitted BEFORE this async call
+          // resolved, so a pill saved right after would store the pre-fetch (blank) MRN — switching
+          // away and back restored that stale value instead of the real one. Re-emit now that the
+          // signal is correct.
+          this.emitState();
           this.cd?.detectChanges();
         },
         error: (err) => console.error('Unable to load the source patient MRN', err),
@@ -626,6 +631,10 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
               }
             : current
         );
+        // AB#1763182 (reopened): the state snapshot at the top of this method was emitted BEFORE this
+        // async call resolved, so a pill saved right after would store the pre-fetch (blank) MRN —
+        // switching away and back restored that stale value instead of the real one. Re-emit now.
+        this.emitState();
         this.cd?.detectChanges();
       },
       error: (err) => {
