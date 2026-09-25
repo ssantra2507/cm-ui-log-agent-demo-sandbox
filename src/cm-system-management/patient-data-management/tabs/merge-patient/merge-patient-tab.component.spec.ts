@@ -100,6 +100,9 @@ describe('MergePatientTabComponent', () => {
     get patientLookupDetails() {
       return patientLookupDetails;
     },
+    // AB#1763182 (reopened): registerRecentPatientAccess fires this as a side effect on every
+    // source/destination patient pick — see that method's own comment.
+    getPatDemo: jasmine.createSpy('getPatDemo').and.returnValue(of({})),
   };
 
   const mockToastService = {
@@ -167,6 +170,9 @@ describe('MergePatientTabComponent', () => {
 
     mockEncMove.getDestinationPatient.calls.reset();
     mockEncMove.getDestinationPatient.and.callFake((oid: number) => of({ MRNTo: `MRN-${oid}` }));
+
+    mockPatientService.getPatDemo.calls.reset();
+    mockPatientService.getPatDemo.and.returnValue(of({}));
 
     mockLockingService.lockCheck.calls.reset();
     mockLockingService.lockCheck.and.returnValue(of(notLocked));
@@ -283,6 +289,21 @@ describe('MergePatientTabComponent', () => {
       expect(component.sourcePatientOID()).toBe(100);
       expect(lastMessageArgs().message).toBe(SAME_PATIENT_MESSAGE);
     });
+
+    // AB#1763182 (reopened): a patient picked here never showed up in the lookup modal's own "Recent
+    // Patients" list on a later open — see `registerRecentPatientAccess`'s own comment.
+    it('should register the picked source patient for the "recent" cache via getPatDemo', () => {
+      pickSource(100);
+
+      expect(mockPatientService.getPatDemo).toHaveBeenCalledWith(100, 0);
+    });
+
+    it('should NOT register a recent access when the picked source has no OID', () => {
+      component.openSourcePatientLookup();
+      emitLookupResult({ Name: 'Richards,Irving' });
+
+      expect(mockPatientService.getPatDemo).not.toHaveBeenCalled();
+    });
   });
 
   describe('DESTINATION PICK — Record to keep, gated on the source being picked first', () => {
@@ -331,6 +352,25 @@ describe('MergePatientTabComponent', () => {
 
       expect(component.destinationPatientOID()).toBe(0);
       expect(lastMessageArgs().message).toBe(SAME_PATIENT_MESSAGE);
+    });
+
+    // AB#1763182 (reopened): same "recent" cache registration as the source pick — see
+    // `registerRecentPatientAccess`'s own comment above `applySourcePatient`.
+    it('should register the picked destination patient for the "recent" cache via getPatDemo', () => {
+      pickSource(100);
+      pickDestination(200);
+
+      expect(mockPatientService.getPatDemo).toHaveBeenCalledWith(200, 0);
+    });
+
+    it('should NOT register a recent access when the destination pick is rejected (same patient)', () => {
+      pickSource(100);
+      mockPatientService.getPatDemo.calls.reset();
+
+      component.openDestinationPatientLookup();
+      emitLookupResult({ OID: 100, Name: 'Richards,Irving' });
+
+      expect(mockPatientService.getPatDemo).not.toHaveBeenCalled();
     });
   });
 

@@ -295,6 +295,7 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
 
     this.sourcePatientOID.set(patientOID);
     this.loadCard(patientOID, this.sourcePatient, details?.BirthDate ?? '');
+    this.registerRecentPatientAccess(patientOID);
     this.emitState();
   }
 
@@ -312,7 +313,27 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
 
     this.destinationPatientOID.set(patientOID);
     this.loadCard(patientOID, this.destinationPatient, details?.BirthDate ?? '');
+    this.registerRecentPatientAccess(patientOID);
     this.emitState();
+  }
+
+  /**
+   * AB#1763182 (reopened): a patient picked here never showed up in the patient-lookup modal's own
+   * "Recent Patients" list on a later open — while picks made from patient-context modules did.
+   * `ModuleComponent.beforeOnInit()` calls `patientService.getPatDemo(patientOID, encounterOID)`
+   * (`GET /api/Patient/patientdemographics/{oid}/{oid}`) for every navigating module — this shell is
+   * `FeatureLevel.System` and deliberately skips `beforeOnInit()` entirely (no patient context of its
+   * own), so that call, which the server-side "recent" cache is keyed off, never fires for a patient
+   * picked here. Fired as a side effect only, mirroring `move-encounter-tab.component.ts`'s identical
+   * fix — the response is not needed and a failure must not block the pick itself.
+   */
+  private registerRecentPatientAccess(patientOID: number): void {
+    if (!(patientOID > 0)) {
+      return;
+    }
+    this.patientService.getPatDemo(patientOID, 0).subscribe({
+      error: (err) => console.error('Unable to register recent patient access', err),
+    });
   }
 
   /**
