@@ -12,13 +12,12 @@ import {
 } from '@angular/core';
 import { FormArray, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
-import { BsModalService } from 'ngx-bootstrap/modal';
-import { take } from 'rxjs/operators';
 import { SymplBindingModule, SymplFormBindingModule } from '@symplr-ux/alloy-ng';
 import { FocusCriteriaDefnCriteria, RuleOperator, UserFormDefnRule } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { showUnresolvedErrorsModal } from 'src/cm-core/classes/grid-messages';
+import { countInlineErrors, showProblemsFoundToast } from 'src/cm-core/classes/grid-messages';
 import { RuleBuilderMode, RuleMessages, RulesTabService } from 'src/cm-services/core/rules-tab.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { LogicContainerComponent } from './logic-container/logic-container.component';
 import { RuleBuilderTestIds } from './rule-builder.testids';
 
@@ -89,7 +88,7 @@ export class RuleBuilderComponent implements OnChanges {
   constructor(
     public rulesTabService: RulesTabService,
     private cdRef: ChangeDetectorRef,
-    private modalService: BsModalService
+    private toastService: ToastNotificationService
   ) {}
 
   public ngOnChanges(changes: SimpleChanges): void {
@@ -124,9 +123,10 @@ export class RuleBuilderComponent implements OnChanges {
     return this.mode === 'edit' && !this.readOnly && !!this.rule && !this.applyAlways;
   }
 
-  /** Confirmed UX: the "Unresolved errors" popup fires when adding a new condition or group while an
-   * existing condition is still invalid, and only then. Returns true (and pops) when blocked. After the
-   * popup is dismissed, scrolls the first problem into view and focuses the first invalid field. */
+  /** Confirmed UX: the "Cannot Save Form" error toast fires when adding a new condition or group while an
+   * existing condition is still invalid, and only then. Returns true (and toasts) when blocked. The toast
+   * reads "A problem was found" or "Multiple problems found" by the number of inline errors shown; the
+   * first problem is then scrolled into view and its field focused. */
   private conditionsBlocked(): boolean {
     if (!this.rule) {
       return false;
@@ -134,9 +134,11 @@ export class RuleBuilderComponent implements OnChanges {
     const message = this.rulesTabService.getConditionsBlockMessage(this.rule);
     if (message) {
       this.rule.markAllAsTouched();
-      showUnresolvedErrorsModal(this.modalService);
       this.cdRef.markForCheck();
-      this.modalService.onHidden?.pipe(take(1)).subscribe(() => {
+      // Deferred a tick so the inline errors surfaced by `markAllAsTouched` have rendered before they
+      // are counted.
+      setTimeout(() => {
+        showProblemsFoundToast(this.toastService, countInlineErrors(document.querySelector('.cm-fd-builder-body')));
         this.scrollFirstProblemIntoView();
         this.focusFirstErrorInBuilder();
       });
@@ -146,7 +148,7 @@ export class RuleBuilderComponent implements OnChanges {
   }
 
   /** Focuses the first invalid input/select inside the builder body. Deferred so Angular has applied
-   * the error classes after the modal closes and change detection runs. */
+   * the error classes and change detection has run. */
   private focusFirstErrorInBuilder(): void {
     setTimeout(() => {
       const builderEl = document.querySelector('.cm-fd-builder-body');

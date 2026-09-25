@@ -161,6 +161,7 @@ export class LogicBlockComponent implements OnChanges {
     this.fieldPickSubject
       .pipe(
         switchMap(({ fieldId, workId, responseTypeName, pickedRow }) =>
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-return
           this.formDefinitionService.getUserFormDefnConditionNew(fieldId, workId).pipe(
             switchMap((ruleCondition) => {
               if (ruleCondition) {
@@ -640,9 +641,10 @@ export class LogicBlockComponent implements OnChanges {
     // condition that already has an operator and/or values discards those, so it is confirmed first
     // (`OKToRemoveCondValues`, default Cancel). A fresh, unconfigured condition has nothing to lose, so it
     // changes silently. On Cancel the field pick is reverted so the operator and values stay intact.
-    // `wasConfigured` also decides whether the cleared Condition/Value show their mandatory errors after the
-    // change: a configured condition being discarded already had touched-and-dirty entries, so both errors
-    // surface to prompt re-entry; a fresh first pick had nothing, so it stays clean.
+    // `wasConfigured` also decides whether the cleared Condition/Value are *promoted* to showing their
+    // mandatory errors after the change: a configured condition being discarded already had
+    // touched-and-dirty entries, so both errors surface to prompt re-entry. It never *suppresses* an error
+    // already on screen — see `applyFieldChange`.
     const wasConfigured = this.conditionIsConfigured();
     if (wasConfigured) {
       this.confirmClearCondition()
@@ -767,18 +769,19 @@ export class LogicBlockComponent implements OnChanges {
     // it rather than persist a value the new editor can't display or the evaluator can't read.
     this.resetValues();
     this.condition.markAsDirty();
-    // Surface (or suppress) the cleared Condition/Value mandatory errors based on whether this change
-    // discarded a configured condition. The Condition dropdown is a `cm-staticdropdown` bound by `[value]`
-    // (not `formControlName`), so it and the values array are only marked touched on a Done attempt —
-    // set both explicitly here. Discarding a configured condition (`wasConfigured`) shows both errors to
-    // prompt re-entry; a fresh first pick leaves them pristine so nothing lights up before the user acts.
-    const operator = this.condition.get('Operator');
+    // Surface the cleared Condition/Value mandatory errors when this change discarded a configured
+    // condition. The Condition dropdown is a `cm-staticdropdown` bound by `[value]` (not `formControlName`),
+    // so it and the values array are only marked touched on a Done attempt — mark both explicitly here so
+    // the discarded entries prompt re-entry.
+    //
+    // Touched is only ever ADDED here, never cleared. A blocked Done marks the whole rule touched
+    // (`rule-builder.onDone` → `markAllAsTouched`), so un-touching on an unconfigured change wiped the
+    // Condition and Value "Required" errors the moment the user picked a Field name — an error disappearing
+    // while the control is still empty. Those two are still empty after a field change, so their errors must
+    // stay until they actually hold a value.
     if (wasConfigured) {
-      operator?.markAsTouched();
+      this.condition.get('Operator')?.markAsTouched();
       this.valuesArray?.markAsTouched();
-    } else {
-      operator?.markAsUntouched();
-      this.valuesArray?.markAsUntouched();
     }
 
     // Fetch the field's authoritative FieldType + Dictionary from the server (legacy

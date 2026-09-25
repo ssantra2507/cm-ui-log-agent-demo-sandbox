@@ -564,10 +564,15 @@ export class LogicContainerComponent implements OnChanges {
    * gate exempted whole response-type families, so the UI promised a rule nothing enforced.
    *
    * Everything a value is *picked* for is mandatory; only `NUMERIC` (free text, where blank is how legacy
-   * clears the field) is exempt — see {@link RulesTabService.allowsBlankSetValue}. */
+   * clears the field) is exempt — see {@link RulesTabService.allowsBlankSetValue}. Before a focus field is
+   * picked the value is treated as mandatory: Done is blocked in that state anyway (the focus field is
+   * mandatory), so Value shows its asterisk and inline error alongside Focus field's. */
   public get setValueValueRequired(): boolean {
-    if (!this.isSetValueAction || !this.setValueFieldTerm.OID) {
+    if (!this.isSetValueAction) {
       return false;
+    }
+    if (!this.setValueFieldTerm.OID) {
+      return true;
     }
     const rt = this.setValueResponseType;
     return this.rulesTabService.setValueUsesLocalCodedList(rt) || !this.rulesTabService.allowsBlankSetValue(rt);

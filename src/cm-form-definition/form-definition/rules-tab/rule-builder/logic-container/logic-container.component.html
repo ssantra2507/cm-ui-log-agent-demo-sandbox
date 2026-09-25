@@ -76,7 +76,7 @@
               (dropdownValueChanged)="onActionChange($event.detail)"
             ></cm-staticdropdown>
             @if (actionMissing && actionGroup?.get('Action')?.touched) {
-              <span class="d-block hasTexError text-invalid">An Action is mandatory for Rule {{ rule?.get('Name')?.value }}.</span>
+              <span class="d-block hasTexError text-invalid">Required</span>
             }
           </div>
 
@@ -99,7 +99,7 @@
               ></cm-dictionarylocal>
 
               @if (!fieldIds?.length && rule?.get('Actions')?.touched) {
-                <span class="d-block hasTexError text-invalid">A value is mandatory for Action {{ actionLabel }}.</span>
+                <span class="d-block hasTexError text-invalid">Required</span>
               }
             </div>
           }
@@ -122,7 +122,7 @@
                 [cmclass]="!actionGroup?.get('Message')?.value && actionGroup?.get('Message')?.touched ? 'form-icon-field-invalid' : ''"
               ></cm-text>
               @if (!actionGroup?.get('Message')?.value && actionGroup?.get('Message')?.touched) {
-                <span class="d-block hasTexError text-invalid">A value is mandatory for Action {{ actionLabel }}.</span>
+                <span class="d-block hasTexError text-invalid">Required</span>
               }
             </div>
           }
@@ -142,7 +142,7 @@
                 (changed)="onSetValueFieldChange($event)"
               ></cm-dictionarylocal>
               @if (!setValueFieldTerm.OID && actionGroup?.get('Action')?.touched) {
-                <span class="d-block hasTexError text-invalid">A Focus field is mandatory for Action Set Value.</span>
+                <span class="d-block hasTexError text-invalid">Required</span>
               }
 
               <!-- The asterisk is bound, not fixed: it has to agree with what Done actually enforces
@@ -249,7 +249,7 @@
                    belongs next to the Value field. The builder suppresses it from the banner (see
                    `RuleBuilderComponent.bannerMessageFor`). -->
               @if (setValueValueMissing && actionGroup?.get('Action')?.touched) {
-                <span class="d-block hasTexError text-invalid">An Action value is mandatory for Focus Field {{ setValueFieldTerm.Name }}.</span>
+                <span class="d-block hasTexError text-invalid">Required</span>
               }
             </div>
           }
