@@ -172,7 +172,7 @@ describe('MedicalRecordsComponent', () => {
   };
 
   /** the audit actions posted so far, in order. Compared by action rather than by the whole argument
-   *  list because `logCreateOnOpen` passes the `medicalRecords` reference it has at call time, which the
+   *  list because `logAccessOnOpen` passes the `medicalRecords` reference it has at call time, which the
    *  load that follows then replaces — a deep-equality assertion could never match. */
   const auditedActions = (spy: jasmine.Spy): Array<AccessLogAction> =>
     spy.calls.allArgs().map((args) => args[0] as AccessLogAction);
@@ -1318,74 +1318,80 @@ describe('MedicalRecordsComponent', () => {
   });
 
   describe('audit logging (AC 9.1-9.3)', () => {
-    it('should log Create when a BLANK new assessment is opened, not only when it saves', () => {
-      // The default route is the blank-new entry point, which ran in beforeEach.
-      expect(component.formState).toBe('New');
-    });
-
-    it('should log Create when a new assessment of a known Structure is opened', async () => {
-      recreateFixture({ ...defaultParams, FocusOID: '55', EpisodeOID: '0' });
+    it('should log Access — not Create — when a BLANK new assessment is opened', async () => {
+      recreateFixture(defaultParams);
       const auditSpy = spyOn(component, 'accessLogAdd');
-      component.formState = undefined;
 
       await initFixture();
 
-      expect(auditedActions(auditSpy)).toContain(AccessLogAction.Create);
-    });
-
-    it('should log Create only once per form, however often the open path runs', () => {
-      const auditSpy = spyOn(component, 'accessLogAdd');
-
-      component['logCreateOnOpen']();
-      component['logCreateOnOpen']();
-
-      expect(auditSpy).not.toHaveBeenCalled();
+      expect(auditedActions(auditSpy)).toEqual([AccessLogAction.Access]);
       expect(component.formState).toBe('New');
     });
 
-    it('should never log Create in inquiry mode', () => {
+    it('should log Access — not Create — when a new assessment of a known Structure is opened', async () => {
+      recreateFixture({ ...defaultParams, FocusOID: '55', EpisodeOID: '0' });
       const auditSpy = spyOn(component, 'accessLogAdd');
-      component.isInquiryMode = true;
-      component.formState = undefined;
 
-      component['logCreateOnOpen']();
-
-      expect(auditSpy).not.toHaveBeenCalled();
-      expect(component.formState).toBeUndefined();
-    });
-
-    it('should log Access when an EXISTING assessment is opened', () => {
-      const auditSpy = spyOn(component, 'accessLogAdd');
-      medicalRecordsServiceMock.getMedicalRecords.and.returnValue(of(buildFocus({ EpisodeOID: 77 })));
-
-      component.loadMedicalRecords(55, 77, false);
+      await initFixture();
 
       expect(auditedActions(auditSpy)).toContain(AccessLogAction.Access);
+      expect(auditedActions(auditSpy)).not.toContain(AccessLogAction.Create);
     });
 
-    it('should not log Access for an unsaved record — there is nothing to have accessed', () => {
+    it('should log Access only once per form, however often the open path runs', () => {
+      // beforeEach already opened the blank-new form, which logged the page's Access row.
       const auditSpy = spyOn(component, 'accessLogAdd');
       medicalRecordsServiceMock.getMedicalRecords.and.returnValue(of(buildFocus({ EpisodeOID: 0 })));
 
       component.loadMedicalRecords(55, 0, true);
 
-      expect(auditedActions(auditSpy)).not.toContain(AccessLogAction.Access);
+      expect(auditSpy).not.toHaveBeenCalled();
     });
 
-    it('should log Create on the first save of a never-audited record, then Modify after', () => {
-      component.formState = undefined;
-      spyOn(component, 'accessLogAdd');
+    it('should log Access when an EXISTING assessment is opened', async () => {
+      recreateFixture({ ...defaultParams, FocusOID: '55', EpisodeOID: '77' });
+      medicalRecordsServiceMock.getMedicalRecords.and.returnValue(of(buildFocus({ EpisodeOID: 77 })));
+      const auditSpy = spyOn(component, 'accessLogAdd');
 
+      await initFixture();
+
+      expect(auditedActions(auditSpy)).toContain(AccessLogAction.Access);
+      expect(component.formState).toBe('Modify');
+    });
+
+    it('should stamp the route patient/encounter onto the audited record when the API leaves them unset', () => {
+      component.patientOID = 101;
+      component.encounterOID = 202;
+      medicalRecordsServiceMock.getMedicalRecords.and.returnValue(
+        of(buildFocus({ EpisodeOID: 77, PatientOID: 0, EncounterOID: 0 }))
+      );
+
+      component.loadMedicalRecords(55, 77, false);
+
+      expect(component.medicalRecords.PatientOID).toBe(101);
+      expect(component.medicalRecords.EncounterOID).toBe(202);
+    });
+
+    it('should log Create on the save that created the record, then Modify after', () => {
       expect(component.logUpdates(true)).toBe(AccessLogAction.Create);
       expect(component.logUpdates(false)).toBe(AccessLogAction.Modify);
     });
 
-    it('should log Modify — not a second Create — when the open already logged Create', () => {
-      spyOn(component, 'accessLogAdd');
-      component.formState = 'New';
+    it('should post the save row as DataSaved with the patient and the saved record OID', () => {
+      const postSpy = accessLogService.addAuditLog;
+      component.patientOID = 101;
+      component.encounterOID = 202;
+      component.recordOID.set(77);
+      component.medicalRecords = buildFocus({ EpisodeOID: 77, PatientOID: 0, EncounterOID: 0 });
 
-      expect(component.logUpdates(true)).toBe(AccessLogAction.Modify);
-      expect(component.accessLog.Action).toBe(AccessLogAction.Modify);
+      component.logUpdates(false);
+
+      const posted = postSpy.calls.mostRecent().args[0];
+      expect(posted.Action).toBe(AccessLogAction.Modify);
+      expect(posted.DataSaved).toBeTrue();
+      expect(posted.OID).toBe(77);
+      expect(posted.PatientOID).toBe(101);
+      expect(posted.EncounterOID).toBe(202);
     });
 
     it('should audit a save only AFTER the server confirmed the write (AC 9.2)', () => {
