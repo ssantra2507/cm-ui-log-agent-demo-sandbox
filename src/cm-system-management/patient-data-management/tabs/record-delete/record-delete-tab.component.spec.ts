@@ -2,6 +2,7 @@ import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
+import { ToastrService } from 'ngx-toastr';
 import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 
 import { AccessLogAction, MidasFunctions } from 'projects/cm-midas-api';
@@ -11,8 +12,10 @@ import { PatientLookupDetails } from 'src/cm-model/patient';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
+import { LockingService } from 'src/cm-services/core/locking.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { EncounterService } from 'src/cm-services/encounter/encounter.service';
 import { RecordDeleteDataService } from 'src/cm-services/system-management/record-delete.service';
 
 import { DeleteScope } from './delete-scope';
@@ -85,6 +88,16 @@ const mockOpenItems = {
 };
 
 /**
+ * Only ever handed to `new Navigation(...)` inside {@link RecordDeleteTabComponent.navigateToFunction} —
+ * no test here drives that path (it belongs to `PdmRecordTreeComponent`'s spec via `onOpenEpisodeRequested`
+ * / `Navigation`'s own spec), so these three exist purely to satisfy the tab's constructor-time `inject()`
+ * calls. Shape does not matter; presence does.
+ */
+const mockToastr = jasmine.createSpyObj('ToastrService', ['clear']);
+const mockLockingService = {};
+const mockEncounterService = {};
+
+/**
  * One open pill. Defaults to *live* (`isHidden: false`) and to an unrelated module on an unrelated
  * patient, so each test states only the one attribute it is about.
  */
@@ -150,6 +163,9 @@ async function createTab(): Promise<ComponentFixture<RecordDeleteTabComponent>> 
       { provide: ToastNotificationService, useValue: mockToastService },
       { provide: BsModalService, useValue: mockBsModalService },
       { provide: OpenitemsService, useValue: mockOpenItems },
+      { provide: ToastrService, useValue: mockToastr },
+      { provide: LockingService, useValue: mockLockingService },
+      { provide: EncounterService, useValue: mockEncounterService },
     ],
     schemas: [CUSTOM_ELEMENTS_SCHEMA],
   }).compileComponents();
@@ -629,6 +645,7 @@ describe('RecordDeleteTabComponent — pill restore keeps the row scope', () => 
     global: 'MIDINF(70,',
     level: 'EPISODE',
     functionCodeEntry: '',
+    functionCodeInquiry: '',
     patientOID: 7788,
     encounterOID: 70,
     episodeOID: 5,

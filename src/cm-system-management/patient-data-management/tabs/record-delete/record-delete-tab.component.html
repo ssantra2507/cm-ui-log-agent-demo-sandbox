@@ -89,7 +89,7 @@
     ></sympl-tertiary-button>
   </div>
   } @else {
-  <div class="mb-3">
+  <div class="adjust-btm-margin">
     <sympl-primary-button
       type="button"
       size="sm"
@@ -118,6 +118,7 @@
     [treeEmptyMessage]="treeEmptyMessage"
     (nodeSelected)="onNodeSelected($event)"
     (rowSelected)="onRowSelected($event)"
+    (openEpisodeRequested)="onOpenEpisodeRequested($event)"
   ></cm-pdm-record-tree>
   }
 

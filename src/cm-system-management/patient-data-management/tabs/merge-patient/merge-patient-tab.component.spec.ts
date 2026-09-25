@@ -4,20 +4,20 @@ import { Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 
-import { PatMergeInfo } from 'projects/cm-midas-api';
+import { PatMergeInfo, UIUXLockStatus } from 'projects/cm-midas-api';
 import { PatientLookupDetails } from 'src/cm-model/patient';
+import { LockingService } from 'src/cm-services/core/locking.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { OpenitemsService } from 'src/cm-services/public-api';
+import { EncMoveDataService } from 'src/cm-services/system-management/enc-move.service';
 import { PatMergeDataService } from 'src/cm-services/system-management/pat-merge.service';
 
 import { MergePatientState } from '../../models/patient-data-management-tab';
 import { emptyMergePatientState, MergePatientTabComponent } from './merge-patient-tab.component';
 import {
   CONFIRM_MERGE_HEADER,
-  CONFIRM_MERGE_MESSAGE,
-  LOCK_CONTENTION_PREFIX,
   MERGE_PATIENT_TITLE,
-  MERGE_RECONCILE_HEADER,
   MERGE_SUCCEEDED_HEADER,
   NO_DESTINATION_SELECTED_MESSAGE,
   NO_SOURCE_SELECTED_MESSAGE,
@@ -33,17 +33,19 @@ import {
  * `BsModalService.show`/`onHide` inspected to assert *which* message was raised and to drive the
  * confirm-then-merge flow.
  *
- * The emphasis is the behaviour that cannot be seen by reading the template: the source-before-
- * destination enable chain (repeated as a guard inside the handler, not trusted to the template's
- * `[disabled]` binding alone), the automatic lock-acquire once both cards resolve, the CF-024 refusal
- * messages for every failed precondition, the CF-008 cancel-sentinel confirm gate before the irreversible
- * write, and the no-PHI shape of the persisted state.
+ * The emphasis is the behaviour that cannot be seen by reading the template: picking either patient runs
+ * NO check at all; clicking Merge runs, in order, the `MPT`/`MENC` record-lock check (never a take), then
+ * the D-12 Patient-Explorer-open refusal, then the CF-008 confirm — each gate named with the legacy
+ * `PatEncMerge.vb` wording — plus the source-before-destination enable chain, the CF-024 refusal messages
+ * for every failed precondition, and the no-PHI shape of the persisted state.
  */
 describe('MergePatientTabComponent', () => {
   let component: MergePatientTabComponent;
   let fixture: ComponentFixture<MergePatientTabComponent>;
 
   const mockRouter = { navigate: jasmine.createSpy('navigate') };
+
+  const notLocked: UIUXLockStatus = { Result: 'Not Locked' };
 
   const sourceInfo: PatMergeInfo = {
     PatientOID: 100,
@@ -63,9 +65,34 @@ describe('MergePatientTabComponent', () => {
 
   const mockPatMerge = {
     getPatient: jasmine.createSpy('getPatient').and.returnValue(of(sourceInfo)),
-    acquireLock: jasmine.createSpy('acquireLock').and.returnValue(of({ Locked: true, Message: '' })),
     mergePatient: jasmine.createSpy('mergePatient').and.returnValue(of({ Succeeded: true, Message: '' })),
-    releaseLock: jasmine.createSpy('releaseLock').and.returnValue(of(true)),
+  };
+
+  const mockEncMove = {
+    getDestinationPatient: jasmine.createSpy('getDestinationPatient').and.returnValue(of({ MRNTo: '' })),
+  };
+
+  const mockLockingService = {
+    lockCheck: jasmine.createSpy('lockCheck').and.returnValue(of(notLocked)),
+  };
+
+  type MockPill = { componentKey: string; description?: string; name?: string; isHidden: boolean };
+  const mockOpenItemsService: {
+    cmItemList: { OpenItems: MockPill[] };
+    getItemIndexByProp: jasmine.Spy;
+    removeItem: jasmine.Spy;
+  } = {
+    cmItemList: { OpenItems: [] },
+    getItemIndexByProp: jasmine.createSpy('getItemIndexByProp').and.callFake((property: string, value: string) =>
+      mockOpenItemsService.cmItemList.OpenItems.findIndex(
+        (item) => !item.isHidden && item[property as keyof MockPill] === value
+      )
+    ),
+    removeItem: jasmine.createSpy('removeItem').and.callFake((index: number) => {
+      if (mockOpenItemsService.cmItemList.OpenItems[index]) {
+        mockOpenItemsService.cmItemList.OpenItems[index].isHidden = true;
+      }
+    }),
   };
 
   let patientLookupDetails: BehaviorSubject<PatientLookupDetails | null>;
@@ -133,11 +160,20 @@ describe('MergePatientTabComponent', () => {
   beforeEach(async () => {
     patientLookupDetails = new BehaviorSubject<PatientLookupDetails | null>(null);
 
-    Object.values(mockPatMerge).forEach((spy) => (spy as jasmine.Spy).calls.reset());
+    mockPatMerge.getPatient.calls.reset();
+    mockPatMerge.mergePatient.calls.reset();
     mockPatMerge.getPatient.and.callFake((oid: number) => of(oid === 200 ? destinationInfo : sourceInfo));
-    mockPatMerge.acquireLock.and.returnValue(of({ Locked: true, Message: '' }));
     mockPatMerge.mergePatient.and.returnValue(of({ Succeeded: true, Message: '' }));
-    mockPatMerge.releaseLock.and.returnValue(of(true));
+
+    mockEncMove.getDestinationPatient.calls.reset();
+    mockEncMove.getDestinationPatient.and.callFake((oid: number) => of({ MRNTo: `MRN-${oid}` }));
+
+    mockLockingService.lockCheck.calls.reset();
+    mockLockingService.lockCheck.and.returnValue(of(notLocked));
+
+    mockOpenItemsService.cmItemList = { OpenItems: [] };
+    mockOpenItemsService.getItemIndexByProp.calls.reset();
+    mockOpenItemsService.removeItem.calls.reset();
 
     mockToastService.ErrorToast.calls.reset();
     mockToastService.genericToast.calls.reset();
@@ -152,6 +188,9 @@ describe('MergePatientTabComponent', () => {
       providers: [
         { provide: Router, useValue: mockRouter },
         { provide: PatMergeDataService, useValue: mockPatMerge },
+        { provide: EncMoveDataService, useValue: mockEncMove },
+        { provide: LockingService, useValue: mockLockingService },
+        { provide: OpenitemsService, useValue: mockOpenItemsService },
         { provide: PatientService, useValue: mockPatientService },
         { provide: ToastNotificationService, useValue: mockToastService },
         { provide: BsModalService, useValue: mockBsModalService },
@@ -173,11 +212,9 @@ describe('MergePatientTabComponent', () => {
       expect(component.sourcePatient()).toBeNull();
       expect(component.destinationPatientOID()).toBe(0);
       expect(component.destinationPatient()).toBeNull();
-      expect(component.lockHeld()).toBeFalse();
-      expect(component.lockMessage()).toBe('');
       expect(component.merging()).toBeFalse();
       expect(component.loadingCard()).toBeFalse();
-      expect(component.acquiringLock()).toBeFalse();
+      expect(component.checkingMerge()).toBeFalse();
       expect(component.hasValidPair()).toBeFalse();
       expect(component.canMerge()).toBeFalse();
     });
@@ -209,7 +246,7 @@ describe('MergePatientTabComponent', () => {
       expect(mockBsModalService.show).not.toHaveBeenCalled();
     });
 
-    it('should set the source OID and load its card from the server', () => {
+    it('should set the source OID and load its card from the server, without checking anything', () => {
       pickSource();
 
       expect(component.sourcePatientOID()).toBe(100);
@@ -219,9 +256,11 @@ describe('MergePatientTabComponent', () => {
         patientName: 'Richards,Irving',
         facilityName: 'Midas Medical Center',
         dob: '1/1/1950',
-        mrn: 'MRN-1',
+        mrn: 'MRN-100',
         items: [{ prompt: 'SSN', value: '123-45-6789' }],
+        encounterOID: 0,
       });
+      expect(mockLockingService.lockCheck).not.toHaveBeenCalled();
     });
 
     it('should refuse a lookup result carrying no patient', () => {
@@ -244,22 +283,6 @@ describe('MergePatientTabComponent', () => {
       expect(component.sourcePatientOID()).toBe(100);
       expect(lastMessageArgs().message).toBe(SAME_PATIENT_MESSAGE);
     });
-
-    it('should release the lock held on the old pair before applying a re-pick', () => {
-      pickSource(100);
-      pickDestination(200);
-      expect(component.lockHeld()).toBeTrue();
-      mockPatMerge.releaseLock.calls.reset();
-
-      pickSource(300, 'Other,Patient');
-
-      // The destination side is untouched, so 300/200 is immediately another valid, distinct pair and the
-      // lock is re-acquired for IT — `lockHeld` ends up true again, which is why this asserts the release
-      // call itself (the old pair's lock) rather than the flag settling on false.
-      expect(mockPatMerge.releaseLock).toHaveBeenCalled();
-      expect(mockPatMerge.acquireLock).toHaveBeenCalledWith(300, 200);
-      expect(component.sourcePatientOID()).toBe(300);
-    });
   });
 
   describe('DESTINATION PICK — Record to keep, gated on the source being picked first', () => {
@@ -279,7 +302,7 @@ describe('MergePatientTabComponent', () => {
       expect(mockBsModalService.show).not.toHaveBeenCalled();
     });
 
-    it('should set the destination OID and load its card once the source exists', () => {
+    it('should set the destination OID and load its card once the source exists, without checking anything', () => {
       pickSource();
 
       pickDestination();
@@ -287,6 +310,8 @@ describe('MergePatientTabComponent', () => {
       expect(component.destinationPatientOID()).toBe(200);
       expect(mockPatMerge.getPatient).toHaveBeenCalledWith(200);
       expect(component.destinationPatient()?.patientName).toBe('Richards,Irv');
+      expect(mockLockingService.lockCheck).not.toHaveBeenCalled();
+      expect(component.canMerge()).toBeTrue();
     });
 
     it('should refuse a lookup result carrying no patient', () => {
@@ -320,8 +345,9 @@ describe('MergePatientTabComponent', () => {
         patientName: '',
         facilityName: '',
         dob: '1/1/1950',
-        mrn: 'MRN-1',
+        mrn: 'MRN-100',
         items: [],
+        encounterOID: 0,
       });
     });
 
@@ -336,6 +362,14 @@ describe('MergePatientTabComponent', () => {
       expect(component.sourcePatient()?.items).toEqual([]);
     });
 
+    it('should carry the encounter OID onto the card, for the merge-time encounter lock check', () => {
+      mockPatMerge.getPatient.and.returnValue(of({ ...sourceInfo, EncounterOID: 777 }));
+
+      pickSource();
+
+      expect(component.sourcePatient()?.encounterOID).toBe(777);
+    });
+
     it('should toast and leave no card when the server read fails', () => {
       mockPatMerge.getPatient.and.returnValue(throwError(() => new Error('boom')));
 
@@ -345,134 +379,82 @@ describe('MergePatientTabComponent', () => {
       expect(component.loadingCard()).toBeFalse();
       expect(mockToastService.ErrorToast).toHaveBeenCalled();
     });
-
-    it('should NOT attempt the lock when the just-loaded side errors out', () => {
-      pickSource(100);
-      mockPatMerge.getPatient.and.returnValue(throwError(() => new Error('boom')));
-      mockPatMerge.acquireLock.calls.reset();
-
-      component.openDestinationPatientLookup();
-      emitLookupResult({ OID: 200, Name: 'Richards,Irv' });
-
-      expect(mockPatMerge.acquireLock).not.toHaveBeenCalled();
-    });
   });
 
-  describe('LOCK ACQUISITION — automatic once both cards resolve', () => {
-    it('should take the lock as soon as a valid, distinct pair is loaded', () => {
+  describe('MRN — real value fetched via EncMoveDataService (AB#1763182), never the lookup\'s IDNumber1', () => {
+    it('should fetch the real MRN for the source patient once its card loads', () => {
+      pickSource(100);
+
+      expect(mockEncMove.getDestinationPatient).toHaveBeenCalledWith(100);
+      expect(component.sourcePatient()?.mrn).toBe('MRN-100');
+    });
+
+    it('should fetch the real MRN for the destination patient once its card loads', () => {
       pickSource(100);
       pickDestination(200);
 
-      expect(mockPatMerge.acquireLock).toHaveBeenCalledWith(100, 200);
-      expect(component.lockHeld()).toBeTrue();
-      expect(component.lockMessage()).toBe('');
-      expect(component.canMerge()).toBeTrue();
+      expect(mockEncMove.getDestinationPatient).toHaveBeenCalledWith(200);
+      expect(component.destinationPatient()?.mrn).toBe('MRN-200');
     });
 
-    it('should NOT attempt the lock after only the source resolves', () => {
-      pickSource();
+    it('should never show the lookup payload\'s IDNumber1 under the MRN label', () => {
+      // The lookup result's IDNumber1 ('MRN-1'/'MRN-2', set by pickSource/pickDestination) is whatever a
+      // site configured as its FIRST id slot — not guaranteed to be MRN — so it must never reach the card.
+      pickSource(100);
 
-      expect(mockPatMerge.acquireLock).not.toHaveBeenCalled();
+      expect(component.sourcePatient()?.mrn).not.toBe('MRN-1');
     });
 
-    it('should surface contention on the banner and via a modal, and force the panel read-only', () => {
-      mockPatMerge.acquireLock.and.returnValue(
-        of({ Locked: false, Message: 'JSMITH has this patient locked.' })
+    it('should show a blank MRN while the fetch is still in flight, not the lookup payload', () => {
+      const pending = new Subject<{ MRNTo: string }>();
+      mockEncMove.getDestinationPatient.and.returnValue(pending);
+
+      pickSource(100);
+
+      expect(component.sourcePatient()?.mrn).toBe('');
+
+      pending.next({ MRNTo: 'MRN-100' });
+
+      expect(component.sourcePatient()?.mrn).toBe('MRN-100');
+    });
+
+    it('should default to blank when the server omits MRNTo', () => {
+      mockEncMove.getDestinationPatient.and.returnValue(of({}));
+
+      pickSource(100);
+
+      expect(component.sourcePatient()?.mrn).toBe('');
+    });
+
+    it('should log and leave the MRN blank, without touching the rest of the card, when the fetch errors', () => {
+      mockEncMove.getDestinationPatient.and.returnValue(throwError(() => new Error('boom')));
+      spyOn(console, 'error');
+
+      pickSource(100);
+
+      expect(component.sourcePatient()?.mrn).toBe('');
+      expect(component.sourcePatient()?.patientName).toBe('Richards,Irving');
+      expect(console.error).toHaveBeenCalled();
+    });
+
+    it('should NOT apply a stale MRN once the user has picked a different patient into the same side', () => {
+      // Each OID's own fetch is independent (a real GET would be) — the point under test is that the
+      // FIRST pick's fetch resolving late, after the SECOND pick already rendered its own card, must not
+      // overwrite that second card's MRN.
+      const pendingFor100 = new Subject<{ MRNTo: string }>();
+      mockEncMove.getDestinationPatient.and.callFake((oid: number) =>
+        oid === 100 ? pendingFor100 : of({ MRNTo: `MRN-${oid}` })
       );
 
       pickSource(100);
-      pickDestination(200);
+      mockPatMerge.getPatient.and.returnValue(of({ ...sourceInfo, PatientOID: 300, PatientName: 'Other,Patient' }));
+      pickSource(300, 'Other,Patient');
 
-      expect(component.lockHeld()).toBeFalse();
-      expect(component.lockMessage()).toBe('JSMITH has this patient locked.');
-      expect(component.lockBanner()).toBe(`${LOCK_CONTENTION_PREFIX} JSMITH has this patient locked.`);
-      expect(component.isPanelInquiry()).toBeTrue();
-      expect(component.canMerge()).toBeFalse();
-      expect(lastMessageArgs().title).toBe(`${MERGE_PATIENT_TITLE} is locked`);
-    });
+      // The late-arriving fetch for the OLD pick (100) must not overwrite the NEW card (300).
+      pendingFor100.next({ MRNTo: 'MRN-100' });
 
-    it('should default the contention message to empty when the server omits it', () => {
-      mockPatMerge.acquireLock.and.returnValue(of({ Locked: false }));
-
-      pickSource(100);
-      pickDestination(200);
-
-      // A falsy `Message` must default to '', never surface as a contention modal titled with
-      // `undefined`, and never leave `lockMessage` itself `undefined`.
-      expect(component.lockMessage()).toBe('');
-      expect(component.lockBanner()).toBe('');
-      expect(lastMessageArgs().title).not.toBe(`${MERGE_PATIENT_TITLE} is locked`);
-    });
-
-    it('should branch on `Locked`, not on an empty `Message` (CF-008)', () => {
-      // A falsy Message with Locked: true must read as success, never as contention.
-      mockPatMerge.acquireLock.and.returnValue(of({ Locked: true, Message: '' }));
-
-      pickSource(100);
-      pickDestination(200);
-
-      expect(component.lockHeld()).toBeTrue();
-      expect(component.lockMessage()).toBe('');
-    });
-
-    it('should fail closed and toast when the lock request errors', () => {
-      mockPatMerge.acquireLock.and.returnValue(throwError(() => new Error('boom')));
-
-      pickSource(100);
-      pickDestination(200);
-
-      expect(component.lockHeld()).toBeFalse();
-      expect(component.acquiringLock()).toBeFalse();
-      expect(mockToastService.ErrorToast).toHaveBeenCalled();
-    });
-
-    it('should never contact the server for the lock on a read-only restore, even with a valid pair', () => {
-      component.isInquiry = true;
-      component.restoredState = {
-        sourcePatientOID: 100,
-        sourcePatient: null,
-        destinationPatientOID: 200,
-        destinationPatient: null,
-        lockHeld: true,
-        lockMessage: '',
-      };
-
-      component.ngOnInit();
-
-      expect(mockPatMerge.acquireLock).not.toHaveBeenCalled();
-    });
-
-    it('retryLock() should re-attempt the lock on the current pair', () => {
-      mockPatMerge.acquireLock.and.returnValue(
-        of({ Locked: false, Message: 'JSMITH has this patient locked.' })
-      );
-      pickSource(100);
-      pickDestination(200);
-      mockPatMerge.acquireLock.calls.reset();
-      mockPatMerge.acquireLock.and.returnValue(of({ Locked: true, Message: '' }));
-
-      component.retryLock();
-
-      expect(mockPatMerge.acquireLock).toHaveBeenCalledWith(100, 200);
-      expect(component.lockHeld()).toBeTrue();
-    });
-
-    it('retryLock() should explain rather than silently no-op without a valid pair', () => {
-      component.retryLock();
-
-      expect(lastMessageArgs().message).toBe(NO_SOURCE_SELECTED_MESSAGE);
-      expect(mockPatMerge.acquireLock).not.toHaveBeenCalled();
-    });
-
-    it('retryLock() should never contact the server on a read-only tab, even with a valid pair', () => {
-      pickSource(100);
-      pickDestination(200);
-      component.isInquiry = true;
-      mockPatMerge.acquireLock.calls.reset();
-
-      component.retryLock();
-
-      expect(mockPatMerge.acquireLock).not.toHaveBeenCalled();
+      expect(component.sourcePatient()?.patientOID).toBe(300);
+      expect(component.sourcePatient()?.mrn).toBe('MRN-300');
     });
   });
 
@@ -481,6 +463,7 @@ describe('MergePatientTabComponent', () => {
       component.mergePatient();
 
       expect(lastMessageArgs().message).toBe(NO_SOURCE_SELECTED_MESSAGE);
+      expect(mockLockingService.lockCheck).not.toHaveBeenCalled();
       expect(mockPatMerge.mergePatient).not.toHaveBeenCalled();
     });
 
@@ -503,19 +486,6 @@ describe('MergePatientTabComponent', () => {
       expect(lastMessageArgs().message).toBe(SAME_PATIENT_MESSAGE);
     });
 
-    it('should re-show the lock contention modal rather than a generic message', () => {
-      mockPatMerge.acquireLock.and.returnValue(
-        of({ Locked: false, Message: 'JSMITH has this patient locked.' })
-      );
-      pickSource(100);
-      pickDestination(200);
-      mockBsModalService.show.calls.reset();
-
-      component.mergePatient();
-
-      expect(lastMessageArgs().title).toBe(`${MERGE_PATIENT_TITLE} is locked`);
-    });
-
     it('should not open the confirm modal at all when blocked', () => {
       component.mergePatient();
 
@@ -523,7 +493,7 @@ describe('MergePatientTabComponent', () => {
     });
 
     it('should raise no message at all when blocked only by an in-flight operation', () => {
-      // A valid, locked pair with `merging()` true fails `canMerge()` but matches none of
+      // A valid pair with `merging()` true fails `canMerge()` but matches none of
       // `explainWhyMergeIsBlocked`'s named preconditions — the fall-through-with-no-action branch.
       pickSource(100);
       pickDestination(200);
@@ -533,7 +503,304 @@ describe('MergePatientTabComponent', () => {
       component.mergePatient();
 
       expect(mockBsModalService.show).not.toHaveBeenCalled();
+      expect(mockLockingService.lockCheck).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('MERGE — Gate 0: refuse outright if any OTHER pill already references either patient', () => {
+    beforeEach(() => {
+      pickSource(100);
+      pickDestination(200);
+      mockBsModalService.show.calls.reset();
+    });
+
+    it('should refuse, naming the source patient, when another pill (e.g. Registration) has it open', () => {
+      mockOpenItemsService.cmItemList = {
+        OpenItems: [{ componentKey: 'REG|100|0|0', isHidden: false }],
+      };
+
+      component.mergePatient();
+
+      expect(lastMessageArgs().title).toBe(MERGE_PATIENT_TITLE);
+      expect(lastMessageArgs().message).toBe(
+        'Close the other windows that are referencing Patient: Richards,Irving before attempting this ' +
+          'procedure. Data could be corrupted or lost permanently.'
+      );
       expect(mockPatMerge.mergePatient).not.toHaveBeenCalled();
+      // Runs before any check that talks to the server — neither later gate should even start.
+      expect(mockLockingService.lockCheck).not.toHaveBeenCalled();
+    });
+
+    it('should refuse, naming the destination patient, when another pill has it open', () => {
+      mockOpenItemsService.cmItemList = {
+        OpenItems: [{ componentKey: 'MENC|200|0|0', isHidden: false }],
+      };
+
+      component.mergePatient();
+
+      expect(lastMessageArgs().message).toContain('Patient: Richards,Irv ');
+    });
+
+    it('should NOT refuse for a pill open on an unrelated patient', () => {
+      mockOpenItemsService.cmItemList = {
+        OpenItems: [{ componentKey: 'REG|999|0|0', isHidden: false }],
+      };
+
+      component.mergePatient();
+
+      expect(mockLockingService.lockCheck).toHaveBeenCalled();
+    });
+
+    it('should NOT refuse for a pill the user has already closed (isHidden true)', () => {
+      mockOpenItemsService.cmItemList = {
+        OpenItems: [{ componentKey: 'REG|100|0|0', isHidden: true }],
+      };
+
+      component.mergePatient();
+
+      expect(mockLockingService.lockCheck).toHaveBeenCalled();
+    });
+
+    it('should NOT refuse for a Patient Explorer (NAV) pill — that one gets its own Yes/No gate instead', () => {
+      mockOpenItemsService.cmItemList = {
+        OpenItems: [{ componentKey: 'NAV|100', isHidden: false }],
+      };
+
+      component.mergePatient();
+
+      // Falls through past gate 0 into gate 1 (and, once that clears, gate 2's own Explorer Yes/No).
+      expect(mockLockingService.lockCheck).toHaveBeenCalled();
+    });
+
+    it('should show only "OK" — refusal only, never a Yes/No, for a non-Explorer pill', () => {
+      mockOpenItemsService.cmItemList = {
+        OpenItems: [{ componentKey: 'REG|100|0|0', isHidden: false }],
+      };
+
+      component.mergePatient();
+
+      const options = mockBsModalService.show.calls.mostRecent().args[1] as { initialState: unknown };
+      const initialState = options.initialState as { responseButtons?: { text: string }[] };
+      expect(initialState.responseButtons?.length ?? 1).toBe(1);
+    });
+  });
+
+  describe('MERGE — Gate 1: the MPT/MENC record-lock check, run fresh on every click', () => {
+    beforeEach(() => {
+      pickSource(100);
+      pickDestination(200);
+      mockBsModalService.show.calls.reset();
+    });
+
+    it('should check the MPT lock on both patients when Merge is clicked', () => {
+      component.mergePatient();
+
+      expect(mockLockingService.lockCheck).toHaveBeenCalledWith('MPT', 100);
+      expect(mockLockingService.lockCheck).toHaveBeenCalledWith('MPT', 200);
+    });
+
+    it('should also check the MENC lock on either side that has a current encounter', () => {
+      component.sourcePatient.set({ ...component.sourcePatient(), encounterOID: 123 } as never);
+      component.destinationPatient.set({ ...component.destinationPatient(), encounterOID: 456 } as never);
+
+      component.mergePatient();
+
+      expect(mockLockingService.lockCheck).toHaveBeenCalledWith('MENC', 123);
+      expect(mockLockingService.lockCheck).toHaveBeenCalledWith('MENC', 456);
+    });
+
+    it('should NOT check an MENC lock for a side with no current encounter', () => {
+      component.mergePatient();
+
+      expect(mockLockingService.lockCheck).not.toHaveBeenCalledWith('MENC', jasmine.anything());
+    });
+
+    it('should disable Merge while the check is in flight, and re-enable it once it settles', () => {
+      const pending = new Subject<UIUXLockStatus>();
+      mockLockingService.lockCheck.and.returnValue(pending);
+
+      component.mergePatient();
+
+      expect(component.checkingMerge()).toBeTrue();
+      expect(component.canMerge()).toBeFalse();
+
+      pending.next(notLocked);
+      pending.complete();
+
+      expect(component.checkingMerge()).toBeFalse();
+      expect(component.canMerge()).toBeTrue();
+    });
+
+    it('should refuse with the legacy "referencing windows" wording, naming the locked patient', () => {
+      mockLockingService.lockCheck.and.callFake((_globref: string, oid: number) =>
+        of(oid === 100 ? { Result: 'Locked', UserName: 'JSMITH' } : notLocked)
+      );
+
+      component.mergePatient();
+
+      expect(lastMessageArgs().title).toBe(MERGE_PATIENT_TITLE);
+      expect(lastMessageArgs().message).toBe(
+        'Close the other windows that are referencing Patient: Richards,Irving before attempting this ' +
+          'procedure. Data could be corrupted or lost permanently.'
+      );
+      expect(mockPatMerge.mergePatient).not.toHaveBeenCalled();
+    });
+
+    it('should name the destination when IT is the side found locked', () => {
+      mockLockingService.lockCheck.and.callFake((_globref: string, oid: number) =>
+        of(oid === 200 ? { Result: 'Locked', UserName: 'JSMITH' } : notLocked)
+      );
+
+      component.mergePatient();
+
+      expect(lastMessageArgs().message).toContain('Patient: Richards,Irv ');
+    });
+
+    it('should treat anything other than "Not Locked" as contention, not just "Locked"', () => {
+      mockLockingService.lockCheck.and.returnValue(of({ Result: 'Form is Locked', UserName: 'JSMITH' }));
+
+      component.mergePatient();
+
+      expect(lastMessageArgs().message).toContain('Close the other windows');
+    });
+
+    it('should NOT open the confirm modal when the lock check finds contention', () => {
+      mockLockingService.lockCheck.and.returnValue(of({ Result: 'Locked', UserName: 'JSMITH' }));
+
+      component.mergePatient();
+
+      expect(lastMessageArgs().title).not.toBe(CONFIRM_MERGE_HEADER);
+    });
+
+    it('should fail OPEN and proceed to the next gate when the check errors', () => {
+      mockLockingService.lockCheck.and.returnValue(throwError(() => new Error('boom')));
+
+      component.mergePatient();
+
+      // Falls through to the confirm modal (gate 2's Explorer check also passes, nothing open) rather than
+      // leaving the user stuck — the merge endpoint still enforces the real lock server-side at commit.
+      expect(lastMessageArgs().title).toBe(CONFIRM_MERGE_HEADER);
+      expect(component.checkingMerge()).toBeFalse();
+    });
+  });
+
+  describe('MERGE — Gate 2: Yes/No when a Patient Explorer pill is open, auto-close on Yes', () => {
+    beforeEach(() => {
+      pickSource(100);
+      pickDestination(200);
+      mockBsModalService.show.calls.reset();
+    });
+
+    it('should ask, naming the source patient, when the source has an open Explorer pill', () => {
+      mockOpenItemsService.cmItemList = {
+        OpenItems: [{ componentKey: 'NAV|100', description: 'Patient Explorer', isHidden: false }],
+      };
+
+      component.mergePatient();
+
+      expect(lastMessageArgs().title).toBe(MERGE_PATIENT_TITLE);
+      expect(lastMessageArgs().message).toBe(
+        'You cannot merge encounters while the Patient Explorer window for Patient: Richards,Irving is ' +
+          'open. Would you like to close it and proceed with the merge?'
+      );
+      expect(mockPatMerge.mergePatient).not.toHaveBeenCalled();
+    });
+
+    it('should ask, naming the destination patient, when the destination has an open Explorer pill', () => {
+      mockOpenItemsService.cmItemList = {
+        OpenItems: [{ componentKey: 'NAV|200', description: 'Patient Explorer', isHidden: false }],
+      };
+
+      component.mergePatient();
+
+      expect(lastMessageArgs().message).toContain('Patient: Richards,Irv is open');
+    });
+
+    it('should NOT ask about an Explorer pill open on an unrelated patient', () => {
+      mockOpenItemsService.cmItemList = {
+        OpenItems: [{ componentKey: 'NAV|999', description: 'Patient Explorer', isHidden: false }],
+      };
+
+      component.mergePatient();
+
+      expect(lastMessageArgs().title).toBe(CONFIRM_MERGE_HEADER);
+    });
+
+    it('should NOT ask about an Explorer pill the user has already closed (isHidden true)', () => {
+      mockOpenItemsService.cmItemList = {
+        OpenItems: [{ componentKey: 'NAV|100', description: 'Patient Explorer', isHidden: true }],
+      };
+
+      component.mergePatient();
+
+      expect(lastMessageArgs().title).toBe(CONFIRM_MERGE_HEADER);
+    });
+
+    it('should proceed straight to the confirm modal when neither gate finds anything', () => {
+      component.mergePatient();
+
+      expect(lastMessageArgs().title).toBe(CONFIRM_MERGE_HEADER);
+    });
+
+    it('should do nothing when the user answers No', () => {
+      mockOpenItemsService.cmItemList = {
+        OpenItems: [{ componentKey: 'NAV|100', description: 'Patient Explorer', isHidden: false }],
+      };
+
+      component.mergePatient();
+      answerConfirmWith(false, 'No');
+
+      expect(mockOpenItemsService.removeItem).not.toHaveBeenCalled();
+      expect(mockPatMerge.mergePatient).not.toHaveBeenCalled();
+    });
+
+    it('should do nothing when the dialog is dismissed without a value (Escape / backdrop)', () => {
+      mockOpenItemsService.cmItemList = {
+        OpenItems: [{ componentKey: 'NAV|100', description: 'Patient Explorer', isHidden: false }],
+      };
+
+      component.mergePatient();
+      answerConfirmWith(false, undefined);
+
+      expect(mockOpenItemsService.removeItem).not.toHaveBeenCalled();
+    });
+
+    it('should close the offending pill and call the merge API directly on Yes — skipping the CF-008 confirm', () => {
+      mockOpenItemsService.cmItemList = {
+        OpenItems: [{ componentKey: 'NAV|100', description: 'Patient Explorer', isHidden: false }],
+      };
+
+      component.mergePatient();
+      answerConfirmWith(true, 'Yes');
+
+      expect(mockOpenItemsService.removeItem).toHaveBeenCalledWith(0);
+      expect(mockOpenItemsService.cmItemList.OpenItems[0].isHidden).toBeTrue();
+      expect(mockPatMerge.mergePatient).toHaveBeenCalledWith(100, 200, 0);
+      // No CF-008 "Merge these patients?" confirm in between — the Yes/No above already served that role.
+      const titles = mockBsModalService.show.calls.allArgs().map((args) => (args[1].initialState as { title: string }).title);
+      expect(titles).not.toContain(CONFIRM_MERGE_HEADER);
+    });
+
+    it('should ask about the destination pill too when BOTH patients have one open', () => {
+      mockOpenItemsService.cmItemList = {
+        OpenItems: [
+          { componentKey: 'NAV|100', description: 'Patient Explorer', isHidden: false },
+          { componentKey: 'NAV|200', description: 'Patient Explorer', isHidden: false },
+        ],
+      };
+
+      component.mergePatient();
+      answerConfirmWith(true, 'Yes');
+
+      // The source pill is closed and merge is not yet called — the destination's own Yes/No is next.
+      expect(mockOpenItemsService.cmItemList.OpenItems[0].isHidden).toBeTrue();
+      expect(mockPatMerge.mergePatient).not.toHaveBeenCalled();
+      expect(lastMessageArgs().message).toContain('Patient: Richards,Irv is open');
+
+      answerConfirmWith(true, 'Yes');
+
+      expect(mockOpenItemsService.cmItemList.OpenItems[1].isHidden).toBeTrue();
+      expect(mockPatMerge.mergePatient).toHaveBeenCalledWith(100, 200, 0);
     });
   });
 
@@ -544,12 +811,25 @@ describe('MergePatientTabComponent', () => {
       mockBsModalService.show.calls.reset();
     });
 
-    it('should open a confirmation naming the irreversible action before doing anything', () => {
+    it('should open a confirmation naming the irreversible action and both selected patients', () => {
       component.mergePatient();
 
       expect(lastMessageArgs().title).toBe(CONFIRM_MERGE_HEADER);
-      expect(lastMessageArgs().message).toBe(CONFIRM_MERGE_MESSAGE);
+      expect(lastMessageArgs().message).toBe(
+        'This permanently combines Richards,Irving into Richards,Irv and cannot be undone.'
+      );
       expect(mockPatMerge.mergePatient).not.toHaveBeenCalled();
+    });
+
+    it('should fall back to generic wording if a card somehow has no patient name', () => {
+      component.sourcePatient.set({ ...component.sourcePatient(), patientName: '' } as never);
+      component.destinationPatient.set({ ...component.destinationPatient(), patientName: '' } as never);
+
+      component.mergePatient();
+
+      expect(lastMessageArgs().message).toBe(
+        'This permanently combines the duplicate record into the record to keep and cannot be undone.'
+      );
     });
 
     it('should merge only when the answer is formsaved AND the value is exactly "Merge"', () => {
@@ -595,7 +875,7 @@ describe('MergePatientTabComponent', () => {
       expect(mockPatMerge.mergePatient).toHaveBeenCalledWith(100, 200, 555);
     });
 
-    it('should clear both selections, the lock, toast success, and raise the D-10 reconciliation notice', () => {
+    it('should clear both selections and toast success, but NOT emit mergeSucceeded from the in-tab button (closeOnSuccess defaults to false)', () => {
       const succeeded = jasmine.createSpy('mergeSucceeded');
       component.mergeSucceeded.subscribe(succeeded);
 
@@ -606,19 +886,21 @@ describe('MergePatientTabComponent', () => {
       expect(component.sourcePatient()).toBeNull();
       expect(component.destinationPatientOID()).toBe(0);
       expect(component.destinationPatient()).toBeNull();
-      expect(component.lockHeld()).toBeFalse();
       expect(mockToastService.genericToast).toHaveBeenCalledWith(MERGE_SUCCEEDED_HEADER, jasmine.any(String), 'success');
-      expect(lastMessageArgs().title).toBe(MERGE_RECONCILE_HEADER);
-      expect(succeeded).toHaveBeenCalled();
+      // The pill must NOT close on an ordinary in-tab merge — only the shell's Save Changes path
+      // (mergePatient(true)) should ever cause the shell to close/navigate away.
+      expect(succeeded).not.toHaveBeenCalled();
+      expect(component.canMerge()).toBeFalse();
     });
 
-    it('should NOT call releaseLock on a successful merge — the server already released it', () => {
-      mockPatMerge.releaseLock.calls.reset();
+    it('should emit mergeSucceeded when the shell drives the merge via mergePatient(true)', () => {
+      const succeeded = jasmine.createSpy('mergeSucceeded');
+      component.mergeSucceeded.subscribe(succeeded);
 
-      component.mergePatient();
+      component.mergePatient(true);
       answerConfirmWith(true, 'Merge');
 
-      expect(mockPatMerge.releaseLock).not.toHaveBeenCalled();
+      expect(succeeded).toHaveBeenCalled();
     });
 
     it('should show the server refusal message and keep the selections when Succeeded is false', () => {
@@ -666,7 +948,7 @@ describe('MergePatientTabComponent', () => {
   });
 
   describe('STATE PLUMBING', () => {
-    it('currentState() should carry exactly the six persisted fields', () => {
+    it('currentState() should carry exactly the six persisted fields, with lockHeld/lockMessage always empty', () => {
       pickSource(100);
       pickDestination(200);
 
@@ -684,7 +966,8 @@ describe('MergePatientTabComponent', () => {
       );
       expect(state.sourcePatientOID).toBe(100);
       expect(state.destinationPatientOID).toBe(200);
-      expect(state.lockHeld).toBeTrue();
+      expect(state.lockHeld).toBeFalse();
+      expect(state.lockMessage).toBe('');
     });
 
     it('should emit state on every transition', () => {
@@ -697,13 +980,13 @@ describe('MergePatientTabComponent', () => {
       expect(emissions[emissions.length - 1].sourcePatientOID).toBe(100);
     });
 
-    it('should apply restored state, echo it back to the shell, and re-acquire the lock for a valid pair', () => {
+    it('should apply restored state and echo it back to the shell, without checking anything', () => {
       component.restoredState = {
         sourcePatientOID: 100,
         sourcePatient: sourceInfo as never,
         destinationPatientOID: 200,
         destinationPatient: destinationInfo as never,
-        lockHeld: true,
+        lockHeld: false,
         lockMessage: '',
       };
       const emitted = jasmine.createSpy('stateChange');
@@ -714,17 +997,8 @@ describe('MergePatientTabComponent', () => {
       expect(component.sourcePatientOID()).toBe(100);
       expect(component.destinationPatientOID()).toBe(200);
       expect(emitted).toHaveBeenCalled();
-      // A restored pill's `lockHeld: true` is not trusted — the session that took it may be gone, so the
-      // lock is re-attempted rather than assumed.
-      expect(mockPatMerge.acquireLock).toHaveBeenCalledWith(100, 200);
-    });
-
-    it('should NOT re-acquire the lock on restore without a valid, distinct pair', () => {
-      component.restoredState = { ...emptyMergePatientState(), sourcePatientOID: 100 };
-
-      component.ngOnInit();
-
-      expect(mockPatMerge.acquireLock).not.toHaveBeenCalled();
+      expect(mockLockingService.lockCheck).not.toHaveBeenCalled();
+      expect(component.canMerge()).toBeTrue();
     });
 
     it('should coerce a tampered negative source OID to zero', () => {
@@ -743,62 +1017,19 @@ describe('MergePatientTabComponent', () => {
       expect(component.destinationPatientOID()).toBe(0);
     });
 
-    it('should coerce a tampered non-boolean lockHeld to a boolean', () => {
-      component.restoredState = { ...emptyMergePatientState(), lockHeld: 'yes' as never };
+    it('should never read a restored lockHeld/lockMessage back onto any signal', () => {
+      component.restoredState = { ...emptyMergePatientState(), lockHeld: true as never, lockMessage: 'stale' };
 
       component.ngOnInit();
 
-      expect(component.lockHeld()).toBeTrue();
+      expect(component.currentState().lockHeld).toBeFalse();
+      expect(component.currentState().lockMessage).toBe('');
     });
 
     it('should not touch anything when there is no restored state (fresh open)', () => {
       component.ngOnInit();
 
       expect(component.sourcePatientOID()).toBe(0);
-      expect(mockPatMerge.acquireLock).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('LOCK RELEASE', () => {
-    it('should release on destroy when the flag is held', () => {
-      component.lockHeld.set(true);
-
-      component.ngOnDestroy();
-
-      expect(mockPatMerge.releaseLock).toHaveBeenCalled();
-      expect(component.lockHeld()).toBeFalse();
-    });
-
-    it('should not call the server when no lock was ever taken', () => {
-      component.ngOnDestroy();
-
-      expect(mockPatMerge.releaseLock).not.toHaveBeenCalled();
-    });
-
-    it('should clear the lock message locally alongside the flag', () => {
-      component.lockHeld.set(true);
-      component.lockMessage.set('stale contention text');
-
-      component.ngOnDestroy();
-
-      expect(component.lockMessage()).toBe('');
-    });
-
-    it('releaseCurrentLock() is safe to call repeatedly (every exit path calls it unconditionally)', () => {
-      component.lockHeld.set(true);
-
-      component.releaseCurrentLock();
-      component.releaseCurrentLock();
-
-      expect(mockPatMerge.releaseLock).toHaveBeenCalledTimes(1);
-    });
-
-    it('should not throw when the release call itself errors — it is fire-and-forget', () => {
-      mockPatMerge.releaseLock.and.returnValue(throwError(() => new Error('boom')));
-      component.lockHeld.set(true);
-
-      expect(() => component.releaseCurrentLock()).not.toThrow();
-      expect(component.lockHeld()).toBeFalse();
     });
   });
 

@@ -91,4 +91,6 @@ export interface MessageBoardFormSnapshot {
   endTime: string | null;
   sendToAll: boolean;
   recipients: Array<MsgBoardMessageRecipient>;
+  /** [resolved recipient OID, MsgBoardRecipients dictionary OID] pairs; the two are different OID spaces. */
+  recipientDictOids?: Array<[number, number]>;
 }
