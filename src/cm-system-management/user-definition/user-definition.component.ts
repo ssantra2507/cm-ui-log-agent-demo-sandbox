@@ -17,7 +17,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { forkJoin, of } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { catchError, filter, map } from 'rxjs/operators';
 
 import { AccessLogAction, MidasFunctions } from 'projects/cm-midas-api';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
@@ -30,6 +30,7 @@ import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal
 import { SYSTEM_MANAGER_SECURITY_OID } from 'src/cm-core/system-security/public_api';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
+import { CommentsObj } from 'src/cm-model/sidebarComments';
 import {
   DictTermRef,
   USER_DEFINITION_TABS,
@@ -195,6 +196,32 @@ export class UserDefinitionComponent
   /** True after Deactivate, so the footer offers the reactivation affordance instead. */
   protected readonly showActivateHint = signal(false);
 
+  /**
+   * True only while this record has never been saved. `UserDefnGet(0)` allocates a real, non-zero OID for
+   * a brand-new record too (see {@link loadUser}'s doc comment) — legacy's own Add path takes the lock the
+   * same way an existing row does — so `userOID > 0` cannot tell "new" apart from "existing". A blank
+   * `UserID` on load sets {@link isDeactivated} `true` for both a genuinely deactivated existing user AND
+   * an unsaved new one (:3282-3288's test is symmetric), which otherwise leaks the Activate affordance —
+   * "type a User ID back in" — onto a record that was never active to begin with. Flips to `false` the
+   * first time a save succeeds (see {@link afterSave}).
+   */
+  protected isNewRecord = false;
+
+  /**
+   * `secureComments`/`secureOverride` — inherited plain booleans, not new signals: `ModuleComponent`
+   * already declares both (round-tripped through pill storage at getDataToStore/assignDataFromStorage),
+   * and re-declaring them as signals here collides with the base type. Set by
+   * {@link loadSecureCommentSettings} for `UserDefn.Comments` — the same `getSecureComment` + `ESCM` check
+   * system-security.component.ts runs for `CONFIDENTIALITYSTATEMENT_FACILITY.CONFIDENTIALITYSTATEMENT`.
+   * There is no legacy field id to inherit — legacy never exposed Comments in the UserDefinition form (see
+   * the engg-task's open item) — so the id follows `secure-comments-pattern.md`'s `<ServerClasses
+   * class>.<field>` derivation: `UserDefn.Comments`.
+   *
+   * `sidebarEnabled`/`sidebarCommentService` are reused from `ModuleComponent` too — the same shared
+   * fields employee-health.component.ts's own Comments panel reuses rather than redeclaring (this screen
+   * has no document-list panel to collide with).
+   */
+
   protected readonly activeTabDescriptor = computed<UserDefinitionTabDescriptor | undefined>(() =>
     this.allTabs.find((tab) => tab.id === this.activeTabId())
   );
@@ -208,6 +235,17 @@ export class UserDefinitionComponent
   protected readonly showDeactivate = computed(
     () => !this.isInquiryMode && this.userOID > 0 && !this.isDeactivated()
   );
+
+  /**
+   * "Edit"/"Create" prefix per the design — legacy's title bar never distinguished the two. Reads
+   * `isDeactivated()` purely as a reactivity anchor: `userOID` itself is a plain field (set at
+   * `loadUser`'s response, right alongside the `isDeactivated.set(...)` on the same line), not a signal,
+   * so without a signal read inside, this `computed()` would never re-run once memoized.
+   */
+  protected readonly pageTitle = computed(() => {
+    this.isDeactivated();
+    return this.userOID > 0 ? 'Edit User Definition' : 'Create User Definition';
+  });
 
   constructor(
     authenticationService: AuthenticationService,
@@ -291,6 +329,7 @@ export class UserDefinitionComponent
         Provider: [null],
         LockedOut: [false],
         SSOLogin: ['', [cv.noInvalidCacheCharacters()]],
+        Comments: ['', [cv.noInvalidCacheCharacters()]],
       }),
       [UserDefinitionTabId.User]: this.fb.group({
         PrivacyProfile: [null],
@@ -387,6 +426,9 @@ export class UserDefinitionComponent
 
     this.functionCode = (this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions) ?? MidasFunctions.DP;
     this.userOID = Number(this.route.snapshot.paramMap.get('UserOID') ?? 0) || 0;
+    // Captured from the ROUTE param, before `loadUser` overwrites `userOID` with the allocated OID — see
+    // the field's own doc comment for why the allocated OID cannot be used for this test.
+    this.isNewRecord = this.userOID === 0;
     this.copyFromOID = Number(this.route.snapshot.queryParamMap.get('copyFrom') ?? 0) || 0;
 
     // CF-030: a system-level screen must drop any patient a previous pill left in the service.
@@ -399,6 +441,8 @@ export class UserDefinitionComponent
 
     this.initializePageTracking();
     this.loadReferenceData();
+    this.loadSecureCommentSettings();
+    this.registerForSidebarComments();
 
     if (!this.loaded) {
       this.loadUser();
@@ -423,6 +467,10 @@ export class UserDefinitionComponent
     if (!this.pageCleanup && !this.authenticationService.isUserLoggedIn()) {
       this.releaseLock();
     }
+    // `showCommentSidebar` is a root-level BehaviorSubject shared by every screen (SidebarCommentsService),
+    // not scoped to this component — leaving it `true` on navigation away carries the panel into whichever
+    // screen loads next (avoidable-denied.component.ts:290 closes it here for the same reason).
+    this.sidebarCommentService.setCommentSidebarStatus(false);
     super.ngOnDestroy();
   }
 
@@ -695,6 +743,7 @@ export class UserDefinitionComponent
           Provider: user.Provider?.OID ? user.Provider : null,
           LockedOut: user.LockedOut,
           SSOLogin: user.SSOLogin,
+          Comments: user.Comments ?? '',
         },
         [UserDefinitionTabId.User]: {
           PrivacyProfile: user.PrivacyProfile?.OID ? user.PrivacyProfile : null,
@@ -756,17 +805,20 @@ export class UserDefinitionComponent
   }
 
   /**
-   * Legacy's conditional password requirement: mandatory only when the user has **no** `NetworkID`
-   * (`SetMandatory(txtPassword, objUserDefn.NetworkID = String.Empty)`, UserDefinition.vb:3324) — an
-   * SSO/AD-authenticated user needs no local password at all. Deactivating clears the requirement too
-   * (:3736), which is why a blank `UserID` drops it as well.
+   * Design-directed divergence from legacy's own rule (`SetMandatory(txtPassword, objUserDefn.NetworkID =
+   * String.Empty)`, UserDefinition.vb:3324 — mandatory only when `NetworkID` is blank): the target spec
+   * (`## Target Outcome`, Header fields) calls for Password mandatory on **create** and optional on
+   * **edit**, full stop, regardless of `NetworkID`/SSO. `user` is unused for the mandatory decision now
+   * (kept as the parameter so every call site — load, deactivate, reactivate — stays a one-line call) but
+   * the create/edit split still comes from `userOID`, not the passed-in record, since deactivating an
+   * existing record must stay optional rather than flip back to mandatory.
    */
-  private applyPasswordMandatory(user: UserDefnRecord): void {
+  private applyPasswordMandatory(_user: UserDefnRecord): void {
     const control = this.headerForm?.get('Password');
     if (!control) {
       return;
     }
-    const required = (user.NetworkID ?? '') === '' && (user.UserID ?? '') !== '';
+    const required = this.userOID === 0;
     control.setValidators(
       required
         ? [Validators.required, this.customValidators.noInvalidCacheCharacters()]
@@ -795,6 +847,55 @@ export class UserDefinitionComponent
     if (control && value !== control.value) {
       control.setValue(value);
     }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Comments side panel (mirror employee-health/risk-event)
+  // ---------------------------------------------------------------------------
+
+  /** One `getSecureComment` + one `ESCM` check, mirroring `loadSecureCommentSettings` on system-security. */
+  private loadSecureCommentSettings(): void {
+    this.secureOverride =
+      this.authenticationService?.hasFunctionOrWorklistFunctionSecurity('ESCM', true, false, true, false) ?? false;
+    this.subSink.sink = this.coreService?.getSecureComment('UserDefn.Comments').subscribe({
+      next: (response) => (this.secureComments = response?.Secured ?? false),
+      error: () => (this.secureComments = false),
+    });
+  }
+
+  protected toggleCommentSidebar(): void {
+    this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
+  }
+
+  private registerForSidebarComments(): void {
+    this.subSink.sink = this.sidebarCommentService
+      .getCommentSidebarStatus()
+      .pipe(
+        map((status: boolean) => {
+          this.sidebarEnabled = status;
+          if (this.sidebarEnabled) {
+            this.sidebarCommentService.setCommentDetails({
+              id: 'sidebarComment',
+              label: 'Comments',
+              commentsData: this.headerForm?.get('Comments')?.value,
+              isSecure: this.secureComments,
+              overrideSecure: this.secureOverride,
+              inSidebar: true,
+              showNewCommentLabel: true,
+              isInquiryMode: this.isInquiryMode,
+            });
+          }
+        })
+      )
+      .subscribe();
+
+    this.subSink.sink = this.sidebarCommentService
+      ?.getCommentDetails()
+      ?.pipe(filter((commentsData: CommentsObj | string) => typeof commentsData === 'string'))
+      .subscribe((commentsData: string) => {
+        this.headerForm?.get('Comments')?.patchValue(commentsData);
+        this.headerForm?.get('Comments')?.markAsDirty();
+      });
   }
 
   // ---------------------------------------------------------------------------
@@ -916,6 +1017,7 @@ export class UserDefinitionComponent
     }
 
     this.userOID = savedOID || this.userOID;
+    this.isNewRecord = false;
     if (this.loadedUser) {
       this.loadedUser = { ...this.loadedUser, OID: this.userOID };
     }
@@ -968,6 +1070,7 @@ export class UserDefinitionComponent
       Provider: this.term(header.Provider),
       LockedOut: header.LockedOut === true,
       SSOLogin: `${header.SSOLogin ?? ''}`,
+      Comments: this.stripCommentStagingMarker(`${header.Comments ?? ''}`),
 
       PrivacyProfile: this.term(user.PrivacyProfile),
       EMailAddress: `${user.EMailAddress ?? ''}`,
@@ -1075,6 +1178,19 @@ export class UserDefinitionComponent
   private lookupTerm(items: UserDefinitionLookupItem[], oid: number): DictTermRef {
     const item = items.find((candidate) => candidate.OID === oid);
     return { OID: oid, Name: item?.Name ?? '', Code: item?.Code ?? '' };
+  }
+
+  /**
+   * cm-comment's `updateValues()` writes a charCode(4)-prefixed staging value onto the bound control to
+   * signal an uncommitted new comment (see comment.component.ts's own `updateValues` doc). Stripped before
+   * the payload reaches the server, the same pre-save step
+   * system-security.component.ts's `buildConfidentialityStatementPayload` documents.
+   */
+  private stripCommentStagingMarker(text: string): string {
+    if (text.charCodeAt(0) === 4) {
+      return text.split('\n').slice(1).join('\n');
+    }
+    return text;
   }
 
   private term(value: unknown): DictTermRef {

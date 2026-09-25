@@ -40,20 +40,23 @@ cm-user-definition {
   min-height: 0;
 
   /*
-   * The single scroll container for the screen. Everything below it grows to its natural height so the
-   * only scrollbar is this one, at the page edge.
+   * NOT a page-level scroll container: the page itself no longer scrolls. The header-field card is fixed
+   * to its own content height; the tabset card below it takes the rest of the space and is where
+   * `min-height: 0` bottoms out. There is no scrollbar at `.sympl-tabs__content` either — the ONLY
+   * scrolling in this screen happens inside each tab's own `cm-access-grid`, in its fixed 18rem box
+   * (access-grid.component.scss). A tab with no grid (e.g. a tab whose content overflows the remaining
+   * space) simply clips rather than gaining a second scrollbar stacked on top of the grid's own one.
    */
   .user-definition-content {
     flex: 1 1 auto;
     min-height: 0;
     display: flex;
     flex-direction: column;
-    scrollbar-gutter: stable;
-    overflow-x: hidden;
-    overflow-y: auto;
+    overflow: hidden;
 
     .padding-content {
-      flex: 1 0 auto;
+      flex: 1 1 auto;
+      min-height: 0;
       display: flex;
       flex-direction: column;
       /*
@@ -62,6 +65,8 @@ cm-user-definition {
        */
       padding-left: 3.5rem !important;
       padding-right: 3.5rem !important;
+      /* The gap between the tabset card's bottom edge and the footer strip below it. */
+      padding-bottom: 0.75rem;
     }
   }
 
@@ -70,28 +75,65 @@ cm-user-definition {
   }
 
   .form-background {
-    flex: 1 0 auto;
+    flex: 1 1 auto;
+    min-height: 0;
     display: flex;
     flex-direction: column;
+    overflow: hidden;
 
     .form-area {
-      flex: 1 0 auto;
+      flex: 1 1 auto;
+      min-height: 0;
       display: flex;
       flex-direction: column;
+      overflow: hidden;
     }
   }
 
-  /* The header-field card sizes to its one row; only the tabset card takes the leftover space. */
+  /*
+   * The header-field card sizes to its one row; only the tabset card takes the leftover space. Its own
+   * `.form-area` overflow stays `visible` (not the `hidden` the generic rule above sets) — `cm-dictionary`
+   * (Employee/Provider) opens a search popover UNDER the field, and `hidden` here would clip it.
+   */
   .user-definition__header-card {
     flex: 0 0 auto;
+    overflow: visible;
 
     .form-area {
       flex: 0 0 auto;
+      overflow: visible;
     }
   }
 
+  /*
+   * The header row is two flex groups, not a 12-unit Bootstrap grid: `col-md-*` sizes a field to a
+   * PERCENTAGE of the full row width, which is what stretched every input to a quarter of the page
+   * (~400px) instead of the design's compact box. A fixed `width` sizes the field to content instead, and
+   * the row's remaining space is free for Deactivate/Comments to land on the same line via `ms-auto`
+   * below, rather than wrapping onto their own line underneath.
+   */
+  .user-definition__header-row {
+    width: 100%;
+    gap: 1rem;
+  }
+
+  .user-definition__header-field {
+    flex: 0 0 auto;
+    width: 14rem;
+
+    &--name {
+      width: 18rem;
+    }
+  }
+
+  /* Pushed to the row's trailing edge; a bare flex child sizes to its buttons' content. */
+  .user-definition__header-actions {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
   .user-definition__body {
-    flex: 1 0 auto;
+    flex: 1 1 auto;
     min-height: 0;
   }
 
@@ -127,10 +169,12 @@ cm-user-definition {
   }
 
   .tabs-container {
-    flex: 1 0 auto;
+    flex: 1 1 auto;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     padding: 0.5rem 0;
+    overflow: hidden;
   }
 
   .user-definition__footer {
@@ -147,7 +191,9 @@ cm-user-definition {
   sympl-tabs {
     display: flex;
     flex-direction: column;
-    flex: 1 0 auto;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
 
     .sympl-tabs__header__container {
       padding-left: 1rem;
@@ -155,12 +201,16 @@ cm-user-definition {
     }
 
     /*
-     * No scroll here — the page-level container owns the scrollbar, so the tab body takes its natural
-     * height and pushes the page taller.
+     * NOT a scroll owner. Each grid inside a tab (`cm-access-grid`) already scrolls itself in its own
+     * fixed 18rem box — a second scrollbar here, above content that already scrolls internally, is the
+     * "scroll within a scroll" look the redundant outer bar produced. `min-height: 0` still matters: it
+     * lets this box shrink to the space left by the header card and the tab strip rather than growing past
+     * the viewport, it just no longer needs its own scrollbar to do it.
      */
     .sympl-tabs__content {
-      flex: 1 0 auto;
-      overflow: visible;
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: hidden;
     }
 
     /*
@@ -172,7 +222,8 @@ cm-user-definition {
     .sympl-tab--selected {
       display: flex;
       flex-direction: column;
-      flex: 1 0 auto;
+      flex: 1 1 auto;
+      min-height: 0;
     }
 
     button.sympl-tab__header {
@@ -229,5 +280,30 @@ cm-user-definition {
     border-bottom: 0.063rem solid var(--alloy-alias-color-border-subtle);
     padding-bottom: 0.25rem;
     margin-bottom: 0.5rem;
+  }
+}
+
+/*
+ * Comments sidebar open (`sidebar-section-visible`, added to `.layout-container-div` — an ancestor well
+ * outside this component — by sidebar.component.ts's `getCommentSidebarStatus()` subscription):
+ * styles.scss's own `body .sidebar-section-visible .lower-button-bar` rule expects the footer to stay
+ * `position: fixed; width: 100%` so it renders full-bleed BEHIND the Comments panel, same as every screen
+ * that never overrides `.lower-button-bar` at all (avoidable-denied.component.scss has no override). The
+ * `position: static` + local `width: 100%` inside `.user-definition-page cm-form-footer` above — needed
+ * only to stop the Favorites/Notifications `.side-bar`'s `width: 75%` from compounding with this
+ * flex-column shell — cancelled that out first, which is why the footer stopped short of the Comments
+ * panel instead of running underneath it.
+ */
+.sidebar-section-visible .user-definition-page cm-form-footer {
+  .position-absolute,
+  .global-actions,
+  .lower-button-bar {
+    position: fixed !important;
+  }
+
+  .lower-button-bar {
+    width: 100% !important;
+    left: 0 !important;
+    right: 0 !important;
   }
 }

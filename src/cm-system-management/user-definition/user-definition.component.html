@@ -18,35 +18,11 @@
   <div class="d-flex flex-column pt-4 scrollbar user-definition-content">
     <div class="flex-grow-1 d-flex flex-column col-md-12 padding-content">
       <cm-form-header
-        [title]="'User Definition'"
+        [title]="pageTitle()"
         [showHelp]="true"
         helpDocumentKey=""
         [attr.data-testid]="testIds.header"
-      >
-    <!--
-      Deactivate is projected into [toolsEnd], i.e. the tools bar and NOT the footer, per the shell
-      contract. It is a soft delete, so the icon deliberately reads as a status toggle rather than a bin.
-    -->
-    @if (showDeactivate()) {
-      <sympl-tertiary-button
-        toolsEnd
-        icon="si-user-x"
-        text="Deactivate"
-        class="mirror-sympl-tools-menu"
-        (click)="onDeactivate()"
-        [attr.data-testid]="testIds.deactivate"
-      ></sympl-tertiary-button>
-    } @else if (isDeactivated() && !isInquiryMode) {
-      <sympl-tertiary-button
-        toolsEnd
-        icon="si-user-check"
-        text="Activate"
-        class="mirror-sympl-tools-menu"
-        (click)="onActivate()"
-        [attr.data-testid]="testIds.activate"
-      ></sympl-tertiary-button>
-    }
-  </cm-form-header>
+      ></cm-form-header>
 
   <form class="user-definition__body d-flex flex-column" [formGroup]="theForm" appSelectFirstInvalid>
     @if (lockMessage()) {
@@ -76,8 +52,16 @@
     -->
     <div class="container-fluid no-padding alloybody form-background user-definition__header-card">
       <div class="col-12 form-area p-4" formGroupName="Header">
-        <div class="row align-items-start">
-        <div class="col-md-3">
+        <!--
+          Two groups on one row, per the design: the fields + Locked Out on the left, sized to their
+          content rather than stretched across a Bootstrap `col-md-*` share (which is what made every
+          field balloon to a quarter of the page width); Deactivate/Activate + Comments pushed to the
+          right (`ms-auto` on the actions group) so they land on the SAME row as the fields instead of
+          wrapping onto one of their own underneath.
+        -->
+        <div class="d-flex flex-wrap align-items-start user-definition__header-row">
+        <div class="d-flex flex-wrap align-items-start gap-3 user-definition__header-fields">
+        <div class="user-definition__header-field user-definition__header-field--name">
           <label for="userName" class="pb-1 required">Name</label>
           <cm-text
             id="userName"
@@ -90,7 +74,7 @@
             <span class="text-invalid pt-1">{{ validationError(headerForm.get('Name'), 'Name') }}</span>
           }
         </div>
-        <div class="col-md-2">
+        <div class="user-definition__header-field">
           <label for="userId" class="pb-1 required">User ID</label>
           <cm-text
             id="userId"
@@ -104,7 +88,7 @@
             <span class="text-invalid pt-1">{{ validationError(headerForm.get('UserID'), 'User ID') }}</span>
           }
         </div>
-        <div class="col-md-2">
+        <div class="user-definition__header-field">
           <label for="userPassword" class="pb-1">Password</label>
           <cm-password
             id="userPassword"
@@ -118,7 +102,7 @@
             <span class="text-invalid pt-1">{{ validationError(headerForm.get('Password'), 'Password') }}</span>
           }
         </div>
-        <div class="col-md-2 form-icon-wrapper">
+        <div class="user-definition__header-field form-icon-wrapper">
           <label for="userEmployee" class="pb-1">Employee</label>
           <cm-dictionary
             id="userEmployee"
@@ -129,7 +113,7 @@
             [attr.data-testid]="testIds.employee"
           ></cm-dictionary>
         </div>
-        <div class="col-md-2 form-icon-wrapper">
+        <div class="user-definition__header-field form-icon-wrapper">
           <label for="userProvider" class="pb-1">Provider</label>
           <cm-dictionary
             id="userProvider"
@@ -140,13 +124,53 @@
             [attr.data-testid]="testIds.provider"
           ></cm-dictionary>
         </div>
-        <div class="col-md-1 pt-4">
+        <!--
+          An invisible label spacer, matching the real labels' height, rather than a guessed `pt-*`: that
+          lines the checkbox up with the INPUT row (not the label row) exactly, however tall the label
+          font/line-height happens to be, instead of a fixed offset that only coincidentally matches it.
+        -->
+        <div class="user-definition__locked-out">
+          <label class="pb-1 invisible" aria-hidden="true">&nbsp;</label>
           <sympl-check-box
             label="Locked Out"
             formControlName="LockedOut"
             [disabled]="isInquiryMode"
             [attr.data-testid]="testIds.lockedOut"
           ></sympl-check-box>
+        </div>
+        </div>
+        <!--
+          Deactivate/Activate and Comments sit inline with the header fields, per the design (prototype
+          row: fields -> Locked Out -> Delete user -> Comments) rather than in cm-form-header's toolsEnd
+          slot. Deactivate is a soft delete (see the .ts doc comment), so its icon reads as a status
+          toggle rather than a bin.
+        -->
+        <div class="ms-auto d-flex flex-column user-definition__header-actions">
+          <label class="pb-1 invisible" aria-hidden="true">&nbsp;</label>
+          <div class="d-flex align-items-center gap-2">
+          @if (showDeactivate()) {
+            <sympl-tertiary-button
+              icon="si-user-x"
+              text="Deactivate"
+              (click)="onDeactivate()"
+              [attr.data-testid]="testIds.deactivate"
+            ></sympl-tertiary-button>
+          } @else if (isDeactivated() && !isInquiryMode && !isNewRecord) {
+            <sympl-tertiary-button
+              icon="si-user-check"
+              text="Activate"
+              (click)="onActivate()"
+              [attr.data-testid]="testIds.activate"
+            ></sympl-tertiary-button>
+          }
+          <sympl-tertiary-button
+            icon="si-message-square"
+            text="Comments"
+            aria-label="Open Comments Panel"
+            (click)="toggleCommentSidebar()"
+            [attr.data-testid]="testIds.comments"
+          ></sympl-tertiary-button>
+          </div>
         </div>
         </div>
       </div>
