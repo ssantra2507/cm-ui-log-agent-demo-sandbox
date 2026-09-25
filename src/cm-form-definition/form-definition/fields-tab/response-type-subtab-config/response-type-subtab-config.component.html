@@ -79,6 +79,10 @@
             <div>
               <cm-app-categorical-tab [definitionGridData]="defGridRowData" [attr.data-testid]="testIds.cmAppCategoricalTab + '-' + $index"></cm-app-categorical-tab>
             </div>
+            } @case ('Computed') {
+            <div>
+              <cm-app-computed-tab [definitionGridData]="defGridRowData" [isInquiryMode]="isInquiryMode" [attr.data-testid]="testIds.cmAppComputedTab + '-' + $index"></cm-app-computed-tab>
+            </div>
             } @case ('Explorer') {
             <div>
               <cm-app-explorer-tab

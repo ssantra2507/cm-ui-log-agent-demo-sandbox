@@ -22,6 +22,7 @@ import {
   FocusCriteriaDefn,
   MidasFunctions,
   AccessLogAction,
+  AccessLogApplication,
   FocusDefnCriteriaOrigin,
   FocusDefnType,
   FocusService,
@@ -960,7 +961,7 @@ export class FormDefinitionComponent
         }
       );
     } else {
-      // Save & Close posts its Modify audit entry HERE, before the save request is issued, rather than
+      // Save & Close posts its audit entry HERE, before the save request is issued, rather than
       // from `saveAndContinueMessage` like Save & Continue does. This branch ends in
       // `afterSuccessfulSave` -> `router.navigate()`, which destroys the component synchronously and so
       // fires `ngOnDestroy` -> `subSink.unsubscribe()`; an audit POST started inside the response handler
@@ -968,15 +969,32 @@ export class FormDefinitionComponent
       // front buys it the whole save round-trip as a head start, which is the same remedy the base class
       // documents on `logAccessOnSave` (modulecomponent.ts:1314, AB#1731676/AB#1733989).
       //
-      // `accessLogAdd` is called directly instead of via `logAccessOnSave` because that helper downgrades
-      // a brand-new record to Action=Create/DataSaved=false; this flow must always record
-      // Modify/DataSaved=true (stamped for us by `getModifyAccessLog`, accesslog.service.ts:89).
-      this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
+      // For a newly created form (isNewFormSlot), we post Create initially with OID=0. After the save
+      // succeeds, a follow-up Create entry with the real OID will be posted in the response handler to
+      // ensure DataSaved=true is recorded (accesslog.service.ts:102-113).
+      const isNewlyCreatedForm = this.isNewFormSlot;
+      const action = isNewlyCreatedForm ? AccessLogAction.Create : AccessLogAction.Modify;
+      this.accessLogAdd(action, this.accessLog, this.functionCode, this.theData);
       this.subSink.sink = this.formDefinitionService?.setRdeUserFormData(this.theData).subscribe(
         (response: number) => {
           if ((!this.isNewFormSlot && response === this.formOID) || this.isNewFormSlot) {
             this.formDefinitionService.fieldActiveStatusChanged = false;
             this.AccessLogSaved = true;
+            // For newly created forms in Save & Close flow, post a follow-up access log entry with the
+            // real OID to record DataSaved=true (the initial entry had OID=0 and DataSaved=false).
+            if (isNewlyCreatedForm && response) {
+              this.theData.OID = Number(response);
+              // Manually set accessLog fields before posting to ensure DataSaved=true with correct OID
+              this.accessLog.Action = AccessLogAction.Create;
+              this.accessLog.DataSaved = true;
+              this.accessLog.OID = this.theData.OID;
+              this.accessLog.EntryLog = false;
+              // Post the audit log directly with the updated fields
+              this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe(
+                () => {},
+                (err) => console.error('Error adding audit log', err)
+              );
+            }
             this.saveAndContinueMessage(response);
           } else {
             this.pendingPreviewAfterSave = false;
@@ -1140,12 +1158,32 @@ export class FormDefinitionComponent
       this.theData.OID = this.saveAnCancelStatus ? response?.OID : Number(response);
     }
     if (this.saveAnCancelStatus) {
-      // Save & Continue only. `saveDefinition` posts an Access entry on load, never a Modify on save - so
-      // every save of this definition went unaudited. `getModifyAccessLog` (accesslog.service.ts:89)
-      // stamps Action=Modify and DataSaved=true onto the payload for us. This path stays here (rather
-      // than moving ahead of the save request like Save & Close had to) because it never navigates, so
-      // nothing tears the component down and it gets to log the real, post-save OID.
-      this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
+      // Save & Continue only. For newly created forms with OID, we need to post Create action with
+      // DataSaved=true. For existing forms, use Modify.
+      const wasNewForm = this.isNewFormSlot;
+
+      if (wasNewForm && this.theData?.OID) {
+        // For newly created forms, manually construct and post the accessLog to ensure DataSaved=true
+        // with the correct OID. Cannot use accessLogAdd because it passes this.AccessLogID (0 for new
+        // forms) to setAccessLogAction, which results in DataSaved=false.
+        this.accessLog = this.accesslogService.setAccessLogAction(AccessLogAction.Create, this.theData.OID, this.accessLog);
+        // Override fields to match the "Create with DataSaved=true" pattern (per accesslog.service.ts:102-113)
+        this.accessLog.DataSaved = true;
+        this.accessLog.OID = this.theData.OID;
+        this.accessLog.EntryLog = false;
+        // Set Form Definition-specific fields (Name becomes FocusName, FunctionCode)
+        this.accessLog.FocusName = this.theData?.Name;
+        this.accessLog.FunctionCode = this.functionCode;
+        this.accessLog.Application = AccessLogApplication.Web;
+        // Post the audit log
+        this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe(
+          () => {},
+          (err) => console.error('Error adding audit log', err)
+        );
+      } else {
+        // For existing forms, use the standard flow
+        this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
+      }
       this.formDefinitionService.formNameRef = this.name;
       this.NotDuplicateFormName = this.name;
       this.theForm.markAsUntouched();

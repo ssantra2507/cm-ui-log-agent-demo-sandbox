@@ -176,6 +176,9 @@ export class FieldTabService {
           ? []
           : rowData?.CategoricalFields?.map((subItem) => this.getCategoricalGroup(subItem))
       ),
+      ComputedFields: new FormArray(
+        !rowData?.ComputedFields ? [] : rowData?.ComputedFields?.map((subItem) => this.getComputedGroup(subItem))
+      ),
       StartDateField: new FormControl({}),
       EndDateField: new FormControl({}),
       StartTimeField: new FormControl({}),
@@ -241,6 +244,31 @@ export class FieldTabService {
       Identifier: new FormControl(subItem?.subCategoricalGroups?.Identifier || ''),
     });
     return subCategoricalGroups;
+  }
+
+  /** One `Field | Weight` row for the Computed tab's reference-field table. `ReferenceField` is a
+   * plain control (not a `Name`/`OID`/`Code` group) because `cm-dictionary` writes the whole
+   * `{OID, Name, Code}` term onto the control it's bound to, the same shape `CategoricalSourceField`
+   * uses above. */
+  getComputedGroup(subItem): FormGroup {
+    const computedGroup = this.nonNullFormBuilder.group({
+      ComputedFieldID: new FormControl(subItem?.ComputedFieldID || ''),
+      ReferenceField: new FormControl(subItem?.ReferenceField || null, [Validators.required]),
+      Weight: new FormControl(subItem?.Weight || '', {
+        validators: [Validators.required, this.customValidators?.nonNegativeInteger(), Validators.maxLength(20)],
+      }),
+    });
+    return computedGroup;
+  }
+
+  public setComputedMenuItems() {
+    return [
+      {
+        text: 'Delete row',
+        icon: 'pi si-trash-2',
+        key: 'Delete',
+      },
+    ];
   }
 
   public setCategoricalMenuItems(categoricalGridData) {
