@@ -522,7 +522,13 @@ export class MessageBoardComponent
     const storedData = this.getStoredData();
     if (storedData) {
       if (storedData.selectedFilter) {
-        this.selectedFilter.set(storedData.selectedFilter);
+        // Never restore 'all' for a user without MBALL security — that selection isn't
+        // available to them (Scenario 16). Fall back to 'sentByYou' instead.
+        const restoredFilter =
+          storedData.selectedFilter === 'all' && !this.hasMBALL()
+            ? 'sentByYou'
+            : storedData.selectedFilter;
+        this.selectedFilter.set(restoredFilter);
       }
       if (storedData.includeExpired !== undefined) {
         this.includeExpired.set(storedData.includeExpired);
