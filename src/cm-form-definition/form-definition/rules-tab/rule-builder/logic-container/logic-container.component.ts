@@ -19,9 +19,9 @@ import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { SymplBindingModule, SymplFormBindingModule } from '@symplr-ux/alloy-ng';
 import { Dictionary, DictTerm, FocusCriteriaDefnCriteria, RuleAction } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
-import { AuthenticationService } from 'src/cm-services/public-api';
+import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { RuleOption, RulesTabService } from 'src/cm-services/core/rules-tab.service';
+import { AuthenticationService } from 'src/cm-services/public-api';
 import { LogicGroupComponent } from '../logic-group/logic-group.component';
 import { LogicPillComponent } from '../logic-pill/logic-pill.component';
 import { LogicContainerTestIds } from './logic-container.testids';
@@ -254,50 +254,6 @@ export class LogicContainerComponent implements OnChanges {
     return this.rulesTabService.setValueUsesDictLookup(this.setValueResponseType);
   }
 
-  /** The Set Value focus field's own dictionary, as a cm-midas-api `Dictionary` VALUE — legacy's
-   * `CondObj.Dictionary = dicObj.DictNum`. Resolved off the same `criteria` row {@link setValueResponseType}
-   * reads. */
-  private get setValueDictionaryValue(): Dictionary | '' {
-    const fieldId = Number(this.setValueFieldTerm.OID) || 0;
-    if (!fieldId) {
-      return '';
-    }
-    const row = (this.criteria ?? []).find((c) => c?.FieldID === fieldId);
-    return (row?.DictionaryNumber as Dictionary) ?? '';
-  }
-
-  /** Reverse-maps a `Dictionary` VALUE to a `DictionaryEnum` KEY — `cm-dictionary` resolves its
-   * `[dictionary]` input through `DictionaryEnum[key]`, mirroring `LogicBlockComponent.dictionaryEnumKeyFor`. */
-  private dictionaryEnumKeyFor(value: Dictionary): string | undefined {
-    return Object.keys(DictionaryEnum).find(
-      (k) => DictionaryEnum[k as keyof typeof DictionaryEnum] === value
-    );
-  }
-
-  /** The `DictionaryEnum` KEY the Set Value `cm-dictionary` picker searches. Empty when the field's
-   * dictionary isn't resolved yet, so the picker stays inert rather than pointed at a wrong one. */
-  public get setValueDictionary(): string {
-    const value = this.setValueDictionaryValue;
-    if (!value) {
-      return '';
-    }
-    return this.dictionaryEnumKeyFor(value) ?? DictionaryEnum.NotDefinedInEnum;
-  }
-
-  /** `DictLookupID` for the Set Value `cm-dictionary` picker when its dictionary isn't a `^MIDIC(0` enum
-   * member — the server session id joined to the field's `DictionaryNo`, mirroring
-   * `LogicBlockComponent.valueDictLookupID`. */
-  public get setValueDictLookupID(): string {
-    const value = this.setValueDictionaryValue;
-    if (!value || this.dictionaryEnumKeyFor(value)) {
-      return '';
-    }
-    const fieldId = Number(this.setValueFieldTerm.OID) || 0;
-    const row = (this.criteria ?? []).find((c) => c?.FieldID === fieldId);
-    const no = Number(row?.DictionaryNo) || 0;
-    return no ? `${this.authService.getSessionId()}.${no}` : '';
-  }
-
   /** A Set Value Multi Select dictionary pick, written to `DictionaryTerm` (OID + display name, no
    * `Code`) — the same slot legacy's SELECT-family Value save persists, mirroring
    * `LogicBlockComponent.onDictLookupValueChange`. */
@@ -315,17 +271,145 @@ export class LogicContainerComponent implements OnChanges {
     this.treeChanged.emit();
   }
 
-  /** The Set Value value shown in the read-only "Then … to …" summary pill. Every type persists the
-   * display text in `Value` (legacy `RuleAction.Value`, the slot Cache stores), so read that; a coded
-   * (RADIO GROUP) value's `FieldTerm.Name` or a Multi Select dictionary pick's `DictionaryTerm.Name` are
-   * equivalent backstops. */
+  /** The Set Value value shown in the read-only "Then … to …" summary pill.
+   *
+   * Which slot holds the display text depends on the target field's type, because legacy writes a
+   * different one per type (`WrapUpActionValues`, `UserFormDefinition.vb:13019-13057`): NUMERIC and the
+   * Yes/No + Checkbox family use `Value`; RADIO GROUP writes *both* `Value` and the `FieldTerm` re-display
+   * helper; and the **SELECT family writes only `DictionaryTerm` and never `Value`** (:13023-13031), so the
+   * pill has to read it or a dictionary-valued rule renders blank in View mode. */
   public get setValueDisplay(): string {
     const value = (this.actionGroup?.get('Value')?.value as string) ?? '';
     return (
       value ||
-      ((this.actionGroup?.get('FieldTerm')?.value as DictTerm)?.Name ?? '') ||
-      ((this.actionGroup?.get('DictionaryTerm')?.value as DictTerm)?.Name ?? '')
+      ((this.actionGroup?.get('DictionaryTerm')?.value as DictTerm)?.Name ?? '') ||
+      ((this.actionGroup?.get('FieldTerm')?.value as DictTerm)?.Name ?? '')
     );
+  }
+
+  // -------------------------------------------------------------------------------------------------
+  // Set Value on a SELECT-family (dictionary-backed) focus field
+  //
+  // Legacy treats the SELECT family as a first-class case across all four steps, and the target had only
+  // a free-text box — so a rule could set a dictionary field to an arbitrary string that the Focus form
+  // would never accept, and it was persisted into the wrong slot:
+  //
+  //  1. domain   `CreateActionHashTables` builds the value domain from the field's **SubCriteria** — the
+  //              defined subset of its dictionary the field itself accepts — as a LOCAL data source
+  //              (`ValueObj.UseSubCriteriaList = True` / `DictDataSource = sSubCriteriaList`,
+  //              `UserFormDefinition.vb:11936-11958`); a field that defines NO SubCriteria falls back to its
+  //              own dictionary resolved into `ActionValues.Dictionary` / `.LookupID` (:11897-11932)
+  //  2. display  `DisplayActionSetValueControls` shows `dicActionValue` over that local list, or bound to the
+  //              resolved dictionary when there is none (:13317-13340)
+  //  3. save     `WrapUpActionValues` writes `RuleAction.Dictionary` (always, even when the value is blank)
+  //              and `RuleAction.DictionaryTerm = {OID, Name}` (only when picked) — and deliberately does
+  //              NOT write `Value` (:13023-13031)
+  //  4. load     `LoadActionControls` re-displays from `DictionaryTerm` (:13164-13169)
+  //
+  // Either way the value is PICKED, never typed: it has to be one the Focus field will accept — the field's
+  // SubCriteria subset when it declares one, otherwise any term in the field's dictionary.
+  // -------------------------------------------------------------------------------------------------
+
+  /** True when the Set Value target is a dictionary-backed SELECT-family field, so its value is picked from
+   * a dictionary rather than typed into a free-text box (step 2 above). */
+  public get setValueUsesDictionaryLookup(): boolean {
+    return (
+      !!this.setValueFieldTerm.OID && this.rulesTabService.setValueUsesDictionaryLookup(this.setValueResponseType)
+    );
+  }
+
+  /** The target field's SubCriteria terms — the defined subset its value must come from. */
+  public get setValueSubCriteriaOptions(): RuleOption[] {
+    return this.rulesTabService.getSubCriteriaOptions(Number(this.setValueFieldTerm.OID) || 0, this.criteria);
+  }
+
+  /** Legacy's `ActionValues.UseSubCriteriaList` (`UserFormDefinition.vb:11936`): when the field declares
+   * SubCriteria the picker is a LOCAL list of exactly those terms, so a rule can't set a value the field
+   * itself rejects. With none declared the field is unrestricted and the picker falls back to a live lookup
+   * on the field's own dictionary ({@link setValueDictionary}). */
+  public get setValueUsesSubCriteriaList(): boolean {
+    return this.setValueUsesDictionaryLookup && this.setValueSubCriteriaOptions.length > 0;
+  }
+
+  /** The SubCriteria terms wrapped as a synthetic lookup result for `cm-dictionarylocal` — legacy's
+   * `dicActionValue.DictDataSource = ValueObj.DictDataSource` (`UserFormDefinition.vb:13328`). The terms
+   * carry their real dictionary `OID`s (unlike the RADIO GROUP list, whose options have no OIDs and need
+   * synthetic ones), which is what lets the save write a genuine `DictionaryTerm`.
+   *
+   * The list is named `FieldValues`, not the underlying dictionary: these terms are the Focus field's own
+   * declared values, a subset of that dictionary, so naming it after the dictionary would claim the picker
+   * offers the whole thing. The lookup modal's subtitle is driven by the matching `lookuptitle` in the
+   * template (`Title` is inert while that is set, but kept in step so any other reader reports the same
+   * name); with neither, `cm-dictionarylocal` falls back to the generic `'ID Type'`
+   * (`dictionarylocal.component.ts:587`). */
+  public get setValueSubCriteriaDict(): DictLookupAndLookupResults {
+    const options = this.setValueSubCriteriaOptions;
+    return {
+      Results: {
+        Title: 'FieldValues',
+        ColumnHeaders: ['Name'],
+        NumResults: options.length,
+        Results: options.map((o) => ({ OID: Number(o.key) || 0, Code: '', Name: o.text })),
+      },
+    };
+  }
+
+  /** The `DictionaryEnum` KEY the live Set Value picker searches when the field declares no SubCriteria —
+   * legacy `dicActionValue.Dictionary = ValueObj.Dictionary` (`UserFormDefinition.vb:13327`). Resolved by the
+   * shared owner {@link RulesTabService.resolveFieldDictionary}, the same cascade the condition side's value
+   * picker uses. Empty until the field's dictionary resolves, so the picker stays inert rather than pointing
+   * at the wrong dictionary. */
+  public get setValueDictionary(): string {
+    return this.setValueDictBinding.dictionary;
+  }
+
+  /** `DictLookupID` for a Set Value picker whose dictionary isn't a `^MIDIC(0` enum member — legacy's
+   * `dicActionValue.DictLookupID = ValueObj.LookupID` in the `NotDefinedInEnum` branch
+   * (`UserFormDefinition.vb:13332-13334`), built as `SessionID.<DictionaryNo>` at :11921-11931. Empty for
+   * an enum dictionary, where legacy sets no LookupID. */
+  public get setValueDictLookupID(): string {
+    const no = this.setValueDictBinding.dictionaryNo;
+    return no ? `${this.authService.getSessionId()}.${no}` : '';
+  }
+
+  private get setValueDictBinding(): { dictionary: string; dictionaryNo: number } {
+    return this.rulesTabService.resolveFieldDictionary(
+      Number(this.setValueFieldTerm.OID) || 0,
+      this.criteria,
+      this.actionGroup?.get('Dictionary')?.value as Dictionary
+    );
+  }
+
+  /** The `DictTerm` the Set Value dictionary picker displays — legacy's load step reads
+   * `RuleAction.DictionaryTerm` (`UserFormDefinition.vb:13164-13169`). */
+  public get setValueDictTerm(): DictTerm {
+    const term = this.actionGroup?.get('DictionaryTerm')?.value as DictTerm;
+    return term?.OID ? term : { OID: 0, Code: '', Name: '' };
+  }
+
+  /** A dictionary-backed (SELECT-family) Set Value pick.
+   *
+   * Legacy persists it as `RuleAction.DictionaryTerm = {OID, Name}` and leaves `Value` alone
+   * (`WrapUpActionValues`, `UserFormDefinition.vb:13023-13031`) — the opposite of the RADIO GROUP case
+   * next door, which writes `Value` *and* `FieldTerm`. Writing `Value` here instead would round-trip into
+   * a slot legacy never reads for this type, so the value would reappear blank in the WinForms client (the
+   * legacy-roundtrip silent-data-loss class). `Dictionary` is stamped by
+   * {@link onSetValueFieldChange}, not here, because legacy records it from the *field* whether or not a
+   * value was ever picked.
+   *
+   * Clearing is explicit: the picker legitimately clears to nothing (a blank Set Value is allowed for this
+   * family, legacy `msAllowBlankSetValue`), so an empty pick writes `null` rather than being ignored.
+   * An echo of the term already held is ignored, so merely opening a hydrated rule doesn't dirty it. */
+  public onSetValueDictChange(term: DictTerm): void {
+    const oid = Number(term?.OID) || 0;
+    if (oid === (Number(this.setValueDictTerm.OID) || 0)) {
+      return;
+    }
+    this.actionGroup
+      ?.get('DictionaryTerm')
+      ?.setValue(oid ? { OID: oid, Code: term?.Code ?? '', Name: term?.Name ?? '' } : null);
+    this.rule?.markAsDirty();
+    this.treeChanged.emit();
   }
 
   /** A coded (RADIO GROUP) Set Value pick. Legacy persists it in two slots
@@ -434,17 +518,42 @@ export class LogicContainerComponent implements OnChanges {
     // different field's value slot.
     this.actionGroup?.get('FieldTerm')?.setValue(null);
     this.actionGroup?.get('DictionaryTerm')?.setValue(null);
+    // `RuleAction.Dictionary` belongs to the *field*, not the value: legacy stamps it from the target
+    // field's own dictionary whenever the target is a SELECT-family field, and does so unconditionally —
+    // before and independently of any value being picked (`WrapUpActionValues`,
+    // `UserFormDefinition.vb:13026`, resolved at `CreateActionHashTables`:11915). Setting it here (rather
+    // than in the value handler) is what keeps it persisted for the blank-value case legacy explicitly
+    // allows. It is cleared for every other response type so a dictionary can't linger from a previous
+    // target field.
+    this.actionGroup
+      ?.get('Dictionary')
+      ?.setValue(oid ? this.rulesTabService.fieldDictionaryValue(oid, this.criteria) : null);
     this.rule?.markAsDirty();
     this.treeChanged.emit();
   }
 
-  /** True when a Set Value action has a focus field selected but no value, and its response type is not
-   * one legacy exempts from the mandatory-value check (`msAllowBlankSetValue`,
-   * `UserFormDefinition.vb:5867`). Drives the inline error beside the Value control (legacy
-   * `MandatoryActionValues`), so "value is mandatory" sits next to the field rather than only in the
-   * builder's top banner. */
-  public get setValueValueMissing(): boolean {
+  /** Whether a Set Value action's value is mandatory **at all** for the selected focus field — the single
+   * owner of that question, read by both the mandatory asterisk on the `Value` label and
+   * {@link setValueValueMissing}. The two used to disagree: the label's asterisk was hardcoded while the
+   * gate exempted whole response-type families, so the UI promised a rule nothing enforced.
+   *
+   * Everything a value is *picked* for is mandatory; only `NUMERIC` (free text, where blank is how legacy
+   * clears the field) is exempt — see {@link RulesTabService.allowsBlankSetValue}. */
+  public get setValueValueRequired(): boolean {
     if (!this.isSetValueAction || !this.setValueFieldTerm.OID) {
+      return false;
+    }
+    const rt = this.setValueResponseType;
+    return this.rulesTabService.setValueUsesLocalCodedList(rt) || !this.rulesTabService.allowsBlankSetValue(rt);
+  }
+
+  /** True when a Set Value action's value is mandatory ({@link setValueValueRequired}) but empty. Drives
+   * both the invalid highlight on the Value control and the inline error beside it (legacy
+   * `MandatoryActionValues`), so "value is mandatory" sits next to the field rather than only in the
+   * builder's top banner. `RulesTabService.checkAction` runs the same test as the Done gate, so a Done that
+   * blocks always has an inline cue to go with it. */
+  public get setValueValueMissing(): boolean {
+    if (!this.setValueValueRequired) {
       return false;
     }
     const value = ((this.actionGroup?.get('Value')?.value as string) ?? '').toString().trim();
@@ -453,14 +562,7 @@ export class LogicContainerComponent implements OnChanges {
     const fieldTerm = this.actionGroup?.get('FieldTerm')?.value as DictTerm;
     const hasDict =
       !!fieldTerm?.Code || !!fieldTerm?.OID || !!(this.actionGroup?.get('DictionaryTerm')?.value as DictTerm)?.OID;
-    if (value || hasDict) {
-      return false;
-    }
-    const rt = this.setValueResponseType;
-    // A coded (RADIO GROUP) focus field always requires a value (deliberate divergence from legacy's
-    // allow-blank exemption — a rule that sets the radio to nothing isn't useful); other allow-blank
-    // types keep the legacy exemption.
-    return this.rulesTabService.setValueUsesLocalCodedList(rt) || !this.rulesTabService.allowsBlankSetValue(rt);
+    return !value && !hasDict;
   }
 
   /** Recomputed whenever the event type or `Apply Always` changes — see `getActionsForEventType`. */

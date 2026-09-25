@@ -61,6 +61,10 @@ describe('LogicContainerComponent', () => {
       'setValueUsesLocalCodedList',
       'setValueUsesDictLookup',
       'getCategoricalValueOptions',
+      'setValueUsesDictionaryLookup',
+      'getSubCriteriaOptions',
+      'fieldDictionaryValue',
+      'resolveFieldDictionary',
     ]);
 
     svc.getActionsForEventType.and.returnValue([]);
@@ -76,6 +80,10 @@ describe('LogicContainerComponent', () => {
     svc.setValueUsesLocalCodedList.and.returnValue(false);
     svc.setValueUsesDictLookup.and.returnValue(false);
     svc.getCategoricalValueOptions.and.returnValue([]);
+    svc.setValueUsesDictionaryLookup.and.returnValue(false);
+    svc.getSubCriteriaOptions.and.returnValue([]);
+    svc.fieldDictionaryValue.and.returnValue(null);
+    svc.resolveFieldDictionary.and.returnValue({ dictionary: '', dictionaryNo: 0 });
 
     authSvc = jasmine.createSpyObj<AuthenticationService>('AuthenticationService', ['getSessionId']);
     (authSvc.getSessionId as jasmine.Spy).and.returnValue('SID123');
@@ -84,6 +92,8 @@ describe('LogicContainerComponent', () => {
       imports: [LogicContainerComponent, ReactiveFormsModule],
       providers: [
         { provide: RulesTabService, useValue: svc },
+        // Only the session id is consumed (the Set Value picker's `DictLookupID`), so a spy is enough and
+        // keeps the real service's HTTP/session dependencies out of the component's spec.
         { provide: AuthenticationService, useValue: authSvc },
       ],
       schemas: [NO_ERRORS_SCHEMA],
@@ -354,6 +364,97 @@ describe('LogicContainerComponent', () => {
   });
 
   // =========================================================================
+  // Set Value on a SELECT-family field — picked from the field's SubCriteria, else its own dictionary.
+  // Legacy round-trip is DictionaryTerm only (Value is never written): UserFormDefinition.vb:13023-13031.
+  // =========================================================================
+
+  describe('SELECT-family Set Value value picker', () => {
+    const selectField = () => {
+      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'Payer' }] });
+      component.criteria = [{ FieldID: 5, ResponseValidation: { Name: 'SELECT SINGLE' } } as any];
+      svc.setValueUsesDictionaryLookup.and.returnValue(true);
+    };
+
+    it('should not use a dictionary picker when no focus field is selected', () => {
+      component.rule = makeRule({ FieldIDs: [] });
+      svc.setValueUsesDictionaryLookup.and.returnValue(true);
+      expect(component.setValueUsesDictionaryLookup).toBeFalse();
+    });
+
+    it('should delegate the response-type test to the service', () => {
+      selectField();
+      expect(component.setValueUsesDictionaryLookup).toBeTrue();
+      expect(svc.setValueUsesDictionaryLookup).toHaveBeenCalledWith('SELECT SINGLE');
+    });
+
+    it('should use the SubCriteria local list when the field declares SubCriteria', () => {
+      selectField();
+      svc.getSubCriteriaOptions.and.returnValue([{ key: '11', text: 'Medicare' }]);
+      expect(component.setValueUsesSubCriteriaList).toBeTrue();
+      expect(svc.getSubCriteriaOptions).toHaveBeenCalledWith(5, component.criteria);
+      expect(component.setValueSubCriteriaDict.Results.Results).toEqual([
+        { OID: 11, Code: '', Name: 'Medicare' },
+      ]);
+    });
+
+    // The list is the field's own declared values, not the whole dictionary, so it is named for that.
+    it('should name the SubCriteria list FieldValues', () => {
+      selectField();
+      svc.getSubCriteriaOptions.and.returnValue([{ key: '11', text: 'Medicare' }]);
+      expect(component.setValueSubCriteriaDict.Results.Title).toBe('FieldValues');
+    });
+
+    // The fallback: an unrestricted SELECT field still picks from a dictionary, just the whole one.
+    it('should fall back to the field\'s own dictionary when it declares no SubCriteria', () => {
+      selectField();
+      svc.getSubCriteriaOptions.and.returnValue([]);
+      svc.resolveFieldDictionary.and.returnValue({ dictionary: 'Payer', dictionaryNo: 0 });
+      expect(component.setValueUsesSubCriteriaList).toBeFalse();
+      expect(component.setValueDictionary).toBe('Payer');
+      expect(component.setValueDictLookupID).toBe('');
+    });
+
+    it('should build a session-staged DictLookupID for a non-enum dictionary', () => {
+      selectField();
+      svc.getSubCriteriaOptions.and.returnValue([]);
+      svc.resolveFieldDictionary.and.returnValue({ dictionary: 'NotDefinedInEnum', dictionaryNo: 2501 });
+      expect(component.setValueDictLookupID).toBe('SID123.2501');
+    });
+
+    it('should persist a pick to DictionaryTerm and leave Value untouched', () => {
+      selectField();
+      component.onSetValueDictChange({ OID: 11, Code: 'MC', Name: 'Medicare' });
+      expect(component.actionGroup.get('DictionaryTerm')?.value).toEqual({
+        OID: 11,
+        Code: 'MC',
+        Name: 'Medicare',
+      });
+      expect(component.actionGroup.get('Value')?.value).toBe('');
+    });
+
+    it('should clear DictionaryTerm on an empty pick (a blank Set Value is legal here)', () => {
+      selectField();
+      component.actionGroup.get('DictionaryTerm')?.setValue({ OID: 11, Code: '', Name: 'Medicare' });
+      component.onSetValueDictChange(EMPTY_DICT);
+      expect(component.actionGroup.get('DictionaryTerm')?.value).toBeNull();
+    });
+
+    it('should ignore an echo of the term already held so opening a rule does not dirty it', () => {
+      selectField();
+      component.actionGroup.get('DictionaryTerm')?.setValue({ OID: 11, Code: '', Name: 'Medicare' });
+      component.rule.markAsPristine();
+      component.onSetValueDictChange({ OID: 11, Code: '', Name: 'Medicare' });
+      expect(component.rule.dirty).toBeFalse();
+    });
+
+    it('should show the held DictionaryTerm in the read-only pill (Value is never written)', () => {
+      selectField();
+      component.actionGroup.get('DictionaryTerm')?.setValue({ OID: 11, Code: '', Name: 'Medicare' });
+      expect(component.setValueDisplay).toBe('Medicare');
+    });
+  });
+
+  // =========================================================================
   // Set Value coded (RADIO GROUP) value — local coded dropdown; legacy round-trip is FieldTerm + Value
   // =========================================================================
 
@@ -388,67 +489,53 @@ describe('LogicContainerComponent', () => {
     });
   });
 
+  // The enum-key / LookupID cascade itself belongs to `RulesTabService.resolveFieldDictionary` (the shared
+  // owner the condition side's value picker uses too), so these assert the delegation and the session-id
+  // join this component adds on top — not the cascade, which the service's own spec covers.
   describe('setValueDictionary getter', () => {
-    it('should return empty when no focus field is selected', () => {
+    it('should delegate to resolveFieldDictionary with field OID, criteria and the persisted Dictionary', () => {
+      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }], Dictionary: 'RiskEventTypes_8' });
+      component.criteria = [{ FieldID: 5, ResponseValidation: { Name: 'SELECT MULTIPLE' } } as any];
+      svc.resolveFieldDictionary.and.returnValue({ dictionary: 'EventTypes', dictionaryNo: 0 });
+      expect(component.setValueDictionary).toBe('EventTypes');
+      expect(svc.resolveFieldDictionary).toHaveBeenCalledWith(5, component.criteria, 'RiskEventTypes_8' as any);
+    });
+
+    it('should pass field OID 0 when no focus field is selected', () => {
       component.rule = makeRule({ FieldIDs: [] });
       expect(component.setValueDictionary).toBe('');
+      expect(svc.resolveFieldDictionary).toHaveBeenCalledWith(0, component.criteria, null as any);
     });
 
-    it('should return empty when the field is not found in criteria', () => {
+    it('should return the NotDefinedInEnum sentinel the service resolves', () => {
       component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }] });
-      component.criteria = [];
-      expect(component.setValueDictionary).toBe('');
-    });
-
-    it('should return the enum key when the field dictionary matches a known enum value', () => {
-      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }] });
-      component.criteria = [
-        { FieldID: 5, ResponseValidation: { Name: 'SELECT MULTIPLE' }, DictionaryNumber: 'RiskEventTypes_8' } as any,
-      ];
-      expect(component.setValueDictionary).toBe('EventTypes');
-    });
-
-    it('should return NotDefinedInEnum when the field dictionary does not match any enum value', () => {
-      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }] });
-      component.criteria = [
-        { FieldID: 5, ResponseValidation: { Name: 'SELECT MULTIPLE' }, DictionaryNumber: 'SomeCustomDict_999' } as any,
-      ];
+      svc.resolveFieldDictionary.and.returnValue({
+        dictionary: DictionaryEnum.NotDefinedInEnum,
+        dictionaryNo: 999,
+      });
       expect(component.setValueDictionary).toBe(DictionaryEnum.NotDefinedInEnum);
     });
   });
 
   describe('setValueDictLookupID getter', () => {
-    it('should return empty when no dictionary is resolved', () => {
-      component.rule = makeRule({ FieldIDs: [] });
+    it('should return empty when the service resolves no dictionaryNo (enum dictionary)', () => {
+      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }] });
+      svc.resolveFieldDictionary.and.returnValue({ dictionary: 'EventTypes', dictionaryNo: 0 });
       expect(component.setValueDictLookupID).toBe('');
+      expect(authSvc.getSessionId).not.toHaveBeenCalled();
     });
 
-    it('should return empty when the dictionary is a known enum member', () => {
+    it('should join SessionID.DictionaryNo when the service resolves a dictionaryNo', () => {
       component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }] });
-      component.criteria = [
-        { FieldID: 5, ResponseValidation: { Name: 'SELECT MULTIPLE' }, DictionaryNumber: 'RiskEventTypes_8' } as any,
-      ];
-      expect(component.setValueDictLookupID).toBe('');
-    });
-
-    it('should return SessionID.DictionaryNo for a non-enum dictionary', () => {
-      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }] });
-      component.criteria = [
-        {
-          FieldID: 5,
-          ResponseValidation: { Name: 'SELECT MULTIPLE' },
-          DictionaryNumber: 'SomeCustomDict_999',
-          DictionaryNo: 77,
-        } as any,
-      ];
+      svc.resolveFieldDictionary.and.returnValue({
+        dictionary: DictionaryEnum.NotDefinedInEnum,
+        dictionaryNo: 77,
+      });
       expect(component.setValueDictLookupID).toBe('SID123.77');
     });
 
-    it('should return empty when the dictionary is non-enum but the row has no DictionaryNo', () => {
-      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }] });
-      component.criteria = [
-        { FieldID: 5, ResponseValidation: { Name: 'SELECT MULTIPLE' }, DictionaryNumber: 'SomeCustomDict_999' } as any,
-      ];
+    it('should return empty when nothing is resolved at all', () => {
+      component.rule = makeRule({ FieldIDs: [] });
       expect(component.setValueDictLookupID).toBe('');
     });
   });
@@ -482,6 +569,19 @@ describe('LogicContainerComponent', () => {
       component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }] });
       component.onSetValueDictLookupChange({ OID: 42, Code: '', Name: undefined as any });
       expect(component.actionGroup.get('DictionaryTerm')!.value).toEqual({ OID: 42, Code: '', Name: '' });
+    });
+
+    // Only a same-OID *and* same-Name pick is an echo: a term whose display name has since been renamed in
+    // the dictionary is a real change and must be re-written, or the pill keeps showing the stale name.
+    it('should re-write a same-OID term whose Name differs', () => {
+      component.rule = makeRule({
+        FieldIDs: [{ OID: 5, Code: '', Name: 'F' }],
+        DictionaryTerm: { OID: 42, Code: '', Name: 'Old Name' },
+      });
+      const spy = spyOn(component.treeChanged, 'emit');
+      component.onSetValueDictLookupChange({ OID: 42, Code: '', Name: 'Agitation' });
+      expect(component.actionGroup.get('DictionaryTerm')!.value).toEqual({ OID: 42, Code: '', Name: 'Agitation' });
+      expect(spy).toHaveBeenCalled();
     });
 
     it('should treat a null OID as an echo of the unset DictionaryTerm (no-op)', () => {
@@ -660,6 +760,12 @@ describe('LogicContainerComponent', () => {
     it('should be false when a value is present', () => {
       component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }], Value: 'X' });
       expect(component.setValueValueMissing).toBeFalse();
+    });
+
+    it('should treat a null Value control as blank', () => {
+      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }] });
+      component.actionGroup.get('Value')!.setValue(null);
+      expect(component.setValueValueMissing).toBeTrue();
     });
 
     it('should treat a whitespace-only value as blank', () => {
@@ -1038,6 +1144,269 @@ describe('LogicContainerComponent', () => {
       component.onSetValueFieldChange({ OID: 8, Code: '', Name: undefined as any });
       const term = component.fieldIds.at(0).value as DictTerm;
       expect(term.Name).toBe('');
+    });
+  });
+
+  // =========================================================================
+  // actionMissing — the inline cue on the Action dropdown itself
+  // =========================================================================
+
+  describe('actionMissing getter', () => {
+    it('should be true when no action is selected', () => {
+      component.rule = makeRule({ Action: null });
+      expect(component.actionMissing).toBeTrue();
+    });
+
+    it('should be false once an action is selected', () => {
+      component.rule = makeRule({ Action: RuleAction.Warning });
+      expect(component.actionMissing).toBeFalse();
+    });
+
+    it('should be true when rule is null', () => {
+      component.rule = null as any;
+      expect(component.actionMissing).toBeTrue();
+    });
+  });
+
+  // =========================================================================
+  // setValueValueRequired — the single owner of "is a value mandatory at all"
+  // =========================================================================
+
+  describe('setValueValueRequired getter', () => {
+    beforeEach(() => {
+      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }] });
+      component.criteria = [{ FieldID: 5, ResponseValidation: { Name: 'TEXT' } } as any];
+    });
+
+    it('should be false when the action is not Set Value', () => {
+      svc.isSetValueAction.and.returnValue(false);
+      expect(component.setValueValueRequired).toBeFalse();
+    });
+
+    it('should be false when no focus field is selected', () => {
+      svc.isSetValueAction.and.returnValue(true);
+      component.rule = makeRule({ FieldIDs: [] });
+      expect(component.setValueValueRequired).toBeFalse();
+    });
+
+    it('should be true when the response type does not allow a blank value', () => {
+      svc.isSetValueAction.and.returnValue(true);
+      svc.allowsBlankSetValue.and.returnValue(false);
+      expect(component.setValueValueRequired).toBeTrue();
+    });
+
+    it('should be false when the response type allows a blank value and is not a coded list', () => {
+      svc.isSetValueAction.and.returnValue(true);
+      svc.allowsBlankSetValue.and.returnValue(true);
+      svc.setValueUsesLocalCodedList.and.returnValue(false);
+      expect(component.setValueValueRequired).toBeFalse();
+    });
+
+    // The coded-list short-circuit: a RADIO GROUP value is mandatory even where legacy would allow blank.
+    it('should be true for a coded list even when blank is otherwise allowed', () => {
+      svc.isSetValueAction.and.returnValue(true);
+      svc.allowsBlankSetValue.and.returnValue(true);
+      svc.setValueUsesLocalCodedList.and.returnValue(true);
+      expect(component.setValueValueRequired).toBeTrue();
+    });
+  });
+
+  // =========================================================================
+  // SubCriteria domain — remaining branches
+  // =========================================================================
+
+  describe('setValueSubCriteriaOptions / setValueUsesSubCriteriaList', () => {
+    it('should delegate with field OID 0 when no focus field is selected', () => {
+      component.rule = makeRule({ FieldIDs: [] });
+      expect(component.setValueSubCriteriaOptions).toEqual([]);
+      expect(svc.getSubCriteriaOptions).toHaveBeenCalledWith(0, component.criteria);
+    });
+
+    // Short-circuit: SubCriteria only matter for a dictionary-backed target.
+    it('should not use the SubCriteria list when the target is not dictionary-backed', () => {
+      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }] });
+      svc.setValueUsesDictionaryLookup.and.returnValue(false);
+      svc.getSubCriteriaOptions.and.returnValue([{ key: '11', text: 'Medicare' }]);
+      expect(component.setValueUsesSubCriteriaList).toBeFalse();
+    });
+
+    it('should map an option whose key is not numeric to OID 0', () => {
+      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }] });
+      svc.getSubCriteriaOptions.and.returnValue([{ key: 'abc', text: 'Alpha' }]);
+      expect(component.setValueSubCriteriaDict.Results.Results).toEqual([{ OID: 0, Code: '', Name: 'Alpha' }]);
+      expect(component.setValueSubCriteriaDict.Results.NumResults).toBe(1);
+    });
+  });
+
+  // =========================================================================
+  // Coded (RADIO GROUP) list — remaining branches
+  // =========================================================================
+
+  describe('setValueCodedOptions / setValueCodedTerm remaining branches', () => {
+    it('should fall back to an empty list when the service returns undefined', () => {
+      svc.getCategoricalValueOptions.and.returnValue(undefined as any);
+      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }] });
+      expect(component.setValueCodedOptions).toEqual([]);
+    });
+
+    it('should not duplicate a held code that is already in the option list', () => {
+      svc.getCategoricalValueOptions.and.returnValue([{ key: '9', text: 'Nine' }]);
+      component.rule = makeRule({
+        FieldIDs: [{ OID: 5, Code: '', Name: 'F' }],
+        FieldTerm: { OID: 0, Code: '9', Name: 'Nine' },
+      });
+      expect(component.setValueCodedOptions).toEqual([{ key: '9', text: 'Nine' }]);
+    });
+
+    it('should label a folded-in code with its own code when the held term has no Name', () => {
+      svc.getCategoricalValueOptions.and.returnValue([]);
+      component.rule = makeRule({
+        FieldIDs: [{ OID: 5, Code: '', Name: 'F' }],
+        FieldTerm: { OID: 0, Code: '9', Name: undefined as any },
+      });
+      expect(component.setValueCodedOptions).toEqual([{ key: '9', text: '9' }]);
+    });
+
+    // A held code absent from the service's list is *folded into* `setValueCodedOptions`, so it always
+    // resolves to a synthetic OID — it is appended last, which is what this pins down. (The `i >= 0 ? … : 0`
+    // false arm in `setValueCodedTerm` is unreachable for that reason; see Remaining Gaps.)
+    it('should give a folded-in held code the synthetic OID of its appended position', () => {
+      svc.getCategoricalValueOptions.and.returnValue([{ key: 'x', text: 'Ex' }]);
+      component.rule = makeRule({
+        FieldIDs: [{ OID: 5, Code: '', Name: 'F' }],
+        FieldTerm: { OID: 0, Code: 'zzz', Name: 'Zed' },
+      });
+      expect(component.setValueCodedTerm).toEqual({ OID: 2, Code: 'zzz', Name: 'Zed' });
+    });
+
+    it('should use an empty Name when the held coded term has none', () => {
+      svc.getCategoricalValueOptions.and.returnValue([{ key: 'y', text: 'Why' }]);
+      component.rule = makeRule({
+        FieldIDs: [{ OID: 5, Code: '', Name: 'F' }],
+        FieldTerm: { OID: 0, Code: 'y', Name: undefined as any },
+      });
+      expect(component.setValueCodedTerm).toEqual({ OID: 1, Code: 'y', Name: '' });
+    });
+  });
+
+  describe('onSetValueCodedChange remaining branches', () => {
+    it('should treat a blank pick against an unset FieldTerm as an echo (no-op)', () => {
+      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }], FieldTerm: null });
+      const spy = spyOn(component.treeChanged, 'emit');
+      component.onSetValueCodedChange({ OID: 0, Code: '', Name: '' });
+      expect(component.actionGroup.get('FieldTerm')!.value).toBeNull();
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    it('should write OID 0 and an empty Value when the picked term has no OID or Name', () => {
+      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }] });
+      component.onSetValueCodedChange({ OID: undefined as any, Code: 'k', Name: undefined as any });
+      expect(component.actionGroup.get('FieldTerm')!.value).toEqual({ OID: 0, Code: 'k', Name: '' });
+      expect(component.actionGroup.get('Value')!.value).toBe('');
+    });
+
+    it('should emit treeChanged on a real pick', () => {
+      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }] });
+      const spy = spyOn(component.treeChanged, 'emit');
+      component.onSetValueCodedChange({ OID: 3, Code: 'k', Name: 'Kilo' });
+      expect(spy).toHaveBeenCalled();
+    });
+  });
+
+  describe('onSetValueDictChange remaining branches', () => {
+    it('should use an empty Code when the picked term has none', () => {
+      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }] });
+      component.onSetValueDictChange({ OID: 11, Code: undefined as any, Name: 'Medicare' });
+      expect(component.actionGroup.get('DictionaryTerm')!.value).toEqual({
+        OID: 11,
+        Code: '',
+        Name: 'Medicare',
+      });
+    });
+
+    it('should use an empty Name when the picked term has none', () => {
+      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }] });
+      component.onSetValueDictChange({ OID: 11, Code: 'MC', Name: undefined as any });
+      expect(component.actionGroup.get('DictionaryTerm')!.value).toEqual({ OID: 11, Code: 'MC', Name: '' });
+    });
+
+    it('should treat a blank pick against an unset DictionaryTerm as an echo (no-op)', () => {
+      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }] });
+      const spy = spyOn(component.treeChanged, 'emit');
+      component.onSetValueDictChange(EMPTY_DICT);
+      expect(spy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('setValueDictTerm getter', () => {
+    it('should return the held DictionaryTerm when it carries an OID', () => {
+      const term: DictTerm = { OID: 11, Code: '', Name: 'Medicare' };
+      component.rule = makeRule({ DictionaryTerm: term });
+      expect(component.setValueDictTerm).toEqual(term);
+    });
+
+    it('should return an empty term when the held DictionaryTerm has OID 0', () => {
+      component.rule = makeRule({ DictionaryTerm: { OID: 0, Code: '', Name: 'x' } });
+      expect(component.setValueDictTerm).toEqual({ OID: 0, Code: '', Name: '' });
+    });
+
+    it('should return an empty term when nothing is held', () => {
+      component.rule = makeRule({ DictionaryTerm: null });
+      expect(component.setValueDictTerm).toEqual({ OID: 0, Code: '', Name: '' });
+    });
+  });
+
+  describe('setValueDisplay with no action group', () => {
+    it('should be empty when rule is null', () => {
+      component.rule = null as any;
+      expect(component.setValueDisplay).toBe('');
+    });
+  });
+
+  // =========================================================================
+  // onActionChange — the touched reset that keeps the freshly-revealed payload quiet
+  // =========================================================================
+
+  describe('onActionChange touched reset', () => {
+    it('should clear the action group touched state so the new payload field shows no error yet', () => {
+      component.rule = makeRule({ Action: RuleAction.Visible });
+      component.rule.markAllAsTouched();
+      expect(component.actionGroup.touched).toBeTrue();
+      component.onActionChange(RuleAction.SetValue);
+      expect(component.actionGroup.touched).toBeFalse();
+    });
+
+    it('should not throw when rule is null', () => {
+      component.rule = null as any;
+      expect(() => component.onActionChange(RuleAction.Warning)).not.toThrow();
+    });
+  });
+
+  // =========================================================================
+  // watchEventType — remaining branches
+  // =========================================================================
+
+  describe('watchEventType remaining branches', () => {
+    it('should not subscribe when the rule carries neither EventType nor ApplyAlways', () => {
+      component.rule = new FormGroup({ Actions: new FormArray([makeActionGroup()]) });
+      component.ngOnChanges({ rule: new SimpleChange(null, component.rule, false) } as SimpleChanges);
+      expect(component['ruleWatch']).toBeUndefined();
+    });
+
+    it('should mark for check when the watched controls change (OnPush)', () => {
+      component.rule = makeRule();
+      component.ngOnChanges({ rule: new SimpleChange(null, component.rule, false) } as SimpleChanges);
+      const markSpy = spyOn(component['cdRef'], 'markForCheck');
+      component.rule.get('EventType')!.setValue('On Save');
+      expect(markSpy).toHaveBeenCalled();
+    });
+
+    it('should refresh the payload field domain when the watched controls change', () => {
+      component.rule = makeRule();
+      component.ngOnChanges({ rule: new SimpleChange(null, component.rule, false) } as SimpleChanges);
+      const fieldSpy = spyOn<any>(component, 'refreshActionFieldOptions');
+      component.rule.get('ApplyAlways')!.setValue(true);
+      expect(fieldSpy).toHaveBeenCalled();
     });
   });
 });

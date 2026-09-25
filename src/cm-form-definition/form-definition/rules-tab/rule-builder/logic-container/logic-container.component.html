@@ -145,7 +145,12 @@
                 <span class="d-block hasTexError text-invalid">A Focus field is mandatory for Action Set Value.</span>
               }
 
-              <label class="cm-fd-label mt-2 req_field" for="cm-fd-action-setvalue">Value</label>
+              <!-- The asterisk is bound, not fixed: it has to agree with what Done actually enforces
+                   (`setValueValueRequired` is the one owner of that), or the form promises a mandatory field
+                   nothing checks — or worse, blocks Done on a field it never marked mandatory. -->
+              <label class="cm-fd-label mt-2" [class.req_field]="setValueValueRequired" for="cm-fd-action-setvalue"
+                >Value</label
+              >
               @if (setValueHasFixedOptions) {
                 <cm-staticdropdown
                   Id="cm-fd-action-setvalue"
@@ -187,6 +192,45 @@
                   [cmclass]="setValueValueMissing && actionGroup?.get('Action')?.touched ? 'form-icon-field-invalid' : ''"
                   (changed)="onSetValueCodedChange($event)"
                 ></cm-dictionarylocal>
+              } @else if (setValueUsesDictionaryLookup) {
+                <!-- SELECT-family focus field (Select Single / Drop Down Single Select / Select Multiple):
+                     the value is PICKED from a dictionary, never typed — a free-text box here let a rule set
+                     a value the Focus form would reject. The pick round-trips through `DictionaryTerm`
+                     (never `Value`); see `onSetValueDictChange`. -->
+                @if (setValueUsesSubCriteriaList) {
+                  <!-- The field declares SubCriteria — a defined subset of its dictionary — so the picker is a
+                       LOCAL list of exactly those terms: legacy `ValueObj.UseSubCriteriaList = True` /
+                       `dicActionValue.UseLocalDataSource = True` (:11936-11958, :13323-13329). -->
+                  <cm-dictionarylocal
+                    id="cm-fd-action-setvalue"
+                    [dictdata]="setValueSubCriteriaDict"
+                    [forceLocalLookup]="true"
+                    [displayFields]="['Name']"
+                    fieldLabelText="Value"
+                    lookuptitle="FieldValues"
+                    [value]="setValueDictTerm"
+                    [readonly]="readOnly"
+                    [cmclass]="setValueValueMissing && actionGroup?.get('Action')?.touched ? 'form-icon-field-invalid' : ''"
+                    (changed)="onSetValueDictChange($event)"
+                  ></cm-dictionarylocal>
+                } @else {
+                  <!-- No SubCriteria declared: the field is unrestricted, so the value comes from a live
+                       lookup on the FIELD'S OWN dictionary — legacy `dicActionValue.Dictionary =
+                       ValueObj.Dictionary` / `.DictLookupID = ValueObj.LookupID` (:13327-13334).
+                       No `dictDisplayFields` override — that would make the server return only the
+                       Description column and strip Code from the lookup modal. -->
+                  <cm-dictionary
+                    id="cm-fd-action-setvalue"
+                    [dictionary]="setValueDictionary"
+                    [dictLookupID]="setValueDictLookupID"
+                    [displayFields]="['Name']"
+                    fieldLabelText="Value"
+                    [value]="setValueDictTerm"
+                    [readonly]="readOnly"
+                    [cmclass]="setValueValueMissing && actionGroup?.get('Action')?.touched ? 'form-icon-field-invalid' : ''"
+                    (changed)="onSetValueDictChange($event)"
+                  ></cm-dictionary>
+                }
               } @else {
                 <cm-text
                   type="text"
