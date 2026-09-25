@@ -50,7 +50,7 @@
  * for "duplicate") that runs the full width of the card, flush with its rounded top corners.
  */
 .patient-merge-card {
-  border: 1px solid var(--alloy-alias-color-border-default, #627388);
+  border: 1px solid var(--alloy-alias-color-border-subtle);
   border-radius: 0.25rem;
   overflow: hidden;
   background-color: #fff;
@@ -72,7 +72,7 @@
   gap: 0.5rem;
   padding: 0.625rem 1rem;
   background-color: var(--alloy-alias-color-background-default, #f2f6fa);
-  border-bottom: 1px solid var(--alloy-alias-color-border-default, #dee2e6);
+  border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
 }
 
 .card-header-title {
