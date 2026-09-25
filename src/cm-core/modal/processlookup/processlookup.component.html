@@ -394,14 +394,16 @@
       [resizableColumns]="true"
       [columns]="results.ColumnHeaders"
       [scrollHeight]="paginationTableHeight + 'px'"
-      [(selection)]="selectedFocus"
+      [selection]="multiSelect ? selectedFocusMulti : selectedFocus"
+      (selectionChange)="onSelectionChange($event)"
       dataKey="ID"
-      selectionMode="single"
+      [selectionMode]="multiSelect ? 'multiple' : 'single'"
       class="pt-3"
       #episodes
     >
       <ng-template pTemplate="header" let-columns>
         <tr class="process-table-header-row pt-0 pb-1">
+          <th *ngIf="multiSelect" class="p-1 pt-0" style="width: 2.5rem"></th>
           <th
             *ngFor="let col of results.ColumnHeaders"
             class="p-1 pt-0"
@@ -418,6 +420,9 @@
           [pSelectableRow]="processEntry"
           [pSelectableRowDisabled]="processEntry.IsSecured"
         >
+          <td *ngIf="multiSelect" class="process-table-data">
+            <p-tableCheckbox [value]="processEntry" [disabled]="processEntry.IsSecured"></p-tableCheckbox>
+          </td>
           <td class="process-table-data" [ngStyle]="{ color: processEntry.IsSecured ? 'lightgrey' : '' }">
             <span
               container="body"
@@ -537,8 +542,8 @@
         type="button"
         text="OK"
         class="text-nowrap button-pad float-end"
-        (click)="openFocus(); openingFocus = true"
-        [disabled]="!selectedFocus || openingFocus"
+        (click)="onOkClick()"
+        [disabled]="multiSelect ? !selectedFocusMulti?.length : !selectedFocus || openingFocus"
       ></sympl-primary-button>
     </div>
   </div>

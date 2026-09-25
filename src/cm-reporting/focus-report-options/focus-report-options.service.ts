@@ -257,17 +257,16 @@ export class FocusReportOptionsService {
     // of a date range (legacy FocusRptOptions.vb). What that looks like depends on the focus
     // type: Encounter/Patient offer a "Selected By" toggle between their own subject (Encounter
     // ID / Patient — a dictionary multi-select) and Focus ID (typed, resolved via
-    // resolveFocusIds); Process has no toggle at all — its Focus ID is always visible. Focus ID
-    // stays a typed list for every focus type: the generic /api/Core/dictionarylookup endpoint
-    // rejects a "ProcessFocusLookup" filter (confirmed against a live QA server — server error),
-    // and processFocusLookup is a separate, dedicated API with its own request shape, not a
-    // filter the generic dictionary control can drive. No browsable dictionary of individual
-    // focus entries exists for any focus type, so resolveFocusIds (focusLookupByIDAllTypes) is
-    // the only working mechanism.
+    // resolveFocusIds — no browsable dictionary of individual focus entries exists for these two
+    // types); Process has no toggle at all — its Focus ID is always visible, searched via the
+    // dedicated FocusService.getProcessFocusLookup API (ProcessFocusLookup field type, rendered
+    // by cm-formly-process-focus-multiselect) — Process entries ARE browsable this way, but only
+    // through that dedicated endpoint, not the generic dictionary lookup (confirmed against a
+    // live QA server: a "ProcessFocusLookup" filter on /api/Core/dictionarylookup 500s).
     // See StandardReportTabComponent.attachSelectedByToggle for the show/hide wiring.
     if (input.reportType === FocusStdRptType.Entry) {
       if (input.focusType === FocusDefnType.Process) {
-        set.fields.push({ ...blank(FOCUS_FIELD_ID.focusIds, 'TextMultiple', 'Focus ID:'), mandatory: false });
+        set.fields.push({ ...blank(FOCUS_FIELD_ID.focusIds, 'ProcessFocusLookup', 'Focus ID:'), mandatory: false });
       } else if (input.focusType === FocusDefnType.Encounter) {
         set.fields.push(
           {
@@ -281,9 +280,8 @@ export class FocusReportOptionsService {
             defaultValue: '',
           },
           {
-            ...blank(FOCUS_FIELD_ID.encounterIds, 'SelectMultipleFromLookup', 'Encounter ID:'),
+            ...blank(FOCUS_FIELD_ID.encounterIds, 'EncounterMultiselect', 'Encounter ID:'),
             mandatory: false,
-            dictionary: 'Encounter',
           },
           { ...blank(FOCUS_FIELD_ID.focusIds, 'TextMultiple', 'Focus ID:'), mandatory: false }
         );
@@ -300,9 +298,8 @@ export class FocusReportOptionsService {
             defaultValue: '',
           },
           {
-            ...blank(FOCUS_FIELD_ID.patients, 'SelectMultipleFromLookup', 'Patient:'),
+            ...blank(FOCUS_FIELD_ID.patients, 'PatientMultiselect', 'Patient:'),
             mandatory: false,
-            dictionary: 'Patient',
           },
           { ...blank(FOCUS_FIELD_ID.focusIds, 'TextMultiple', 'Focus ID:'), mandatory: false }
         );
@@ -537,6 +534,15 @@ export class FocusReportOptionsService {
       .map((e) => e.OID)
       .filter((oid): oid is number => !!oid);
     const encounters = [...new Set([...(resolvedFocusIds?.Encounters ?? []), ...directEncounters])];
+    // Process/Entry's Focus ID is a ProcessFocusLookup multi-select (its own dedicated search
+    // API, no async OID-resolve step) — its picks land here directly, keyed by Episode OID
+    // (cm-core-processlookup's own openFocus() flow keys off the same EpisodeOID). Encounter and
+    // Patient's Focus ID field is the typed TextMultiple list instead, whose rows have no OID,
+    // so this reads as empty for them — harmless.
+    const directFocusEntries = ((readValue(form, FOCUS_FIELD_ID.focusIds) as DictTerm[]) ?? [])
+      .map((f) => f.OID)
+      .filter((oid): oid is number => !!oid);
+    const episodes = [...new Set([...(resolvedFocusIds?.Episodes ?? []), ...directFocusEntries])];
 
     return {
       CrystalReportName: this.crystalReportName(input.focusType, reportType),
@@ -560,7 +566,7 @@ export class FocusReportOptionsService {
       UserOID: input.userOid,
       Patients: patients,
       Encounters: encounters,
-      Episodes: resolvedFocusIds?.Episodes ?? [],
+      Episodes: episodes,
       Providers: resolvedFocusIds?.Providers ?? [],
       Organizations: resolvedFocusIds?.Organizations ?? [],
     };

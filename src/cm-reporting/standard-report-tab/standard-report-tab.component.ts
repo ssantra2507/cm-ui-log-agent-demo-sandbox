@@ -1837,6 +1837,70 @@ export class StandardReportTabComponent implements OnInit {
           ],
         };
 
+      // Process Focus entries (legacy Focus ID grid, Process focus type) — searched via the
+      // dedicated FocusService.getProcessFocusLookup API (same call cm-core-processlookup makes),
+      // not the generic dictionary lookup endpoint, so this gets its own formly type.
+      case 'ProcessFocusLookup':
+        return {
+          className: 'col-lg-6 col-md-6',
+          expressions: field.mandatory
+            ? this.errorClassExpressions(key, 'SelectMultipleFromLookup', 'col-lg-6 col-md-6')
+            : undefined,
+          fieldGroup: [
+            this.labelTemplate(label, field.mandatory, field.displayStar),
+            this.inputField({
+              key,
+              type: 'cm-formly-process-focus-multiselect',
+              defaultValue: [],
+              props: { label, required: field.mandatory },
+              data: {
+                fieldID: key,
+                fieldType: 'ProcessFocusLookup',
+                inGrid: false,
+                fieldWidth: '100%',
+                field: null,
+                model: null,
+                getFocusOID: () => {
+                  const raw = this.criteriaForm.get(this.fkey(FOCUS_FIELD_ID.focus))?.value;
+                  return raw && typeof raw === 'object' && 'OID' in raw ? Number((raw as { OID: unknown }).OID) || 0 : 0;
+                },
+              },
+            }),
+            ...(field.mandatory ? [this.requiredErrorTemplate(key, 'SelectMultipleFromLookup')] : []),
+          ],
+        };
+
+      // Encounter ID / Patient (legacy Focus ID grid, Encounter/Patient focus types) — reuse the
+      // app's existing "Patient lookup" modal (cm-core-patientlookup) in its multi-select mode
+      // rather than the generic dictionary lookup, matching Process's ProcessFocusLookup case.
+      case 'EncounterMultiselect':
+      case 'PatientMultiselect':
+        return {
+          className: 'col-lg-6 col-md-6',
+          expressions: field.mandatory
+            ? this.errorClassExpressions(key, 'SelectMultipleFromLookup', 'col-lg-6 col-md-6')
+            : undefined,
+          fieldGroup: [
+            this.labelTemplate(label, field.mandatory, field.displayStar),
+            this.inputField({
+              key,
+              type: 'cm-formly-patient-encounter-multiselect',
+              defaultValue: [],
+              props: { label, required: field.mandatory },
+              data: {
+                fieldID: key,
+                fieldType: field.fieldType,
+                inGrid: false,
+                fieldWidth: '100%',
+                field: null,
+                model: null,
+                lookupType: field.fieldType === 'EncounterMultiselect' ? 'Encounter' : 'Patient',
+              },
+            }),
+            ...(field.mandatory ? [this.requiredErrorTemplate(key, 'SelectMultipleFromLookup')] : []),
+          ],
+        };
+
       default:
         return {};
     }

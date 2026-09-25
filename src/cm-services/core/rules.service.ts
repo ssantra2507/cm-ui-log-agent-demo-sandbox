@@ -126,6 +126,9 @@ export interface FieldData {
   rangeConfig?: FormlyFieldConfig | null;
   indicatorName?: string;
   isMoment?: boolean;
+  /** Reads the live Focus study OID from a sibling control — used by
+   *  ProcessFocusMultiselectComponent to scope its search to the selected Focus. */
+  getFocusOID?: () => number;
 }
 /** custom Type to check the grid field visibility */
 export type gridFieldVisibility = {

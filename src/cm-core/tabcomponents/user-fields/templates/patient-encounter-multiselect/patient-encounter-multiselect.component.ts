@@ -1,0 +1,92 @@
+import { Component } from '@angular/core';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { PatLUResultsEncounter, PatLUResultsPatient } from 'projects/cm-midas-api';
+import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { CMFunction } from 'src/cm-model/classes/care-management-functions';
+import { FormlyBaseComponent } from '../formly-base.component';
+
+/** Row shape written to the FormArray — matches cm-dictionarymultr's convention
+ *  (Name holds the DictTerm, NameName is the display string) so the existing
+ *  readValue() helper in focus-report-options.service.ts reads it for free. */
+interface PatientEncounterRow {
+  Name: { OID: number; Name: string; Code: string };
+  NameName: string;
+}
+
+/** Multi-select picker for the Encounter/Patient Entry-report fields (legacy FocusRptOptions.vb
+ *  Encounter ID / Patient fields). Reuses the app's existing PatientlookupComponent (the same
+ *  "Patient lookup" modal the Encounter/Patient formly field type already opens for single
+ *  selection) in its multi-select mode, rather than the generic dictionary lookup — mirrors
+ *  ProcessFocusMultiselectComponent's relationship to ProcesslookupComponent. */
+@Component({
+  standalone: false,
+  selector: 'cm-formly-patient-encounter-multiselect',
+  templateUrl: './patient-encounter-multiselect.component.html',
+})
+export class PatientEncounterMultiselectComponent extends FormlyBaseComponent {
+  private lookupRef: BsModalRef<PatientlookupComponent>;
+
+  constructor(private modalService: BsModalService) {
+    super();
+  }
+
+  get rows(): PatientEncounterRow[] {
+    return (this.formControl.value as PatientEncounterRow[]) ?? [];
+  }
+
+  private isEncounter(): boolean {
+    return this.fieldData?.lookupType === 'Encounter';
+  }
+
+  openLookup(): void {
+    const isEncounter = this.isEncounter();
+    const cmFunction: CMFunction = {
+      FunctionCode: 'CMDL',
+      ClickAction: 'reportEncounterLookup',
+      DisplayName: isEncounter ? 'Encounter' : 'Patient',
+      LookupOptions: {
+        FormLevel: isEncounter ? 'Encounter' : 'Patient',
+        ReadOnly: true,
+        HideOptionOnlyFieldsWithData: true,
+      },
+    };
+    const modalOptions = Utilities.getModalOptions<PatientlookupComponent>(
+      { cmFunction, multiSelect: true },
+      'patient-lookup-modal'
+    );
+    this.lookupRef = this.modalService.show(PatientlookupComponent, modalOptions);
+    this.subSink.sink = this.lookupRef.content.multiSelectDone.subscribe(
+      (picked: PatLUResultsPatient[] | PatLUResultsEncounter[]) => {
+        this.addRows(picked);
+      }
+    );
+  }
+
+  private addRows(picked: (PatLUResultsPatient | PatLUResultsEncounter)[]): void {
+    const existing = this.rows;
+    const seen = new Set(existing.map((r) => r.Name.OID));
+    const isEncounter = this.isEncounter();
+    const added: PatientEncounterRow[] = picked
+      .filter((p) => p.OID != null && !seen.has(p.OID))
+      .map((p) => {
+        const label = isEncounter
+          ? [(p as PatLUResultsEncounter).EncounterType, (p as PatLUResultsEncounter).StartDate]
+              .filter((v) => !!v)
+              .join(' ')
+          : (p as PatLUResultsPatient).Name ?? '';
+        return { Name: { OID: p.OID ?? 0, Name: label, Code: '' }, NameName: label };
+      });
+    if (!added.length) return;
+    this.formControl.setValue([...existing, ...added]);
+    this.formControl.markAsDirty();
+    this.onChange();
+  }
+
+  removeRow(index: number): void {
+    const next = this.rows.filter((_, i) => i !== index);
+    this.formControl.setValue(next);
+    this.formControl.markAsDirty();
+    this.onChange();
+  }
+}
