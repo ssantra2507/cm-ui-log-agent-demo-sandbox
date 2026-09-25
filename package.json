@@ -13,7 +13,7 @@
     "ngchromeserve": "ng serve --configuration=ngchrome",
     "nglocalserve": "ng serve --configuration=nglocal",
     "ngprodserve": "ng serve --configuration=production",
-    "test": "npm run increase-heapmemory -- --code-coverage",
+    "test": "npm run increase-heapmemory --code-coverage",
     "lint": "eslint src/**/*.ts src/**/*.component.html",
     "unit-test": "ng test --watch=false --source-map=false",
     "dev-build": "node ./timestamp.js && ng build --configuration=ngdev",
