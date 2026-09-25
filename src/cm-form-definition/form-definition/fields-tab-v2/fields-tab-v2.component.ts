@@ -82,6 +82,12 @@ type ResponseTypeMap = Record<string, ResponseTypeOption[]>;
  */
 const GRID_ROW_KEY = '__gridRowKey' as const;
 
+/** Response types whose options come from a dictionary (the `Single/Multi-Select` sub-tab). */
+const DICTIONARY_RESPONSE_TYPES = new Set(['DROP DOWN SINGLE SELECT', 'SELECT SINGLE', 'SELECT MULTIPLE']);
+
+/** Default dictionary for those types — mirrors `ResponseSelectMultipleComponent.defaultValue`. */
+const DEFAULT_FOCUS_DICTIONARY = { OID: 236, Name: 'FOCUS-SUBCRITERIA', Code: '' };
+
 /** A row FormGroup once `rowKey` has stamped it. See `GRID_ROW_KEY`. */
 type KeyedRow = FormGroup & { [GRID_ROW_KEY]?: number };
 
@@ -1687,6 +1693,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
         this.suppressRowEvents--;
       }
     }
+    this.syncDefaultDictionary(row, selected, previous);
     // Required is answerable for some types and not others, so the new type decides whether that
     // checkbox stays live.
     this.suppressRowEvents++;
@@ -1701,6 +1708,41 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     this.markRowEdited(row);
     this.publishTabValidity();
     this.detectChanges();
+  }
+
+  /**
+   * Dictionary-backed types default to the `FOCUS-SUBCRITERIA` dictionary / `All` terms. That default used
+   * to be applied only when `ResponseSelectMultipleComponent` rendered (i.e. the row's detail panel was
+   * opened), so a row saved without opening it went out with an empty `MidicDictionary`, persisted as
+   * `Dictionary: 'None'`, and rendered in Preview as an empty dropdown (or a 500 from `dictionarylookup`).
+   * Switching a row *away* from a dictionary type clears both back to their initial values so a row that
+   * no longer has a dictionary doesn't persist one.
+   */
+  private syncDefaultDictionary(row: FormGroup, responseType: string | undefined, previous: string | undefined): void {
+    const dictionary = row?.get('MidicDictionary');
+    if (!DICTIONARY_RESPONSE_TYPES.has(responseType)) {
+      if (dictionary && DICTIONARY_RESPONSE_TYPES.has(previous)) {
+        this.suppressRowEvents++;
+        try {
+          dictionary.setValue('');
+          row.get('DictTermsToUse')?.setValue(null);
+        } finally {
+          this.suppressRowEvents--;
+        }
+      }
+      return;
+    }
+    if (dictionary && !(+dictionary.value?.OID > 0)) {
+      this.suppressRowEvents++;
+      try {
+        dictionary.setValue({ ...DEFAULT_FOCUS_DICTIONARY });
+        if (!row.get('DictTermsToUse')?.value) {
+          row.get('DictTermsToUse')?.setValue('All');
+        }
+      } finally {
+        this.suppressRowEvents--;
+      }
+    }
   }
 
   /**
