@@ -1,0 +1,18 @@
+<div
+  class="container-fluid form-section text-wrap pt-1 over-flow-x-hidden"
+  [formGroup]="theForm"
+  [attr.data-testid]="testIds.root"
+>
+  <div class="user-definition-section">
+    <!-- No section title, same reason as the Facilities tab — see the comment there. -->
+    <cm-payer-access-grid
+      label=""
+      [items]="payerItems()"
+      [selection]="selection()"
+      [allFlags]="allFlags()"
+      [disabled]="isInquiry"
+      [testId]="testIds.grid"
+      (accessChange)="onAccessChange($event)"
+    ></cm-payer-access-grid>
+  </div>
+</div>

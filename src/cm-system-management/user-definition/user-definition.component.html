@@ -1,0 +1,315 @@
+<ngx-spinner bdColor="rgba(0,0,0,0.1)" size="medium" type="ball-clip-rotate" [fullScreen]="true"></ngx-spinner>
+
+<!--
+  User Definition detail shell.
+
+  The wrapper chain — .user-definition-page -> .user-definition-content -> .padding-content ->
+  .form-background -> .form-area -> .tabs-container -> sympl-tabs — is copied from the closest sibling,
+  system-security.component.html, which is the same composition: ViewEncapsulation.None + Alloy
+  <sympl-tabs> + cm-form-footer + the shared security trees. It is load-bearing, not decorative. Without
+  it the Alloy tab panel (`sympl-tab.css` ships `.sympl-tab--selected { display: block }`, a plain block
+  box with no height) has nothing to resolve a height against and the tab bodies collapse, which is why
+  the tabs looked missing. The .scss documents each link.
+
+  The footer sits OUTSIDE .user-definition-content, as a direct child of the page, so the scroll container
+  above it can take the remaining space and the action strip stays visible.
+-->
+<div class="user-definition-page position-relative" [attr.data-testid]="testIds.root">
+  <div class="d-flex flex-column pt-4 scrollbar user-definition-content">
+    <div class="flex-grow-1 d-flex flex-column col-md-12 padding-content">
+      <cm-form-header
+        [title]="'User Definition'"
+        [showHelp]="true"
+        helpDocumentKey=""
+        [attr.data-testid]="testIds.header"
+      >
+    <!--
+      Deactivate is projected into [toolsEnd], i.e. the tools bar and NOT the footer, per the shell
+      contract. It is a soft delete, so the icon deliberately reads as a status toggle rather than a bin.
+    -->
+    @if (showDeactivate()) {
+      <sympl-tertiary-button
+        toolsEnd
+        icon="si-user-x"
+        text="Deactivate"
+        class="mirror-sympl-tools-menu"
+        (click)="onDeactivate()"
+        [attr.data-testid]="testIds.deactivate"
+      ></sympl-tertiary-button>
+    } @else if (isDeactivated() && !isInquiryMode) {
+      <sympl-tertiary-button
+        toolsEnd
+        icon="si-user-check"
+        text="Activate"
+        class="mirror-sympl-tools-menu"
+        (click)="onActivate()"
+        [attr.data-testid]="testIds.activate"
+      ></sympl-tertiary-button>
+    }
+  </cm-form-header>
+
+  <form class="user-definition__body d-flex flex-column" [formGroup]="theForm" appSelectFirstInvalid>
+    @if (lockMessage()) {
+      <!--
+        The lock message is shown persistently as well as in the one-per-session modal. Forcing read-only
+        without surfacing LockMessage is the silent degrade CF-024 describes, and the modal alone is gone
+        as soon as it is dismissed.
+      -->
+      <sympl-message-bar
+        type="warning"
+        [attr.message]="lockMessage()"
+        [attr.data-testid]="testIds.lockMessage"
+      ></sympl-message-bar>
+    }
+
+    @if (isDeactivated()) {
+      <sympl-message-bar
+        type="info"
+        message="This user is deactivated: the User ID and password are cleared. Enter a User ID and password and Save to reactivate. The Locked Out setting is separate and is not changed by deactivating."
+      ></sympl-message-bar>
+    }
+
+    <!--
+      Header fields, above the tabset, as in legacy and in the design — in their own section card
+      (`.form-background` + `.form-area p-4`, the same pair system-security.component.html:23-24 uses for
+      its non-tab section) rather than loose on the page background.
+    -->
+    <div class="container-fluid no-padding alloybody form-background user-definition__header-card">
+      <div class="col-12 form-area p-4" formGroupName="Header">
+        <div class="row align-items-start">
+        <div class="col-md-3">
+          <label for="userName" class="pb-1 required">Name</label>
+          <cm-text
+            id="userName"
+            formControlName="Name"
+            [readonly]="isInquiryMode"
+            [cmclass]="hasError(headerForm.get('Name')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.name"
+          ></cm-text>
+          @if (hasError(headerForm.get('Name'))) {
+            <span class="text-invalid pt-1">{{ validationError(headerForm.get('Name'), 'Name') }}</span>
+          }
+        </div>
+        <div class="col-md-2">
+          <label for="userId" class="pb-1 required">User ID</label>
+          <cm-text
+            id="userId"
+            formControlName="UserID"
+            [readonly]="isInquiryMode"
+            (onblur)="onUserIdBlur()"
+            [cmclass]="hasError(headerForm.get('UserID')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.userId"
+          ></cm-text>
+          @if (hasError(headerForm.get('UserID'))) {
+            <span class="text-invalid pt-1">{{ validationError(headerForm.get('UserID'), 'User ID') }}</span>
+          }
+        </div>
+        <div class="col-md-2">
+          <label for="userPassword" class="pb-1">Password</label>
+          <cm-password
+            id="userPassword"
+            formControlName="Password"
+            [readonly]="isInquiryMode"
+            (changed)="onPasswordChanged()"
+            [cmclass]="hasError(headerForm.get('Password')) ? 'form-icon-field-invalid pe-0' : ''"
+            [attr.data-testid]="testIds.password"
+          ></cm-password>
+          @if (hasError(headerForm.get('Password'))) {
+            <span class="text-invalid pt-1">{{ validationError(headerForm.get('Password'), 'Password') }}</span>
+          }
+        </div>
+        <div class="col-md-2 form-icon-wrapper">
+          <label for="userEmployee" class="pb-1">Employee</label>
+          <cm-dictionary
+            id="userEmployee"
+            dictionary="Employees"
+            formControlName="Employee"
+            fieldLabelText="Employee"
+            [readonly]="isInquiryMode"
+            [attr.data-testid]="testIds.employee"
+          ></cm-dictionary>
+        </div>
+        <div class="col-md-2 form-icon-wrapper">
+          <label for="userProvider" class="pb-1">Provider</label>
+          <cm-dictionary
+            id="userProvider"
+            dictionary="Providers"
+            formControlName="Provider"
+            fieldLabelText="Provider"
+            [readonly]="isInquiryMode"
+            [attr.data-testid]="testIds.provider"
+          ></cm-dictionary>
+        </div>
+        <div class="col-md-1 pt-4">
+          <sympl-check-box
+            label="Locked Out"
+            formControlName="LockedOut"
+            [disabled]="isInquiryMode"
+            [attr.data-testid]="testIds.lockedOut"
+          ></sympl-check-box>
+        </div>
+        </div>
+      </div>
+    </div>
+
+    <!--
+      Tabset card. `has-separator="true"` matches system-security and gives the strip the underline the
+      design shows; the `.tabs-container` wrapper is the last link in the height chain before Alloy's own
+      internals (see the .scss).
+    -->
+    <div class="container-fluid no-padding alloybody form-background p-0">
+      <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area mt-2">
+        <div class="tabs-container">
+    <sympl-tabs
+      has-separator="true"
+      has-extended-separator="false"
+      #cmAlloyTabs
+      (selectedTabWithInfo)="onTabSelect($event)"
+      [attr.data-testid]="testIds.tabs"
+    >
+      <sympl-tab
+        [name]="allTabs[0].label"
+        [selected]="activeTabId() === TabId.User"
+        [icon]="isTabValid(TabId.User) ? '' : 'si-alert-triangle'"
+        [attr.data-testid]="testIds.tab + '-' + TabId.User"
+      >
+        <cm-user-definition-user-tab
+          [theForm]="tabForm(TabId.User)"
+          [theModel]="theData?.user"
+          [isInquiry]="isInquiryMode"
+          [submittedInvalid]="submittedInvalid"
+          [functionCode]="functionCode"
+          [roles]="roles()"
+          [dashboards]="dashboards()"
+        ></cm-user-definition-user-tab>
+      </sympl-tab>
+
+      <sympl-tab
+        [name]="allTabs[1].label"
+        [selected]="activeTabId() === TabId.System"
+        [icon]="isTabValid(TabId.System) ? '' : 'si-alert-triangle'"
+        [attr.data-testid]="testIds.tab + '-' + TabId.System"
+      >
+        <cm-user-definition-system-tab
+          [theForm]="tabForm(TabId.System)"
+          [theModel]="theData?.user"
+          [isInquiry]="isInquiryMode"
+          [submittedInvalid]="submittedInvalid"
+          [functionCode]="functionCode"
+          [securities]="securities()"
+          [treeDefinitions]="treeDefinitions()"
+          [excludedNamePrefixes]="excludedTreeBranches"
+          [hasPasswordSecurityOnly]="hasPasswordSecurityOnly()"
+          (treeBuildIncomplete)="onTreeBuildIncomplete($event)"
+        ></cm-user-definition-system-tab>
+      </sympl-tab>
+
+      <sympl-tab
+        [name]="allTabs[2].label"
+        [selected]="activeTabId() === TabId.Facilities"
+        [icon]="isTabValid(TabId.Facilities) ? '' : 'si-alert-triangle'"
+        [attr.data-testid]="testIds.tab + '-' + TabId.Facilities"
+      >
+        <cm-user-definition-facilities-tab
+          [theForm]="tabForm(TabId.Facilities)"
+          [theModel]="theData?.user"
+          [isInquiry]="isInquiryMode"
+          [submittedInvalid]="submittedInvalid"
+          [functionCode]="functionCode"
+          [facilities]="facilities()"
+        ></cm-user-definition-facilities-tab>
+      </sympl-tab>
+
+      <sympl-tab
+        [name]="allTabs[3].label"
+        [selected]="activeTabId() === TabId.Payers"
+        [icon]="isTabValid(TabId.Payers) ? '' : 'si-alert-triangle'"
+        [attr.data-testid]="testIds.tab + '-' + TabId.Payers"
+      >
+        <cm-user-definition-payers-tab
+          [theForm]="tabForm(TabId.Payers)"
+          [theModel]="theData?.user"
+          [isInquiry]="isInquiryMode"
+          [submittedInvalid]="submittedInvalid"
+          [functionCode]="functionCode"
+          [payers]="payers()"
+        ></cm-user-definition-payers-tab>
+      </sympl-tab>
+
+      <sympl-tab
+        [name]="allTabs[4].label"
+        [selected]="activeTabId() === TabId.Indicators"
+        [icon]="isTabValid(TabId.Indicators) ? '' : 'si-alert-triangle'"
+        [attr.data-testid]="testIds.tab + '-' + TabId.Indicators"
+      >
+        <cm-user-definition-indicators-tab
+          [theForm]="tabForm(TabId.Indicators)"
+          [theModel]="theData?.user"
+          [isInquiry]="isInquiryMode"
+          [submittedInvalid]="submittedInvalid"
+          [functionCode]="functionCode"
+          [indicators]="indicators()"
+          [focusStudies]="focusStudies()"
+        ></cm-user-definition-indicators-tab>
+      </sympl-tab>
+
+      <sympl-tab
+        [name]="allTabs[5].label"
+        [selected]="activeTabId() === TabId.Worklist"
+        [icon]="isTabValid(TabId.Worklist) ? '' : 'si-alert-triangle'"
+        [attr.data-testid]="testIds.tab + '-' + TabId.Worklist"
+      >
+        <cm-user-definition-worklist-tab
+          [theForm]="tabForm(TabId.Worklist)"
+          [theModel]="theData?.user"
+          [isInquiry]="isInquiryMode"
+          [submittedInvalid]="submittedInvalid"
+          [functionCode]="functionCode"
+          [securities]="securities()"
+          [treeDefinitions]="treeDefinitions()"
+          [excludedNamePrefixes]="excludedTreeBranches"
+          [hasPasswordSecurityOnly]="hasPasswordSecurityOnly()"
+          [reviewers]="reviewers()"
+          (treeBuildIncomplete)="onTreeBuildIncomplete($event)"
+        ></cm-user-definition-worklist-tab>
+      </sympl-tab>
+
+      <sympl-tab
+        [name]="allTabs[6].label"
+        [selected]="activeTabId() === TabId.EmailGroups"
+        [icon]="isTabValid(TabId.EmailGroups) ? '' : 'si-alert-triangle'"
+        [attr.data-testid]="testIds.tab + '-' + TabId.EmailGroups"
+      >
+        <cm-user-definition-email-groups-tab
+          [theForm]="tabForm(TabId.EmailGroups)"
+          [theModel]="theData?.user"
+          [isInquiry]="isInquiryMode"
+          [submittedInvalid]="submittedInvalid"
+          [functionCode]="functionCode"
+          [emailGroups]="emailGroups()"
+        ></cm-user-definition-email-groups-tab>
+      </sympl-tab>
+    </sympl-tabs>
+        </div>
+      </div>
+    </div>
+  </form>
+    </div>
+  </div>
+
+  <!--
+    Outside the scroll container, a direct child of the page: that gives the footer host real height, lets
+    the scrolling body above take the rest, and keeps the action strip visible. The .scss also puts
+    cm-form-footer's `.position-absolute` band back into flow, which it must be in a flex-column shell —
+    same fix, and same reason, as system-security.component.scss.
+  -->
+  <div class="user-definition__footer">
+    <cm-form-footer
+      [mode]="isInquiryMode ? 'inquiry' : 'edit'"
+      [disabled]="saveInFlight()"
+      (save)="onSave($event)"
+      (cancelled)="onCancel()"
+      [attr.data-testid]="testIds.footer"
+    ></cm-form-footer>
+  </div>
+</div>

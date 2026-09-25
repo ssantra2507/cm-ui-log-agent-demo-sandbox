@@ -1,0 +1,48 @@
+// No PrimeNG theme is loaded app-wide — this project skins PrimeNG's structural CSS itself — so the
+// tri-state checkbox has no border or fill out of the box and the indeterminate state would be
+// invisible. The rules below are the same ones the Comments Security Maintenance tree already uses
+// (src/cm-system-management/system-security/tabs/secure-comments/secure-comments.component.scss), kept
+// consistent on purpose: the two security trees in the product must not look different.
+:host {
+  display: block;
+  min-height: 0;
+}
+
+::ng-deep .security-tree {
+  .p-tree {
+    border: 0.063rem solid var(--alloy-alias-color-border-subtle);
+    border-radius: 0.25rem;
+    padding: 0.5rem;
+    max-height: 26rem;
+    overflow: auto;
+  }
+
+  .p-checkbox-box {
+    width: 1.125rem;
+    height: 1.125rem;
+    border: 1px solid var(--alloy-alias-color-border-default, #627388);
+    border-radius: 0.2rem;
+    background-color: var(--alloy-alias-color-background-light, #fff);
+    margin-left: 0.4rem;
+
+    &.p-highlight,
+    &.p-indeterminate {
+      background-color: var(--alloy-alias-color-background-secondary-strong, #1a846b);
+      border-color: var(--alloy-alias-color-border-secondary-strong, #1a846b);
+    }
+
+    .p-checkbox-icon {
+      color: #fff;
+      font-size: 0.75rem;
+    }
+  }
+
+  // PrimeNG's tree.css leaves these unsized, so a row shrink-wraps to its label and the hover
+  // highlight stops short of the panel's right edge.
+  .p-tree-container,
+  .p-treenode,
+  .p-treenode-children,
+  .p-treenode-content {
+    width: 100%;
+  }
+}

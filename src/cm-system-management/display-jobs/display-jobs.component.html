@@ -171,8 +171,9 @@
       @if (usersTab) {
         <cm-display-jobs-session-panel
           [session]="usersTab.selectedSession()"
-          [canOpenUserDefinition]="false"
+          [canOpenUserDefinition]="canOpenUserDefinition"
           [isBusy]="usersTab.isBusy()"
+          (openUserDefinition)="onOpenUserDefinition($event)"
           (closePanel)="usersTab.selectSession(null)"
           (messageUser)="usersTab.onMessageUser($event)"
           (messageAllUsers)="usersTab.onMessageAllUsers()"

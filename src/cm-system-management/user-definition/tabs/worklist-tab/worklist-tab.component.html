@@ -1,0 +1,45 @@
+<div
+  class="container-fluid form-section text-wrap pt-1 over-flow-x-hidden"
+  [formGroup]="theForm"
+  [attr.data-testid]="testIds.root"
+>
+  <div class="row">
+    <div class="col-md-7">
+      <div class="user-definition-section">
+        <div class="user-definition-section-title">Worklist functions</div>
+        @if (hasPasswordSecurityOnly) {
+          <sympl-message-bar
+            type="info"
+            message="Your access to User Definition covers password maintenance only. This user's worklist functions are left unchanged when you save."
+          ></sympl-message-bar>
+        } @else {
+          <cm-worklist-security-tree
+            [securities]="securities"
+            [treeDefinitions]="treeDefinitions"
+            [selectedSecurityOIDs]="theForm.get('WorklistOIDs')?.value ?? []"
+            [disabled]="isInquiry"
+            [excludedNamePrefixes]="excludedNamePrefixes"
+            [testId]="testIds.tree"
+            (selectedSecurityOIDsChange)="onWorklistChange($event)"
+            (buildIncomplete)="treeBuildIncomplete.emit($event)"
+          ></cm-worklist-security-tree>
+        }
+      </div>
+    </div>
+    <div class="col-md-5">
+      <div class="user-definition-section">
+        <cm-access-grid
+          label="Reviewer Restrictions"
+          itemLabel="Reviewer"
+          searchPlaceholder="Search employees"
+          [showAllToggle]="false"
+          [items]="reviewers"
+          [selectedOIDs]="theForm.get('ReviewerOIDs')?.value ?? []"
+          [disabled]="isInquiry"
+          [testId]="testIds.reviewers"
+          (selectedOIDsChange)="onReviewersChange($event)"
+        ></cm-access-grid>
+      </div>
+    </div>
+  </div>
+</div>

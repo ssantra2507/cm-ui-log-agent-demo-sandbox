@@ -1,0 +1,91 @@
+<div
+  class="container-fluid form-section text-wrap pt-1 over-flow-x-hidden"
+  [formGroup]="theForm"
+  [attr.data-testid]="testIds.root"
+>
+  <div class="row">
+    <div class="col-md-12 basic-info-helper">
+      <span class="text-nowrap">* Asterisks indicate required fields.</span>
+      <span class="ms-3">Edits are not saved until you either 'Save' or 'Save &amp; close'.</span>
+    </div>
+  </div>
+
+  <div class="user-definition-section">
+    <div class="user-definition-section-title">Account settings</div>
+    <div class="row">
+      <div class="col-md-3 form-icon-wrapper">
+        <label for="privacyProfile" class="pb-1">Privacy Profile</label>
+        <cm-dictionary
+          id="privacyProfile"
+          dictionary="PrivacyProfile"
+          formControlName="PrivacyProfile"
+          fieldLabelText="Privacy Profile"
+          [readonly]="isInquiry"
+          [attr.data-testid]="testIds.privacyProfile"
+        ></cm-dictionary>
+      </div>
+      <div class="col-md-3">
+        <label for="emailAddress" class="pb-1">E-mail Address</label>
+        <cm-text
+          id="emailAddress"
+          formControlName="EMailAddress"
+          [readonly]="isInquiry"
+          [cmclass]="hasError(theForm.get('EMailAddress')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.email"
+        ></cm-text>
+        @if (hasError(theForm.get('EMailAddress'))) {
+          <span class="text-invalid pt-1">{{ validationError(theForm.get('EMailAddress'), 'E-mail Address') }}</span>
+        }
+      </div>
+      <div class="col-md-3 pt-4">
+        <sympl-check-box
+          label="User Can Change Password"
+          formControlName="AllowUserToChangePassword"
+          [disabled]="isInquiry"
+          [attr.data-testid]="testIds.canChangePassword"
+        ></sympl-check-box>
+      </div>
+      <div class="col-md-3 pt-4">
+        <sympl-check-box
+          label="Enable Patient Level Security"
+          formControlName="PatientLvlSecurity"
+          [disabled]="isInquiry"
+          [attr.data-testid]="testIds.patientLevelSecurity"
+        ></sympl-check-box>
+      </div>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="col-md-6">
+      <div class="user-definition-section">
+        <cm-access-grid
+          label="Roles"
+          itemLabel="Role"
+          searchPlaceholder="Search roles"
+          [showAllToggle]="false"
+          [items]="roles"
+          [selectedOIDs]="theForm.get('RoleOIDs')?.value ?? []"
+          [disabled]="isInquiry"
+          [testId]="testIds.roles"
+          (selectedOIDsChange)="onRolesChange($event)"
+        ></cm-access-grid>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="user-definition-section">
+        <cm-access-grid
+          label="Dashboard access"
+          itemLabel="Dashboard"
+          searchPlaceholder="Search dashboards"
+          [showAllToggle]="false"
+          [items]="dashboards"
+          [selectedOIDs]="theForm.get('DashboardOIDs')?.value ?? []"
+          [disabled]="isInquiry"
+          [testId]="testIds.dashboards"
+          (selectedOIDsChange)="onDashboardsChange($event)"
+        ></cm-access-grid>
+      </div>
+    </div>
+  </div>
+</div>

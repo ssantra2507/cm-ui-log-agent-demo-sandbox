@@ -1,0 +1,64 @@
+<div
+  class="container-fluid form-section text-wrap pt-1 over-flow-x-hidden"
+  [formGroup]="theForm"
+  [attr.data-testid]="testIds.root"
+>
+  <div class="user-definition-section">
+    <div class="row">
+      <div class="col-md-3">
+        <sympl-check-box
+          label="System Manager"
+          formControlName="SystemManager"
+          [disabled]="isInquiry || hasPasswordSecurityOnly"
+          [attr.data-testid]="testIds.systemManager"
+        ></sympl-check-box>
+      </div>
+      <div class="col-md-3">
+        <sympl-check-box
+          label="Allow Emergency Access"
+          formControlName="AllowEmergencyAccess"
+          [disabled]="isInquiry"
+          [attr.data-testid]="testIds.emergencyAccess"
+        ></sympl-check-box>
+      </div>
+    </div>
+  </div>
+
+  @if (hasPasswordSecurityOnly) {
+    <!--
+      Legacy hides the trees entirely for a PASSWORD-CHANGE-only administrator and leaves the record's
+      securities alone on save. Saying so is better than an empty panel the user might read as "this user
+      has no securities" and then save over.
+    -->
+    <sympl-message-bar
+      type="info"
+      message="Your access to User Definition covers password maintenance only. This user's securities are shown to no one here and are left unchanged when you save."
+    ></sympl-message-bar>
+  } @else {
+    <div class="user-definition-section">
+      <div class="user-definition-section-title">Securities</div>
+      @if (theForm.get('SystemManager')?.value === true) {
+        <!--
+          The checkbox is a REPLACEMENT for the tree, not a select-all over it: when it is checked the
+          save writes the single SYSTEM MANAGER security and nothing else. The tree is therefore hidden
+          rather than shown fully ticked, which would imply its contents are what persists.
+        -->
+        <sympl-message-bar
+          type="info"
+          message="System Manager grants every function. Individual securities do not apply while it is selected."
+        ></sympl-message-bar>
+      } @else {
+        <cm-system-security-tree
+          [securities]="securities"
+          [treeDefinitions]="treeDefinitions"
+          [selectedSecurityOIDs]="theForm.get('SecurityOIDs')?.value ?? []"
+          [disabled]="isInquiry"
+          [excludedNamePrefixes]="excludedNamePrefixes"
+          [testId]="testIds.tree"
+          (selectedSecurityOIDsChange)="onSecuritiesChange($event)"
+          (buildIncomplete)="treeBuildIncomplete.emit($event)"
+        ></cm-system-security-tree>
+      }
+    </div>
+  }
+</div>

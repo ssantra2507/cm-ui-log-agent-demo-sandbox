@@ -1,0 +1,148 @@
+@use 'src/cm-app/commonmixins' as *;
+
+/*
+ * Scroll containment + page gutter for the User Definition list shell.
+ *
+ * The chain below is copied from display-jobs.component.scss (itself copied from
+ * files-and-interfaces.component.scss) and every link is load-bearing: the title row and search toolbar
+ * stay put while only the grid body scrolls. That needs an unbroken `flex: 1 1 auto; min-height: 0` chain
+ * from the page root down to the grid, because a flex child's default `min-height: auto` lets it grow past
+ * its parent and hands the scrollbar to the page instead of the grid.
+ *
+ * Deliberately NO `calc(100dvh - …)` anywhere: a page fragment that guesses at the shell's chrome is the
+ * defect `feedback_no_height_arithmetic.md` records, and retuning the subtrahend is the same defect with a
+ * new value. The bound comes from layout's `.content-wrapper { height: calc(100dvh - 85px) }`, which the
+ * host picks up with `height: 100%`.
+ */
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.user-definition-list-page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
+}
+
+.user-definition-list-content {
+  flex: 1 1 auto;
+  min-height: 0;
+
+  /*
+   * The page gutter. Every page-level component defines its own copy of this class — 3.5rem is the
+   * app-wide value used by Dictionary Maintenance, DataVision and File Structure Explorer. Without it the
+   * title and grid sit flush against the window edge, which is what made this screen look unlike the rest
+   * of the app.
+   */
+  .padding-content {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding-left: 3.5rem !important;
+    padding-right: 3.5rem !important;
+    /* Clears the app shell's pinned open-items pill strip (footer.component.scss, 38px at >=768px). */
+    padding-bottom: 0.75rem;
+  }
+}
+
+/* `overflow: hidden`, not `auto`: the only thing that scrolls here is the grid's own body. */
+.form-background {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+
+  .form-area {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+}
+
+.user-definition-list {
+  &__toolbar {
+    flex: 0 0 auto;
+    gap: 0.75rem;
+    padding-bottom: 0.75rem;
+  }
+
+  /*
+   * The design's search box is ~21rem, not a half-page Bootstrap column. Capped here rather than with a
+   * `col-md-*` so the Create button stays hard against the trailing edge at every width.
+   */
+  &__search {
+    display: block;
+    width: 100%;
+    max-width: 21rem;
+  }
+
+  &__count {
+    flex: 0 0 auto;
+    padding-bottom: 0.5rem;
+    color: var(--alloy-alias-color-text-subtle, #5b6770);
+    font-size: 0.8125rem;
+  }
+
+  /* The box that bounds the table's height, and so the one the grid mixin is @include-d into. */
+  &__grid {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  &__sortable {
+    cursor: pointer;
+    user-select: none;
+  }
+
+  &__row {
+    cursor: pointer;
+  }
+
+  &__actions-col {
+    width: 10rem;
+  }
+
+  /* Paired with the <td>'s `text-truncate`: without a width to truncate against it never ellipsises. */
+  .text-truncate {
+    max-width: 0;
+  }
+
+  /*
+   * The name reads as a link, per the design. A span styled as one rather than an <a>: the whole row is
+   * the click target, so a real anchor would introduce a second, competing navigation with its own href.
+   */
+  &__link {
+    color: var(--alloy-alias-color-text-link, #00696b);
+    font-weight: 500;
+  }
+}
+
+/*
+ * The flex/height chain that gives `scrollHeight="flex"` a real box to measure, plus virtual-scroll's
+ * border handling (row borders become box-shadows so CDK's translateY row math never drifts). The row
+ * height argument must stay in step with the template's [virtualScrollItemSize].
+ */
+.user-definition-list__grid {
+  @include virtualScrollGrid('user-definition-list-grid', 40px);
+}
+
+/* Row hover tint, matching the other System Management grids (display-jobs.component.scss). */
+::ng-deep .user-definition-list-grid {
+  .p-datatable-tbody > tr:hover > td {
+    background-color: var(--alloy-alias-color-background-primary-subtle) !important;
+  }
+}

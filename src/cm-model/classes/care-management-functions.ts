@@ -1421,6 +1421,48 @@ export class CMFunctionsTree {
     },
   };
 
+  /**
+   * User Definition — legacy SystemManager/UserDefinition.vb with Context.User
+   * (MainMDI/GetFormInstance.vb:618, `Case "DP"`).
+   *
+   * **`DP` only: there is no Inquiry sibling.** `USRDEFE`/`USRDEFI` do not exist in `MidasFunctions` in
+   * either repo, and no `DPI` exists either — so `IDView` is deliberately absent, exactly as SD/SCM/CS
+   * above. The consequence is real and is recorded on the component: `getViewFromEdit('DP')` returns `''`,
+   * so the locked-record modal's "Open as Read-Only" branch cannot relaunch under an inquiry code and the
+   * user gets "Available in desktop application only" instead. Read-only is driven by the GET payload's
+   * own `LockMessage` instead (launch-paths-pattern.md §3(g)).
+   *
+   * `FeatureLevel.System` pins `Navigation`'s pre-navigation `lockCheckID` to the constant 1, so that check
+   * always passes here and contributes nothing — the same arrangement every other System Management screen
+   * uses, and the reason the payload's `LockMessage` is the only real contention signal.
+   *
+   * `GetPillKey` returns the **bare function code**, which is the *list* pill's key, and it must stay that
+   * way: a mega-menu or Favorites launch resolves its target pill through `Navigation`, which calls this
+   * with `patientOID = 0` (there is no patient at `FeatureLevel.System`), and that launch has to re-focus
+   * the list. Baking the OID slot in here would make the menu's key `DP|0` — the same key a *new user*
+   * detail pill would take — so a menu click would reopen the half-finished new-user form instead of the
+   * list.
+   *
+   * The detail view therefore builds its own key by appending the record (`DP|123`, or `DP|new`) rather
+   * than overloading this slot — see `user-definition.component.ts`'s `initializePageTracking`. That
+   * separation matters because `getOrInitializePill` tries route first but falls through to a componentKey
+   * lookup when the route does *not* match, so a detail view sharing the bare `DP` key opened *inside the
+   * list's pill* instead of its own.
+   */
+  public static UserDefinition: CMModuleFunction = {
+    IDEdit: MidasFunctions.DP,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/user-definition/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.DP],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
   public static MessageBoard: CMModuleFunction = {
     IDEdit: MidasFunctions.MBALL,
     FeatureLevel: FeatureLevel.System,
@@ -2653,6 +2695,21 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.MPS,
       ClickAction: 'openDefaultRouteFunction',
     },
+    // User Definition (DP). Required for the same three reasons the rows above document:
+    // `isFunctionSupported(DP)` must be true or `routeToPage` refuses to navigate; `getFavoriteListDataForItem`
+    // reads THIS list, so without the row the Favorites rail silently drops the item while the mega menu
+    // keeps working (CF-023); and the mega-menu leaf below resolves its DisplayName from here.
+    //
+    // No `AlternateFunctionCodes`: DP is the only code this screen has. Its Inquiry counterpart does not
+    // exist in MidasFunctions — see the CMFunctionsTree.UserDefinition comment.
+    //
+    // No `inDevelopmentStatus`: an absent flag defaults to EnvironmentType.Production, so the entry ships
+    // visible.
+    {
+      DisplayName: 'User Definition',
+      FunctionCode: MidasFunctions.DP,
+      ClickAction: 'openDefaultRouteFunction',
+    },
   ];
 
   /** Care Management Functions class constructor */
@@ -3174,11 +3231,22 @@ export class CareManagementFunctions {
         FunctionCode: MidasFunctions.SD,
         DisplayName: 'System/User Securities',
         icon: 'si-shield',
-        AlternateFunctionCodes: [MidasFunctions.SCM, MidasFunctions.CS],
+        // DP (User Definition) joins the GROUP's alternates so a user who holds only DP still sees the
+        // group at all — traverseCMFunctionForAccess tests the group node and its leaves independently.
+        // It is NOT added to the System Security leaf's alternates: that leaf is one screen with three
+        // tabs, and substituting DP into it would land a DP-only user on the wrong screen. User Definition
+        // is a separate destination and gets its own leaf below.
+        AlternateFunctionCodes: [MidasFunctions.SCM, MidasFunctions.CS, MidasFunctions.DP],
         SubMenus: [
           {
             FunctionCode: MidasFunctions.SD,
             AlternateFunctionCodes: [MidasFunctions.SCM, MidasFunctions.CS],
+          },
+          // User Definition (18.20). Its own leaf, with no alternates — DP is the form's only code, and
+          // Role Definition (ROLEDF, 18.22) will add a third leaf here rather than becoming an alternate
+          // of this one: the two are different screens over the same UserDefn record.
+          {
+            FunctionCode: MidasFunctions.DP,
           },
         ],
       },

@@ -1,0 +1,54 @@
+@use 'src/cm-app/commonmixins' as *;
+
+.access-grid {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: 0.5rem;
+  }
+
+  &__title {
+    font-weight: 600;
+    color: var(--alloy-alias-color-text-strong);
+  }
+
+  &__search {
+    flex: 0 1 16rem;
+  }
+
+  /*
+    Definite-height scroll region. See permission-access-grid.component.scss for the full reasoning: a
+    virtual-scroll p-table with `scrollHeight="flex"` measures THIS element, and a tab-body fragment has no
+    definite-height ancestor to borrow one from, so without a fixed bound here plus the mixin below the
+    table collapses to zero and renders nothing.
+
+    18rem rather than 20rem — this grid is one column narrower and several of these (Roles, Dashboards,
+    Restrictions) share a tab, so each gets a slightly shorter window.
+  */
+  &__body {
+    height: 18rem;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+
+    // Row height here must stay equal to [virtualScrollItemSize]="36" in the template.
+    @include virtualScrollGrid('access-grid__table', 36px);
+  }
+
+  // The checkbox column is sized to the control so long item names get the remaining width; without
+  // it the name column collapses and every row needs its tooltip to be readable (CF-022).
+  &__check-col {
+    width: 6rem;
+  }
+
+  .text-truncate {
+    max-width: 0;
+  }
+}

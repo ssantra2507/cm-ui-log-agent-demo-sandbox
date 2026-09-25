@@ -1,0 +1,1373 @@
+import { CommonModule } from '@angular/common';
+import {
+  AfterViewInit,
+  ChangeDetectorRef,
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  OnDestroy,
+  OnInit,
+  ViewEncapsulation,
+  computed,
+  signal,
+} from '@angular/core';
+import { FormsModule, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
+import { ToastrService } from 'ngx-toastr';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
+
+import { AccessLogAction, MidasFunctions } from 'projects/cm-midas-api';
+import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
+import { ModalResponseButton } from 'src/cm-core/classes/utilities';
+import { CMValidators } from 'src/cm-core/classes/validators';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
+import { FormFooterComponent, FormHeaderComponent } from 'src/cm-core/layout/public_api';
+import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import { SYSTEM_MANAGER_SECURITY_OID } from 'src/cm-core/system-security/public_api';
+import { HelpService } from 'src/cm-help/service/help.service';
+import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
+import {
+  DictTermRef,
+  USER_DEFINITION_TABS,
+  UserDefinitionEntity,
+  UserDefinitionLookup,
+  UserDefinitionLookupItem,
+  UserDefinitionStorageEntity,
+  UserDefinitionTabDescriptor,
+  UserDefinitionTabId,
+  UserDefnRecord,
+  UserDefnSystemSecurity,
+  UserDefnTreeNodeDefinition,
+} from 'src/cm-model/user-definition';
+import { AccessLogService } from 'src/cm-services/core/accesslog.service';
+import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
+import { LoaderService } from 'src/cm-services/core/loader.service';
+import { RulesService } from 'src/cm-services/core/rules.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import {
+  AuthenticationService,
+  CoreService,
+  LockingService,
+  OpenitemsService,
+  PatientService,
+} from 'src/cm-services/public-api';
+import { UserDefinitionService } from 'src/cm-services/system-management/user-definition.service';
+import { UserDefinitionEmailGroupsTabComponent } from './tabs/email-groups-tab/email-groups-tab.component';
+import { UserDefinitionFacilitiesTabComponent } from './tabs/facilities-tab/facilities-tab.component';
+import { UserDefinitionIndicatorsTabComponent } from './tabs/indicators-tab/indicators-tab.component';
+import { UserDefinitionPayersTabComponent } from './tabs/payers-tab/payers-tab.component';
+import { UserDefinitionSystemTabComponent } from './tabs/system-tab/system-tab.component';
+import { UserDefinitionUserTabComponent } from './tabs/user-tab/user-tab.component';
+import { UserDefinitionWorklistTabComponent } from './tabs/worklist-tab/worklist-tab.component';
+import { UserDefinitionTestIds } from './user-definition.testids';
+
+/**
+ * The masked placeholder shown in the Password box for an active user.
+ *
+ * Legacy's `msDummyPsw` is 14 X's plus an ASCII-1 terminator so that a literal 14 X's is still a usable
+ * password (UserDefinition.vb:3283-3284). The same trick is not needed here — the client sends
+ * `NewPassword: null` when the box still holds this exact value, so the *identity* of the string is what
+ * signals "unchanged", not its content — but the length is kept so the field looks the same as legacy's.
+ */
+const PASSWORD_PLACEHOLDER = '\u0001XXXXXXXXXXXXXX';
+
+/**
+ * Node-name prefixes excluded from both security trees. Seeker is out of scope for this migration, so its
+ * branch is not rendered — see the engg-task's divergence table. An excluded security a record already
+ * holds is still round-tripped, so hiding the branch never revokes it.
+ */
+const EXCLUDED_TREE_BRANCHES = ['seeker'];
+
+/**
+ * System Management -> System/User Securities -> **User Definition** (detail view).
+ *
+ * Legacy: `SystemManager/UserDefinition.vb` instantiated with `ServerClasses.Context.User`
+ * (`MainMDI/GetFormInstance.vb:618`, `Case "DP"`).
+ *
+ * ### Function code: `DP`, single, no Inquiry sibling
+ * The engg-task specified `USRDEFE`/`USRDEFI`; neither exists in `MidasFunctions` in either repo. The real
+ * code is `DP` (and `ROLEDF` for Role Definition, which is 18.22). There is **no `DPI`**, so:
+ * - `CMFunctionsTree.UserDefinition` declares `IDEdit` only. `getViewFromEdit('DP')` therefore returns
+ *   `''`, which means the locked-record modal's **"Open as Read-Only"** relaunch cannot resolve an inquiry
+ *   code and the user gets *"Available in desktop application only"* instead
+ *   (`launch-paths-pattern.md` §3(g) consequence 1). That is faithful to legacy, which has one code and
+ *   converts the *form* rather than the function — but it is a real limitation and is recorded here rather
+ *   than papered over.
+ * - Read-only is driven by the GET's `LockMessage`, the same arrangement `SystemSecurityController`
+ *   documents for SD/SCM/CS.
+ *
+ * ### The lock
+ * `UserDefnGet` **takes the lock** and returns `LockID`/`LockMessage`; legacy calls `HandleLockInfo` with
+ * them immediately (UserDefinition.vb:3257). `UserOID = 0` is also the new-record call, and a non-empty
+ * `LockMessage` on *that* is legacy's abort-the-Add condition (:3661-3670) — mirrored by
+ * {@link handleLockInfo} refusing the load for a new entry, exactly as `ModuleBaseForm.HandleLockInfo`
+ * does with *"Data cannot be entered at this time."*. The lock is released through
+ * {@link cleanupPage}, which every exit path reaches.
+ *
+ * Because `FeatureLevel.System` pins `Navigation`'s pre-navigation `lockCheckID` to the constant `1`
+ * (`navigation.ts`), that check always passes here and contributes nothing — the payload's own
+ * `LockMessage` is the only real contention signal, so it is surfaced in a persistent message bar *and* a
+ * one-per-session modal rather than silently degrading the form (CF-024's third mechanism).
+ */
+@Component({
+  selector: 'cm-user-definition',
+  standalone: true,
+  // Alloy <sympl-tabs> needs unencapsulated styles for the tab chrome, as system-security does.
+  encapsulation: ViewEncapsulation.None,
+  templateUrl: './user-definition.component.html',
+  styleUrls: ['./user-definition.component.scss'],
+  imports: [
+    CommonModule,
+    FormsModule,
+    ReactiveFormsModule,
+    AlloyFormsModule,
+    NgxSpinnerModule,
+    CmCoreModule,
+    FormHeaderComponent,
+    FormFooterComponent,
+    SelectFirstInvalidDirective,
+    UserDefinitionUserTabComponent,
+    UserDefinitionSystemTabComponent,
+    UserDefinitionFacilitiesTabComponent,
+    UserDefinitionPayersTabComponent,
+    UserDefinitionIndicatorsTabComponent,
+    UserDefinitionWorklistTabComponent,
+    UserDefinitionEmailGroupsTabComponent,
+  ],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+})
+export class UserDefinitionComponent
+  extends ModuleComponent<UserDefinitionEntity, UserDefinitionStorageEntity>
+  implements OnInit, AfterViewInit, OnDestroy
+{
+  readonly testIds = UserDefinitionTestIds.detail;
+  readonly TabId = UserDefinitionTabId;
+  readonly allTabs = USER_DEFINITION_TABS;
+  readonly excludedTreeBranches = EXCLUDED_TREE_BRANCHES;
+
+  protected readonly activeTabId = signal<UserDefinitionTabId>(USER_DEFINITION_TABS[0].id);
+  protected readonly lockMessage = signal('');
+  protected readonly saveInFlight = signal(false);
+
+  /** Reference data for the two security trees. */
+  protected readonly securities = signal<UserDefnSystemSecurity[]>([]);
+  protected readonly treeDefinitions = signal<UserDefnTreeNodeDefinition[]>([]);
+  protected readonly hasPasswordSecurityOnly = signal(false);
+
+  /** The dictionary-backed pick lists, one signal per surface. */
+  protected readonly roles = signal<UserDefinitionLookupItem[]>([]);
+  protected readonly dashboards = signal<UserDefinitionLookupItem[]>([]);
+  protected readonly facilities = signal<UserDefinitionLookupItem[]>([]);
+  protected readonly payers = signal<UserDefinitionLookupItem[]>([]);
+  protected readonly indicators = signal<UserDefinitionLookupItem[]>([]);
+  protected readonly focusStudies = signal<UserDefinitionLookupItem[]>([]);
+  protected readonly emailGroups = signal<UserDefinitionLookupItem[]>([]);
+  protected readonly reviewers = signal<UserDefinitionLookupItem[]>([]);
+
+  /** The record as loaded, so every member the UI does not render survives the save. */
+  protected loadedUser: UserDefnRecord | null = null;
+
+  /**
+   * True when the loaded record is deactivated — legacy's test, verbatim: `UserID` is blank
+   * (UserDefinition.vb:3282-3288). Not `LockedOut`, which is an independent flag deactivation never
+   * touches, and not a separate "Active" boolean (the record has one, but legacy derives the state from
+   * `UserID` and so does this).
+   */
+  protected readonly isDeactivated = signal(false);
+
+  private userOID = 0;
+  private copyFromOID = 0;
+  private lockId = 0;
+  private lockMessageShown = false;
+  private loaded = false;
+
+  /**
+   * The plaintext the user typed, or `null` while the masked placeholder is untouched. Held here rather
+   * than read off the control at save time so the three legacy branches stay distinguishable: the control
+   * cannot tell "never touched" from "retyped the placeholder".
+   */
+  private newPassword: string | null = null;
+
+  /** True after Deactivate, so the footer offers the reactivation affordance instead. */
+  protected readonly showActivateHint = signal(false);
+
+  protected readonly activeTabDescriptor = computed<UserDefinitionTabDescriptor | undefined>(() =>
+    this.allTabs.find((tab) => tab.id === this.activeTabId())
+  );
+
+  /**
+   * Deactivate is offered only for a saved, currently-active record in edit mode. Legacy's
+   * `btnAddActDeact` shows "Deactivate" only once `dicDesc.OID <> 0` (:3632-3638) and disables it outright
+   * on an already-deactivated record (:3288). A `computed()`, not a getter — the standards forbid a
+   * template-bound getter doing real work.
+   */
+  protected readonly showDeactivate = computed(
+    () => !this.isInquiryMode && this.userOID > 0 && !this.isDeactivated()
+  );
+
+  constructor(
+    authenticationService: AuthenticationService,
+    patientService: PatientService,
+    fb: UntypedFormBuilder,
+    router: Router,
+    route: ActivatedRoute,
+    toastr: ToastrService,
+    modalService: BsModalService,
+    openItemsService: OpenitemsService,
+    customValidators: CMValidators,
+    lockingService: LockingService,
+    cd: ChangeDetectorRef,
+    coreService: CoreService,
+    accesslogService: AccessLogService,
+    fieldRulesService: FieldRulesService,
+    loaderService: LoaderService,
+    rulesService: RulesService,
+    spinner: NgxSpinnerService,
+    helpService: HelpService,
+    toastService: ToastNotificationService,
+    private readonly userDefinitionService: UserDefinitionService
+  ) {
+    super(
+      authenticationService,
+      patientService,
+      fb,
+      router,
+      route,
+      toastr,
+      modalService,
+      openItemsService,
+      customValidators,
+      lockingService,
+      cd,
+      coreService,
+      accesslogService,
+      fieldRulesService,
+      loaderService,
+      rulesService,
+      spinner,
+      CMFunctionsTree.UserDefinition,
+      helpService,
+      toastService
+    );
+    this.formName = 'User Definition';
+  }
+
+  // ---------------------------------------------------------------------------
+  // Form construction
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Root group: a `Header` group plus one group per tab.
+   *
+   * Called **twice** — the base constructor runs `this.theForm = this.getReactiveForm()` before this
+   * subclass's field initializers exist, so the first call must be harmless. `allTabs` is a `readonly`
+   * class field and is undefined at that point, which is the guard.
+   *
+   * The header lives in its own group rather than loose on the root so `getTabReferences` can map every
+   * control name to a tab index without the header's names colliding with a tab's.
+   */
+  protected override getReactiveForm(): UntypedFormGroup {
+    if (!this.allTabs) {
+      return this.fb.group({});
+    }
+
+    const cv = this.customValidators;
+
+    return this.fb.group({
+      Header: this.fb.group({
+        // Legacy runs MandatoryValidator over Name and UserID (and clears both when deactivating).
+        Name: ['', [Validators.required, cv.noInvalidCacheCharacters()]],
+        UserID: ['', [Validators.required, cv.noInvalidCacheCharacters()]],
+        // Legacy's password rule is SetInvalidCharacters(txtPassword, "~\^") — which is EXACTLY the set
+        // noInvalidCacheCharacters() blocks (^ ~ \). So the shared validator is the legacy rule here, not
+        // a codebase-standard addition on top of it. Requiredness is applied dynamically in
+        // applyPasswordMandatory(): legacy only mandates the password when NetworkID is blank.
+        Password: ['', [cv.noInvalidCacheCharacters()]],
+        Employee: [null],
+        Provider: [null],
+        LockedOut: [false],
+        SSOLogin: ['', [cv.noInvalidCacheCharacters()]],
+      }),
+      [UserDefinitionTabId.User]: this.fb.group({
+        PrivacyProfile: [null],
+        EMailAddress: ['', [cv.emailValidator(), cv.noInvalidCacheCharacters()]],
+        AllowUserToChangePassword: [false],
+        PatientLvlSecurity: [false],
+        RoleOIDs: [[] as number[]],
+        DashboardOIDs: [[] as number[]],
+      }),
+      [UserDefinitionTabId.System]: this.fb.group({
+        SystemManager: [false],
+        AllowEmergencyAccess: [false],
+        SecurityOIDs: [[] as number[]],
+      }),
+      [UserDefinitionTabId.Facilities]: this.fb.group({
+        AllEntry: [false],
+        AllInquiry: [false],
+        AllReporting: [false],
+        EntryOIDs: [[] as number[]],
+        InquiryOIDs: [[] as number[]],
+        ReportingOIDs: [[] as number[]],
+      }),
+      [UserDefinitionTabId.Payers]: this.fb.group({
+        AllEntry: [false],
+        AllInquiry: [false],
+        EntryOIDs: [[] as number[]],
+        InquiryOIDs: [[] as number[]],
+      }),
+      [UserDefinitionTabId.Indicators]: this.fb.group({
+        IndicatorOIDs: [[] as number[]],
+        FocusOIDs: [[] as number[]],
+      }),
+      [UserDefinitionTabId.Worklist]: this.fb.group({
+        WorklistOIDs: [[] as number[]],
+        ReviewerOIDs: [[] as number[]],
+      }),
+      [UserDefinitionTabId.EmailGroups]: this.fb.group({
+        EmailGroupOIDs: [[] as number[]],
+      }),
+    });
+  }
+
+  /**
+   * Control name -> tab index, so `processInvalidSave` can name the offending tab and switch to it.
+   * Header controls map to index 0: the header is always visible, so landing on the first tab is the
+   * closest thing to "where the bad field is".
+   */
+  protected override getTabReferences(): { ByField; ByTab? } {
+    const byField: Record<string, number> = {};
+    if (!this.allTabs || !this.theForm) {
+      return { ByField: byField };
+    }
+
+    const header = this.theForm.get('Header') as UntypedFormGroup;
+    for (const controlName of Object.keys(header?.controls ?? {})) {
+      byField[controlName] = 0;
+    }
+
+    this.allTabs.forEach((tab, index) => {
+      const group = this.tabForm(tab.id);
+      for (const controlName of Object.keys(group?.controls ?? {})) {
+        byField[controlName] = index;
+      }
+    });
+
+    return { ByField: byField };
+  }
+
+  /**
+   * Required by `ModuleComponent`. Nothing to normalise here: {@link buildPayload} composes the record
+   * explicitly from the form rather than mutating `theData` in place, so there is no half-written state for
+   * a post-save pass to tidy up.
+   */
+  protected cleanUpForm(): void {
+    // Intentionally empty — see the doc comment.
+  }
+
+  protected tabForm(tabId: UserDefinitionTabId): UntypedFormGroup {
+    return this.theForm?.get(tabId) as UntypedFormGroup;
+  }
+
+  protected get headerForm(): UntypedFormGroup {
+    return this.theForm?.get('Header') as UntypedFormGroup;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Lifecycle
+  // ---------------------------------------------------------------------------
+
+  ngOnInit(): void {
+    // A Favorite / mega-menu click can re-navigate to this same path with a different OID; without this
+    // Angular reuses the instance and ngOnInit never re-runs. Mirrors system-security.component.ts.
+    this.router.routeReuseStrategy.shouldReuseRoute = () => false;
+
+    this.functionCode = (this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions) ?? MidasFunctions.DP;
+    this.userOID = Number(this.route.snapshot.paramMap.get('UserOID') ?? 0) || 0;
+    this.copyFromOID = Number(this.route.snapshot.queryParamMap.get('copyFrom') ?? 0) || 0;
+
+    // CF-030: a system-level screen must drop any patient a previous pill left in the service.
+    this.patientService.clearPatient();
+
+    // theData must exist before anything can prompt: the base's cancelForm only opens the Unsaved-Changes
+    // modal when theForm and theData are both truthy.
+    this.theData = this.theData ?? { OID: this.userOID };
+    this.theForm = this.getReactiveForm();
+
+    this.initializePageTracking();
+    this.loadReferenceData();
+
+    if (!this.loaded) {
+      this.loadUser();
+    }
+  }
+
+  override ngAfterViewInit(): void {
+    super.ngAfterViewInit();
+    if (this.selectedTab) {
+      this.setActiveTab();
+    }
+  }
+
+  /**
+   * The lock is released only when the page is torn down for good — `pageCleanup === true` means
+   * {@link cleanupPage} already ran. `pageCleanup === false` with a logged-in user means the **pill stays
+   * open** and the base is about to persist state: the record is still open as far as the user is
+   * concerned, exactly as a legacy MDI child form left in the background still holds its lock. The
+   * remaining case is a logout, where nothing will come back for it.
+   */
+  override ngOnDestroy(): void {
+    if (!this.pageCleanup && !this.authenticationService.isUserLoggedIn()) {
+      this.releaseLock();
+    }
+    super.ngOnDestroy();
+  }
+
+  /**
+   * Non-patient pill / audit init — mirrors `SystemSecurityComponent.initializePageTracking`, skipping
+   * `beforeOnInit`'s `getPatDemo` for OIDs this screen does not have.
+   */
+  protected initializePageTracking(): void {
+    // The record is appended to the pill key so this view never shares a key with the LIST pill (the bare
+    // `DP` that `GetPillKey` returns). Without it the detail opened *inside the list's pill*:
+    // `getOrInitializePill` tries route first, and `/user-definition/DP/123` did correctly miss the list's
+    // `/user-definition/DP` — but it then fell through to the componentKey lookup and matched there.
+    // `new` rather than `0` for an unsaved record, so this can also never collide with the key a mega-menu
+    // or Favorites launch resolves through `Navigation`, which passes `patientOID = 0` at this
+    // FeatureLevel and must re-focus the list.
+    const recordKey = this.userOID > 0 ? `${this.userOID}` : 'new';
+    const componentKey = `${this.moduleFunction.GetPillKey(this.functionCode, this.userOID, 0, 0)}|${recordKey}`;
+    // Route, not routeArr.join('/'): DefaultRoute ends in '/' and joining produces a double slash, which
+    // then never matches on a later pill lookup.
+    const route = this.router.url.split('?')[0].split('#')[0];
+
+    const fromStorage = this.getOrInitializePill({
+      Name: this.formName,
+      Description: this.userOID > 0 ? '' : 'New User',
+      Route: route,
+      componentKey,
+    });
+
+    if (fromStorage) {
+      const stored = this.getStoredData();
+      if (stored) {
+        this.AccessLogID = stored.accessLogID;
+        this.isDirty = stored.isDirty;
+        this.submittedInvalid = stored.submittedInvalid ?? false;
+        this.invalidTabAndFields = stored.invalidTabAndFields ?? this.invalidTabAndFields;
+        this.assignDataFromStorage(stored);
+      }
+    }
+
+    this.updateMyFooter({ componentKey, description: this.loadedUser?.Name ?? 'New User' });
+
+    if (!fromStorage) {
+      // Access on first open only; a pill restore is not a new access (the Create/Modify/Access matrix).
+      this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
+    }
+
+    // CF-005: the pill "X" must run the same path as Cancel. Outside the fromStorage branch — a freshly
+    // opened pill must be able to close itself too.
+    this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event) => {
+      if (event?.id === this.footerItemIndex) {
+        this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
+      }
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Loading
+  // ---------------------------------------------------------------------------
+
+  /**
+   * The two tree sources, the narrower password-only permission, and all eight pick lists, in one
+   * `forkJoin`. Each call's failure is caught **inside** it so one unavailable dictionary cannot blank the
+   * whole screen — except the two tree sources, which are allowed to fail loudly: an empty security tree
+   * the user could then save over would revoke every permission the record has.
+   */
+  private loadReferenceData(): void {
+    const lookup = (which: UserDefinitionLookup) =>
+      this.userDefinitionService.getLookup(which).pipe(catchError(() => of([] as UserDefinitionLookupItem[])));
+
+    this.subSink.sink = forkJoin({
+      securities: this.userDefinitionService.getSecurities(),
+      treeDefinitions: this.userDefinitionService.getTreeDefinitions(),
+      passwordOnly: this.userDefinitionService.hasPasswordSecurityOnly().pipe(catchError(() => of(false))),
+      roles: lookup(UserDefinitionLookup.Roles),
+      dashboards: lookup(UserDefinitionLookup.Dashboards),
+      facilities: lookup(UserDefinitionLookup.Facilities),
+      payers: lookup(UserDefinitionLookup.Payers),
+      indicators: lookup(UserDefinitionLookup.Indicators),
+      focusStudies: lookup(UserDefinitionLookup.FocusStudies),
+      emailGroups: lookup(UserDefinitionLookup.EmailGroups),
+      reviewers: lookup(UserDefinitionLookup.Reviewers),
+    }).subscribe({
+      next: (data) => {
+        this.securities.set(data.securities?.SystemSecurities ?? []);
+        this.treeDefinitions.set(data.treeDefinitions?.TreeNodeDefinition ?? []);
+        this.hasPasswordSecurityOnly.set(data.passwordOnly);
+        this.roles.set(data.roles);
+        this.dashboards.set(data.dashboards);
+        this.facilities.set(data.facilities);
+        this.payers.set(data.payers);
+        this.indicators.set(data.indicators);
+        this.focusStudies.set(data.focusStudies);
+        this.emailGroups.set(data.emailGroups);
+        this.reviewers.set(data.reviewers);
+        this.cd?.detectChanges();
+      },
+      error: () => {
+        this.toastService.genericToast(
+          'Securities could not be loaded',
+          'The security trees are unavailable, so this record cannot be edited safely. Close the form and try again.',
+          'error'
+        );
+        this.theForm?.disable({ emitEvent: false });
+        this.isInquiryMode = true;
+        this.cd?.detectChanges();
+      },
+    });
+  }
+
+  /**
+   * Loads the record — and, on a Duplicate, the source record too.
+   *
+   * `UserDefnGet(0)` is the new-record call, not a no-op: it allocates the blank record and acquires the
+   * lock, which is legacy's own Add path.
+   */
+  private loadUser(): void {
+    this.spinner?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+
+    const target = this.userDefinitionService.getUser(this.userOID);
+    const source =
+      this.copyFromOID > 0 ? this.userDefinitionService.getUser(this.copyFromOID) : of(null as UserDefnRecord | null);
+
+    this.subSink.sink = forkJoin({ target, source }).subscribe({
+      next: ({ target: user, source: copyFrom }) => {
+        this.spinner?.hide();
+        if (!this.handleLockInfo(user)) {
+          return;
+        }
+
+        const record = copyFrom ? this.applyCopyFrom(user, copyFrom) : user;
+        this.loadedUser = record;
+        this.userOID = record.OID;
+        this.theData = {
+          OID: record.OID,
+          user: record,
+          passwordPlaceholderShown: (record.UserID ?? '') !== '',
+        };
+        this.isDeactivated.set((record.UserID ?? '') === '');
+        this.patchForm(record);
+        this.loaded = true;
+        this.updateMyFooter({ description: record.Name || 'New User' });
+        this.cd?.detectChanges();
+      },
+      error: () => {
+        this.spinner?.hide();
+        this.toastService.genericToast('User could not be loaded', 'Try again, or contact support.', 'error');
+      },
+    });
+  }
+
+  /**
+   * Legacy's `HandleLockInfo` for this form.
+   *
+   * Contention does **not** refuse an existing record — it converts the form to read-only and *says so*
+   * (`ModuleBaseForm.HandleLockInfo`). A **new entry** is refused outright, because a read-only blank form
+   * is useless; legacy's own words are *"Data cannot be entered at this time."*
+   *
+   * Announcing it is the point: forcing read-only without surfacing `LockMessage` is the silent degrade
+   * CF-024's third mechanism describes, and it is why the message goes in a persistent bar as well as a
+   * one-per-session modal.
+   *
+   * @returns false when the load must be abandoned.
+   */
+  private handleLockInfo(user: UserDefnRecord): boolean {
+    this.lockId = user?.LockID ?? 0;
+    const message = user?.LockMessage ?? '';
+
+    if (!message) {
+      return true;
+    }
+
+    this.lockMessage.set(message);
+
+    if (this.userOID === 0) {
+      this.showLockModal(`${message}\n\nData cannot be entered at this time.`, true);
+      return false;
+    }
+
+    this.isInquiryMode = true;
+    this.theForm?.disable({ emitEvent: false });
+    if (!this.lockMessageShown) {
+      this.lockMessageShown = true;
+      this.showLockModal(`${message}\n\nFunction will be converted to Inquiry mode.`, false);
+    }
+    return true;
+  }
+
+  private showLockModal(message: string, closeOnOk: boolean): void {
+    this.showUserMessage(
+      'Record is Locked',
+      message,
+      MessageIcon.warning,
+      [{ text: 'OK', value: 'ok', buttonType: MessageButtonType.primary, action: MessageAction.close }],
+      () => {
+        if (closeOnOk) {
+          this.leavePage(this.theData, this.accessLog);
+        }
+      }
+    );
+  }
+
+  /**
+   * Applies legacy's **Copy From** contract — `dicCopyFrom_Validated` (UserDefinition.vb:3879-3942).
+   *
+   * The copy set is "everything the control-binding hashtable carries, minus an explicit exclusion list".
+   * Reproduced by starting from the *blank* record and taking only the members legacy does not remove:
+   *
+   * | Copied | Not copied |
+   * |---|---|
+   * | System / Facilities / Payers / Indicators / Focus / Worklist / E-mail Groups, the Seeker-organization and Case-Manager collections that are carried but not rendered, Roles, Privacy Profile, `AllowUserToChangePassword`, `PatientLvlSecurity`, `AllowEmergencyAccess`, Dashboards | `Name`, `UserID`, `LockedOut`, `RoleUsers`, `EMailAddress`, `Comments`, `Employee`, `NetworkID`, `Provider`, `SSOLogin` |
+   *
+   * `Password` is never in the hashtable at all, so it is untouched by a copy and stays blank.
+   *
+   * Two things this deliberately does NOT do: it does not carry `OID`, `LockID` or `LockMessage` from the
+   * source (the new record keeps its own, or the lock would be double-counted), and it does not apply the
+   * four extra exclusions legacy adds — `Roles`, `AllowUserToChangePassword`, `PatientLvlSecurity`,
+   * `PrivacyProfile` — because those apply only when the same handler is reused from Role Definition
+   * (`mContext = Context.Role`, :3920-3925). Those four **are** copied here.
+   */
+  private applyCopyFrom(blank: UserDefnRecord, source: UserDefnRecord): UserDefnRecord {
+    return {
+      ...source,
+
+      // The new record's own identity and lock, never the source's.
+      OID: blank.OID,
+      LockID: blank.LockID,
+      LockMessage: blank.LockMessage,
+
+      // The exclusion list, verbatim.
+      Name: '',
+      UserID: '',
+      LockedOut: false,
+      RoleUsers: [],
+      EMailAddress: '',
+      Comments: '',
+      Employee: { OID: 0, Name: '', Code: '' },
+      NetworkID: '',
+      Provider: { OID: 0, Name: '', Code: '' },
+      SSOLogin: '',
+
+      // Not part of the binding hashtable, so untouched by a copy.
+      Password: '',
+      SSOID: '',
+
+      // Primary facility/organization follow Entry Facilities/Organizations rather than being copied;
+      // the server re-derives them from the stored record, which for a new record is nothing.
+      PrimaryFacility: { OID: 0, Name: '', Code: '' },
+      PrimaryCredOrg: { OID: 0, Name: '', Code: '' },
+    };
+  }
+
+  /** Reflects the loaded record onto the form. */
+  private patchForm(user: UserDefnRecord): void {
+    const oids = <T>(rows: T[], pick: (row: T) => DictTermRef): number[] =>
+      (rows ?? []).map((row) => pick(row)?.OID ?? 0).filter((oid) => oid > 0);
+
+    const systemManager = (user.SystemSecurity ?? []).some(
+      (security) => security?.Security?.OID === SYSTEM_MANAGER_SECURITY_OID
+    );
+
+    this.theForm.patchValue(
+      {
+        Header: {
+          Name: user.Name,
+          UserID: user.UserID,
+          // The placeholder, not the stored value — the server never sends one. Its identity is what
+          // signals "unchanged" at save time.
+          Password: (user.UserID ?? '') !== '' ? PASSWORD_PLACEHOLDER : '',
+          Employee: user.Employee?.OID ? user.Employee : null,
+          Provider: user.Provider?.OID ? user.Provider : null,
+          LockedOut: user.LockedOut,
+          SSOLogin: user.SSOLogin,
+        },
+        [UserDefinitionTabId.User]: {
+          PrivacyProfile: user.PrivacyProfile?.OID ? user.PrivacyProfile : null,
+          EMailAddress: user.EMailAddress,
+          AllowUserToChangePassword: user.AllowUserToChangePassword,
+          PatientLvlSecurity: user.PatientLvlSecurity,
+          RoleOIDs: oids(user.Roles, (row) => row.Role),
+          DashboardOIDs: oids(user.Dashboards, (row) => row.Dashboard),
+        },
+        [UserDefinitionTabId.System]: {
+          SystemManager: systemManager,
+          AllowEmergencyAccess: user.AllowEmergencyAccess,
+          // When System Manager is set, legacy stores that one security and nothing else, so there is no
+          // per-node selection to show — consistent with the System tab hiding the tree in that state.
+          SecurityOIDs: systemManager
+            ? []
+            : (user.SystemSecurity ?? [])
+                .map((security) => security?.Security?.OID ?? 0)
+                .filter((oid) => oid > 0),
+        },
+        [UserDefinitionTabId.Facilities]: {
+          AllEntry: user.AllEntryFacilities,
+          AllInquiry: user.AllInquiryFacilities,
+          AllReporting: user.AllReportingFacilities,
+          EntryOIDs: oids(user.EntryFacilities, (row) => row.EntryFacilities),
+          InquiryOIDs: oids(user.InquiryFacilities, (row) => row.InquiryFacilities),
+          ReportingOIDs: oids(user.ReportingFacilities, (row) => row.ReportingFacilities),
+        },
+        [UserDefinitionTabId.Payers]: {
+          AllEntry: user.AllEntryPayers,
+          AllInquiry: user.AllInquiryPayers,
+          EntryOIDs: oids(user.EntryPayers, (row) => row.EntryPayers),
+          InquiryOIDs: oids(user.InquiryPayers, (row) => row.InquiryPayers),
+        },
+        [UserDefinitionTabId.Indicators]: {
+          IndicatorOIDs: oids(user.IndicatorRestrictions, (row) => row.IndicatorRestrictions),
+          FocusOIDs: oids(user.FocusRestrictions, (row) => row.FocusRestrictions),
+        },
+        [UserDefinitionTabId.Worklist]: {
+          WorklistOIDs: oids(user.WorklistAdditionalFunctions, (row) => row.WorklistAdditionalFunctions),
+          ReviewerOIDs: oids(user.WorklistReviewerRestrictions, (row) => row.WorklistReviewerRestrictions),
+        },
+        [UserDefinitionTabId.EmailGroups]: {
+          EmailGroupOIDs: oids(user.PasswordGroups, (row) => row.PasswordGroups),
+        },
+      },
+      { emitEvent: false }
+    );
+
+    this.newPassword = null;
+    this.applyPasswordMandatory(user);
+    this.theForm.markAsPristine();
+
+    // CF-014: re-apply the disable AFTER the patch. `setInquiryMode`/`disable()` is a point-in-time
+    // operation, and a group populated later is enabled again unless the disable is repeated.
+    if (this.isInquiryMode) {
+      this.theForm.disable({ emitEvent: false });
+    }
+  }
+
+  /**
+   * Legacy's conditional password requirement: mandatory only when the user has **no** `NetworkID`
+   * (`SetMandatory(txtPassword, objUserDefn.NetworkID = String.Empty)`, UserDefinition.vb:3324) — an
+   * SSO/AD-authenticated user needs no local password at all. Deactivating clears the requirement too
+   * (:3736), which is why a blank `UserID` drops it as well.
+   */
+  private applyPasswordMandatory(user: UserDefnRecord): void {
+    const control = this.headerForm?.get('Password');
+    if (!control) {
+      return;
+    }
+    const required = (user.NetworkID ?? '') === '' && (user.UserID ?? '') !== '';
+    control.setValidators(
+      required
+        ? [Validators.required, this.customValidators.noInvalidCacheCharacters()]
+        : [this.customValidators.noInvalidCacheCharacters()]
+    );
+    control.updateValueAndValidity({ emitEvent: false });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Header interaction
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Tracks the three password branches. The control's value alone cannot distinguish "never touched" from
+   * "retyped the placeholder", so the *first* edit is what flips this out of the untouched state.
+   */
+  protected onPasswordChanged(): void {
+    const value = `${this.headerForm?.get('Password')?.value ?? ''}`;
+    this.newPassword = value === PASSWORD_PLACEHOLDER ? null : value;
+  }
+
+  /** Legacy upper-cases the user code on validation (`txtCode_Validating`, :3781). */
+  protected onUserIdBlur(): void {
+    const control = this.headerForm?.get('UserID');
+    const value = `${control?.value ?? ''}`.toUpperCase();
+    if (control && value !== control.value) {
+      control.setValue(value);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Save
+  // ---------------------------------------------------------------------------
+
+  protected onSave(saveAndClose: boolean | null): void {
+    if (saveAndClose === null) {
+      return;
+    }
+    this.saveForm(saveAndClose);
+  }
+
+  public saveForm(saveAndClose: boolean = false): void {
+    if (this.isInquiryMode || this.saveInFlight()) {
+      return;
+    }
+    this.saveInFlight.set(true);
+
+    // beforeSave clears the invalid-tab map and runs updateFormValidity over the whole form, so group
+    // validators actually run before .valid is read.
+    this.beforeSave();
+
+    if (!this.theForm.valid) {
+      this.saveInFlight.set(false);
+      this.processInvalidSave(this.tabsEnum);
+      return;
+    }
+
+    this.submittedInvalid = false;
+    this.persist(saveAndClose, false, false);
+  }
+
+  /**
+   * Posts the save, then re-posts once per acknowledged warning.
+   *
+   * The two Save-time warnings are **server predicates** (`Roles`/securities emptiness is cheap, but
+   * `UserDefnCheck`'s facility/payer/organization combination is not reproducible on the client), so the
+   * server refuses and names which warning; the client shows legacy's exact text and re-posts with that
+   * confirmation set. Both default to **No** — the risky-save default is itself the business decision
+   * (`MessageBoxDefaultButton.Button2`, UserDefinition.vb:3457 / :3478), so the secondary button is the
+   * primary-styled one here.
+   */
+  private persist(saveAndClose: boolean, confirmedNoSecurities: boolean, confirmedBlankAccess: boolean): void {
+    this.saveInFlight.set(true);
+    this.spinner?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+
+    // CF-034: post the Create/Modify audit entry BEFORE the save call, not from inside its response
+    // handler — Save & close navigates immediately afterwards, and the destroy that follows would cancel
+    // an in-flight audit POST.
+    const action = this.logAccessOnSave(this.theData);
+
+    this.subSink.sink = this.userDefinitionService
+      .saveUser({
+        User: this.buildPayload(),
+        NewPassword: this.newPassword,
+        IsDeactivating: false,
+        ConfirmedNoSecurities: confirmedNoSecurities,
+        ConfirmedBlankAccess: confirmedBlankAccess,
+      })
+      .subscribe({
+        next: (result) => {
+          this.spinner?.hide();
+          this.saveInFlight.set(false);
+
+          if (result.Saved) {
+            this.afterSave(result.UserOID, saveAndClose, action);
+            return;
+          }
+
+          if (result.PasswordRuleMessage) {
+            this.showBlockingMessage('Password', result.PasswordRuleMessage);
+            return;
+          }
+          if (result.DuplicateSSOLoginUserName) {
+            this.showBlockingMessage(
+              'SSO Login ID',
+              `SSO Login ID is associated with\n${result.DuplicateSSOLoginUserName}. Please use a different SSO Login ID.`
+            );
+            return;
+          }
+          if (result.RequiresNoSecuritiesConfirmation) {
+            this.confirmAndRetry(
+              'This user does not have any securities assigned.\nIf saved, this user will not be able to\naccess any functions. Save anyway?',
+              () => this.persist(saveAndClose, true, confirmedBlankAccess)
+            );
+            return;
+          }
+          if (result.RequiresBlankAccessConfirmation) {
+            this.confirmAndRetry(
+              'This user has either blank facilities, payers, or organizations.\nIf the record is saved in this state, the user will be unable to\naccess Patient or Organization data. Save anyway?',
+              () => this.persist(saveAndClose, confirmedNoSecurities, true)
+            );
+            return;
+          }
+
+          this.toastService.genericToast(
+            'Changes could not be saved',
+            'The server refused the save. Your changes are still on the form — try again.',
+            'error'
+          );
+        },
+        error: () => {
+          this.spinner?.hide();
+          this.saveInFlight.set(false);
+          this.toastService.genericToast(
+            'Changes could not be saved',
+            'Your changes are still on the form — try again.',
+            'error'
+          );
+        },
+      });
+  }
+
+  private afterSave(savedOID: number, saveAndClose: boolean, action: AccessLogAction): void {
+    // A create now has a real OID; attach it to the audit entry the pre-save post could not know it for.
+    if (action === AccessLogAction.Create && savedOID > 0) {
+      this.postAccessLogUpdate(action, savedOID);
+    }
+
+    this.userOID = savedOID || this.userOID;
+    if (this.loadedUser) {
+      this.loadedUser = { ...this.loadedUser, OID: this.userOID };
+    }
+    this.theData = { ...this.theData, OID: this.userOID, user: this.loadedUser ?? undefined };
+    this.isDeactivated.set(`${this.headerForm?.get('UserID')?.value ?? ''}` === '');
+    this.newPassword = null;
+    this.headerForm?.get('Password')?.setValue(this.isDeactivated() ? '' : PASSWORD_PLACEHOLDER, { emitEvent: false });
+    this.theForm.markAsPristine();
+    this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
+    this.updateMyFooter({ description: `${this.headerForm?.get('Name')?.value ?? ''}` });
+
+    // noAccessLog: the Create/Modify entry was already posted before the call (CF-034).
+    this.afterSuccessfulSave(true, !saveAndClose, false, null);
+    this.cd?.detectChanges();
+  }
+
+  /**
+   * Builds the payload by **spreading over the loaded record**, so every member the web UI does not render
+   * — the Seeker-organization collections, the Case Manager restrictions, `RoleUsers`, the login-audit
+   * strings, `Product`, `RDESystemPassword`, the Interqual credentials — reaches IRIS unchanged. Posting a
+   * freshly-constructed object instead would blank all of them for the legacy client on the first web
+   * save: a *successful* save whose values legacy can no longer see (CF-027).
+   */
+  private buildPayload(): UserDefnRecord {
+    const header = this.headerForm.getRawValue() as Record<string, unknown>;
+    const user = this.tabForm(UserDefinitionTabId.User).getRawValue() as Record<string, unknown>;
+    const system = this.tabForm(UserDefinitionTabId.System).getRawValue() as Record<string, unknown>;
+    const facilities = this.tabForm(UserDefinitionTabId.Facilities).getRawValue() as Record<string, unknown>;
+    const payers = this.tabForm(UserDefinitionTabId.Payers).getRawValue() as Record<string, unknown>;
+    const indicators = this.tabForm(UserDefinitionTabId.Indicators).getRawValue() as Record<string, unknown>;
+    const worklist = this.tabForm(UserDefinitionTabId.Worklist).getRawValue() as Record<string, unknown>;
+    const emailGroups = this.tabForm(UserDefinitionTabId.EmailGroups).getRawValue() as Record<string, unknown>;
+
+    const base: UserDefnRecord =
+      this.loadedUser ?? ({ OID: this.userOID, LockID: this.lockId, LockMessage: '' } as UserDefnRecord);
+
+    const numbers = (value: unknown): number[] => ((value as number[]) ?? []).filter((oid) => oid > 0);
+
+    return {
+      ...base,
+      OID: this.userOID,
+      LockID: this.lockId,
+      Context: 0,
+
+      Name: `${header.Name ?? ''}`,
+      UserID: `${header.UserID ?? ''}`,
+      // The plaintext travels in the command's own NewPassword; the record's Password is always empty.
+      Password: '',
+      Employee: this.term(header.Employee),
+      Provider: this.term(header.Provider),
+      LockedOut: header.LockedOut === true,
+      SSOLogin: `${header.SSOLogin ?? ''}`,
+
+      PrivacyProfile: this.term(user.PrivacyProfile),
+      EMailAddress: `${user.EMailAddress ?? ''}`,
+      AllowUserToChangePassword: user.AllowUserToChangePassword === true,
+      PatientLvlSecurity: user.PatientLvlSecurity === true,
+      Roles: numbers(user.RoleOIDs).map((oid) => ({ Role: this.lookupTerm(this.roles(), oid) })),
+      Dashboards: numbers(user.DashboardOIDs).map((oid) => ({ Dashboard: this.lookupTerm(this.dashboards(), oid) })),
+
+      AllowEmergencyAccess: system.AllowEmergencyAccess === true,
+      SystemSecurity: this.buildSystemSecurity(system),
+
+      AllEntryFacilities: facilities.AllEntry === true,
+      AllInquiryFacilities: facilities.AllInquiry === true,
+      AllReportingFacilities: facilities.AllReporting === true,
+      EntryFacilities: numbers(facilities.EntryOIDs).map((oid) => ({
+        EntryFacilities: this.lookupTerm(this.facilities(), oid),
+      })),
+      InquiryFacilities: numbers(facilities.InquiryOIDs).map((oid) => ({
+        InquiryFacilities: this.lookupTerm(this.facilities(), oid),
+      })),
+      ReportingFacilities: numbers(facilities.ReportingOIDs).map((oid) => ({
+        ReportingFacilities: this.lookupTerm(this.facilities(), oid),
+      })),
+
+      AllEntryPayers: payers.AllEntry === true,
+      AllInquiryPayers: payers.AllInquiry === true,
+      EntryPayers: numbers(payers.EntryOIDs).map((oid) => ({ EntryPayers: this.lookupTerm(this.payers(), oid) })),
+      InquiryPayers: numbers(payers.InquiryOIDs).map((oid) => ({ InquiryPayers: this.lookupTerm(this.payers(), oid) })),
+
+      IndicatorRestrictions: numbers(indicators.IndicatorOIDs).map((oid) => ({
+        IndicatorRestrictions: this.lookupTerm(this.indicators(), oid),
+      })),
+      FocusRestrictions: numbers(indicators.FocusOIDs).map((oid) => ({
+        FocusRestrictions: this.lookupTerm(this.focusStudies(), oid),
+      })),
+
+      WorklistAdditionalFunctions: numbers(worklist.WorklistOIDs).map((oid) => ({
+        // Each worklist grant carries its own SubLevelSecurity. Read the loaded value back rather than
+        // writing '0' for everything, which would downgrade restrictions set in the legacy client.
+        SubLevelSecurity: this.loadedWorklistSubLevel(oid),
+        WorklistAdditionalFunctions: this.securityTerm(oid),
+      })),
+      WorklistReviewerRestrictions: numbers(worklist.ReviewerOIDs).map((oid) => ({
+        WorklistReviewerRestrictions: this.lookupTerm(this.reviewers(), oid),
+      })),
+
+      // The E-mail Groups tab persists to PasswordGroups — legacy's own member name, not a typo.
+      PasswordGroups: numbers(emailGroups.EmailGroupOIDs).map((oid) => ({
+        PasswordGroups: this.lookupTerm(this.emailGroups(), oid),
+      })),
+    };
+  }
+
+  /**
+   * Either the single SYSTEM MANAGER security, or the tree's own selection — never both.
+   *
+   * Legacy's own either/or (:3419-3432): with `chkSystemManager` checked it writes the one OID-1 security
+   * and discards the tree; otherwise it walks the tree. And when the signed-in administrator holds only
+   * password rights, legacy preserves the record's existing securities untouched (:3447-3449) — mirrored
+   * here by returning the loaded array, because an empty array would revoke everything.
+   */
+  private buildSystemSecurity(system: Record<string, unknown>): UserDefnSystemSecurity[] {
+    if (this.hasPasswordSecurityOnly()) {
+      return this.loadedUser?.SystemSecurity ?? [];
+    }
+
+    if (system.SystemManager === true) {
+      const manager =
+        this.securities().find((security) => security?.Security?.OID === SYSTEM_MANAGER_SECURITY_OID) ??
+        ({
+          IndependentNode: '',
+          Security: { OID: SYSTEM_MANAGER_SECURITY_OID, Name: 'SYSTEM MANAGER', Code: '' },
+          SecurityCode: '',
+          SubLevelSecurity: '',
+        } as UserDefnSystemSecurity);
+      return [manager];
+    }
+
+    return ((system.SecurityOIDs as number[]) ?? [])
+      .filter((oid) => oid > 0)
+      .map(
+        (oid) =>
+          this.securities().find((security) => security?.Security?.OID === oid) ??
+          ({
+            IndependentNode: '',
+            Security: { OID: oid, Name: '', Code: '' },
+            SecurityCode: '',
+            SubLevelSecurity: '',
+          } as UserDefnSystemSecurity)
+      );
+  }
+
+  private loadedWorklistSubLevel(oid: number): string {
+    const existing = (this.loadedUser?.WorklistAdditionalFunctions ?? []).find(
+      (row) => row?.WorklistAdditionalFunctions?.OID === oid
+    );
+    return existing?.SubLevelSecurity ?? '';
+  }
+
+  private securityTerm(oid: number): DictTermRef {
+    const security = this.securities().find((candidate) => candidate?.Security?.OID === oid);
+    return security?.Security ?? { OID: oid, Name: '', Code: '' };
+  }
+
+  private lookupTerm(items: UserDefinitionLookupItem[], oid: number): DictTermRef {
+    const item = items.find((candidate) => candidate.OID === oid);
+    return { OID: oid, Name: item?.Name ?? '', Code: item?.Code ?? '' };
+  }
+
+  private term(value: unknown): DictTermRef {
+    const candidate = value as DictTermRef;
+    return {
+      Code: candidate?.Code ?? '',
+      Name: candidate?.Name ?? '',
+      OID: candidate?.OID ?? 0,
+    };
+  }
+
+  // ---------------------------------------------------------------------------
+  // Deactivate / reactivate
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Legacy's Deactivate: count reminder notes, offer to delete them, then clear `UserID` **and**
+   * `Password` and save on the same OID (:3725-3745). It is a soft delete — the row survives, and
+   * `LockedOut` is not touched.
+   */
+  protected onDeactivate(): void {
+    if (!this.showDeactivate()) {
+      return;
+    }
+
+    this.subSink.sink = this.userDefinitionService.getReminderNoteCount(this.userOID).subscribe({
+      next: (count) => {
+        if (count > 0) {
+          this.confirmAndRetry(
+            'User has reminder notes.  Delete reminder notes?',
+            () => this.runDeactivate(true),
+            () => this.runDeactivate(false)
+          );
+          return;
+        }
+        this.runDeactivate(false);
+      },
+      // The count is advisory; a failed read must not block the deactivation, but it must not silently
+      // claim there were no notes either.
+      error: () => {
+        this.toastService.genericToast(
+          'Reminder notes could not be checked',
+          'Deactivating anyway; any reminder notes are left in place.',
+          'warning'
+        );
+        this.runDeactivate(false);
+      },
+    });
+  }
+
+  private runDeactivate(deleteReminderNotes: boolean): void {
+    this.spinner?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    const action = this.logAccessOnSave(this.theData);
+
+    this.subSink.sink = this.userDefinitionService
+      .deactivateUser({ User: this.buildPayload(), DeleteReminderNotes: deleteReminderNotes })
+      .subscribe({
+        next: (result) => {
+          this.spinner?.hide();
+          if (!result.Saved) {
+            this.toastService.genericToast('User could not be deactivated', 'Try again, or contact support.', 'error');
+            return;
+          }
+
+          if (action === AccessLogAction.Create && result.UserOID > 0) {
+            this.postAccessLogUpdate(action, result.UserOID);
+          }
+
+          // Reflect the soft delete: both fields blank, LockedOut untouched, same OID.
+          this.headerForm?.patchValue({ Password: '', UserID: '' }, { emitEvent: false });
+          this.newPassword = null;
+          this.isDeactivated.set(true);
+          this.showActivateHint.set(true);
+          if (this.loadedUser) {
+            this.loadedUser = { ...this.loadedUser, UserID: '', Password: '' };
+          }
+          this.applyPasswordMandatory(this.loadedUser ?? ({ NetworkID: '', UserID: '' } as UserDefnRecord));
+          this.theForm.markAsPristine();
+          this.toastService.genericToast('User deactivated', 'The User ID and password have been cleared.', 'success');
+          this.cd?.detectChanges();
+        },
+        error: () => {
+          this.spinner?.hide();
+          this.toastService.genericToast('User could not be deactivated', 'Try again, or contact support.', 'error');
+        },
+      });
+  }
+
+  /**
+   * Reactivation.
+   *
+   * Legacy has **no Activate button** — a deactivated record is reactivated by typing a `UserID` back in
+   * and saving, which is the load-time active/inactive test in reverse (:3282-3288). There is nothing a
+   * button could do on its own, because the new `UserID` is a value only the administrator can supply
+   * (and legacy's uniqueness check would reject a fabricated one). So this affordance re-enables and
+   * focuses the field and says what to do, rather than inventing a User ID.
+   */
+  protected onActivate(): void {
+    this.showActivateHint.set(true);
+    const control = this.headerForm?.get('UserID');
+    control?.enable({ emitEvent: false });
+    control?.markAsTouched();
+    this.toastService.genericToast(
+      'Enter a User ID to reactivate',
+      'Type the User ID and password for this user, then Save.',
+      'warning'
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Tabs, modals, teardown
+  // ---------------------------------------------------------------------------
+
+  override onTabSelect(event): void {
+    super.onTabSelect(event);
+    const name: string = event?.detail?.name ?? '';
+    const tab = this.allTabs.find((candidate) => candidate.label === name);
+    if (!tab || tab.id === this.activeTabId()) {
+      return;
+    }
+    this.activeTabId.set(tab.id);
+    this.selectedTab = tab.label;
+  }
+
+  /** Tab index -> tab key, in rendered order. The base uses it to name the offending tab. */
+  private get tabsEnum(): { [key: number]: string } {
+    const result: { [key: number]: string } = {};
+    this.allTabs.forEach((tab, index) => (result[index] = tab.id));
+    return result;
+  }
+
+  protected onCancel(): void {
+    this.cancelForm(this.theForm, this.theData, this.accessLog);
+  }
+
+  /**
+   * Legacy's incomplete-tree warning — "All securities not displayed." (:4990).
+   *
+   * The legacy text contains a typo ("Please contas Midas+ Support."); it is corrected here, which is the
+   * one message on this form that is not carried verbatim.
+   */
+  protected onTreeBuildIncomplete(nodeName: string): void {
+    this.showBlockingMessage(
+      'Securities',
+      `All securities not displayed.\n${nodeName}\nPlease contact Midas+ Support.`
+    );
+  }
+
+  private showBlockingMessage(title: string, message: string): void {
+    this.showUserMessage(title, message, MessageIcon.warning, [
+      { text: 'OK', value: 'ok', buttonType: MessageButtonType.primary, action: MessageAction.close },
+    ]);
+  }
+
+  /**
+   * A Yes/No confirm whose **default is No**. Legacy's `MessageBoxDefaultButton.Button2` on the two
+   * Save-time warnings is itself a business decision — defaulting to *not* proceeding on a risky save — so
+   * No is the primary-styled button and Yes the secondary one.
+   */
+  private confirmAndRetry(message: string, onYes: () => void, onNo?: () => void): void {
+    this.showUserMessage(
+      'Midas',
+      message,
+      MessageIcon.warning,
+      [
+        { text: 'Yes', value: 'yes', buttonType: MessageButtonType.secondary, action: MessageAction.save },
+        { text: 'No', value: 'no', buttonType: MessageButtonType.primary, action: MessageAction.close },
+      ],
+      (value: string) => {
+        if (value === 'yes') {
+          onYes();
+        } else if (onNo) {
+          onNo();
+        }
+      }
+    );
+  }
+
+  /**
+   * Opens a message modal and routes the chosen button's value to `onClose`.
+   *
+   * Thin wrapper over the base's modal plumbing so the six call sites above read as intent. The result is
+   * taken from `content.value` inside `onHide`, which is the repo's convention.
+   */
+  private showUserMessage(
+    title: string,
+    message: string,
+    icon: MessageIcon,
+    buttons: ModalResponseButton[],
+    onClose?: (value: string) => void
+  ): void {
+    const onHide = this.showMessage(title, message, icon, buttons);
+    // `showMessage` returns `modalService.onHide`, which is the service-wide emitter — it fires for every
+    // modal in the app. Unsubscribing on the first emission is what keeps this handler from running again
+    // the next time any other dialog closes.
+    const subscription = onHide.subscribe(() => {
+      subscription.unsubscribe();
+      const value = `${(this.saveWarningRef?.content as { value?: string })?.value ?? ''}`;
+      if (onClose) {
+        onClose(value);
+      }
+    });
+  }
+
+  /**
+   * Releases the record lock on the way out, then lets the base purge the pill and clear the patient.
+   *
+   * `super.cleanupPage(0)` with an explicit 0 because the base would call
+   * `lockingService.removeLock(lockOID)`, which posts to `CoreController.UnlockFunction` — a different
+   * server routine from the `LockRelease` this record's lock needs, exactly as System Security documents.
+   *
+   * Reached from every exit path: Save & close (via `afterSuccessfulSave`), Cancel, pill X and route
+   * discard (via `cancelForm` -> `leavePage`).
+   */
+  override cleanupPage(lockOID?: number): void {
+    this.releaseLock(lockOID);
+    super.cleanupPage(0);
+  }
+
+  /**
+   * Fire-and-forget release. Deliberately **not** routed through `subSink`: this runs while the page is
+   * being torn down and `ngOnDestroy` -> `subSink.unsubscribe()` would cancel the request, leaving the
+   * record locked for everyone — including the legacy WinForms client, which shares the same globref.
+   * Releasing an already-released or zero lock is a server-side no-op.
+   */
+  private releaseLock(extraLockId?: number): void {
+    const ids = new Set<number>([this.lockId, extraLockId ?? 0]);
+    this.lockId = 0;
+    ids.forEach((lockId) => {
+      if (lockId > 0) {
+        this.userDefinitionService.releaseLock(lockId).subscribe({
+          error: (err) => console.error(`Unable to release User Definition lock ${lockId}`, err),
+        });
+      }
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Pill state
+  // ---------------------------------------------------------------------------
+
+  protected override getDataToStore(): UserDefinitionStorageEntity {
+    return {
+      functionCode: this.functionCode,
+      theData: { ...this.theData, user: this.buildPayload() },
+      activeTabId: this.activeTabId(),
+      loaded: this.loaded,
+      readOnly: this.isInquiryMode,
+      lockMessage: this.lockMessage(),
+      lockId: this.lockId,
+      lockMessageShown: this.lockMessageShown,
+      newPassword: this.newPassword,
+      selectedTab: this.selectedTab,
+    } as UserDefinitionStorageEntity;
+  }
+
+  /**
+   * Restores the pill.
+   *
+   * `loaded` is restored **before** anything can trigger a fetch, so a round-trip does not re-GET — which
+   * would also take a second lock on a record this session already holds. `lockMessageShown` is restored
+   * for the same reason the modal is once-per-session: coming back must not re-prompt.
+   */
+  protected override assignDataFromStorage(stored: UserDefinitionStorageEntity): void {
+    if (!stored) {
+      return;
+    }
+
+    this.theData = stored.theData ?? this.theData;
+    this.loadedUser = stored.theData?.user ?? null;
+    this.loaded = stored.loaded === true;
+    this.isInquiryMode = stored.readOnly === true;
+    this.lockMessage.set(`${stored.lockMessage ?? ''}`);
+    this.lockMessageShown = stored.lockMessageShown === true;
+    // Session storage is client-writable, so the lock id is untrusted input: only a positive integer can
+    // become a lock this screen will later try to release.
+    this.lockId = Number.isInteger(stored.lockId) && stored.lockId > 0 ? stored.lockId : 0;
+    this.newPassword = typeof stored.newPassword === 'string' ? stored.newPassword : null;
+
+    const restoredTab = this.allTabs.find((tab) => tab.id === stored.activeTabId);
+    if (restoredTab) {
+      this.activeTabId.set(restoredTab.id);
+      this.selectedTab = restoredTab.label;
+    }
+
+    if (this.loadedUser) {
+      this.userOID = this.loadedUser.OID ?? this.userOID;
+      this.isDeactivated.set((this.loadedUser.UserID ?? '') === '');
+      this.patchForm(this.loadedUser);
+      // The typed plaintext survives the round-trip, so put it back on the control too.
+      if (this.newPassword !== null) {
+        this.headerForm?.get('Password')?.setValue(this.newPassword, { emitEvent: false });
+      }
+    }
+  }
+}
