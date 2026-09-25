@@ -34,6 +34,7 @@ import { HelpService } from 'src/cm-help/service/help.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { CoreService, LockingService } from 'src/cm-services/public-api';
+import { FormPreviewFormTestIds } from './form-preview-form.testids';
 
 /** One attachment slot of the preview header form's `Files` array. */
 interface PreviewFileEntry {
@@ -100,6 +101,8 @@ export interface PreviewLoadFailure {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FormPreviewFormComponent implements OnInit, OnDestroy {
+  /** data-testid values */
+  public readonly testIds: Readonly<Record<string, string>> = FormPreviewFormTestIds;
   /** OID of the form definition being previewed. Required. */
   @Input() public formOID: number;
   /**

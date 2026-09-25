@@ -1767,7 +1767,9 @@ export class FormDefinitionComponent
     // two are written in lockstep — `setHeaderSectionConfig` copies control to field — but the guard
     // has to be judging the state the *user* was shown, or a rejection reverts to something else.
     const current = !!this[control];
-    if (this.isInquiryMode || value === current) {
+    // `preview` is exempt from the inquiry lock: it is a view option, never persisted, so changing it
+    // edits nothing on a read-only definition.
+    if ((this.isInquiryMode && control !== 'preview') || value === current) {
       this.syncToggleElement(event.target, current);
       return;
     }

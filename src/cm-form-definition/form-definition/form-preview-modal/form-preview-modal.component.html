@@ -59,6 +59,7 @@
       (loadFailed)="onLoadFailed($event)"
       (formTypeChange)="onFormType($event)"
       (completedChange)="onCompletedChange($event)"
+      [attr.data-testid]="testIds.renderer"
     ></cm-form-preview-form>
   </div>
 

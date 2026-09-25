@@ -14,6 +14,7 @@ import { RulesService } from 'src/cm-services/core/rules.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { CoreService, LockingService } from 'src/cm-services/public-api';
 import { FormPreviewFormComponent } from './form-preview-form.component';
+import { FormPreviewFormTestIds } from './form-preview-form.testids';
 
 /**
  * The renderer extracted out of `FormPreviewComponent`. These expectations came with it from
@@ -708,6 +709,42 @@ describe('FormPreviewFormComponent', () => {
       component.focusType = FocusDefnType.Encounter;
       component.loadHelpDocument();
       expect(helpService.loadHelpDocument).toHaveBeenCalledWith('Functions_FocusEntry');
+    });
+  });
+
+  /**
+   * The tools row's `Help` is dropped only inside the Form Definition preview modal (`embedded`); the
+   * standalone `/formpreview/form/:FormOID` route keeps it. `theData` stays unset so the user-fields
+   * section (gated on `theData?.RootField`) never renders - only the tools row is under test.
+   */
+  describe('Help button visibility', () => {
+    const renderToolsRow = (embedded: boolean): HTMLElement | null => {
+      component.formOID = 1;
+      component.embedded = embedded;
+      // A never-emitting load, so `ngOnInit` neither fails nor overwrites the state set below.
+      coreService.requestUserFormGet.and.returnValue(new Subject<any>() as any);
+      fixture.detectChanges();
+      component.loaded = true;
+      // OnPush: mark the component's own view - the fixture's host ref would not re-render it.
+      component['cdRef'].markForCheck();
+      fixture.detectChanges();
+      return fixture.nativeElement.querySelector(`[data-testid="${FormPreviewFormTestIds.helpBtn}"]`);
+    };
+
+    it('should not render Help when embedded in the preview modal', () => {
+      expect(renderToolsRow(true)).toBeNull();
+    });
+
+    it('should render Help on the standalone preview route', () => {
+      expect(renderToolsRow(false)).not.toBeNull();
+    });
+
+    it('should tag the always-present tools row and title elements', () => {
+      renderToolsRow(true);
+      const byTestId = (id: string): HTMLElement | null =>
+        fixture.nativeElement.querySelector(`[data-testid="${id}"]`);
+      expect(byTestId(FormPreviewFormTestIds.fieldRulesIcon)).not.toBeNull();
+      expect(byTestId(FormPreviewFormTestIds.focusName)).not.toBeNull();
     });
   });
 

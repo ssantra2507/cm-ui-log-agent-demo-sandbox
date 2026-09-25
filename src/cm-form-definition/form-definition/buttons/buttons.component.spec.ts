@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ButtonsTabComponent } from './buttons.component';
+import { ButtonsTestIds } from './buttons.testids';
 
 describe('ButtonsTabComponent', () => {
   let component: ButtonsTabComponent;
@@ -69,5 +70,30 @@ describe('ButtonsTabComponent', () => {
     spyOn(component.formSaveAndClose, 'emit');
     component.onSaveClose();
     expect(component.formSaveAndClose.emit).toHaveBeenCalled();
+  });
+
+  describe('inquiry mode', () => {
+    beforeEach(() => {
+      fixture.componentRef.setInput('isInquiryMode', true);
+      fixture.detectChanges();
+    });
+
+    it('should render only the tagged Close button', () => {
+      const close: HTMLElement = fixture.nativeElement.querySelector(`[data-testid="${ButtonsTestIds.closeBtn}"]`);
+      expect(close?.getAttribute('text')).toBe('Close');
+      expect(fixture.nativeElement.querySelector(`[data-testid="${ButtonsTestIds.saveBtn}"]`)).toBeNull();
+    });
+
+    /** The lone `Close` must not carry the between-buttons margin, or it sits 16px short of the card edge. */
+    it('should not give the Close button the between-buttons margin', () => {
+      const close: HTMLElement = fixture.nativeElement.querySelector(`[data-testid="${ButtonsTestIds.closeBtn}"]`);
+      expect(close.classList).not.toContain('button-pad');
+    });
+
+    it('should emit formClose when Close is clicked', () => {
+      spyOn(component.formClose, 'emit');
+      fixture.nativeElement.querySelector(`[data-testid="${ButtonsTestIds.closeBtn}"]`).click();
+      expect(component.formClose.emit).toHaveBeenCalled();
+    });
   });
 });
