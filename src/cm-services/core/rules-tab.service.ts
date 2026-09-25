@@ -1272,7 +1272,8 @@ export class RulesTabService {
     criteria: FocusCriteriaDefnCriteria[] = [],
     persisted?: Dictionary
   ): { dictionary: string; dictionaryNo: number } {
-    const row = (criteria ?? []).find((c) => Number(c?.FieldID) === (Number(fieldId) || 0));
+    if (!fieldId) return { dictionary: '', dictionaryNo: 0 };
+    const row = (criteria ?? []).find((c) => Number(c?.FieldID) === Number(fieldId));
     const value = (persisted || (row?.DictionaryNumber as Dictionary) || '') as Dictionary | '';
     if (!value) {
       return { dictionary: '', dictionaryNo: 0 };
