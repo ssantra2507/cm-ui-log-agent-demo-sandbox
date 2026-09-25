@@ -146,8 +146,8 @@ export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEnti
       .valueChanges.subscribe((checked: boolean) => this.onBackupChanged(checked));
 
     const moduleFunction = CMFunctionsTree.MessageQueue;
-    const pillKey = moduleFunction.GetPillKey(this.functionCode, 0);
-    const routeParams = moduleFunction.GetRouteParams(moduleFunction.DefaultRoute, this.functionCode, 0);
+    const pillKey = moduleFunction.GetPillKey(this.functionCode);
+    const routeParams = moduleFunction.GetRouteParams(moduleFunction.DefaultRoute, this.functionCode);
     const newRoute = routeParams.join('');
 
     const foundPill = this.getOrInitializePill({
