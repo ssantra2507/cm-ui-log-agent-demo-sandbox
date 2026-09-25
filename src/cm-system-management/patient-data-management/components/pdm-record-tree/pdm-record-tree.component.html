@@ -80,6 +80,9 @@
           Custom node template so a non-deletable node can carry its own tooltip and test id. The node
           stays selectable: legacy allows the selection and then explains the refusal, and an
           unselectable node would drop the explanation.
+
+          No Open affordance here (product decision) — unlike the episode row, the tree node's click
+          must always keep selecting a delete target and never navigate away.
         -->
         <ng-template let-node pTemplate="default">
           <span
@@ -171,6 +174,8 @@
           @for (column of columns(); track column.fieldIndex) {
           <th [style.width.px]="column.width > 0 ? column.width : null">{{ column.header }}</th>
           }
+          <!-- Open column: Patient Explorer parity, header intentionally blank like the indicator column. -->
+          <th class="open-col"></th>
         </tr>
       </ng-template>
 
@@ -228,6 +233,29 @@
             </span>
           </td>
           }
+          <!--
+            Open — Patient Explorer parity (`goToEpisode`'s row branch). Separate from the row's own
+            click, which must keep selecting the delete target — see the class doc and
+            `onOpenRowClick`'s note. Disabled, with its own tooltip, for a Focus episode (not yet wired
+            — `isFocusEpisode`) or a privacy-blocked field (`isRowOpenDisabled`).
+          -->
+          <td class="open-col">
+            <sympl-icon-button
+              icon="si-external-link"
+              text=""
+              size="xs"
+              type="button"
+              class="open-record-btn"
+              [disabled]="isRowOpenDisabled(row)"
+              [attr.aria-label]="isFocusEpisode(row) ? openFocusNotSupportedTooltip : openRecordTooltip"
+              [tooltip]="isFocusEpisode(row) ? openFocusNotSupportedTooltip : openRecordTooltip"
+              container="body"
+              [adaptivePosition]="false"
+              triggers="mouseenter:mouseleave"
+              (click)="$event.stopPropagation(); onOpenRowClick(row)"
+              [attr.data-testid]="testIds.openRecordBtn + '-' + rowIndex"
+            ></sympl-icon-button>
+          </td>
         </tr>
       </ng-template>
 

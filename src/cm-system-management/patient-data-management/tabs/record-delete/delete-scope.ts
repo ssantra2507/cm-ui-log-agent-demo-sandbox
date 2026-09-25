@@ -123,6 +123,12 @@ export interface EpisodeSelection {
   level: string;
   /** `FunctionCodeEntry`. Selects between the Intervention and Problem wording of the CM refusal. */
   functionCodeEntry: string;
+  /**
+   * `FunctionCodeInquiry`. Not read by anything in `delete-scope.ts` itself — carried through purely
+   * for the "Open" affordance's module routing (`pt-explorer.component.ts:1227-1238` `goToEpisode`),
+   * which needs both the Entry and Inquiry codes to decide which one the current user may launch.
+   */
+  functionCodeInquiry: string;
   patientOID: number;
   encounterOID: number;
   episodeOID: number;
@@ -324,6 +330,7 @@ export const episodeSelectionFromRecord = (
     global: record.Global ?? '',
     level: record.Level ?? '',
     functionCodeEntry: record.FunctionCodeEntry ?? '',
+    functionCodeInquiry: record.FunctionCodeInquiry ?? '',
     patientOID: Number(record.PatientOID) > 0 ? Number(record.PatientOID) : 0,
     encounterOID: Number(record.EncounterOID) > 0 ? Number(record.EncounterOID) : 0,
     episodeOID: Number(record.EpisodeOID) > 0 ? Number(record.EpisodeOID) : 0,

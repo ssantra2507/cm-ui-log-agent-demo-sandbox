@@ -256,6 +256,34 @@ export const INQUIRY_ONLY_ROW_TOOLTIP = 'Read-Only';
 /** Tooltip on a row or node whose `CanDelete` is `false` for a reason other than security. */
 export const NOT_DELETABLE_TOOLTIP = 'This item cannot be deleted.';
 
+/**
+ * The server's **cell sentinel** for a privacy-blocked value — shared here so the "Open" affordance's
+ * secured-entry check (`goToEpisode`'s `event.data[Object.keys(event.data)[0]] !== '<Secured Entry>'`,
+ * `pt-explorer.component.ts:1226`) and `pdm-record-tree.component.ts`'s own display rewrite
+ * (`fieldMarkupText`) read the same literal instead of each declaring their own copy of it.
+ */
+export const SECURED_ENTRY_SENTINEL = '<Secured Entry>';
+
+// ---------------------------------------------------------------------------
+// "Open" — navigating to the record's own module (Patient Explorer parity)
+// ---------------------------------------------------------------------------
+
+/** Tooltip on an episode/detail row's Open affordance. */
+export const OPEN_RECORD_TOOLTIP = 'Open this record';
+
+/**
+ * `pt-explorer.component.ts:1220-1222` routes a Focus episode (`Global` starting `MIDFOC(`) through
+ * `goToForm`, which pre-fetches a `MidUserFormInit` lock/init response via `CoreService` before
+ * `Navigation.navigate()` — a materially different, HTTP-round-tripping flow from every other module's
+ * plain lock-check-and-navigate. Not reproduced here yet: shown instead of the Open icon so a Focus
+ * episode is honestly unopenable from this tab rather than silently mis-routed through the generic path
+ * (which has no Focus lock model at all).
+ */
+export const OPEN_FOCUS_NOT_SUPPORTED_TOOLTIP = 'Opening a Focus episode from here is not yet supported.';
+
+/** Toast shown if the Open icon is somehow reached for a Focus episode despite being disabled. */
+export const OPEN_FOCUS_NOT_SUPPORTED_MESSAGE = 'Opening a Focus episode from Record Delete is not yet supported.';
+
 // ---------------------------------------------------------------------------
 // Patient picker
 // ---------------------------------------------------------------------------

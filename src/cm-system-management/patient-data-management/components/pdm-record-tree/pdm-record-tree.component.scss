@@ -211,6 +211,16 @@ $selected-background: var(--alloy-comp-color-table-background-selected, var(--al
   color: $pane-muted-text;
 }
 
+/*
+ * Icon-only `sympl-icon-button`s render an empty `.sympl-icon-button__label` div (see the component's
+ * own source — an empty `text` still renders the label element, just with no content). `display: none`
+ * on it here removes the label's box entirely rather than leaving a zero-width phantom that could still
+ * take padding/margin from the button's own flex layout.
+ */
+.record-episodes-pane ::ng-deep .open-record-btn .sympl-icon-button__label {
+  display: none;
+}
+
 .record-tree-pane ::ng-deep .p-treenode-label {
   cursor: pointer;
 }
@@ -261,6 +271,14 @@ $selected-background: var(--alloy-comp-color-table-background-selected, var(--al
 }
 
 .indicator-col {
+  width: 32px;
+  min-width: 32px;
+  max-width: 32px;
+  text-align: center;
+}
+
+/* Same fixed width as `.indicator-col` — both are icon-only, and matching keeps the grid's right edge tidy. */
+.open-col {
   width: 32px;
   min-width: 32px;
   max-width: 32px;

@@ -66,6 +66,7 @@ function episodeRow(overrides: Partial<EpisodeSelection> = {}): EpisodeSelection
     global: 'MIDFOC(70,',
     level: 'E',
     functionCodeEntry: 'FEE',
+    functionCodeInquiry: 'FEI',
     patientOID: 1234,
     encounterOID: 5678,
     episodeOID: 91011,
@@ -479,6 +480,16 @@ describe('episodeSelectionFromRecord', () => {
     expect(mapped.rowText).toBe('');
     expect(mapped.columnZeroHeader).toBe('');
     expect(mapped.episodeOID).toBe(0);
+  });
+
+  it('carries FunctionCodeInquiry through, for the Open affordance\'s module routing', () => {
+    const mapped = episodeSelectionFromRecord(
+      { FunctionCodeEntry: 'FEE', FunctionCodeInquiry: 'FEI' } as PatExplorerDetailsRecord,
+      []
+    );
+    expect(mapped.functionCodeEntry).toBe('FEE');
+    expect(mapped.functionCodeInquiry).toBe('FEI');
+    expect(episodeSelectionFromRecord({} as PatExplorerDetailsRecord, []).functionCodeInquiry).toBe('');
   });
 });
 

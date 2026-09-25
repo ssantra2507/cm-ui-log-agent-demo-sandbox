@@ -31,17 +31,12 @@ import {
   NOT_DELETABLE_TOOLTIP,
   NO_EPISODE_LIST_MESSAGE,
   NO_EPISODES_MESSAGE,
+  OPEN_FOCUS_NOT_SUPPORTED_TOOLTIP,
+  OPEN_RECORD_TOOLTIP,
+  SECURED_ENTRY_SENTINEL,
   SECURED_ROW_TOOLTIP,
 } from '../../tabs/record-delete/record-delete.constants';
 import { PdmRecordTreeTestIds } from './pdm-record-tree.testids';
-
-/**
- * The server's marker for a field the caller may not read — a **privacy** block, distinct from the
- * row-level `IsSecured` flag. Spelled out here rather than reached for as a literal because
- * `pt-explorer.component.html:119` has to build it by concatenation (`'<' + 'Secured Entry' + '\>'`)
- * to get it past the Angular template parser, which makes the literal easy to mistype at a use site.
- */
-const SECURED_ENTRY_SENTINEL = '<Secured Entry>';
 
 /** A `p-tree` node carrying the server payload it was built from. */
 interface RecordTreeNode extends TreeNode {
@@ -144,6 +139,8 @@ export class PdmRecordTreeComponent {
   readonly securedTooltip = SECURED_ROW_TOOLTIP;
   readonly inquiryOnlyTooltip = INQUIRY_ONLY_ROW_TOOLTIP;
   readonly notDeletableTooltip = NOT_DELETABLE_TOOLTIP;
+  readonly openRecordTooltip = OPEN_RECORD_TOOLTIP;
+  readonly openFocusNotSupportedTooltip = OPEN_FOCUS_NOT_SUPPORTED_TOOLTIP;
 
   // ---------------------------------------------------------------------------
   // Inputs
@@ -245,6 +242,17 @@ export class PdmRecordTreeComponent {
 
   /** An episode row was selected (or the selection cleared), already flattened, with its index. */
   @Output() rowSelected = new EventEmitter<RecordTreeRowSelectedEvent>();
+
+  /**
+   * The "Open" affordance on an episode/detail row was clicked — Patient Explorer parity
+   * (`pt-explorer.component.ts:1223-1241` `goToEpisode`'s row branch). Same relationship to
+   * {@link rowSelected} as {@link nodeSelected} has to a plain click.
+   *
+   * The tree node has **no** equivalent affordance — product decision: the node's click must always
+   * keep selecting a delete target and never navigate away, and an earlier "Open" icon there was also
+   * reported not working, so it was removed rather than debugged.
+   */
+  @Output() openEpisodeRequested = new EventEmitter<EpisodeSelection>();
 
   /**
    * The underlying PrimeNG `Tree`, needed only to correct its own single-selection toggle-off — see
@@ -633,6 +641,46 @@ export class PdmRecordTreeComponent {
   /** Identity for `[dataKey]`-less tracking: the row's position, which is all the payload guarantees. */
   isRowSelected(record: PatExplorerDetailsRecord): boolean {
     return this.selectedRecord() === record;
+  }
+
+  /**
+   * True for a Focus episode — the one row type whose Open affordance is disabled. `Global` carries
+   * the full, unsplit globref (`'MIDFOC(70,'`), so a prefix test is the same one
+   * `pt-explorer.component.ts:1220` uses (`this.selectedEncounter.Global.startsWith('MIDFOC(')`) to
+   * route a Focus episode through its own `goToForm` flow rather than the generic one. See
+   * {@link openFocusNotSupportedTooltip}.
+   */
+  isFocusEpisode(record: PatExplorerDetailsRecord): boolean {
+    return (record?.Global ?? '').startsWith('MIDFOC(');
+  }
+
+  /**
+   * True when the row's own first field is the server's privacy-block sentinel — mirrors
+   * `pt-explorer.component.ts:1226`'s `event.data[Object.keys(event.data)[0]] !== '<Secured Entry>'`
+   * guard, which stops a blocked field's raw value from ever reaching the navigation decision.
+   */
+  private isSecuredEntryFirstField(record: PatExplorerDetailsRecord): boolean {
+    const fields = Array.isArray(record?.Fields) ? record.Fields : [];
+    return fields[0] === SECURED_ENTRY_SENTINEL;
+  }
+
+  /**
+   * True when the row's Open affordance should do nothing — a Focus episode (not yet wired, see
+   * {@link isFocusEpisode}) or a privacy-blocked field (nothing safe to route on).
+   */
+  isRowOpenDisabled(record: PatExplorerDetailsRecord): boolean {
+    return this.isFocusEpisode(record) || this.isSecuredEntryFirstField(record);
+  }
+
+  /**
+   * An episode row's Open affordance. `$event.stopPropagation()` at the call site keeps this from also
+   * re-triggering the row's own selection change — Open is an action alongside the row's selection,
+   * never a replacement for the click that makes it the delete target.
+   */
+  onOpenRowClick(record: PatExplorerDetailsRecord): void {
+    if (record && !this.isRowOpenDisabled(record)) {
+      this.openEpisodeRequested.emit(episodeSelectionFromRecord(record, this.columnHeaders()));
+    }
   }
 
   /** A cell's **raw** value, by the column's index into `Fields`. Not for display — see {@link cellText}. */
