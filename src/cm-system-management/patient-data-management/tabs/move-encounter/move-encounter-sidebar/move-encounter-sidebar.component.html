@@ -98,10 +98,25 @@
               </div>
             </div>
             <sympl-separator type="vertical"></sympl-separator>
-            <div class="destination-card-cell">
+            <!--
+              AB#1763182 (reopened): this cell's MRN/ID value has no natural upper bound on length (a
+              site's MRN format is whatever it is), and a flex item's default min-width is its content's
+              own width — without `--mrn`'s `min-width: 0` / `max-width` below, a long value pushed this
+              card past the sidebar's own edge (see the ticket's screenshot). Ellipsized here; the
+              tooltip carries the untruncated value.
+            -->
+            <div class="destination-card-cell destination-card-cell--mrn">
               <div>
                 <div class="destination-card-label">MRN / ID</div>
-                <div class="destination-card-value">{{ destinationPatientMRN || '—' }}</div>
+                <div
+                  class="destination-card-value"
+                  [tooltip]="destinationPatientMRN || ''"
+                  container="body"
+                  [adaptivePosition]="false"
+                  triggers="mouseenter:mouseleave"
+                >
+                  {{ destinationPatientMRN || '—' }}
+                </div>
               </div>
             </div>
             <button
