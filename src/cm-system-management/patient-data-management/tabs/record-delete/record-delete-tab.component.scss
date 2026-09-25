@@ -76,11 +76,51 @@
 
 .patient-info-field {
   color: var(--alloy-alias-color-text-strong, #2d4460);
+
+  /*
+   * Mirrors `move-encounter-tab.component.scss`'s own AB#1763182 (reopened) fix: an unbroken long
+   * MRN/ID has no natural line-break point, so `flex-wrap` on `.patient-info-card` alone does not stop
+   * it growing past the card. `.patient-info-mrn-value` does the actual ellipsis — the tooltip on that
+   * element carries the untruncated value.
+   *
+   * `inline-flex`, not a plain (blockified) span — that was tried first and was wrong twice over:
+   *
+   * 1. The label span's own trailing space (`ID: </span><span>…`, no whitespace between the two spans
+   *    themselves) is a valid, inherited-`normal` break point. A plain span wraps exactly there — "MRN /
+   *    ID:" stays on the card's line and the value drops to a line of its own — which is the label/value
+   *    split first reported. `flex-wrap`'s default `nowrap` keeps the label and value on one line without
+   *    having to fight text break points at all.
+   * 2. `.patient-info-mrn-value`'s `max-width: 100%` on a plain span resolves against this container's
+   *    *whole* width, not "this width minus the label's own width" — so the ellipsis boundary sat past
+   *    where the label already ends, and the untruncated remainder overflowed this box (no
+   *    `overflow: hidden` on it either) straight into "Open in Patient Explorer". Flex fixes both: the
+   *    label is `flex: none` (its own content size, never shrinks) and the value is `flex: 1 1 auto` with
+   *    `min-width: 0` (so it can shrink below its content size), which makes "the rest of the 12rem" the
+   *    value's real, computed width — the one the ellipsis needs to trigger at the right point.
+   */
+  &--mrn {
+    display: inline-flex;
+    align-items: baseline;
+    min-width: 0;
+    max-width: 12rem;
+
+    .patient-info-key {
+      flex: none;
+    }
+  }
 }
 
 .patient-info-key {
   font-size: 0.65rem;
   color: var(--alloy-alias-color-text-subtle);
+}
+
+.patient-info-mrn-value {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /*
@@ -157,3 +197,7 @@
  * announcement. `.refusal-bar`/`.refusal-bar-icon`/`.refusal-bar-text` no longer have a template
  * consumer; left out entirely rather than kept as dead rules.
  */
+
+.adjust-btm-margin {
+  margin-bottom: -0.5rem;
+}

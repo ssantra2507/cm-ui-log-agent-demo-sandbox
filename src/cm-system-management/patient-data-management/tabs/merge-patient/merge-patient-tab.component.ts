@@ -11,38 +11,43 @@ import {
   Output,
   signal,
   ViewEncapsulation,
+  WritableSignal,
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
-import { Subscription } from 'rxjs';
+import { forkJoin, Observable, Subscription } from 'rxjs';
 import { filter, skip, take } from 'rxjs/operators';
 
-import { MidasFunctions } from 'projects/cm-midas-api';
+import { MidasFunctions, UIUXLockStatus } from 'projects/cm-midas-api';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
 import { CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { PatientLookupDetails } from 'src/cm-model/patient';
+import { LockingService } from 'src/cm-services/core/locking.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { OpenitemsService } from 'src/cm-services/public-api';
+import { EncMoveDataService } from 'src/cm-services/system-management/enc-move.service';
 import { PatMergeDataService, PatMergeInfo } from 'src/cm-services/system-management/pat-merge.service';
 
 import { MergePatientCard, MergePatientState } from '../../models/patient-data-management-tab';
+import { findOpenPatientExplorerPill } from './explorer-open-gate';
+import { findOtherPillReferencingPatient } from './referencing-pills-gate';
 import {
   BLOCKED_FIELD_TOOLTIP,
   BLOCKED_FIELD_VALUE,
+  confirmMergeMessage,
   CONFIRM_MERGE_HEADER,
-  CONFIRM_MERGE_MESSAGE,
-  LOCK_CONTENTION_PREFIX,
+  EXPLORER_OPEN_MESSAGE,
   MERGE_PATIENT_TITLE,
-  MERGE_RECONCILE_HEADER,
-  MERGE_RECONCILE_MESSAGE,
   MERGE_SUCCEEDED_HEADER,
   MERGE_SUCCEEDED_MESSAGE,
   NO_DESTINATION_SELECTED_MESSAGE,
   NO_SOURCE_SELECTED_MESSAGE,
+  REFERENCING_WINDOWS_MESSAGE,
   SAME_PATIENT_MESSAGE,
 } from './merge-patient.constants';
 import { MergePatientTestIds } from './merge-patient.testids';
@@ -73,23 +78,43 @@ export const emptyMergePatientState = (): MergePatientState => {
  * owns its own signals, hands its state up to the shell through `(stateChange)` and takes it back through
  * `[restoredState]`. Unlike Move Encounter, its single mutating action (Merge patient) lives in this
  * tab's OWN content area, not a docked sidebar — per the confirmed design, there is no confirmation
- * panel; clicking Merge opens the confirm modal directly. The shell persists the tab's state into the
- * pill and drives lock release on teardown.
+ * panel; clicking Merge opens the confirm modal directly.
  *
  * WHERE IT DIVERGES FROM MOVE ENCOUNTER, and why:
  * - **Two peer cards, no grid.** Move Encounter picks one encounter out of a table; merge picks two
  *   patients, so both sides are the same component and neither is a list.
- * - **The lock is session-scoped, not record-scoped.** `PatMergeLock` returns a message (`''` = acquired)
- *   and `PatMergeUnlock` takes only a session id — there is no lock id, so `lockHeld` is a boolean where
- *   Move Encounter carries a `lockId`. Consequences: the lock is taken once *both* patients are chosen
- *   (not on selecting one), release needs no id, and re-acquiring from the same session is a safe no-op.
- * - **An explicit confirm before the write.** Merging destroys the source patient record, which moving an
- *   encounter does not, so a single click must not commit it.
+ * - **This tab never takes a lock of its own, and checks nothing on pick.** Merging is a single,
+ *   server-committed write — the merge endpoint locks, merges and releases in one server-side transaction
+ *   — so there is nothing for the client to hold between picking the pair and clicking Merge. Clicking
+ *   Merge runs three gates, in order, **before** the confirm modal:
+ *   0. Refuse outright if any OTHER pill in this session — Registration, an Encounter, another Merge tab,
+ *      etc. — already has either patient open (`findOtherPillReferencingPatient`, client-side and
+ *      synchronous). Legacy's own version of this is a walk of the WinForms `FormsCollection`, not a
+ *      record lock, so it fires on ANY other open form, locked or not — this is the same idea for pills.
+ *      Patient Explorer is excluded here on purpose: it gets its own gate (2) instead of this refusal.
+ *   1. *Check* (never take) the ordinary `MPT`/`MENC` record locks any other Midas+ screen — web or legacy
+ *      WinForms, sharing the same Cache globref — takes while editing that patient or its current
+ *      encounter. Refused with the same legacy `PatEncMerge.vb` wording as gate 0, naming the offending
+ *      patient — two different reasons a patient can be "in use elsewhere" (another pill vs. an actual
+ *      record lock), one shared refusal.
+ *   2. Offer Yes/No if either patient has a **Patient Explorer pill open in this session**, matching
+ *      legacy `PatEncMerge.vb`'s own `NavigatorOpenForPatient` prompt: "Yes" closes that pill (the same
+ *      soft-close the footer's own "×" uses) and goes straight to the write, on the reasoning that a
+ *      Yes/No that already asks "close it and proceed with the merge?" is itself the commit confirmation
+ *      — asking the CF-008 question again immediately after would be asking the same thing twice. This is
+ *      a deliberate DIVERGENCE from the Merge Encounter sibling's own `explorer-open-gate.ts` (D-12), which
+ *      refuses outright instead of offering to close; the two tabs made different product calls on the
+ *      same legacy prompt.
+ *   None of the three run eagerly on pick: a proactive per-pick lock acquire previously raced its own two
+ *   concurrent card loads (two overlapping takes for the same pair), and there is no reason to ask twice
+ *   for something that can change between picking and clicking Merge anyway.
+ * - **An explicit confirm before the write — except after gate 2's own Yes.** Merging destroys the source
+ *   patient record, which moving an encounter does not, so a single click must not commit it; the CF-008
+ *   confirm runs after gates 0-1 pass with no Explorer pill open. When gate 2 finds one, its own Yes/No
+ *   already served that purpose.
  *
- * READ-ONLY — comes from two sources, never from a second function code (there is no `MGI`): the shell's
- * inquiry flag, and merge-lock contention. Contention is *announced* with the server's holder message
- * (which may name a **legacy WinForms** user — the Cache globref is shared) and not silently degraded
- * into a disabled screen (CF-024).
+ * READ-ONLY comes from a single source, never from a second function code (there is no `MGI`): the shell's
+ * inquiry flag.
  */
 @Component({
   selector: 'cm-merge-patient-tab',
@@ -123,7 +148,7 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
    */
   @Input() accessLogID = 0;
 
-  /** Every state mutation, so the shell can persist it into the pill and release the lock on teardown. */
+  /** Every state mutation, so the shell can persist it into the pill. */
   @Output() stateChange = new EventEmitter<MergePatientState>();
 
   /**
@@ -137,6 +162,9 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
   private readonly patMerge = inject(PatMergeDataService);
   private readonly patientService = inject(PatientService);
   private readonly toastService = inject(ToastNotificationService);
+  private readonly lockingService = inject(LockingService);
+  private readonly openItemsService = inject(OpenitemsService);
+  private readonly encMove = inject(EncMoveDataService);
   private readonly cd = inject(ChangeDetectorRef);
 
   /** Held so a second lookup cannot leave the first one's subscription racing to fill a stale slot. */
@@ -147,31 +175,13 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
   readonly destinationPatientOID = signal(0);
   readonly destinationPatient = signal<MergePatientCard | null>(null);
 
-  /** True while this session holds the merge lock on the selected pair. */
-  readonly lockHeld = signal(false);
-  /** Non-empty when another session holds one of the patients; forces the merge action read-only. */
-  readonly lockMessage = signal('');
-
   /** In-flight flags, so a double-click cannot double-submit an irreversible write. */
   readonly merging = signal(false);
   readonly loadingCard = signal(false);
-  readonly acquiringLock = signal(false);
+  /** True while the click-time record-lock / Patient Explorer checks below are running. */
+  readonly checkingMerge = signal(false);
 
-  /**
-   * Read-only for the merge action. Lock contention and the shell's inquiry flag are the only two
-   * sources — there is no inquiry function code for `MG`. Deliberately NOT applied to "Change patient":
-   * a user must be able to back out of a contended pair by picking a different patient even while the
-   * current pair is locked by another session.
-   */
-  readonly isPanelInquiry = computed(() => !!this.lockMessage() || !!this.isInquiry);
-
-  /** The contention banner, prefixed so the server's holder message reads as a sentence. */
-  readonly lockBanner = computed(() => {
-    const message = this.lockMessage();
-    return message ? `${LOCK_CONTENTION_PREFIX} ${message}` : '';
-  });
-
-  /** Both patients chosen and distinct — the precondition for taking the lock and opening the panel. */
+  /** Both patients chosen and distinct — the precondition for enabling Merge. */
   readonly hasValidPair = computed(
     () =>
       this.sourcePatientOID() > 0 &&
@@ -180,11 +190,12 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
   );
 
   /**
-   * Gate on the single mutating action. `lockHeld` is part of it deliberately: without the lock the merge
-   * would be attempted and refused server-side, which is correct but tells the user too late.
+   * Gate on the single mutating action. Deliberately does NOT depend on any lock/Explorer check result —
+   * those run fresh every time Merge is clicked (see {@link mergePatient}), not proactively on pick, so
+   * there is nothing stale here to gate on.
    */
   readonly canMerge = computed(
-    () => !this.isPanelInquiry() && !this.merging() && !this.acquiringLock() && this.hasValidPair() && this.lockHeld()
+    () => !this.isInquiry && !this.merging() && !this.checkingMerge() && !this.loadingCard() && this.hasValidPair()
   );
 
   constructor(modalService: BsModalService) {
@@ -195,25 +206,9 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
     if (this.restoredState) {
       this.applyState(this.restoredState);
 
-      // Re-emit so the shell's copy and this tab's signals cannot disagree after a restore — the shell
-      // needs the state back in order to release the lock on teardown.
+      // Re-emit so the shell's copy and this tab's signals cannot disagree after a restore.
       this.emitState();
-
-      // A restored pill may believe it holds the lock, but the session that took it could have been torn
-      // down. Re-acquire rather than trust the flag: it is a no-op when this session really does hold it,
-      // and it surfaces contention when it does not.
-      if (this.hasValidPair()) {
-        this.acquireLock();
-      }
     }
-  }
-
-  override ngOnDestroy(): void {
-    // Every exit path releases, including this one. The lock is session-scoped, so there is no id to
-    // check and releasing when nothing is held is a no-op — which is what makes unconditional release
-    // safe here (CF-008's secondary effect: an orphaned lock outlives the page that took it).
-    this.releaseCurrentLock();
-    super.ngOnDestroy();
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -298,11 +293,9 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
       return;
     }
 
-    // Changing either patient invalidates the lock on the old pair, so release before re-acquiring on
-    // the new one.
-    this.releaseCurrentLock();
     this.sourcePatientOID.set(patientOID);
-    this.loadCard(patientOID, this.sourcePatient, details?.BirthDate ?? '', details?.IDNumber1 ?? '');
+    this.loadCard(patientOID, this.sourcePatient, details?.BirthDate ?? '');
+    this.registerRecentPatientAccess(patientOID);
     this.emitState();
   }
 
@@ -318,41 +311,51 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
       return;
     }
 
-    this.releaseCurrentLock();
     this.destinationPatientOID.set(patientOID);
-    this.loadCard(patientOID, this.destinationPatient, details?.BirthDate ?? '', details?.IDNumber1 ?? '');
+    this.loadCard(patientOID, this.destinationPatient, details?.BirthDate ?? '');
+    this.registerRecentPatientAccess(patientOID);
     this.emitState();
   }
 
   /**
-   * Loads one side's card. Takes no lock — `PatMergeInfo` carries no lock members at all, so viewing a
-   * patient's demographics never blocks anyone.
-   *
-   * Once both sides are loaded and distinct the lock is taken, which is the point at which contention can
-   * be announced *before* the user commits to something irreversible.
-   *
-   * `dob`/`mrn` come from the **patient-lookup pick**, not from this call's server payload — see
-   * {@link toCard}.
+   * AB#1763182 (reopened): a patient picked here never showed up in the patient-lookup modal's own
+   * "Recent Patients" list on a later open — while picks made from patient-context modules did.
+   * `ModuleComponent.beforeOnInit()` calls `patientService.getPatDemo(patientOID, encounterOID)`
+   * (`GET /api/Patient/patientdemographics/{oid}/{oid}`) for every navigating module — this shell is
+   * `FeatureLevel.System` and deliberately skips `beforeOnInit()` entirely (no patient context of its
+   * own), so that call, which the server-side "recent" cache is keyed off, never fires for a patient
+   * picked here. Fired as a side effect only, mirroring `move-encounter-tab.component.ts`'s identical
+   * fix — the response is not needed and a failure must not block the pick itself.
    */
-  private loadCard(
-    patientOID: number,
-    target: { set: (value: MergePatientCard | null) => void },
-    dob: string,
-    mrn: string
-  ): void {
+  private registerRecentPatientAccess(patientOID: number): void {
+    if (!(patientOID > 0)) {
+      return;
+    }
+    this.patientService.getPatDemo(patientOID, 0).subscribe({
+      error: (err) => console.error('Unable to register recent patient access', err),
+    });
+  }
+
+  /**
+   * Loads one side's card. Takes no lock and runs no check — `PatMergeInfo` carries no lock members at
+   * all, so viewing a patient's demographics never blocks anyone, and neither the record-lock check nor
+   * the Patient Explorer check runs here: both happen once, at click time, inside {@link mergePatient} —
+   * see the class doc comment for why picking runs no checks of its own.
+   *
+   * `dob` comes from the **patient-lookup pick**, not from this call's server payload — see
+   * {@link toCard}. `mrn` starts blank and is filled in separately by {@link loadMrn}, mirroring the Move
+   * Encounter sibling's AB#1763182 fix.
+   */
+  private loadCard(patientOID: number, target: WritableSignal<MergePatientCard | null>, dob: string): void {
     this.loadingCard.set(true);
 
     this.subSink.sink = this.patMerge.getPatient(patientOID).subscribe({
       next: (payload) => {
         this.loadingCard.set(false);
-        target.set(this.toCard(payload, patientOID, dob, mrn));
+        target.set(this.toCard(payload, patientOID, dob));
         this.emitState();
-
-        if (this.hasValidPair()) {
-          this.acquireLock();
-        }
-
         this.cd?.detectChanges();
+        this.loadMrn(patientOID, target);
       },
       error: (err) => {
         this.loadingCard.set(false);
@@ -367,147 +370,269 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
   }
 
   /**
+   * Fills in the real MRN, once the base card is showing.
+   *
+   * AB#1763182 (Move Encounter): the patient-lookup payload's `IDNumber1` is whatever a site configured
+   * as its FIRST id slot — SSN, not MRN, on the environment that was reported from — so it is never safe
+   * to show under an "MRN / ID" label. `PatMergePatInfoGet` (`toCard`'s payload) does not carry an MRN
+   * either. `EncMoveGetPatData` (`GET /api/EncMove/patient/{oid}`, `EncMoveDataService.getDestinationPatient`)
+   * is the one endpoint in this app that returns the real, unambiguous MRN by patient OID — it takes no
+   * lock, and only its `MRNTo` field is meaningful for this purpose — so this tab reuses it exactly as
+   * Move Encounter does for both its source and destination cards, despite the "EncMove" name.
+   *
+   * Guarded on `target()?.patientOID === patientOID`: if the user picks a different patient into this same
+   * side before this resolves, the card this fetch was for no longer exists, and applying its MRN to
+   * whatever replaced it would show the wrong patient's id.
+   */
+  private loadMrn(patientOID: number, target: WritableSignal<MergePatientCard | null>): void {
+    this.subSink.sink = this.encMove.getDestinationPatient(patientOID).subscribe({
+      next: (payload) => {
+        const current = target();
+        if (current?.patientOID !== patientOID) {
+          return;
+        }
+
+        target.set({ ...current, mrn: payload?.MRNTo ?? '' });
+        this.emitState();
+        this.cd?.detectChanges();
+      },
+      error: (err) => console.error(`Unable to load the MRN for patient ${patientOID}`, err),
+    });
+  }
+
+  /**
    * Maps the server payload onto the card model, flattening `Facility` to its name and `Items` to plain
    * prompt/value pairs in server order.
    *
    * `patientOID` is passed in rather than read from the payload: it is the OID the merge is performed
    * with, so it must be the one the user selected, not one a malformed response might carry.
    *
-   * `dob`/`mrn` are **not** read off `payload.Items`: `PatMergePatInfoGet` does not compose a DOB or
-   * MRN/ID row into `Items` (confirmed against the Merge Encounter sibling, which sources the same two
-   * fields from `PatientLookupDetails` rather than `PatMergeInfo`), so a `Prompt`-text filter over
-   * `Items` finds nothing to filter. The lookup payload the user just picked from is the only place these
-   * two values exist client-side.
+   * `dob` is **not** read off `payload.Items`: `PatMergePatInfoGet` does not compose a DOB row into
+   * `Items` (confirmed against the Merge Encounter sibling, which sources the same field from
+   * `PatientLookupDetails` rather than `PatMergeInfo`), so a `Prompt`-text filter over `Items` finds
+   * nothing to filter. The lookup payload the user just picked from is the only place it exists
+   * client-side. `mrn` starts blank here — see {@link loadMrn} for where the real value comes from.
    */
-  private toCard(payload: PatMergeInfo | null, patientOID: number, dob: string, mrn: string): MergePatientCard {
+  private toCard(payload: PatMergeInfo | null, patientOID: number, dob: string): MergePatientCard {
     return {
       patientOID,
       patientName: payload?.PatientName ?? '',
       facilityName: payload?.Facility?.Name ?? '',
       dob,
-      mrn,
+      mrn: '',
       items: (payload?.Items ?? []).map((item) => ({
         prompt: item?.Prompt ?? '',
         value: item?.Value ?? '',
       })),
+      encounterOID: payload?.EncounterOID ?? 0,
     };
   }
 
   // ---------------------------------------------------------------------------------------------
-  // Locking
+  // Merge-click gates
   // ---------------------------------------------------------------------------------------------
 
   /**
-   * Takes the session-scoped merge lock on the chosen pair and opens the confirmation panel.
+   * Asks for confirmation and then merges. Entry point for both the panel's Merge button — disabled via
+   * `[disabled]="!canMerge()"` until both patients are picked, so a click here normally means every
+   * precondition already passed — and the shell's Unsaved-Changes "Save Changes" branch, which calls this
+   * programmatically and is NOT gated by the button's disabled state.
    *
-   * A refusal is shown as a modal *and* left on the banner, and `isPanelInquiry` disables everything in
-   * the panel except the exits. The one thing this must never do is fail quietly: a disabled Merge button
-   * with no explanation is CF-024.
-   */
-  private acquireLock(): void {
-    if (!this.hasValidPair() || this.isInquiry) {
-      return;
-    }
-
-    this.acquiringLock.set(true);
-
-    this.subSink.sink = this.patMerge.acquireLock(this.sourcePatientOID(), this.destinationPatientOID()).subscribe({
-      next: (result) => {
-        this.acquiringLock.set(false);
-
-        // Branch on `Locked`, never on whether `Message` is empty — the server routine signals success
-        // with an empty string, which is also what a cancelled confirm produces (CF-008).
-        const locked = !!result?.Locked;
-        const message = locked ? '' : (result?.Message ?? '');
-
-        this.lockHeld.set(locked);
-        this.lockMessage.set(message);
-        this.emitState();
-        this.cd?.detectChanges();
-
-        if (message) {
-          this.showLockContentionModal(message);
-        }
-      },
-      error: (err) => {
-        this.acquiringLock.set(false);
-        this.lockHeld.set(false);
-        console.error('Unable to take the patient merge lock', err);
-        this.toastService.ErrorToast(
-          'Unable to lock patients',
-          'The patients could not be locked for merging. Try again, or use the desktop application.'
-        );
-        this.cd?.detectChanges();
-      },
-    });
-  }
-
-  /** Announces contention explicitly, rather than leaving the user with a silently disabled panel. */
-  private showLockContentionModal(lockMessage: string): void {
-    this.openMessage(
-      `${MERGE_PATIENT_TITLE} is locked`,
-      `${lockMessage} Every action in this panel is disabled except Cancel.`,
-      MessageIcon.warning,
-      [{ text: 'Continue', value: 'ok', buttonType: MessageButtonType.primary, action: MessageAction.close }]
-    );
-  }
-
-  /**
-   * Releases the merge lock. Called from every exit path — changing or clearing either patient, closing
-   * the panel, tab teardown, and the shell's `cleanupPage` / Cancel / pill-close.
+   * When `canMerge()` is false this explains *which* precondition failed rather than doing nothing — for
+   * the Save Changes path, a silent no-op would be the defect this avoids.
    *
-   * Unconditional by design. The lock is keyed on the session, so there is no id to validate and no risk
-   * of freeing someone else's lock; releasing when nothing is held is a server-side no-op. The local flag
-   * is cleared first so the UI never claims a lock the server has already dropped.
-   */
-  releaseCurrentLock(): void {
-    const held = this.lockHeld();
-    this.lockHeld.set(false);
-    this.lockMessage.set('');
-
-    if (!held) {
-      return;
-    }
-
-    this.patMerge.releaseLock().subscribe({
-      error: (err) => console.error('Unable to release the patient merge lock', err),
-    });
-  }
-
-  // ---------------------------------------------------------------------------------------------
-  // The mutating action
-  // ---------------------------------------------------------------------------------------------
-
-  /**
-   * Asks for confirmation and then merges. Entry point for both the panel's Merge button and the shell's
-   * Unsaved-Changes "Save Changes" branch.
+   * Three gates run here, fresh on every click, **before** the CF-008 confirm:
+   * 0. {@link findOtherPillReferencingPatient} — refuses outright (no way to proceed) if any OTHER pill in
+   *    THIS session — Registration, an Encounter, another Merge tab, etc. — already has either patient
+   *    open. Client-side and synchronous, so it runs before either patient even reaches the server.
+   * 1. {@link checkPatientLocks} — the `MPT`/`MENC` record-lock check (never a take).
+   * 2. {@link checkExplorerOpen} — the Patient Explorer Yes/No (auto-close and proceed on Yes).
    *
-   * When `canMerge()` is false this explains *which* precondition failed rather than doing nothing — a
-   * dead button with no message is the defect this avoids.
+   * None of the three run eagerly on pick: what each reports can change between picking the pair and
+   * clicking Merge, so checking then re-trusting a stale result on click would be worse than not checking
+   * early at all — and a proactive per-pick lock TAKE previously raced its own two concurrent card loads.
+   *
+   * `closeOnSuccess` mirrors the Merge Encounter sibling's own `mergeEncounter(closeOnSuccess)`: `false`
+   * (the in-tab Merge button, and the default) clears the form and leaves the pill open so the user can
+   * merge another pair; `true` — passed only by the shell's `saveForm()`, i.e. the Unsaved-Changes modal's
+   * "Save Changes" — additionally emits {@link mergeSucceeded} so the shell closes the page. Threaded
+   * through every gate below so whichever one the user's answer ultimately reaches `performMerge` through
+   * still knows which case this is.
    */
-  mergePatient(): void {
+  mergePatient(closeOnSuccess = false): void {
     if (!this.canMerge()) {
       this.explainWhyMergeIsBlocked();
       return;
     }
 
-    this.openMessage(CONFIRM_MERGE_HEADER, CONFIRM_MERGE_MESSAGE, MessageIcon.warning, [
+    const sourceName = this.sourcePatient()?.patientName || 'the duplicate record';
+    const destinationName = this.destinationPatient()?.patientName || 'the record to keep';
+
+    const openItems = this.openItemsService.cmItemList?.OpenItems;
+    const referencedPatientName = findOtherPillReferencingPatient(openItems, this.sourcePatientOID())
+      ? sourceName
+      : findOtherPillReferencingPatient(openItems, this.destinationPatientOID())
+        ? destinationName
+        : null;
+
+    if (referencedPatientName) {
+      this.showReferencingWindowsMessage(referencedPatientName);
+      return;
+    }
+
+    this.checkingMerge.set(true);
+    this.checkPatientLocks(sourceName, destinationName, closeOnSuccess);
+  }
+
+  /**
+   * Gate 1 — checks (never takes) the `MPT` record lock on both patients, plus the `MENC` lock on either
+   * one's current encounter when it has one. Refused with the legacy `PatEncMerge.vb` wording, naming
+   * whichever patient came back locked — the same wording and same "OK only, no merge" shape as gate 0's
+   * refusal above, since both name the same legacy prompt for two different reasons a patient can be "in
+   * use elsewhere" (another open pill vs. an actual record lock, web or legacy WinForms).
+   *
+   * Fails OPEN on a check error (matching every other `lockCheck()` consumer in this app —
+   * `navigation.ts` falls through rather than leaving the user stuck): the merge endpoint still enforces
+   * the real locks server-side at commit time, so a failed check here blocks nothing permanently.
+   */
+  private checkPatientLocks(sourceName: string, destinationName: string, closeOnSuccess: boolean): void {
+    const sourceOID = this.sourcePatientOID();
+    const destinationOID = this.destinationPatientOID();
+
+    const checks: { name: string; status$: Observable<UIUXLockStatus> }[] = [
+      { name: sourceName, status$: this.lockingService.lockCheck('MPT', sourceOID) },
+      { name: destinationName, status$: this.lockingService.lockCheck('MPT', destinationOID) },
+    ];
+    const sourceEncounterOID = this.sourcePatient()?.encounterOID ?? 0;
+    const destinationEncounterOID = this.destinationPatient()?.encounterOID ?? 0;
+    if (sourceEncounterOID > 0) {
+      checks.push({ name: sourceName, status$: this.lockingService.lockCheck('MENC', sourceEncounterOID) });
+    }
+    if (destinationEncounterOID > 0) {
+      checks.push({ name: destinationName, status$: this.lockingService.lockCheck('MENC', destinationEncounterOID) });
+    }
+
+    this.subSink.sink = forkJoin(checks.map((check) => check.status$)).subscribe({
+      next: (results) => {
+        // Same shape as every other lockCheck() consumer in this app (navigation.ts, quality-management
+        // etc.): 'Not Locked' means free; anything else names a holder.
+        const lockedIndex = results.findIndex((result) => result.Result !== 'Not Locked');
+
+        if (lockedIndex >= 0) {
+          this.checkingMerge.set(false);
+          this.showReferencingWindowsMessage(checks[lockedIndex].name);
+          return;
+        }
+
+        this.checkExplorerOpen(sourceName, destinationName, closeOnSuccess);
+      },
+      error: (err) => {
+        console.error('Unable to check whether these patients are currently in use', err);
+        this.checkExplorerOpen(sourceName, destinationName, closeOnSuccess);
+      },
+    });
+  }
+
+  /** Names the patient whose record-lock check came back held, per legacy `PatEncMerge.vb`'s wording. */
+  private showReferencingWindowsMessage(patientName: string): void {
+    this.openMessage(
+      MERGE_PATIENT_TITLE,
+      REFERENCING_WINDOWS_MESSAGE.replace('{name}', patientName),
+      MessageIcon.warning,
+      [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close }]
+    );
+  }
+
+  /**
+   * Gate 2 — checks whether either patient has a Patient Explorer pill open in THIS session,
+   * client-side, before any request. Matches legacy `PatEncMerge.vb`'s `NavigatorOpenForPatient` prompt
+   * (~:1604-1633): a Yes/No offer to close that pill and proceed, not a bare refusal — see
+   * {@link mergeAfterClosingExplorerPill} for what "Yes" does.
+   *
+   * Checks the source side before the destination: if both happen to have a pill open, the user sees one
+   * Yes/No at a time, in a stable order, rather than being asked about a pill they cannot see yet.
+   */
+  private checkExplorerOpen(sourceName: string, destinationName: string, closeOnSuccess: boolean): void {
+    this.checkingMerge.set(false);
+
+    const openItems = this.openItemsService.cmItemList?.OpenItems;
+    const sourceOID = this.sourcePatientOID();
+    const destinationOID = this.destinationPatientOID();
+
+    const offending = findOpenPatientExplorerPill(openItems, sourceOID)
+      ? { patientOID: sourceOID, patientName: sourceName }
+      : findOpenPatientExplorerPill(openItems, destinationOID)
+        ? { patientOID: destinationOID, patientName: destinationName }
+        : null;
+
+    if (!offending) {
+      this.confirmAndMerge(sourceName, destinationName, closeOnSuccess);
+      return;
+    }
+
+    this.openMessage(
+      MERGE_PATIENT_TITLE,
+      EXPLORER_OPEN_MESSAGE.replace('{name}', offending.patientName),
+      MessageIcon.warning,
+      [
+        { text: 'No', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+        { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
+      ]
+    )
+      .pipe(take(1))
+      .subscribe(() => {
+        if (this.messageRef?.content?.formsaved && this.messageRef?.content?.value === 'Yes') {
+          this.closeExplorerPill(offending.patientOID);
+          this.mergeAfterClosingExplorerPill(sourceName, destinationName, closeOnSuccess);
+        }
+      });
+  }
+
+  /** Hides the Patient Explorer pill for the given patient — the same soft-close the footer's own "×" uses. */
+  private closeExplorerPill(patientOID: number): void {
+    const index = this.openItemsService.getItemIndexByProp('componentKey', `${MidasFunctions.NAV}|${patientOID}`);
+    if (index >= 0) {
+      this.openItemsService.removeItem(index);
+    }
+  }
+
+  /**
+   * After the user agrees to close one Explorer pill, re-checks rather than assuming the pair is now
+   * clear — the OTHER patient may have one open too, and each gets its own Yes/No in turn. Once neither
+   * does, the user has already said "yes, proceed with the merge" for this pair, so this skips straight to
+   * {@link performMerge} rather than asking the CF-008 "Merge these patients?" question a second time.
+   */
+  private mergeAfterClosingExplorerPill(sourceName: string, destinationName: string, closeOnSuccess: boolean): void {
+    const openItems = this.openItemsService.cmItemList?.OpenItems;
+    const stillOpen =
+      findOpenPatientExplorerPill(openItems, this.sourcePatientOID()) ??
+      findOpenPatientExplorerPill(openItems, this.destinationPatientOID());
+
+    if (stillOpen) {
+      this.checkExplorerOpen(sourceName, destinationName, closeOnSuccess);
+      return;
+    }
+
+    this.performMerge(closeOnSuccess);
+  }
+
+  /** Gate 3 (CF-008) — the final confirm before the irreversible write, once both gates above pass. */
+  private confirmAndMerge(sourceName: string, destinationName: string, closeOnSuccess: boolean): void {
+    this.openMessage(CONFIRM_MERGE_HEADER, confirmMergeMessage(sourceName, destinationName), MessageIcon.warning, [
       { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
       { text: 'Merge patients', value: 'Merge', buttonType: MessageButtonType.primary, action: MessageAction.save },
     ])
       .pipe(take(1))
       .subscribe(() => {
         if (this.messageRef?.content?.formsaved && this.messageRef?.content?.value === 'Merge') {
-          this.performMerge();
+          this.performMerge(closeOnSuccess);
         }
       });
   }
 
   /** Names the failed precondition, so a disabled Merge button is never unexplained. */
   private explainWhyMergeIsBlocked(): void {
-    if (this.lockMessage()) {
-      this.showLockContentionModal(this.lockMessage());
-    } else if (!(this.sourcePatientOID() > 0)) {
+    if (!(this.sourcePatientOID() > 0)) {
       this.openMessage(MERGE_PATIENT_TITLE, NO_SOURCE_SELECTED_MESSAGE, MessageIcon.error);
     } else if (!(this.destinationPatientOID() > 0)) {
       this.openMessage(MERGE_PATIENT_TITLE, NO_DESTINATION_SELECTED_MESSAGE, MessageIcon.error);
@@ -516,13 +641,17 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
     }
   }
 
+  // ---------------------------------------------------------------------------------------------
+  // The mutating action
+  // ---------------------------------------------------------------------------------------------
+
   /**
    * Issues the merge.
    *
    * Every success action lives in this `next` handler rather than being chained after the subscribe, so
    * there is no outer subscriber that can mistake a refusal for a completion (CF-008, remedy (b)).
    */
-  private performMerge(): void {
+  private performMerge(closeOnSuccess: boolean): void {
     this.merging.set(true);
 
     const sourcePatientOID = this.sourcePatientOID();
@@ -535,7 +664,7 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
         this.merging.set(false);
 
         if (result?.Succeeded) {
-          this.onMergeSucceeded();
+          this.onMergeSucceeded(closeOnSuccess);
         } else {
           this.openMessage(
             MERGE_PATIENT_TITLE,
@@ -556,21 +685,17 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
   }
 
   /**
-   * Post-merge cleanup. The source patient no longer exists, so both selections are cleared rather than
-   * left pointing at a record that has been absorbed.
+   * Post-merge cleanup. The source patient no longer exists, so both selections are cleared — and, since
+   * `hasValidPair()` (and therefore `canMerge()`) depends on both OIDs, Merge is disabled again until the
+   * user re-picks a pair — rather than left pointing at a record that has been absorbed.
    *
-   * The server released the lock as part of the merge, so `lockHeld` is cleared locally without issuing a
-   * release — calling one would be harmless but would claim a lock the session no longer has.
-   *
-   * `mergeSucceeded` is emitted so the shell can log the write, but the shell deliberately does not close
-   * the pill on it: a user correcting registration data usually merges several pairs in one sitting.
-   *
-   * The reconciliation notice (product **R2**) is raised as a modal *after* the toast, because it is the one
-   * post-merge outcome the user has to act on and a toast that auto-dismisses cannot carry that.
+   * The pill itself is deliberately NOT closed here: `mergeSucceeded` is emitted only when
+   * `closeOnSuccess` is true, i.e. only when the shell's `saveForm()` (the Unsaved-Changes modal's "Save
+   * Changes") called {@link mergePatient} — never from this tab's own in-tab Merge button, whose default
+   * `closeOnSuccess = false` leaves the pill open so the user can merge another pair right away. Mirrors
+   * the Merge Encounter sibling's `mergeEncounter(closeOnSuccess)` / `onMergeSucceeded` contract exactly.
    */
-  private onMergeSucceeded(): void {
-    this.lockHeld.set(false);
-    this.lockMessage.set('');
+  private onMergeSucceeded(closeOnSuccess: boolean): void {
     this.sourcePatientOID.set(0);
     this.sourcePatient.set(null);
     this.destinationPatientOID.set(0);
@@ -578,50 +703,42 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
     this.emitState();
 
     this.toastService.genericToast(MERGE_SUCCEEDED_HEADER, MERGE_SUCCEEDED_MESSAGE, 'success');
-    this.openMessage(MERGE_RECONCILE_HEADER, MERGE_RECONCILE_MESSAGE, MessageIcon.info);
-    this.mergeSucceeded.emit();
+
+    if (closeOnSuccess) {
+      this.mergeSucceeded.emit();
+    }
   }
 
   // ---------------------------------------------------------------------------------------------
-  // Locking retry + state plumbing
+  // State plumbing
   // ---------------------------------------------------------------------------------------------
 
   /**
-   * Re-attempts the merge lock on the current pair — the banner's own "Retry" action, for when
-   * contention was announced and has since cleared (e.g. the legacy client that held it closed).
+   * The tab's full restorable state. `lockHeld`/`lockMessage` are always the empty defaults — this tab
+   * never takes a lock, and neither check result is ever worth persisting: both run fresh on every Merge
+   * click, so a stale one read back from a pill restore would be actively misleading.
    */
-  retryLock(): void {
-    if (!this.hasValidPair() || this.isInquiry) {
-      this.explainWhyMergeIsBlocked();
-      return;
-    }
-
-    this.acquireLock();
-  }
-
-  /** The tab's full restorable state. */
   currentState(): MergePatientState {
     return {
       sourcePatientOID: this.sourcePatientOID(),
       sourcePatient: this.sourcePatient(),
       destinationPatientOID: this.destinationPatientOID(),
       destinationPatient: this.destinationPatient(),
-      lockHeld: this.lockHeld(),
-      lockMessage: this.lockMessage(),
+      lockHeld: false,
+      lockMessage: '',
     };
   }
 
   /**
    * Restores state from the pill. Every field is coerced rather than trusted: session storage is JSON, so
-   * a number can come back as a string and an object as `null`.
+   * a number can come back as a string and an object as `null`. `state.lockHeld`/`state.lockMessage` are
+   * intentionally never read back — see {@link MergePatientState}.
    */
   private applyState(state: MergePatientState): void {
     this.sourcePatientOID.set(Number(state?.sourcePatientOID) > 0 ? Number(state.sourcePatientOID) : 0);
     this.sourcePatient.set(state?.sourcePatient ?? null);
     this.destinationPatientOID.set(Number(state?.destinationPatientOID) > 0 ? Number(state.destinationPatientOID) : 0);
     this.destinationPatient.set(state?.destinationPatient ?? null);
-    this.lockHeld.set(!!state?.lockHeld);
-    this.lockMessage.set(`${state?.lockMessage ?? ''}`);
   }
 
   private emitState(): void {

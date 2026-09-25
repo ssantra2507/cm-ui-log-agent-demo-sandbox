@@ -29,8 +29,8 @@ export const MERGE_ENCOUNTER_WARNING =
  * facility has nothing to merge with. ⚠ **Double space** after the first sentence, preserved byte for
  * byte.
  *
- * Rendered as a standing `sympl-message-bar` rather than legacy's modal: the refusal describes the
- * current selection, so it must stay visible for as long as that selection does.
+ * Shown as a modal (matching legacy's MessageBox) **and** as a standing `sympl-message-bar`: the modal
+ * announces the refusal once; the bar keeps it visible for as long as the selection does.
  */
 export const NO_MERGEABLE_ENCOUNTER_MESSAGE =
   // The apostrophe is escaped rather than the string being double-quoted: the repo's `quotes` rule is
@@ -95,8 +95,7 @@ export const MERGE_ENCOUNTER_TITLE = 'Merge Encounter';
 
 /** Instruction line above the cards. Legacy has none; the same-patient constraint it states is one legacy
  * enforces silently (D-7). */
-export const MERGE_ENCOUNTER_INSTRUCTION =
-  'Select a patient, then choose the duplicate encounter to remove and the encounter to keep — both encounters must belong to the same patient.';
+export const MERGE_ENCOUNTER_INSTRUCTION = 'Merges a duplicate encounter into the correct encounter record.';
 
 /**
  * Lookup titles, matching legacy's `FunctionInfo.Name` on each `DoPatientLookup` call.
@@ -119,8 +118,10 @@ export const MERGE_ENCOUNTER_INSTRUCTION =
  * `SAME_ENCOUNTER_MESSAGE`, which keeps legacy's wording verbatim).
  */
 export const PATIENT_LOOKUP_TITLE = 'Select Patient';
-export const DUPLICATE_LOOKUP_TITLE = 'Duplicate encounter';
-export const KEEPER_LOOKUP_TITLE = 'Encounter to keep';
+/** Legacy: `"Select " & "Incorrect" & " Encounter"` (`PatEncMerge.vb:1844`). */
+export const DUPLICATE_LOOKUP_TITLE = 'Select Incorrect Encounter';
+/** Legacy: `"Select " & "Correct" & " Encounter"` (`PatEncMerge.vb:1844`). */
+export const KEEPER_LOOKUP_TITLE = 'Select Correct Encounter';
 
 /**
  * Raised when the patient lookup returns without a patient.

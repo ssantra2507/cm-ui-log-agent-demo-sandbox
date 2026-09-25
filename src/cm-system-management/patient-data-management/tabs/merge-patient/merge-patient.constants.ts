@@ -12,41 +12,44 @@ export const MERGE_PATIENT_TITLE = 'Merge Patient';
 export const MERGE_SUCCEEDED_HEADER = 'Merge Success!';
 export const MERGE_SUCCEEDED_MESSAGE = 'Patients have been merged.';
 
-/**
- * Post-merge reconciliation notice — product requirement **R2**, whose second sentence puts a
- * *reconciliation duty* on the user: for the modules that support multiple records per patient, the merge
- * **retains both** records rather than combining them, so duplicates survive and a human has to reconcile them.
- *
- * Shown as its own modal rather than folded into {@link MERGE_SUCCEEDED_MESSAGE}: a toast auto-dismisses, and a
- * dismissed toast is indistinguishable from one that was never read — the wrong surface for telling someone they
- * still owe work on a record that has just changed irreversibly.
- *
- * ⚠ **Placeholder wording, pending D-10 sign-off.** The task file's open question 13 records that the phrasing is
- * not settled. It is deliberately written to be *honest about what the API cannot tell us*: the merge response
- * carries no per-module result, so this names the duty without claiming to know which modules actually retained
- * duplicates. Do not treat the current sentence as approved copy.
- */
-export const MERGE_RECONCILE_HEADER = 'Review the merged patient';
-export const MERGE_RECONCILE_MESSAGE =
-  'Some modules keep both records instead of combining them, so the destination patient may now hold duplicate ' +
-  'entries that need to be reviewed and reconciled manually. The merge does not report which modules were ' +
-  'affected — open the destination patient to check.';
-
 /** Refusals, mirrored from the server handler so both clients say the same thing. */
 export const NO_SOURCE_SELECTED_MESSAGE = 'No source patient has been selected.';
 export const NO_DESTINATION_SELECTED_MESSAGE = 'No destination patient has been selected.';
 export const SAME_PATIENT_MESSAGE = 'Both patients are the same. Patient merge cannot occur.';
 
-/** Prefix on the lock-contention banner, so the server's holder message reads as a sentence. */
-export const LOCK_CONTENTION_PREFIX = 'These patients are in use and cannot be merged right now.';
+/**
+ * Shown when clicking Merge finds either patient (or its current encounter) referenced by another open
+ * window — the `MPT`/`MENC` lock check, run at that point rather than eagerly on pick. Wording matches
+ * legacy `PatEncMerge.vb`'s own refusal so both clients say the same thing. `{name}` is replaced with
+ * whichever patient's check came back locked.
+ */
+export const REFERENCING_WINDOWS_MESSAGE =
+  'Close the other windows that are referencing Patient: {name} before attempting this procedure. Data ' +
+  'could be corrupted or lost permanently.';
+
+/**
+ * Shown when either patient has a Patient Explorer pill open in this session. Matches legacy
+ * `PatEncMerge.vb`'s own `NavigatorOpenForPatient` prompt (~:1604-1633): a Yes/No offer to close that pill
+ * for the user and proceed, not a bare refusal — see `explorer-open-gate.ts` for the pill lookup and the
+ * closing mechanics. `{name}` is replaced with that side's patient name.
+ */
+export const EXPLORER_OPEN_MESSAGE =
+  'You cannot merge patients while the Patient Explorer window for Patient: {name} is open. Would you ' +
+  'like to close it and proceed with the merge?';
 
 /**
  * The final confirm before the irreversible write. Legacy `PatEncMerge.vb` asks for a confirmation too;
  * this keeps that gate rather than letting a single click commit.
  */
 export const CONFIRM_MERGE_HEADER = 'Merge these patients?';
-export const CONFIRM_MERGE_MESSAGE =
-  'This permanently combines the source patient into the destination patient and cannot be undone.';
+
+/**
+ * Names both patients explicitly rather than saying "the source patient"/"the destination patient" — the
+ * whole point of a confirm on an irreversible action is that the user can check it names the pair they
+ * actually picked before committing.
+ */
+export const confirmMergeMessage = (sourcePatientName: string, destinationPatientName: string): string =>
+  `This permanently combines ${sourcePatientName} into ${destinationPatientName} and cannot be undone.`;
 
 /**
  * Sentinel the server substitutes for a demographic the caller may not see, under sub-level or

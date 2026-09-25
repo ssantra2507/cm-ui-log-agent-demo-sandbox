@@ -1,3 +1,4 @@
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
 <!-- Page Header -->
 <div class="message-board-container">
   <div class="message-board-content">
@@ -152,13 +153,27 @@
             </td>
             <td class="p-2 actions-col">
               <div class="action-buttons">
+                @if (isViewOnly(message)) {
+                <!-- "Sent to you" (or otherwise non-modifiable) message: view read-only, no edit/delete -->
+                <sympl-tertiary-button
+                  icon="si-eye"
+                  text="Open"
+                  size="sm"
+                  (click)="openEditPanel(message)"
+                ></sympl-tertiary-button>
+                <sympl-tertiary-button
+                  icon="si-trash-2"
+                  text="Delete"
+                  size="sm"
+                  [disabled]="true"
+                ></sympl-tertiary-button>
+                } @else {
                 <sympl-tertiary-button
                   icon="si-pencil"
                   text="Edit"
                   size="sm"
                   (click)="openEditPanel(message)"
                 ></sympl-tertiary-button>
-                @if (canModify(message)) {
                 <sympl-tertiary-button
                   icon="si-trash-2"
                   text="Delete"
@@ -174,14 +189,7 @@
         <ng-template pTemplate="emptymessage">
           <tr>
             <td colspan="5" class="empty-message">
-              @if (isLoading()) {
-                <div class="d-flex align-items-center gap-2">
-                  <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
-                  <span>Loading messages...</span>
-                </div>
-              } @else {
-                No messages found.
-              }
+              No messages found.
             </td>
           </tr>
         </ng-template>

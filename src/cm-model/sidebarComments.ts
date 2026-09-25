@@ -67,6 +67,8 @@ export interface MessageBoardEntryObj {
   message?: MsgBoardMessageDefinition;
   recipients?: Array<MsgBoardMessageRecipient>;
   isCreateMode?: boolean;
+  /** Force the panel into read-only "View message" mode (e.g. opened from the "Sent to you" filter). */
+  viewOnly?: boolean;
   id?: string; // 'sidebarMessageBoard' — used for filtering in the subscription
 }
 
@@ -89,4 +91,6 @@ export interface MessageBoardFormSnapshot {
   endTime: string | null;
   sendToAll: boolean;
   recipients: Array<MsgBoardMessageRecipient>;
+  /** [resolved recipient OID, MsgBoardRecipients dictionary OID] pairs; the two are different OID spaces. */
+  recipientDictOids?: Array<[number, number]>;
 }

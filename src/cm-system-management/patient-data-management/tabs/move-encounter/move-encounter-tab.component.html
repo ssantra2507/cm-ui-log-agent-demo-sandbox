@@ -30,9 +30,26 @@
     <div class="patient-info-card">
       <span class="patient-info-name">{{ sourcePatientLabel() || 'Selected patient' }}</span>
       <span class="patient-info-sep">|</span>
-      <span class="patient-info-field"><span class="fw-bold patient-info-key">DOB: </span> {{ sourcePatientDOB() || '—' }}</span>
+      <span class="patient-info-field"
+        ><span class="fw-bold patient-info-key">DOB: </span> {{ sourcePatientDOB() || '—' }}</span
+      >
       <span class="patient-info-sep">|</span>
-      <span class="patient-info-field"><span class="fw-bold patient-info-key">MRN&nbsp;/&nbsp;ID: </span> {{ sourcePatientMRN() || '—' }}</span>
+      <!--
+        AB#1763182 (reopened): an unbroken long MRN/ID has no natural line-break point, so it could grow
+        past the card even with the row's own `flex-wrap` — truncate with an ellipsis and carry the
+        full value in a tooltip (same treatment as the destination card's own MRN/ID cell).
+      -->
+      <span class="patient-info-field patient-info-field--mrn"
+        ><span class="fw-bold patient-info-key">MRN&nbsp;/&nbsp;ID: </span
+        ><span
+          class="patient-info-mrn-value"
+          [tooltip]="sourcePatientMRN() || ''"
+          container="body"
+          [adaptivePosition]="false"
+          triggers="mouseenter:mouseleave"
+          >{{ sourcePatientMRN() || '—' }}</span
+        ></span
+      >
       <span class="patient-info-sep">|</span>
       <sympl-tertiary-button
         type="button"
@@ -54,7 +71,7 @@
     ></sympl-tertiary-button>
   </div>
   } @else {
-  <div class="mb-3">
+  <div class="adjust-btm-margin">
     <sympl-primary-button
       type="button"
       size="sm"
@@ -250,7 +267,7 @@
           <sympl-tertiary-button
             type="button"
             size="sm"
-            text="Move Encounter"
+            text="Move encounter"
             [disabled]="isInquiry || loadingEncounter()"
             (click)="$event.stopPropagation(); selectEncounter(row.OID)"
             [attr.data-testid]="testIds.encounterMoveLink + '-' + rowIndex"

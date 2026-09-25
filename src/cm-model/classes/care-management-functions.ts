@@ -15,6 +15,20 @@ export class PatientLookupOptions {
   SearchByQMNumber?: boolean;
   EventLabel?: string;
   RequireEpisode?: boolean;
+  /** Encounter OID to exclude from the lookup results — used by Merge Encounter to hide the
+   *  already-selected duplicate encounter when opening the keeper lookup, matching legacy's
+   *  `ptluparams.IncorrectEncounterOID` (`PatEncMerge.vb:1856`). */
+  IncorrectEncounterOID?: number;
+  /**
+   * When set, the lookup auto-loads this patient's data and encounters on open — the search
+   * form stays visible so the user can refine if needed, but the patient is already shown
+   * in results with their encounters pre-populated.
+   */
+  AutoLoadPatientOID?: number;
+  /** Pre-fills the Last Name search field when the lookup opens. */
+  InitialLastName?: string;
+  /** Pre-fills the First Name search field when the lookup opens. */
+  InitialFirstName?: string;
 }
 
 export class CMFunction {
@@ -1410,7 +1424,7 @@ export class CMFunctionsTree {
   public static MessageBoard: CMModuleFunction = {
     IDEdit: MidasFunctions.MBALL,
     FeatureLevel: FeatureLevel.System,
-    DefaultRoute: '/files-interfaces/message-board/',
+    DefaultRoute: '/message-board/',
     MidFMNumber: 1,
     GlobalReference: [MidasFunctions.MBALL],
     GetPillKey: (functionCode: MidasFunctions) => {
@@ -1431,7 +1445,7 @@ export class CMFunctionsTree {
   public static MessageBoardMyEntries: CMModuleFunction = {
     IDEdit: MidasFunctions.MBME,
     FeatureLevel: FeatureLevel.System,
-    DefaultRoute: '/files-interfaces/message-board/',
+    DefaultRoute: '/message-board/',
     MidFMNumber: 1,
     GlobalReference: [MidasFunctions.MBME],
     GetPillKey: (functionCode: MidasFunctions) => {
@@ -1493,25 +1507,6 @@ export class CMFunctionsTree {
   };
 
   /**
-   * Merge Encounter (`MGENC`) — tab 4 of the Patient Data Management shell (task 18.26b).
-   * Own entry (not only an alternate) so `Navigation.renavigate()` resolves it correctly.
-   * All fields match `PatientDataManagement` so a Favorite/mega-menu click switches the tab in place.
-   */
-  public static EncounterMerge: CMModuleFunction = {
-    IDEdit: MidasFunctions.MGENC,
-    FeatureLevel: FeatureLevel.System,
-    DefaultRoute: '/patient-data-management/',
-    MidFMNumber: 0,
-    GlobalReference: [MidasFunctions.MGENC],
-    GetPillKey: (functionCode: MidasFunctions) => {
-      return functionCode;
-    },
-    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
-      return [baseRoute, functionCode];
-    },
-  };
-
-  /**
    * Record Delete (`PTDEL`, legacy `SystemManager/PatDelete.vb`) — tab 5 of the Patient Data Management
    * shell (task 18.25). Own entry for the same reason `EncounterMerge` above has one.
    */
@@ -1556,6 +1551,29 @@ export class CMFunctionsTree {
     DefaultRoute: '/patient-data-management/',
     MidFMNumber: 0,
     GlobalReference: [MidasFunctions.MG],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  /**
+   * Merge Encounter (`MGENC`) — required for pill/state management only.
+   *
+   * NOT in `functionList` (no Favorites) and NOT in `PILL_TAB_SWITCH_FUNCTION_CODE_GROUPS` (no
+   * sibling-tab switch). Kept here solely so `getFunctionFromFunctionCode('MGENC')` returns a valid
+   * `CMModuleFunction` when the shell initialises at `/patient-data-management/MGENC` — without it
+   * `this.moduleFunction` is `undefined` and `GetPillKey` / `GetRouteParams` crash on tab switch or
+   * pill restore.
+   */
+  public static EncounterMerge: CMModuleFunction = {
+    IDEdit: MidasFunctions.MGENC,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/patient-data-management/',
+    MidFMNumber: 0,
+    GlobalReference: [MidasFunctions.MGENC],
     GetPillKey: (functionCode: MidasFunctions) => {
       return functionCode;
     },
@@ -2555,8 +2573,8 @@ export class CareManagementFunctions {
     // default arm's "... is not a valid function." toast; and the mega-menu leaf below resolves its
     // DisplayName from this list.
     //
-    // `AlternateFunctionCodes` lists MG (Merge Patient, 18.26a), MGENC (Merge Encounter, 18.26b) and
-    // PTDEL (Record Delete, 18.25), so a user holding only one of them still reaches the shell. The one
+    // `AlternateFunctionCodes` lists MG (Merge Patient/Encounter, 18.26a/b) and PTDEL (Record Delete,
+    // 18.25), so a user holding only one of them still reaches the shell. The one
     // remaining reserved tab has no function code yet; its sibling task adds its code here (its own row,
     // plus every sibling's alternates) as it lands.
     //
@@ -2565,31 +2583,25 @@ export class CareManagementFunctions {
     {
       DisplayName: 'Patient Encounter Management',
       FunctionCode: MidasFunctions.MVENC,
-      AlternateFunctionCodes: [MidasFunctions.MG, MidasFunctions.MGENC, MidasFunctions.PTDEL],
+      AlternateFunctionCodes: [MidasFunctions.MG, MidasFunctions.PTDEL],
       ClickAction: 'openDefaultRouteFunction',
     },
-    // Merge Patient — its own row, for the same three reasons the row above documents:
+    // Merge — its own row, for the same three reasons the row above documents:
     // `isFunctionSupported(MG)` must be true or `routeToPage` refuses to navigate; the
     // `openDefaultRouteFunction` case in `sidebar.component.ts`'s `clickEventHandler` is what makes a
     // **Favorite** on Merge Patient launch the shell instead of falling through to the default arm's
     // "... is not a valid function." toast; and the mega-menu leaf resolves its DisplayName from here.
     {
-      DisplayName: 'Merge Patient',
+      DisplayName: 'Merge',
       FunctionCode: MidasFunctions.MG,
-      AlternateFunctionCodes: [MidasFunctions.MVENC, MidasFunctions.MGENC, MidasFunctions.PTDEL],
+      AlternateFunctionCodes: [MidasFunctions.MVENC, MidasFunctions.PTDEL],
       ClickAction: 'openDefaultRouteFunction',
-    },
-    {
-      DisplayName: 'Merge Encounter',
-      FunctionCode: MidasFunctions.MGENC,
-      ClickAction: 'openDefaultRouteFunction',
-      AlternateFunctionCodes: [MidasFunctions.MVENC, MidasFunctions.MG, MidasFunctions.PTDEL],
     },
     {
       DisplayName: 'Record Delete',
       FunctionCode: MidasFunctions.PTDEL,
       ClickAction: 'openDefaultRouteFunction',
-      AlternateFunctionCodes: [MidasFunctions.MVENC, MidasFunctions.MG, MidasFunctions.MGENC],
+      AlternateFunctionCodes: [MidasFunctions.MVENC, MidasFunctions.MG],
     },
     // Monitor Processor Status — MPS is Processor Status Monitor's code. This row is required for the
     // same three reasons documented above: `isFunctionSupported(MPS)` must be true or `routeToPage`
@@ -3172,9 +3184,9 @@ export class CareManagementFunctions {
       },
       /*
        * Patient / Encounter Data — one group, one submenu entry, because the five legacy data-correction
-       * utilities are five tabs of one screen rather than five destinations. Four codes are implemented:
-       * MVENC (Move Encounter, 18.27), MG (Merge Patient, 18.26a), MGENC (Merge Encounter, 18.26b) and
-       * PTDEL (Record Delete, 18.25). All four appear in both the group's and the submenu's
+       * utilities are five tabs of one screen rather than five destinations. Three codes are implemented:
+       * MVENC (Move Encounter, 18.27), MG (Merge Patient 18.26a and Merge Encounter 18.26b share MG) and
+       * PTDEL (Record Delete, 18.25). All three appear in both the group's and the submenu's
        * `AlternateFunctionCodes` so a user holding any one of them still sees the entry and lands on the
        * right tab — `menu.service.ts` checks the group's codes to decide whether the group renders and
        * the submenu's to decide whether the leaf does. The one remaining reserved tab adds its code to
@@ -3186,13 +3198,13 @@ export class CareManagementFunctions {
        */
       {
         FunctionCode: MidasFunctions.MVENC,
-        AlternateFunctionCodes: [MidasFunctions.MG, MidasFunctions.MGENC, MidasFunctions.PTDEL],
+        AlternateFunctionCodes: [MidasFunctions.MG, MidasFunctions.PTDEL],
         DisplayName: 'Patient Data Management',
         icon: 'si-user-circle',
         SubMenus: [
           {
             FunctionCode: MidasFunctions.MVENC,
-            AlternateFunctionCodes: [MidasFunctions.MG, MidasFunctions.MGENC, MidasFunctions.PTDEL],
+            AlternateFunctionCodes: [MidasFunctions.MG, MidasFunctions.PTDEL],
           },
         ],
       },

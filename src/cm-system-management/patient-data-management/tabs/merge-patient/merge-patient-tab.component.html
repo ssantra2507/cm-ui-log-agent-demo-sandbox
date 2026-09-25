@@ -37,23 +37,6 @@
     permanently reassigned to the record you keep.
   </p>
 
-  @if (lockBanner()) {
-    <div class="warning-banner mb-3" [attr.data-testid]="testIds.lockBanner">
-      <sympl-icon name="si-alert-triangle" size="md" color="warning" class="warning-banner-icon"></sympl-icon>
-      <p class="warning-banner-text">
-        {{ lockBanner() }}
-        <sympl-tertiary-button
-          type="button"
-          size="xs"
-          text="Retry"
-          class="lock-banner-retry"
-          [disabled]="acquiringLock()"
-          (click)="retryLock()"
-        ></sympl-tertiary-button>
-      </p>
-    </div>
-  }
-
   <div class="merge-columns">
     <!-- ── Record to keep: the destination patient, which survives ───────────── -->
     <div class="merge-column">
@@ -74,7 +57,19 @@
             </div>
             <div class="patient-card-line" [attr.data-testid]="testIds.cardMrn + '-destination'">
               <span class="patient-card-line-prompt fw-bold">MRN&nbsp;/&nbsp;ID:</span>
-              <span class="patient-card-line-value">{{ destinationPatient()?.mrn || '—' }}</span>
+              <!--
+                AB#1763182 (reopened): `.patient-card-line` already ellipsizes an overlong value (its
+                own `overflow`/`text-overflow`/`white-space` rules), unlike Move Encounter's flex-item
+                cells — but it had no way to see the untruncated value. Tooltip added for parity.
+              -->
+              <span
+                class="patient-card-line-value"
+                [tooltip]="destinationPatient()?.mrn || ''"
+                container="body"
+                [adaptivePosition]="false"
+                triggers="mouseenter:mouseleave"
+                >{{ destinationPatient()?.mrn || '—' }}</span
+              >
             </div>
 
             <sympl-separator class="mt-2" type="horizontal"></sympl-separator>
@@ -132,7 +127,15 @@
             </div>
             <div class="patient-card-line" [attr.data-testid]="testIds.cardMrn + '-source'">
               <span class="patient-card-line-prompt fw-bold">MRN&nbsp;/&nbsp;ID:</span>
-              <span class="patient-card-line-value">{{ sourcePatient()?.mrn || '—' }}</span>
+              <!-- AB#1763182 (reopened): tooltip for parity — see the destination card's identical comment. -->
+              <span
+                class="patient-card-line-value"
+                [tooltip]="sourcePatient()?.mrn || ''"
+                container="body"
+                [adaptivePosition]="false"
+                triggers="mouseenter:mouseleave"
+                >{{ sourcePatient()?.mrn || '—' }}</span
+              >
             </div>
 
             <sympl-separator type="horizontal" class="mt-2"></sympl-separator>
@@ -173,15 +176,14 @@
   </div>
 
   <!--
-    The screen's single mutating action, in the tab's own content area — never hard-disabled just
-    because a selection is incomplete, so a click always has something to explain (CF-024): only an
-    in-flight operation or lock contention disables it outright.
+    The screen's single mutating action, in the tab's own content area — disabled until both patients are
+    picked from the lookup, and otherwise only by an in-flight operation or the shell's inquiry mode.
   -->
   <div class="merge-action-bar">
     <sympl-primary-button
       type="button"
       text="Merge patient"
-      [disabled]="merging() || acquiringLock() || isPanelInquiry()"
+      [disabled]="!canMerge()"
       (click)="mergePatient()"
       [attr.data-testid]="testIds.mergeBtn"
     ></sympl-primary-button>

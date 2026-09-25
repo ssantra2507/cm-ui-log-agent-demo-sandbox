@@ -1,5 +1,7 @@
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { TooltipDirective } from 'ngx-bootstrap/tooltip';
 
 import { MoveEncounterTestIds } from '../move-encounter.testids';
 import { MoveEncounterSidebarComponent, MoveEncounterSourceSummary } from './move-encounter-sidebar.component';
@@ -285,6 +287,53 @@ describe('MoveEncounterSidebarComponent', () => {
       expect(card?.querySelector('.destination-card-value.fw-bold')?.textContent).toContain('Dee, Laura');
     });
 
+    // AB#1763182 (reopened): an overlong MRN/ID must ellipsize (`.destination-card-cell--mrn`) rather
+    // than break the card's/sidebar's layout, and carry the full value in a tooltip.
+    //
+    // The real bug here (first fix attempt) was that `min-width: 0`/`max-width` were applied to
+    // `.destination-card-cell--mrn` itself, but the actual flex ITEM the flex container sizes is the
+    // template's unclassed wrapper `<div>` one level in (stacking the label above the value) — a flex
+    // item's automatic minimum size defaults to its own content's width regardless of the ancestor
+    // cell's cap, so the value kept overflowing even with that CSS in place. Asserting `scrollWidth >
+    // clientWidth` (real overflow-then-clipped), not just textContent, is what catches that class of
+    // regression — a lower-level assertion would have passed on the broken CSS too.
+    it('should visually ellipsize an overlong MRN/ID instead of overflowing the card', () => {
+      const longMrn = '6453219876543212345678908';
+      component.destinationPatientOID = 42;
+      component.destinationPatientLabel = 'Dee, Laura';
+      component.destinationPatientMRN = longMrn;
+      // Emulates the docked sidebar's own real width (~25% of a typical viewport) — this component is
+      // tested standalone, so without an explicit width here the row simply shrinks-to-fit its content
+      // and nothing would ever overflow regardless of whether the ellipsis CSS actually works.
+      (fixture.nativeElement as HTMLElement).style.width = '320px';
+      fixture.detectChanges();
+
+      const card = byTestId(MoveEncounterTestIds.destinationCard);
+      const mrnCell = card?.querySelector('.destination-card-cell--mrn') as HTMLElement;
+      const valueEl = mrnCell?.querySelector('.destination-card-value') as HTMLElement;
+      expect(mrnCell).not.toBeNull();
+      expect(valueEl?.textContent?.trim()).toBe(longMrn);
+
+      const cellStyle = getComputedStyle(mrnCell);
+      const valueStyle = getComputedStyle(valueEl);
+      expect(cellStyle.minWidth).toBe('0px');
+      expect(valueStyle.overflow).toBe('hidden');
+      expect(valueStyle.textOverflow).toBe('ellipsis');
+      expect(valueStyle.whiteSpace).toBe('nowrap');
+      // The definitive check: the text wants more room than it was given, so it is actually clipped —
+      // not just "styled to clip if it ever needed to".
+      expect(valueEl.scrollWidth).toBeGreaterThan(valueEl.clientWidth);
+      // ...and the cell/card never grew past the sidebar's own width to accommodate it.
+      expect(mrnCell.getBoundingClientRect().right).toBeLessThanOrEqual(
+        (fixture.nativeElement as HTMLElement).getBoundingClientRect().right + 1
+      );
+
+      const tooltipDirective = fixture.debugElement
+        .query(By.css('.destination-card-cell--mrn .destination-card-value'))
+        ?.injector.get(TooltipDirective);
+      expect(tooltipDirective?.tooltip).toBe(longMrn);
+    });
+
     // Fallback text when the label/DOB/MRN inputs are empty strings (`|| 'Selected patient'` / `'—'`).
     it('should fall back to placeholder text when destination label/DOB/MRN are empty', () => {
       component.destinationPatientOID = 42;
@@ -362,7 +411,7 @@ describe('MoveEncounterSidebarComponent', () => {
   describe('TEMPLATE — panel footer (Move Encounter)', () => {
     // The panel owns the screen's one mutating action; the page exit (Cancel/Close) stays in the shell's
     // `cm-form-footer`, so this footer renders exactly one button.
-    it('should render the Move Encounter button as the footer\'s only button', () => {
+    it("should render the Move Encounter button as the footer's only button", () => {
       fixture.detectChanges();
 
       const footer = (fixture.nativeElement as HTMLElement).querySelector('.sidebar-footer');
@@ -371,7 +420,7 @@ describe('MoveEncounterSidebarComponent', () => {
       const moveBtn = byTestId(MoveEncounterTestIds.moveBtn);
       expect(moveBtn?.tagName.toLowerCase()).toBe('sympl-primary-button');
       expect((moveBtn as HTMLElement & { text?: string })?.text ?? moveBtn?.getAttribute('text')).toBe(
-        'Move Encounter'
+        'Move encounter'
       );
     });
 

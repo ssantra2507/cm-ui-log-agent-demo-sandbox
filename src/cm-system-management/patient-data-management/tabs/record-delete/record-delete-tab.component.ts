@@ -17,22 +17,27 @@ import {
 import { Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
+import { ToastrService } from 'ngx-toastr';
 import { Subscription } from 'rxjs';
 import { filter, skip, take } from 'rxjs/operators';
 
 import { AccessLogAction, MidasFunctions, PatExplorerDetails, PatExplorerNode } from 'projects/cm-midas-api';
+import { Navigation } from 'src/cm-core/classes/navigation';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
-import { CMFunction } from 'src/cm-model/classes/care-management-functions';
+import { CMFunction, FeatureLevel } from 'src/cm-model/classes/care-management-functions';
 import { PatientLookupDetails } from 'src/cm-model/patient';
 import { CMComponent, GetDefaultAccessLog } from 'src/cm-model/public-api';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
+import { LockingService } from 'src/cm-services/core/locking.service';
+import { EncounterService } from 'src/cm-services/encounter/encounter.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { EncMoveDataService } from 'src/cm-services/system-management/enc-move.service';
 import { RecordDeleteDataService } from 'src/cm-services/system-management/record-delete.service';
 
 import {
@@ -206,16 +211,31 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
 
   private readonly router = inject(Router);
   private readonly recordDelete = inject(RecordDeleteDataService);
+  private readonly encMove = inject(EncMoveDataService);
   private readonly patientService = inject(PatientService);
   private readonly accessLogService = inject(AccessLogService);
   private readonly authenticationService = inject(AuthenticationService);
   private readonly toastService = inject(ToastNotificationService);
+  private readonly toastr = inject(ToastrService);
+  private readonly lockingService = inject(LockingService);
+  private readonly encounterService = inject(EncounterService);
   private readonly openItems = inject(OpenitemsService);
   private readonly cd = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
 
   /** The one live subscription on the shared patient-lookup result stream, if any. */
   private lookupResultSubscription?: Subscription;
+
+  /**
+   * The one live subscription on the real-MRN fetch, if any — see {@link refreshPatientMRN}.
+   *
+   * Not left to `subSink` alone: `subSink` only unsubscribes everything on teardown, it does not cancel
+   * an individual in-flight request when a *newer* one of the same kind starts. Without this field,
+   * picking patient A then quickly picking patient B leaves both HTTP requests alive; whichever
+   * response lands last wins, so A's MRN can land after B's and overwrite the screen — and the
+   * `emitState()` that follows would persist patient A's MRN under patient B's pill state.
+   */
+  private mrnSubscription?: Subscription;
 
   /**
    * Set once this component's view is gone, so the in-flight delete's callbacks can still post their
@@ -433,7 +453,10 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
     this.patientOID.set(patientOID);
     this.patientLabel.set(details?.Name ?? '');
     this.patientDOB.set(details?.BirthDate ?? '');
-    this.patientMRN.set(details?.IDNumber1 ?? '');
+    // `IDNumber1` is whatever a site configured as its FIRST id slot — SSN, not MRN, on the environment
+    // AB#1763182 was reported from — so it is never safe to show under an "MRN" label. Left blank until
+    // the real MRN arrives below, same as Move Encounter's own fix for the identical defect.
+    this.patientMRN.set('');
     this.clearSelection();
     this.tree.set(null);
     this.details.set(null);
@@ -442,7 +465,57 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
 
     if (patientOID > 0) {
       this.loadTree(patientOID, { reselect: false });
+      this.refreshPatientMRN(patientOID);
+      this.registerRecentPatientAccess(patientOID);
     }
+  }
+
+  /**
+   * AB#1763182 (reopened): a patient picked here never showed up in the patient-lookup modal's own
+   * "Recent Patients" list on a later open — while picks made from patient-context modules did.
+   * `ModuleComponent.beforeOnInit()` calls `patientService.getPatDemo(patientOID, encounterOID)`
+   * (`GET /api/Patient/patientdemographics/{oid}/{oid}`) for every navigating module — this shell is
+   * `FeatureLevel.System` and deliberately skips `beforeOnInit()` entirely (no patient context of its
+   * own), so that call, which the server-side "recent" cache is keyed off, never fires for a patient
+   * picked here. Fired as a side effect only, mirroring `move-encounter-tab.component.ts`'s identical
+   * fix — the response is not needed and a failure must not block the pick itself.
+   */
+  private registerRecentPatientAccess(patientOID: number): void {
+    if (!(patientOID > 0)) {
+      return;
+    }
+    this.patientService.getPatDemo(patientOID, 0).subscribe({
+      error: (err) => console.error('Unable to register recent patient access', err),
+    });
+  }
+
+  /**
+   * Fetches the patient's real MRN — `EncMoveController.GetDestinationPatient` (`GET
+   * /api/EncMove/patient/{patientOID}`, legacy `EncMoveGetPatData`), the same call and the same
+   * `MRNTo` field Move Encounter's source-patient card uses for the identical AB#1763182 fix. Takes no
+   * lock, so browsing here has no side effect on the shared merge/delete lock.
+   *
+   * Re-emits state once the response lands (AB#1763182 reopened): `applyPatient` above already emitted
+   * with a blank MRN before this async call resolves, so a pill saved in that window would otherwise
+   * persist the pre-fetch blank instead of the real value.
+   *
+   * Any still-armed subscription from a previous pick is dropped first — see {@link mrnSubscription}.
+   */
+  private refreshPatientMRN(patientOID: number): void {
+    this.mrnSubscription?.unsubscribe();
+    this.mrnSubscription = this.encMove.getDestinationPatient(patientOID).subscribe({
+      next: (payload) => {
+        this.patientMRN.set(payload?.MRNTo ?? '');
+        this.emitState();
+        this.cd.detectChanges();
+      },
+      // No `err` in the log: `GetDestinationPatient`'s error body/URL can carry PHI (patient name, MRN,
+      // OID), and logging it verbatim would put that in front of browser dev-tools and any
+      // log-scraping infrastructure. This is a display-only fetch failure, not a delete failure, so
+      // there is nothing else to surface to the user either — the MRN simply stays blank.
+      error: () => console.error('Unable to load the patient MRN'),
+    });
+    this.subSink.sink = this.mrnSubscription;
   }
 
   /**
@@ -669,6 +742,91 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
     this.source.set('none');
     this.restoredScope.set(null);
     this.refusalMessage.set('');
+  }
+
+  // ---------------------------------------------------------------------------
+  // "Open" — redirect to the owning module (Patient Explorer parity)
+  // ---------------------------------------------------------------------------
+
+  /**
+   * An episode row's Open affordance — `pt-explorer.component.ts:1223-1240` `goToEpisode`'s row branch.
+   * The Focus branch (`goToForm`) has no counterpart here: `PdmRecordTreeComponent.isRowOpenDisabled`
+   * already keeps a Focus episode's Open affordance from firing at all (see that component's class doc),
+   * so this only ever needs to resolve the ordinary entry/inquiry choice.
+   *
+   * ⚠ **Reproduces `goToEpisode`'s own function-code selection verbatim, including its apparent
+   * asymmetry.** The entry branch computes its access check off `getEditFromView(functionCodeEntry)`
+   * (falling back to `functionCodeEntry` itself) but then assigns the **raw** `functionCodeEntry` as the
+   * function to navigate to, not the computed one. That is Patient Explorer's own behaviour, not a typo
+   * introduced here — matching it is what "Refer patient explorer redirection logic" means for this
+   * affordance, and diverging would make this tab route somewhere Patient Explorer would not.
+   */
+  onOpenEpisodeRequested(selection: EpisodeSelection): void {
+    if (!selection) {
+      return;
+    }
+
+    const midasUser = this.authenticationService.getUser();
+    let functionCode: MidasFunctions | null = null;
+
+    if (midasUser?.AuthFunctionsObj?.hasOwnProperty(selection.functionCodeInquiry)) {
+      functionCode = selection.functionCodeInquiry as MidasFunctions;
+    }
+
+    const editAccessCheckCode =
+      this.authenticationService.cmFunctions.getEditFromView(selection.functionCodeEntry as MidasFunctions) ||
+      selection.functionCodeEntry;
+    const hasEntryAccess = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === editAccessCheckCode);
+
+    if (hasEntryAccess && !selection.isSecured) {
+      functionCode = selection.functionCodeEntry as MidasFunctions;
+    }
+
+    if (!functionCode) {
+      return;
+    }
+
+    let navParam = {};
+    const moduleFunction = this.authenticationService.cmFunctions.getFunctionFromFunctionCode(functionCode);
+    if (moduleFunction?.FeatureLevel === FeatureLevel.Encounter) {
+      navParam = { episodeOID: selection.episodeOID };
+    }
+
+    this.navigateToFunction(
+      functionCode,
+      selection.patientOID || this.patientOID(),
+      selection.encounterOID,
+      selection.episodeOID,
+      navParam
+    );
+  }
+
+  /**
+   * Launches a target module — `pt-explorer.component.ts:1253-1273`'s own `Navigation` construction and
+   * `navigate()` call, reused verbatim. Unlike {@link openPatientExplorer}'s direct `router.navigate`
+   * (a read-only browse of a patient already loaded here, deliberately not a `Navigation` launch — see
+   * that method's doc block), this **is** an entry point into another secured function: it takes that
+   * function's lock and registers its own pill, exactly as a menu launch or a Patient Explorer row-open
+   * would.
+   */
+  private navigateToFunction(
+    functionCode: MidasFunctions,
+    patientOID: number,
+    encounterOID: number,
+    episodeOID: number,
+    navParams: {}
+  ): void {
+    const nv = new Navigation(
+      this.toastr,
+      this.toastService,
+      this.router,
+      this.authenticationService,
+      this.modalService,
+      this.openItems,
+      this.lockingService,
+      this.encounterService
+    );
+    nv.navigate(functionCode, patientOID, encounterOID, episodeOID, null, this.messageRef, null, navParams);
   }
 
   // ---------------------------------------------------------------------------

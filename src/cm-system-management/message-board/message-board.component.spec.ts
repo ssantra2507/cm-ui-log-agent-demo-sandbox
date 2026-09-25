@@ -3,12 +3,14 @@ import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { EventEmitter } from '@angular/core';
-import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
+import { NgxSpinnerService } from 'ngx-spinner';
+import { BehaviorSubject, EMPTY, of, Subject, throwError } from 'rxjs';
 import { MessageBoardComponent } from './message-board.component';
 import { MessageBoardService } from 'src/cm-services/message-board/message-board.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { AuthenticationService, PatientService, OpenitemsService } from 'src/cm-services/public-api';
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
+import { LoaderService } from 'src/cm-services/core/loader.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { HelpService } from 'src/cm-help/service/help.service';
 
@@ -27,6 +29,8 @@ describe('MessageBoardComponent', () => {
   let mockRouter: jasmine.SpyObj<Router>;
   let mockOpenItems: any;
   let mockAccessLogService: any;
+  let mockSpinner: jasmine.SpyObj<NgxSpinnerService>;
+  let mockLoaderService: { isLoading: BehaviorSubject<boolean> };
 
   const mockDefinitions = {
     Definitions: [
@@ -119,6 +123,10 @@ describe('MessageBoardComponent', () => {
       markTraversal: jasmine.createSpy('markTraversal'),
     };
 
+    mockSpinner = jasmine.createSpyObj('NgxSpinnerService', ['show', 'hide', 'getSpinner']);
+    mockSpinner.getSpinner.and.returnValue(EMPTY);
+    mockLoaderService = { isLoading: new BehaviorSubject<boolean>(false) };
+
     mockMessageBoardService.getMessageBoardDefinitions.and.returnValue(of(mockDefinitions));
     mockMessageBoardService.deleteMessageBoardMessages.and.returnValue(of(true));
     mockMessageBoardService.getMessageBoardRecipient.and.returnValue(of(null));
@@ -131,6 +139,8 @@ describe('MessageBoardComponent', () => {
         { provide: AuthenticationService, useValue: mockAuthService },
         { provide: PatientService, useValue: mockPatientService },
         { provide: AccessLogService, useValue: mockAccessLogService },
+        { provide: LoaderService, useValue: mockLoaderService },
+        { provide: NgxSpinnerService, useValue: mockSpinner },
         { provide: BsModalService, useValue: mockModalService },
         { provide: Router, useValue: mockRouter },
         { provide: OpenitemsService, useValue: mockOpenItems },
@@ -195,9 +205,16 @@ describe('MessageBoardComponent', () => {
       expect(mockPatientService.clearPatient).toHaveBeenCalled();
     });
 
-    it('should check MBALL security on init', () => {
+    it('should check MBALL security on init using the auth-functions-only overload (mirrors legacy HasFunctionSecurity)', () => {
       fixture.detectChanges();
-      expect(mockAuthService.hasFunctionOrWorklistFunctionSecurity).toHaveBeenCalledWith('MBALL');
+      // checkAuth=true, checkWorklist=false, checkEditFromView=false, moduleFunction=false
+      expect(mockAuthService.hasFunctionOrWorklistFunctionSecurity).toHaveBeenCalledWith(
+        'MBALL',
+        true,
+        false,
+        false,
+        false
+      );
     });
 
     it('should load messages on init', () => {
@@ -615,8 +632,27 @@ describe('MessageBoardComponent', () => {
         message: testDef,
         recipients: [],
         isCreateMode: false,
+        viewOnly: false,
         id: 'sidebarMessageBoard',
       });
+    });
+
+    it('should open the panel in view-only mode when the "Sent to you" filter is active', () => {
+      component.selectedFilter.set('sentToYou');
+      const testDef = { ...mockDefinitions.Definitions[0], Recipients: [] };
+      component.openEditPanel(testDef as any);
+      expect(mockSidebarCommentService.setMessageBoardDetails).toHaveBeenCalledWith(
+        jasmine.objectContaining({ viewOnly: true })
+      );
+    });
+
+    it('should open the panel in view-only mode for a message the user cannot modify', () => {
+      component.hasMBALL.set(false);
+      const testDef = { ...mockDefinitions.Definitions[0], From: { OID: 999 }, Recipients: [] };
+      component.openEditPanel(testDef as any);
+      expect(mockSidebarCommentService.setMessageBoardDetails).toHaveBeenCalledWith(
+        jasmine.objectContaining({ viewOnly: true })
+      );
     });
 
     it('should default to empty recipients array when definition has no Recipients', () => {
@@ -746,6 +782,13 @@ describe('MessageBoardComponent', () => {
       component['assignDataFromStorage']();
       expect(component.selectedFilter()).toBe('all');
       expect(component.includeExpired()).toBeFalse();
+    });
+
+    it('should fall back to sentByYou when restoring an "all" filter for a user without MBALL (Scenario 16)', () => {
+      component.hasMBALL.set(false);
+      spyOn(component as any, 'getStoredData').and.returnValue({ selectedFilter: 'all' });
+      component['assignDataFromStorage']();
+      expect(component.selectedFilter()).toBe('sentByYou');
     });
 
     it('should reopen sidebar when pendingEntry is present in stored state', () => {

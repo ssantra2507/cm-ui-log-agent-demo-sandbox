@@ -60,6 +60,9 @@ export class MessageBoardEntryPanelComponent implements OnInit {
   messageData = input<MsgBoardMessageDefinition>(null);
   recipients = input<MsgBoardMessageRecipient[]>([]);
   isCreateMode = input<boolean>(true);
+  /** When true, the panel is opened purely to view a message (e.g. from the "Sent to you" filter):
+   *  every input and the Send button are disabled regardless of author/MBALL. */
+  viewOnly = input<boolean>(false);
 
   saved = output<void>();
   cancelled = output<void>();
@@ -91,6 +94,15 @@ export class MessageBoardEntryPanelComponent implements OnInit {
   isSaving = signal(false);
   formDirty = signal<boolean>(false);
 
+  // A MsgBoardRecipients dictionary OID and the Recipient.OID it resolves to are different OID
+  // spaces - getMessageBoardRecipient translates between them. The saved payload needs the resolved
+  // OID, the typeahead/modal filters need the dictionary OID, so both are tracked. Keyed by
+  // resolved OID because that is all removeRecipient has to go on.
+  dictOidByRecipientOid = signal<Map<number, number>>(new Map());
+
+  // Dictionary OIDs picked but not yet resolved, so a re-pick during that window is rejected.
+  pendingDictOids = signal<number[]>([]);
+
   private formResetSubject = new Subject<void>();
 
   // Static validation helpers exposed for template use (hasError/validationError also
@@ -98,18 +110,20 @@ export class MessageBoardEntryPanelComponent implements OnInit {
   protected readonly hasError = Utilities.hasError;
   protected readonly validationError = Utilities.validationError;
 
-  // Surfaced under End Date - alongside its own required error - so the two never show in
-  // different spots. Not a computed(): form errors don't invalidate the entryForm signal.
+  // Group-level error helpers. Not computed(): form errors don't invalidate the entryForm signal.
   protected dateRangeError(): string {
     return (this.entryForm()?.getError('dateRangeInvalid') as string) ?? '';
   }
+  protected startDatePastError(): string {
+    return (this.entryForm()?.getError('startDatePast') as string) ?? '';
+  }
+  protected endDatePastError(): string {
+    return (this.entryForm()?.getError('endDatePast') as string) ?? '';
+  }
 
-  // OIDs already selected, so cm-dictionary's typeahead excludes them from further results
-  selectedIds = computed(() =>
-    this.recipientList()
-      .map((r) => Number(r?.Recipient?.OID))
-      .filter((id) => !!id)
-  );
+  // Feeds cm-dictionary's oidIgnoreList (drops them from the typeahead) and its dictionaryFilter
+  // (greys them out in the lookup modal), so these must be dictionary OIDs, never resolved ones.
+  selectedIds = computed(() => [...this.dictOidByRecipientOid().values(), ...this.pendingDictOids()]);
 
   constructor() {
     // Angular 21 effect - react to input changes (must be in injection context)
@@ -138,6 +152,8 @@ export class MessageBoardEntryPanelComponent implements OnInit {
   private initForm(): void {
     this.formResetSubject.next();
     this.formDirty.set(false);
+    this.pendingDictOids.set([]);
+    this.dictOidByRecipientOid.set(new Map());
 
     const now = new Date();
     const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 0, 0);
@@ -152,7 +168,8 @@ export class MessageBoardEntryPanelComponent implements OnInit {
         'startTime',
         'endDate',
         'endTime',
-        'End date/time cannot be before start date/time.'
+        'End date/time cannot be before start date/time.',
+        createMode
       ),
     ];
 
@@ -258,6 +275,7 @@ export class MessageBoardEntryPanelComponent implements OnInit {
       { emitEvent: false }
     );
     this.recipientList.set(snapshot.recipients ? [...snapshot.recipients] : []);
+    this.dictOidByRecipientOid.set(new Map(snapshot.recipientDictOids ?? []));
     this.sendToAll.set(snapshot.sendToAll);
   }
 
@@ -279,6 +297,7 @@ export class MessageBoardEntryPanelComponent implements OnInit {
       endTime: values.endTime ?? null,
       sendToAll: values.sendToAll ?? false,
       recipients: [...this.recipientList()],
+      recipientDictOids: [...this.dictOidByRecipientOid().entries()],
     });
   }
 
@@ -290,6 +309,7 @@ export class MessageBoardEntryPanelComponent implements OnInit {
     this.sendToAll.set(value);
     if (value) {
       this.recipientList.set([]);
+      this.dictOidByRecipientOid.set(new Map());
     }
     this.formDirty.set(true);
     this.pushSnapshot();
@@ -317,10 +337,18 @@ export class MessageBoardEntryPanelComponent implements OnInit {
     if (!createMode && currentMessageData) {
       const currentUserOID = this.authenticationService.getUser()?.OID;
       const isAuthor = currentMessageData?.From?.OID === currentUserOID;
+      // Auth-functions-only MBALL check, matching legacy HasFunctionSecurity("MBALL")
+      // (AuthorizedFunctions.ContainsKey) — not the worklist-unioned overload. See
+      // message-board.component.ts for the full rationale.
       const hasMBALL = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
-        'MBALL' as MidasFunctions
+        'MBALL' as MidasFunctions,
+        true,
+        false,
+        false,
+        false
       );
-      this.isReadOnly.set(!isAuthor && !hasMBALL);
+      // viewOnly (e.g. "Sent to you" filter) forces read-only regardless of author/MBALL.
+      this.isReadOnly.set(this.viewOnly() || (!isAuthor && !hasMBALL));
 
       if (this.isReadOnly()) {
         form?.disable();
@@ -497,11 +525,34 @@ export class MessageBoardEntryPanelComponent implements OnInit {
   }
 
   removeRecipient(index: number): void {
-    const currentList = this.recipientList();
-    currentList.splice(index, 1);
-    this.recipientList.set([...currentList]);
+    const removedOid = Number(this.recipientList()[index]?.Recipient?.OID);
+    this.recipientList.update((current) => current.filter((_, i) => i !== index));
+    this.dictOidByRecipientOid.update((current) => {
+      const next = new Map(current);
+      next.delete(removedOid);
+      return next;
+    });
     this.formDirty.set(true);
     this.pushSnapshot();
+  }
+
+  // MsgBoardRecipientGet answers with either a wrapped { Recipient, IsGroup } or a bare DictTerm.
+  // Null when it carries no OID - there is no safe fallback, since the dictionary OID of the pick
+  // would persist as a different recipient. Number() because message-board.component.ts matches
+  // Recipient.OID against getUser().OID with ===.
+  private toRecipient(resolved: MsgBoardMessageRecipient): MsgBoardMessageRecipient | null {
+    const bare = resolved as MsgBoardMessageRecipient & DictTerm;
+    const term: DictTerm = resolved?.Recipient ?? (bare?.OID != null ? bare : null);
+    const oid = Number(term?.OID);
+
+    if (!oid) {
+      return null;
+    }
+
+    return {
+      Recipient: { ...term, OID: oid },
+      IsGroup: resolved?.IsGroup ?? false,
+    };
   }
 
   onRecipientSelected(term: DictTerm): void {
@@ -509,28 +560,48 @@ export class MessageBoardEntryPanelComponent implements OnInit {
       return;
     }
 
-    if (this.selectedIds().includes(Number(term.OID))) {
+    const dictOid = Number(term.OID);
+    if (this.selectedIds().includes(dictOid)) {
       this.recipientSearch.setValue(null, { emitEvent: false });
       return;
     }
 
     this.recipientSearch.setValue(null, { emitEvent: false });
+    this.pendingDictOids.update((current) => [...current, dictOid]);
 
-    // The MsgBoardRecipients typeahead can return a stale/mismatched Name+Code for the
-    // picked OID, so re-resolve through the same MsgBoardRecipientGet call the legacy
-    // WinForms client always makes before adding a pick to its grid (MsgBoardEntry.vb
-    // grdRecipients_AfterColUpdate) - saving the raw typeahead value skips that and
-    // persists the bad Name/Code.
+    // Resolves the dictionary pick to the real user/group, as the legacy WinForms client does
+    // before adding one to its grid (MsgBoardEntry.vb grdRecipients_AfterColUpdate). Saving the raw
+    // typeahead value puts a dictionary OID where a recipient OID belongs, and it reads back as a
+    // different person.
     this.messageBoardService
-      .getMessageBoardRecipient(Number(term.OID))
-      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+      .getMessageBoardRecipient(dictOid)
+      .pipe(take(1), takeUntil(this.formResetSubject), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (resolved) => {
-          this.recipientList.update((current) => [...current, resolved]);
+          this.pendingDictOids.update((current) => current.filter((id) => id !== dictOid));
+
+          const recipient = this.toRecipient(resolved);
+          if (!recipient) {
+            this.toastService.ErrorToast();
+            return;
+          }
+
+          const recipientOid = Number(recipient.Recipient.OID);
+          this.dictOidByRecipientOid.update((current) => new Map(current).set(recipientOid, dictOid));
+
+          // Reachable for a recipient loaded from a saved message, whose dictionary OID is unknown
+          // until picked once; the claim above keeps it out of the typeahead from here on.
+          if (this.recipientList().some((r) => Number(r?.Recipient?.OID) === recipientOid)) {
+            this.pushSnapshot();
+            return;
+          }
+
+          this.recipientList.update((current) => [...current, recipient]);
           this.formDirty.set(true);
           this.pushSnapshot();
         },
         error: () => {
+          this.pendingDictOids.update((current) => current.filter((id) => id !== dictOid));
           this.toastService.ErrorToast();
         },
       });
