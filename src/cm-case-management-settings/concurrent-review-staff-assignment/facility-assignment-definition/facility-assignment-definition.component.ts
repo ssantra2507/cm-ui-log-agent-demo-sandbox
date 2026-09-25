@@ -94,6 +94,12 @@ export class FacilityAssignmentDefinitionComponent extends CleanUpComponent impl
 
   private sidebarOpen = false;
 
+  /**
+   * Set while this grid hides the drawer on teardown (a pill switch) rather than the user closing it,
+   * so the facility stays selected for `getDataToStore` and the drawer comes back on return.
+   */
+  private suspendingDrawer = false;
+
   constructor(
     private hcmApiService: HCMService,
     private dictionaryService: DictionaryService,
@@ -127,6 +133,8 @@ export class FacilityAssignmentDefinitionComponent extends CleanUpComponent impl
   }
 
   override ngOnDestroy(): void {
+    // Leaving the pill is not the user closing the drawer - the selection is kept for getDataToStore.
+    this.suspendingDrawer = true;
     this.sidebarCommentsService.setFacilityAssignmentSidebarStatus(false);
     this.clearSidebarDetails();
     super.ngOnDestroy();
@@ -303,7 +311,7 @@ export class FacilityAssignmentDefinitionComponent extends CleanUpComponent impl
   private registerForSidebar(): void {
     this.subSink.sink = this.sidebarCommentsService.getFacilityAssignmentSidebarStatus().subscribe((status) => {
       this.sidebarOpen = status;
-      if (!status) {
+      if (!status && !this.suspendingDrawer) {
         this.selectedIndex = null;
         this.clearSidebarDetails();
         this.cdr.markForCheck();

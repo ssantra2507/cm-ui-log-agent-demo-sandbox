@@ -46,7 +46,10 @@ import {
   ReassignmentProcessingStorageEntity,
   StaffWorklistReassignmentProcessingComponent,
 } from './staff-worklist-reassignment-processing/staff-worklist-reassignment-processing.component';
-import { StaffWorklistRescheduleReviewsComponent } from './staff-worklist-reschedule-reviews/staff-worklist-reschedule-reviews.component';
+import {
+  RescheduleReviewsStorageEntity,
+  StaffWorklistRescheduleReviewsComponent,
+} from './staff-worklist-reschedule-reviews/staff-worklist-reschedule-reviews.component';
 
 /** Security flags for the screen's tabs, keyed by tab. */
 export interface ConcurrentReviewTabAccess {
@@ -63,6 +66,8 @@ export interface ConcurrentReviewStaffAssignmentStorageEntity extends PillEntity
   activeTab?: string;
   /** Pending Reviews tab state, including any unsaved reviewer edits. */
   pendingReviews?: PendingReviewsStorageEntity;
+  /** Reschedule Reviews tab state: the pool, its grid, and the row whose drawer was open. */
+  rescheduleReviews?: RescheduleReviewsStorageEntity;
   /** Reassignment Processing tab state: the queued reviewers and the results of any run. */
   reassignmentProcessing?: ReassignmentProcessingStorageEntity;
   /** Work Assignment tab state: the employee grid, the employee open, and any unsaved rule edits. */
@@ -136,6 +141,12 @@ export class ConcurrentReviewStaffAssignmentComponent
   private cachedPendingReviews: PendingReviewsStorageEntity;
 
   /**
+   * Reschedule Reviews state read back from session storage. Kept here so it is written out again even
+   * when the tab was never rendered on this visit.
+   */
+  private cachedRescheduleReviews: RescheduleReviewsStorageEntity;
+
+  /**
    * Reassignment Processing state read back from session storage. Kept here so it is written out again even
    * when the tab was never rendered on this visit.
    */
@@ -204,6 +215,22 @@ export class ConcurrentReviewStaffAssignmentComponent
     if (firstAccessible) {
       this.activeTab = firstAccessible.name;
     }
+  }
+
+  /**
+   * Position of `activeTab` among the tabs actually rendered, for sympl-tabs' `activeIndex`.
+   *
+   * sympl-tabs picks its initial tab once, as it loads: a `sympl-tab` flagged `selected` if it finds one,
+   * otherwise this index. If `selected` hasn't reached the tabs yet it falls back to the index, which
+   * defaults to the first tab, and emits `selectedTabWithInfo` for that. `onTabSelect` then takes it as
+   * a click and drops a pill restored on some other tab back onto Pending Reviews. With the index bound,
+   * the fallback lands on the restored tab, and the event it emits matches `activeTab` and is ignored.
+   */
+  get activeTabIndex(): number {
+    const index = this.tabOrder
+      .filter((tab) => this.tabAccess[tab.access])
+      .findIndex((tab) => tab.name === this.activeTab);
+    return Math.max(index, 0);
   }
 
   /** isTabAccessible - whether the named tab is granted to this user. */
@@ -326,7 +353,8 @@ export class ConcurrentReviewStaffAssignmentComponent
     } else if (this.activeTab === 'Work Assignment') {
       this.workAssignment?.triggerSave(false);
     } else if (this.activeTab === 'Pending Reviews') {
-      this.subSink.sink = this.pendingReviews?.save().subscribe({
+      // save() returns nothing when it stops on its own validation (reviewer or date missing, no changes).
+      this.subSink.sink = this.pendingReviews?.save()?.subscribe({
         next: () => {
           this.pendingReviews.isDirty = false;
         },
@@ -440,7 +468,15 @@ export class ConcurrentReviewStaffAssignmentComponent
           }
 
           if (this.saveWarningRef?.content?.formsaved) {
-            if (this.saveWarningRef.content.value === 'Save') {
+            if (
+              this.saveWarningRef.content.value === 'Save' &&
+              (this.activeTab === 'Assignment Definition' ||
+                this.activeTab === 'Work Assignment' ||
+                this.activeTab === 'Pending Reviews')
+            ) {
+              // These tabs save in place - the user stays on the page after "Save Changes".
+              this.saveForm();
+            } else if (this.saveWarningRef.content.value === 'Save') {
               // User selected "Save" in modal - save the active tab's changes, then close only once
               // that save genuinely completes (saveAndClose is wired to each tab's saveComplete output,
               // so this doesn't race ahead of an in-progress save the way a fixed setTimeout did).
@@ -498,11 +534,13 @@ export class ConcurrentReviewStaffAssignmentComponent
       this.activeTab = storedData.activeTab;
     }
     this.cachedPendingReviews = storedData.pendingReviews;
+    this.cachedRescheduleReviews = storedData.rescheduleReviews;
     this.cachedReassignmentProcessing = storedData.reassignmentProcessing;
     this.cachedWorkAssignment = storedData.workAssignment;
     this.cachedAssignmentDefinition = storedData.assignmentDefinition;
     if (
       this.cachedPendingReviews ||
+      this.cachedRescheduleReviews ||
       this.cachedReassignmentProcessing ||
       this.cachedWorkAssignment ||
       this.cachedAssignmentDefinition
@@ -511,6 +549,7 @@ export class ConcurrentReviewStaffAssignmentComponent
       this.restoreTimerId = setTimeout(() => {
         this.restoreTimerId = null;
         this.pendingReviews?.assignDataFromStorage(this.cachedPendingReviews);
+        this.rescheduleReviews?.assignDataFromStorage(this.cachedRescheduleReviews);
         this.reassignmentProcessing?.assignDataFromStorage(this.cachedReassignmentProcessing);
         this.workAssignment?.assignDataFromStorage(this.cachedWorkAssignment);
         this.definitionComponent?.assignDataFromStorage(this.cachedAssignmentDefinition);
@@ -524,6 +563,7 @@ export class ConcurrentReviewStaffAssignmentComponent
       activeTab: this.activeTab,
       // A tab the user has no access to is never rendered, so fall back to what was stored for it.
       pendingReviews: this.pendingReviews?.getDataToStore() ?? this.cachedPendingReviews,
+      rescheduleReviews: this.rescheduleReviews?.getDataToStore() ?? this.cachedRescheduleReviews,
       reassignmentProcessing: this.reassignmentProcessing?.getDataToStore() ?? this.cachedReassignmentProcessing,
       workAssignment: this.workAssignment?.getDataToStore() ?? this.cachedWorkAssignment,
       assignmentDefinition: this.definitionComponent?.getDataToStore() ?? this.cachedAssignmentDefinition,
@@ -597,14 +637,15 @@ export class ConcurrentReviewStaffAssignmentComponent
     // drops whatever drawer is open on it.
     if (tabName && tabName !== this.activeTab) {
       if (tabName !== 'Assignment Definition') {
-        this.sidebarCommentsService.setAssignmentRulesSidebarStatus(false);
-        this.sidebarCommentsService.setFacilityAssignmentSidebarStatus(false);
+        // Closes its drawers and deselects their facility; the grid itself is kept, as on Pending Reviews.
+        this.definitionComponent?.onTabDeactivated();
       }
       if (tabName !== 'Work Assignment') {
         this.sidebarCommentsService.setWorkAssignmentSidebarStatus(false);
       }
       if (tabName !== 'Reschedule Reviews') {
-        this.sidebarCommentsService.setRescheduleReviewSidebarStatus(false);
+        // Closes the drawer and deselects its row; the grid itself is kept, as on Pending Reviews.
+        this.rescheduleReviews?.onTabDeactivated();
       }
       if (tabName === 'Work Assignment') {
         // Its drawer was closed on the way out, and the sidebar only re-reads the details it holds when

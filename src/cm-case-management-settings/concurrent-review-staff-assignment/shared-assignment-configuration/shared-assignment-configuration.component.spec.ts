@@ -101,7 +101,7 @@ describe('SharedAssignmentConfigurationComponent', () => {
       expect(component.secondAssignmentError).toBe('');
     });
 
-    it('does not report the stored setup read back as an empty field', () => {
+    it('does not report the stored setup read back after a save as an empty field', () => {
       hcmService.hCMStaffAssignMethodGet.and.returnValue(
         of({
           MultipleAssignment: false,
@@ -114,9 +114,10 @@ describe('SharedAssignmentConfigurationComponent', () => {
           ],
         }) as never
       );
+      hcmService.hCMStaffAssignMethodSet.and.returnValue(of(1) as never);
       component.onSecondAssignmentBlur();
 
-      component.ngOnInit();
+      component.save().subscribe();
 
       expect(component.secondAssignmentTouched).toBeFalse();
       expect(component.secondAssignmentError).toBe('');
@@ -130,18 +131,31 @@ describe('SharedAssignmentConfigurationComponent', () => {
         Assignments: [{ SingleAssignment: { OID: 2 }, FirstAssignment: { OID: 0 }, SecondAssignment: { OID: 0 } }],
       }) as never;
 
-    it('fills First Assignment from a site-wide method', () => {
+    beforeEach(() => {
+      hcmService.hCMStaffAssignMethodSet.and.returnValue(of(1) as never);
+    });
+
+    it('leaves First Assignment empty on the initial load even with a site-wide method', () => {
       hcmService.hCMStaffAssignMethodGet.and.returnValue(storedMethod(false));
 
       component.ngOnInit();
 
+      expect(component.theForm.get('FirstAssignment').value).toBeNull();
+      expect(component.theForm.get('AssignBy').value).toBe('single');
+    });
+
+    it('fills First Assignment from a site-wide method read back after a save', () => {
+      hcmService.hCMStaffAssignMethodGet.and.returnValue(storedMethod(false));
+
+      component.save().subscribe();
+
       expect(component.theForm.get('FirstAssignment').value).toBe(2);
     });
 
-    it('leaves First Assignment empty when the stored method is per facility', () => {
+    it('leaves First Assignment empty when the method read back after a save is per facility', () => {
       hcmService.hCMStaffAssignMethodGet.and.returnValue(storedMethod(true));
 
-      component.ngOnInit();
+      component.save().subscribe();
 
       expect(component.theForm.get('FirstAssignment').value).toBeNull();
       expect(component.theForm.get('AssignBy').value).toBe('single');

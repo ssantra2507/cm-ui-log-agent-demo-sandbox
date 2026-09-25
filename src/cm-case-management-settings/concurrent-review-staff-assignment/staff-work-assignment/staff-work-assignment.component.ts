@@ -4,6 +4,7 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   EventEmitter,
   HostListener,
+  Input,
   NgZone,
   OnDestroy,
   OnInit,
@@ -293,6 +294,13 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
   private workAssignmentSidebarEnabled = false;
 
   /**
+   * Whether this is the tab on screen. Every tab is handed its stored state when the pill is returned
+   * to, so a restore arriving while another tab is showing must not force this tab's drawer open over
+   * it. The employee is still restored; `onTabActivated` puts the drawer up on the next visit.
+   */
+  @Input() isActive = false;
+
+  /**
    * Lock GetRules took on the open employee's record. It is held for as long as that employee is open
    * and released when another employee is read or the tab goes away, so closing the pill does not leave
    * the record locked against the next user.
@@ -544,6 +552,8 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
    * pushes the same facility list back rather than making the user find their employee again.
    */
   onTabActivated(): void {
+    // The shell calls this before its own `activeTab` changes, so the input has not caught up yet.
+    this.isActive = true;
     if (this.selectedEmployeeOID) {
       this.openOrUpdateSidebar();
       this.cdr.markForCheck();
@@ -1624,11 +1634,15 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
     if (!this.selectedEmployee) {
       return;
     }
-    if (!this.authenticationService.getSideBarState()) {
-      this.authenticationService.setSideBarState(true, false);
-    }
-    if (!this.workAssignmentSidebarEnabled) {
-      this.sidebarCommentsService.setWorkAssignmentSidebarStatus(true);
+    // Off screen the details are still pushed and the tab's copy kept current below; only the drawer
+    // itself waits for the tab to be shown. See `isActive`.
+    if (this.isActive) {
+      if (!this.authenticationService.getSideBarState()) {
+        this.authenticationService.setSideBarState(true, false);
+      }
+      if (!this.workAssignmentSidebarEnabled) {
+        this.sidebarCommentsService.setWorkAssignmentSidebarStatus(true);
+      }
     }
 
     const rule = this.openRule;

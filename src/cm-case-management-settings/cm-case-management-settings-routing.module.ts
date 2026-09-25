@@ -24,6 +24,7 @@ export const hcmCaseManagementSettingsRoutes: Routes = [
       import('./concurrent-review-staff-assignment/concurrent-review-staff-assignment.component').then(
         (m) => m.ConcurrentReviewStaffAssignmentComponent
       ),
+      canDeactivate: [CanDeactivateGuard],
   },
   {
     path: 'commentsTemplateDefinition/:FunctionCode',
