@@ -448,6 +448,20 @@ describe('DictionaryService', () => {
       expect(result[0].ButtonText).toBe('Quality Event');
     });
 
+    it('should rename MG label to "Merge" (FunctionCode path)', () => {
+      const data = [{ FunctionCode: MidasFunctions.MG, ButtonText: 'Patient/Encounter Merge' }];
+      const result = service.updateFavoriteList(data, 'FunctionCode', 'ButtonText') as any[];
+      expect(result.length).toBe(1);
+      expect(result[0].ButtonText).toBe('Merge');
+    });
+
+    it('should rename MG label to "Merge" (Code/dictionary path)', () => {
+      const data = [{ Code: MidasFunctions.MG, Name: 'Patient/Encounter Merge' }];
+      const result = service.updateFavoriteList(data, 'Code', 'Name') as any[];
+      expect(result.length).toBe(1);
+      expect(result[0].Name).toBe('Merge');
+    });
+
     it('should skip label rename for RDE function codes', () => {
       const originalLabel = 'RDE Definition Risk';
       const data = [{ FunctionCode: 'RDEDR', ButtonText: originalLabel }];

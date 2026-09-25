@@ -68,6 +68,10 @@ export const emptyMergeEncounterState = (): MergeEncounterState => {
     keeperPickAllowed: false,
     refusalMessage: '',
     mergeLockHeld: false,
+    pickedPatientDOB: '',
+    pickedPatientMRN: '',
+    selectedDuplicateLookup: null,
+    selectedKeeperLookup: null,
   };
 };
 
@@ -1072,6 +1076,10 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
       keeperPickAllowed: this.keeperPickAllowed(),
       refusalMessage: this.refusalMessage(),
       mergeLockHeld: this.mergeLockHeld(),
+      pickedPatientDOB: this.pickedPatientDOB(),
+      pickedPatientMRN: this.pickedPatientMRN(),
+      selectedDuplicateLookup: this.selectedDuplicateLookup(),
+      selectedKeeperLookup: this.selectedKeeperLookup(),
     };
   }
 
@@ -1089,13 +1097,23 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
     // `PatMergeLock(0, 0, …)` locks NOTHING, so an unresolved patient must block the merge, not pass it.
     this.patientOID.set(Number(state?.patientOID) > 0 ? Number(state.patientOID) : 0);
     // A tampered `true` must not by itself open the keeper pick: the duplicate has to be resolved too.
-    this.keeperPickAllowed.set(!!state?.keeperPickAllowed && Number(state?.duplicateEncounterOID) > 0);
+    const keeperPickAllowed = !!state?.keeperPickAllowed && Number(state?.duplicateEncounterOID) > 0;
+    this.keeperPickAllowed.set(keeperPickAllowed);
+    // Restore the private gate to match so a re-pick of the duplicate can re-use the persisted verdict
+    // without re-running PatMergeCheckEncounter unnecessarily when loadCard succeeds.
+    this._eligibilityGatePassed = keeperPickAllowed;
     this.refusalMessage.set(`${state?.refusalMessage ?? ''}`);
     this.mergeLockHeld.set(!!state?.mergeLockHeld);
-    // Not persisted (PHI), so a restore starts with no cached name and takes it from `loadPatientChip`.
-    // Cleared rather than left alone, so a stale name from a previous patient can never survive onto a
-    // restored chip.
+    // Name is not persisted — taken from `loadPatientChip` on restore. Cleared so a stale name from a
+    // previous patient never survives onto a restored chip.
     this.pickedPatientName.set('');
+    // DOB and MRN are not available from PatMergePatInfoGet, so they must be restored from state.
+    this.pickedPatientDOB.set(`${state?.pickedPatientDOB ?? ''}`);
+    this.pickedPatientMRN.set(`${state?.pickedPatientMRN ?? ''}`);
+    // Restore lookup payloads so card items (StartDate / Type / Facility / Diagnosis) display immediately
+    // on restore without waiting for PatMergeEncInfoGet to settle.
+    this.selectedDuplicateLookup.set(Number(state?.duplicateEncounterOID) > 0 ? (state?.selectedDuplicateLookup ?? null) : null);
+    this.selectedKeeperLookup.set(Number(state?.keeperEncounterOID) > 0 ? (state?.selectedKeeperLookup ?? null) : null);
   }
 
   private emitState(): void {
