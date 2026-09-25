@@ -1,0 +1,45 @@
+import { PillEntity } from './core';
+
+/** Summary of a single role, returned by GET api/RoleMaintenance/roles. */
+export interface RoleSummary {
+  /** Role ID / code (e.g. "ADMN", "NURS") */
+  RoleID: string;
+  /** Role display name (e.g. "Administrator", "Nursing Staff") */
+  RoleName: string;
+  /** ISO timestamp of the last security reset for this role, or null if never reset */
+  LastReset: string | null;
+}
+
+/** Request body for POST api/RoleMaintenance/reset. */
+export interface RoleMaintenanceResetRequest {
+  /** Array of role IDs to reset */
+  RoleIDs: string[];
+}
+
+/** Response from POST api/RoleMaintenance/reset. */
+export interface RoleMaintenanceResetResponse {
+  /** Number of roles affected */
+  AffectedRoleCount: number;
+  /** Number of users affected */
+  AffectedUserCount: number;
+  /** ISO timestamp of when the reset was applied */
+  ResetTimestamp: string;
+}
+
+/** Response wrapper for GET api/RoleMaintenance/roles including lock status. */
+export interface RoleMaintenanceGetResponse {
+  /** All available roles */
+  Roles: RoleSummary[];
+  /** Lock ID acquired on load */
+  LockID: number;
+  /** Non-empty when Role Maintenance is blocked by User/Role Definition being open */
+  LockMessage: string;
+}
+
+/** Session storage entity for the Role Maintenance pill. */
+export interface RoleMaintenanceStorageEntity extends PillEntity {
+  /** Selected role IDs persisted across pill switches */
+  selectedRoleIDs: string[];
+  /** Current search text */
+  searchText: string;
+}

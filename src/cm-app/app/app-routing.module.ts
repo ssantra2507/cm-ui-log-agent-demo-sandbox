@@ -162,6 +162,20 @@ export const routes: Routes = [
     canActivate: [AuthenticationGuard],
     runGuardsAndResolvers: 'pathParamsChange',
   },
+  /*
+   * Role Maintenance (System Management -> System/User Securities). Top-level for the same reason
+   * system-security, files-interfaces and display-jobs are: 'system-management' children are a bare
+   * ':FunctionCode' catch-all owned by the dictionaries screen, so ROLEMT would be swallowed by it.
+   */
+  {
+    path: 'role-maintenance',
+    loadChildren: () =>
+      import('src/cm-system-management/role-maintenance/role-maintenance-routing.module').then(
+        (m) => m.roleMaintenanceRoutes
+      ),
+    canActivate: [AuthenticationGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+  },
   {
     path: 'preview',
     loadChildren: () => import('src/cm-form-preview/cm-form-preview.module').then((m) => m.CmFormPreviewModule),

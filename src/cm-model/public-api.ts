@@ -17,3 +17,4 @@ export * from './emergency-room';
 export * from './accesslog';
 export * from './patient-registration';
 export * from './member-relations';
+export * from './role-maintenance';
