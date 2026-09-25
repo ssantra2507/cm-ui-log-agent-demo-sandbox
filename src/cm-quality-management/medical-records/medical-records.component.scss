@@ -74,11 +74,9 @@
   height: calc(100dvh - 17.5rem);
 }
 
-/* Inset the button strip to the card's edges. Vertical padding is deliberately left to the footer's own
-   `py-2` — the same 0.5rem top/bottom that `.button-section` gives cm-microbiology's strip. */
 cm-form-footer {
-  --cm-form-footer-padding-right: 1.75rem;
-  --cm-form-footer-padding-right-tablet: 1.75rem;
+  --cm-form-footer-padding-right: 2.35rem;
+  --cm-form-footer-padding-right-tablet: 3.05rem;
 }
 
 /* Comments: pinned to a fixed height so a long entry scrolls inside the box instead of growing the
