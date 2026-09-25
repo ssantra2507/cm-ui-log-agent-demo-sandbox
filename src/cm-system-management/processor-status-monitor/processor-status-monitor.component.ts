@@ -272,12 +272,13 @@ export class ProcessorStatusMonitorComponent
   /**
    * Loads data for all three tabs. Called on initialization so all tabs have data ready when rendered.
    * After this, the poll (Processors only) and manual refresh/tab-switch paths use {@link loadActiveTab}.
+   * All subscriptions are added to subSink for automatic cleanup on component destruction.
    */
   private loadAllTabs(): void {
-    this.processorStatusService.getProcessors().subscribe((r) => {
+    this.subSink.sink = this.processorStatusService.getProcessors().subscribe((r) => {
       this.processors = r.Processors ?? [];
     });
-    this.processorStatusService.getDisks().subscribe((r) => {
+    this.subSink.sink = this.processorStatusService.getDisks().subscribe((r) => {
       this.disks = r.Drives ?? [];
     });
     this.loadDatabases();
