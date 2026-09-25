@@ -1674,7 +1674,8 @@ export class CMFunctionsTree {
     GetPillKey: (functionCode: MidasFunctions) => {
       return functionCode;
     },
-    GetRouteParams: (baseRoute: string, _functionCode: MidasFunctions) => {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
       return [baseRoute];
     },
   };
