@@ -122,7 +122,7 @@
   background-color: #fff;
 
   sympl-primary-button {
-    display: block;
-    width: 100%;
+    // Auto-width button (not full-width) to match the prototype
+    display: inline-block;
   }
 }
