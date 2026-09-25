@@ -31,7 +31,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
 import { CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { PatientService } from 'src/cm-services/core/patient.service';
-import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { RescheduleReviewSaveRequest, SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
@@ -56,6 +56,8 @@ export interface RescheduleReviewsStorageEntity {
   currentPage: number;
   /** FormArray index of the row whose drawer was open, or null when none was. */
   selectedIndex: number | null;
+  /** Drawer values typed but not yet applied with Reschedule, one per row. */
+  drafts?: RescheduleReviewSaveRequest[];
 }
 
 /** A grid row paired with its position in the Cases FormArray, which the drawer edits by index. */
@@ -70,9 +72,9 @@ const PAGE_SIZE = 10;
 /**
  * Reschedule Reviews tab of the Concurrent Review Staff Assignment (URSD/URPR) screen.
  * Master-detail: an option gate selects the review pool, the Scheduled Reviews grid lists the
- * reviews to reschedule, "Select Reviews" opens an Encounter Lookup, and selecting a Pending row
- * opens the right-side reschedule drawer (via SidebarCommentsService) with the per-case fields.
- * A rescheduled row is marked Rescheduled and locked; the screen's Save persists the whole pool.
+ * reviews to reschedule, "Select Reviews" opens an Encounter Lookup, and selecting a row opens the
+ * right-side reschedule drawer (via SidebarCommentsService) with the per-case fields. A rescheduled
+ * row is marked Rescheduled and can be reopened to change its date; the screen's Save persists the whole pool.
  */
 @Component({
   selector: 'cm-staff-worklist-reschedule-reviews',
@@ -129,6 +131,12 @@ export class StaffWorklistRescheduleReviewsComponent extends MidasTabComponent<H
   /** FormArray index of the selected grid row (drawer target), or null when none selected. */
   readonly selectedIndex = signal<number | null>(null);
 
+  /**
+   * Drawer values typed but not yet applied with Reschedule, keyed by FormArray index. Reopening a row
+   * shows these over its committed values, so leaving the tab or pill does not lose what was entered.
+   */
+  private readonly drafts = new Map<number, RescheduleReviewSaveRequest>();
+
   /** Tracks unsaved changes for the parent shell's Save gating. */
   readonly dirty = signal<boolean>(false);
 
@@ -184,6 +192,7 @@ export class StaffWorklistRescheduleReviewsComponent extends MidasTabComponent<H
     });
 
     this.registerRescheduleApplied();
+    this.registerRescheduleDraft();
     this.registerDrawerStatus();
     if (this.isActive) {
       this.loadOptions();
@@ -192,21 +201,24 @@ export class StaffWorklistRescheduleReviewsComponent extends MidasTabComponent<H
 
   /**
    * Called by the shell whenever this tab is selected. The first visit kicks off the initial load, so a
-   * pill that opened on some other tab still gets it. Later visits change nothing: like Pending Reviews,
-   * the grid is left exactly as it was.
+   * pill that opened on some other tab still gets it. Later visits bring back the drawer that was open
+   * when the tab was left, with whatever had been typed into it - the same as Work Assignment.
    */
   onTabActivated(): void {
     if (!this.initialLoadRequested) {
       this.loadOptions();
+      return;
     }
+    this.reopenDrawer();
+    this.cdRef.markForCheck();
   }
 
   /**
-   * Called by the shell when another tab is selected. Like Pending Reviews, switching tabs keeps the
-   * grid but not a selection - the drawer is closed and its row deselected.
+   * Called by the shell when another tab is selected. The drawer is hidden but its row stays selected,
+   * so `onTabActivated` can reopen it on return - the same as Work Assignment.
    */
   onTabDeactivated(): void {
-    this.closeDrawer();
+    this.suspendDrawer();
   }
 
   override ngOnDestroy(): void {
@@ -230,6 +242,7 @@ export class StaffWorklistRescheduleReviewsComponent extends MidasTabComponent<H
       sortAscending: this.sortAscending(),
       currentPage: this.currentPage(),
       selectedIndex: this.selectedIndex(),
+      drafts: [...this.drafts.values()],
     };
   }
 
@@ -250,6 +263,8 @@ export class StaffWorklistRescheduleReviewsComponent extends MidasTabComponent<H
     this.sortAscending.set(state.sortAscending ?? this.sortAscending());
     this.cases.clear();
     (state.cases ?? []).forEach((c) => this.cases.push(this.createCaseGroup(c, c.RescheduleDate)));
+    this.drafts.clear();
+    (state.drafts ?? []).forEach((draft) => this.drafts.set(draft.index, draft));
     this.currentPage.set(state.currentPage ?? 1);
     this.syncRows();
     this.selectedIndex.set(this.isActive ? state.selectedIndex ?? null : null);
@@ -299,6 +314,8 @@ export class StaffWorklistRescheduleReviewsComponent extends MidasTabComponent<H
         next: (response: HCMReschReview) => {
           this.setLockMessages(response?.LockMessages);
           this.cases.clear();
+          // Drafts are keyed by row index, so a fresh result set leaves them pointing at other rows.
+          this.drafts.clear();
           (response?.Cases ?? []).forEach((c) => this.cases.push(this.createCaseGroup(c)));
           // A fresh pool is a different result set, so start the grid back at page one.
           this.currentPage.set(1);
@@ -309,6 +326,7 @@ export class StaffWorklistRescheduleReviewsComponent extends MidasTabComponent<H
         },
         error: (err) => {
           this.cases.clear();
+          this.drafts.clear();
           this.currentPage.set(1);
           this.syncRows();
           this.toastService.ErrorToast('Unable to load reviews', err?.message);
@@ -448,11 +466,11 @@ export class StaffWorklistRescheduleReviewsComponent extends MidasTabComponent<H
     this.currentPage.set(detail.page ?? detail.current ?? 1);
   }
 
-  /** selectRow - highlight a Pending row and open the reschedule drawer for it. Clicking the
-   * selected row again closes the drawer. Rescheduled rows are locked until save or cancel. */
+  /** selectRow - highlight a row and open the reschedule drawer for it. Clicking the selected row
+   * again closes the drawer. A Rescheduled row stays selectable so its date can be changed again. */
   selectRow(index: number): void {
     const row = this.cases.at(index) as FormGroup;
-    if (!row || this.isRescheduled(row)) {
+    if (!row) {
       return;
     }
     if (this.selectedIndex() === index) {
@@ -486,13 +504,27 @@ export class StaffWorklistRescheduleReviewsComponent extends MidasTabComponent<H
         filter((d) => !!d?.OID && !!d?.SelectedEncounter?.OID),
         takeUntil(this.modalService.onHidden),
         take(1),
-        switchMap((details) => this.hcm.hCMReschReviewAddCase(details.OID, details.SelectedEncounter.OID)),
+        switchMap((details) => {
+          if (this.isEncounterRescheduled(details.SelectedEncounter.OID)) {
+            this.toastService.ErrorToast('Unable to add review', 'This review has already been rescheduled.');
+            return EMPTY;
+          }
+          return this.hcm.hCMReschReviewAddCase(details.OID, details.SelectedEncounter.OID);
+        }),
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe({
         next: (result: HCMReschReviewAddCase) => this.applyAddedCase(result),
         error: (err) => this.toastService.ErrorToast('Unable to add review', err?.message),
       });
+  }
+
+  /** isEncounterRescheduled - whether the grid already holds a Rescheduled row for the encounter, so
+   * "Select Reviews" does not add the same review a second time. */
+  private isEncounterRescheduled(encounterOID: number): boolean {
+    return (this.cases.controls as FormGroup[]).some(
+      (row) => Number(row.get('EncounterOID')?.value) === Number(encounterOID) && this.isRescheduled(row)
+    );
   }
 
   /** applyAddedCase - push the returned case onto the grid, or surface the server Message on failure.
@@ -517,6 +549,8 @@ export class StaffWorklistRescheduleReviewsComponent extends MidasTabComponent<H
       this.authenticationService.setSideBarState(true, false);
     }
     this.sidebarCommentsService.setRescheduleReviewSidebarStatus(true);
+    // Values typed earlier but not yet applied win over the row's committed ones.
+    const draft = this.drafts.get(index);
     this.sidebarCommentsService.setRescheduleReviewDetails({
       title: this.patientName(row) || 'Review Details',
       index,
@@ -526,9 +560,9 @@ export class StaffWorklistRescheduleReviewsComponent extends MidasTabComponent<H
       ReviewDate: (row.get('ReviewDate')?.value as string) ?? '',
       // The drawer's read-only Review Date comes from the server's PreviousReviewDate.
       PreviousReviewDate: (row.get('PreviousReviewDate')?.value as string) ?? '',
-      RescheduleDate: (row.get('RescheduleDate')?.value as string) ?? '',
-      ReschReason: (row.get('ReschReason')?.value as DictTerm) ?? null,
-      Comments: (row.get('Comments')?.value as string) ?? '',
+      RescheduleDate: draft ? draft.rescheduleDate : (row.get('RescheduleDate')?.value as string) ?? '',
+      ReschReason: draft ? draft.reschReason : (row.get('ReschReason')?.value as DictTerm) ?? null,
+      Comments: draft ? draft.comments : (row.get('Comments')?.value as string) ?? '',
       ReviewOID: (row.get('ReviewOID')?.value as number) ?? 0,
       ReviewSubOID: (row.get('ReviewSubOID')?.value as number) ?? 0,
       EncounterOID: (row.get('EncounterOID')?.value as number) ?? 0,
@@ -549,14 +583,14 @@ export class StaffWorklistRescheduleReviewsComponent extends MidasTabComponent<H
     this.suspendingDrawer = false;
   }
 
-  /** reopenDrawer - bring the drawer back for the selected row, unless it has since been rescheduled. */
+  /** reopenDrawer - bring the drawer back for the selected row. */
   private reopenDrawer(): void {
     const index = this.selectedIndex();
     if (index === null) {
       return;
     }
     const row = this.cases.at(index) as FormGroup;
-    if (!row || this.isRescheduled(row)) {
+    if (!row) {
       this.selectedIndex.set(null);
       return;
     }
@@ -579,6 +613,17 @@ export class StaffWorklistRescheduleReviewsComponent extends MidasTabComponent<H
       });
   }
 
+  /** registerRescheduleDraft - keep what the user types in the drawer against its row until Reschedule. */
+  private registerRescheduleDraft(): void {
+    this.sidebarCommentsService.rescheduleReviewDraft$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((draft) => {
+        if (this.cases.at(draft.index)) {
+          this.drafts.set(draft.index, draft);
+        }
+      });
+  }
+
   /** registerRescheduleApplied - apply a Reschedule from the drawer onto the selected row.
    * The date is optional; when one is entered it is validated for duplicates via
    * hCMReschReviewExists before it is committed. */
@@ -593,9 +638,11 @@ export class StaffWorklistRescheduleReviewsComponent extends MidasTabComponent<H
           }
           const encOID = row.get('EncounterOID')?.value as number;
           const newDate = update.rescheduleDate ?? '';
-          if (!newDate || !encOID) {
+          const currentDate = (row.get('RescheduleDate')?.value as string) ?? '';
+          if (!newDate || !encOID || newDate === currentDate) {
             // The date is optional, so with no new date there is nothing to duplicate-check against -
-            // commit the reason/comments as-is. Same when the case carries no encounter.
+            // commit the reason/comments as-is. Same when the case carries no encounter, or when a
+            // rescheduled row is reopened and its date left as it was (the check would find the row itself).
             this.commitReschedule(row, update.reschReason, update.comments, newDate);
             return EMPTY;
           }
@@ -645,6 +692,9 @@ export class StaffWorklistRescheduleReviewsComponent extends MidasTabComponent<H
       .subscribe({
         next: () => {
           this.dirty.set(false);
+          // The row now holds what was typed, so there is no longer a draft to show over it. Kept until
+          // the save lands, so a rejected save still leaves the typed values for the next open.
+          this.drafts.delete(this.cases.controls.indexOf(row));
           if (newDate) {
             this.toastService.genericToast(
               'Review Rescheduled',

@@ -1010,6 +1010,21 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
         })
       )
       .subscribe();
+
+    // Hand what the user types to the owning tab as it changes, so it survives leaving the tab or pill.
+    // Only user edits count: the reset/patch on open leave the form pristine.
+    this.subSink.sink = this.rescheduleReviewForm.valueChanges.subscribe(() => {
+      if (!this.showRescheduleReview || !this.rescheduleReviewDetails || !this.rescheduleReviewForm.dirty) {
+        return;
+      }
+      const form = this.rescheduleReviewForm.getRawValue();
+      this.sidebarCommentStatus.updateRescheduleReviewDraft({
+        index: this.rescheduleReviewDetails.index ?? 0,
+        rescheduleDate: form.RescheduledDate ?? '',
+        reschReason: form.RescheduledReason ?? null,
+        comments: form.Comments ?? '',
+      });
+    });
   }
 
   /** True while Rescheduled Date, Reason and Comments are all empty - nothing for Reschedule to save. */
