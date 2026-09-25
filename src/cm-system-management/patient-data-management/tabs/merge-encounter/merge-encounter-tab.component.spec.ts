@@ -12,6 +12,7 @@ import { PatientService } from 'src/cm-services/core/patient.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { OpenitemsService } from 'src/cm-services/public-api';
 import { EncMergeDataService } from 'src/cm-services/system-management/enc-merge.service';
+import { EncMoveDataService } from 'src/cm-services/system-management/enc-move.service';
 
 import { MergeEncounterState } from '../../models/patient-data-management-tab';
 import { emptyMergeEncounterState, MergeEncounterTabComponent } from './merge-encounter-tab.component';
@@ -77,11 +78,20 @@ describe('MergeEncounterTabComponent', () => {
     releaseLock: jasmine.createSpy('releaseLock').and.returnValue(of(true)),
   };
 
+  const mockEncMove = {
+    // AB#1763182 (reopened): the real MRN fetch — same call the shipped sibling (Move Encounter) and
+    // Record Delete / Merge Patient all use for the identical fix.
+    getDestinationPatient: jasmine.createSpy('getDestinationPatient').and.returnValue(of({ MRNTo: '' })),
+  };
+
   let patientLookupDetails: BehaviorSubject<PatientLookupDetails | null>;
   const mockPatientService = {
     get patientLookupDetails() {
       return patientLookupDetails;
     },
+    // AB#1763182 (reopened): registerRecentPatientAccess fires this as a side effect on every patient
+    // pick — see that method's own comment.
+    getPatDemo: jasmine.createSpy('getPatDemo').and.returnValue(of({})),
   };
 
   const mockAccessLogService = {
@@ -145,6 +155,12 @@ describe('MergeEncounterTabComponent', () => {
     mockEncMerge.mergeEncounter.and.returnValue(of({ Succeeded: true, Message: '' }));
     mockEncMerge.releaseLock.and.returnValue(of(true));
 
+    mockEncMove.getDestinationPatient.calls.reset();
+    mockEncMove.getDestinationPatient.and.returnValue(of({ MRNTo: '' }));
+
+    mockPatientService.getPatDemo.calls.reset();
+    mockPatientService.getPatDemo.and.returnValue(of({}));
+
     mockAccessLogService.setAccessLogAction.calls.reset();
     mockAccessLogService.setAccessLogAction.and.callFake((action: AccessLogAction) => ({ Action: action }));
     mockAccessLogService.addAuditLog.calls.reset();
@@ -164,6 +180,7 @@ describe('MergeEncounterTabComponent', () => {
       providers: [
         { provide: Router, useValue: mockRouter },
         { provide: EncMergeDataService, useValue: mockEncMerge },
+        { provide: EncMoveDataService, useValue: mockEncMove },
         { provide: PatientService, useValue: mockPatientService },
         { provide: AccessLogService, useValue: mockAccessLogService },
         { provide: AuthenticationService, useValue: mockAuthenticationService },
@@ -237,15 +254,78 @@ describe('MergeEncounterTabComponent', () => {
       expect(mockBsModalService.show).not.toHaveBeenCalled();
     });
 
-    it('should set the patient OID and capture name/DOB/MRN from the lookup payload', () => {
+    it('should set the patient OID and capture name/DOB from the lookup payload', () => {
       // loadPatientChip (getEncounterPatientInfo) is no longer called on patient pick —
       // it fires only after the duplicate encounter is loaded (PatMergeEncInfoGet sets the
-      // session context IRIS needs). The chip shows name/DOB/MRN from the lookup payload directly.
+      // session context IRIS needs). The chip shows name/DOB from the lookup payload directly.
+      // MRN is different (AB#1763182, reopened) — see the describe block below.
       pickPatient();
 
       expect(component.patientOID()).toBe(100);
       expect(mockEncMerge.getEncounterPatientInfo).not.toHaveBeenCalled();
       expect(component.patientName()).toBe('Richards,Irving'); // from pickedPatientName signal
+    });
+
+    // AB#1763182 (reopened): the lookup payload's `IDNumber1` is whatever a site configured as its
+    // first id slot — SSN, not MRN, on the environment this was reported from — so it must never be
+    // shown under the "MRN" label. The real MRN comes from `EncMoveGetPatData` instead, exactly as
+    // Move Encounter / Record Delete / Merge Patient all fix the identical defect.
+    describe('MRN — real value fetched via EncMoveDataService, never the lookup\'s IDNumber1', () => {
+      it('should NOT populate pickedPatientMRN from the lookup payload\'s IDNumber1', () => {
+        component.openPatientPicker();
+        emitLookupResult({ OID: 100, Name: 'Richards,Irving', IDNumber1: '557-11-8580' } as PatientLookupDetails);
+
+        expect(component.pickedPatientMRN()).toBe('');
+      });
+
+      it('should fetch and display the real MRN via EncMoveGetPatData when a patient is picked', () => {
+        mockEncMove.getDestinationPatient.and.returnValue(of({ MRNTo: '123-45-6789' }));
+
+        pickPatient();
+
+        expect(mockEncMove.getDestinationPatient).toHaveBeenCalledWith(100);
+        expect(component.pickedPatientMRN()).toBe('123-45-6789');
+      });
+
+      it('should re-emit state once the MRN fetch resolves, so a pill saved right after does not persist a blank', () => {
+        const pending = new Subject<{ MRNTo: string }>();
+        mockEncMove.getDestinationPatient.and.returnValue(pending);
+        const emissions: string[] = [];
+        component.stateChange.subscribe((state) => emissions.push(state.pickedPatientMRN));
+
+        pickPatient();
+        pending.next({ MRNTo: '123-45-6789' });
+
+        expect(emissions.length).toBeGreaterThanOrEqual(2);
+        expect(emissions[emissions.length - 1]).toBe('123-45-6789');
+      });
+
+      it('should cancel a still-in-flight MRN fetch for the previous patient before starting the next one', () => {
+        const patientA = new Subject<{ MRNTo: string }>();
+        const patientB = new Subject<{ MRNTo: string }>();
+        mockEncMove.getDestinationPatient.and.returnValues(patientA, patientB);
+
+        pickPatient(1, 'Patient A');
+        pickPatient(2, 'Patient B');
+
+        patientB.next({ MRNTo: 'B-MRN' });
+        patientA.next({ MRNTo: 'A-MRN' });
+
+        expect(component.pickedPatientMRN()).toBe('B-MRN');
+      });
+
+      it('should register the picked patient for the "recent" cache via getPatDemo', () => {
+        pickPatient();
+
+        expect(mockPatientService.getPatDemo).toHaveBeenCalledWith(100, 0);
+      });
+
+      it('should NOT register a recent access when no patient is picked (OID 0)', () => {
+        component.openPatientPicker();
+        emitLookupResult({ Name: 'Richards,Irving' });
+
+        expect(mockPatientService.getPatDemo).not.toHaveBeenCalled();
+      });
     });
 
     it('should open the duplicate pick only once a patient exists', () => {

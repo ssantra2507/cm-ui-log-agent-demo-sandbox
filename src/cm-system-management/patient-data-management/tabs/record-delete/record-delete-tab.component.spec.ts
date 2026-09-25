@@ -55,6 +55,9 @@ const mockPatientService = {
   get patientLookupDetails() {
     return patientLookupDetails;
   },
+  // AB#1763182 (reopened): registerRecentPatientAccess fires this as a side effect on every patient
+  // pick — see that method's own comment.
+  getPatDemo: jasmine.createSpy('getPatDemo').and.returnValue(of({})),
 };
 
 const mockAccessLogService = {
@@ -140,6 +143,8 @@ function resetMocks(): void {
   mockOpenItems.getItemList.and.returnValue([]);
   mockEncMove.getDestinationPatient.calls.reset();
   mockEncMove.getDestinationPatient.and.returnValue(of({ MRNTo: '' }));
+  mockPatientService.getPatDemo.calls.reset();
+  mockPatientService.getPatDemo.and.returnValue(of({}));
   mockBsModalService.show.calls.reset();
   mockBsModalService.show.and.returnValue({ content: {}, hide: () => undefined });
   mockAccessLogService.setAccessLogAction.calls.reset();
@@ -534,6 +539,20 @@ describe('RecordDeleteTabComponent — real MRN fetch (AB#1763182)', () => {
 
     expect(component.patientMRN()).toBe('12345678');
     expect(mockEncMove.getDestinationPatient).not.toHaveBeenCalled();
+  });
+
+  // AB#1763182 (reopened): a patient picked here never showed up in the lookup modal's own "Recent
+  // Patients" list on a later open — see `registerRecentPatientAccess`'s own comment.
+  it('registers the picked patient for the "recent" cache via getPatDemo', () => {
+    pickPatient();
+
+    expect(mockPatientService.getPatDemo).toHaveBeenCalledWith(THIS_PATIENT, 0);
+  });
+
+  it('does not register a recent access when no patient is picked (OID 0)', () => {
+    pickPatient({ OID: 0, Name: '', BirthDate: '', IDNumber1: '' } as PatientLookupDetails);
+
+    expect(mockPatientService.getPatDemo).not.toHaveBeenCalled();
   });
 });
 
