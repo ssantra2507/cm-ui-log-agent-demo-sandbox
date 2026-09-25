@@ -994,6 +994,19 @@ $grid-editor-height: 2.125rem;
     z-index: 0;
   }
 
+  /**
+   * The Customizations panel (`dxo-master-detail` row, `__config`) is a sibling row inside this same
+   * rowsview and was never part of this stacking hierarchy — only the header was. A row added below an
+   * expanded Customizations panel flips its Response Type/Member Of callout upward to fit, and that
+   * callout must paint over the panel's content, not under it. `0` is enough: it only has to lose to
+   * the rowsview's `2` above, the same margin the header keeps.
+   */
+  .dx-master-detail-row,
+  .dx-master-detail-cell {
+    position: relative;
+    z-index: 0;
+  }
+
   // Keep the vertical scrollbar above the lifted rowsview (it carries no explicit z-index of its own).
   .dx-scrollable-scrollbar.dx-scrollbar-vertical {
     z-index: 6;
