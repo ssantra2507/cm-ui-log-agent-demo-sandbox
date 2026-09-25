@@ -205,9 +205,16 @@ describe('MessageBoardComponent', () => {
       expect(mockPatientService.clearPatient).toHaveBeenCalled();
     });
 
-    it('should check MBALL security on init', () => {
+    it('should check MBALL security on init using the auth-functions-only overload (mirrors legacy HasFunctionSecurity)', () => {
       fixture.detectChanges();
-      expect(mockAuthService.hasFunctionOrWorklistFunctionSecurity).toHaveBeenCalledWith('MBALL');
+      // checkAuth=true, checkWorklist=false, checkEditFromView=false, moduleFunction=false
+      expect(mockAuthService.hasFunctionOrWorklistFunctionSecurity).toHaveBeenCalledWith(
+        'MBALL',
+        true,
+        false,
+        false,
+        false
+      );
     });
 
     it('should load messages on init', () => {
@@ -625,8 +632,27 @@ describe('MessageBoardComponent', () => {
         message: testDef,
         recipients: [],
         isCreateMode: false,
+        viewOnly: false,
         id: 'sidebarMessageBoard',
       });
+    });
+
+    it('should open the panel in view-only mode when the "Sent to you" filter is active', () => {
+      component.selectedFilter.set('sentToYou');
+      const testDef = { ...mockDefinitions.Definitions[0], Recipients: [] };
+      component.openEditPanel(testDef as any);
+      expect(mockSidebarCommentService.setMessageBoardDetails).toHaveBeenCalledWith(
+        jasmine.objectContaining({ viewOnly: true })
+      );
+    });
+
+    it('should open the panel in view-only mode for a message the user cannot modify', () => {
+      component.hasMBALL.set(false);
+      const testDef = { ...mockDefinitions.Definitions[0], From: { OID: 999 }, Recipients: [] };
+      component.openEditPanel(testDef as any);
+      expect(mockSidebarCommentService.setMessageBoardDetails).toHaveBeenCalledWith(
+        jasmine.objectContaining({ viewOnly: true })
+      );
     });
 
     it('should default to empty recipients array when definition has no Recipients', () => {
@@ -756,6 +782,13 @@ describe('MessageBoardComponent', () => {
       component['assignDataFromStorage']();
       expect(component.selectedFilter()).toBe('all');
       expect(component.includeExpired()).toBeFalse();
+    });
+
+    it('should fall back to sentByYou when restoring an "all" filter for a user without MBALL (Scenario 16)', () => {
+      component.hasMBALL.set(false);
+      spyOn(component as any, 'getStoredData').and.returnValue({ selectedFilter: 'all' });
+      component['assignDataFromStorage']();
+      expect(component.selectedFilter()).toBe('sentByYou');
     });
 
     it('should reopen sidebar when pendingEntry is present in stored state', () => {

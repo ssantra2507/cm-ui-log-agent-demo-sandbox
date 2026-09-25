@@ -153,13 +153,27 @@
             </td>
             <td class="p-2 actions-col">
               <div class="action-buttons">
+                @if (isViewOnly(message)) {
+                <!-- "Sent to you" (or otherwise non-modifiable) message: view read-only, no edit/delete -->
+                <sympl-tertiary-button
+                  icon="si-eye"
+                  text="Open"
+                  size="sm"
+                  (click)="openEditPanel(message)"
+                ></sympl-tertiary-button>
+                <sympl-tertiary-button
+                  icon="si-trash-2"
+                  text="Delete"
+                  size="sm"
+                  [disabled]="true"
+                ></sympl-tertiary-button>
+                } @else {
                 <sympl-tertiary-button
                   icon="si-pencil"
                   text="Edit"
                   size="sm"
                   (click)="openEditPanel(message)"
                 ></sympl-tertiary-button>
-                @if (canModify(message)) {
                 <sympl-tertiary-button
                   icon="si-trash-2"
                   text="Delete"

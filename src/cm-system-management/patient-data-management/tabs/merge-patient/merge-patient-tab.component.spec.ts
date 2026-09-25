@@ -700,7 +700,7 @@ describe('MergePatientTabComponent', () => {
 
       expect(lastMessageArgs().title).toBe(MERGE_PATIENT_TITLE);
       expect(lastMessageArgs().message).toBe(
-        'You cannot merge encounters while the Patient Explorer window for Patient: Richards,Irving is ' +
+        'You cannot merge patients while the Patient Explorer window for Patient: Richards,Irving is ' +
           'open. Would you like to close it and proceed with the merge?'
       );
       expect(mockPatMerge.mergePatient).not.toHaveBeenCalled();
