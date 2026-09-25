@@ -135,8 +135,11 @@ describe('FormPreviewModalComponent', () => {
       expect(component.cancel).toHaveBeenCalled();
     });
 
-    it('should be labelled with the header text', () => {
-      expect(byTestId(FormPreviewModalTestIds.backBtn).getAttribute('aria-label')).toBe(BACK_TITLE);
+    /** Distinct from the title beside it, or a screen reader announces the same text twice. */
+    it('should have a concise accessible name distinct from the title', () => {
+      const label = byTestId(FormPreviewModalTestIds.backBtn).getAttribute('aria-label');
+      expect(label).toBe('Back');
+      expect(label).not.toBe(byTestId(FormPreviewModalTestIds.title)?.textContent?.trim());
     });
   });
 

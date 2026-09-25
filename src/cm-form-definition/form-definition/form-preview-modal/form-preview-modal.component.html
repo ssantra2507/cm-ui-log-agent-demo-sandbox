@@ -8,12 +8,13 @@
     <!--
       Back arrow + title, per the handoff frame (Figma `Menu Structure - Form Designer - HANDOFF`,
       node 17639:126845). The arrow is the same dismiss as `X` / `Cancel` - the preview sits over the
-      definition screen, so "back" is the modal closing.
+      definition screen, so "back" is the modal closing. Its label is a bare `Back`, not `headerText`: the
+      title beside it already reads that text, and naming the button the same made a screen reader say it twice.
     -->
     <button
       type="button"
       class="form-preview-modal-back"
-      [attr.aria-label]="headerText"
+      aria-label="Back"
       (click)="cancel()"
       [attr.data-testid]="testIds.backBtn"
     >

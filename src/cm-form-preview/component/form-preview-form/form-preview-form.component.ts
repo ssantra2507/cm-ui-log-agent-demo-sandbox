@@ -102,7 +102,7 @@ export interface PreviewLoadFailure {
 })
 export class FormPreviewFormComponent implements OnInit, OnDestroy {
   /** data-testid values */
-  public readonly testIds: Readonly<Record<string, string>> = FormPreviewFormTestIds;
+  public readonly testIds = FormPreviewFormTestIds;
   /** OID of the form definition being previewed. Required. */
   @Input() public formOID: number;
   /**

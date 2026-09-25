@@ -44,7 +44,7 @@ import { FormPreviewModalTestIds } from './form-preview-modal.testids';
 })
 export class FormPreviewModalComponent {
   /** data-testid values */
-  public readonly testIds: Readonly<Record<string, string>> = FormPreviewModalTestIds;
+  public readonly testIds = FormPreviewModalTestIds;
   /** iOS footer padding helper, matching the other Form Definition modals */
   public readonly isIOSDevice = isIOSDevice;
 

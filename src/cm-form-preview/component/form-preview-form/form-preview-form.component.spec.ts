@@ -206,6 +206,97 @@ describe('FormPreviewFormComponent', () => {
 
       expect(announced).toBe(1);
     });
+
+    /**
+     * A field rule can set Completed through `RulesService.completedStatus$`. The stream replays the
+     * last Focus entry's value, which `skip(1)` must ignore; only later, boolean values are applied.
+     */
+    describe('Completed set by a field rule', () => {
+      let completedStatus: BehaviorSubject<boolean>;
+      let emitted: boolean[];
+
+      beforeEach(() => {
+        completedStatus = new BehaviorSubject<boolean>(true);
+        (Object.getOwnPropertyDescriptor(rulesService, 'completedStatus$').get as jasmine.Spy).and.returnValue(
+          completedStatus.asObservable()
+        );
+        emitted = [];
+        component.completedChange.subscribe((value) => emitted.push(value));
+        component.formOID = 0;
+        spyOn(component.loadFailed, 'emit');
+
+        component.ngOnInit();
+      });
+
+      it('should ignore the replayed value', () => {
+        expect(component.theForm.get('completed').value).toBeFalse();
+        expect(emitted).toEqual([]);
+      });
+
+      it('should apply a later boolean and tell the host', () => {
+        completedStatus.next(true);
+
+        expect(component.theForm.get('completed').value).toBeTrue();
+        expect(emitted).toEqual([true]);
+      });
+
+      it('should ignore a non-boolean value', () => {
+        completedStatus.next(null);
+
+        expect(component.theForm.get('completed').value).toBeFalse();
+        expect(emitted).toEqual([]);
+      });
+    });
+  });
+
+  /**
+   * Dirtiness in the previewed fields is watched on `cm-tab-user-fields`' own form, hooked when that
+   * component reports it has loaded.
+   */
+  describe('onUserFieldsLoaded', () => {
+    let announced: number;
+
+    beforeEach(() => {
+      announced = 0;
+      component.dirtyChange.subscribe(() => announced++);
+    });
+
+    it('should announce once the user fields are edited', () => {
+      const userFieldsForm = fb.group({ field1: [''] });
+      component.onUserFieldsLoaded({ theForm: userFieldsForm } as any);
+
+      userFieldsForm.markAsDirty();
+      userFieldsForm.get('field1').setValue('a');
+      userFieldsForm.get('field1').setValue('b');
+
+      expect(announced).toBe(1);
+    });
+
+    it('should not count a programmatic change to a pristine form as an edit', () => {
+      const userFieldsForm = fb.group({ field1: [''] });
+      component.onUserFieldsLoaded({ theForm: userFieldsForm } as any);
+
+      userFieldsForm.get('field1').setValue('seeded');
+
+      expect(announced).toBe(0);
+    });
+
+    /** The user fields rebuild their form on reload - only the current instance may be watched. */
+    it('should stop watching the previous form when re-hooked', () => {
+      const previousForm = fb.group({ field1: [''] });
+      component.onUserFieldsLoaded({ theForm: previousForm } as any);
+      component.onUserFieldsLoaded({ theForm: fb.group({ field1: [''] }) } as any);
+
+      previousForm.markAsDirty();
+      previousForm.get('field1').setValue('stale');
+
+      expect(announced).toBe(0);
+    });
+
+    it('should tolerate a component with no form', () => {
+      expect(() => component.onUserFieldsLoaded(undefined)).not.toThrow();
+      expect(announced).toBe(0);
+    });
   });
 
   describe('refresh', () => {
@@ -358,6 +449,56 @@ describe('FormPreviewFormComponent', () => {
       expect(lockingService.removeLock).toHaveBeenCalledWith(10);
     });
 
+    it('should show a blank title when the init response carries no name', () => {
+      coreService.requestUserFormGet.and.returnValues(
+        of({ Type: FocusDefnType.Patient, Origin: FocusDefnCriteriaOrigin.Focus } as any),
+        new Subject<any>() as any
+      );
+      coreService.requestUserFormInit.and.returnValue(of({ LockID: 0, WorkID: 1 } as any));
+      component.formOID = 100;
+      component.focusName = 'stale';
+
+      component.ngOnInit();
+
+      expect(component.focusName).toBe('');
+    });
+
+    /** A 2xx with an empty body must still end the spinner and report, or the modal hangs open. */
+    it('should report an empty get response as a failed load', () => {
+      coreService.requestUserFormGet.and.returnValues(
+        of({ Type: FocusDefnType.Patient, Origin: FocusDefnCriteriaOrigin.Focus } as any),
+        of(null)
+      );
+      coreService.requestUserFormInit.and.returnValue(of({ Name: 'Test', LockID: 0, WorkID: 1 } as any));
+      component.formOID = 100;
+      const failures: any[] = [];
+      component.loadFailed.subscribe((f) => failures.push(f));
+
+      component.ngOnInit();
+
+      expect(failures.length).toBe(1);
+      expect(failures[0].stage).toBe('get');
+      expect(failures[0].message).toBe('Cannot open preview');
+      expect(component.isLoading).toBeFalse();
+      expect(component.theData).toBeUndefined();
+    });
+
+    it('should seed Completed from the loaded form and tell the host', () => {
+      coreService.requestUserFormGet.and.returnValues(
+        of({ Type: FocusDefnType.Patient, Origin: FocusDefnCriteriaOrigin.Focus } as any),
+        of({ Completed: true, LockID: 0, RootField: {} } as any)
+      );
+      coreService.requestUserFormInit.and.returnValue(of({ Name: 'Test', LockID: 0, WorkID: 1 } as any));
+      component.formOID = 100;
+      const emitted: boolean[] = [];
+      component.completedChange.subscribe((value) => emitted.push(value));
+
+      component.ngOnInit();
+
+      expect(component.theForm.get('completed').value).toBeTrue();
+      expect(emitted).toEqual([true]);
+    });
+
     it('should store the loaded form and its help text', () => {
       const getResponse = { HelpText: 'Help', LockID: 20, RootField: {} } as any;
       coreService.requestUserFormGet.and.returnValues(
@@ -456,6 +597,42 @@ describe('FormPreviewFormComponent', () => {
       expect(component.theForm.get('completed').value).toBeTrue();
       expect(component.theData.Data[0].LogicalValue).toBe('Y');
       expect(updateAppVarData).toHaveBeenCalledWith(123, 'Y');
+    });
+
+    it('setCompleted(false) should push N to the Completed app var', () => {
+      const updateAppVarData = jasmine.createSpy('updateAppVarData');
+      component.child = { ...component.child, updateAppVarData } as any;
+      component.theForm.get('completed').setValue(true);
+      component.theData = {
+        CompletedAppVarOID: 123,
+        Data: [{ ApplicationVariableOID: 123, DisplayValue: 'Y', LogicalValue: 'Y' }],
+      } as any;
+
+      component.setCompleted(false);
+
+      expect(component.theForm.get('completed').value).toBeFalse();
+      expect(component.theData.Data[0].LogicalValue).toBe('N');
+      expect(component.theData.Data[0].DisplayValue).toBe('N');
+      expect(updateAppVarData).toHaveBeenCalledWith(123, 'N');
+    });
+
+    /** The snapshot may not carry the entry yet; the live user fields must still be told. */
+    it('setCompleted should still update the user fields when the snapshot has no Completed entry', () => {
+      const updateAppVarData = jasmine.createSpy('updateAppVarData');
+      component.child = { ...component.child, updateAppVarData } as any;
+      component.theData = { CompletedAppVarOID: 123, Data: [] } as any;
+
+      component.setCompleted(true);
+
+      expect(updateAppVarData).toHaveBeenCalledWith(123, 'Y');
+    });
+
+    it('setCompleted should not touch the rules before the user fields exist', () => {
+      component.child = undefined;
+      component.theData = { CompletedAppVarOID: 123, Data: [] } as any;
+
+      expect(() => component.setCompleted(true)).not.toThrow();
+      expect(component.theForm.get('completed').value).toBeTrue();
     });
 
     it('setCompleted should not touch the rules when the definition has no Completed app var', () => {
@@ -599,6 +776,39 @@ describe('FormPreviewFormComponent', () => {
       // Form disabled so userFieldsValid stays true => preview modal shown
       expect(modalService.show).toHaveBeenCalled();
     }));
+
+    /**
+     * Saved before `cm-tab-user-fields` exists (or on a definition with no fields): there are no user
+     * fields to count, so only the header strip's invalid controls decide the outcome.
+     */
+    describe('before the user fields exist', () => {
+      beforeEach(() => {
+        component.child = undefined;
+        component.formType = 'RDE';
+        component.isLoading = false;
+      });
+
+      it('should count only the header strip and allow the trial save when it is clean', fakeAsync(() => {
+        coreService.getInvalidControlNames.and.returnValue([]);
+
+        component.saveForm();
+        tick();
+
+        expect(coreService.getInvalidControlNames).toHaveBeenCalledTimes(1);
+        expect(coreService.getInvalidControlNames).toHaveBeenCalledWith(component.theForm);
+        expect(modalService.show).toHaveBeenCalled();
+      }));
+
+      it('should report a header-strip problem', fakeAsync(() => {
+        coreService.getInvalidControlNames.and.returnValue(['focusDate']);
+
+        component.saveForm();
+        tick();
+
+        expect(toastService.genericToast).toHaveBeenCalledWith('Cannot Save Form', 'A problem was found', 'error');
+        expect(modalService.show).not.toHaveBeenCalled();
+      }));
+    });
   });
 
   describe('isDirty', () => {
