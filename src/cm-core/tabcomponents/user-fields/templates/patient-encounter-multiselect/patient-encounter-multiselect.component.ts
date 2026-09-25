@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-import { PatLUResultsEncounter, PatLUResultsPatient } from 'projects/cm-midas-api';
-import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
+import { PatLUResultsPatient } from 'projects/cm-midas-api';
+import { EncounterMultiSelectRow, PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { FormlyBaseComponent } from '../formly-base.component';
@@ -57,24 +57,27 @@ export class PatientEncounterMultiselectComponent extends FormlyBaseComponent {
     );
     this.lookupRef = this.modalService.show(PatientlookupComponent, modalOptions);
     this.subSink.sink = this.lookupRef.content.multiSelectDone.subscribe(
-      (picked: PatLUResultsPatient[] | PatLUResultsEncounter[]) => {
+      (picked: PatLUResultsPatient[] | EncounterMultiSelectRow[]) => {
         this.addRows(picked);
       }
     );
   }
 
-  private addRows(picked: (PatLUResultsPatient | PatLUResultsEncounter)[]): void {
+  private addRows(picked: (PatLUResultsPatient | EncounterMultiSelectRow)[]): void {
     const existing = this.rows;
     const seen = new Set(existing.map((r) => r.Name.OID));
     const isEncounter = this.isEncounter();
     const added: PatientEncounterRow[] = picked
       .filter((p) => p.OID != null && !seen.has(p.OID))
       .map((p) => {
+        // "Date - Name": Start Date - owning Patient's name for encounters (encounters have no
+        // name of their own — PatientlookupComponent stamps this on before emitting), Birth Date
+        // - Name for patients.
         const label = isEncounter
-          ? [(p as PatLUResultsEncounter).EncounterType, (p as PatLUResultsEncounter).StartDate]
+          ? [(p as EncounterMultiSelectRow).StartDate, (p as EncounterMultiSelectRow).PatientName]
               .filter((v) => !!v)
-              .join(' ')
-          : (p as PatLUResultsPatient).Name ?? '';
+              .join(' - ')
+          : [(p as PatLUResultsPatient).BirthDate, (p as PatLUResultsPatient).Name].filter((v) => !!v).join(' - ');
         return { Name: { OID: p.OID ?? 0, Name: label, Code: '' }, NameName: label };
       });
     if (!added.length) return;

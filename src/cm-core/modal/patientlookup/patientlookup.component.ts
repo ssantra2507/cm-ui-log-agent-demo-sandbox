@@ -61,6 +61,13 @@ export interface PatientSecurityResult {
  * Patient Lookup component represents the page that comes up from the top level menu and allows the user to search for
  * a patient, non-patient, and their encounters.  This will allow bringing up module forms.
  */
+/** PatLUResultsEncounter has no patient-identifying field of its own — multi-select callers
+ *  display "Start Date - Patient Name", so emitMultiSelectDone() stamps the owning patient's
+ *  name onto each picked encounter here. */
+export interface EncounterMultiSelectRow extends PatLUResultsEncounter {
+  PatientName?: string;
+}
+
 @Component({
   standalone: false,
   selector: 'cm-core-patientlookup',
@@ -134,7 +141,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
    *  unaffected since this defaults to false. */
   multiSelect = false;
   /** Emits the checked rows when the caller closes the dialog with OK in multi-select mode. */
-  multiSelectDone = new EventEmitter<PatLUResultsPatient[] | PatLUResultsEncounter[]>();
+  multiSelectDone = new EventEmitter<PatLUResultsPatient[] | EncounterMultiSelectRow[]>();
   /** Selected rows in multi-select mode (parallel to selectedPatient/selectedEncounter above). */
   selectedPatientsMulti: PatLUResultsPatient[] = [];
   selectedEncountersMulti: PatLUResultsEncounter[] = [];
@@ -558,9 +565,14 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   private emitMultiSelectDone(): void {
     this.close();
     this.opening = false;
-    this.multiSelectDone.emit(
-      this.formLevel === 'Encounter' ? this.selectedEncountersMulti : this.selectedPatientsMulti
-    );
+    if (this.formLevel === 'Encounter') {
+      // Stamp the owning patient's name onto each picked encounter — encounters have no name of
+      // their own, and the caller displays "Start Date - Patient Name" per row.
+      const patientName = this.selectedPatient?.Name ?? '';
+      this.multiSelectDone.emit(this.selectedEncountersMulti.map((e) => ({ ...e, PatientName: patientName })));
+    } else {
+      this.multiSelectDone.emit(this.selectedPatientsMulti);
+    }
   }
 
   /**

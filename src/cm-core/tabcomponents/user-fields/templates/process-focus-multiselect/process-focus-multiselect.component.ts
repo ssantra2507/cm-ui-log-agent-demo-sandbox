@@ -61,7 +61,9 @@ export class ProcessFocusMultiselectComponent extends FormlyBaseComponent {
     const added: ProcessFocusRow[] = picked
       .filter((p) => p.OID != null && !seen.has(p.OID))
       .map((p) => {
-        const label = p.Fields?.[0] ?? '';
+        // Results columns are ID, Focus Date, Comp, Last Updated By (per cm-core-processlookup) —
+        // show "Focus Date - ID" to match the legacy Focus ID grid's combined display.
+        const label = [p.Fields?.[1], p.Fields?.[0]].filter((v) => !!v).join(' - ');
         return { Name: { OID: p.OID ?? 0, Name: label, Code: '' }, NameName: label };
       });
     if (!added.length) return;
