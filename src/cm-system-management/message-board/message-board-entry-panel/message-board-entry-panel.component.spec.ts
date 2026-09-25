@@ -588,19 +588,38 @@ describe('MessageBoardEntryPanelComponent', () => {
   // selectedIds (computed)
   // ─────────────────────────────────────────────────────────────────────────────
   describe('selectedIds', () => {
-    it('should return OIDs from the recipient list', () => {
-      setInputs(false, mockMessageData, mockRecipients);
-      expect(component.selectedIds()).toContain(1);
-    });
-
-    it('should return empty array when recipientList is empty', () => {
+    it('should return empty array when nothing has been picked', () => {
       setInputs(true);
       expect(component.selectedIds()).toEqual([]);
     });
 
-    it('should exclude entries with a falsy OID', () => {
+    it('should return the dictionary OID of a pick, not the resolved recipient OID', () => {
       setInputs(true);
-      component.recipientList.set([{ Recipient: { OID: null }, IsGroup: false }] as any);
+      mockMessageBoardService.getMessageBoardRecipient.and.returnValue(
+        of({ Recipient: { OID: 4321, Name: 'Resolved, Correct' }, IsGroup: false } as any)
+      );
+
+      component.onRecipientSelected({ OID: 99, Name: 'Picked' } as any);
+
+      expect(component.selectedIds()).toEqual([99]);
+    });
+
+    it('should not claim a dictionary OID for recipients loaded from a saved message', () => {
+      // A saved recipient carries only its resolved OID; the dictionary OID that maps to it is
+      // unknowable until it is picked once, so it cannot be filtered out of the typeahead upfront.
+      setInputs(false, mockMessageData, mockRecipients);
+      expect(component.selectedIds()).toEqual([]);
+    });
+
+    it('should drop the dictionary OID when its recipient is removed', () => {
+      setInputs(true);
+      mockMessageBoardService.getMessageBoardRecipient.and.returnValue(
+        of({ Recipient: { OID: 4321, Name: 'Resolved, Correct' }, IsGroup: false } as any)
+      );
+      component.onRecipientSelected({ OID: 99, Name: 'Picked' } as any);
+
+      component.removeRecipient(0);
+
       expect(component.selectedIds()).toEqual([]);
     });
   });
@@ -621,7 +640,7 @@ describe('MessageBoardEntryPanelComponent', () => {
       expect(component.recipientList().length).toBe(0);
     });
 
-    it('should not add a recipient whose OID is already selected', () => {
+    it('should not add a second entry when the resolved recipient is already in the list', () => {
       component.recipientList.set([{ Recipient: { OID: 42 }, IsGroup: false }] as any);
       component.onRecipientSelected({ OID: 42, DisplayValue: 'Jones' } as any);
       expect(component.recipientList().length).toBe(1);
@@ -658,6 +677,184 @@ describe('MessageBoardEntryPanelComponent', () => {
       component.formDirty.set(false);
       component.onRecipientSelected({ OID: 99, DisplayValue: 'New User' } as any);
       expect(component.formDirty()).toBeTrue();
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // OID identity - the dictionary OID drives the typeahead filter and the modal grey-out, while
+  // the resolved OID is the one persisted; they are different OID spaces.
+  // ─────────────────────────────────────────────────────────────────────────────
+  describe('recipient OID identity', () => {
+    beforeEach(() => setInputs(false, mockMessageData, []));
+
+    it('should store the resolved recipient OID, not the dictionary OID of the pick', () => {
+      mockMessageBoardService.getMessageBoardRecipient.and.returnValue(
+        of({ Recipient: { OID: 4321, Name: 'Resolved, Correct' }, IsGroup: false } as any)
+      );
+      component.onRecipientSelected({ OID: 99, Name: 'Stale, Name' } as any);
+
+      expect(component.recipientList()[0].Recipient?.OID).toBe(4321);
+      expect(component.recipientList()[0].Recipient?.Name).toBe('Resolved, Correct');
+    });
+
+    it('should send the resolved OID in the saved payload so the message reads back as the same person', () => {
+      mockMessageBoardService.getMessageBoardRecipient.and.returnValue(
+        of({ Recipient: { OID: 4321, Name: 'Resolved, Correct' }, IsGroup: false } as any)
+      );
+      component.onRecipientSelected({ OID: 99, Name: 'Stale, Name' } as any);
+      component.onSave();
+
+      const payload = mockMessageBoardService.saveMessageBoardMessage.calls.mostRecent().args[0];
+      expect(payload.Recipients[0].Recipient?.OID).toBe(4321);
+    });
+
+    it('should normalize a string resolved OID to a number so downstream === matching works', () => {
+      mockMessageBoardService.getMessageBoardRecipient.and.returnValue(
+        of({ Recipient: { OID: '4321', Name: 'Resolved, Correct' }, IsGroup: false } as any)
+      );
+      component.onRecipientSelected({ OID: '99', Name: 'Stale, Name' } as any);
+
+      expect(component.recipientList()[0].Recipient?.OID).toBe(4321);
+    });
+
+    it('should accept a bare DictTerm response', () => {
+      mockMessageBoardService.getMessageBoardRecipient.and.returnValue(
+        of({ OID: 4321, Name: 'Resolved, Correct' } as any)
+      );
+      component.onRecipientSelected({ OID: 99, Name: 'Stale, Name' } as any);
+
+      expect(component.recipientList()[0].Recipient?.OID).toBe(4321);
+      expect(component.recipientList()[0].Recipient?.Name).toBe('Resolved, Correct');
+    });
+
+    it('should not add a recipient when the resolve answers with nothing usable', () => {
+      mockMessageBoardService.getMessageBoardRecipient.and.returnValue(of(null as any));
+      component.onRecipientSelected({ OID: 99, Name: 'Picked, Name' } as any);
+
+      expect(component.recipientList().length).toBe(0);
+    });
+
+    it('should not add a recipient when the resolved payload carries no OID', () => {
+      mockMessageBoardService.getMessageBoardRecipient.and.returnValue(
+        of({ Recipient: { Name: 'No, Oid' }, IsGroup: false } as any)
+      );
+      component.onRecipientSelected({ OID: 99, Name: 'Picked, Name' } as any);
+
+      expect(component.recipientList().length).toBe(0);
+    });
+
+    it('should block a re-pick of the same dictionary entry', () => {
+      component.onRecipientSelected({ OID: 99, Name: 'New User' } as any);
+      mockMessageBoardService.getMessageBoardRecipient.calls.reset();
+
+      component.onRecipientSelected({ OID: 99, Name: 'New User' } as any);
+
+      expect(mockMessageBoardService.getMessageBoardRecipient).not.toHaveBeenCalled();
+      expect(component.recipientList().length).toBe(1);
+    });
+
+    it('should claim the dictionary OID without duplicating a recipient already loaded from a saved message', () => {
+      component.recipientList.set([...mockRecipients] as any);
+      mockMessageBoardService.getMessageBoardRecipient.and.returnValue(
+        of({ Recipient: { OID: 1, DisplayValue: 'Smith, J' }, IsGroup: false } as any)
+      );
+
+      component.onRecipientSelected({ OID: 77, Name: 'Smith, J' } as any);
+
+      expect(component.recipientList().length).toBe(1);
+      expect(component.selectedIds()).toEqual([77]);
+    });
+
+    it('should persist the dictionary OID mapping in the form snapshot', () => {
+      mockMessageBoardService.getMessageBoardRecipient.and.returnValue(
+        of({ Recipient: { OID: 4321, Name: 'Resolved, Correct' }, IsGroup: false } as any)
+      );
+      component.onRecipientSelected({ OID: 99, Name: 'Stale, Name' } as any);
+
+      const snapshot = TestBed.inject(SidebarCommentsService).getMessageBoardFormSnapshot();
+      expect(snapshot?.recipientDictOids).toEqual([[4321, 99]]);
+    });
+
+    it('should restore the dictionary OID mapping from the form snapshot', () => {
+      const sidebarService = TestBed.inject(SidebarCommentsService);
+      mockMessageBoardService.getMessageBoardRecipient.and.returnValue(
+        of({ Recipient: { OID: 4321, Name: 'Resolved, Correct' }, IsGroup: false } as any)
+      );
+      component.onRecipientSelected({ OID: 99, Name: 'Stale, Name' } as any);
+      const snapshot = sidebarService.getMessageBoardFormSnapshot();
+
+      sidebarService.clearMessageBoardFormSnapshot();
+      component['initForm']();
+      expect(component.selectedIds()).toEqual([]);
+
+      sidebarService.setMessageBoardFormSnapshot(snapshot);
+      component['initForm']();
+
+      expect(component.selectedIds()).toEqual([99]);
+      expect(component.recipientList()[0].Recipient?.OID).toBe(4321);
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // pendingDictOids (race-condition guard around getMessageBoardRecipient)
+  // ─────────────────────────────────────────────────────────────────────────────
+  describe('pendingDictOids', () => {
+    beforeEach(() => setInputs(false, mockMessageData, []));
+
+    it('should include an in-flight OID in selectedIds before the resolve call returns', () => {
+      const resolve$ = new Subject<any>();
+      mockMessageBoardService.getMessageBoardRecipient.and.returnValue(resolve$.asObservable());
+
+      component.onRecipientSelected({ OID: 99, DisplayValue: 'New User' } as any);
+
+      expect(component.selectedIds()).toContain(99);
+      expect(component.recipientList().length).toBe(0);
+
+      resolve$.next({ Recipient: { OID: 99, DisplayValue: 'New User' }, IsGroup: false } as any);
+      resolve$.complete();
+    });
+
+    it('should ignore a second pick of the same OID while the first is still resolving', () => {
+      const resolve$ = new Subject<any>();
+      mockMessageBoardService.getMessageBoardRecipient.and.returnValue(resolve$.asObservable());
+
+      component.onRecipientSelected({ OID: 99, DisplayValue: 'New User' } as any);
+      component.onRecipientSelected({ OID: 99, DisplayValue: 'New User' } as any);
+
+      expect(mockMessageBoardService.getMessageBoardRecipient).toHaveBeenCalledTimes(1);
+
+      resolve$.next({ Recipient: { OID: 99, DisplayValue: 'New User' }, IsGroup: false } as any);
+      resolve$.complete();
+
+      expect(component.recipientList().length).toBe(1);
+    });
+
+    it('should drop the OID from pendingDictOids once resolved, so selectedIds has no duplicate entry', () => {
+      component.onRecipientSelected({ OID: 99, DisplayValue: 'New User' } as any);
+      expect(component.selectedIds().filter((id) => id === 99).length).toBe(1);
+    });
+
+    it('should drop the OID from pendingDictOids when the resolve call errors', () => {
+      mockMessageBoardService.getMessageBoardRecipient.and.returnValue(throwError(() => new Error('fail')));
+      component.onRecipientSelected({ OID: 99, DisplayValue: 'New User' } as any);
+      expect(component.selectedIds()).not.toContain(99);
+    });
+
+    it('should discard a stale in-flight resolve once the panel form is reset for another message', () => {
+      const resolve$ = new Subject<any>();
+      mockMessageBoardService.getMessageBoardRecipient.and.returnValue(resolve$.asObservable());
+
+      component.onRecipientSelected({ OID: 99, DisplayValue: 'New User' } as any);
+      expect(component.selectedIds()).toContain(99);
+
+      component['initForm'](); // panel instance is reused for a different message before the pick resolves
+
+      expect(component.selectedIds()).not.toContain(99);
+
+      resolve$.next({ Recipient: { OID: 99, DisplayValue: 'New User' }, IsGroup: false } as any);
+      resolve$.complete();
+
+      expect(component.recipientList().length).toBe(0);
     });
   });
 
