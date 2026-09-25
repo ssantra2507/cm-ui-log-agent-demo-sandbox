@@ -18,16 +18,16 @@
 
   <div class="sidebar-body">
     @if (lockBanner) {
-      <!--
+    <!--
         D-4: contention is announced twice — a one-button modal fires once, from the parent's
         `selectEncounter`, the moment this row turns out to be locked; this banner stays up for as
         long as the panel is open, mirroring System Security's "the modal is once; the bar is always"
         (18.21 §3.5).
       -->
-      <div class="warning-banner mb-3" [attr.data-testid]="testIds.lockBanner">
-        <sympl-icon name="si-alert-triangle" size="md" color="warning" class="warning-banner-icon"></sympl-icon>
-        <p class="warning-banner-text">{{ lockBanner }}</p>
-      </div>
+    <div class="warning-banner mb-3" [attr.data-testid]="testIds.lockBanner">
+      <sympl-icon name="si-alert-triangle" size="md" color="warning" class="warning-banner-icon"></sympl-icon>
+      <p class="warning-banner-text">{{ lockBanner }}</p>
+    </div>
     }
 
     <!--
@@ -49,83 +49,98 @@
     <div class="warning-banner mb-3" [attr.data-testid]="testIds.warningBanner">
       <sympl-icon name="si-alert-triangle" size="md" color="warning" class="warning-banner-icon"></sympl-icon>
       <p class="warning-banner-text">
-        <strong>{{ warningMessageHeader }}</strong>&nbsp;{{ warningMessage }}
+        <strong>{{ warningMessageHeader }}</strong
+        >&nbsp;{{ warningMessage }}
       </p>
     </div>
 
     <div class="panel-section panel-section--encounter" [attr.data-testid]="testIds.sourceSummary">
       <div class="panel-section-title">Encounter</div>
       @if (sourceSummary) {
-        <div class="summary-date">{{ sourceSummary.date }}</div>
-        <div class="summary-line">{{ sourceSummary.typeAndFacility }}</div>
-        <!--
+      <div class="summary-date">{{ sourceSummary.date }}</div>
+      <div class="summary-line">{{ sourceSummary.typeAndFacility }}</div>
+      <!--
           A diagnosis the privacy profile hides has no text left to render, so the line is kept on the
           `diagnosisBlocked` flag instead of on the text — otherwise it would fail this `@if` and the lock
           would vanish, reading as "this encounter has no diagnosis". The glyph and tooltip are the shared
           `.private` treatment (cm-core/styles/privacy.scss) the encounters grid's Diagnosis cell uses.
         -->
-        @if (sourceSummary.diagnosis || sourceSummary.diagnosisBlocked) {
-          <div
-            class="summary-line"
-            [ngClass]="sourceSummary.diagnosisBlocked ? 'private' : ''"
-            [tooltip]="sourceSummary.diagnosisBlocked ? blockedTooltip : ''"
-            container="body"
-            [adaptivePosition]="false"
-            triggers="mouseenter:mouseleave"
-          >
-            {{ sourceSummary.diagnosis }}
-          </div>
-        }
-      }
+      @if (sourceSummary.diagnosis || sourceSummary.diagnosisBlocked) {
+      <div
+        class="summary-line"
+        [ngClass]="sourceSummary.diagnosisBlocked ? 'private' : ''"
+        [tooltip]="sourceSummary.diagnosisBlocked ? blockedTooltip : ''"
+        container="body"
+        [adaptivePosition]="false"
+        triggers="mouseenter:mouseleave"
+      >
+        {{ sourceSummary.diagnosis }}
+      </div>
+      } }
     </div>
 
     <div class="panel-section">
       <div class="panel-section-title">Destination patient</div>
       @if (destinationPatientOID > 0) {
-        <div class="destination-card" [attr.data-testid]="testIds.destinationCard">
-          <div class="destination-card-row">
-            <div class="destination-card-cell">
-              <div>
-                <div class="destination-card-label">Moving to</div>
-                <div class="destination-card-value fw-bold">{{ destinationPatientLabel || 'Selected patient' }}</div>
-              </div>
+      <div class="destination-card" [attr.data-testid]="testIds.destinationCard">
+        <div class="destination-card-row">
+          <div class="destination-card-cell">
+            <div>
+              <div class="destination-card-label">Moving to</div>
+              <div class="destination-card-value fw-bold">{{ destinationPatientLabel || 'Selected patient' }}</div>
             </div>
-            <sympl-separator type="vertical"></sympl-separator>
-            <div class="destination-card-cell">
-              <div>
-                <div class="destination-card-label">DOB</div>
-                <div class="destination-card-value">{{ destinationPatientDOB || '—' }}</div>
-              </div>
-            </div>
-            <sympl-separator type="vertical"></sympl-separator>
-            <div class="destination-card-cell">
-              <div>
-                <div class="destination-card-label">MRN / ID</div>
-                <div class="destination-card-value">{{ destinationPatientMRN || '—' }}</div>
-              </div>
-            </div>
-            <button
-              type="button"
-              class="destination-card-clear"
-              aria-label="Clear destination patient"
-              [disabled]="isPanelInquiry"
-              (click)="clearDestination.emit()"
-              [attr.data-testid]="testIds.clearDestinationBtn"
-            >
-              &#10005;
-            </button>
           </div>
+          <sympl-separator type="vertical"></sympl-separator>
+          <div class="destination-card-cell">
+            <div>
+              <div class="destination-card-label">DOB</div>
+              <div class="destination-card-value">{{ destinationPatientDOB || '—' }}</div>
+            </div>
+          </div>
+          <sympl-separator type="vertical"></sympl-separator>
+          <!--
+              AB#1763182 (reopened): this cell's MRN/ID value has no natural upper bound on length (a
+              site's MRN format is whatever it is), and a flex item's default min-width is its content's
+              own width — without `--mrn`'s `min-width: 0` / `max-width` below, a long value pushed this
+              card past the sidebar's own edge (see the ticket's screenshot). Ellipsized here; the
+              tooltip carries the untruncated value.
+            -->
+          <div class="destination-card-cell destination-card-cell--mrn">
+            <div>
+              <div class="destination-card-label">MRN / ID</div>
+              <div
+                class="destination-card-value"
+                [tooltip]="destinationPatientMRN || ''"
+                container="body"
+                [adaptivePosition]="false"
+                triggers="mouseenter:mouseleave"
+              >
+                {{ destinationPatientMRN || '—' }}
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            class="destination-card-clear"
+            aria-label="Clear destination patient"
+            [disabled]="isPanelInquiry"
+            (click)="clearDestination.emit()"
+            [attr.data-testid]="testIds.clearDestinationBtn"
+          >
+            &#10005;
+          </button>
         </div>
+      </div>
       } @else {
-        <sympl-secondary-button
-          type="button"
-          size="sm"
-          icon="si-search"
-          text="Select destination patient"
-          [disabled]="isPanelInquiry"
-          (click)="selectDestination.emit()"
-          [attr.data-testid]="testIds.selectDestinationBtn"
-        ></sympl-secondary-button>
+      <sympl-secondary-button
+        type="button"
+        size="sm"
+        icon="si-search"
+        text="Select destination patient"
+        [disabled]="isPanelInquiry"
+        (click)="selectDestination.emit()"
+        [attr.data-testid]="testIds.selectDestinationBtn"
+      ></sympl-secondary-button>
       }
     </div>
   </div>
@@ -149,7 +164,7 @@
     <div class="footer-buttons">
       <sympl-primary-button
         type="button"
-        text="Move Encounter"
+        text="Move encounter"
         [disabled]="isPanelInquiry"
         (click)="move.emit()"
         [attr.data-testid]="testIds.moveBtn"

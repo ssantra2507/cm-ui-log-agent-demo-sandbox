@@ -37,23 +37,6 @@
     permanently reassigned to the record you keep.
   </p>
 
-  @if (lockBanner()) {
-    <div class="warning-banner mb-3" [attr.data-testid]="testIds.lockBanner">
-      <sympl-icon name="si-alert-triangle" size="md" color="warning" class="warning-banner-icon"></sympl-icon>
-      <p class="warning-banner-text">
-        {{ lockBanner() }}
-        <sympl-tertiary-button
-          type="button"
-          size="xs"
-          text="Retry"
-          class="lock-banner-retry"
-          [disabled]="acquiringLock()"
-          (click)="retryLock()"
-        ></sympl-tertiary-button>
-      </p>
-    </div>
-  }
-
   <div class="merge-columns">
     <!-- ── Record to keep: the destination patient, which survives ───────────── -->
     <div class="merge-column">
@@ -173,15 +156,14 @@
   </div>
 
   <!--
-    The screen's single mutating action, in the tab's own content area — never hard-disabled just
-    because a selection is incomplete, so a click always has something to explain (CF-024): only an
-    in-flight operation or lock contention disables it outright.
+    The screen's single mutating action, in the tab's own content area — disabled until both patients are
+    picked from the lookup, and otherwise only by an in-flight operation or the shell's inquiry mode.
   -->
   <div class="merge-action-bar">
     <sympl-primary-button
       type="button"
       text="Merge patient"
-      [disabled]="merging() || acquiringLock() || isPanelInquiry()"
+      [disabled]="!canMerge()"
       (click)="mergePatient()"
       [attr.data-testid]="testIds.mergeBtn"
     ></sympl-primary-button>
