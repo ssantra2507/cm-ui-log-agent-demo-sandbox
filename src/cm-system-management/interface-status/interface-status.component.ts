@@ -376,6 +376,12 @@ export class InterfaceStatusComponent
   /** Bound once so the same reference can be removed again. */
   private readonly visibilityListener = () => this.onVisibilityChange();
 
+  /**
+   * Flag to track when we're restoring search results from a pill return.
+   * When true, `loadNamespaces()` will re-run the search instead of loading the basic tree.
+   */
+  private isRestoringSearchResults = false;
+
   constructor(
     authenticationService: AuthenticationService,
     patientService: PatientService,
@@ -684,10 +690,29 @@ export class InterfaceStatusComponent
           return;
         }
 
-        this.selectArea(preferred, { force: true });
+        // If we're restoring search results from a pill return, skip selectArea() which would
+        // reset searchMode to false. Instead, manually set the area and re-run the search.
+        if (this.isRestoringSearchResults) {
+          this.isRestoringSearchResults = false;
+          this.areaCode.set(preferred);
+          this.theData = { ...(this.theData ?? { OID: 0, areaCode: '' }), areaCode: preferred };
+          this.refreshStatus();
+          this.runSearch(); // Re-run search with restored criteria to populate results
+          this.restartRefreshTimer();
+        } else {
+          // Normal initialization or user was editing search form - load basic tree
+          // If searchMode is already true (user was in "Edit Search"), preserve it so the
+          // refresh timer won't overwrite their work. selectArea() would reset it to false.
+          const preserveSearchMode = this.searchMode();
+          this.selectArea(preferred, { force: true });
+          if (preserveSearchMode) {
+            this.searchMode.set(true);
+          }
+        }
       },
       error: () => {
         this.busy.set(false);
+        this.isRestoringSearchResults = false;
         this.toastService.ErrorToast('Unable to load', 'The interface areas could not be loaded.');
       },
     });
@@ -1528,10 +1553,13 @@ export class InterfaceStatusComponent
     return {
       functionCode: this.functionCode,
       theData: this.theData ?? { OID: 0, areaCode: this.areaCode() },
-      criteria: this.searchMode() ? this.buildCriteria(this.areaCode()) : null,
+      // Always save current form values (not just when in search mode) so user's in-progress
+      // search criteria are preserved when navigating between pills
+      criteria: this.buildCriteria(this.areaCode()),
       searchMode: this.searchMode(),
       refreshSeconds: this.refreshSeconds(),
       searchExpanded: !this.searchCollapsed(), // Inverted: searchExpanded = !searchCollapsed
+      activeStatusFilters: Array.from(this.activeStatusFilters()), // Convert Set to Array for JSON serialization
       accessLogID: this.AccessLogID,
       isDirty: false, // Interface Status is read-only, never dirty
     };
@@ -1575,6 +1603,21 @@ export class InterfaceStatusComponent
       );
       // Update the signal so selectedInterfaceIsHL7 reflects the restored interface
       this.selectedInterfaceNode.set(stored.criteria.SearchNode ?? '');
+    }
+
+    // Restore active status filters (prototype pattern)
+    if (stored.activeStatusFilters && Array.isArray(stored.activeStatusFilters)) {
+      this.activeStatusFilters.set(new Set(stored.activeStatusFilters));
+    }
+
+    // Only restore search results if BOTH conditions are met:
+    // 1. searchMode is true (user had performed a search)
+    // 2. searchCollapsed is true (user was viewing results, not editing the search form)
+    // If searchCollapsed is false, the user clicked "Edit Search" and was modifying criteria,
+    // so we should show them the search form, not re-execute and show results.
+    const wasViewingResults = stored.searchMode && (stored.searchExpanded === false); // Inverted: searchCollapsed = !searchExpanded
+    if (wasViewingResults && stored.criteria) {
+      this.isRestoringSearchResults = true;
     }
   }
 }
