@@ -1,0 +1,302 @@
+<!--
+  Change Encounter Facility (CFAC) — legacy `SystemManager/EncFacilityChange.vb`.
+
+  Two stages, top to bottom: pick the patient, then pick one of that patient's encounters. Everything
+  legacy's form itself showed — the read-only Name and Current Facility, the mandatory New Facility
+  dictionary and the Caution block — lives in `<cm-change-encounter-facility-sidebar>`, which is mounted
+  at the SHELL level (`patient-data-management.component.html`), sibling to this tab's content, through
+  the same `.content-area`(`.with-sidebar`)/`.sidebar-area`(`.visible`) mechanism the Move Encounter tab
+  uses. This tab owns the panel's state, its form group, the record lock and the API calls; the shell
+  reaches them through a `ViewChild` reference.
+
+  The picker stages exist because legacy has no picker at all: it binds to whatever `MidasObj.CurrentPatient`
+  is already open in the MDI shell. A web tab has no ambient current patient, so the selection is explicit
+  — and structurally identical to the sibling Move Encounter tab, deliberately, since both legacy forms
+  operate on "one encounter of one patient".
+
+  The page footer carries the exit action only (Cancel / Close); the Change Facility action lives in the
+  panel's own footer, next to the facility it acts on (D-8).
+-->
+<div
+  class="change-encounter-facility-content-area"
+  [class.with-sidebar]="panelOpen()"
+  [attr.data-testid]="testIds.tab"
+>
+  <!-- ── Stage 1: the patient ────────────────────────────────────────────── -->
+  <p class="instruction-text">Select a patient to view their encounters</p>
+
+  <div class="field-label">Patient</div>
+  @if (sourcePatientOID() > 0) {
+  <div class="patient-info-row d-flex align-items-center flex-wrap mb-3" [attr.data-testid]="testIds.sourcePatientCard">
+    <div class="patient-info-card">
+      <span class="patient-info-name">{{ sourcePatientLabel() || 'Selected patient' }}</span>
+      <span class="patient-info-sep">|</span>
+      <span class="patient-info-field"
+        ><span class="fw-bold patient-info-key">DOB: </span> {{ sourcePatientDOB() || '—' }}</span
+      >
+      <span class="patient-info-sep">|</span>
+      <!--
+        MRN/ID sourced via `EncMoveDataService.getDestinationPatient` (`MRNTo`) — the real, unambiguous
+        MRN Move Encounter's own card uses, never the patient-lookup/demographics `PatientID1`, which is
+        whatever a site configured as its first id slot (AB#1763182). Truncated with an ellipsis and
+        carrying the full value in a tooltip, same treatment as Move Encounter's own card — an unbroken
+        long MRN/ID has no natural break point and would otherwise push past the card even with the row's
+        own `flex-wrap`.
+      -->
+      <span class="patient-info-field patient-info-field--mrn"
+        ><span class="fw-bold patient-info-key">MRN&nbsp;/&nbsp;ID: </span
+        ><span
+          class="patient-info-mrn-value"
+          [tooltip]="sourcePatientMRN() || ''"
+          container="body"
+          [adaptivePosition]="false"
+          triggers="mouseenter:mouseleave"
+          >{{ sourcePatientMRN() || '—' }}</span
+        ></span
+      >
+      <span class="patient-info-sep">|</span>
+      <sympl-tertiary-button
+        type="button"
+        size="xs"
+        text="Open in Patient Explorer"
+        class="patient-info-link"
+        (click)="openPatientExplorer()"
+        [attr.data-testid]="testIds.patientExplorerLink"
+      ></sympl-tertiary-button>
+    </div>
+    <sympl-tertiary-button
+      type="button"
+      size="xs"
+      text="Change patient"
+      class="change-patient-link"
+      [disabled]="isInquiry"
+      (click)="openSourcePatientLookup()"
+      [attr.data-testid]="testIds.changeSourcePatientBtn"
+    ></sympl-tertiary-button>
+  </div>
+  } @else {
+  <div class="adjust-btm-margin">
+    <sympl-primary-button
+      type="button"
+      size="sm"
+      text="Select patient"
+      [disabled]="isInquiry"
+      (click)="openSourcePatientLookup()"
+      [attr.data-testid]="testIds.selectSourcePatientBtn"
+    ></sympl-primary-button>
+  </div>
+  }
+
+  <!-- ── Stage 2: that patient's encounters ──────────────────────────────── -->
+  @if (sourcePatientOID() > 0) {
+  <div class="encounters-section">
+  <div class="encounters-heading" [attr.data-testid]="testIds.encountersHeading">
+    Encounters for {{ sourcePatientLabel() }} ({{ encounters().length }})
+  </div>
+  <p-table
+    [value]="encounters()"
+    [loading]="loadingEncounter()"
+    dataKey="OID"
+    styleClass="p-datatable-sm change-encounter-facility-grid"
+    [customSort]="true"
+    (sortFunction)="sortEncounters($event)"
+    [attr.data-testid]="testIds.encountersTable"
+  >
+    <ng-template pTemplate="header">
+      <tr>
+        <th pSortableColumn="StartDate">
+          Start date
+          <i
+            class="si-sm float-end"
+            [ngClass]="{
+              'si-arrow-up-down': sortField() !== 'StartDate' || sortOrder() === null,
+              'si-arrow-up': sortField() === 'StartDate' && sortOrder() === 1,
+              'si-arrow-down': sortField() === 'StartDate' && sortOrder() === -1
+            }"
+          ></i>
+        </th>
+        <th pSortableColumn="EncounterType">
+          Enc. type
+          <i
+            class="si-sm float-end"
+            [ngClass]="{
+              'si-arrow-up-down': sortField() !== 'EncounterType' || sortOrder() === null,
+              'si-arrow-up': sortField() === 'EncounterType' && sortOrder() === 1,
+              'si-arrow-down': sortField() === 'EncounterType' && sortOrder() === -1
+            }"
+          ></i>
+        </th>
+        <!--
+          The Facility column is the one column this screen cannot do without — it is the value being
+          changed, so the grid has to show what each encounter is on before the panel offers to change it.
+          It already existed on the sibling grid (the task file's D-1 assumed otherwise), so this is the
+          sibling's own column, mirrored, not a new one.
+        -->
+        <th pSortableColumn="FacilityName">
+          Facility
+          <i
+            class="si-sm float-end"
+            [ngClass]="{
+              'si-arrow-up-down': sortField() !== 'FacilityName' || sortOrder() === null,
+              'si-arrow-up': sortField() === 'FacilityName' && sortOrder() === 1,
+              'si-arrow-down': sortField() === 'FacilityName' && sortOrder() === -1
+            }"
+          ></i>
+        </th>
+        <th pSortableColumn="Diagnosis">
+          Diagnosis
+          <i
+            class="si-sm float-end"
+            [ngClass]="{
+              'si-arrow-up-down': sortField() !== 'Diagnosis' || sortOrder() === null,
+              'si-arrow-up': sortField() === 'Diagnosis' && sortOrder() === 1,
+              'si-arrow-down': sortField() === 'Diagnosis' && sortOrder() === -1
+            }"
+          ></i>
+        </th>
+        <th pSortableColumn="AdmittingPhys">
+          Admitting phys.
+          <i
+            class="si-sm float-end"
+            [ngClass]="{
+              'si-arrow-up-down': sortField() !== 'AdmittingPhys' || sortOrder() === null,
+              'si-arrow-up': sortField() === 'AdmittingPhys' && sortOrder() === 1,
+              'si-arrow-down': sortField() === 'AdmittingPhys' && sortOrder() === -1
+            }"
+          ></i>
+        </th>
+        <th pSortableColumn="AttendingPhys">
+          Attending phys.
+          <i
+            class="si-sm float-end"
+            [ngClass]="{
+              'si-arrow-up-down': sortField() !== 'AttendingPhys' || sortOrder() === null,
+              'si-arrow-up': sortField() === 'AttendingPhys' && sortOrder() === 1,
+              'si-arrow-down': sortField() === 'AttendingPhys' && sortOrder() === -1
+            }"
+          ></i>
+        </th>
+        <th pSortableColumn="EndDate">
+          End date
+          <i
+            class="si-sm float-end"
+            [ngClass]="{
+              'si-arrow-up-down': sortField() !== 'EndDate' || sortOrder() === null,
+              'si-arrow-up': sortField() === 'EndDate' && sortOrder() === 1,
+              'si-arrow-down': sortField() === 'EndDate' && sortOrder() === -1
+            }"
+          ></i>
+        </th>
+        <th></th>
+      </tr>
+    </ng-template>
+    <!--
+      CF-022: every data cell carries its own full value as a body-container tooltip, so a long facility,
+      diagnosis or physician name stays readable without widening the grid. `cellTooltip` returns '' for an
+      empty value, which is what suppresses a tooltip on the em-dash placeholder rather than hovering an
+      empty box.
+
+      Every cell also goes through `cellText` + `.private`, because ANY of these fields can arrive as the
+      `<Blocked>` sentinel when the user's privacy profile hides it: the text is dropped, the shared lock
+      glyph (cm-core/styles/privacy.scss) takes its place, and the tooltip reads "Private" — exactly how
+      the patient-lookup modal renders the same payload, and never the literal sentinel plain
+      interpolation would show.
+    -->
+    <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
+      <tr
+        class="encounter-row"
+        [class.selected-encounter-row]="row.OID === selectedEncounterOID() && panelOpen()"
+        (click)="selectEncounter(row.OID)"
+        [attr.data-testid]="testIds.encounterRow + '-' + rowIndex"
+      >
+        <td
+          class="p-2 text-nowrap"
+          [tooltip]="dateTooltip(row.StartDate)"
+          container="body"
+          [adaptivePosition]="false"
+          triggers="mouseenter:mouseleave"
+        >
+          <span [ngClass]="isBlocked(row.StartDate) ? 'private' : ''">{{ dateText(row.StartDate) }}</span>
+        </td>
+        <td
+          class="p-2 text-nowrap"
+          [tooltip]="cellTooltip(row.EncounterType)"
+          container="body"
+          [adaptivePosition]="false"
+          triggers="mouseenter:mouseleave"
+        >
+          <span [ngClass]="isBlocked(row.EncounterType) ? 'private' : ''">{{ cellText(row.EncounterType) }}</span>
+        </td>
+        <td
+          class="p-2 text-ellipsis"
+          [tooltip]="cellTooltip(row.FacilityName)"
+          container="body"
+          [adaptivePosition]="false"
+          triggers="mouseenter:mouseleave"
+        >
+          <span [ngClass]="isBlocked(row.FacilityName) ? 'private' : ''">{{ cellText(row.FacilityName) }}</span>
+        </td>
+        <td
+          class="p-2 text-ellipsis"
+          [tooltip]="cellTooltip(row.Diagnosis)"
+          container="body"
+          [adaptivePosition]="false"
+          triggers="mouseenter:mouseleave"
+        >
+          <span [ngClass]="isBlocked(row.Diagnosis) ? 'private' : ''">{{ cellText(row.Diagnosis) }}</span>
+        </td>
+        <td
+          class="p-2 text-ellipsis"
+          [tooltip]="cellTooltip(row.AdmittingPhys)"
+          container="body"
+          [adaptivePosition]="false"
+          triggers="mouseenter:mouseleave"
+        >
+          <span [ngClass]="isBlocked(row.AdmittingPhys) ? 'private' : ''">{{ cellText(row.AdmittingPhys) }}</span>
+        </td>
+        <td
+          class="p-2 text-ellipsis"
+          [tooltip]="cellTooltip(row.AttendingPhys)"
+          container="body"
+          [adaptivePosition]="false"
+          triggers="mouseenter:mouseleave"
+        >
+          <span [ngClass]="isBlocked(row.AttendingPhys) ? 'private' : ''">{{ cellText(row.AttendingPhys) }}</span>
+        </td>
+        <td
+          class="p-2 text-nowrap"
+          [tooltip]="cellTooltip(row.EndDate)"
+          container="body"
+          [adaptivePosition]="false"
+          triggers="mouseenter:mouseleave"
+        >
+          <span [ngClass]="isBlocked(row.EndDate) ? 'private' : ''">{{ cellText(row.EndDate) }}</span>
+        </td>
+        <td class="p-2">
+          <!--
+            `stopPropagation()` before the same call the row itself makes: without it the click would
+            bubble to the row handler and `selectEncounter` would run twice, taking the lock, releasing it
+            and re-taking it for one click.
+          -->
+          <sympl-tertiary-button
+            type="button"
+            size="sm"
+            text="Change facility"
+            [disabled]="isInquiry || loadingEncounter()"
+            (click)="$event.stopPropagation(); selectEncounter(row.OID)"
+            [attr.data-testid]="testIds.encounterChangeLink + '-' + rowIndex"
+          ></sympl-tertiary-button>
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="emptymessage">
+      <tr>
+        <td colspan="8" class="p-3" [attr.data-testid]="testIds.encountersEmpty">
+          This patient has no encounters whose facility can be changed.
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+  </div>
+  }
+</div>

@@ -9,11 +9,10 @@ import { DeleteScope, DeleteScopeSource } from '../tabs/record-delete/delete-sco
  * Tabs of the **Patient / Encounter Data** shell (System Management), one per legacy System Manager
  * data-correction utility.
  *
- * Implemented so far: `MoveEncounter` (task 18.27, legacy `EncMove.vb`), `MergeEncounter`
- * (task 18.26b — the **encounter half** of legacy `PatEncMerge.vb`), and `RecordDelete`
- * (task 18.25, `SystemManager/PatDelete.vb`). The remaining two are reserved scaffolding:
- * `ChangeEncounterFacility` (18.28 `EncFacilityChange.vb`) and `MergePatient`
- * (18.26a — the **patient half** of `PatEncMerge.vb`).
+ * Implemented so far: `ChangeEncounterFacility` (task 18.28, legacy `EncFacilityChange.vb`),
+ * `MoveEncounter` (task 18.27, legacy `EncMove.vb`), `MergeEncounter` (task 18.26b — the **encounter
+ * half** of legacy `PatEncMerge.vb`), `MergePatient` (18.26a — the **patient half** of the same form)
+ * and `RecordDelete` (task 18.25, `SystemManager/PatDelete.vb`).
  *
  * ⚠ The one legacy form `PatEncMerge.vb` becomes **two** tabs here (divergence D-1, 18.26a/18.26b),
  * so 18.26 is not a single task.
@@ -59,8 +58,12 @@ export const PATIENT_DATA_MANAGEMENT_TABS: readonly PatientDataManagementTabDesc
   {
     id: PatientDataManagementTabId.ChangeEncounterFacility,
     label: 'Change Encounter Facility',
-    functionCode: null,
-    implemented: false,
+    // CFAC has no inquiry sibling (there is no CFACI), exactly like MVENC — see
+    // `EncFacilityChangeController`'s remarks. Setting the code here is also what registers CFAC with
+    // `tabToFunctionCode` in the shell (it is derived from this array), so no second edit is needed for
+    // the pill's sibling-tab switch to find this tab.
+    functionCode: MidasFunctions.CFAC,
+    implemented: true,
     helpDocumentKey: '',
   },
   {
@@ -110,6 +113,8 @@ export const PATIENT_DATA_MANAGEMENT_TABS: readonly PatientDataManagementTabDesc
  *   below, and `cleanupPage` is overridden to release it.
  */
 export interface PatientDataManagementEntity extends IDEntity {
+  /** Change Encounter Facility tab state that has to survive a pill round-trip. */
+  encFacilityChange?: EncFacilityChangeState;
   /** Move Encounter tab state that has to survive a pill round-trip. */
   moveEncounter?: MoveEncounterState;
   /** Merge Encounter tab state that has to survive a pill round-trip. */
@@ -186,6 +191,85 @@ export interface MergePatientCard {
 export interface MergePatientCardItem {
   prompt: string;
   value: string;
+}
+
+/**
+ * One row of the Change Encounter Facility encounters table.
+ *
+ * Structurally identical to {@link MoveEncounterRow} — both are fed from the same
+ * `PatLUResultsEncounter` payload — but declared separately on purpose: the two tabs are independent
+ * features whose columns are free to diverge, and a shared alias would make one tab's column change
+ * silently alter the other's contract.
+ *
+ * ⚠ `PatLUResultsEncounter` carries the facility **name only, no OID** (see that generated model), which
+ * is why {@link EncFacilityChangeState.currentFacilityOID} is sourced from patient demographics instead
+ * of from the row.
+ */
+export interface EncFacilityChangeRow {
+  OID: number;
+  StartDate: string;
+  EndDate: string;
+  EncounterType: string;
+  FacilityName: string;
+  Diagnosis: string;
+  AdmittingPhys: string;
+  AttendingPhys: string;
+}
+
+/**
+ * The Change Encounter Facility tab's restorable state (task 18.28, legacy
+ * `SystemManager/EncFacilityChange.vb`, function code `CFAC`).
+ *
+ * Same principle as {@link MoveEncounterState}: only what cannot be recomputed, and `lockId` stored
+ * separately from everything else so a restored pill can release a lock it still holds even when the
+ * rest of the payload failed to restore.
+ *
+ * The new facility is persisted as an **OID + name pair** rather than as the `cm-dictionary` control's
+ * `{ OID, Code, Name }` value object: this state round-trips through client-writable session storage,
+ * and the control is rehydrated from the pair on restore so a tampered object can never be written
+ * straight back into a form control.
+ */
+export interface EncFacilityChangeState {
+  /** Source patient OID, 0 when none selected. */
+  sourcePatientOID: number;
+  /** Source patient name, as the info card's first field. */
+  sourcePatientLabel: string;
+  /** Source patient date of birth, as the info card's `DOB:` field. */
+  sourcePatientDOB: string;
+  /**
+   * Source patient MRN/ID, as the info card's `MRN / ID:` field.
+   *
+   * Sourced from `EncMoveGetPatData`'s `MRNTo` (`EncMoveDataService.getDestinationPatient`), the same
+   * real, unambiguous MRN Move Encounter's and Record Delete's own cards use — never from the
+   * patient-lookup payload's `IDNumber1`/demographics' `PatientID1`, either of which is whatever a site
+   * configured as its first id slot (SSN on some environments) — AB#1763182's lesson, reused here rather
+   * than reintroduced a third time.
+   */
+  sourcePatientMRN: string;
+  /** The source patient's encounters, exactly as the lookup payload returned them. */
+  encounters: EncFacilityChangeRow[];
+  /** The encounter the user picked, 0 when none. */
+  selectedEncounterOID: number;
+  /** The lock this session holds on `selectedEncounterOID`, 0 when none. */
+  lockId: number;
+  /** Lock-contention text from `EncFacilityChangeGet`, `''` when uncontended. */
+  lockMessage: string;
+  /**
+   * The facility the selected encounter is currently on — legacy's read-only `dicCurrentFacility`,
+   * sourced exactly as legacy sources it (`MidasObj.CurrentPatient.DemographicInfo.EncFacility`,
+   * `EncFacilityChange.vb:286-288`), i.e. from patient demographics for that encounter.
+   */
+  currentFacilityOID: number;
+  /** Display text for {@link currentFacilityOID}. */
+  currentFacilityName: string;
+  /** The picked new facility's OID, 0 when none picked. */
+  newFacilityOID: number;
+  /** The picked new facility's display name. */
+  newFacilityName: string;
+  /** The picked new facility's dictionary code, needed to rehydrate the control on restore. */
+  newFacilityCode: string;
+  /** True while the side panel is open. */
+  panelOpen: boolean;
 }
 
 /**
