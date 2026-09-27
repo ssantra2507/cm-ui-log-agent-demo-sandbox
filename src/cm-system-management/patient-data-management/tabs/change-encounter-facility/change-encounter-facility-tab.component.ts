@@ -174,6 +174,14 @@ export class ChangeEncounterFacilityTabComponent
 
   private readonly router = inject(Router);
   private readonly encFacilityChange = inject(EncFacilityChangeDataService);
+  /**
+   * Deliberate cross-tab reuse, not an accidental import: CFAC has no MRN-lookup endpoint of its own, and
+   * `getDestinationPatient` (`GET /api/EncMove/patient/{oid}`) is the one call in the codebase that already
+   * returns the real, unambiguous MRN by patient OID (AB#1763182 — see {@link applySourcePatient}). Adding a
+   * CFAC-owned duplicate of that endpoint was explicitly ruled out to keep this task's API surface scoped to
+   * `EncFacilityChangeController` only; the coupling this creates is accepted, not overlooked; if
+   * `EncMoveDataService.getDestinationPatient`'s signature ever changes, this tab's MRN fetch breaks with it.
+   */
   private readonly encMove = inject(EncMoveDataService);
   private readonly patientService = inject(PatientService);
   private readonly accessLogService = inject(AccessLogService);

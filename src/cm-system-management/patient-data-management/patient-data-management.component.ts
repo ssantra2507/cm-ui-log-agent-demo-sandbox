@@ -1149,10 +1149,18 @@ export class PatientDataManagementComponent
    * only the encounter selected there is nothing to apply and nothing to warn about, and without the lock
    * the change cannot be performed at all. Extracted so `saveForm()` can dispatch on the same condition
    * `computeIsDirty()` raised the prompt for, without the two drifting apart.
+   *
+   * `lockId > 0` is required here too, matching `changeFacility()`'s own `NO_LOCK_HELD_MESSAGE` guard — a
+   * restored pill state can carry a stale `selectedEncounterOID`/`newFacilityOID` pair with a since-zeroed
+   * or expired lock, and without this check that state would still raise the Unsaved-Changes prompt, whose
+   * "Save Changes" dispatches straight into `changeFacility()`'s own guard — surfacing a confusing second
+   * modal instead of the dirty flag never having been raised at all.
    */
   private isEncFacilityChangePending(): boolean {
     const state = this.encFacilityChangeState;
-    return (state?.selectedEncounterOID ?? 0) > 0 && (state?.newFacilityOID ?? 0) > 0;
+    return (
+      (state?.selectedEncounterOID ?? 0) > 0 && (state?.newFacilityOID ?? 0) > 0 && (state?.lockId ?? 0) > 0
+    );
   }
 
   /**
