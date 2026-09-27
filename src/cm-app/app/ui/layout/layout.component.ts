@@ -44,6 +44,11 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
 
   public moveEncounterEnabled: boolean = false;
 
+  /** Change Encounter Facility's docked panel (task 18.28) — the same Favorites arbitration as
+   *  `moveEncounterEnabled`, tracked separately because the two panels are owned by two different tabs
+   *  and each has its own close-request channel. */
+  public encFacilityChangeEnabled: boolean = false;
+
   public displayJobsSessionPanelEnabled: boolean = false;
 
   private pendingFavouritesOpen: boolean = false;
@@ -230,6 +235,41 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
       .subscribe();
 
     this.subSink.sink = this.sidebarCommentService
+      ?.getEncFacilityChangeSidebarStatus()
+      ?.pipe(
+        map((status: boolean) => {
+          this.encFacilityChangeEnabled = status;
+
+          if (status) {
+            // Same rule as Move Encounter's panel: opening force-closes Favorites without clearing
+            // `sidebarPrevEnabled`, because this panel has its own close affordances (the panel ✕, the
+            // page footer's Cancel, switching tab, leaving the page) that do not route through the
+            // favourites-toggler flow below. Clearing the memory here is what left Favorites stuck
+            // closed on the sibling panel.
+            if (this.authenticationService.getSideBarState()) {
+              this.authenticationService.setSideBarState(false, false);
+            }
+          } else {
+            // Closed by the favourites toggler — hand the sidebar back to Favorites.
+            if (this.pendingFavouritesOpen) {
+              this.pendingFavouritesOpen = false;
+              this.sidebarPrevEnabled = true;
+              this.authenticationService.setSideBarState(true, false);
+            } else if (!this.sidebarPrevEnabled) {
+              // Favorites wasn't open before this panel took over — keep it closed.
+              this.authenticationService.setSideBarState(false, false);
+            } else {
+              // Panel closed on its own (✕ / Cancel / tab switch), not via the toggler — Favorites was
+              // open beforehand, so it reopens now.
+              this.authenticationService.setSideBarState(true, false);
+            }
+          }
+          return status;
+        })
+      )
+      .subscribe();
+
+    this.subSink.sink = this.sidebarCommentService
       ?.getDisplayJobsSessionSidebarStatus()
       ?.pipe(
         map((status: boolean) => {
@@ -375,6 +415,10 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
     } else if (this.moveEncounterEnabled) {
       this.pendingFavouritesOpen = true;
       this.sidebarCommentService.requestCloseMoveEncounterSidebar();
+    } else if (this.encFacilityChangeEnabled) {
+      // A *request*, not a hide: the panel holds an encounter record lock it must release before it goes.
+      this.pendingFavouritesOpen = true;
+      this.sidebarCommentService.requestCloseEncFacilityChangeSidebar();
     } else if (this.displayJobsSessionPanelEnabled) {
       this.pendingFavouritesOpen = true;
       this.sidebarCommentService.requestCloseDisplayJobsSessionSidebar();

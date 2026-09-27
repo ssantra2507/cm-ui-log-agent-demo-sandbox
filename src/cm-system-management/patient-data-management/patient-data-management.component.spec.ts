@@ -30,6 +30,7 @@ import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { EncFacilityChangeDataService } from 'src/cm-services/system-management/enc-facility-change.service';
 import { EncMergeDataService } from 'src/cm-services/system-management/enc-merge.service';
 import { EncMoveDataService } from 'src/cm-services/system-management/enc-move.service';
 import { PatMergeDataService } from 'src/cm-services/system-management/pat-merge.service';
@@ -37,6 +38,7 @@ import { RecordDeleteDataService } from 'src/cm-services/system-management/recor
 
 import { PatientDataManagementComponent } from './patient-data-management.component';
 import {
+  EncFacilityChangeState,
   MoveEncounterState,
   PatientDataManagementStorageEntity,
   PatientDataManagementTabId,
@@ -61,6 +63,7 @@ describe('PatientDataManagementComponent', () => {
   let router: jasmine.SpyObj<Router>;
   let location: jasmine.SpyObj<Location>;
   let encMove: jasmine.SpyObj<EncMoveDataService>;
+  let encFacilityChange: jasmine.SpyObj<EncFacilityChangeDataService>;
   let encMerge: jasmine.SpyObj<EncMergeDataService>;
   let recordDelete: jasmine.SpyObj<RecordDeleteDataService>;
   let patMerge: jasmine.SpyObj<PatMergeDataService>;
@@ -81,6 +84,23 @@ describe('PatientDataManagementComponent', () => {
     destinationPatientLabel: '',
     destinationPatientDOB: '',
     destinationPatientMRN: '',
+    panelOpen: false,
+  });
+
+  const emptyEncFacilityChangeState = (): EncFacilityChangeState => ({
+    sourcePatientOID: 0,
+    sourcePatientLabel: '',
+    sourcePatientDOB: '',
+    sourcePatientMRN: '',
+    encounters: [],
+    selectedEncounterOID: 0,
+    lockId: 0,
+    lockMessage: '',
+    currentFacilityOID: 0,
+    currentFacilityName: '',
+    newFacilityOID: 0,
+    newFacilityName: '',
+    newFacilityCode: '',
     panelOpen: false,
   });
 
@@ -175,6 +195,11 @@ describe('PatientDataManagementComponent', () => {
 
     encMove = jasmine.createSpyObj('EncMoveDataService', ['releaseLock']);
     encMove.releaseLock.and.returnValue(of(true));
+
+    // Task 18.28: the shell injects this for the facility-change lock release in `cleanupPage`.
+    // `releaseLock()` takes the lock id, same shape as Move Encounter's.
+    encFacilityChange = jasmine.createSpyObj('EncFacilityChangeDataService', ['releaseLock']);
+    encFacilityChange.releaseLock.and.returnValue(of(true));
 
     // 18.26b: the shell injects this for the merge-lock release in `cleanupPage`. `releaseLock()` takes
     // no argument — `PatMergeUnlock` is session-keyed and has no lock id.
@@ -275,6 +300,7 @@ describe('PatientDataManagementComponent', () => {
         { provide: HelpService, useValue: helpService },
         { provide: ToastNotificationService, useValue: toastService },
         { provide: EncMoveDataService, useValue: encMove },
+        { provide: EncFacilityChangeDataService, useValue: encFacilityChange },
         { provide: EncMergeDataService, useValue: encMerge },
         { provide: RecordDeleteDataService, useValue: recordDelete },
         { provide: PatMergeDataService, useValue: patMerge },
@@ -666,22 +692,23 @@ describe('PatientDataManagementComponent', () => {
       expect(component.hasNoAccessibleTab).toBeFalse();
     });
 
-    it('should always render reserved (no-function-code) tabs regardless of permission', () => {
+    // Task 18.28 gave Change Encounter Facility its own real function code (`CFAC`) — all five tabs in
+    // this shell now carry a real, permission-gated function code (`functionCode: null` "reserved
+    // scaffolding" no longer exists here). A user with no access to any of the five codes therefore sees
+    // no tab at all, not a bypass.
+    it('should render no tabs when the user has no access to any of the five function codes', () => {
       authenticationService.getSubLevelSecurityLevelForFunction.and.returnValue(-1);
       create();
       component.ngOnInit();
 
-      // Reserved tabs (functionCode: null) render for anyone who can reach the shell.
-      expect(component.accessibleTabs.map((tab) => tab.id)).toContain(PatientDataManagementTabId.ChangeEncounterFacility);
-      expect(component.accessibleTabs.map((tab) => tab.id)).not.toContain(PatientDataManagementTabId.MoveEncounter);
+      expect(component.accessibleTabs.length).toBe(0);
     });
 
-    it('hasNoAccessibleTab should be false while at least the reserved tabs render', () => {
+    it('hasNoAccessibleTab should be true when the user has no access to any of the five function codes', () => {
       authenticationService.getSubLevelSecurityLevelForFunction.and.returnValue(-1);
       create();
       component.ngOnInit();
-      // Reserved tabs have no function code, so they always render — accessibleTabs is never empty here.
-      expect(component.hasNoAccessibleTab).toBeFalse();
+      expect(component.hasNoAccessibleTab).toBeTrue();
     });
 
     it('should land on the tab matching the launching function code when accessible', () => {
@@ -690,10 +717,14 @@ describe('PatientDataManagementComponent', () => {
       expect(component.activeTabId()).toBe(PatientDataManagementTabId.MoveEncounter);
     });
 
+    // CFAC is listed first in `PATIENT_DATA_MANAGEMENT_TABS` and is implemented — see the shell's own
+    // doc comment on why CFAC, not MVENC, is the fallback: making it the *primary* code for a generic
+    // launch (mega-menu/Favorites) is what makes "default active tab, by security, in tab order" actually
+    // land on the first tab the user holds, rather than always landing on Move Encounter.
     it('should fall back to the first implemented accessible tab when the launch code matches none', () => {
       create('SOME_OTHER_CODE' as MidasFunctions);
       component.ngOnInit();
-      expect(component.activeTabId()).toBe(PatientDataManagementTabId.MoveEncounter);
+      expect(component.activeTabId()).toBe(PatientDataManagementTabId.ChangeEncounterFacility);
     });
   });
 
@@ -833,21 +864,11 @@ describe('PatientDataManagementComponent', () => {
       expect(location.replaceState).not.toHaveBeenCalled();
     });
 
-    it('should NOT rewrite the URL for a reserved tab (no function code)', () => {
-      create();
-      component.ngOnInit();
-      location.replaceState.calls.reset();
-
-      // Change Encounter Facility, not Record Delete. This spec originally used Record Delete because
-      // that tab was reserved scaffolding with `functionCode: null`; it now carries a real code
-      // (`PTDEL`) and so legitimately rewrites the URL — covered by the "real function code" spec
-      // above. The reserved-tab contract still needs a tab that is actually reserved.
-      component.onTabSelect({
-        detail: { name: component.tabLabel(PatientDataManagementTabId.ChangeEncounterFacility), index: 0 },
-      });
-
-      expect(location.replaceState).not.toHaveBeenCalled();
-    });
+    // The "reserved tab (no function code)" contract this spec once exercised here no longer has a tab
+    // to exercise it with: Change Encounter Facility (task 18.28) was the last of the five to move from
+    // reserved scaffolding to a real function code (`CFAC`), the same way Record Delete did before it —
+    // see the "real function code" spec above, which now covers every tab in this shell. Removed rather
+    // than repointed at yet another tab, since none remains reserved.
 
     it('should not rewrite the URL when the current route has no path segments', () => {
       router.parseUrl.and.returnValue({ root: { children: { primary: undefined } } } as any);
@@ -940,6 +961,166 @@ describe('PatientDataManagementComponent', () => {
       // here (not 77) is what keeps it from also calling the WRONG release routine (UnlockFunction).
       const lockingService = TestBed.inject(LockingService) as jasmine.SpyObj<LockingService>;
       expect(lockingService.removeLock).not.toHaveBeenCalled();
+    });
+
+    // Task 18.28 — the Change Encounter Facility tab's own record lock, released by id exactly like
+    // Move Encounter's, on the one exit path the tab itself cannot cover: page/pill teardown.
+    it('should release the lock held by the Change Encounter Facility tab state', () => {
+      create();
+      component.ngOnInit();
+      component.onEncFacilityChangeStateChange({ ...emptyEncFacilityChangeState(), lockId: 55 });
+
+      component.cleanupPage();
+
+      expect(encFacilityChange.releaseLock).toHaveBeenCalledWith(55);
+    });
+
+    it('should NOT release the Change Encounter Facility lock when none is held', () => {
+      create();
+      component.ngOnInit();
+      component.onEncFacilityChangeStateChange({ ...emptyEncFacilityChangeState(), lockId: 0 });
+
+      component.cleanupPage();
+
+      expect(encFacilityChange.releaseLock).not.toHaveBeenCalled();
+    });
+
+    it('should zero the mirrored encFacilityChangeState lock id after releasing it', () => {
+      create();
+      component.ngOnInit();
+      component.onEncFacilityChangeStateChange({ ...emptyEncFacilityChangeState(), lockId: 55 });
+
+      component.cleanupPage();
+
+      expect(component['encFacilityChangeState']?.lockId).toBe(0);
+    });
+
+    it('should release both the Move Encounter and Change Encounter Facility locks independently', () => {
+      create();
+      component.ngOnInit();
+      component.onMoveEncounterStateChange({ ...emptyMoveEncounterState(), lockId: 77 });
+      component.onEncFacilityChangeStateChange({ ...emptyEncFacilityChangeState(), lockId: 55 });
+
+      component.cleanupPage();
+
+      expect(encMove.releaseLock).toHaveBeenCalledWith(77);
+      expect(encFacilityChange.releaseLock).toHaveBeenCalledWith(55);
+    });
+  });
+
+  describe('onEncFacilityChangeStateChange', () => {
+    it('should mirror panelOpen onto encFacilityChangePanelOpen', () => {
+      create();
+      component.ngOnInit();
+
+      component.onEncFacilityChangeStateChange({ ...emptyEncFacilityChangeState(), panelOpen: true });
+
+      expect(component.encFacilityChangePanelOpen()).toBeTrue();
+    });
+
+    it('should persist the state onto theData.encFacilityChange', () => {
+      create();
+      component.ngOnInit();
+      const state = { ...emptyEncFacilityChangeState(), sourcePatientOID: 100 };
+
+      component.onEncFacilityChangeStateChange(state);
+
+      expect(component.theData?.encFacilityChange).toEqual(state);
+    });
+  });
+
+  describe('isEncFacilityChangePending (via computeIsDirty / saveForm dispatch)', () => {
+    // Regression test for a fix landed this session: `isEncFacilityChangePending()` used to require only
+    // `selectedEncounterOID > 0 && newFacilityOID > 0`, so a restored pill state with a stale/expired
+    // lock could still raise the Unsaved-Changes prompt — whose "Save Changes" then hit `changeFacility()`'s
+    // own `NO_LOCK_HELD_MESSAGE` guard, a confusing second modal instead of the dirty flag never having
+    // been raised. `lockId > 0` is now required too, matching `changeFacility()`'s own guard exactly.
+    it('should require lockId > 0, not just selectedEncounterOID and newFacilityOID', () => {
+      create();
+      component.ngOnInit();
+      component.onEncFacilityChangeStateChange({
+        ...emptyEncFacilityChangeState(),
+        selectedEncounterOID: 10,
+        newFacilityOID: 2,
+        lockId: 0,
+      });
+
+      expect(component['isEncFacilityChangePending']()).toBeFalse();
+    });
+
+    it('should be true when the encounter, new facility, and lock are all present', () => {
+      create();
+      component.ngOnInit();
+      component.onEncFacilityChangeStateChange({
+        ...emptyEncFacilityChangeState(),
+        selectedEncounterOID: 10,
+        newFacilityOID: 2,
+        lockId: 5,
+      });
+
+      expect(component['isEncFacilityChangePending']()).toBeTrue();
+    });
+
+    it('should be false when no encounter is selected, even with a facility and lock', () => {
+      create();
+      component.ngOnInit();
+      component.onEncFacilityChangeStateChange({
+        ...emptyEncFacilityChangeState(),
+        selectedEncounterOID: 0,
+        newFacilityOID: 2,
+        lockId: 5,
+      });
+
+      expect(component['isEncFacilityChangePending']()).toBeFalse();
+    });
+
+    it('should be false when no new facility is picked, even with an encounter and lock', () => {
+      create();
+      component.ngOnInit();
+      component.onEncFacilityChangeStateChange({
+        ...emptyEncFacilityChangeState(),
+        selectedEncounterOID: 10,
+        newFacilityOID: 0,
+        lockId: 5,
+      });
+
+      expect(component['isEncFacilityChangePending']()).toBeFalse();
+    });
+
+    it('saveForm() should call changeFacility() on the mounted tab when a facility change is pending', () => {
+      create();
+      component.ngOnInit();
+      component.onEncFacilityChangeStateChange({
+        ...emptyEncFacilityChangeState(),
+        selectedEncounterOID: 10,
+        newFacilityOID: 2,
+        lockId: 5,
+      });
+      const changeFacilitySpy = jasmine.createSpy('changeFacility');
+      component.changeEncounterFacilityTabComponent = { changeFacility: changeFacilitySpy } as any;
+
+      component.saveForm();
+
+      expect(changeFacilitySpy).toHaveBeenCalled();
+    });
+
+    it('saveForm() should NOT call changeFacility() when the lock has been lost (pending is false)', () => {
+      create();
+      component.ngOnInit();
+      component.onEncFacilityChangeStateChange({
+        ...emptyEncFacilityChangeState(),
+        selectedEncounterOID: 10,
+        newFacilityOID: 2,
+        lockId: 0,
+      });
+      const changeFacilitySpy = jasmine.createSpy('changeFacility');
+      component.changeEncounterFacilityTabComponent = { changeFacility: changeFacilitySpy } as any;
+      const moveEncounterSpy = jasmine.createSpy('moveEncounter');
+      component.moveEncounterTabComponent = { moveEncounter: moveEncounterSpy } as any;
+
+      component.saveForm();
+
+      expect(changeFacilitySpy).not.toHaveBeenCalled();
     });
   });
 

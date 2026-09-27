@@ -55,6 +55,16 @@ export class SidebarCommentsService {
   readonly #moveEncounterCloseRequest = new Subject<void>();
   readonly moveEncounterCloseRequest$ = this.#moveEncounterCloseRequest.asObservable();
 
+  /** Change Encounter Facility's own docked panel (Patient/Encounter Data Management, task 18.28),
+   * coordinated with the Favorites/Notifications flyout exactly as Move Encounter's sibling panel is:
+   * opening this panel force-closes Favorites, and opening Favorites requests this panel close itself
+   * (via `encFacilityChangeCloseRequest$`), reopening Favorites once it has. A *close request* rather
+   * than a hide, because this panel holds an encounter record lock it must release on the way out. */
+  showEncFacilityChangeSidebar = new BehaviorSubject<boolean>(false);
+
+  readonly #encFacilityChangeCloseRequest = new Subject<void>();
+  readonly encFacilityChangeCloseRequest$ = this.#encFacilityChangeCloseRequest.asObservable();
+
   /** Display Jobs' docked session panel (Users tab), coordinated with Favorites/Notifications the same
    * bidirectional way Move Encounter's panel is: opening this panel force-closes Favorites, and opening
    * Favorites requests this panel close itself (via `displayJobsSessionCloseRequest$`), reopening
@@ -147,6 +157,18 @@ export class SidebarCommentsService {
 
   requestCloseMoveEncounterSidebar(): void {
     this.#moveEncounterCloseRequest.next();
+  }
+
+  getEncFacilityChangeSidebarStatus(): Observable<boolean> {
+    return this.showEncFacilityChangeSidebar.asObservable();
+  }
+
+  setEncFacilityChangeSidebarStatus(state: boolean): void {
+    this.showEncFacilityChangeSidebar.next(state);
+  }
+
+  requestCloseEncFacilityChangeSidebar(): void {
+    this.#encFacilityChangeCloseRequest.next();
   }
 
   getDisplayJobsSessionSidebarStatus(): Observable<boolean> {
