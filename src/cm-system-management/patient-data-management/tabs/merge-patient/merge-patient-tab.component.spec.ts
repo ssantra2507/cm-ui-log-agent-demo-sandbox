@@ -1162,4 +1162,67 @@ describe('MergePatientTabComponent', () => {
       expect(component.trackItem(2, { prompt: undefined as never })).toBe('2-');
     });
   });
+
+  describe('clearPatients', () => {
+    it('should do nothing when isInquiry is true', () => {
+      component.isInquiry = true;
+      component.sourcePatientOID.set(100);
+
+      component.clearPatients();
+
+      expect(component.sourcePatientOID()).toBe(100);
+    });
+
+    it('should show a confirmation modal and NOT reset until answered', () => {
+      component.sourcePatientOID.set(100);
+
+      component.clearPatients();
+
+      expect(mockBsModalService.show).toHaveBeenCalled();
+      expect(component.sourcePatientOID()).toBe(100);
+    });
+
+    it('should reset both cards to the empty state when the user confirms Yes', () => {
+      component.sourcePatientOID.set(100);
+      component.destinationPatientOID.set(200);
+
+      component.clearPatients();
+      answerConfirmWith(true, 'Yes');
+
+      expect(component.sourcePatientOID()).toBe(0);
+      expect(component.destinationPatientOID()).toBe(0);
+      expect(component.sourcePatient()).toBeNull();
+      expect(component.destinationPatient()).toBeNull();
+    });
+
+    it('should NOT reset when the user answers No', () => {
+      component.sourcePatientOID.set(100);
+
+      component.clearPatients();
+      answerConfirmWith(true, 'No');
+
+      expect(component.sourcePatientOID()).toBe(100);
+    });
+
+    it('should reset the source card alone when only source was picked', () => {
+      component.sourcePatientOID.set(100);
+
+      component.clearPatients();
+      answerConfirmWith(true, 'Yes');
+
+      expect(component.sourcePatientOID()).toBe(0);
+      expect(component.destinationPatientOID()).toBe(0);
+    });
+
+    it('should emit stateChange once confirmed', () => {
+      const emissions: unknown[] = [];
+      component.stateChange.subscribe((state) => emissions.push(state));
+      component.sourcePatientOID.set(100);
+
+      component.clearPatients();
+      answerConfirmWith(true, 'Yes');
+
+      expect(emissions.length).toBe(1);
+    });
+  });
 });

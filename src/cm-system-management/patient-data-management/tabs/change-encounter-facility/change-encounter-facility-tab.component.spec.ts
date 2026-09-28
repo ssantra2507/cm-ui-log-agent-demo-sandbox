@@ -741,24 +741,69 @@ describe('ChangeEncounterFacilityTabComponent', () => {
     });
   });
 
+  /**
+   * Answers the "Clear this tab?" confirmation exactly the way a real button click does.
+   *
+   * `content` is set on the object the mocked `show` already returned, because `openMessage` captured
+   * that same object into `messageRef` — the same indirection `clearSourcePatient()`'s own read-back
+   * goes through.
+   */
+  function answerClearConfirmWith(formsaved: boolean, value?: string): void {
+    const ref = mockBsModalService.show.calls.mostRecent().returnValue as {
+      content: { formsaved?: boolean; value?: string };
+    };
+    ref.content = { formsaved, value };
+    mockBsModalService.onHide.next();
+  }
+
   describe('clearSourcePatient', () => {
-    it('should release the current lock and reset to the empty state', () => {
+    it('should show a confirmation modal and NOT reset until answered', () => {
+      component.sourcePatientOID.set(100);
+
+      component.clearSourcePatient();
+
+      expect(mockBsModalService.show).toHaveBeenCalled();
+      expect(component.sourcePatientOID()).toBe(100);
+    });
+
+    it('should release the current lock and reset to the empty state when the user confirms Yes', () => {
       component.lockId.set(77);
       component.sourcePatientOID.set(100);
       component.panelOpen.set(true);
 
       component.clearSourcePatient();
+      answerClearConfirmWith(true, 'Yes');
 
       expect(mockEncFacilityChange.releaseLock).toHaveBeenCalledWith(77);
       expect(component.sourcePatientOID()).toBe(0);
       expect(component.panelOpen()).toBeFalse();
     });
 
-    it('should emit stateChange with the empty state', () => {
+    it('should NOT reset when the user answers No', () => {
+      component.sourcePatientOID.set(100);
+
+      component.clearSourcePatient();
+      answerClearConfirmWith(true, 'No');
+
+      expect(component.sourcePatientOID()).toBe(100);
+      expect(mockEncFacilityChange.releaseLock).not.toHaveBeenCalled();
+    });
+
+    it('should NOT reset when the dialog is dismissed without an answer (formsaved false)', () => {
+      component.sourcePatientOID.set(100);
+
+      component.clearSourcePatient();
+      answerClearConfirmWith(false);
+
+      expect(component.sourcePatientOID()).toBe(100);
+    });
+
+    it('should emit stateChange with the empty state once confirmed', () => {
       const emissions: EncFacilityChangeState[] = [];
       component.stateChange.subscribe((state) => emissions.push(state));
 
       component.clearSourcePatient();
+      answerClearConfirmWith(true, 'Yes');
 
       expect(emissions.length).toBe(1);
       expect(emissions[0]).toEqual(emptyEncFacilityChangeState());
@@ -1475,6 +1520,30 @@ describe('ChangeEncounterFacilityTabComponent', () => {
       fixture.detectChanges();
 
       const btn = (fixture.nativeElement as HTMLElement).querySelector('sympl-tertiary-button[text="Change patient"]') as any;
+      expect(btn?.disabled).toBe(true);
+    });
+
+    it('should render a "Clear" button beside "Change patient" and reset the tab once confirmed', () => {
+      component.sourcePatientOID.set(100);
+      component.selectedEncounterOID.set(10);
+      fixture.detectChanges();
+
+      const btn = (fixture.nativeElement as HTMLElement).querySelector('sympl-tertiary-button[text="Clear"]');
+      expect(btn).toBeTruthy();
+
+      btn?.dispatchEvent(new Event('click'));
+      answerClearConfirmWith(true, 'Yes');
+
+      expect(component.sourcePatientOID()).toBe(0);
+      expect(component.selectedEncounterOID()).toBe(0);
+    });
+
+    it('should disable the "Clear" button when isInquiry is true', () => {
+      component.sourcePatientOID.set(100);
+      component.isInquiry = true;
+      fixture.detectChanges();
+
+      const btn = (fixture.nativeElement as HTMLElement).querySelector('sympl-tertiary-button[text="Clear"]') as any;
       expect(btn?.disabled).toBe(true);
     });
 

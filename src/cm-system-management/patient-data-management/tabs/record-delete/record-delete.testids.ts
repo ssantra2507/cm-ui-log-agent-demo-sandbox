@@ -15,6 +15,7 @@ export const RecordDeleteTestIds = {
   patientCard: 'record-delete-patient-card',
   selectPatientBtn: 'record-delete-select-patient-btn',
   changePatientBtn: 'record-delete-change-patient-btn',
+  clearPatientBtn: 'record-delete-clear-patient-btn',
   patientExplorerLink: 'record-delete-patient-explorer-link',
   /** The explicit "Selected for deletion: …" line (D-3). */
   scopeLine: 'record-delete-scope-line',

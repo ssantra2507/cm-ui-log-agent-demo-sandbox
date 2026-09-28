@@ -1192,6 +1192,67 @@ export class PatientDataManagementComponent
     );
   }
 
+  /**
+   * The display names (from `PATIENT_DATA_MANAGEMENT_TABS`) of whichever of Change Encounter Facility,
+   * Move Encounter, Merge Patient, or Merge Encounter currently has a patient (or encounter pair)
+   * selected — read by Record Delete's own `openWindowsRefusal()` gate so its refusal message can name
+   * the specific tab(s), rather than the generic "close all other windows" text Step 4 uses for pills
+   * outside this shell.
+   *
+   * **Why Record Delete needs this at all.** In legacy, `EncFacilityChange.vb`, `EncMove.vb`,
+   * `PatEncMerge.vb` and `PatDelete.vb` are four *separate* MDI child forms, each self-registering into
+   * `FormsCollection.Forms` (`ModuleBaseForm`'s own base behaviour) — so `PatDelete`'s
+   * `FormsOpenForPatient` scan naturally caught "one of the other three is open" the exact same way it
+   * catches any other open window (see the tautology proof on `record-delete-tab.component.ts`'s own
+   * `openWindowsRefusal()`). Collapsing all five into tabs of one shell/pill (this shell's own design) is
+   * what makes `IGNORED_OPEN_ITEM_ROUTE` deliberately exclude this shell's own pill from that scan — and
+   * without this signal, that exclusion would leave a real gap legacy never had: a sibling tab holding a
+   * picked (and possibly locked) patient or encounter would go completely unnoticed by a delete attempted
+   * from the same shell's Record Delete tab.
+   *
+   * Deliberately broader than `computeIsDirty()`'s per-tab predicates: those gate the Unsaved-Changes
+   * prompt on a *complete* pending edit (both sides of a pair, a lock held), but the data-corruption risk
+   * here starts the moment ANY patient is picked on a sibling tab, complete or not — Move Encounter's own
+   * source patient, picked before any destination or lock, is already enough to want that tab left alone.
+   */
+  /**
+   * Last array this method returned, kept so an unchanged result can be handed back **by reference**
+   * rather than as a freshly-allocated array every call.
+   *
+   * Load-bearing, not tidiness: this method is bound as `[activeSiblingTabNames]="…()"` in the template
+   * (Record Delete's own `@Input()`), which Angular's change detection runs on every cycle. A plain
+   * `[]`/`.push()` allocation returns a new reference every time even when the *contents* have not
+   * changed, and a new reference is exactly what Angular treats as "the input changed" — so the child
+   * tab would see a constant stream of changed-input signals for a value that, in practice, is stable
+   * for almost every tick.
+   */
+  private cachedActiveTabNames: string[] = [];
+
+  activePatientDataManagementTabNames(): string[] {
+    const names: string[] = [];
+    if ((this.encFacilityChangeState?.sourcePatientOID ?? 0) > 0) {
+      names.push(this.tabLabel(PatientDataManagementTabId.ChangeEncounterFacility));
+    }
+    if ((this.moveEncounterState?.sourcePatientOID ?? 0) > 0) {
+      names.push(this.tabLabel(PatientDataManagementTabId.MoveEncounter));
+    }
+    if ((this.mergePatientState?.sourcePatientOID ?? 0) > 0) {
+      names.push(this.tabLabel(PatientDataManagementTabId.MergePatient));
+    }
+    // `patientOID` is derived from `duplicateEncounterOID` and never picked directly (D-2) — checking the
+    // encounter OIDs themselves is the direct "has the user picked something" signal.
+    if ((this.mergeEncounterState?.duplicateEncounterOID ?? 0) > 0 || (this.mergeEncounterState?.keeperEncounterOID ?? 0) > 0) {
+      names.push(this.tabLabel(PatientDataManagementTabId.MergeEncounter));
+    }
+
+    const unchanged =
+      names.length === this.cachedActiveTabNames.length && names.every((name, i) => name === this.cachedActiveTabNames[i]);
+    if (!unchanged) {
+      this.cachedActiveTabNames = names;
+    }
+    return this.cachedActiveTabNames;
+  }
+
   // ---------------------------------------------------------------------------
   // Pill state
   // ---------------------------------------------------------------------------

@@ -181,6 +181,7 @@
                         [isInquiry]="isInquiryMode"
                         [restoredState]="restoredRecordDeleteState"
                         [entryAccessLogID]="AccessLogID"
+                        [activeSiblingTabNames]="activePatientDataManagementTabNames()"
                         (stateChange)="onRecordDeleteStateChange($event)"
                         (deleteSucceeded)="onRecordDeleteSucceeded()"
                       ></cm-record-delete-tab>
@@ -357,14 +358,22 @@
   (`[showSave]="false"`) — the merge is atomic and irreversible.
   -->
   @if (isTabActive(TabId.MergePatient)) {
-    <cm-form-footer
-      [mode]="isInquiryMode ? 'inquiry' : 'edit'"
-      [showSave]="false"
-      [showSaveClose]="true"
-      [labels]="{ cancel: 'Cancel', save: 'Save', saveClose: 'Merge patient', close: 'Close' }"
-      (save)="onSave($event)"
-      (cancelled)="onCancel()"
-      [attr.data-testid]="testIds.footer"
-    ></cm-form-footer>
+    <!--
+      Wrapped in its own `flex-shrink: 0` band (`system-security.component.html`'s own pattern, and
+      Record Delete's `.record-delete-footer` above) rather than relying on `cm-form-footer`'s own height
+      alone to pin it — that is the fix that makes it stay visible under a tall tab instead of getting
+      pushed below the page's bounded frame when Merge Patient's own content grows long.
+    -->
+    <div class="merge-patient-footer">
+      <cm-form-footer
+        [mode]="isInquiryMode ? 'inquiry' : 'edit'"
+        [showSave]="false"
+        [showSaveClose]="true"
+        [labels]="{ cancel: 'Cancel', save: 'Save', saveClose: 'Merge patient', close: 'Close' }"
+        (save)="onSave($event)"
+        (cancelled)="onCancel()"
+        [attr.data-testid]="testIds.footer"
+      ></cm-form-footer>
+    </div>
   }
 </div>

@@ -72,6 +72,7 @@
                 size="xs"
                 text="Change patient"
                 class="patient-card-link"
+                [disabled]="isInquiry"
                 (click)="openDestinationPatientLookup()"
                 [attr.data-testid]="testIds.changeDestinationBtn"
               ></sympl-tertiary-button>
@@ -82,6 +83,7 @@
               size="sm"
               icon="si-search"
               text="Select patient"
+              [disabled]="isInquiry"
               (click)="openDestinationPatientLookup()"
               [attr.data-testid]="testIds.selectDestinationBtn"
             ></sympl-secondary-button>
@@ -128,6 +130,7 @@
                 size="xs"
                 text="Change patient"
                 class="patient-card-link"
+                [disabled]="isInquiry"
                 (click)="openSourcePatientLookup()"
                 [attr.data-testid]="testIds.changeSourceBtn"
               ></sympl-tertiary-button>
@@ -138,6 +141,7 @@
               size="sm"
               icon="si-search"
               text="Select patient"
+              [disabled]="isInquiry"
               (click)="openSourcePatientLookup()"
               [attr.data-testid]="testIds.selectSourceBtn"
             ></sympl-secondary-button>
@@ -145,5 +149,23 @@
         </div>
       </div>
     </div>
+  </div>
+
+  <!--
+    "Merge patient" itself no longer lives here — see the class doc above: it moved to the page footer's
+    saveClose slot. "Clear" stays in the tab's own content area because it has no equivalent slot to move
+    into; it resets both cards together in one click (see `clearPatients()`'s own doc for why one button,
+    not one per card), so it keeps its own single-button bar rather than attaching to either card.
+  -->
+  <div class="merge-action-bar">
+    <sympl-tertiary-button
+      type="button"
+      size="sm"
+      text="Clear"
+      class="clear-patients-link"
+      [disabled]="isInquiry"
+      (click)="clearPatients()"
+      [attr.data-testid]="testIds.clearBtn"
+    ></sympl-tertiary-button>
   </div>
 </div>

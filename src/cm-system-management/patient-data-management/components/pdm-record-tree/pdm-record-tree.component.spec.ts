@@ -380,22 +380,22 @@ describe('PdmRecordTreeComponent', () => {
       component.details = details();
     });
 
-    it('selects the node carrying ListOfEncounterOIDs by default, so the right pane is never blank', () => {
+    // Requirement change: the default selection is always the Patient root, never the Encounters folder
+    // (or any other folder), regardless of what the tree contains — see `selectDefaultNode()`'s own doc
+    // comment for why (legacy's screenshot shows the root selected on arrival).
+    it('selects the patient root by default even when an Encounters folder with ListOfEncounterOIDs exists', () => {
       expect(component.selectDefaultNode()).toBeTrue();
-      expect(component.selectedTreeNode()?.label).toBe('Encounters');
+      expect(component.selectedTreeNode()?.key).toBe('n-patient');
     });
 
-    it('falls back to the Encounters caption when no node carries the payload marker', () => {
+    it('selects the patient root by default even when only an Encounters-captioned folder exists', () => {
       component.tree = tree({ Description: 'Encounters' }, { Description: 'Discharge' });
 
       expect(component.selectDefaultNode()).toBeTrue();
-      expect(component.selectedTreeNode()?.label).toBe('Encounters');
+      expect(component.selectedTreeNode()?.key).toBe('n-patient');
     });
 
-    it('falls back to the patient root when the tree has neither an Encounters folder nor the OID marker', () => {
-      // Product requirement: "only patient is available without any encounter or other option — default
-      // selection set to the patient root node." Applies whenever there is no better match, not only
-      // when there are zero folders at all — a lone `Discharge` folder is still "no other option".
+    it('selects the patient root when the tree has neither an Encounters folder nor the OID marker', () => {
       component.tree = tree({ Description: 'Discharge' });
 
       expect(component.selectDefaultNode()).toBeTrue();

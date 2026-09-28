@@ -39,6 +39,8 @@ import { findOtherPillReferencingPatient } from './referencing-pills-gate';
 import {
   BLOCKED_FIELD_TOOLTIP,
   BLOCKED_FIELD_VALUE,
+  CLEAR_CONFIRM_MESSAGE,
+  CLEAR_CONFIRM_TITLE,
   confirmMergeMessage,
   CONFIRM_MERGE_HEADER,
   EXPLORER_OPEN_MESSAGE,
@@ -313,6 +315,44 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
     this.loadCard(patientOID, this.destinationPatient, details?.BirthDate ?? '');
     this.registerRecentPatientAccess(patientOID);
     this.emitState();
+  }
+
+  /**
+   * "Clear" — confirms with the user (Yes/No), then resets both cards back to the tab's own empty state,
+   * in one click.
+   *
+   * One button for the whole tab, not one per card: the pick order is not card-independent (destination
+   * can only be picked after source), so clearing the source card alone would either have to cascade into
+   * clearing destination too or leave an orphaned destination pick behind — simpler and less surprising
+   * to reset the pair together, matching the sibling Merge Encounter tab's own single "Clear".
+   */
+  clearPatients(): void {
+    if (this.isInquiry) {
+      return;
+    }
+    this.openMessage(CLEAR_CONFIRM_TITLE, CLEAR_CONFIRM_MESSAGE, MessageIcon.warning, [
+      { text: 'No', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+      { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
+    ])
+      .pipe(take(1))
+      .subscribe(() => {
+        if (this.messageRef?.content?.formsaved && this.messageRef?.content?.value === 'Yes') {
+          this.performClearPatients();
+        }
+      });
+  }
+
+  /**
+   * Resets both cards back to the tab's own empty state.
+   *
+   * Nothing to release: unlike Merge Encounter's session-keyed lock, this screen's own lock check
+   * (`checkPatientLocks`) is never a take (see that method's own doc) — there is no held lock a clear
+   * could leave dangling.
+   */
+  private performClearPatients(): void {
+    this.applyState(emptyMergePatientState());
+    this.emitState();
+    this.cd?.detectChanges();
   }
 
   /**

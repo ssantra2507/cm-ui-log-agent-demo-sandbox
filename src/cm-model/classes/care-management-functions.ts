@@ -3372,8 +3372,18 @@ export class CareManagementFunctions {
       }
     } else {
       let template = this.functionList.find((f) => f.FunctionCode === cmFunction.FunctionCode);
+      // A leaf that already carries its own DisplayName literal (e.g. the Patient Data Management
+      // shell's CFAC leaf, set explicitly to 'Patient Encounter Management') wins over the functionList
+      // template's DisplayName — Object.assign would otherwise silently overwrite it with the primary
+      // FunctionCode's own functionList row (CFAC's is 'Change Encounter Facility'), since this method
+      // has no other way to distinguish "leaf has no name yet" from "leaf's name is intentional".
+      const explicitDisplayName = cmFunction.DisplayName;
 
       Object.assign(cmFunction, template);
+
+      if (explicitDisplayName) {
+        cmFunction.DisplayName = explicitDisplayName;
+      }
 
       if (cmFunction.DisplayName.includes('Quality Management')) {
         cmFunction.DisplayName = cmFunction.DisplayName?.replace('Quality Management', 'Quality Event');

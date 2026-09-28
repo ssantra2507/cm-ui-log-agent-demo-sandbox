@@ -101,6 +101,17 @@
       (click)="openPatientLookup()"
       [attr.data-testid]="testIds.changePatientBtn"
     ></sympl-tertiary-button>
+    <!-- Resets the tab back to its own default state — no confirmation, matching "Change patient"'s own
+         unconfirmed, immediate behaviour. -->
+    <sympl-tertiary-button
+      type="button"
+      size="xs"
+      text="Clear"
+      class="clear-patient-link"
+      [disabled]="isInquiry"
+      (click)="clearPatient()"
+      [attr.data-testid]="testIds.clearPatientBtn"
+    ></sympl-tertiary-button>
   </div>
   } @else {
   <div class="adjust-btm-margin">
