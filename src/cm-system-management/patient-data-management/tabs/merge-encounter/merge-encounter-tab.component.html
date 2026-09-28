@@ -188,17 +188,9 @@
   </div>
   }
 
-  <!-- Merge action — right-aligned, inside the tab content area (not in the page footer). -->
-  @if (patientOID() > 0) {
-  <div class="d-flex justify-content-end mt-2">
-    <sympl-primary-button
-      type="button"
-      size="sm"
-      text="Merge encounter"
-      [disabled]="!canMerge()"
-      (click)="mergeEncounter()"
-      [attr.data-testid]="testIds.mergeBtn"
-    ></sympl-primary-button>
-  </div>
-  }
+  <!--
+    Merge action lives in the page-level cm-form-footer (the shell's saveClose slot, label
+    "Merge encounter"), not here — matching the Record Delete pattern. The shell's onSave()
+    routes saveClose → mergeEncounter(false) when this tab is active.
+  -->
 </div>

@@ -482,12 +482,7 @@ describe('PatientDataManagementComponent', () => {
   });
 
   describe('page-level footer: onSave / onCancel', () => {
-    // `cm-form-footer`'s (save) output: `true`/`false` both mean "run the move"; `null` is a
-    // split-button option, which this footer never configures, so it must be a no-op. The footer itself
-    // renders no save button at all now (`[showSave]="false" [showSaveClose]="false"` — Move Encounter
-    // is the sidebar's own footer button), so the live caller of this path is `cancelForm`'s
-    // Unsaved-Changes modal, whose "Save Changes" button routes through `saveForm()`.
-    it('onSave(true) should call saveForm()', () => {
+    it('onSave(true) should call saveForm() when no specific tab is active', () => {
       create();
       const moveEncounterSpy = jasmine.createSpy('moveEncounter');
       component.moveEncounterTabComponent = { moveEncounter: moveEncounterSpy } as any;
@@ -497,7 +492,7 @@ describe('PatientDataManagementComponent', () => {
       expect(moveEncounterSpy).toHaveBeenCalled();
     });
 
-    it('onSave(null) should be a no-op', () => {
+    it('onSave(null) should be a no-op regardless of active tab', () => {
       create();
       const moveEncounterSpy = jasmine.createSpy('moveEncounter');
       component.moveEncounterTabComponent = { moveEncounter: moveEncounterSpy } as any;
@@ -505,6 +500,54 @@ describe('PatientDataManagementComponent', () => {
       component.onSave(null);
 
       expect(moveEncounterSpy).not.toHaveBeenCalled();
+    });
+
+    it('onSave(true) should call mergeEncounter(false) on the mounted Merge Encounter tab — footer button never closes', () => {
+      create();
+      component['activeTabId'].set(PatientDataManagementTabId.MergeEncounter);
+      const mergeEncounterSpy = jasmine.createSpy('mergeEncounter');
+      component.mergeEncounterTabComponent = { mergeEncounter: mergeEncounterSpy } as any;
+
+      component.onSave(true);
+
+      // false = closeOnSuccess:false — the page stays open so the D-13 reconciliation notice
+      // survives. The Unsaved-Changes "Save Changes" path uses saveForm() → mergeEncounter(true).
+      expect(mergeEncounterSpy).toHaveBeenCalledWith(false);
+    });
+
+    it('onSave(true) should NOT reach saveForm() when Merge Encounter tab is active', () => {
+      create();
+      component['activeTabId'].set(PatientDataManagementTabId.MergeEncounter);
+      component.mergeEncounterTabComponent = { mergeEncounter: jasmine.createSpy() } as any;
+      const moveEncounterSpy = jasmine.createSpy('moveEncounter');
+      component.moveEncounterTabComponent = { moveEncounter: moveEncounterSpy } as any;
+
+      component.onSave(true);
+
+      expect(moveEncounterSpy).not.toHaveBeenCalled();
+    });
+
+    it('onSave(true) should call requestDelete() when Record Delete tab is active', () => {
+      create();
+      component['activeTabId'].set(PatientDataManagementTabId.RecordDelete);
+      const requestDeleteSpy = jasmine.createSpy('requestDelete');
+      component.recordDeleteTabComponent = { requestDelete: requestDeleteSpy } as any;
+
+      component.onSave(true);
+
+      expect(requestDeleteSpy).toHaveBeenCalled();
+    });
+
+    it('onSave(true) should NOT reach mergeEncounter when Record Delete tab is active', () => {
+      create();
+      component['activeTabId'].set(PatientDataManagementTabId.RecordDelete);
+      component.recordDeleteTabComponent = { requestDelete: jasmine.createSpy() } as any;
+      const mergeEncounterSpy = jasmine.createSpy('mergeEncounter');
+      component.mergeEncounterTabComponent = { mergeEncounter: mergeEncounterSpy } as any;
+
+      component.onSave(true);
+
+      expect(mergeEncounterSpy).not.toHaveBeenCalled();
     });
 
     // onCancel() must run the same dirty-check flow as every other module's Cancel — delegate to the
