@@ -1122,16 +1122,12 @@ export class CMValidators {
       if (name === '') {
         return null;
       }
-      // Legacy pattern from validate.vb:192: ^[A-Za-z].*[,][A-Za-z].*$
-      // - Must start with a letter (A-Z or a-z)
-      // - Followed by any characters
-      // - Must have a comma
-      // - Then a letter (A-Z or a-z)
-      // - Followed by any characters
-      // Accepts: "Baker,Travis", "Smith,John Michael", "O'Brien,Mary"
-      // Rejects: "Travis Baker" (no comma), ",Travis" (doesn't start with letter)
-      const regex = /^[A-Za-z].*,[A-Za-z].*$/;
-      if (regex.test(name.trim())) {
+      // Name Format 'LastName,FirstName' - allow for any characters (outside Cache invalid characters)
+      // First Group: Matches at least one non-whitespace character, ends with comma
+      // Second Group: First Character must not be white space, then matches any character between 1 - unlimited
+      //  Note: Multiple commas allowed in legacy - carrying this over to Angular
+      const regex = /^(.*\S.*\,)([^\s]+(\s+[^\s]+)*)/;
+      if (regex.test(name)) {
         return null;
       }
       return { invalidName: true };
