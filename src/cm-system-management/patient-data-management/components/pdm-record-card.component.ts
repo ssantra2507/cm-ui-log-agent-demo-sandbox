@@ -82,11 +82,11 @@ export class PdmRecordCardComponent {
   }
 
   /**
-   * A value's tooltip: `'Private'` when blocked, otherwise the full value (which is also the CF-022
-   * truncation tooltip). Falls back to `''` — never the raw nullable — so `[tooltip]` can never hover
-   * the literal text "null".
+   * A value's tooltip: `'Private'` when blocked, otherwise `''` (no tooltip).
+   * The Type / Facility / Diagnosis rows in the encounter cards are short lookup-payload values
+   * that do not need a truncation tooltip; suppressing it avoids noise on hover.
    */
   cellTooltip(value: string | null | undefined): string {
-    return this.isBlocked(value) ? BLOCKED_FIELD_TOOLTIP : value || '';
+    return this.isBlocked(value) ? BLOCKED_FIELD_TOOLTIP : '';
   }
 }
