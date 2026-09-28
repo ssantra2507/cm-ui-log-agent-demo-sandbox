@@ -467,6 +467,17 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    */
   readonly hasNoFields = computed<boolean>(() => !this.isFieldsLoading() && this.rows().length === 0);
 
+  /**
+   * Whether all fields are inactive (hidden when displayDeactivatedItems is off). True when there are
+   * fields in the FormArray but none are visible because they're all deactivated.
+   */
+  readonly hasOnlyInactiveFields = computed<boolean>(() =>
+    !this.isFieldsLoading() &&
+    this.rows().length === 0 &&
+    (this.fieldsTab?.length ?? 0) > 0 &&
+    !this.displayDeactivatedItems()
+  );
+
   public get isRdeForm(): boolean {
     return this.fieldTabService?.isRDEForm(this.functionCode);
   }
