@@ -5,6 +5,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { EventEmitter } from '@angular/core';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { BehaviorSubject, EMPTY, of, Subject, throwError } from 'rxjs';
+import moment from 'moment';
 import { MessageBoardComponent } from './message-board.component';
 import { MessageBoardService } from 'src/cm-services/message-board/message-board.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
@@ -286,14 +287,22 @@ describe('MessageBoardComponent', () => {
       expect(component.isExpired({ EndDate: '1/1/2020' } as any)).toBeTrue();
     });
 
-    it('should return false when EndDate is today', () => {
-      const now = new Date();
-      const todayStr = `${now.getMonth() + 1}/${now.getDate()}/${now.getFullYear()}`;
-      expect(component.isExpired({ EndDate: todayStr } as any)).toBeFalse();
+    it('should combine EndDate and EndTime — expired when the time earlier today has passed', () => {
+      const past = new Date(Date.now() - 60 * 60 * 1000); // 1 hour ago
+      const endDate = `${past.getMonth() + 1}/${past.getDate()}/${past.getFullYear()}`;
+      const endTime = moment(past).format('h:mm A');
+      expect(component.isExpired({ EndDate: endDate, EndTime: endTime } as any)).toBeTrue();
+    });
+
+    it('should combine EndDate and EndTime — not expired when the time later today has not passed', () => {
+      const future = new Date(Date.now() + 60 * 60 * 1000); // 1 hour from now
+      const endDate = `${future.getMonth() + 1}/${future.getDate()}/${future.getFullYear()}`;
+      const endTime = moment(future).format('h:mm A');
+      expect(component.isExpired({ EndDate: endDate, EndTime: endTime } as any)).toBeFalse();
     });
 
     it('should return false when EndDate is in the future', () => {
-      expect(component.isExpired({ EndDate: '12/31/2099' } as any)).toBeFalse();
+      expect(component.isExpired({ EndDate: '12/31/2099', EndTime: '11:59 PM' } as any)).toBeFalse();
     });
   });
 
@@ -562,7 +571,7 @@ describe('MessageBoardComponent', () => {
       expect(component.messages().length).toBe(2);
     });
 
-    it('should not apply client-side expired filter for sentByYou (getAll=false)', () => {
+    it('should exclude expired messages client-side for sentByYou when includeExpired is false', () => {
       const yesterday = new Date();
       yesterday.setDate(yesterday.getDate() - 1);
       const expiredDateStr = `${yesterday.getMonth() + 1}/${yesterday.getDate()}/${yesterday.getFullYear()}`;
@@ -577,7 +586,26 @@ describe('MessageBoardComponent', () => {
       component.includeExpired.set(false);
       component.loadMessages();
 
-      // Backend handles filtering for sentByYou; no client-side expired filter applied
+      // Client-side filter now enforces expiry for every filter, not just getAll=true
+      expect(component.messages().length).toBe(1);
+      expect(component.messages().some(m => m.Subject === 'Expired')).toBeFalse();
+    });
+
+    it('should include expired messages for sentByYou when includeExpired is true', () => {
+      const yesterday = new Date();
+      yesterday.setDate(yesterday.getDate() - 1);
+      const expiredDateStr = `${yesterday.getMonth() + 1}/${yesterday.getDate()}/${yesterday.getFullYear()}`;
+
+      mockMessageBoardService.getMessageBoardDefinitions.and.returnValue(of({
+        Definitions: [
+          { Subject: 'Active', EndDate: '12/31/2099' },
+          { Subject: 'Expired', EndDate: expiredDateStr },
+        ],
+      }));
+      component.selectedFilter.set('sentByYou');
+      component.includeExpired.set(true);
+      component.loadMessages();
+
       expect(component.messages().length).toBe(2);
     });
 

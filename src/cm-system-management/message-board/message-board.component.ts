@@ -20,6 +20,7 @@ import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { SortEvent } from 'primeng/api';
 import { TableModule } from 'primeng/table';
 import { MidasFunctions, MsgBoardMessageDefinition } from 'projects/cm-midas-api';
+import moment from 'moment';
 import { take } from 'rxjs/operators';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -315,14 +316,13 @@ export class MessageBoardComponent
         next: (response) => {
           let definitions = response?.Definitions ?? [];
 
-          // getAll=true causes the backend to ignore includeExpired for both 'all' and 'sentToYou'.
-          // Re-apply the expired rule client-side for those two filters.
-          if (getAll && !this.includeExpired()) {
-            const today = new Date();
-            today.setHours(0, 0, 0, 0);
-            definitions = definitions.filter(m =>
-              !m.EndDate || new Date(m.EndDate) >= today
-            );
+          // Enforce the expired rule client-side for every filter when the
+          // checkbox is unchecked. The backend does not reliably exclude
+          // expired messages (it ignores includeExpired when getAll=true, and
+          // its date-only definition differs from our time-based isExpired),
+          // so isExpired() is the single source of truth for display.
+          if (!this.includeExpired()) {
+            definitions = definitions.filter(m => !this.isExpired(m));
           }
 
           // For 'sentToYou': keep only messages where the logged-in user is an explicit recipient
@@ -436,14 +436,24 @@ export class MessageBoardComponent
     return this.isAuthor(message) || this.hasMBALL();
   }
 
-  /** Returns true when the message EndDate is in the past (expired) */
+  /**
+   * Returns true when the message end date/time is in the past (expired).
+   * Expiry is stored across two fields — EndDate ('MM/DD/YYYY') and
+   * EndTime ('h:mm A') — so both are combined to respect the time of day
+   * rather than expiring at the start of the EndDate. Single source of truth
+   * for expiry, used for both display and filtering.
+   */
   isExpired(message: MsgBoardMessageDefinition): boolean {
     if (!message?.EndDate) return false;
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const endDate = new Date(message.EndDate);
-    endDate.setHours(0, 0, 0, 0);
-    return endDate < today;
+    const dateTimeFormats = ['MM/DD/YYYY h:mm A', 'MM/DD/YYYY H:mm', 'MM/DD/YYYY HH:mm:ss'];
+    let end = message.EndTime
+      ? moment(`${message.EndDate} ${message.EndTime}`, dateTimeFormats, false)
+      : moment(message.EndDate);
+    if (!end.isValid()) {
+      // Fall back to a date-only parse if the combined value can't be parsed.
+      end = moment(message.EndDate);
+    }
+    return end.isValid() && end.valueOf() < Date.now();
   }
 
   formatName(name?: string): string {
