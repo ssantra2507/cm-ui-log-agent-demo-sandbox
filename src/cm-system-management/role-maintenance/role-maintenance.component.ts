@@ -51,6 +51,9 @@ export class RoleMaintenanceComponent extends OpenComponent<RoleMaintenanceStora
   sortField = '';
   sortOrder: number | null = 1;
 
+  /** Tracks whether the user has ever selected a role (for toast on full deselection) */
+  hadSelection = false;
+
   /** Loading state */
   loading = true;
 
@@ -118,7 +121,7 @@ export class RoleMaintenanceComponent extends OpenComponent<RoleMaintenanceStora
         this.currentPage = storedData.currentPage || 1;
         this.pageSize = storedData.pageSize || 10;
         this.sortField = storedData.sortField || '';
-        this.sortOrder = storedData.sortOrder ?? 1;
+        this.sortOrder = storedData.sortOrder !== undefined ? storedData.sortOrder : 1;
         if (storedData.selectedRoleIDs?.length) {
           this.selectedRoleIDs = new Set(storedData.selectedRoleIDs);
         }
@@ -278,6 +281,7 @@ export class RoleMaintenanceComponent extends OpenComponent<RoleMaintenanceStora
       this.selectedRoleIDs.delete(roleID);
     } else {
       this.selectedRoleIDs.add(roleID);
+      this.hadSelection = true;
     }
   }
 
@@ -292,6 +296,7 @@ export class RoleMaintenanceComponent extends OpenComponent<RoleMaintenanceStora
       this.filteredRoles.forEach((r) => this.selectedRoleIDs.delete(r.RoleID));
     } else {
       this.filteredRoles.forEach((r) => this.selectedRoleIDs.add(r.RoleID));
+      this.hadSelection = true;
     }
   }
 
@@ -346,7 +351,9 @@ export class RoleMaintenanceComponent extends OpenComponent<RoleMaintenanceStora
   /** Open confirmation modal for the reset action */
   confirmReset(): void {
     if (this.selectedCount === 0) {
-      this.toastService.genericToast('No roles have been entered.', '', 'warning');
+      if (this.hadSelection) {
+        this.toastService.genericToast('No roles selected.', '', 'warning');
+      }
       return;
     }
 

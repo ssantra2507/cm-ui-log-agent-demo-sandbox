@@ -165,6 +165,7 @@
           type="button"
           text="Reset to role defaults"
           class="text-nowrap"
+          [disabled]="!hadSelection && selectedCount === 0"
           (click)="confirmReset()"
         ></sympl-primary-button>
       </div>
