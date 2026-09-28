@@ -576,7 +576,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    */
   private hasSavedFields(): boolean {
     for (const data of this.fieldsData) {
-      if (data?.['LocationToStore']) {
+      if (data?.LocationToStore) {
         return true;
       }
     }
