@@ -251,8 +251,8 @@
         <cm-form-footer
           [mode]="isInquiryMode ? 'inquiry' : 'edit'"
           [showSave]="false"
-          [showSaveClose]="false"
-          [labels]="{ cancel: 'Cancel', save: 'Save', saveClose: 'Move Encounter', close: 'Close' }"
+          [showSaveClose]="isTabActive(TabId.MergeEncounter)"
+          [labels]="{ cancel: 'Cancel', save: 'Save', saveClose: 'Merge encounter', close: 'Close' }"
           (save)="onSave($event)"
           (cancelled)="onCancel()"
           [attr.data-testid]="testIds.footer"
