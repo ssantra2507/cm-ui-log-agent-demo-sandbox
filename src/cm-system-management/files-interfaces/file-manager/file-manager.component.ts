@@ -834,7 +834,10 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
         .map((ext) => `.${ext}`)
         .join(', ');
       this.showMessage(
-        `${FILE_MANAGER_MESSAGES.invalidFileFormat.replace('{ext}', extension || '?')} Supported types: ${supportedTypes}.`,
+        `${FILE_MANAGER_MESSAGES.invalidFileFormat.replace(
+          '{ext}',
+          extension || '?'
+        )} Supported types: ${supportedTypes}.`,
         MessageIcon.warning,
         FILE_MANAGER_MESSAGES.invalidFileFormatTitle
       );
@@ -1118,12 +1121,16 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
     }
 
     this.subSink.sink = this.systemManagerService
-      .getFileManagerReferenceCheck(this.selectedFolder, row.Name, 'Delete')
+      .getFileManagerReferenceCheck(this.selectedFolder, row.Name)
       .subscribe({
-        next: (reference) => {
-          if (reference?.IsReferenced) {
+        next: (isReferenced) => {
+          if (isReferenced) {
             // Legacy's verbatim refusal (:1471), then on to the next file.
-            this.showMessage(reference.Message || FILE_MANAGER_MESSAGES.deleteFailed, MessageIcon.error);
+            // AB#1764352: Message handled client-side to keep WebAPI simple.
+            this.showMessage(
+              'This file is referenced by a User Defined Report.  You may not delete it.',
+              MessageIcon.error
+            );
             this.deleteNext(queue);
             return;
           }
@@ -1207,12 +1214,16 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
     }
 
     this.subSink.sink = this.systemManagerService
-      .getFileManagerReferenceCheck(this.selectedFolder, row.Name, 'Rename')
+      .getFileManagerReferenceCheck(this.selectedFolder, row.Name)
       .subscribe({
-        next: (reference) => {
-          if (reference?.IsReferenced) {
+        next: (isReferenced) => {
+          if (isReferenced) {
             // Legacy's verbatim refusal (:1774).
-            this.showMessage(reference.Message || FILE_MANAGER_MESSAGES.renameFailed, MessageIcon.error);
+            // AB#1764352: Message handled client-side to keep WebAPI simple.
+            this.showMessage(
+              'This file is referenced by a User Defined Report.  You may not rename it.',
+              MessageIcon.error
+            );
             return;
           }
 
