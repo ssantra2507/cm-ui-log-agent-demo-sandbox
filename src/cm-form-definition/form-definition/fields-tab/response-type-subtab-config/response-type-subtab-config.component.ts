@@ -20,8 +20,10 @@ import { FormGroup } from '@angular/forms';
 import { TabsetComponent } from 'ngx-bootstrap/tabs';
 import { SubSink } from 'subsink';
 import { BsModalService } from 'ngx-bootstrap/modal';
+import { YesNoResponseTypes } from 'src/cm-model/form-definition';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { ResponseTypeSubtabConfigTestIds } from './response-type-subtab-config.testids';
+
 export interface TabConfig {
   tabTitle: string;
   id: number;
@@ -43,6 +45,9 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
   @Input() isInquiryMode;
   @Input() index;
   @Input() selectedResponse;
+  /** Whether this row's Member Of container is a GRID. Drives dropping Explorer from the Yes/No family's
+   * tab set — see `YesNoResponseTypes`. */
+  @Input() isMemberOfGrid = false;
   @ViewChild('tabElemnt', { read: ElementRef }) tabElemnt: ElementRef;
   @ViewChild('tabElemnt') private _headingTab: TabsetComponent;
   private functionCode;
@@ -95,15 +100,24 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
   private updateResponseTab() {
     Object.keys(this.responseTypeTabs).forEach((tabKey) => {
       if (tabKey === this.responseType) {
-        const headerData = this.responseTypeTabs[tabKey]?.split('|');
+        let headerData = this.responseTypeTabs[tabKey]?.split('|');
+        if (this.isMemberOfGrid && YesNoResponseTypes.includes(this.responseType)) {
+          headerData = headerData?.filter((tabName) => tabName !== 'Explorer');
+        }
         if (headerData && headerData.length > 0) {
+          // The remembered tab can have been filtered out of this tab set — Explorer disappears once the row
+          // is a member of a GRID. Falling back to the first tab keeps one tab selected; without it every
+          // `active` below is false and the tabset renders with nothing open.
+          const subTabKey = this.defGridRowData?.get('subTabKey');
+          if (subTabKey?.value && !headerData.includes(subTabKey.value)) {
+            subTabKey.setValue(headerData[0], { emitEvent: false });
+          }
+          const activeTab = subTabKey?.value;
           this.tabSetConfig = headerData.map((tabName, index) => {
             return {
               tabTitle: tabName,
               id: index,
-              active: this.defGridRowData?.get('subTabKey')?.value
-                ? tabName === this.defGridRowData?.get('subTabKey')?.value
-                : index === 0,
+              active: activeTab ? tabName === activeTab : index === 0,
             };
           });
         }
@@ -133,6 +147,8 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
         this.updateResponseTab();
       }
       this.checkMandatoryField();
+    } else if (changes?.isMemberOfGrid && !changes?.isMemberOfGrid?.firstChange && this.responseTypeTabs) {
+      this.updateResponseTab();
     }
   }
 
