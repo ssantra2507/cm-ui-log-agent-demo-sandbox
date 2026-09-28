@@ -22,39 +22,7 @@ interface ProcessFocusRow {
   standalone: false,
   selector: 'cm-formly-process-focus-multiselect',
   templateUrl: './process-focus-multiselect.component.html',
-  styles: [
-    `
-      .input-group {
-        flex-wrap: nowrap !important;
-        position: relative;
-      }
-      .row-input {
-        padding-right: 2.75rem;
-      }
-      /* Icons sit inside the input's right edge (like cm-dictionary) at the same spot on every
-         row, so the search icon lines up whether or not the row has an x. */
-      .row-icons {
-        position: absolute;
-        top: 50%;
-        right: 0.625rem;
-        transform: translateY(-50%);
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        z-index: 5;
-      }
-      .row-icons .form-icon {
-        position: static;
-        float: none;
-        right: auto;
-      }
-      /* Global .form-icon.fa-times only shows on focus-within; a picked entry is read-only,
-         so keep its remove (x) visible to let the user unselect it at any time. */
-      .row-icons .form-icon.fa-times.remove-row:not([hidden]) {
-        display: inline-block;
-      }
-    `,
-  ],
+  styleUrls: ['./process-focus-multiselect.component.scss'],
 })
 export class ProcessFocusMultiselectComponent extends FormlyBaseComponent {
   private lookupRef: BsModalRef<ProcesslookupComponent>;
