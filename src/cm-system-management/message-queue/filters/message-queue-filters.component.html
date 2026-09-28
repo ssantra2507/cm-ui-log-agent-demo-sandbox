@@ -160,12 +160,14 @@
     </div>
   }
 
-  <div class="filter-section">
-    <sympl-check-box
-      label="Wrap text"
+  <div class="filter-section wrap-text-section">
+    <input
+      type="checkbox"
       formControlName="WrapText"
+      class="wrap-text-checkbox"
       [attr.data-testid]="'message-queue-wrap-text-checkbox'"
-    ></sympl-check-box>
+    />
+    <label class="wrap-text-label" (click)="$event.target.previousElementSibling.click()">Wrap text</label>
   </div>
 
   <div class="filter-refresh-footer">

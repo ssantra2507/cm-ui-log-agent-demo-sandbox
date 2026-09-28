@@ -10,6 +10,8 @@
     @if (mode() === 'backupLogs') {
       <p-table
         [value]="backupLogs()"
+        [scrollable]="true"
+        scrollHeight="flex"
         styleClass="p-datatable-sm"
         [attr.data-testid]="'message-queue-backup-table'"
       >
@@ -32,6 +34,8 @@
     } @else {
       <p-table
         [value]="results() ?? []"
+        [scrollable]="true"
+        scrollHeight="flex"
         styleClass="p-datatable-sm"
         sortField="Time"
         [sortOrder]="1"
