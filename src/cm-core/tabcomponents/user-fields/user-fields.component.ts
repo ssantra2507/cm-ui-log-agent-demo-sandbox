@@ -2270,7 +2270,27 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
 
       this.addFieldTo(targetTab.fieldGroup, currField);
     }
+    this.preserveValuesOnHide(targetTab as unknown as FormlyFieldConfig);
     return targetTab;
+  }
+
+  /**
+   * Opts a field and all its descendants out of formly's resetFieldOnHide (default true in v6).
+   * Without this, hiding a tab via an Invisible rule wipes the model values of its child fields,
+   * so they are blank when the tab is shown again. Clearing on hide is handled explicitly by
+   * RulesService for InvisibleAndDelete, so formly must not reset values on its own.
+   * @param field formly field config
+   */
+  private preserveValuesOnHide(field: FormlyFieldConfig): void {
+    if (!field) {
+      return;
+    }
+    field.resetOnHide = false;
+    field.fieldGroup?.forEach((child) => this.preserveValuesOnHide(child));
+    // Grid rows are built from the fieldArray template
+    if (field.fieldArray && typeof field.fieldArray !== 'function') {
+      this.preserveValuesOnHide(field.fieldArray);
+    }
   }
   /** Recursively find all the group/grid fields maixmum column value
    * @param userfields -Array of Userfields
