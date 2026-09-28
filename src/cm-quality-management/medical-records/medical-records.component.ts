@@ -724,7 +724,7 @@ export class MedicalRecordsComponent
     const raw = (control?.value as string) ?? '';
     const value = raw.toUpperCase();
     if (raw !== value) {
-      control.setValue(value, { emitEvent: false });
+      control?.setValue(value, { emitEvent: false });
     }
     if (control?.disabled || !value || value === (this.originalFocusID ?? '').toUpperCase()) {
       this.setDuplicateFocusID(false);
