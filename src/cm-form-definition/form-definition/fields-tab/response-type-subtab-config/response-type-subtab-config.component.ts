@@ -22,6 +22,7 @@ import { SubSink } from 'subsink';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { ResponseTypeSubtabConfigTestIds } from './response-type-subtab-config.testids';
+import { YesNoResponseTypes } from 'src/cm-model/form-definition';
 export interface TabConfig {
   tabTitle: string;
   id: number;
@@ -43,6 +44,9 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
   @Input() isInquiryMode;
   @Input() index;
   @Input() selectedResponse;
+  /** Whether this row's Member Of container is a GRID. Drives dropping Explorer from the Yes/No family's
+   * tab set — see `YesNoResponseTypes`. */
+  @Input() isMemberOfGrid = false;
   @ViewChild('tabElemnt', { read: ElementRef }) tabElemnt: ElementRef;
   @ViewChild('tabElemnt') private _headingTab: TabsetComponent;
   private functionCode;
@@ -95,7 +99,10 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
   private updateResponseTab() {
     Object.keys(this.responseTypeTabs).forEach((tabKey) => {
       if (tabKey === this.responseType) {
-        const headerData = this.responseTypeTabs[tabKey]?.split('|');
+        let headerData = this.responseTypeTabs[tabKey]?.split('|');
+        if (this.isMemberOfGrid && YesNoResponseTypes.includes(this.responseType)) {
+          headerData = headerData?.filter((tabName) => tabName !== 'Explorer');
+        }
         if (headerData && headerData.length > 0) {
           this.tabSetConfig = headerData.map((tabName, index) => {
             return {
@@ -133,6 +140,8 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
         this.updateResponseTab();
       }
       this.checkMandatoryField();
+    } else if (changes?.isMemberOfGrid && !changes?.isMemberOfGrid?.firstChange && this.responseTypeTabs) {
+      this.updateResponseTab();
     }
   }
 

@@ -843,6 +843,13 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     );
   }
 
+  /** Whether `row`'s Member Of container is a GRID — the Customizations panel uses this to drop the
+   * Explorer tab for the Yes/No family (a GRID member's subcriteria are already covered by the GRID
+   * row's own Explorer, so a second one on the member is redundant). */
+  public isMemberOfGrid(row: FormGroup): boolean {
+    return this.gridFieldNames.has(row?.get('MemberOf')?.get('Name')?.value);
+  }
+
   /** Mark rows that arrived invalid as touched so their inline errors show without a click. */
   private revealInvalidRows(): void {
     this.fieldsTab?.controls?.forEach((row) => {

@@ -287,6 +287,7 @@
         [isInquiryMode]="isInquiryMode()"
         [index]="indexOf(detail.data)"
         [selectedResponse]="detail.data?.get('ResponseValidation')?.get('Name')?.value"
+        [isMemberOfGrid]="isMemberOfGrid(detail.data)"
         [attr.data-testid]="testIds.cmAppResponseTypeSubtabConfig"
       ></cm-app-response-type-subtab-config>
       }
