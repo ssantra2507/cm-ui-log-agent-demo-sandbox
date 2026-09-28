@@ -68,6 +68,12 @@
   }
 }
 
+/* "Add value" (In List / Not In List) — one Alloy step (8px, `gap-2`) below the last value row, larger
+   than the 4px between rows so the button reads as a separate action rather than another value. */
+.cm-fd-add-value {
+  margin-top: 8px;
+}
+
 .cm-fd-block-summary {
   display: flex;
   flex: 1 1 auto;
