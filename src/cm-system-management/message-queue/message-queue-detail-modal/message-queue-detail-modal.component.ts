@@ -13,10 +13,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { TableModule } from 'primeng/table';
-import {
-  MessageQueueMessageDetail,
-  MessageQueueVariable,
-} from 'src/cm-services/system-manager/message-queue.service';
+import { MessageQueueError, MessageQueueErrorVariable } from 'projects/cm-midas-api';
 
 /**
  * Message Queue Error Detail modal (MCM-AWS-Proto-2026-06/message-queue). Displays the full
@@ -37,14 +34,14 @@ export class MessageQueueDetailModalComponent implements OnInit {
   public bsModalRef = inject(BsModalRef);
 
   /** Message detail passed from the parent when opening the modal. */
-  messageDetail: MessageQueueMessageDetail;
+  messageDetail: MessageQueueError;
 
   readonly searchControl = new FormControl('');
   readonly searchTerm = signal('');
   readonly activeTab = signal<'name' | 'data'>('name');
 
   /** All variables from the message. */
-  readonly allVariables = signal<MessageQueueVariable[]>([]);
+  readonly allVariables = signal<MessageQueueErrorVariable[]>([]);
 
   /** Filtered variables based on search term and active tab. */
   readonly filteredVariables = computed(() => {

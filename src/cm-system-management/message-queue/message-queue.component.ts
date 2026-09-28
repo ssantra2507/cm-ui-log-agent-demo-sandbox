@@ -4,7 +4,17 @@ import { UntypedFormArray, UntypedFormControl, UntypedFormGroup, ReactiveFormsMo
 import { ActivatedRoute, Router } from '@angular/router';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { AccessLogAction, MidasFunctions } from 'projects/cm-midas-api';
+import {
+  AccessLogAction,
+  MessageQueueService,
+  MidasFunctions,
+  MessageQueueResult,
+  MessageQueueBackupLogs,
+  MessageQueueMessage,
+  MessageQueueBackupLog,
+  MessageQueueErrorRequest,
+  MessageQueueError
+} from 'projects/cm-midas-api';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -16,13 +26,8 @@ import { AccessLogService, AuthenticationService, OpenitemsService, PatientServi
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
-import {
-  MessageQueueBackupLog,
-  MessageQueueMessage,
-  MessageQueueMessageDetail,
-  MessageQueueService,
-  MessageQueueTypeSelection,
-} from 'src/cm-services/system-manager/message-queue.service';
+import { EnvironmentService } from 'src/cm-services/core/environment.service';
+import { MessageQueueTypeSelection } from 'src/cm-services/system-manager/message-queue.service';
 import { MessageQueueFiltersComponent } from './filters/message-queue-filters.component';
 import { MessageQueueResultsComponent } from './results/message-queue-results.component';
 import { MessageQueueDetailModalComponent } from './message-queue-detail-modal/message-queue-detail-modal.component';
@@ -71,7 +76,7 @@ export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEnti
 
   theForm: UntypedFormGroup;
 
-  readonly results = signal<MessageQueueMessage[] | null>(null);
+  readonly results = signal<MessageQueueMessage[]| null>(null);
   readonly numberFound = signal(0);
   readonly mode = signal<'messages' | 'backupLogs'>('messages');
   readonly backupLogs = signal<MessageQueueBackupLog[]>([]);
@@ -125,7 +130,8 @@ export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEnti
     private accesslogService: AccessLogService,
     private helpService: HelpService,
     private messageQueueService: MessageQueueService,
-    private toastService: ToastNotificationService
+    private toastService: ToastNotificationService,
+    private environmentService: EnvironmentService
   ) {
     super(openItemsService, modalService, router, fieldRulesService, sessionStorage);
   }
@@ -146,8 +152,8 @@ export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEnti
       .valueChanges.subscribe((checked: boolean) => this.onBackupChanged(checked));
 
     const moduleFunction = CMFunctionsTree.MessageQueue;
-    const pillKey = moduleFunction.GetPillKey(this.functionCode);
-    const routeParams = moduleFunction.GetRouteParams(moduleFunction.DefaultRoute, this.functionCode);
+    const pillKey = moduleFunction.GetPillKey(this.functionCode,0);
+    const routeParams = moduleFunction.GetRouteParams(moduleFunction.DefaultRoute, this.functionCode,0);
     const newRoute = routeParams.join('');
 
     const foundPill = this.getOrInitializePill({
@@ -289,7 +295,7 @@ export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEnti
     const variablesValue = (this.variables.value as string[]).map((v) => (v ?? '').trim()).filter((v) => v !== '');
 
     this.subSink.sink = this.messageQueueService
-      .getMessages({
+      .getMessageQueueMessages({
         Queues: this.messageQueueService.buildQueuesString(selection),
         Contains: this.theForm.get('ContainsMode').value === 'contains',
         ContainsText: this.theForm.get('ContainsText').value ?? '',
@@ -297,9 +303,10 @@ export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEnti
         StartDate: this.theForm.get('StartDate').value,
         EndDate: this.theForm.get('EndDate').value,
         Variables: selection.error ? variablesValue : [],
+        Namespace: this.environmentService.Config.DBServerNameSpace || 'ALL',
       })
       .subscribe({
-        next: (result) => {
+        next: (result: MessageQueueResult) => {
           this.isLoading.set(false);
           this.hasQueried.set(true);
           this.results.set(result?.Messages ?? []);
@@ -328,12 +335,12 @@ export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEnti
     this.mode.set('backupLogs');
     this.isLoading.set(true);
 
-    this.subSink.sink = this.messageQueueService.getBackupLogs().subscribe({
-      next: (result) => {
+    this.subSink.sink = this.messageQueueService.getMessageQueueBackupLogs().subscribe({
+      next: (result: MessageQueueBackupLogs) => {
         this.isLoading.set(false);
         this.hasQueried.set(true);
         this.backupFolder.set(result?.Folder ?? '');
-        this.backupLogs.set(result?.Logs ?? []);
+        this.backupLogs.set( result?.Logs ?? []);
       },
       error: () => {
         this.isLoading.set(false);
@@ -451,8 +458,15 @@ export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEnti
     }
 
     this.isLoading.set(true);
+    const request: MessageQueueErrorRequest = {
+      Code: message.Code,
+      Namespace: this.environmentService.Config.DBServerNameSpace || 'ALL',
+      ContainsMode: 'ShowAllVariables',
+      Contains: false,
+      ContainsText: '',
+    };
 
-    this.subSink.sink = this.messageQueueService.getMessageDetail(message.Code).subscribe({
+    this.subSink.sink = this.messageQueueService.getMessageQueueError(request).subscribe({
       next: (detail) => {
         this.isLoading.set(false);
         this.showMessageDetailModal(detail);
@@ -469,7 +483,7 @@ export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEnti
    * Opens the Error Detail modal with the provided message detail. The modal displays the full
    * message text, a searchable variables table, and a download-variables action.
    */
-  private showMessageDetailModal(messageDetail: MessageQueueMessageDetail): void {
+  private showMessageDetailModal(messageDetail: MessageQueueError): void {
     const modalOptions = Utilities.getModalOptions<MessageQueueDetailModalComponent>(
       { messageDetail },
       'message-queue-detail-modal modal-lg'

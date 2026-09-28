@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MessageQueueResultsComponent } from './message-queue-results.component';
-import { MessageQueueMessage } from 'src/cm-services/system-manager/message-queue.service';
+import { MessageQueueMessage } from 'projects/cm-midas-api';
 
 describe('MessageQueueResultsComponent', () => {
   let component: MessageQueueResultsComponent;

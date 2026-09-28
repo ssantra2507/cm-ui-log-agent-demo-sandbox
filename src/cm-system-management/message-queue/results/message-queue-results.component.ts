@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, CUSTOM_ELEMENTS_SCHEMA, input, output } from '@angular/core';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { TableModule } from 'primeng/table';
-import { MessageQueueBackupLog, MessageQueueMessage } from 'src/cm-services/system-manager/message-queue.service';
+import { MessageQueueBackupLog, MessageQueueMessage } from 'projects/cm-midas-api';
 
 /** Queue code -> display chip label (D-12). No server source for a per-queue count (D-7). */
 const TYPE_LABELS: Record<string, string> = {
