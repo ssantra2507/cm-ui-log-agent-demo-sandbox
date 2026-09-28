@@ -1,0 +1,530 @@
+import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
+import { SortEvent } from 'primeng/api';
+import { TableModule } from 'primeng/table';
+import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
+import { SymplPaginationEvent } from '@symplr-ux/alloy-components';
+import { MidasFunctions } from 'projects/cm-midas-api';
+import { OpenComponent, PillParameter } from 'src/cm-core/classes/opencomponent';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { GetDefaultAccessLog } from 'src/cm-model/public-api';
+import { RoleMaintenanceStorageEntity, RoleSummary } from 'src/cm-model/role-maintenance';
+import { AccessLogService } from 'src/cm-services/core/accesslog.service';
+import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
+import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
+import { AuthenticationService, OpenitemsService, PatientService, LockingService } from 'src/cm-services/public-api';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { RoleMaintenanceService } from 'src/cm-services/core/role-maintenance.service';
+import { HelpService } from 'src/cm-help/service/help.service';
+import { MessageComponent, MessageIcon, MessageButtonType, MessageAction } from 'src/cm-core/modal/message/message.component';
+import { ConfirmResetModalComponent } from './confirm-reset-modal/confirm-reset-modal.component';
+
+
+@Component({
+  selector: 'cm-role-maintenance',
+  templateUrl: './role-maintenance.component.html',
+  styleUrls: ['./role-maintenance.component.scss'],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  standalone: true,
+  imports: [CommonModule, FormsModule, AlloyFormsModule, NgxSpinnerModule, TableModule],
+})
+export class RoleMaintenanceComponent extends OpenComponent<RoleMaintenanceStorageEntity> implements OnInit, OnDestroy {
+  /** All roles fetched from the API (complete dataset — loaded once) */
+  allRoles: RoleSummary[] = [];
+
+  /** Roles after search filtering (across all pages) */
+  filteredRoles: RoleSummary[] = [];
+
+  /** Roles for the current page (slice of filteredRoles) */
+  displayedRoles: RoleSummary[] = [];
+
+  /** Set of currently selected role IDs */
+  selectedRoleIDs = new Set<string>();
+
+  /** Search input value */
+  searchText = '';
+
+  /** PrimeNG sort state */
+  sortField = '';
+  sortOrder: number | null = 1;
+
+  /** Loading state */
+  loading = true;
+
+  /** True only after API confirms no lock — hides the form until then */
+  initialized = false;
+
+  /** Lock ID acquired from the server on form load — released on close */
+  private lockID = 0;
+
+  /** Audit log ID returned by the entry access log — used to close the exit log */
+  private accessLogId = 0;
+
+  /** Tracks whether any reset was executed during this session (for exit log DataSaved flag) */
+  private dataSaved = false;
+
+  /** Pagination state */
+  currentPage = 1;
+  pageSize = 10;
+  totalCount = 0;
+  totalPages = 0;
+
+  private messageRef: BsModalRef;
+
+  constructor(
+    openItemsService: OpenitemsService,
+    modalService: BsModalService,
+    router: Router,
+    fieldRulesService: FieldRulesService,
+    sessionStorage: SessionStorageService,
+    private roleMaintenanceService: RoleMaintenanceService,
+    private lockingService: LockingService,
+    private accessLogService: AccessLogService,
+    private authenticationService: AuthenticationService,
+    private toastService: ToastNotificationService,
+    private spinner: NgxSpinnerService,
+    private helpService: HelpService,
+    private patientService: PatientService
+  ) {
+    super(openItemsService, modalService, router, fieldRulesService, sessionStorage);
+  }
+
+  ngOnInit(): void {
+    // CF-030: Clear patient context — system-level utility, no patient header
+    this.patientService.clearPatient();
+
+    // Check API lock status first — pill is only created after confirming no lock
+    this.loadRoles();
+  }
+
+  /** Initialize pill and restore state — called only after API confirms no lock */
+  private initializePill(): void {
+    const pillParams: PillParameter = {
+      Name: 'Role Maintenance',
+      Description: '',
+      Route: '/role-maintenance',
+      componentKey: MidasFunctions.ROLEMT,
+    };
+
+    const foundPill = this.getOrInitializePill(pillParams);
+
+    if (foundPill) {
+      const storedData = this.getStoredData();
+      if (storedData) {
+        this.searchText = storedData.searchText || '';
+        this.currentPage = storedData.currentPage || 1;
+        this.pageSize = storedData.pageSize || 10;
+        if (storedData.selectedRoleIDs?.length) {
+          this.selectedRoleIDs = new Set(storedData.selectedRoleIDs);
+        }
+        if (storedData.allRoles?.length) {
+          this.allRoles = storedData.allRoles;
+        }
+      }
+    }
+
+    // Subscribe to pill close events
+    this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event) => {
+      if (event?.id === this.footerItemIndex) {
+        this.cancelForm();
+      }
+    });
+  }
+
+  /**
+   * Fetch roles from the API.
+   * First call uses pageSize to check lock status and get totalCount,
+   * then fetches all roles for client-side pagination, search, and select-all.
+   */
+  private loadRoles(): void {
+    this.loading = true;
+    this.spinner?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    this.subSink.sink = this.roleMaintenanceService.getRoles(1, this.pageSize).subscribe({
+      next: (response) => {
+        if (response.LockMessage) {
+          // Show lock modal popup — form stays hidden (initialized = false)
+          this.spinner?.hide();
+          const modalOptions = Utilities.getModalOptions<MessageComponent>(
+            {
+              title: 'Role Maintenance blocked',
+              message: response.LockMessage,
+              icon: MessageIcon.lock,
+              responseButtons: [
+                { text: 'Close', value: 'close', buttonType: MessageButtonType.primary, action: MessageAction.close },
+              ],
+            },
+            'message-dialog'
+          );
+
+          this.messageRef = this.modalService.show(MessageComponent, modalOptions);
+
+          const subscription = this.modalService.onHidden.subscribe(() => {
+            subscription.unsubscribe();
+            this.router.navigate([this.getReturnRoute() || '/home']);
+          });
+
+          return;
+        }
+
+        // No lock — store the lock ID and create the pill
+        this.lockID = response.LockID || 0;
+        this.initializePill();
+        this.logEntry();
+
+        // If allRoles was restored from session storage, use it directly
+        if (this.allRoles.length > 0) {
+          this.onRolesLoaded();
+          return;
+        }
+
+        const serverTotal = response.TotalCount || 0;
+
+        if (serverTotal <= this.pageSize) {
+          // All roles fit in one page — no second call needed
+          this.allRoles = response.Roles || [];
+          this.onRolesLoaded();
+          return;
+        }
+
+        // Fetch all roles for client-side pagination, search, and select-all
+        this.subSink.sink = this.roleMaintenanceService.getRoles(1, serverTotal).subscribe({
+          next: (allResponse) => {
+            this.allRoles = allResponse.Roles || [];
+            this.onRolesLoaded();
+          },
+          error: () => {
+            // Fall back to first page data
+            this.allRoles = response.Roles || [];
+            this.onRolesLoaded();
+          },
+        });
+      },
+      error: () => {
+        this.spinner?.hide();
+        this.toastService.ErrorToast('Failed to load roles', 'An error occurred while fetching role data.');
+        this.loading = false;
+      },
+    });
+  }
+
+  /** Finish initialization after all roles are loaded */
+  private onRolesLoaded(): void {
+    this.spinner?.hide();
+    this.applyFilterAndPaginate();
+    this.loading = false;
+    this.initialized = true;
+  }
+
+  /** Filter by search text, apply sort, and paginate — all client-side */
+  applyFilterAndPaginate(): void {
+    // 1. Filter
+    const term = this.searchText.toLowerCase().trim();
+    if (!term) {
+      this.filteredRoles = [...this.allRoles];
+    } else {
+      this.filteredRoles = this.allRoles.filter(
+        (role) =>
+          role.RoleID.toLowerCase().includes(term) ||
+          role.RoleName.toLowerCase().includes(term)
+      );
+    }
+
+    // 2. Sort (if a sort is active)
+    if (this.sortField) {
+      this.filteredRoles.sort((a, b) => {
+        const aVal = (a[this.sortField] ?? '') as string;
+        const bVal = (b[this.sortField] ?? '') as string;
+        const result = aVal.localeCompare(bVal, undefined, { sensitivity: 'base' });
+        return this.sortOrder === 1 ? result : -result;
+      });
+    }
+
+    // 3. Paginate
+    this.totalCount = this.filteredRoles.length;
+    this.totalPages = Math.ceil(this.totalCount / this.pageSize);
+    if (this.currentPage > this.totalPages) {
+      this.currentPage = Math.max(1, this.totalPages);
+    }
+    const startIndex = (this.currentPage - 1) * this.pageSize;
+    this.displayedRoles = this.filteredRoles.slice(startIndex, startIndex + this.pageSize);
+  }
+
+  /** Called when search input changes — resets to first page */
+  onSearchChange(): void {
+    this.currentPage = 1;
+    this.applyFilterAndPaginate();
+  }
+
+  /** Clear the search input */
+  clearSearch(): void {
+    this.searchText = '';
+    this.currentPage = 1;
+    this.applyFilterAndPaginate();
+  }
+
+  /** PrimeNG custom sort handler — sorts filteredRoles and re-paginates */
+  customSort(event: SortEvent): void {
+    this.sortField = event.field;
+    this.sortOrder = event.order;
+    this.applyFilterAndPaginate();
+  }
+
+  /** Toggle selection of a single role */
+  toggleRoleSelection(roleID: string): void {
+    if (this.selectedRoleIDs.has(roleID)) {
+      this.selectedRoleIDs.delete(roleID);
+    } else {
+      this.selectedRoleIDs.add(roleID);
+    }
+  }
+
+  /** Check if a role is selected */
+  isSelected(roleID: string): boolean {
+    return this.selectedRoleIDs.has(roleID);
+  }
+
+  /** Toggle all filtered roles (across all pages) selected/deselected */
+  toggleAllSelection(): void {
+    if (this.areAllFilteredSelected()) {
+      this.filteredRoles.forEach((r) => this.selectedRoleIDs.delete(r.RoleID));
+    } else {
+      this.filteredRoles.forEach((r) => this.selectedRoleIDs.add(r.RoleID));
+    }
+  }
+
+  /** Check if all filtered roles (across all pages) are selected */
+  areAllFilteredSelected(): boolean {
+    return this.filteredRoles.length > 0 &&
+           this.filteredRoles.every((r) => this.selectedRoleIDs.has(r.RoleID));
+  }
+
+  /** Header checkbox checked state — reflects all filtered roles across pages */
+  areAllVisibleSelected(): boolean {
+    return this.areAllFilteredSelected();
+  }
+
+  /** Header checkbox indeterminate state — some but not all filtered roles selected */
+  areSomeVisibleSelected(): boolean {
+    if (this.filteredRoles.length === 0) return false;
+    const selectedCount = this.filteredRoles.filter((r) => this.selectedRoleIDs.has(r.RoleID)).length;
+    return selectedCount > 0 && selectedCount < this.filteredRoles.length;
+  }
+
+  /** Number of selected roles */
+  get selectedCount(): number {
+    return this.selectedRoleIDs.size;
+  }
+
+  /** Handle page change from sympl-paginator — client-side only, no API call */
+  onPageChange(event: CustomEvent<SymplPaginationEvent>): void {
+    const detail = event.detail;
+    this.currentPage = detail.page;
+    this.pageSize = detail.pageSize;
+    this.applyFilterAndPaginate();
+  }
+
+  /** Format a reset timestamp for display */
+  formatLastReset(dateStr: string | null): string {
+    if (!dateStr) return '\u2014';
+    try {
+      const date = new Date(dateStr);
+      return new Intl.DateTimeFormat('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      }).format(date);
+    } catch {
+      return '\u2014';
+    }
+  }
+
+  /** Open confirmation modal for the reset action */
+  confirmReset(): void {
+    const modalOptions = Utilities.getModalOptions<ConfirmResetModalComponent>(
+      { selectedCount: this.selectedCount },
+      'role-maintenance-confirm-dialog'
+    );
+
+    this.messageRef = this.modalService.show(ConfirmResetModalComponent, modalOptions);
+
+    const subscription = this.modalService.onHidden.subscribe(() => {
+      subscription.unsubscribe();
+      if (this.messageRef?.content?.confirmed) {
+        this.executeReset();
+      }
+    });
+  }
+
+  /** Execute the bulk security reset */
+  private executeReset(): void {
+    const roleIDs = Array.from(this.selectedRoleIDs);
+    this.spinner?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    this.subSink.sink = this.roleMaintenanceService.resetRoleSecurity(roleIDs).subscribe({
+      next: (response) => {
+        this.spinner?.hide();
+        this.dataSaved = true;
+        this.logResetExecution(roleIDs, true);
+        this.toastService.genericToast(
+          'Security reset complete',
+          `Security reset for ${response.AffectedRoleCount} role(s).`,
+          'success'
+        );
+        // Update last-reset timestamps in the local data
+        const timestamp = response.ResetTimestamp;
+        this.allRoles = this.allRoles.map((role) => {
+          if (this.selectedRoleIDs.has(role.RoleID)) {
+            return { ...role, LastReset: timestamp };
+          }
+          return role;
+        });
+        // Clear selection and refresh display
+        this.selectedRoleIDs.clear();
+        this.applyFilterAndPaginate();
+      },
+      error: () => {
+        this.spinner?.hide();
+        this.logResetExecution(roleIDs, false);
+        this.toastService.ErrorToast(
+          'Reset failed',
+          'An error occurred while resetting user security. Selection has been preserved.'
+        );
+      },
+    });
+  }
+
+  /** Open help document */
+  onHelp(): void {
+    this.helpService.loadHelpDocument('');
+  }
+
+  /** Cancel — release lock, purge pill and navigate back */
+  cancelForm(): void {
+    this.releaseLock();
+    const returnRoute = this.getReturnRoute() || '/home';
+    this.purgeSelf();
+    this.router.navigate([returnRoute]);
+  }
+
+  /** Release the form-level lock acquired on load */
+  private releaseLock(): void {
+    if (this.lockID > 0) {
+      this.lockingService.removeLock(this.lockID);
+      this.lockID = 0;
+    }
+  }
+
+  /** Persist state for pill restoration */
+  protected getDataToStore(): RoleMaintenanceStorageEntity {
+    return {
+      selectedRoleIDs: Array.from(this.selectedRoleIDs),
+      searchText: this.searchText,
+      currentPage: this.currentPage,
+      pageSize: this.pageSize,
+      allRoles: this.allRoles,
+    };
+  }
+
+  /**
+   * Entry access log — one per form open. `GenericID` carries the function code so the row is
+   * identifiable in the audit trail. All patient/encounter/employee OIDs are zeroed because this
+   * is a system-level function. Mirrors MessageBoardComponent.logEntry.
+   */
+  private logEntry(): void {
+    const accessLog = GetDefaultAccessLog();
+
+    accessLog.FunctionCode = MidasFunctions.ROLEMT;
+    accessLog.Action = null;
+    accessLog.DataSaved = false;
+    accessLog.EntryLog = true;
+    accessLog.OID = 0;
+    accessLog.GenericID = MidasFunctions.ROLEMT;
+    accessLog.EncounterOID = 0;
+    accessLog.PatientOID = 0;
+    accessLog.EmployeeOID = 0;
+    accessLog.IncorrectPatientOID = 0;
+    accessLog.NonPatientName = null;
+
+    this.accessLogService.addAuditLog(accessLog).subscribe({
+      next: (logId: number) => {
+        this.accessLogId = logId;
+      },
+      error: (err) => {
+        console.error('Failed to create entry access log:', err);
+      },
+    });
+  }
+
+  /**
+   * Exit access log. Fire-and-forget — the component may already be tearing down when this fires.
+   * Mirrors MessageBoardComponent.logExit.
+   */
+  private logExit(): void {
+    if (!this.accessLogId) {
+      return;
+    }
+
+    if (!(this.authenticationService.isUserLoggedIn() || this.authenticationService.loggedIn)) {
+      return;
+    }
+
+    const accessLog = GetDefaultAccessLog();
+
+    accessLog.FunctionCode = MidasFunctions.ROLEMT;
+    accessLog.Action = null;
+    accessLog.DataSaved = this.dataSaved;
+    accessLog.EntryLog = false;
+    accessLog.OID = this.accessLogId;
+    accessLog.GenericID = MidasFunctions.ROLEMT;
+    accessLog.EncounterOID = 0;
+    accessLog.PatientOID = 0;
+    accessLog.EmployeeOID = 0;
+    accessLog.IncorrectPatientOID = 0;
+    accessLog.NonPatientName = null;
+
+    this.accessLogService.addAuditLog(accessLog).subscribe({
+      error: (err) => {
+        console.error('Failed to create exit access log:', err);
+      },
+    });
+  }
+
+  /**
+   * Audit log for batch reset execution (success or failure).
+   * Logs a Delete action with the affected role IDs captured in GenericID.
+   */
+  private logResetExecution(roleIDs: string[], success: boolean): void {
+    const accessLog = GetDefaultAccessLog();
+
+    accessLog.FunctionCode = MidasFunctions.ROLEMT;
+    accessLog.Action = 'Delete';
+    accessLog.DataSaved = success;
+    accessLog.EntryLog = false;
+    accessLog.OID = this.accessLogId;
+    accessLog.GenericID = roleIDs.join(',');
+    accessLog.DataDeletedUsingFunction = success;
+    accessLog.EncounterOID = 0;
+    accessLog.PatientOID = 0;
+    accessLog.EmployeeOID = 0;
+    accessLog.IncorrectPatientOID = 0;
+    accessLog.NonPatientName = null;
+
+    this.accessLogService.addAuditLog(accessLog).subscribe({
+      error: (err) => {
+        console.error('Failed to create reset access log:', err);
+      },
+    });
+  }
+
+  override ngOnDestroy(): void {
+    this.logExit();
+    this.releaseLock();
+    this.saveDataToSessionStorage();
+    super.ngOnDestroy();
+  }
+}

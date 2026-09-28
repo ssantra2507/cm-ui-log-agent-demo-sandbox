@@ -93,6 +93,11 @@ export const MERGE_SUCCEEDED_MESSAGE = 'Encounter has been merged.';
 /** Modal / toast titles. */
 export const MERGE_ENCOUNTER_TITLE = 'Merge Encounter';
 
+/** The "Clear" button's own Yes/No confirmation, before it resets the tab. */
+export const CLEAR_CONFIRM_TITLE = 'Do you want to clear the data?';
+export const CLEAR_CONFIRM_MESSAGE =
+  'This will clear the selected patient and encounter picks, and reset the Merge Encounter tab. This cannot be undone.';
+
 /** Instruction line above the cards. Legacy has none; the same-patient constraint it states is one legacy
  * enforces silently (D-7). */
 export const MERGE_ENCOUNTER_INSTRUCTION = 'Merges a duplicate encounter into the correct encounter record.';

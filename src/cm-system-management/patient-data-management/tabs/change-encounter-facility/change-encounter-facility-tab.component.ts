@@ -50,6 +50,8 @@ import {
   CHANGE_FACILITY_TITLE,
   CHANGE_FACILITY_WARNING,
   CHANGE_FACILITY_WARNING_HEADER,
+  CLEAR_CONFIRM_MESSAGE,
+  CLEAR_CONFIRM_TITLE,
   LOCK_CONTENTION_PREFIX,
   NEW_FACILITY_REQUIRED_MESSAGE,
   NO_ENCOUNTER_SELECTED_MESSAGE,
@@ -439,8 +441,22 @@ export class ChangeEncounterFacilityTabComponent
     }
   }
 
-  /** Clears the source patient and everything derived from it, releasing the lock first. */
+  /** The "Clear" button — confirms with the user before resetting the tab (nothing here is undoable). */
   clearSourcePatient(): void {
+    this.openMessage(CLEAR_CONFIRM_TITLE, CLEAR_CONFIRM_MESSAGE, MessageIcon.warning, [
+      { text: 'No', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+      { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
+    ])
+      .pipe(take(1))
+      .subscribe(() => {
+        if (this.messageRef?.content?.formsaved && this.messageRef?.content?.value === 'Yes') {
+          this.performClearSourcePatient();
+        }
+      });
+  }
+
+  /** Clears the source patient and everything derived from it, releasing the lock first. */
+  private performClearSourcePatient(): void {
     this.releaseCurrentLock();
     this.applyState(emptyEncFacilityChangeState());
     this.emitState();

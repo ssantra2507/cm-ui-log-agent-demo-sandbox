@@ -455,10 +455,9 @@ export class PatientDataManagementComponent
   }
 
   /**
-   * There is still no footer Save — the only way this is reached is the base's `cancelForm`'s own
-   * "Save Changes" button, when the user tries to leave the page (Cancel, pill close) while a
-   * destination patient is picked. Performs the same atomic Move the panel's own Move Encounter button
-   * does; there is nothing else on this screen a generic Save could mean.
+   * Handles the Unsaved Changes modal's "Save Changes" button when the user tries to leave the page
+   * (Cancel, pill close) with pending edits. Direct footer button clicks are routed in `onSave()` instead,
+   * which dispatches by active tab so validation errors show correctly even when nothing is selected.
    *
    * A no-op when the tab is not mounted, which cannot happen through the modal (the modal only shows
    * when `theForm.dirty`, which is only ever set once the tab exists to report a destination pick) but
@@ -567,18 +566,34 @@ export class PatientDataManagementComponent
    * via `[showSave]="false"`), `null` = a split-button option (none here). Mirrors
    * `SystemSecurityComponent.onSave` — `saveForm()` takes no argument because the Move Encounter
    * action is atomic; there is no "stay open after Move" state to distinguish.
+   *
+   * Routes to the correct tab's action based on which tab is active, so each tab can show its own
+   * validation errors even when nothing is selected.
    */
   onSave(saveAndClose: boolean | null): void {
     if (saveAndClose === null) {
       return;
     }
-    // Record Delete's footer puts `Delete` in the same `saveClose` slot, so it arrives here too — and it
-    // must never reach `saveForm()`, which unconditionally performs a *Move Encounter*. Dispatching on
-    // the active tab, rather than on `saveAndClose`, is what keeps the two apart: both tabs send `true`.
+
+    // Route to the active tab's method directly so validation errors show correctly
     if (this.isTabActive(PatientDataManagementTabId.RecordDelete)) {
       this.recordDeleteTabComponent?.requestDelete();
       return;
     }
+    // Footer "Merge encounter" button — closeOnSuccess:false so the reconciliation notice (D-13)
+    // survives. The Unsaved-Changes "Save Changes" path uses saveForm() → mergeEncounter(true).
+
+    if (this.isTabActive(PatientDataManagementTabId.MergePatient)) {
+      this.mergePatientTabComponent?.mergePatient(false);
+      return;
+    }
+
+    if (this.isTabActive(PatientDataManagementTabId.MergeEncounter)) {
+      this.mergeEncounterTabComponent?.mergeEncounter(false);
+      return;
+    }
+
+    // For Move Encounter or other tabs, use saveForm which handles Unsaved Changes flow
     this.saveForm();
   }
 
@@ -1175,6 +1190,67 @@ export class PatientDataManagementComponent
       (state?.destinationPatientOID ?? 0) > 0 &&
       state.sourcePatientOID !== state.destinationPatientOID
     );
+  }
+
+  /**
+   * The display names (from `PATIENT_DATA_MANAGEMENT_TABS`) of whichever of Change Encounter Facility,
+   * Move Encounter, Merge Patient, or Merge Encounter currently has a patient (or encounter pair)
+   * selected — read by Record Delete's own `openWindowsRefusal()` gate so its refusal message can name
+   * the specific tab(s), rather than the generic "close all other windows" text Step 4 uses for pills
+   * outside this shell.
+   *
+   * **Why Record Delete needs this at all.** In legacy, `EncFacilityChange.vb`, `EncMove.vb`,
+   * `PatEncMerge.vb` and `PatDelete.vb` are four *separate* MDI child forms, each self-registering into
+   * `FormsCollection.Forms` (`ModuleBaseForm`'s own base behaviour) — so `PatDelete`'s
+   * `FormsOpenForPatient` scan naturally caught "one of the other three is open" the exact same way it
+   * catches any other open window (see the tautology proof on `record-delete-tab.component.ts`'s own
+   * `openWindowsRefusal()`). Collapsing all five into tabs of one shell/pill (this shell's own design) is
+   * what makes `IGNORED_OPEN_ITEM_ROUTE` deliberately exclude this shell's own pill from that scan — and
+   * without this signal, that exclusion would leave a real gap legacy never had: a sibling tab holding a
+   * picked (and possibly locked) patient or encounter would go completely unnoticed by a delete attempted
+   * from the same shell's Record Delete tab.
+   *
+   * Deliberately broader than `computeIsDirty()`'s per-tab predicates: those gate the Unsaved-Changes
+   * prompt on a *complete* pending edit (both sides of a pair, a lock held), but the data-corruption risk
+   * here starts the moment ANY patient is picked on a sibling tab, complete or not — Move Encounter's own
+   * source patient, picked before any destination or lock, is already enough to want that tab left alone.
+   */
+  /**
+   * Last array this method returned, kept so an unchanged result can be handed back **by reference**
+   * rather than as a freshly-allocated array every call.
+   *
+   * Load-bearing, not tidiness: this method is bound as `[activeSiblingTabNames]="…()"` in the template
+   * (Record Delete's own `@Input()`), which Angular's change detection runs on every cycle. A plain
+   * `[]`/`.push()` allocation returns a new reference every time even when the *contents* have not
+   * changed, and a new reference is exactly what Angular treats as "the input changed" — so the child
+   * tab would see a constant stream of changed-input signals for a value that, in practice, is stable
+   * for almost every tick.
+   */
+  private cachedActiveTabNames: string[] = [];
+
+  activePatientDataManagementTabNames(): string[] {
+    const names: string[] = [];
+    if ((this.encFacilityChangeState?.sourcePatientOID ?? 0) > 0) {
+      names.push(this.tabLabel(PatientDataManagementTabId.ChangeEncounterFacility));
+    }
+    if ((this.moveEncounterState?.sourcePatientOID ?? 0) > 0) {
+      names.push(this.tabLabel(PatientDataManagementTabId.MoveEncounter));
+    }
+    if ((this.mergePatientState?.sourcePatientOID ?? 0) > 0) {
+      names.push(this.tabLabel(PatientDataManagementTabId.MergePatient));
+    }
+    // `patientOID` is derived from `duplicateEncounterOID` and never picked directly (D-2) — checking the
+    // encounter OIDs themselves is the direct "has the user picked something" signal.
+    if ((this.mergeEncounterState?.duplicateEncounterOID ?? 0) > 0 || (this.mergeEncounterState?.keeperEncounterOID ?? 0) > 0) {
+      names.push(this.tabLabel(PatientDataManagementTabId.MergeEncounter));
+    }
+
+    const unchanged =
+      names.length === this.cachedActiveTabNames.length && names.every((name, i) => name === this.cachedActiveTabNames[i]);
+    if (!unchanged) {
+      this.cachedActiveTabNames = names;
+    }
+    return this.cachedActiveTabNames;
   }
 
   // ---------------------------------------------------------------------------

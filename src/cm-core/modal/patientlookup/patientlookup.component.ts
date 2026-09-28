@@ -1896,6 +1896,11 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     return this.recentresults?.RecentPatients?.length > 0;
   }
 
+  /** True when the caller pre-selected a patient — search fields and recents are locked. */
+  get isSearchLocked(): boolean {
+    return (this.cmFunction?.LookupOptions?.AutoLoadPatientOID ?? 0) > 0;
+  }
+
   spellCheckSet() {
     let functionCode;
     this.helpService.routeNo.subscribe((res) => {

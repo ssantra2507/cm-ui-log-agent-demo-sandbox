@@ -26,4 +26,5 @@ export const MergePatientTestIds = {
 
   /** The screen's single mutating action. */
   mergeBtn: 'merge-patient-merge-btn',
+  clearBtn: 'merge-patient-clear-btn',
 } as const;

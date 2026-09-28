@@ -482,12 +482,7 @@ describe('PatientDataManagementComponent', () => {
   });
 
   describe('page-level footer: onSave / onCancel', () => {
-    // `cm-form-footer`'s (save) output: `true`/`false` both mean "run the move"; `null` is a
-    // split-button option, which this footer never configures, so it must be a no-op. The footer itself
-    // renders no save button at all now (`[showSave]="false" [showSaveClose]="false"` — Move Encounter
-    // is the sidebar's own footer button), so the live caller of this path is `cancelForm`'s
-    // Unsaved-Changes modal, whose "Save Changes" button routes through `saveForm()`.
-    it('onSave(true) should call saveForm()', () => {
+    it('onSave(true) should call saveForm() when no specific tab is active', () => {
       create();
       const moveEncounterSpy = jasmine.createSpy('moveEncounter');
       component.moveEncounterTabComponent = { moveEncounter: moveEncounterSpy } as any;
@@ -497,7 +492,7 @@ describe('PatientDataManagementComponent', () => {
       expect(moveEncounterSpy).toHaveBeenCalled();
     });
 
-    it('onSave(null) should be a no-op', () => {
+    it('onSave(null) should be a no-op regardless of active tab', () => {
       create();
       const moveEncounterSpy = jasmine.createSpy('moveEncounter');
       component.moveEncounterTabComponent = { moveEncounter: moveEncounterSpy } as any;
@@ -505,6 +500,54 @@ describe('PatientDataManagementComponent', () => {
       component.onSave(null);
 
       expect(moveEncounterSpy).not.toHaveBeenCalled();
+    });
+
+    it('onSave(true) should call mergeEncounter(false) on the mounted Merge Encounter tab — footer button never closes', () => {
+      create();
+      component['activeTabId'].set(PatientDataManagementTabId.MergeEncounter);
+      const mergeEncounterSpy = jasmine.createSpy('mergeEncounter');
+      component.mergeEncounterTabComponent = { mergeEncounter: mergeEncounterSpy } as any;
+
+      component.onSave(true);
+
+      // false = closeOnSuccess:false — the page stays open so the D-13 reconciliation notice
+      // survives. The Unsaved-Changes "Save Changes" path uses saveForm() → mergeEncounter(true).
+      expect(mergeEncounterSpy).toHaveBeenCalledWith(false);
+    });
+
+    it('onSave(true) should NOT reach saveForm() when Merge Encounter tab is active', () => {
+      create();
+      component['activeTabId'].set(PatientDataManagementTabId.MergeEncounter);
+      component.mergeEncounterTabComponent = { mergeEncounter: jasmine.createSpy() } as any;
+      const moveEncounterSpy = jasmine.createSpy('moveEncounter');
+      component.moveEncounterTabComponent = { moveEncounter: moveEncounterSpy } as any;
+
+      component.onSave(true);
+
+      expect(moveEncounterSpy).not.toHaveBeenCalled();
+    });
+
+    it('onSave(true) should call requestDelete() when Record Delete tab is active', () => {
+      create();
+      component['activeTabId'].set(PatientDataManagementTabId.RecordDelete);
+      const requestDeleteSpy = jasmine.createSpy('requestDelete');
+      component.recordDeleteTabComponent = { requestDelete: requestDeleteSpy } as any;
+
+      component.onSave(true);
+
+      expect(requestDeleteSpy).toHaveBeenCalled();
+    });
+
+    it('onSave(true) should NOT reach mergeEncounter when Record Delete tab is active', () => {
+      create();
+      component['activeTabId'].set(PatientDataManagementTabId.RecordDelete);
+      component.recordDeleteTabComponent = { requestDelete: jasmine.createSpy() } as any;
+      const mergeEncounterSpy = jasmine.createSpy('mergeEncounter');
+      component.mergeEncounterTabComponent = { mergeEncounter: mergeEncounterSpy } as any;
+
+      component.onSave(true);
+
+      expect(mergeEncounterSpy).not.toHaveBeenCalled();
     });
 
     // onCancel() must run the same dirty-check flow as every other module's Cancel — delegate to the
@@ -1121,6 +1164,113 @@ describe('PatientDataManagementComponent', () => {
       component.saveForm();
 
       expect(changeFacilitySpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('activePatientDataManagementTabNames', () => {
+    // Read by Record Delete's own `openWindowsRefusal()` gate — see that method's class doc for why
+    // Change Encounter Facility, Move Encounter, Merge Patient and Merge Encounter (this shell's other
+    // four tabs) need their own signal here at all: they share this shell's one pill, so the open-pill
+    // scan structurally cannot see them.
+    it('should be empty when no sibling tab has any activity', () => {
+      create();
+      component.ngOnInit();
+
+      expect(component.activePatientDataManagementTabNames()).toEqual([]);
+    });
+
+    it('should name Change Encounter Facility when it has a source patient selected', () => {
+      create();
+      component.ngOnInit();
+      component.onEncFacilityChangeStateChange({ ...emptyEncFacilityChangeState(), sourcePatientOID: 100 });
+
+      expect(component.activePatientDataManagementTabNames()).toEqual(['Change Encounter Facility']);
+    });
+
+    it('should name Move Encounter when it has a source patient selected', () => {
+      create();
+      component.ngOnInit();
+      component.onMoveEncounterStateChange({ ...emptyMoveEncounterState(), sourcePatientOID: 100 });
+
+      expect(component.activePatientDataManagementTabNames()).toEqual(['Move Encounter']);
+    });
+
+    it('should name Merge Patient when it has a source patient selected', () => {
+      create();
+      component.ngOnInit();
+      component['mergePatientState'] = {
+        sourcePatientOID: 100,
+        sourcePatient: null,
+        destinationPatientOID: 0,
+        destinationPatient: null,
+        lockHeld: false,
+        lockMessage: '',
+      };
+
+      expect(component.activePatientDataManagementTabNames()).toEqual(['Merge Patient']);
+    });
+
+    it('should name Merge Encounter when it has a duplicate encounter picked', () => {
+      create();
+      component.ngOnInit();
+      component['mergeEncounterState'] = { duplicateEncounterOID: 10, keeperEncounterOID: 0, patientOID: 0 } as any;
+
+      expect(component.activePatientDataManagementTabNames()).toEqual(['Merge Encounter']);
+    });
+
+    it('should name Merge Encounter when it has a keeper encounter picked', () => {
+      create();
+      component.ngOnInit();
+      component['mergeEncounterState'] = { duplicateEncounterOID: 0, keeperEncounterOID: 20, patientOID: 0 } as any;
+
+      expect(component.activePatientDataManagementTabNames()).toEqual(['Merge Encounter']);
+    });
+
+    it('should name every active tab, in tab order, when more than one has activity', () => {
+      create();
+      component.ngOnInit();
+      component.onEncFacilityChangeStateChange({ ...emptyEncFacilityChangeState(), sourcePatientOID: 100 });
+      component.onMoveEncounterStateChange({ ...emptyMoveEncounterState(), sourcePatientOID: 200 });
+
+      expect(component.activePatientDataManagementTabNames()).toEqual(['Change Encounter Facility', 'Move Encounter']);
+    });
+
+    // Performance regression test: this is bound as a template `@Input()` on Record Delete, evaluated
+    // every change-detection cycle — a fresh array on every call would make Angular treat the input as
+    // "changed" on every tick even when nothing actually changed.
+    describe('reference stability (template @Input binding)', () => {
+      it('should return the SAME array reference across calls when nothing changed', () => {
+        create();
+        component.ngOnInit();
+
+        const first = component.activePatientDataManagementTabNames();
+        const second = component.activePatientDataManagementTabNames();
+
+        expect(second).toBe(first);
+      });
+
+      it('should return a NEW array reference once the active tabs actually change', () => {
+        create();
+        component.ngOnInit();
+        const before = component.activePatientDataManagementTabNames();
+
+        component.onEncFacilityChangeStateChange({ ...emptyEncFacilityChangeState(), sourcePatientOID: 100 });
+        const after = component.activePatientDataManagementTabNames();
+
+        expect(after).not.toBe(before);
+        expect(after).toEqual(['Change Encounter Facility']);
+      });
+
+      it('should return the SAME reference again once the new state settles', () => {
+        create();
+        component.ngOnInit();
+        component.onEncFacilityChangeStateChange({ ...emptyEncFacilityChangeState(), sourcePatientOID: 100 });
+        const first = component.activePatientDataManagementTabNames();
+
+        const second = component.activePatientDataManagementTabNames();
+
+        expect(second).toBe(first);
+      });
     });
   });
 

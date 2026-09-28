@@ -20,6 +20,7 @@ import {
   MERGE_PATIENT_TITLE,
   MERGE_SUCCEEDED_HEADER,
   NO_DESTINATION_SELECTED_MESSAGE,
+  NO_PATIENTS_SELECTED_MESSAGE,
   NO_SOURCE_SELECTED_MESSAGE,
   SAME_PATIENT_MESSAGE,
 } from './merge-patient.constants';
@@ -306,25 +307,34 @@ describe('MergePatientTabComponent', () => {
     });
   });
 
-  describe('DESTINATION PICK — Record to keep, gated on the source being picked first', () => {
-    it('should NOT open the lookup at all while no source patient is picked (CF-024 handler guard)', () => {
+  describe('DESTINATION PICK — Record to keep, can be picked in any order', () => {
+    it('should open the lookup even when no source patient is picked (selection order is flexible)', () => {
       component.openDestinationPatientLookup();
 
-      expect(mockBsModalService.show).not.toHaveBeenCalled();
+      expect(mockBsModalService.show).toHaveBeenCalled();
+      expect(mockBsModalService.show).toHaveBeenCalledWith(
+        jasmine.anything(),
+        jasmine.objectContaining({
+          initialState: jasmine.objectContaining({
+            cmFunction: jasmine.objectContaining({
+              LookupOptions: jasmine.objectContaining({
+                LookupTitle: 'Record to keep',
+              }),
+            }),
+          }),
+        })
+      );
     });
 
-    it('should not open the lookup on a read-only tab even with a source already picked', () => {
-      pickSource();
+    it('should not open the lookup on a read-only tab', () => {
       component.isInquiry = true;
-      mockBsModalService.show.calls.reset();
 
       component.openDestinationPatientLookup();
 
       expect(mockBsModalService.show).not.toHaveBeenCalled();
     });
 
-    it('should set the destination OID and load its card once the source exists, without checking anything', () => {
-      pickSource();
+    it('should set the destination OID and load its card without checking anything', () => {
 
       pickDestination();
 
@@ -332,7 +342,8 @@ describe('MergePatientTabComponent', () => {
       expect(mockPatMerge.getPatient).toHaveBeenCalledWith(200);
       expect(component.destinationPatient()?.patientName).toBe('Richards,Irv');
       expect(mockLockingService.lockCheck).not.toHaveBeenCalled();
-      expect(component.canMerge()).toBeTrue();
+      // canMerge() is false because source is not picked yet (both patients required)
+      expect(component.canMerge()).toBeFalse();
     });
 
     it('should refuse a lookup result carrying no patient', () => {
@@ -499,15 +510,27 @@ describe('MergePatientTabComponent', () => {
   });
 
   describe('MERGE — precondition messages when canMerge() is false (CF-024)', () => {
-    it('should explain a missing source', () => {
+    it('should explain when both patients are not selected', () => {
+      // Neither source nor destination selected
       component.mergePatient();
 
-      expect(lastMessageArgs().message).toBe(NO_SOURCE_SELECTED_MESSAGE);
+      expect(lastMessageArgs().message).toBe(NO_PATIENTS_SELECTED_MESSAGE);
       expect(mockLockingService.lockCheck).not.toHaveBeenCalled();
       expect(mockPatMerge.mergePatient).not.toHaveBeenCalled();
     });
 
-    it('should explain a missing destination', () => {
+    it('should explain a missing source when only destination is selected', () => {
+      // Only destination selected, source missing
+      pickDestination(200);
+
+      component.mergePatient();
+
+      expect(lastMessageArgs().message).toBe(NO_SOURCE_SELECTED_MESSAGE);
+      expect(mockPatMerge.mergePatient).not.toHaveBeenCalled();
+    });
+
+    it('should explain a missing destination when only source is selected', () => {
+      // Only source selected, destination missing
       pickSource();
 
       component.mergePatient();
@@ -655,14 +678,20 @@ describe('MergePatientTabComponent', () => {
       expect(mockLockingService.lockCheck).not.toHaveBeenCalledWith('MENC', jasmine.anything());
     });
 
-    it('should disable Merge while the check is in flight, and re-enable it once it settles', () => {
+    it('should set checkingMerge while the check is in flight and prevent re-entry', () => {
       const pending = new Subject<UIUXLockStatus>();
       mockLockingService.lockCheck.and.returnValue(pending);
 
       component.mergePatient();
 
       expect(component.checkingMerge()).toBeTrue();
-      expect(component.canMerge()).toBeFalse();
+      // Button stays enabled (canMerge returns true) but method guards against re-entry
+      expect(component.canMerge()).toBeTrue();
+
+      // Attempt to merge again while checking - should be blocked by the method guard
+      mockLockingService.lockCheck.calls.reset();
+      component.mergePatient();
+      expect(mockLockingService.lockCheck).not.toHaveBeenCalled();
 
       pending.next(notLocked);
       pending.complete();
@@ -1131,6 +1160,69 @@ describe('MergePatientTabComponent', () => {
 
     it('trackItem() should tolerate a row with no prompt', () => {
       expect(component.trackItem(2, { prompt: undefined as never })).toBe('2-');
+    });
+  });
+
+  describe('clearPatients', () => {
+    it('should do nothing when isInquiry is true', () => {
+      component.isInquiry = true;
+      component.sourcePatientOID.set(100);
+
+      component.clearPatients();
+
+      expect(component.sourcePatientOID()).toBe(100);
+    });
+
+    it('should show a confirmation modal and NOT reset until answered', () => {
+      component.sourcePatientOID.set(100);
+
+      component.clearPatients();
+
+      expect(mockBsModalService.show).toHaveBeenCalled();
+      expect(component.sourcePatientOID()).toBe(100);
+    });
+
+    it('should reset both cards to the empty state when the user confirms Yes', () => {
+      component.sourcePatientOID.set(100);
+      component.destinationPatientOID.set(200);
+
+      component.clearPatients();
+      answerConfirmWith(true, 'Yes');
+
+      expect(component.sourcePatientOID()).toBe(0);
+      expect(component.destinationPatientOID()).toBe(0);
+      expect(component.sourcePatient()).toBeNull();
+      expect(component.destinationPatient()).toBeNull();
+    });
+
+    it('should NOT reset when the user answers No', () => {
+      component.sourcePatientOID.set(100);
+
+      component.clearPatients();
+      answerConfirmWith(true, 'No');
+
+      expect(component.sourcePatientOID()).toBe(100);
+    });
+
+    it('should reset the source card alone when only source was picked', () => {
+      component.sourcePatientOID.set(100);
+
+      component.clearPatients();
+      answerConfirmWith(true, 'Yes');
+
+      expect(component.sourcePatientOID()).toBe(0);
+      expect(component.destinationPatientOID()).toBe(0);
+    });
+
+    it('should emit stateChange once confirmed', () => {
+      const emissions: unknown[] = [];
+      component.stateChange.subscribe((state) => emissions.push(state));
+      component.sourcePatientOID.set(100);
+
+      component.clearPatients();
+      answerConfirmWith(true, 'Yes');
+
+      expect(emissions.length).toBe(1);
     });
   });
 });

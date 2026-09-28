@@ -369,6 +369,21 @@ describe('CareManagementFunctions', () => {
         });
       });
     });
+
+    // Regression: the Patient Data Management group's CFAC leaf sets its own DisplayName literal
+    // ('Patient Encounter Management') so a generic mega-menu launch can resolve CFAC as the primary
+    // FunctionCode (for "default active tab, by security") without also relabeling this menu leaf to
+    // CFAC's own functionList row ('Change Encounter Facility'). `applyFunctionProperty`'s
+    // `Object.assign(cmFunction, template)` would otherwise silently clobber that literal — this pins the
+    // fix in place.
+    it('should preserve the Patient Data Management group\'s explicit sub-menu DisplayName over the functionList template', () => {
+      const patientDataManagement = smMenu.find((m) => m.DisplayName === 'Patient Data Management');
+      expect(patientDataManagement).toBeDefined();
+
+      const leaf = patientDataManagement.SubMenus.find((s) => s.FunctionCode === MidasFunctions.CFAC);
+      expect(leaf).toBeDefined();
+      expect(leaf.DisplayName).toBe('Patient Encounter Management');
+    });
   });
 
   // ─── CMFunctionsTree static module functions ──────────────────────────────────

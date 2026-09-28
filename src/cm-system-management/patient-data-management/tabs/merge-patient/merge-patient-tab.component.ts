@@ -39,6 +39,8 @@ import { findOtherPillReferencingPatient } from './referencing-pills-gate';
 import {
   BLOCKED_FIELD_TOOLTIP,
   BLOCKED_FIELD_VALUE,
+  CLEAR_CONFIRM_MESSAGE,
+  CLEAR_CONFIRM_TITLE,
   confirmMergeMessage,
   CONFIRM_MERGE_HEADER,
   EXPLORER_OPEN_MESSAGE,
@@ -46,6 +48,7 @@ import {
   MERGE_SUCCEEDED_HEADER,
   MERGE_SUCCEEDED_MESSAGE,
   NO_DESTINATION_SELECTED_MESSAGE,
+  NO_PATIENTS_SELECTED_MESSAGE,
   NO_SOURCE_SELECTED_MESSAGE,
   REFERENCING_WINDOWS_MESSAGE,
   SAME_PATIENT_MESSAGE,
@@ -76,9 +79,9 @@ export const emptyMergePatientState = (): MergePatientState => {
  *
  * SHAPE — deliberately the sibling of `MoveEncounterTabComponent`: a `MidasTabComponent` subclass that
  * owns its own signals, hands its state up to the shell through `(stateChange)` and takes it back through
- * `[restoredState]`. Unlike Move Encounter, its single mutating action (Merge patient) lives in this
- * tab's OWN content area, not a docked sidebar — per the confirmed design, there is no confirmation
- * panel; clicking Merge opens the confirm modal directly.
+ * `[restoredState]`. Its single mutating action (Merge patient) lives in the page footer (not the tab
+ * content, not a docked sidebar). The button is always enabled in edit mode (disabled only by inquiry
+ * mode for READ-ONLY), with validation happening at click time. Clicking Merge opens the confirm modal directly.
  *
  * WHERE IT DIVERGES FROM MOVE ENCOUNTER, and why:
  * - **Two peer cards, no grid.** Move Encounter picks one encounter out of a table; merge picks two
@@ -190,12 +193,12 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
   );
 
   /**
-   * Gate on the single mutating action. Deliberately does NOT depend on any lock/Explorer check result —
-   * those run fresh every time Merge is clicked (see {@link mergePatient}), not proactively on pick, so
-   * there is nothing stale here to gate on.
+   * Gate on the single mutating action. Only checks inquiry mode (READ-ONLY) and valid pair selection.
+   * State-based checks (merging, loading) are removed per requirement to prevent validation-based disable.
+   * The gates still run fresh every time Merge is clicked (see {@link mergePatient}), not proactively on pick.
    */
   readonly canMerge = computed(
-    () => !this.isInquiry && !this.merging() && !this.checkingMerge() && !this.loadingCard() && this.hasValidPair()
+    () => !this.isInquiry && this.hasValidPair()
   );
 
   constructor(modalService: BsModalService) {
@@ -215,7 +218,10 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
   // Patient selection
   // ---------------------------------------------------------------------------------------------
 
-  /** Opens the shared patient lookup for the source (retired) patient. */
+  /**
+   * Opens the shared patient lookup for the source (retired) patient.
+   * Only gated by inquiry mode (READ-ONLY) per requirement to remove validation-based disable.
+   */
   openSourcePatientLookup(): void {
     if (this.isInquiry) {
       return;
@@ -226,16 +232,10 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
 
   /**
    * Opens the shared patient lookup for the destination (surviving) patient.
-   *
-   * Gated on the source (Duplicate record) patient having been picked first — the template's
-   * `[disabled]` binding on the "Select patient" button is the visible cue, but the guard is repeated
-   * here because an Alloy `sympl-secondary-button`'s `disabled` attribute is not guaranteed to swallow
-   * every click (e.g. a click already in flight when the binding flips, or a synthetic/keyboard-fired
-   * event on the host element) — the same defensive-in-the-handler pattern the sibling tabs use for
-   * their own enable-chain gates (CF-024's "don't trust the disabled attribute alone").
+   * Only gated by inquiry mode (READ-ONLY) per requirement to allow selecting patients in any order.
    */
   openDestinationPatientLookup(): void {
-    if (this.isInquiry || !(this.sourcePatientOID() > 0)) {
+    if (this.isInquiry) {
       return;
     }
 
@@ -315,6 +315,44 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
     this.loadCard(patientOID, this.destinationPatient, details?.BirthDate ?? '');
     this.registerRecentPatientAccess(patientOID);
     this.emitState();
+  }
+
+  /**
+   * "Clear" — confirms with the user (Yes/No), then resets both cards back to the tab's own empty state,
+   * in one click.
+   *
+   * One button for the whole tab, not one per card: the pick order is not card-independent (destination
+   * can only be picked after source), so clearing the source card alone would either have to cascade into
+   * clearing destination too or leave an orphaned destination pick behind — simpler and less surprising
+   * to reset the pair together, matching the sibling Merge Encounter tab's own single "Clear".
+   */
+  clearPatients(): void {
+    if (this.isInquiry) {
+      return;
+    }
+    this.openMessage(CLEAR_CONFIRM_TITLE, CLEAR_CONFIRM_MESSAGE, MessageIcon.warning, [
+      { text: 'No', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+      { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
+    ])
+      .pipe(take(1))
+      .subscribe(() => {
+        if (this.messageRef?.content?.formsaved && this.messageRef?.content?.value === 'Yes') {
+          this.performClearPatients();
+        }
+      });
+  }
+
+  /**
+   * Resets both cards back to the tab's own empty state.
+   *
+   * Nothing to release: unlike Merge Encounter's session-keyed lock, this screen's own lock check
+   * (`checkPatientLocks`) is never a take (see that method's own doc) — there is no held lock a clear
+   * could leave dangling.
+   */
+  private performClearPatients(): void {
+    this.applyState(emptyMergePatientState());
+    this.emitState();
+    this.cd?.detectChanges();
   }
 
   /**
@@ -433,13 +471,13 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
   // ---------------------------------------------------------------------------------------------
 
   /**
-   * Asks for confirmation and then merges. Entry point for both the panel's Merge button — disabled via
-   * `[disabled]="!canMerge()"` until both patients are picked, so a click here normally means every
-   * precondition already passed — and the shell's Unsaved-Changes "Save Changes" branch, which calls this
-   * programmatically and is NOT gated by the button's disabled state.
+   * Asks for confirmation and then merges. Entry point for the footer's "Merge patient" button,
+   * which is always enabled in edit mode (not disabled by validation per requirement). The button
+   * is only disabled by inquiry mode (READ-ONLY). Also called from the shell's Unsaved-Changes
+   * "Save Changes" branch.
    *
-   * When `canMerge()` is false this explains *which* precondition failed rather than doing nothing — for
-   * the Save Changes path, a silent no-op would be the defect this avoids.
+   * When `canMerge()` is false this explains *which* precondition failed (showing appropriate error
+   * messages) rather than performing the merge — validation happens at click time, not as a disable condition.
    *
    * Three gates run here, fresh on every click, **before** the CF-008 confirm:
    * 0. {@link findOtherPillReferencingPatient} — refuses outright (no way to proceed) if any OTHER pill in
@@ -460,6 +498,11 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
    * still knows which case this is.
    */
   mergePatient(closeOnSuccess = false): void {
+    // Prevent double-click: silently no-op if already merging or checking
+    if (this.merging() || this.checkingMerge() || this.loadingCard()) {
+      return;
+    }
+
     if (!this.canMerge()) {
       this.explainWhyMergeIsBlocked();
       return;
@@ -630,11 +673,20 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
       });
   }
 
-  /** Names the failed precondition, so a disabled Merge button is never unexplained. */
+  /**
+   * Shows appropriate error messages when merge validation fails.
+   * Checks in order: both empty, source only empty, destination only empty, same patient selected.
+   */
   private explainWhyMergeIsBlocked(): void {
-    if (!(this.sourcePatientOID() > 0)) {
+    const sourceSelected = this.sourcePatientOID() > 0;
+    const destinationSelected = this.destinationPatientOID() > 0;
+
+    // Check if BOTH patients are not selected
+    if (!sourceSelected && !destinationSelected) {
+      this.openMessage(MERGE_PATIENT_TITLE, NO_PATIENTS_SELECTED_MESSAGE, MessageIcon.error);
+    } else if (!sourceSelected) {
       this.openMessage(MERGE_PATIENT_TITLE, NO_SOURCE_SELECTED_MESSAGE, MessageIcon.error);
-    } else if (!(this.destinationPatientOID() > 0)) {
+    } else if (!destinationSelected) {
       this.openMessage(MERGE_PATIENT_TITLE, NO_DESTINATION_SELECTED_MESSAGE, MessageIcon.error);
     } else if (this.sourcePatientOID() === this.destinationPatientOID()) {
       this.openMessage(MERGE_PATIENT_TITLE, SAME_PATIENT_MESSAGE, MessageIcon.error);
@@ -686,12 +738,12 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
 
   /**
    * Post-merge cleanup. The source patient no longer exists, so both selections are cleared — and, since
-   * `hasValidPair()` (and therefore `canMerge()`) depends on both OIDs, Merge is disabled again until the
-   * user re-picks a pair — rather than left pointing at a record that has been absorbed.
+   * `hasValidPair()` (and therefore `canMerge()`) depends on both OIDs, clicking Merge will show validation
+   * errors until the user re-picks a pair — rather than left pointing at a record that has been absorbed.
    *
    * The pill itself is deliberately NOT closed here: `mergeSucceeded` is emitted only when
    * `closeOnSuccess` is true, i.e. only when the shell's `saveForm()` (the Unsaved-Changes modal's "Save
-   * Changes") called {@link mergePatient} — never from this tab's own in-tab Merge button, whose default
+   * Changes") called {@link mergePatient} — never from the footer's own "Merge patient" button, whose default
    * `closeOnSuccess = false` leaves the pill open so the user can merge another pair right away. Mirrors
    * the Merge Encounter sibling's `mergeEncounter(closeOnSuccess)` / `onMergeSucceeded` contract exactly.
    */

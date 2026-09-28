@@ -63,6 +63,11 @@ export const NO_LOCK_HELD_MESSAGE =
 /** Modal / toast titles. */
 export const CHANGE_FACILITY_TITLE = 'Change Encounter Facility';
 
+/** The "Clear" button's own Yes/No confirmation, before it resets the tab. */
+export const CLEAR_CONFIRM_TITLE = 'Do you want to clear the data?';
+export const CLEAR_CONFIRM_MESSAGE =
+  'This will clear the selected patient and reset the Change Encounter Facility tab. This cannot be undone.';
+
 /** The panel's own title, and the label of its single action. */
 export const CHANGE_FACILITY_PANEL_TITLE = 'Change Encounter Facility';
 export const CHANGE_FACILITY_ACTION_LABEL = 'Change Facility';

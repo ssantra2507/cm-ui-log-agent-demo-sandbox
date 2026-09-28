@@ -48,6 +48,11 @@ export const SAME_PATIENT_MESSAGE = 'Both patients are the same. Encounter move 
 /** Modal / toast titles. */
 export const MOVE_ENCOUNTER_TITLE = 'Move Encounter';
 
+/** The "Clear" button's own Yes/No confirmation, before it resets the tab. */
+export const CLEAR_CONFIRM_TITLE = 'Do you want to clear the data?';
+export const CLEAR_CONFIRM_MESSAGE =
+  'This will clear the selected patient and reset the Move Encounter tab. This cannot be undone.';
+
 /** Shown when the GET reports the encounter is locked by another session, app or the legacy client. */
 export const LOCK_CONTENTION_PREFIX = 'This encounter is in use and cannot be moved right now.';
 
