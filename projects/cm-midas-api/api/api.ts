@@ -34,6 +34,8 @@ export * from './interQualIntegration.service';
 import { InterQualIntegrationService } from './interQualIntegration.service';
 export * from './mCGIntegration.service';
 import { MCGIntegrationService } from './mCGIntegration.service';
+export * from './messageQueue.service';
+import { MessageQueueService } from './messageQueue.service';   
 export * from './patient.service';
 import { PatientService } from './patient.service';
 export * from './qM.service';
