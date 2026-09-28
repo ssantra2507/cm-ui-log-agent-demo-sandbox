@@ -199,16 +199,36 @@
    * focus. Scoped to this component's own usage (`::ng-deep` on a child selector, not either shared
    * control's own file or the global stylesheet), so no other feature using those same global classes
    * is affected.
+   *
+   * Reserving the button's full width, though, pushed the search icon and "..." menu right of where
+   * they sit unfocused (the Indicator Graph layout), leaving a visible gap. So the button also nets zero
+   * flow width — a fixed `width` cancelled by an equal negative `margin-left` — so the input keeps its
+   * unfocused width and the "X" paints over the input's own right padding, in the same spot it had
+   * before. `!important` on the margin because Bootstrap's own `.input-group > :not(:first-child):not(...)`
+   * rule (specificity 0,6,0) otherwise forces it back to `-1px`. `[hidden]` (no value / not the active
+   * row) is honoured through `visibility`, since the `display` override above would otherwise beat
+   * Bootstrap's `[hidden] { display: none }`.
    */
   ::ng-deep cm-dictionarymultr,
   ::ng-deep cm-multitext {
     .form-icon.fa-times {
       display: inline-block !important;
       visibility: hidden;
+      flex: 0 0 1rem;
+      width: 1rem;
+      margin-left: -1rem !important;
     }
     .form-icon-wrapper:focus-within .form-icon.fa-times {
       visibility: visible;
     }
+    .form-icon.fa-times[hidden] {
+      visibility: hidden !important;
+    }
+  }
+
+  /* `cm-multitext`'s "X" also carries `me-2` (0.5rem margin-right); widen the negative margin to cancel it. */
+  ::ng-deep cm-multitext .form-icon.fa-times {
+    margin-left: -1.5rem !important;
   }
 }
 
