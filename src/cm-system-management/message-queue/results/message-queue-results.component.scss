@@ -1,10 +1,23 @@
 @use 'src/cm-app/commonmixins' as *;
 
+/* The host is a link in the page's flex chain, not a passive wrapper: an unstyled host is a
+   content-sized block, so `height: 100%` on anything inside it resolves against that content
+   height and the whole chain collapses. Same `:host` shape as cpms-mapping/term-list. */
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
 .message-queue-results {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  height: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .message-queue-grid {
@@ -15,6 +28,21 @@
   @include border(--alloy-comp-color-table-border-default);
   border-radius: 4px;
   overflow: hidden;
+
+  /* PrimeNG flex scrollable contract: `scrollHeight="flex"` (template) makes PrimeNG size the
+     wrapper to fill the parent and keep the header sticky. These rules establish the flex context. */
+  ::ng-deep .p-datatable {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: calc(100vh - 280px); /* header border is outside the wrapper, so subtract it to avoid a scrollbar */
+    max-height: calc(100vh - 280px); /* header border is outside the wrapper, so subtract it to avoid a scrollbar */
+  }
+
+  ::ng-deep .p-datatable-wrapper {
+    flex: 1 1 auto;
+    min-height: calc(100vh - 280px); /* header border is outside the wrapper, so subtract it to avoid a scrollbar */
+  }
 }
 
 :host ::ng-deep .message-queue-grid .p-datatable-thead > tr > th {

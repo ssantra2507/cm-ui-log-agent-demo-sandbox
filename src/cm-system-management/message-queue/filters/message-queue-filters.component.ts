@@ -32,8 +32,8 @@ interface RadioOption {
 export class MessageQueueFiltersComponent {
   /** Legacy radContains.Checked = True default (MsgQueueExam.vb designer). */
   readonly containsModeOptions: RadioOption[] = [
-    { key: 'contains', text: 'Message Contains' },
-    { key: 'notContains', text: 'Does NOT Contain' },
+    { key: 'contains', text: 'Contains' },
+    { key: 'notContains', text: 'Does not contain' },
   ];
 
   readonly theForm = input.required<UntypedFormGroup>();
@@ -42,6 +42,7 @@ export class MessageQueueFiltersComponent {
   readonly canAddVariableRow = input(true);
   readonly isLoading = input(false);
   readonly submittedInvalid = input(false);
+  readonly messageCounts = input<{ error: number; highPriority: number; lowPriority: number; interfaceType: number; backup: number; }>();
 
   readonly refresh = output<void>();
   readonly addVariable = output<void>();

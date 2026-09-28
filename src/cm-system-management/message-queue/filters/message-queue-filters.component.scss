@@ -1,17 +1,38 @@
 @use 'src/cm-app/commonmixins' as *;
 
+/* See the results component's `:host` note — an unstyled host collapses the parent's flex chain,
+   so the sidebar card can't stretch and its own `height: 100%` resolves to content height. */
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+}
+
 .message-queue-filters {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 0;
+  padding: 16px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .filter-section {
-  @include border(--alloy-alias-color-border-default, 'bottom');
-  padding-bottom: 12px;
+   
+  padding-top: 0;
+  margin-bottom: 16px;
+
+  &:first-child {
+    padding-top: 0;
+  }
 
   &:last-child {
     border-bottom: none;
+    margin-bottom: 0;
+    padding-bottom: 0;
   }
 }
 
@@ -23,33 +44,112 @@
 .filter-section-heading {
   @include typography-content('supportlabelsm', --alloy-alias-color-text-strong);
   text-transform: uppercase;
-  letter-spacing: 0.3px;
-  margin-bottom: 8px;
+  letter-spacing: 0.5px;
+  margin-bottom: 12px;
+  font-size: 12px;
+  font-weight: 800;
 }
 
 .variable-row {
   margin-bottom: 8px;
 }
 
+.form-icon-wrapper {
+  margin-bottom: 12px;
+
+  &:last-of-type {
+    margin-bottom: 0;
+  }
+}
+
+.form-label {
+  @include typography-content('bodysm', --alloy-alias-color-text-default);
+  display: block;
+  margin-bottom: 4px;
+  font-size: 12px;
+}
+
+sympl-radio-group {
+  display: block;
+  margin-bottom: 12px;
+
+  ::ng-deep {
+    .sympl-radio-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    label {
+      display: flex !important;
+      align-items: center !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+
+    input[type="radio"] {
+      margin: 0 8px 0 0 !important;
+      flex-shrink: 0;
+    }
+
+    .radio-label,
+    span {
+      line-height: 1.5;
+      @include typography-content('bodymd', --alloy-alias-color-text-default);
+    }
+  }
+}
+
+cm-text {
+  display: block;
+  width: 100%;
+}
+
+sympl-check-box {
+  display: block;
+
+  ::ng-deep {
+    .sympl-check-box-wrapper,
+    .checkbox-wrapper,
+    label {
+      display: flex !important;
+      align-items: center !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      gap: 0 !important;
+    }
+
+    input[type="checkbox"] {
+      margin: 0 8px 0 0 !important;
+      vertical-align: middle !important;
+      flex-shrink: 0;
+    }
+
+    .checkbox-label,
+    span {
+      line-height: 1.5 !important;
+      vertical-align: middle !important;
+      @include typography-content('bodymd', --alloy-alias-color-text-default);
+    }
+  }
+}
+
 // Message-type selectable rows — visual match for the UX prototype's colored-dot toggle
-// buttons (verified against https://ux-research.caremanagement.symplr.com/prototypes/MCM-AWS-Proto-2026-06/message-queue,
-// real Alloy tokens read off the live DOM, not the invented `-info-subtle`/`-border-info` pair this
-// used before). Functionally these remain plain checkboxes bound via formControlName; the count badge
-// is intentionally omitted — no count-by-type exists on MsgQueue_Messages.
+// buttons (verified against https://ux-research.caremanagement.symplr.com/prototypes/MCM-AWS-Proto-2026-06/message-queue).
+// Functionally these remain plain checkboxes bound via formControlName.
 .filter-type-row {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 8px 12px;
-  margin-bottom: 6px;
+  gap: 10px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
   @include border(--alloy-alias-color-border-default);
-  border-radius: 4px;
+  border-radius: 6px;
   cursor: pointer;
-  // No Alloy alias exists for a plain white surface — the prototype itself falls back to a literal
-  // `bg-white` here rather than a token, so this matches that (verified: no `--alloy-alias-color-
-  // surface-*` / `-background-*-default` token resolves to white in @symplr-ux/alloy-theme).
-  background-color: #fff;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  background-color: #ffffff;
+  transition: all 0.2s ease;
+  border-width: 1px;
+  border-style: solid;
 
   &:last-child {
     margin-bottom: 0;
@@ -57,23 +157,23 @@
 
   &:hover {
     border-color: var(--alloy-alias-color-border-strong);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06);
   }
 
-  // Prototype's selected accent (`[border-left-color:#2D7D8E]`) is a fixed hardcoded value, not an
-  // Alloy token, and applies the same regardless of which type is selected — it is a "this row is
-  // active" indicator, not the type's own semantic color.
+  // Prototype's selected accent - left border indicator
   &.selected {
-    background-color: var(--alloy-alias-color-background-primary-subtle);
-    border-left: 3px solid #2d7d8e;
+    background-color: #f0f9fa;
+    border-left-width: 3px;
+    border-left-color: #4a9aab;
+    padding-left: 10px;
   }
 }
 
 .filter-type-row-input {
   position: absolute;
   opacity: 0;
-  width: 1px;
-  height: 1px;
+  width: 0;
+  height: 0;
   pointer-events: none;
 }
 
@@ -82,47 +182,105 @@
   width: 10px;
   height: 10px;
   min-width: 10px;
+  min-height: 10px;
   border-radius: 50%;
+  flex-shrink: 0;
 }
 
 .filter-type-row-label {
   flex: 1 1 auto;
-  // Prototype renders this at 13px/500 — not a real Alloy tier (the system only defines 12px/14px at
-  // 400/700). `bodymd` (14px/400) is the closest tier; the codebase wins over the proto's own drift.
-  @include typography-content('bodymd', --alloy-alias-color-text-strong);
+  @include typography-content('bodymd', --alloy-alias-color-text-default);
+  font-size: 14px;
+  line-height: 1.4;
 }
 
+// Dot colors matching the prototype exactly
 .filter-type-row-error .filter-type-row-dot {
-  background-color: var(--alloy-alias-color-status-critical-default);
+  background-color: #dc2626; // Red - Error
 }
 
 .filter-type-row-high-priority .filter-type-row-dot {
-  background-color: var(--alloy-alias-color-status-warning-default);
+  background-color: #f59e0b; // Amber/Orange - High Priority
 }
 
 .filter-type-row-low-priority .filter-type-row-dot {
-  background-color: var(--alloy-alias-color-status-draft-default);
+  background-color: #9ca3af; // Gray - Low Priority
 }
 
 .filter-type-row-interface .filter-type-row-dot {
-  background-color: var(--alloy-alias-color-status-info-default);
+  background-color: #4a9aab; // Teal - Interface
 }
 
 .filter-type-row-backup .filter-type-row-dot {
-  background-color: var(--alloy-alias-color-status-success-default);
+  background-color: #10b981; // Green - Backup
+}
+
+.filter-type-count {
+  font-size: 12px;
+  font-weight: 700;
+  color: #6b7280;
+  flex-shrink: 0;
+  margin-left: auto;
+  line-height: 1;
+}
+
+// Wrap text section - checkbox FIRST (left), then label (right)
+.wrap-text-section {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wrap-text-checkbox {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+  flex-shrink: 0;
+  margin: 0;
+}
+
+.wrap-text-label {
+  @include typography-content('bodymd', --alloy-alias-color-text-default);
+  font-size: 14px;
+  margin: 0;
+  cursor: pointer;
+  user-select: none;
 }
 
 .filter-refresh-footer {
   position: sticky;
   bottom: 0;
-  padding-top: 8px;
-  // No Alloy alias exists for a plain white surface — the prototype itself falls back to a literal
-  // `bg-white` here rather than a token, so this matches that (verified: no `--alloy-alias-color-
-  // surface-*` / `-background-*-default` token resolves to white in @symplr-ux/alloy-theme).
-  background-color: #fff;
+  padding-top: 16px;
+  padding-bottom: 0;
+  margin-top: auto;
+  background-color: #ffffff;
+ 
 
   sympl-primary-button {
-    // Auto-width button (not full-width) to match the prototype
-    display: inline-block;
+    display: block;
+    width: 100%;
+
+    ::ng-deep {
+      button {
+        width: 100% !important;
+        min-width: 100% !important;
+        justify-content: center !important;
+        padding: 10px 16px !important;
+        background-color: #4a9aab !important;
+        border-color: #4a9aab !important;
+        font-size: 14px !important;
+        font-weight: 500 !important;
+
+        &:hover:not(:disabled) {
+          background-color: #3d8394 !important;
+          border-color: #3d8394 !important;
+        }
+
+        &:disabled {
+          opacity: 0.5;
+          cursor: not-allowed;
+        }
+      }
+    }
   }
 }
