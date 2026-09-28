@@ -92,6 +92,7 @@ import {
   mergePayerVersionRows,
   mergePrivacyProfileTreeRows,
   mergeSpecialtyPrivilegeRows,
+  privacyProfileHasSeekerData,
 } from './dictionary-maintenance.model';
 import { applyDictionaryCascades, resolveSecureComments } from './dictionary-maintenance.rules';
 import { DynamicPanelComponent } from './dynamic-panel/dynamic-panel.component';
@@ -1629,7 +1630,13 @@ export class DictionaryMaintenanceComponent
     );
     const dynamicFields = (response.Fields ?? []).filter((_, index) => index !== CODE_FIELD_INDEX && index !== descIndex);
     const missingFields = buildMissingStructuredFields(dictNum, structuredResponse, dynamicFields);
-    const sectionedFields = injectSpecialDictSections(dictNum, [...dynamicFields, ...missingFields]);
+    const filteredDynamicFields =
+      dictNum === 'PrivacyProfile_558' && !privacyProfileHasSeekerData(structuredResponse)
+        ? [...dynamicFields, ...missingFields].filter(
+            (field) => !/(provider\s*staff\s*type|primary\s*svc|specialties|seeker\s*block\s*list)/i.test(field.Label ?? '')
+          )
+        : [...dynamicFields, ...missingFields];
+    const sectionedFields = injectSpecialDictSections(dictNum, filteredDynamicFields);
     let renderFields = buildRenderFields([...fixedFields, ...sectionedFields]);
     renderFields = injectStructuredGrids(dictNum, renderFields, structuredResponse);
     renderFields = injectStructuredChecklists(dictNum, renderFields, structuredResponse);
@@ -1817,6 +1824,26 @@ export class DictionaryMaintenanceComponent
    * field payload finish, and leave them read-only once the record is known to be inquiry-only. */
   public get sidebarControlsDisabled(): boolean {
     return this.sidebarLoading || !this.sidebarFields || !!this.sidebarFields?.inquiry;
+  }
+
+  /** Privacy-profile system records are managed by the backend, so only the fixed Code/Description
+   * inputs lock down — Status remains editable. `RDESystemProfile` comes from the structured API, and
+   * a record whose Code is `SPRIV` is treated as the same system-level case. */
+  public get sidebarSystemProfileFixedFieldsReadOnly(): boolean {
+    if (this.dictDefn?.DictNum !== 'PrivacyProfile_558') {
+      return false;
+    }
+
+    const rdeSystemProfileValue = this.structuredBasePayload?.RDESystemProfile;
+    const rdeSystemProfile =
+      rdeSystemProfileValue === true ||
+      rdeSystemProfileValue === 'Y' ||
+      rdeSystemProfileValue === 'y' ||
+      rdeSystemProfileValue === 'true' ||
+      rdeSystemProfileValue === 1;
+
+    const code = (this.structuredBasePayload?.Code ?? this.sidebarTerm?.code ?? '').toString().trim().toUpperCase();
+    return rdeSystemProfile || code === 'SPRIV';
   }
 
   /** Read-only carries to the fixed three fields too, not only to the panel below them. */

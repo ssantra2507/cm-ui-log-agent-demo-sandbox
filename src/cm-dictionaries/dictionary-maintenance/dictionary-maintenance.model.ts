@@ -1526,6 +1526,22 @@ export const buildPrivacyProfileTreeRows = (
   return { CareManagementChecklist: careManagement, SeekerChecklist: seeker };
 };
 
+/** PrivacyProfile's seeker data is optional, and when it is absent the legacy UI should not show any
+ * seeker tabs/checklists at all — only the care-management portion remains. */
+export const privacyProfileHasSeekerData = (structured: StructuredDictResponse | null): boolean => {
+  if (!structured) {
+    return false;
+  }
+
+  const seekerChecklist = asArray<ChecklistRow>(structured.SeekerChecklist);
+  if (seekerChecklist.length) {
+    return true;
+  }
+
+  const seekerFieldKeys = ['SkrProviderTypesToBlock', 'SkrProvPrimSvcDeptBlock', 'SkrProviderSpecToBlock'];
+  return seekerFieldKeys.some((key) => Array.isArray((structured as Record<string, unknown>)[key]) && ((structured as Record<string, unknown>)[key] as unknown[]).length > 0);
+};
+
 /** mergePrivacyProfileTreeRows splices `getPrivacyProfTreeDefs`' two branches (cross-referenced against
  * `structured.SystemSecurity`) onto the `maintPrivacyProfileGet` response so both flow through the one
  * structured-source pipeline every other special dictionary already uses — see
@@ -1538,10 +1554,20 @@ export const mergePrivacyProfileTreeRows = (
   if (!treeDefs) {
     return structured;
   }
-  return {
+
+  const rows = buildPrivacyProfileTreeRows(treeDefs, structured?.SystemSecurity);
+  const result = {
     ...(structured ?? ({} as StructuredDictResponse)),
-    ...buildPrivacyProfileTreeRows(treeDefs, structured?.SystemSecurity),
-  };
+  } as StructuredDictResponse;
+
+  if (rows.CareManagementChecklist.length) {
+    result.CareManagementChecklist = rows.CareManagementChecklist;
+  }
+  if (rows.SeekerChecklist.length) {
+    result.SeekerChecklist = rows.SeekerChecklist;
+  }
+
+  return result;
 };
 
 /**
@@ -1664,11 +1690,10 @@ export const buildMissingStructuredFields = (
     }));
 
   const checklistFields = (DICT_CHECKLIST_FIELD_MAP[dictNum] ?? [])
-    .filter(
-      (spec) =>
-        Array.isArray(structuredResponse[spec.structuredKey]) &&
-        !existingFields.some((f) => spec.labelPattern.test(f.Label ?? ''))
-    )
+    .filter((spec) => {
+      const rows = structuredResponse[spec.structuredKey];
+      return Array.isArray(rows) && rows.length > 0 && !existingFields.some((f) => spec.labelPattern.test(f.Label ?? ''));
+    })
     .map((spec) => ({
       FieldType: 'Grid' as BaseFieldTypes,
       Label: spec.label,
@@ -2702,6 +2727,9 @@ export const injectStructuredChecklists = (
     }
 
     const rows = (structuredResponse[spec.structuredKey] as unknown as ChecklistRow[]) ?? [];
+    if (!rows.length) {
+      return renderField;
+    }
 
     return {
       ...renderField,
@@ -3612,8 +3640,23 @@ export const DESCRIPTION_MAX_LENGTH = 200;
  * 200, so they need their own entry rather than sharing the default.
  */
 const DICT_DESCRIPTION_MAX_LENGTH: Partial<Record<Dictionary, number>> = {
-  PrivacyProfile_558: 50,
+  Providers_1: 60,
+  Employees_7: 200,
+  Payer_31: 60,
+  Formulary_47: 60,
+  CredAttendeesOthers_81: 60,
+  CredIndividualPriv_126: 200,
+  CredMajorPrivilege_127: 200,
+  HCMAssignMethodRules_172: 60,
+  CredSpecialty_245: 60,
+  CredOrganization_249: 200,
+  CredPractice_271: 200,
+  CredDocumentGroup_273: 30,
+  CredDocumentDefns_284: 30,
+  Facility_501: 60,
   Agency_513: 60,
+  PrivacyProfile_558: 50,
+  CredContractType_651: 60,
 };
 
 /** descriptionMaxLengthFor resolves one dictionary's own Description max length, falling back to the
