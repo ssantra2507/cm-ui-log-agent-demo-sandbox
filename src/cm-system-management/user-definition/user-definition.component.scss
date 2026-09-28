@@ -379,6 +379,19 @@ cm-user-definition {
       overflow: hidden;
     }
 
+    /*
+     * Worklist tab needs the same flex chain participation — it has the same security tree structure
+     * (via cm-worklist-security-tree wrapping cm-system-security-tree) that must scroll within a bounded
+     * height rather than expanding infinitely and pushing the Reviewer Restrictions grid off to the right.
+     */
+    cm-user-definition-worklist-tab {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: hidden;
+    }
+
     button.sympl-tab__header {
       border: none;
       border-bottom: 0.0625rem solid transparent;
