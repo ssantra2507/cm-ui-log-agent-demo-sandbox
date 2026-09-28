@@ -1609,14 +1609,23 @@ describe('LogicBlockComponent', () => {
       expect(result.Name).toBe('MyField');
     });
 
-    // dictLocalValueTerm: held?.Name ?? '' (line 700)
-    it('dictLocalValueTerm should use empty when held Name is null', () => {
+    // dictLocalValueTerm: held?.Name ?? '' when the code has no matching option
+    it('dictLocalValueTerm should use empty when held Name is null and code is not in options', () => {
       component['categoricalValueOptions'] = [{ key: 'X', text: 'XVal' }];
       component.condition = makeCondition({
-        Values: [{ DictionaryTerm: { OID: 0, Code: 'X', Name: null as any } }],
+        Values: [{ DictionaryTerm: { OID: 0, Code: 'Z', Name: null as any } }],
       });
       const term = component.dictLocalValueTerm(0);
       expect(term.Name).toBe('');
+    });
+
+    it('dictLocalValueTerm should display the matched option text over a stale held Name', () => {
+      // A RADIO GROUP rule saved while options displayed the label: held Name = label, option text = value.
+      component['categoricalValueOptions'] = [{ key: 'Y', text: 'Y' }];
+      component.condition = makeCondition({
+        Values: [{ DictionaryTerm: { OID: 0, Code: 'Y', Name: 'Yes' } }],
+      });
+      expect(component.dictLocalValueTerm(0).Name).toBe('Y');
     });
 
     // valueDictIsNotInEnum: Dictionary.NotDefinedInEnum branch (line 506-507)
