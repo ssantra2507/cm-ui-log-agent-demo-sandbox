@@ -969,32 +969,28 @@ export class FormDefinitionComponent
       // front buys it the whole save round-trip as a head start, which is the same remedy the base class
       // documents on `logAccessOnSave` (modulecomponent.ts:1314, AB#1731676/AB#1733989).
       //
-      // For a newly created form (isNewFormSlot), we post Create initially with OID=0. After the save
-      // succeeds, a follow-up Create entry with the real OID will be posted in the response handler to
-      // ensure DataSaved=true is recorded (accesslog.service.ts:102-113).
-      const isNewlyCreatedForm = this.isNewFormSlot;
-      const action = isNewlyCreatedForm ? AccessLogAction.Create : AccessLogAction.Modify;
-      this.accessLogAdd(action, this.accessLog, this.functionCode, this.theData);
+      // `postAsNewEntry` (the sixth argument) is what makes this an audit row of its OWN rather than an
+      // exit log closing the page's load-time Access row. Without it `setAccessLogAction` stamps this
+      // page's `AccessLogID` onto the row with `EntryLog=false` (accesslog.service.ts:89-113), and Cache
+      // then rewrites the entry row's associated-log pointer instead of appending
+      // (`src/mac/mmAccessLog.MAC:139-140`) - so a second save overwrote the first and only the last one
+      // stayed visible in the audit report. The matrix requires one row per save
+      // (`target-repo-standards.md` §3: "Save -> Save -> Save & Close" = Access, Modify, Modify, Modify).
+      //
+      // This is the only post on this path, for both a new and an existing definition. It used to be
+      // followed by a second, hand-built Create post in the response handler carrying the real OID; that
+      // was removed because (a) it made a new definition log two rows where the matrix wants one, and
+      // (b) it set `EntryLog=false` with `OID` = the DEFINITION's OID, which Cache takes as an `^MPLOG`
+      // subscript and uses to rewrite piece 15 of an unrelated audit row. Nothing is lost by dropping it:
+      // `AccessLog.OID` is only the associated-log back-pointer and is inert on an entry row
+      // (`mmAccessLog.MAC:118-119`), so a Focus Definition row is identified by `FocusName`, not by OID.
+      const action = this.isNewFormSlot ? AccessLogAction.Create : AccessLogAction.Modify;
+      this.accessLogAdd(action, this.accessLog, this.functionCode, this.theData, undefined, true);
       this.subSink.sink = this.formDefinitionService?.setRdeUserFormData(this.theData).subscribe(
         (response: number) => {
           if ((!this.isNewFormSlot && response === this.formOID) || this.isNewFormSlot) {
             this.formDefinitionService.fieldActiveStatusChanged = false;
             this.AccessLogSaved = true;
-            // For newly created forms in Save & Close flow, post a follow-up access log entry with the
-            // real OID to record DataSaved=true (the initial entry had OID=0 and DataSaved=false).
-            if (isNewlyCreatedForm && response) {
-              this.theData.OID = Number(response);
-              // Manually set accessLog fields before posting to ensure DataSaved=true with correct OID
-              this.accessLog.Action = AccessLogAction.Create;
-              this.accessLog.DataSaved = true;
-              this.accessLog.OID = this.theData.OID;
-              this.accessLog.EntryLog = false;
-              // Post the audit log directly with the updated fields
-              this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe(
-                () => {},
-                (err) => console.error('Error adding audit log', err)
-              );
-            }
             this.saveAndContinueMessage(response);
           } else {
             this.pendingPreviewAfterSave = false;
@@ -1158,32 +1154,23 @@ export class FormDefinitionComponent
       this.theData.OID = this.saveAnCancelStatus ? response?.OID : Number(response);
     }
     if (this.saveAnCancelStatus) {
-      // Save & Continue only. For newly created forms with OID, we need to post Create action with
-      // DataSaved=true. For existing forms, use Modify.
-      const wasNewForm = this.isNewFormSlot;
-
-      if (wasNewForm && this.theData?.OID) {
-        // For newly created forms, manually construct and post the accessLog to ensure DataSaved=true
-        // with the correct OID. Cannot use accessLogAdd because it passes this.AccessLogID (0 for new
-        // forms) to setAccessLogAction, which results in DataSaved=false.
-        this.accessLog = this.accesslogService.setAccessLogAction(AccessLogAction.Create, this.theData.OID, this.accessLog);
-        // Override fields to match the "Create with DataSaved=true" pattern (per accesslog.service.ts:102-113)
-        this.accessLog.DataSaved = true;
-        this.accessLog.OID = this.theData.OID;
-        this.accessLog.EntryLog = false;
-        // Set Form Definition-specific fields (Name becomes FocusName, FunctionCode)
-        this.accessLog.FocusName = this.theData?.Name;
-        this.accessLog.FunctionCode = this.functionCode;
-        this.accessLog.Application = AccessLogApplication.Web;
-        // Post the audit log
-        this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe(
-          () => {},
-          (err) => console.error('Error adding audit log', err)
-        );
-      } else {
-        // For existing forms, use the standard flow
-        this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
-      }
+      // Save & Continue only. One audit row per save, posted with `postAsNewEntry` (the sixth argument)
+      // so it appends instead of closing the loop on the page's load-time Access row - see the longer
+      // note on the same call in `saveDefinition`. This branch keeps the component alive, so unlike
+      // Save & Close there is no navigation for the POST to race and it is posted here, after the save
+      // is known to have succeeded.
+      //
+      // Read before `rewriteURL` (below) promotes the pill off its negative slot, so a first save logs
+      // Create and every later save on the same pill logs Modify - the matrix's "New + Update episode:
+      // Save -> Save & Close = Create and Modify".
+      //
+      // Replaces a hand-built post that set `EntryLog=false` with `OID` = the definition's OID. That
+      // reached Cache as an `^MPLOG` subscript and rewrote piece 15 of an unrelated audit row
+      // (`src/mac/mmAccessLog.MAC:139-140`). `accessLogAdd` also already sets `FocusName`,
+      // `FunctionCode` and `Application` (modulecomponent.ts:1229-1233), so the manual copies of those
+      // went with it rather than being left to drift.
+      const action = this.isNewFormSlot ? AccessLogAction.Create : AccessLogAction.Modify;
+      this.accessLogAdd(action, this.accessLog, this.functionCode, this.theData, undefined, true);
       this.formDefinitionService.formNameRef = this.name;
       this.NotDuplicateFormName = this.name;
       this.theForm.markAsUntouched();
@@ -1323,7 +1310,15 @@ export class FormDefinitionComponent
 
   private setFormFromSession() {
     if (this.isEdit) {
-      this.assignFields(false);
+      // `true` = "this data came from storage", which is what suppresses the Access entry log in
+      // `onAssignedField`. This method is only ever reached from `assignFormValue` when stored data
+      // EXISTS, i.e. it is by definition the pill-restore path - so `false` here posted a fresh Access
+      // row on every switch back onto the pill. Those rows were also orphaned: `Access` sets
+      // `EntryLog=true` so Cache wrote a new entry row, while `accessLogAdd`'s `if (!this.AccessLogID)`
+      // guard (modulecomponent.ts:1304) discarded its id because `AccessLogID` was already restored from
+      // storage (:2062) - nothing would ever close them. The base class and this component's other
+      // restore path both pass the truthy value (modulecomponent.ts:2020, `getDataFromStorage` below).
+      this.assignFields(true);
     }
     this.subSink.sink = of({})
       .pipe(
@@ -1511,7 +1506,39 @@ export class FormDefinitionComponent
     this.theForm?.get('name')?.markAsDirty();
     this.isExistingFormName = true;
     this.applyChange();
+    this.logNewDefinitionAccess();
     this.cdRef.detectChanges();
+  }
+
+  /**
+   * The **Access** row for a brand-new definition.
+   *
+   * An existing definition logs Access when its data lands (`onAssignedField`, reached from
+   * `assignFields(false)`), but a new one loads nothing — so the page opened with no Access row at all
+   * and its first audit entry was the `Create` the first save posts. Directed (2026-09-28): a
+   * successful `Apply` of the name and type is the moment the definition page is genuinely open, so it
+   * posts the same row an existing record's load posts — same call, same shape, nothing new invented.
+   *
+   * Guarded on `!AccessLogID`, which is what makes it once-only in both directions: an existing
+   * definition already holds the id from its load-time row, and a later rename through `Study details`
+   * re-enters here with the id set. `isNewFormSlot` is checked as well so a rename can never post one
+   * even if that load-time POST failed. `accessLogAdd` stores the returned id
+   * (`modulecomponent.ts:1304`), so this becomes the page's entry log — the row a Cancel exit or
+   * `closeAccessLog` closes, exactly as for an existing record.
+   *
+   * `theData` goes in with the live name spliced over it: it was seeded before the modal opened, when
+   * the name was still empty (`:1890-1893`), and `accessLogAdd` takes `FocusName` from `theData.Name`
+   * (`modulecomponent.ts:1229`) — without this the row would name no definition. A copy rather than a
+   * mutation, because the save path rebuilds `theData` from the form itself (`:934`).
+   */
+  private logNewDefinitionAccess(): void {
+    if (this.AccessLogID || !this.isNewFormSlot) {
+      return;
+    }
+    this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, {
+      ...this.theData,
+      Name: this.name,
+    });
   }
 
   /** Cancel: a definition that was never named has no page to go back to, so the pill closes. */
@@ -2589,9 +2616,24 @@ export class FormDefinitionComponent
   }
 
   public DeletingFormIfOk() {
+    // Posted BEFORE the delete request goes out, not from its response handler — the same shape
+    // `saveDefinition` uses for Save & Close, and for the same reason. Delete closes the pill
+    // immediately on success: `closePill` navigates, `ngOnDestroy` runs `subSink.unsubscribe()`, and an
+    // audit POST issued a few statements earlier is still in flight and gets cancelled
+    // (AB#1731676/AB#1733989, and `ModuleComponent.logAccessOnSave`'s own note). Issuing it here gives
+    // it the whole round-trip of the delete call as a head start.
+    //
+    // Accepted trade-off, identical to the save path's: the row is posted before the delete is known to
+    // have succeeded, so a failed delete leaves a delete row behind. That is why this call mutates no
+    // component state — `AccessLogSaved` is set in the success handler below, exactly as
+    // `saveDefinition` sets it at `:993` rather than up front.
+    this.logDeleteAccess();
     this.subSink.sink = this.focusService
       ?.proceduceDeleteForm(this.formOID, parseInt(this.theData?.StandardFileNumber), this.theData?.LockID)
       .subscribe(() => {
+        // Legacy's `LogAccessExitGenerically = False` (`UserFormDefinition.vb:8875`): `closePill` runs
+        // `cancelForm` -> `leavePage`, and without this the delete row would be chased by a Cancel entry.
+        this.AccessLogSaved = true;
         // The listing pill was destroyed when this editor opened, so it cannot observe an event —
         // record the OID on the singleton service *before* `closePill` navigates, because that
         // navigation is what rebuilds the listing and makes it read the set.
@@ -2599,6 +2641,45 @@ export class FormDefinitionComponent
         this.openItemsService?.closePill(this.footerItemIndex);
         this.deleteDataFromStorage();
       });
+  }
+
+  /**
+   * The delete audit row. Legacy's field values, from `Focus/UserFormDefinition.vb:8863-8875`: no
+   * `Action` (the audit report shows an empty `Action:` column), `DataSaved` true, and the focus name
+   * suffixed ` ** Deleted **`. The suffix belongs on `FocusName` and nowhere else — that is the field
+   * Cache stores for a Focus Definition and the one the report renders (`src/mac/mmAccessLog.MAC:121`).
+   *
+   * `EntryLog: true` is a **deliberate divergence** from legacy, which posts this as an exit log against
+   * `AccessLogID`. A new standalone row is required instead: an exit log rewrites the entry row's
+   * associated-log pointer (`mmAccessLog.MAC:139-140`), which is the same mechanism that made repeat
+   * saves invisible in the audit report. Consequence, accepted: the load-time Access row keeps its
+   * `Date/Time In` and gets no `Date/Time Out` — closing it is the separate, app-wide Cancel-exit-row
+   * change in `ModuleComponent.leavePage`, not this form's business.
+   *
+   * `OID` is inert on an entry row (Cache writes piece 15 empty and skips the pointer update,
+   * `mmAccessLog.MAC:118-119`); it carries the deleted definition's OID only for symmetry with
+   * `postAsNewEntry` (modulecomponent.ts:1215).
+   *
+   * Posted through `addNoActionAuditLog` because `accessLogAdd` drops a null-`Action` row
+   * (modulecomponent.ts:1298).
+   *
+   * Called from `DeletingFormIfOk` **before** the delete request, not from its response handler — see the
+   * note there. Deliberately mutates no component state for that reason, mirroring
+   * `ModuleComponent.logAccessOnSave`.
+   */
+  private logDeleteAccess(): void {
+    this.accessLog.Action = null;
+    this.accessLog.DataSaved = true;
+    this.accessLog.EntryLog = true;
+    this.accessLog.OID = this.serverFormOID;
+    this.accessLog.FunctionCode = this.functionCode;
+    // `this.name` is the live name, including any trailing `@` deactivation marker — the same thing
+    // legacy's `mobjFocDefn.Name` carries at this point.
+    this.accessLog.FocusName = `${this.name} ** Deleted **`;
+    this.accessLog.Application = AccessLogApplication.Web;
+    this.subSink.sink = this.accesslogService.addNoActionAuditLog(this.accessLog).subscribe({
+      error: (err) => console.error('Error adding audit log', err),
+    });
   }
 
   private buildTheData(data) {
