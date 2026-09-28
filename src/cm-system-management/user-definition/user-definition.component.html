@@ -53,108 +53,80 @@
     <div class="container-fluid no-padding alloybody form-background user-definition__header-card">
       <div class="col-12 form-area p-4" formGroupName="Header">
         <!--
-          Two groups on one row, per the design: the fields + Locked Out on the left, sized to their
-          content rather than stretched across a Bootstrap `col-md-*` share (which is what made every
-          field balloon to a quarter of the page width); Deactivate/Activate + Comments pushed to the
-          right (`ms-auto` on the actions group) so they land on the SAME row as the fields instead of
-          wrapping onto one of their own underneath.
+          Two-row layout: inputs/checkbox/buttons on the first row (bottom-aligned), error messages on the
+          second row below. This way the checkbox and buttons align with the input controls themselves, not
+          with the error-space below them.
         -->
+        <!-- Row 1: Input controls + checkbox + action buttons, all bottom-aligned -->
         <div class="d-flex flex-nowrap align-items-end user-definition__header-row">
-        <div class="d-flex flex-nowrap align-items-end gap-2 user-definition__header-fields">
-        <div class="user-definition__header-field user-definition__header-field--name">
-          <div class="user-definition__input-container">
-            <label for="userName" class="pb-1 required">Name</label>
-            <cm-text
-              id="userName"
-              formControlName="Name"
-              [readonly]="isInquiryMode"
-              [cmclass]="hasError(headerForm.get('Name')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-              [attr.data-testid]="testIds.name"
-            ></cm-text>
+          <div class="d-flex flex-nowrap align-items-end gap-2 user-definition__header-inputs">
+            <div class="user-definition__input-container user-definition__input-container--name">
+              <label for="userName" class="pb-1 required">Name</label>
+              <cm-text
+                id="userName"
+                formControlName="Name"
+                [readonly]="isInquiryMode"
+                [cmclass]="hasError(headerForm.get('Name')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                [attr.data-testid]="testIds.name"
+              ></cm-text>
+            </div>
+            <div class="user-definition__input-container user-definition__input-container--userId">
+              <label for="userId" class="pb-1 required">User ID</label>
+              <cm-text
+                id="userId"
+                formControlName="UserID"
+                [readonly]="isInquiryMode"
+                (onblur)="onUserIdBlur()"
+                [cmclass]="hasError(headerForm.get('UserID')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                [attr.data-testid]="testIds.userId"
+              ></cm-text>
+            </div>
+            <div class="user-definition__input-container user-definition__input-container--password">
+              <label for="userPassword" [class.required]="isPasswordRequired()" class="pb-1">Password</label>
+              <cm-password
+                id="userPassword"
+                formControlName="Password"
+                [readonly]="isInquiryMode"
+                (changed)="onPasswordChanged()"
+                [cmclass]="hasError(headerForm.get('Password')) ? 'form-icon-field-invalid pe-0' : ''"
+                [attr.data-testid]="testIds.password"
+              ></cm-password>
+            </div>
+            <div class="user-definition__input-container form-icon-wrapper user-definition__input-container--employee">
+              <label for="userEmployee" class="pb-1">Employee</label>
+              <cm-dictionary
+                id="userEmployee"
+                dictionary="Employees"
+                formControlName="Employee"
+                fieldLabelText="Employee"
+                [readonly]="isInquiryMode"
+                [attr.data-testid]="testIds.employee"
+              ></cm-dictionary>
+            </div>
+            <div class="user-definition__input-container form-icon-wrapper user-definition__input-container--provider">
+              <label for="userProvider" class="pb-1">Provider</label>
+              <cm-dictionary
+                id="userProvider"
+                dictionary="Providers"
+                formControlName="Provider"
+                fieldLabelText="Provider"
+                [readonly]="isInquiryMode"
+                [attr.data-testid]="testIds.provider"
+              ></cm-dictionary>
+            </div>
+            <!-- Plain input+label checkbox, per File Structure Explorer's filter checkboxes — sits on the input baseline, unlike sympl-check-box. -->
+            <div class="user-definition-checkbox">
+              <input
+                type="checkbox"
+                id="lockedOut"
+                formControlName="LockedOut"
+                [attr.data-testid]="testIds.lockedOut"
+              />
+              <label for="lockedOut" class="check-box-label">Locked Out</label>
+            </div>
           </div>
-          <div class="user-definition__error-space">
-            @if (hasError(headerForm.get('Name'))) {
-              <span class="text-invalid pt-1">{{ validationError(headerForm.get('Name'), 'Name') }}</span>
-            }
-          </div>
-        </div>
-        <div class="user-definition__header-field user-definition__header-field--userId">
-          <div class="user-definition__input-container">
-            <label for="userId" class="pb-1 required">User ID</label>
-            <cm-text
-              id="userId"
-              formControlName="UserID"
-              [readonly]="isInquiryMode"
-              (onblur)="onUserIdBlur()"
-              [cmclass]="hasError(headerForm.get('UserID')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-              [attr.data-testid]="testIds.userId"
-            ></cm-text>
-          </div>
-          <div class="user-definition__error-space">
-            @if (hasError(headerForm.get('UserID'))) {
-              <span class="text-invalid pt-1">{{ validationError(headerForm.get('UserID'), 'User ID') }}</span>
-            }
-          </div>
-        </div>
-        <div class="user-definition__header-field user-definition__header-field--password">
-          <div class="user-definition__input-container">
-            <label for="userPassword" [class.required]="isPasswordRequired()" class="pb-1">Password</label>
-            <cm-password
-              id="userPassword"
-              formControlName="Password"
-              [readonly]="isInquiryMode"
-              (changed)="onPasswordChanged()"
-              [cmclass]="hasError(headerForm.get('Password')) ? 'form-icon-field-invalid pe-0' : ''"
-              [attr.data-testid]="testIds.password"
-            ></cm-password>
-          </div>
-          <div class="user-definition__error-space">
-            @if (hasError(headerForm.get('Password'))) {
-              <span class="text-invalid pt-1">{{ validationError(headerForm.get('Password'), 'Password') }}</span>
-            }
-          </div>
-        </div>
-        <div class="user-definition__header-field form-icon-wrapper user-definition__header-field--employee">
-          <div class="user-definition__input-container">
-            <label for="userEmployee" class="pb-1">Employee</label>
-            <cm-dictionary
-              id="userEmployee"
-              dictionary="Employees"
-              formControlName="Employee"
-              fieldLabelText="Employee"
-              [readonly]="isInquiryMode"
-              [attr.data-testid]="testIds.employee"
-            ></cm-dictionary>
-          </div>
-          <div class="user-definition__error-space"></div>
-        </div>
-        <div class="user-definition__header-field form-icon-wrappe user-definition__header-field--provider">
-          <div class="user-definition__input-container">
-            <label for="userProvider" class="pb-1">Provider</label>
-            <cm-dictionary
-              id="userProvider"
-              dictionary="Providers"
-              formControlName="Provider"
-              fieldLabelText="Provider"
-              [readonly]="isInquiryMode"
-              [attr.data-testid]="testIds.provider"
-            ></cm-dictionary>
-          </div>
-          <div class="user-definition__error-space"></div>
-        </div>
-        <!-- Plain input+label checkbox, per File Structure Explorer's filter checkboxes — sits on the input baseline, unlike sympl-check-box. -->
-        <div class="user-definition-checkbox">
-          <input
-            type="checkbox"
-            id="lockedOut"
-            formControlName="LockedOut"
-            [attr.data-testid]="testIds.lockedOut"
-          />
-          <label for="lockedOut" class="check-box-label">Locked Out</label>
-        </div>
-        </div>
-        <!-- Deactivate/Activate + Comments, inline with the fields per design; row's align-items-end lines it up with the input baseline. -->
-        <div class="ms-auto d-flex align-items-center gap-1 user-definition__header-actions">
+          <!-- Deactivate/Activate + Comments, inline with the fields per design; row's align-items-end lines it up with the input baseline. -->
+          <div class="ms-auto d-flex align-items-center gap-1 user-definition__header-actions">
           @if (showDeactivate()) {
             <sympl-tertiary-button
               icon="si-pause"
@@ -177,7 +149,31 @@
             (click)="toggleCommentSidebar()"
             [attr.data-testid]="testIds.comments"
           ></sympl-secondary-button>
+          </div>
         </div>
+        <!-- Row 2: Error messages below each input, matching the widths of the inputs above -->
+        <div class="d-flex flex-nowrap gap-2 user-definition__header-errors">
+          <div class="user-definition__error-space user-definition__error-space--name">
+            @if (hasError(headerForm.get('Name'))) {
+              <span class="text-invalid pt-1">{{ validationError(headerForm.get('Name'), 'Name') }}</span>
+            }
+          </div>
+          <div class="user-definition__error-space user-definition__error-space--userId">
+            @if (hasError(headerForm.get('UserID'))) {
+              <span class="text-invalid pt-1">{{ validationError(headerForm.get('UserID'), 'User ID') }}</span>
+            }
+          </div>
+          <div class="user-definition__error-space user-definition__error-space--password">
+            @if (hasError(headerForm.get('Password'))) {
+              <span class="text-invalid pt-1">{{ validationError(headerForm.get('Password'), 'Password') }}</span>
+            }
+          </div>
+          <div class="user-definition__error-space user-definition__error-space--employee">
+            <!-- Employee field has no validation errors currently, but reserve space -->
+          </div>
+          <div class="user-definition__error-space user-definition__error-space--provider">
+            <!-- Provider field has no validation errors currently, but reserve space -->
+          </div>
         </div>
       </div>
     </div>

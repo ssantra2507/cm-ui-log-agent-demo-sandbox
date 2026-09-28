@@ -125,18 +125,25 @@ cm-user-definition {
   }
 
   /*
-   * min-width is the floor confirmed to fit alongside an open Favorites rail; max-width is the ceiling so a
-   * field never grows past a sensible size once the rail is closed. Each field is a column holding
-   * (1) input-container with label+input and (2) error-space. The row's align-items-end bottom-aligns the
-   * input-containers (so all inputs sit on the same baseline), while error-space sits below without affecting
-   * alignment.
+   * Input row - aligns all inputs, checkbox, and action buttons at their bottom edges. Each input-container
+   * is label+input stacked vertically. The checkbox and buttons participate in the same bottom alignment.
    */
-  .user-definition__header-field {
+  .user-definition__header-inputs {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  /*
+   * Wrapper for label+input. Participates in the row's align-items-end so this container's bottom edge
+   * (= the input's bottom edge) aligns with other inputs, the Locked Out checkbox, and action buttons.
+   * min-width/max-width per field type confirmed to fit alongside an open Favorites rail without wrapping.
+   */
+  .user-definition__input-container {
+    display: flex;
+    flex-direction: column;
     flex: 1 1 0;
     min-width: 6.5rem;
     max-width: 9rem;
-    display: flex;
-    flex-direction: column;
 
     &--name {
       min-width: 10rem;
@@ -161,28 +168,48 @@ cm-user-definition {
   }
 
   /*
-   * Wrapper for label+input within each field. Participates in the row's align-items-end so this container's
-   * bottom edge (= the input's bottom edge) aligns with the other fields' inputs, the Locked Out checkbox,
-   * and the action buttons. The label sits above the input inside this container; flex-direction: column keeps
-   * them stacked.
+   * Error row - sits below the input row. Each error-space matches the width of its corresponding
+   * input-container above via the same modifier classes (--name, --userId, etc.).
    */
-  .user-definition__input-container {
-    display: flex;
-    flex-direction: column;
-    flex: 0 0 auto;
+  .user-definition__header-errors {
+    /* No flex-grow so it stays flush left, matching the inputs row above */
+    flex: 0 1 auto;
   }
 
   /*
-   * Reserved space for validation error messages below each header field input. Always present (even when
-   * empty) so error text appearing/disappearing never shifts the input controls vertically relative to one
-   * another. Height matches one line of .text-invalid + its pt-1 top padding (0.25rem + ~1.2rem line-height
-   * at the inherited 0.875rem font-size). Sits OUTSIDE .user-definition__input-container so it doesn't
-   * participate in the row's bottom alignment — the inputs align, the error space is just reserved space below.
+   * Reserved space for validation error messages below each input. Always present (even when empty) so
+   * error text appearing/disappearing never shifts the input controls. Height matches one line of
+   * .text-invalid + its pt-1 top padding (0.25rem + ~1.2rem line-height at 0.875rem font-size).
+   * Width matches the input-container above via matching modifier classes.
    */
   .user-definition__error-space {
     min-height: 1.5rem;
     display: flex;
     flex-direction: column;
+    flex: 1 1 0;
+    min-width: 6.5rem;
+    max-width: 9rem;
+
+    &--name {
+      min-width: 10rem;
+      max-width: 15rem;
+    }
+    &--userId {
+      min-width: 6.5rem;
+      max-width: 9rem;
+    }
+    &--password {
+      min-width: 8rem;
+      max-width: 10rem;
+    }
+    &--employee {
+      min-width: 9rem;
+      max-width: 12rem;
+    }
+    &--provider {
+      min-width: 8rem;
+      max-width: 10rem;
+    }
   }
 
   /* Pushed to the row's trailing edge; icon/label gap and padding tightened on the Alloy button's own --sm class (light DOM, no ::ng-deep needed) to save row width. */
