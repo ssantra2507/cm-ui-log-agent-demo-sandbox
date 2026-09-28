@@ -1173,11 +1173,21 @@ describe('MergePatientTabComponent', () => {
       expect(component.sourcePatientOID()).toBe(100);
     });
 
-    it('should reset both cards to the empty state', () => {
+    it('should show a confirmation modal and NOT reset until answered', () => {
+      component.sourcePatientOID.set(100);
+
+      component.clearPatients();
+
+      expect(mockBsModalService.show).toHaveBeenCalled();
+      expect(component.sourcePatientOID()).toBe(100);
+    });
+
+    it('should reset both cards to the empty state when the user confirms Yes', () => {
       component.sourcePatientOID.set(100);
       component.destinationPatientOID.set(200);
 
       component.clearPatients();
+      answerConfirmWith(true, 'Yes');
 
       expect(component.sourcePatientOID()).toBe(0);
       expect(component.destinationPatientOID()).toBe(0);
@@ -1185,21 +1195,32 @@ describe('MergePatientTabComponent', () => {
       expect(component.destinationPatient()).toBeNull();
     });
 
+    it('should NOT reset when the user answers No', () => {
+      component.sourcePatientOID.set(100);
+
+      component.clearPatients();
+      answerConfirmWith(true, 'No');
+
+      expect(component.sourcePatientOID()).toBe(100);
+    });
+
     it('should reset the source card alone when only source was picked', () => {
       component.sourcePatientOID.set(100);
 
       component.clearPatients();
+      answerConfirmWith(true, 'Yes');
 
       expect(component.sourcePatientOID()).toBe(0);
       expect(component.destinationPatientOID()).toBe(0);
     });
 
-    it('should emit stateChange', () => {
+    it('should emit stateChange once confirmed', () => {
       const emissions: unknown[] = [];
       component.stateChange.subscribe((state) => emissions.push(state));
       component.sourcePatientOID.set(100);
 
       component.clearPatients();
+      answerConfirmWith(true, 'Yes');
 
       expect(emissions.length).toBe(1);
     });

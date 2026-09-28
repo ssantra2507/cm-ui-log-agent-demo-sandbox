@@ -8,6 +8,11 @@
 /** Sidebar/modal title — also the title on every message modal this tab raises. */
 export const MERGE_PATIENT_TITLE = 'Merge Patient';
 
+/** The "Clear" button's own Yes/No confirmation, before it resets the tab. */
+export const CLEAR_CONFIRM_TITLE = 'Do you want to clear the data?';
+export const CLEAR_CONFIRM_MESSAGE =
+  'This will clear both selected patients and reset the Merge Patient tab. This cannot be undone.';
+
 /** Success toast. */
 export const MERGE_SUCCEEDED_HEADER = 'Merge Success!';
 export const MERGE_SUCCEEDED_MESSAGE = 'Patients have been merged.';

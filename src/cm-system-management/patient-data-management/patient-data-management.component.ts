@@ -1213,6 +1213,19 @@ export class PatientDataManagementComponent
    * here starts the moment ANY patient is picked on a sibling tab, complete or not — Move Encounter's own
    * source patient, picked before any destination or lock, is already enough to want that tab left alone.
    */
+  /**
+   * Last array this method returned, kept so an unchanged result can be handed back **by reference**
+   * rather than as a freshly-allocated array every call.
+   *
+   * Load-bearing, not tidiness: this method is bound as `[activeSiblingTabNames]="…()"` in the template
+   * (Record Delete's own `@Input()`), which Angular's change detection runs on every cycle. A plain
+   * `[]`/`.push()` allocation returns a new reference every time even when the *contents* have not
+   * changed, and a new reference is exactly what Angular treats as "the input changed" — so the child
+   * tab would see a constant stream of changed-input signals for a value that, in practice, is stable
+   * for almost every tick.
+   */
+  private cachedActiveTabNames: string[] = [];
+
   activePatientDataManagementTabNames(): string[] {
     const names: string[] = [];
     if ((this.encFacilityChangeState?.sourcePatientOID ?? 0) > 0) {
@@ -1229,7 +1242,13 @@ export class PatientDataManagementComponent
     if ((this.mergeEncounterState?.duplicateEncounterOID ?? 0) > 0 || (this.mergeEncounterState?.keeperEncounterOID ?? 0) > 0) {
       names.push(this.tabLabel(PatientDataManagementTabId.MergeEncounter));
     }
-    return names;
+
+    const unchanged =
+      names.length === this.cachedActiveTabNames.length && names.every((name, i) => name === this.cachedActiveTabNames[i]);
+    if (!unchanged) {
+      this.cachedActiveTabNames = names;
+    }
+    return this.cachedActiveTabNames;
   }
 
   // ---------------------------------------------------------------------------

@@ -1104,8 +1104,20 @@ describe('RecordDeleteTabComponent — CF-008 confirmation read-back', () => {
 describe('RecordDeleteTabComponent — clearPatient', () => {
   let component: RecordDeleteTabComponent;
 
+  /**
+   * Answers the "Clear this tab?" confirmation — mirrors `confirmThenDelete`'s own read-back
+   * (`messageRef.content.value === 'yes'`), not the `formsaved`-based pattern the sibling tabs use.
+   */
+  function answerClearConfirmWith(value: string | undefined): void {
+    const ref = mockBsModalService.show.calls.mostRecent().returnValue as { content: { value?: string } };
+    ref.content.value = value;
+    mockBsModalService.onHide.next();
+  }
+
   beforeEach(async () => {
     resetMocks();
+    mockBsModalService.onHide = new Subject<void>();
+    mockBsModalService.show.and.returnValue({ content: {} as { value?: string }, hide: () => undefined });
     component = (await createTab()).componentInstance;
     component.patientOID.set(THIS_PATIENT);
     component.patientLabel.set('Doe, John');
@@ -1119,18 +1131,34 @@ describe('RecordDeleteTabComponent — clearPatient', () => {
     expect(component.patientOID()).toBe(THIS_PATIENT);
   });
 
-  it('should reset the patient fields to the empty state', () => {
+  it('should show a confirmation modal and NOT reset until answered', () => {
     component.clearPatient();
+
+    expect(mockBsModalService.show).toHaveBeenCalled();
+    expect(component.patientOID()).toBe(THIS_PATIENT);
+  });
+
+  it('should reset the patient fields to the empty state when the user confirms Yes', () => {
+    component.clearPatient();
+    answerClearConfirmWith('yes');
 
     expect(component.patientOID()).toBe(0);
     expect(component.patientLabel()).toBe('');
   });
 
-  it('should clear the tree and details signals', () => {
+  it('should NOT reset when the user answers No', () => {
+    component.clearPatient();
+    answerClearConfirmWith('no');
+
+    expect(component.patientOID()).toBe(THIS_PATIENT);
+  });
+
+  it('should clear the tree and details signals once confirmed', () => {
     component.tree.set({ Nodes: [] } as any);
     component.details.set({ ColumnHeaders: [], Records: [] } as any);
 
     component.clearPatient();
+    answerClearConfirmWith('yes');
 
     expect(component.tree()).toBeNull();
     expect(component.details()).toBeNull();
@@ -1140,23 +1168,82 @@ describe('RecordDeleteTabComponent — clearPatient', () => {
     component.deletionCount.set(2);
 
     component.clearPatient();
+    answerClearConfirmWith('yes');
 
     expect(component.deletionCount()).toBe(2);
   });
 
-  it('should release the session lock unconditionally', () => {
+  it('should release the session lock once confirmed', () => {
     component.clearPatient();
+    answerClearConfirmWith('yes');
 
     expect(mockRecordDelete.releaseLock).toHaveBeenCalled();
   });
 
-  it('should emit stateChange', () => {
+  it('should emit stateChange once confirmed', () => {
     const emissions: unknown[] = [];
     component.stateChange.subscribe((state) => emissions.push(state));
 
     component.clearPatient();
+    answerClearConfirmWith('yes');
 
     expect(emissions.length).toBe(1);
+  });
+
+  // Security fix: releasing the session lock here previously left no audit record at all — a silent
+  // gap in the PHI audit trail. `logClearAccess` posts an Access exit log mirroring `logDeleteOutcome`'s
+  // own shape.
+  describe('audit trail (logClearAccess)', () => {
+    it('should post an Access exit log for the patient that was loaded, once confirmed', () => {
+      component.clearPatient();
+      answerClearConfirmWith('yes');
+
+      expect(mockAccessLogService.setAccessLogAction).toHaveBeenCalledWith(
+        AccessLogAction.Access,
+        jasmine.any(Number),
+        jasmine.anything()
+      );
+      const logged = mockAccessLogService.addAuditLog.calls.mostRecent().args[0];
+      expect(logged.FunctionCode).toBe(MidasFunctions.PTDEL);
+      expect(logged.EntryLog).toBeFalse();
+      expect(logged.DataSaved).toBeFalse();
+      expect(logged.PatientOID).toBe(THIS_PATIENT);
+    });
+
+    it('should NOT post an audit log when no patient was loaded', () => {
+      component.patientOID.set(0);
+      mockAccessLogService.addAuditLog.calls.reset();
+
+      component.clearPatient();
+      answerClearConfirmWith('yes');
+
+      expect(mockAccessLogService.addAuditLog).not.toHaveBeenCalled();
+    });
+
+    it('should NOT post an audit log when the user is not logged in', () => {
+      mockAuthenticationService.isUserLoggedIn.and.returnValue(false);
+      Object.defineProperty(mockAuthenticationService, 'loggedIn', { value: false, configurable: true });
+      mockAccessLogService.addAuditLog.calls.reset();
+
+      component.clearPatient();
+      answerClearConfirmWith('yes');
+
+      expect(mockAccessLogService.addAuditLog).not.toHaveBeenCalled();
+
+      // Restore for later tests in this file.
+      Object.defineProperty(mockAuthenticationService, 'loggedIn', { value: true, configurable: true });
+      mockAuthenticationService.isUserLoggedIn.and.returnValue(true);
+    });
+
+    it('should NOT post an audit log when accessLog.Action is null', () => {
+      mockAccessLogService.setAccessLogAction.and.returnValue({ Action: null } as any);
+      mockAccessLogService.addAuditLog.calls.reset();
+
+      component.clearPatient();
+      answerClearConfirmWith('yes');
+
+      expect(mockAccessLogService.addAuditLog).not.toHaveBeenCalled();
+    });
   });
 });
 

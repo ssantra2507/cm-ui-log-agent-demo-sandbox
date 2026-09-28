@@ -1191,6 +1191,44 @@ describe('PatientDataManagementComponent', () => {
 
       expect(component.activePatientDataManagementTabNames()).toEqual(['Change Encounter Facility', 'Move Encounter']);
     });
+
+    // Performance regression test: this is bound as a template `@Input()` on Record Delete, evaluated
+    // every change-detection cycle — a fresh array on every call would make Angular treat the input as
+    // "changed" on every tick even when nothing actually changed.
+    describe('reference stability (template @Input binding)', () => {
+      it('should return the SAME array reference across calls when nothing changed', () => {
+        create();
+        component.ngOnInit();
+
+        const first = component.activePatientDataManagementTabNames();
+        const second = component.activePatientDataManagementTabNames();
+
+        expect(second).toBe(first);
+      });
+
+      it('should return a NEW array reference once the active tabs actually change', () => {
+        create();
+        component.ngOnInit();
+        const before = component.activePatientDataManagementTabNames();
+
+        component.onEncFacilityChangeStateChange({ ...emptyEncFacilityChangeState(), sourcePatientOID: 100 });
+        const after = component.activePatientDataManagementTabNames();
+
+        expect(after).not.toBe(before);
+        expect(after).toEqual(['Change Encounter Facility']);
+      });
+
+      it('should return the SAME reference again once the new state settles', () => {
+        create();
+        component.ngOnInit();
+        component.onEncFacilityChangeStateChange({ ...emptyEncFacilityChangeState(), sourcePatientOID: 100 });
+        const first = component.activePatientDataManagementTabNames();
+
+        const second = component.activePatientDataManagementTabNames();
+
+        expect(second).toBe(first);
+      });
+    });
   });
 
   describe('onMoveEncounterStateChange', () => {

@@ -38,6 +38,8 @@ import { PdmRecordCardComponent } from '../../components/pdm-record-card.compone
 import { MergeEncounterState } from '../../models/patient-data-management-tab';
 import { findOpenPatientExplorerPill } from './explorer-open-gate';
 import {
+  CLEAR_CONFIRM_MESSAGE,
+  CLEAR_CONFIRM_TITLE,
   DIFFERENT_PATIENT_MESSAGE,
   DUPLICATE_LOOKUP_TITLE,
   EXPLORER_OPEN_MESSAGE,
@@ -382,16 +384,30 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
   }
 
   /**
-   * "Clear" — resets this tab back to its own empty state, releasing the merge lock first if held.
-   *
-   * No confirmation, matching "Change patient"'s own unconfirmed, immediate behaviour — clearing is
-   * non-destructive (nothing has been merged yet) and symmetric with `applyPatientPick`'s own reset of
-   * every downstream field on a re-pick.
+   * "Clear" — confirms with the user (Yes/No) before resetting this tab back to its own empty state,
+   * releasing the merge lock first if held.
    */
   clearPatient(): void {
     if (this.isInquiry) {
       return;
     }
+    this.openMessage(CLEAR_CONFIRM_TITLE, CLEAR_CONFIRM_MESSAGE, MessageIcon.warning, [
+      { text: 'No', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+      { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
+    ])
+      .pipe(take(1))
+      .subscribe(() => {
+        if (this.messageRef?.content?.formsaved && this.messageRef?.content?.value === 'Yes') {
+          this.performClearPatient();
+        }
+      });
+  }
+
+  /**
+   * Resets this tab back to its own empty state, releasing the merge lock first if held. Symmetric with
+   * `applyPatientPick`'s own reset of every downstream field on a re-pick.
+   */
+  private performClearPatient(): void {
     this.releaseMergeLock();
     this.applyState(emptyMergeEncounterState());
     this.emitState();

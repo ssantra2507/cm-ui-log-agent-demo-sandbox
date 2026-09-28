@@ -33,6 +33,11 @@
  *  action. `Authority: Codebase standard`. */
 export const RECORD_DELETE_TITLE = 'Record Delete';
 
+/** The "Clear" button's own Yes/No confirmation, before it resets the tab. */
+export const CLEAR_CONFIRM_TITLE = 'Do you want to clear the data?';
+export const CLEAR_CONFIRM_MESSAGE =
+  'This will clear the selected patient and reset the Record Delete tab. This cannot be undone.';
+
 // ---------------------------------------------------------------------------
 // Standing warning — added, no legacy counterpart (D-3)
 // ---------------------------------------------------------------------------

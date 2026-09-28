@@ -60,6 +60,8 @@ import {
 } from './delete-scope';
 import {
   activeSiblingTabsMessage,
+  CLEAR_CONFIRM_MESSAGE,
+  CLEAR_CONFIRM_TITLE,
   DELETE_SUCCEEDED_HEADER,
   DELETE_TRANSPORT_ERROR_HEADER,
   DELETE_TRANSPORT_ERROR_MESSAGE,
@@ -454,20 +456,42 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
   }
 
   /**
-   * "Clear" — resets this tab back to its own default (empty) state. The same target
-   * `emptyRecordDeleteState()` a successful whole-patient delete already resets to (`onDeleteSucceeded`
-   * below), but reachable directly by the user rather than only as a side effect of a delete succeeding.
+   * "Clear" — confirms with the user first (Yes/No, defaulting to No, matching this tab's other
+   * confirmations — see {@link confirmThenDelete}), then resets this tab back to its own default (empty)
+   * state.
+   */
+  clearPatient(): void {
+    if (this.isInquiry) {
+      return;
+    }
+
+    const onHide = this.openMessage(CLEAR_CONFIRM_TITLE, CLEAR_CONFIRM_MESSAGE, MessageIcon.warning, [
+      { text: 'No', value: 'no', buttonType: MessageButtonType.primary, action: MessageAction.close },
+      { text: 'Yes', value: 'yes', buttonType: MessageButtonType.secondary, action: MessageAction.save },
+    ]);
+
+    const confirmSubscription = onHide?.subscribe(() => {
+      confirmSubscription?.unsubscribe();
+      if (this.messageRef?.content?.value === 'yes') {
+        this.performClearPatient();
+      }
+    });
+  }
+
+  /**
+   * Resets this tab back to its own default (empty) state. The same target `emptyRecordDeleteState()` a
+   * successful whole-patient delete already resets to (`onDeleteSucceeded` below), but reachable directly
+   * by the user rather than only as a side effect of a delete succeeding.
    *
    * `deletionCount` is preserved across the reset for the same reason `onDeleteSucceeded` preserves it:
    * it gates entry-log ownership for the rest of this pill's life, unrelated to whether the user is
    * looking at a patient right now. The session lock is released unconditionally — cheap and always
    * safe, since the server routine is session-keyed and a no-op when nothing is held.
    */
-  clearPatient(): void {
-    if (this.isInquiry) {
-      return;
-    }
+  private performClearPatient(): void {
+    const patientOID = this.patientOID();
     this.releaseSessionLock();
+    this.logClearAccess(patientOID);
     const deletionCount = this.deletionCount();
     this.applyState(emptyRecordDeleteState());
     this.deletionCount.set(deletionCount);
@@ -475,6 +499,42 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
     this.details.set(null);
     this.emitState();
     this.cd.detectChanges();
+  }
+
+  /**
+   * Audit trail for the session lock `clearPatient()` releases.
+   *
+   * Mirrors `logDeleteOutcome`'s own Access exit log (`EntryLog: false`, `DataSaved: false`) — clearing
+   * ends this session's engagement with the loaded patient's PHI exactly as a failed delete attempt
+   * would, without a delete having happened. HIPAA's audit requirement is about the PHI touch itself, not
+   * only about a completed delete, so a lock release with no accompanying record here would be a silent
+   * gap in the trail. `patientOID` is captured by the caller *before* `applyState(emptyRecordDeleteState())`
+   * zeroes it — this method never reads the signal itself.
+   *
+   * Not routed through `subSink`, for the same reason as `logDeleteOutcome`/`releaseSessionLock`: the
+   * lock release this documents already happened regardless of whether the tab survives, so the record
+   * of it must not be cancelled by a teardown that runs a moment later.
+   */
+  private logClearAccess(patientOID: number): void {
+    if (!(patientOID > 0) || !this.isLoggedIn()) {
+      return;
+    }
+
+    const accessLog = this.accessLogService.setAccessLogAction(AccessLogAction.Access, this.entryAccessLogID, GetDefaultAccessLog());
+    accessLog.FunctionCode = MidasFunctions.PTDEL;
+    accessLog.OID = this.entryAccessLogID;
+    accessLog.EntryLog = false;
+    accessLog.DataSaved = false;
+    accessLog.PatientOID = patientOID;
+    accessLog.EncounterOID = 0;
+
+    if (accessLog.Action === null) {
+      return;
+    }
+
+    this.accessLogService.addAuditLog(accessLog).subscribe({
+      error: (err) => console.error('Error adding clear-patient audit log', err),
+    });
   }
 
   /**
@@ -646,11 +706,9 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
             this.emitState();
           }
         } else {
-          // First arrival on this patient. Select the `Encounters` node so the episode pane has content,
-          // which is what `pt-explorer.component.ts:625-645` does eagerly while it builds the tree. Without
-          // it the pane read "There are no items to show in this view." before the user had clicked
-          // anything — reported from the live app as "data not loading". D-8's explicit empty state still
-          // covers the genuinely-empty case; this stops it standing in for "nothing selected yet".
+          // First arrival on this patient. Selects the patient root by default (requirement change —
+          // see `selectDefaultNode()`'s own doc comment), so the pane is never blank before the user has
+          // clicked anything.
           this.recordTree?.selectDefaultNode();
         }
         this.cd.detectChanges();
