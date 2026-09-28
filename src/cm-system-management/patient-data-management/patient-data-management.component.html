@@ -246,8 +246,7 @@
       @if (
         isTabActive(TabId.ChangeEncounterFacility) ||
         isTabActive(TabId.MoveEncounter) ||
-        isTabActive(TabId.MergeEncounter) ||
-        isTabActive(TabId.MergePatient)
+        isTabActive(TabId.MergeEncounter)
       ) {
         <cm-form-footer
           [mode]="isInquiryMode ? 'inquiry' : 'edit'"
@@ -348,5 +347,24 @@
         [attr.data-testid]="testIds.footer"
       ></cm-form-footer>
     </div>
+  }
+
+  <!-- 
+  **Merge Patient (18.26a) shares this footer with its own configuration.** Like Merge Encounter,
+  its action has no sidebar, so the footer IS its trigger: `[showSaveClose]="true"` with the caption
+  "Merge patient". The button is always enabled in edit mode (disabled only by inquiry mode for READ-ONLY),
+  with validation happening at click time rather than disabling the button. Still no plain Save
+  (`[showSave]="false"`) — the merge is atomic and irreversible.
+  -->
+  @if (isTabActive(TabId.MergePatient)) {
+    <cm-form-footer
+      [mode]="isInquiryMode ? 'inquiry' : 'edit'"
+      [showSave]="false"
+      [showSaveClose]="true"
+      [labels]="{ cancel: 'Cancel', save: 'Save', saveClose: 'Merge patient', close: 'Close' }"
+      (save)="onSave($event)"
+      (cancelled)="onCancel()"
+      [attr.data-testid]="testIds.footer"
+    ></cm-form-footer>
   }
 </div>

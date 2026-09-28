@@ -455,10 +455,9 @@ export class PatientDataManagementComponent
   }
 
   /**
-   * There is still no footer Save — the only way this is reached is the base's `cancelForm`'s own
-   * "Save Changes" button, when the user tries to leave the page (Cancel, pill close) while a
-   * destination patient is picked. Performs the same atomic Move the panel's own Move Encounter button
-   * does; there is nothing else on this screen a generic Save could mean.
+   * Handles the Unsaved Changes modal's "Save Changes" button when the user tries to leave the page
+   * (Cancel, pill close) with pending edits. Direct footer button clicks are routed in `onSave()` instead,
+   * which dispatches by active tab so validation errors show correctly even when nothing is selected.
    *
    * A no-op when the tab is not mounted, which cannot happen through the modal (the modal only shows
    * when `theForm.dirty`, which is only ever set once the tab exists to report a destination pick) but
@@ -567,24 +566,34 @@ export class PatientDataManagementComponent
    * via `[showSave]="false"`), `null` = a split-button option (none here). Mirrors
    * `SystemSecurityComponent.onSave` — `saveForm()` takes no argument because the Move Encounter
    * action is atomic; there is no "stay open after Move" state to distinguish.
+   *
+   * Routes to the correct tab's action based on which tab is active, so each tab can show its own
+   * validation errors even when nothing is selected.
    */
   onSave(saveAndClose: boolean | null): void {
     if (saveAndClose === null) {
       return;
     }
-    // Record Delete's footer puts `Delete` in the same `saveClose` slot, so it arrives here too — and it
-    // must never reach `saveForm()`, which unconditionally performs a *Move Encounter*. Dispatching on
-    // the active tab, rather than on `saveAndClose`, is what keeps the two apart: both tabs send `true`.
+
+    // Route to the active tab's method directly so validation errors show correctly
     if (this.isTabActive(PatientDataManagementTabId.RecordDelete)) {
       this.recordDeleteTabComponent?.requestDelete();
       return;
     }
     // Footer "Merge encounter" button — closeOnSuccess:false so the reconciliation notice (D-13)
     // survives. The Unsaved-Changes "Save Changes" path uses saveForm() → mergeEncounter(true).
+
+    if (this.isTabActive(PatientDataManagementTabId.MergePatient)) {
+      this.mergePatientTabComponent?.mergePatient(false);
+      return;
+    }
+
     if (this.isTabActive(PatientDataManagementTabId.MergeEncounter)) {
       this.mergeEncounterTabComponent?.mergeEncounter(false);
       return;
     }
+
+    // For Move Encounter or other tabs, use saveForm which handles Unsaved Changes flow
     this.saveForm();
   }
 

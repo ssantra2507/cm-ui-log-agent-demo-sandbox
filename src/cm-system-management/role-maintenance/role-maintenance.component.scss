@@ -1,0 +1,307 @@
+@use 'src/cm-app/commonmixins' as *;
+@import '@symplr-ux/alloy-icons/dist/icons.css';
+
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+}
+
+.role-maintenance-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  padding: 1rem 3.5rem 0;
+  background-color: var(--alloy-alias-color-background-default, #f5f8fa);
+}
+
+.role-maintenance-content {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  gap: 0.5rem;
+}
+
+// Content card — bordered container matching Dictionary Maintenance / Scheduled Reports pattern.
+// Everything except the page title, Help button and the footer action bar sits inside this border.
+// flex: 1 1 auto so the card fills the space between the header and footer — no empty band.
+.role-content-card {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 0.75rem 1.75rem;
+  border: 0.063rem solid var(--alloy-alias-color-border-subtle, #c0c7cf);
+  border-radius: 4px;
+  background: var(--alloy-alias-color-background-light, #fff);
+  gap: 0.5rem;
+}
+
+// Page header
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex: 0 0 auto;
+
+  .page-title {
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: var(--alloy-alias-color-text-strong);
+    line-height: 1.2;
+    margin: 0;
+  }
+
+  .page-actions {
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+}
+
+.read-only-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--alloy-alias-color-text-warning, #b8860b);
+  background: var(--alloy-alias-color-surface-warning, #fff8e1);
+  border: 1px solid var(--alloy-alias-color-border-warning, #f0c36d);
+  border-radius: 4px;
+  padding: 4px 10px;
+}
+
+// Instruction text
+.instruction-text {
+  color: var(--alloy-alias-color-text-secondary, #5a6872);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  margin: 0;
+  flex: 0 0 auto;
+}
+
+// Search toolbar
+.search-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex: 0 0 auto;
+}
+
+.search-field {
+  flex: 0 1 320px;
+}
+
+.search-input-wrapper {
+  position: relative;
+}
+
+.search-icon {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--alloy-alias-color-text-secondary, #5a6872);
+  font-size: 16px;
+  pointer-events: none;
+}
+
+.search-input {
+  width: 100%;
+  padding: 8px 34px 8px 34px;
+  border: 1px solid var(--alloy-alias-color-border-default, #dde1e6);
+  border-radius: 4px;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  outline: none;
+  transition: border-color 0.15s;
+
+  &:focus {
+    border-color: var(--alloy-alias-color-border-focus, #2d7d8e);
+    box-shadow: 0 0 0 1px var(--alloy-alias-color-border-focus, #2d7d8e);
+  }
+
+  &:disabled {
+    background: var(--alloy-alias-color-surface-disabled, #f4f4f4);
+    cursor: not-allowed;
+  }
+
+  &::placeholder {
+    color: var(--alloy-alias-color-text-placeholder, #a2a9b0);
+  }
+}
+
+.search-clear-btn {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 2px;
+  color: var(--alloy-alias-color-text-secondary, #5a6872);
+
+  &:hover {
+    color: var(--alloy-alias-color-text-primary, #161616);
+  }
+}
+
+.selected-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--alloy-alias-color-text-on-brand, #ffffff);
+  background: var(--alloy-alias-color-surface-brand, #2d7d8e);
+  border-radius: 12px;
+  padding: 4px 12px;
+  white-space: nowrap;
+}
+
+// Column widths
+.checkbox-col {
+  width: 3rem;
+  text-align: center;
+}
+
+.role-id-col {
+  width: 10rem;
+}
+
+.last-reset-col {
+  width: 13rem;
+}
+
+// Checkbox styling
+input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--alloy-alias-color-text-brand, #2d7d8e);
+  cursor: pointer;
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+}
+
+// ── p-table grid container ──────────────────────────────────────────────────
+// Pagination handles overflow (10 rows per page), so the grid sizes to its
+// content — no internal scrollbar needed.  The scrollableGrid mixin forces
+// `height: 100%` on every flex level, which makes the table fill its parent
+// and clip rows; the overrides below let the table grow to fit all 10 rows.
+.role-grid-table {
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 auto;
+  min-width: 0;
+  min-height: 0;
+
+  @include scrollableGrid('role-maintenance-grid');
+
+  // Undo the mixin's height: 100% so the table sizes to content, not the container.
+  p-table {
+    height: auto !important;
+  }
+
+  ::ng-deep .p-datatable.role-maintenance-grid {
+    height: auto !important;
+
+    .p-datatable-wrapper {
+      height: auto !important;
+      overflow-y: hidden !important;
+    }
+  }
+}
+
+// ── Column separator (same as cm-app-grid / document-list) ──────────────────
+.border-gap {
+  border-right-width: 0.125rem !important;
+}
+
+.border-space-between {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background-color: var(--alloy-comp-color-table-border-light, #e8eef4);
+}
+
+// ── Focus ring on cells (same as cm-app-grid) ──────────────────────────────
+.table-selector {
+  ::ng-deep {
+    td:focus {
+      border: 1px dotted var(--alloy-comp-color-action-tertiarycta-border-focus) !important;
+    }
+  }
+}
+
+// ── Grid styling (scoped under styleClass="role-maintenance-grid") ──────────
+.role-grid-table ::ng-deep .p-datatable.role-maintenance-grid {
+  width: 62%;
+
+  // Force the table to fill the full container width
+  .p-datatable-table {
+    width: 100% !important;
+    table-layout: fixed !important;
+  }
+
+  // Text ellipsis for long cell content
+  td.text-ellipsis {
+    max-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  // Hide PrimeNG's default sort icon and badge — we use custom <i> icons via float-end
+  .p-sortable-column-icon,
+  .p-sortable-column-badge {
+    display: none !important;
+  }
+
+  // Body rows
+  .p-datatable-tbody > tr {
+    cursor: pointer;
+
+    &:hover > td,
+    &.row-selected > td {
+      background-color: var(--alloy-comp-color-table-background-light) !important;
+    }
+  }
+
+  // Empty state
+  .p-datatable-emptymessage > td {
+    text-align: center;
+    padding: 3rem 1.5rem !important;
+    font-size: 0.875rem;
+    color: var(--alloy-alias-color-text-subtle, #6b7c93);
+  }
+}
+
+// Footer bar — sits directly below the card. The card's flex: 1 1 auto fills the
+// remaining space so there is no gap between the card border and the footer.
+.role-maintenance-footer {
+  flex: 0 0 auto;
+  margin: 0 -3.5rem;
+  padding: 0 3.5rem;
+
+  // layout.component.scss stretches .global-actions to 100vw for fixed footers;
+  // this one is in-flow so override to prevent buttons going under the side panel.
+  &.global-actions {
+    width: auto;
+  }
+}
+
+.bottom-buttons {
+  border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
+}
