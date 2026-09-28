@@ -54,7 +54,9 @@ export class ModuleConflictService {
   }
 
   /**
-   * Checks whether any open pill has a componentKey starting with the given prefix.
+   * Checks whether any open pill has a componentKey matching the given function code.
+   * Matches either an exact key (e.g. `ROLEMT`) or a pipe-delimited key
+   * whose first segment equals the prefix (e.g. `USEDFN|123|456|789`).
    */
   private isModuleOpen(keyPrefix: string): boolean {
     const items = this.openItemsService?.cmItemList?.OpenItems;
@@ -62,7 +64,10 @@ export class ModuleConflictService {
       return false;
     }
     return items.some(
-      (item) => item && !item.isHidden && item.componentKey?.startsWith(keyPrefix)
+      (item) =>
+        item &&
+        !item.isHidden &&
+        (item.componentKey === keyPrefix || item.componentKey?.startsWith(keyPrefix + '|'))
     );
   }
 }

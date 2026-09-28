@@ -46,7 +46,7 @@ describe('ModuleConflictService', () => {
     it('should return true when User Definition is open', () => {
       mockOpenitemsService.cmItemList = {
         OpenItems: [
-          { componentKey: 'USEDFN-123', isHidden: false } as CMComponent,
+          { componentKey: 'USEDFN|123', isHidden: false } as CMComponent,
         ],
       } as any;
       expect(service.isRoleMaintenanceBlocked()).toBeTrue();
@@ -55,7 +55,7 @@ describe('ModuleConflictService', () => {
     it('should return true when Role Definition is open', () => {
       mockOpenitemsService.cmItemList = {
         OpenItems: [
-          { componentKey: 'ROLEDFN-456', isHidden: false } as CMComponent,
+          { componentKey: 'ROLEDFN|456', isHidden: false } as CMComponent,
         ],
       } as any;
       expect(service.isRoleMaintenanceBlocked()).toBeTrue();
@@ -64,8 +64,8 @@ describe('ModuleConflictService', () => {
     it('should return true when both User Definition and Role Definition are open', () => {
       mockOpenitemsService.cmItemList = {
         OpenItems: [
-          { componentKey: 'USEDFN-123', isHidden: false } as CMComponent,
-          { componentKey: 'ROLEDFN-456', isHidden: false } as CMComponent,
+          { componentKey: 'USEDFN|123', isHidden: false } as CMComponent,
+          { componentKey: 'ROLEDFN|456', isHidden: false } as CMComponent,
         ],
       } as any;
       expect(service.isRoleMaintenanceBlocked()).toBeTrue();
@@ -74,7 +74,7 @@ describe('ModuleConflictService', () => {
     it('should return false when User Definition is hidden', () => {
       mockOpenitemsService.cmItemList = {
         OpenItems: [
-          { componentKey: 'USEDFN-123', isHidden: true } as CMComponent,
+          { componentKey: 'USEDFN|123', isHidden: true } as CMComponent,
         ],
       } as any;
       expect(service.isRoleMaintenanceBlocked()).toBeFalse();
@@ -83,7 +83,7 @@ describe('ModuleConflictService', () => {
     it('should return false when Role Definition is hidden', () => {
       mockOpenitemsService.cmItemList = {
         OpenItems: [
-          { componentKey: 'ROLEDFN-456', isHidden: true } as CMComponent,
+          { componentKey: 'ROLEDFN|456', isHidden: true } as CMComponent,
         ],
       } as any;
       expect(service.isRoleMaintenanceBlocked()).toBeFalse();
@@ -112,6 +112,24 @@ describe('ModuleConflictService', () => {
       mockOpenitemsService.cmItemList = {
         OpenItems: [
           { componentKey: undefined, isHidden: false } as any,
+        ],
+      } as any;
+      expect(service.isRoleMaintenanceBlocked()).toBeFalse();
+    });
+
+    it('should return true when componentKey exactly matches USEDFN with no pipe suffix', () => {
+      mockOpenitemsService.cmItemList = {
+        OpenItems: [
+          { componentKey: 'USEDFN', isHidden: false } as CMComponent,
+        ],
+      } as any;
+      expect(service.isRoleMaintenanceBlocked()).toBeTrue();
+    });
+
+    it('should return false when componentKey uses dash separator instead of pipe', () => {
+      mockOpenitemsService.cmItemList = {
+        OpenItems: [
+          { componentKey: 'USEDFN-123', isHidden: false } as CMComponent,
         ],
       } as any;
       expect(service.isRoleMaintenanceBlocked()).toBeFalse();
@@ -156,7 +174,7 @@ describe('ModuleConflictService', () => {
       mockOpenitemsService.cmItemList = {
         OpenItems: [
           { componentKey: 'HOME', isHidden: false } as CMComponent,
-          { componentKey: 'USEDFN-123', isHidden: false } as CMComponent,
+          { componentKey: 'USEDFN|123', isHidden: false } as CMComponent,
         ],
       } as any;
       expect(service.isRoleMaintenanceOpen()).toBeFalse();
@@ -180,10 +198,10 @@ describe('ModuleConflictService', () => {
       expect(service.isRoleMaintenanceOpen()).toBeFalse();
     });
 
-    it('should use startsWith matching for ROLEMT key', () => {
+    it('should match pipe-delimited ROLEMT key', () => {
       mockOpenitemsService.cmItemList = {
         OpenItems: [
-          { componentKey: 'ROLEMT-INSTANCE-1', isHidden: false } as CMComponent,
+          { componentKey: 'ROLEMT|INSTANCE|1', isHidden: false } as CMComponent,
         ],
       } as any;
       expect(service.isRoleMaintenanceOpen()).toBeTrue();
@@ -209,7 +227,7 @@ describe('ModuleConflictService', () => {
     it('should return "User Definition" when User Definition is open', () => {
       mockOpenitemsService.cmItemList = {
         OpenItems: [
-          { componentKey: 'USEDFN-123', isHidden: false } as CMComponent,
+          { componentKey: 'USEDFN|123', isHidden: false } as CMComponent,
         ],
       } as any;
       expect(service.getBlockingModuleName()).toBe('User Definition');
@@ -218,7 +236,7 @@ describe('ModuleConflictService', () => {
     it('should return "Role Definition" when Role Definition is open', () => {
       mockOpenitemsService.cmItemList = {
         OpenItems: [
-          { componentKey: 'ROLEDFN-456', isHidden: false } as CMComponent,
+          { componentKey: 'ROLEDFN|456', isHidden: false } as CMComponent,
         ],
       } as any;
       expect(service.getBlockingModuleName()).toBe('Role Definition');
@@ -227,8 +245,8 @@ describe('ModuleConflictService', () => {
     it('should return "User Definition" when both User Definition and Role Definition are open', () => {
       mockOpenitemsService.cmItemList = {
         OpenItems: [
-          { componentKey: 'USEDFN-123', isHidden: false } as CMComponent,
-          { componentKey: 'ROLEDFN-456', isHidden: false } as CMComponent,
+          { componentKey: 'USEDFN|123', isHidden: false } as CMComponent,
+          { componentKey: 'ROLEDFN|456', isHidden: false } as CMComponent,
         ],
       } as any;
       expect(service.getBlockingModuleName()).toBe('User Definition');
@@ -237,8 +255,8 @@ describe('ModuleConflictService', () => {
     it('should return null when blocking modules are hidden', () => {
       mockOpenitemsService.cmItemList = {
         OpenItems: [
-          { componentKey: 'USEDFN-123', isHidden: true } as CMComponent,
-          { componentKey: 'ROLEDFN-456', isHidden: true } as CMComponent,
+          { componentKey: 'USEDFN|123', isHidden: true } as CMComponent,
+          { componentKey: 'ROLEDFN|456', isHidden: true } as CMComponent,
         ],
       } as any;
       expect(service.getBlockingModuleName()).toBeNull();
@@ -278,7 +296,7 @@ describe('ModuleConflictService', () => {
       mockOpenitemsService.cmItemList = {
         OpenItems: [
           { componentKey: 'HOME', isHidden: false } as CMComponent,
-          { componentKey: 'USEDFN-123', isHidden: true } as CMComponent,
+          { componentKey: 'USEDFN|123', isHidden: true } as CMComponent,
           { componentKey: 'DASHBOARD', isHidden: false } as CMComponent,
         ],
       } as any;
@@ -290,7 +308,7 @@ describe('ModuleConflictService', () => {
       mockOpenitemsService.cmItemList = {
         OpenItems: [
           { componentKey: 'ROLEMT', isHidden: false } as CMComponent,
-          { componentKey: 'USEDFN-123', isHidden: false } as CMComponent,
+          { componentKey: 'USEDFN|123', isHidden: false } as CMComponent,
         ],
       } as any;
       expect(service.isRoleMaintenanceOpen()).toBeTrue();

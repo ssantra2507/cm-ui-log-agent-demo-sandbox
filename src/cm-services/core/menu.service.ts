@@ -17,6 +17,9 @@ import { Navigation } from 'src/cm-core/classes/navigation';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { MidasUser } from 'src/cm-model/public-api';
 import { SmartReportService } from 'src/cm-services/reporting/smart-report.service';
+import { ModuleConflictService } from 'src/cm-services/app/module-conflict.service';
+import { MessageComponent, MessageIcon, MessageButtonType, MessageAction } from 'src/cm-core/modal/message/message.component';
+import { MidasFunctions } from 'projects/cm-midas-api';
 import { SessionStorageService } from './session-storage.service';
 import { ToastNotificationService } from './toast-notification.service';
 
@@ -59,7 +62,8 @@ export class MenuService {
     protected toastService: ToastNotificationService,
     private authService: AuthService,
     private sessionStorage: SessionStorageService,
-    private smartReportService: SmartReportService
+    private smartReportService: SmartReportService,
+    private moduleConflictService: ModuleConflictService
   ) {
     this.cmFunctions = new CareManagementFunctions();
     this.authenticationService.logoutEvent.subscribe(() => {
@@ -459,6 +463,25 @@ export class MenuService {
    */
   public openDefaultRouteFunction(cmFunction: CMFunction): void {
     let functionCode = cmFunction?.FunctionCode;
+
+    // Block Role Maintenance if User/Role Definition is currently open
+    if (functionCode === MidasFunctions.ROLEMT && this.moduleConflictService.isRoleMaintenanceBlocked()) {
+      const blocker = this.moduleConflictService.getBlockingModuleName();
+      const modalOptions = Utilities.getModalOptions<MessageComponent>(
+        {
+          title: 'Role Maintenance blocked',
+          message: `${blocker} is currently open.`,
+          icon: MessageIcon.lock,
+          responseButtons: [
+            { text: 'Close', value: 'close', buttonType: MessageButtonType.primary, action: MessageAction.close },
+          ],
+        },
+        'message-dialog'
+      );
+      this.modalService.show(MessageComponent, modalOptions);
+      return;
+    }
+
     if (functionCode && cmFunction.AlternateFunctionCodes?.length > 0) {
       if (!this.authenticationService.hasFunctionOrWorklistFunctionSecurity(functionCode, true, false, false, false)) {
         const altCode = cmFunction.AlternateFunctionCodes.find((code) =>

@@ -6,10 +6,10 @@ import { NgxSpinnerService } from 'ngx-spinner';
 import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 import { RoleMaintenanceComponent } from './role-maintenance.component';
 import { RoleMaintenanceService } from 'src/cm-services/core/role-maintenance.service';
-import { ModuleConflictService } from 'src/cm-services/app/module-conflict.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
-import { OpenitemsService, PatientService } from 'src/cm-services/public-api';
+import { AuthenticationService, OpenitemsService, PatientService, LockingService } from 'src/cm-services/public-api';
+import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { HelpService } from 'src/cm-help/service/help.service';
 import {
@@ -28,7 +28,9 @@ describe('RoleMaintenanceComponent', () => {
   let mockRouter: jasmine.SpyObj<Router>;
   let mockModalService: jasmine.SpyObj<BsModalService>;
   let mockRoleMaintenanceService: jasmine.SpyObj<RoleMaintenanceService>;
-  let mockModuleConflictService: jasmine.SpyObj<ModuleConflictService>;
+  let mockLockingService: jasmine.SpyObj<LockingService>;
+  let mockAccessLogService: jasmine.SpyObj<AccessLogService>;
+  let mockAuthenticationService: jasmine.SpyObj<AuthenticationService>;
   let mockToastService: jasmine.SpyObj<ToastNotificationService>;
   let mockSpinnerService: jasmine.SpyObj<NgxSpinnerService>;
   let mockHelpService: jasmine.SpyObj<HelpService>;
@@ -43,6 +45,7 @@ describe('RoleMaintenanceComponent', () => {
       { RoleID: 'NURS', RoleName: 'Nursing Staff', LastReset: '2026-09-20T10:30:00Z' },
       { RoleID: 'PHYS', RoleName: 'Physician', LastReset: '2026-08-15T14:20:00Z' },
     ],
+    TotalCount: 3,
     LockID: 12345,
     LockMessage: '',
   };
@@ -63,10 +66,13 @@ describe('RoleMaintenanceComponent', () => {
       'getRoles',
       'resetRoleSecurity',
     ]);
-    mockModuleConflictService = jasmine.createSpyObj('ModuleConflictService', [
-      'isRoleMaintenanceBlocked',
-      'getBlockingModuleName',
-    ]);
+    mockLockingService = jasmine.createSpyObj('LockingService', ['removeLock']);
+    mockAccessLogService = jasmine.createSpyObj('AccessLogService', ['addAuditLog']);
+    mockAccessLogService.addAuditLog.and.returnValue(of(123));
+    mockAuthenticationService = jasmine.createSpyObj('AuthenticationService', ['isUserLoggedIn'], {
+      loggedIn: true,
+    });
+    mockAuthenticationService.isUserLoggedIn.and.returnValue(true);
     mockToastService = jasmine.createSpyObj('ToastNotificationService', [
       'genericToast',
       'ErrorToast',
@@ -118,8 +124,6 @@ describe('RoleMaintenanceComponent', () => {
 
     // Default spy return values
     mockRoleMaintenanceService.getRoles.and.returnValue(of(mockGetResponse));
-    mockModuleConflictService.isRoleMaintenanceBlocked.and.returnValue(false);
-    mockModuleConflictService.getBlockingModuleName.and.returnValue(null);
 
     await TestBed.configureTestingModule({
       imports: [RoleMaintenanceComponent],
@@ -127,7 +131,9 @@ describe('RoleMaintenanceComponent', () => {
         { provide: Router, useValue: mockRouter },
         { provide: BsModalService, useValue: mockModalService },
         { provide: RoleMaintenanceService, useValue: mockRoleMaintenanceService },
-        { provide: ModuleConflictService, useValue: mockModuleConflictService },
+        { provide: LockingService, useValue: mockLockingService },
+        { provide: AccessLogService, useValue: mockAccessLogService },
+        { provide: AuthenticationService, useValue: mockAuthenticationService },
         { provide: ToastNotificationService, useValue: mockToastService },
         { provide: NgxSpinnerService, useValue: mockSpinnerService },
         { provide: HelpService, useValue: mockHelpService },
@@ -152,6 +158,10 @@ describe('RoleMaintenanceComponent', () => {
       expect(component.allRoles).toEqual([]);
     });
 
+    it('should have empty filteredRoles array', () => {
+      expect(component.filteredRoles).toEqual([]);
+    });
+
     it('should have empty displayedRoles array', () => {
       expect(component.displayedRoles).toEqual([]);
     });
@@ -164,24 +174,36 @@ describe('RoleMaintenanceComponent', () => {
       expect(component.searchText).toBe('');
     });
 
-    it('should have sortField as RoleID', () => {
-      expect(component.sortField).toBe('RoleID');
+    it('should have empty sortField', () => {
+      expect(component.sortField).toBe('');
     });
 
     it('should have sortOrder as 1 (ascending)', () => {
       expect(component.sortOrder).toBe(1);
     });
 
-    it('should have readOnly as false', () => {
-      expect(component.readOnly).toBe(false);
-    });
-
-    it('should have blockingModuleName as null', () => {
-      expect(component.blockingModuleName).toBeNull();
-    });
-
     it('should have loading as true', () => {
       expect(component.loading).toBe(true);
+    });
+
+    it('should have initialized as false', () => {
+      expect(component.initialized).toBe(false);
+    });
+
+    it('should have currentPage as 1', () => {
+      expect(component.currentPage).toBe(1);
+    });
+
+    it('should have pageSize as 10', () => {
+      expect(component.pageSize).toBe(10);
+    });
+
+    it('should have totalCount as 0', () => {
+      expect(component.totalCount).toBe(0);
+    });
+
+    it('should have totalPages as 0', () => {
+      expect(component.totalPages).toBe(0);
     });
   });
 
@@ -191,25 +213,8 @@ describe('RoleMaintenanceComponent', () => {
       expect(mockPatientService.clearPatient).toHaveBeenCalled();
     });
 
-    it('should navigate to return route when Role Maintenance is blocked', () => {
-      mockModuleConflictService.isRoleMaintenanceBlocked.and.returnValue(true);
-      mockModuleConflictService.getBlockingModuleName.and.returnValue('User Definition');
-
+    it('should call getRoles on init', () => {
       component.ngOnInit();
-
-      expect(mockToastService.genericToast).toHaveBeenCalledWith(
-        'Role Maintenance blocked',
-        jasmine.stringContaining('User Definition'),
-        'warning'
-      );
-      expect(mockRouter.navigate).toHaveBeenCalledWith(['/home']);
-    });
-
-    it('should load roles when not blocked', () => {
-      mockModuleConflictService.isRoleMaintenanceBlocked.and.returnValue(false);
-
-      component.ngOnInit();
-
       expect(mockRoleMaintenanceService.getRoles).toHaveBeenCalled();
     });
 
@@ -217,6 +222,9 @@ describe('RoleMaintenanceComponent', () => {
       const storedData: RoleMaintenanceStorageEntity = {
         selectedRoleIDs: ['ADMN', 'NURS'],
         searchText: 'test search',
+        currentPage: 2,
+        pageSize: 25,
+        allRoles: mockGetResponse.Roles,
       };
       spyOn(component as any, 'getOrInitializePill').and.returnValue(true);
       spyOn(component as any, 'getStoredData').and.returnValue(storedData);
@@ -230,6 +238,9 @@ describe('RoleMaintenanceComponent', () => {
       const storedData: RoleMaintenanceStorageEntity = {
         selectedRoleIDs: ['ADMN', 'NURS', 'PHYS'],
         searchText: '',
+        currentPage: 1,
+        pageSize: 10,
+        allRoles: mockGetResponse.Roles,
       };
       spyOn(component as any, 'getOrInitializePill').and.returnValue(true);
       spyOn(component as any, 'getStoredData').and.returnValue(storedData);
@@ -242,14 +253,21 @@ describe('RoleMaintenanceComponent', () => {
       expect(component.selectedRoleIDs.has('PHYS')).toBeTrue();
     });
 
-    it('should set readOnly to true when there is a blocking module', () => {
-      mockModuleConflictService.isRoleMaintenanceBlocked.and.returnValue(false);
-      mockModuleConflictService.getBlockingModuleName.and.returnValue('Role Definition');
+    it('should restore currentPage and pageSize from stored data', () => {
+      const storedData: RoleMaintenanceStorageEntity = {
+        selectedRoleIDs: [],
+        searchText: '',
+        currentPage: 2,
+        pageSize: 2,
+        allRoles: [],
+      };
+      spyOn(component as any, 'getOrInitializePill').and.returnValue(true);
+      spyOn(component as any, 'getStoredData').and.returnValue(storedData);
 
       component.ngOnInit();
 
-      expect(component.readOnly).toBeTrue();
-      expect(component.blockingModuleName).toBe('Role Definition');
+      expect(component.currentPage).toBe(2);
+      expect(component.pageSize).toBe(2);
     });
 
     it('should subscribe to pill close events', () => {
@@ -284,12 +302,33 @@ describe('RoleMaintenanceComponent', () => {
       expect(component.loading).toBeFalse();
     });
 
+    it('should set initialized to true after roles are loaded', () => {
+      component.ngOnInit();
+      expect(component.initialized).toBeTrue();
+    });
+
+    it('should store lockID from response', () => {
+      component.ngOnInit();
+      expect(component['lockID']).toBe(12345);
+    });
+
+    it('should call logEntry after successful load (no lock)', () => {
+      component.ngOnInit();
+      expect(mockAccessLogService.addAuditLog).toHaveBeenCalled();
+    });
+
+    it('should store accessLogId from logEntry response', () => {
+      mockAccessLogService.addAuditLog.and.returnValue(of(456));
+      component.ngOnInit();
+      expect(component['accessLogId']).toBe(456);
+    });
+
     it('should hide spinner on success', () => {
       component.ngOnInit();
       expect(mockSpinnerService.hide).toHaveBeenCalled();
     });
 
-    it('should navigate away when LockMessage is present', () => {
+    it('should show lock modal and navigate away when LockMessage is present', () => {
       const blockedResponse: RoleMaintenanceGetResponse = {
         ...mockGetResponse,
         LockMessage: 'User Definition is currently open',
@@ -298,12 +337,63 @@ describe('RoleMaintenanceComponent', () => {
 
       component.ngOnInit();
 
-      expect(mockToastService.genericToast).toHaveBeenCalledWith(
-        'Role Maintenance blocked',
-        'User Definition is currently open',
-        'warning'
+      expect(mockModalService.show).toHaveBeenCalled();
+      expect(component.initialized).toBeFalse();
+    });
+
+    it('should navigate to home when lock modal is hidden', () => {
+      const blockedResponse: RoleMaintenanceGetResponse = {
+        ...mockGetResponse,
+        LockMessage: 'User Definition is currently open',
+      };
+      mockRoleMaintenanceService.getRoles.and.returnValue(of(blockedResponse));
+
+      component.ngOnInit();
+
+      (mockModalService.onHidden as EventEmitter<any>).emit();
+
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['/home']);
+    });
+
+    it('should fetch all roles when totalCount exceeds pageSize', () => {
+      const firstPageResponse: RoleMaintenanceGetResponse = {
+        ...mockGetResponse,
+        TotalCount: 50,
+      };
+      const allRolesResponse: RoleMaintenanceGetResponse = {
+        ...mockGetResponse,
+        Roles: [
+          ...mockGetResponse.Roles,
+          { RoleID: 'TECH', RoleName: 'Technician', LastReset: null },
+        ],
+        TotalCount: 50,
+      };
+      mockRoleMaintenanceService.getRoles.and.returnValues(
+        of(firstPageResponse),
+        of(allRolesResponse)
       );
-      expect(mockRouter.navigate).toHaveBeenCalled();
+
+      component.ngOnInit();
+
+      expect(mockRoleMaintenanceService.getRoles).toHaveBeenCalledTimes(2);
+      expect(mockRoleMaintenanceService.getRoles).toHaveBeenCalledWith(1, 50);
+      expect(component.allRoles.length).toBe(4);
+    });
+
+    it('should fall back to first page data when second fetch fails', () => {
+      const firstPageResponse: RoleMaintenanceGetResponse = {
+        ...mockGetResponse,
+        TotalCount: 50,
+      };
+      mockRoleMaintenanceService.getRoles.and.returnValues(
+        of(firstPageResponse),
+        throwError(() => new Error('Network error'))
+      );
+
+      component.ngOnInit();
+
+      expect(component.allRoles.length).toBe(3);
+      expect(component.initialized).toBeTrue();
     });
 
     it('should show error toast on API failure', () => {
@@ -331,74 +421,140 @@ describe('RoleMaintenanceComponent', () => {
     });
   });
 
-  describe('applyFilter', () => {
+  describe('applyFilterAndPaginate', () => {
     beforeEach(() => {
       component.allRoles = mockGetResponse.Roles;
     });
 
     it('should show all roles when search text is empty', () => {
       component.searchText = '';
-      component.applyFilter();
+      component.applyFilterAndPaginate();
 
+      expect(component.filteredRoles.length).toBe(3);
       expect(component.displayedRoles.length).toBe(3);
     });
 
     it('should filter roles by RoleID', () => {
       component.searchText = 'ADMN';
-      component.applyFilter();
+      component.applyFilterAndPaginate();
 
-      expect(component.displayedRoles.length).toBe(1);
-      expect(component.displayedRoles[0].RoleID).toBe('ADMN');
+      expect(component.filteredRoles.length).toBe(1);
+      expect(component.filteredRoles[0].RoleID).toBe('ADMN');
     });
 
     it('should filter roles by RoleName', () => {
       component.searchText = 'Nursing';
-      component.applyFilter();
+      component.applyFilterAndPaginate();
 
-      expect(component.displayedRoles.length).toBe(1);
-      expect(component.displayedRoles[0].RoleName).toBe('Nursing Staff');
+      expect(component.filteredRoles.length).toBe(1);
+      expect(component.filteredRoles[0].RoleName).toBe('Nursing Staff');
     });
 
     it('should be case-insensitive', () => {
       component.searchText = 'physician';
-      component.applyFilter();
+      component.applyFilterAndPaginate();
 
-      expect(component.displayedRoles.length).toBe(1);
-      expect(component.displayedRoles[0].RoleName).toBe('Physician');
+      expect(component.filteredRoles.length).toBe(1);
+      expect(component.filteredRoles[0].RoleName).toBe('Physician');
     });
 
     it('should trim search text', () => {
       component.searchText = '  ADMN  ';
-      component.applyFilter();
+      component.applyFilterAndPaginate();
+
+      expect(component.filteredRoles.length).toBe(1);
+    });
+
+    it('should update totalCount based on filtered results', () => {
+      component.searchText = 'ADMN';
+      component.applyFilterAndPaginate();
+
+      expect(component.totalCount).toBe(1);
+    });
+
+    it('should calculate totalPages correctly', () => {
+      component.pageSize = 2;
+      component.searchText = '';
+      component.applyFilterAndPaginate();
+
+      expect(component.totalPages).toBe(2); // 3 roles / 2 per page = 2 pages
+    });
+
+    it('should slice displayedRoles based on current page and pageSize', () => {
+      component.pageSize = 2;
+      component.currentPage = 1;
+      component.searchText = '';
+      component.applyFilterAndPaginate();
+
+      expect(component.displayedRoles.length).toBe(2);
+    });
+
+    it('should show remaining roles on the last page', () => {
+      component.pageSize = 2;
+      component.currentPage = 2;
+      component.searchText = '';
+      component.applyFilterAndPaginate();
 
       expect(component.displayedRoles.length).toBe(1);
+    });
+
+    it('should reset currentPage if it exceeds totalPages', () => {
+      component.pageSize = 10;
+      component.currentPage = 5;
+      component.searchText = '';
+      component.applyFilterAndPaginate();
+
+      expect(component.currentPage).toBe(1);
+    });
+
+    it('should apply sort when sortField is set', () => {
+      component.sortField = 'RoleName';
+      component.sortOrder = -1;
+      component.searchText = '';
+      component.applyFilterAndPaginate();
+
+      expect(component.filteredRoles[0].RoleName).toBe('Physician');
+      expect(component.filteredRoles[2].RoleName).toBe('Administrator');
     });
   });
 
   describe('onSearchChange', () => {
-    it('should call applyFilter', () => {
-      spyOn(component, 'applyFilter');
+    it('should reset currentPage to 1', () => {
+      component.currentPage = 3;
+      component.allRoles = mockGetResponse.Roles;
       component.onSearchChange();
-      expect(component.applyFilter).toHaveBeenCalled();
+      expect(component.currentPage).toBe(1);
+    });
+
+    it('should call applyFilterAndPaginate', () => {
+      spyOn(component, 'applyFilterAndPaginate');
+      component.onSearchChange();
+      expect(component.applyFilterAndPaginate).toHaveBeenCalled();
     });
   });
 
   describe('clearSearch', () => {
-    it('should clear search text and call applyFilter', () => {
+    it('should clear search text and reset currentPage', () => {
       component.searchText = 'test';
-      spyOn(component, 'applyFilter');
+      component.currentPage = 3;
+      component.allRoles = mockGetResponse.Roles;
 
       component.clearSearch();
 
       expect(component.searchText).toBe('');
-      expect(component.applyFilter).toHaveBeenCalled();
+      expect(component.currentPage).toBe(1);
+    });
+
+    it('should call applyFilterAndPaginate', () => {
+      spyOn(component, 'applyFilterAndPaginate');
+      component.clearSearch();
+      expect(component.applyFilterAndPaginate).toHaveBeenCalled();
     });
   });
 
   describe('customSort', () => {
     beforeEach(() => {
       component.allRoles = mockGetResponse.Roles;
-      component.displayedRoles = [...mockGetResponse.Roles];
     });
 
     it('should sort by RoleID ascending', () => {
@@ -452,12 +608,6 @@ describe('RoleMaintenanceComponent', () => {
       component.toggleRoleSelection('ADMN');
       expect(component.selectedRoleIDs.has('ADMN')).toBeFalse();
     });
-
-    it('should do nothing when readOnly is true', () => {
-      component.readOnly = true;
-      component.toggleRoleSelection('ADMN');
-      expect(component.selectedRoleIDs.has('ADMN')).toBeFalse();
-    });
   });
 
   describe('isSelected', () => {
@@ -473,10 +623,10 @@ describe('RoleMaintenanceComponent', () => {
 
   describe('toggleAllSelection', () => {
     beforeEach(() => {
-      component.displayedRoles = mockGetResponse.Roles;
+      component.filteredRoles = mockGetResponse.Roles;
     });
 
-    it('should select all visible roles when none are selected', () => {
+    it('should select all filtered roles when none are selected', () => {
       component.toggleAllSelection();
       expect(component.selectedRoleIDs.size).toBe(3);
       expect(component.selectedRoleIDs.has('ADMN')).toBeTrue();
@@ -484,7 +634,7 @@ describe('RoleMaintenanceComponent', () => {
       expect(component.selectedRoleIDs.has('PHYS')).toBeTrue();
     });
 
-    it('should deselect all visible roles when all are selected', () => {
+    it('should deselect all filtered roles when all are selected', () => {
       component.selectedRoleIDs.add('ADMN');
       component.selectedRoleIDs.add('NURS');
       component.selectedRoleIDs.add('PHYS');
@@ -494,67 +644,82 @@ describe('RoleMaintenanceComponent', () => {
       expect(component.selectedRoleIDs.size).toBe(0);
     });
 
-    it('should select all visible roles when some are selected', () => {
+    it('should select all filtered roles when some are selected', () => {
       component.selectedRoleIDs.add('ADMN');
 
       component.toggleAllSelection();
 
       expect(component.selectedRoleIDs.size).toBe(3);
     });
+  });
 
-    it('should do nothing when readOnly is true', () => {
-      component.readOnly = true;
-      component.toggleAllSelection();
-      expect(component.selectedRoleIDs.size).toBe(0);
+  describe('areAllFilteredSelected', () => {
+    beforeEach(() => {
+      component.filteredRoles = mockGetResponse.Roles;
+    });
+
+    it('should return true when all filtered roles are selected', () => {
+      component.selectedRoleIDs.add('ADMN');
+      component.selectedRoleIDs.add('NURS');
+      component.selectedRoleIDs.add('PHYS');
+      expect(component.areAllFilteredSelected()).toBeTrue();
+    });
+
+    it('should return false when some filtered roles are not selected', () => {
+      component.selectedRoleIDs.add('ADMN');
+      component.selectedRoleIDs.add('NURS');
+      expect(component.areAllFilteredSelected()).toBeFalse();
+    });
+
+    it('should return false when no filtered roles are selected', () => {
+      expect(component.areAllFilteredSelected()).toBeFalse();
+    });
+
+    it('should return false when filteredRoles is empty', () => {
+      component.filteredRoles = [];
+      expect(component.areAllFilteredSelected()).toBeFalse();
     });
   });
 
   describe('areAllVisibleSelected', () => {
-    beforeEach(() => {
-      component.displayedRoles = mockGetResponse.Roles;
-    });
-
-    it('should return true when all visible roles are selected', () => {
+    it('should delegate to areAllFilteredSelected', () => {
+      component.filteredRoles = mockGetResponse.Roles;
       component.selectedRoleIDs.add('ADMN');
       component.selectedRoleIDs.add('NURS');
       component.selectedRoleIDs.add('PHYS');
       expect(component.areAllVisibleSelected()).toBeTrue();
     });
 
-    it('should return false when some visible roles are not selected', () => {
+    it('should return false when not all filtered roles are selected', () => {
+      component.filteredRoles = mockGetResponse.Roles;
       component.selectedRoleIDs.add('ADMN');
-      component.selectedRoleIDs.add('NURS');
-      expect(component.areAllVisibleSelected()).toBeFalse();
-    });
-
-    it('should return false when no visible roles are selected', () => {
-      expect(component.areAllVisibleSelected()).toBeFalse();
-    });
-
-    it('should return false when displayedRoles is empty', () => {
-      component.displayedRoles = [];
       expect(component.areAllVisibleSelected()).toBeFalse();
     });
   });
 
   describe('areSomeVisibleSelected', () => {
     beforeEach(() => {
-      component.displayedRoles = mockGetResponse.Roles;
+      component.filteredRoles = mockGetResponse.Roles;
     });
 
-    it('should return true when some but not all visible roles are selected', () => {
+    it('should return true when some but not all filtered roles are selected', () => {
       component.selectedRoleIDs.add('ADMN');
       expect(component.areSomeVisibleSelected()).toBeTrue();
     });
 
-    it('should return false when all visible roles are selected', () => {
+    it('should return false when all filtered roles are selected', () => {
       component.selectedRoleIDs.add('ADMN');
       component.selectedRoleIDs.add('NURS');
       component.selectedRoleIDs.add('PHYS');
       expect(component.areSomeVisibleSelected()).toBeFalse();
     });
 
-    it('should return false when no visible roles are selected', () => {
+    it('should return false when no filtered roles are selected', () => {
+      expect(component.areSomeVisibleSelected()).toBeFalse();
+    });
+
+    it('should return false when filteredRoles is empty', () => {
+      component.filteredRoles = [];
       expect(component.areSomeVisibleSelected()).toBeFalse();
     });
   });
@@ -568,6 +733,31 @@ describe('RoleMaintenanceComponent', () => {
 
     it('should return 0 when no roles are selected', () => {
       expect(component.selectedCount).toBe(0);
+    });
+  });
+
+  describe('onPageChange', () => {
+    beforeEach(() => {
+      component.allRoles = mockGetResponse.Roles;
+      component.applyFilterAndPaginate();
+    });
+
+    it('should update currentPage and pageSize from event detail', () => {
+      spyOn(component, 'applyFilterAndPaginate');
+      const event = { detail: { page: 2, pageSize: 5 } } as CustomEvent<any>;
+      component.onPageChange(event);
+
+      expect(component.currentPage).toBe(2);
+      expect(component.pageSize).toBe(5);
+      expect(component.applyFilterAndPaginate).toHaveBeenCalled();
+    });
+
+    it('should call applyFilterAndPaginate after page change', () => {
+      spyOn(component, 'applyFilterAndPaginate');
+      const event = { detail: { page: 1, pageSize: 25 } } as CustomEvent<any>;
+      component.onPageChange(event);
+
+      expect(component.applyFilterAndPaginate).toHaveBeenCalled();
     });
   });
 
@@ -589,31 +779,23 @@ describe('RoleMaintenanceComponent', () => {
   });
 
   describe('confirmReset', () => {
-    it('should open confirmation modal', () => {
+    it('should open ConfirmResetModal with selectedCount', () => {
       component.selectedRoleIDs.add('ADMN');
       component.selectedRoleIDs.add('NURS');
 
       component.confirmReset();
 
       expect(mockModalService.show).toHaveBeenCalled();
-    });
-
-    it('should include selected count in modal message', () => {
-      component.selectedRoleIDs.add('ADMN');
-      component.selectedRoleIDs.add('NURS');
-
-      component.confirmReset();
-
       const modalCall = mockModalService.show.calls.mostRecent();
       const modalOptions = modalCall.args[1];
-      expect(modalOptions.initialState?.['message']).toContain('<strong>2</strong>');
+      expect(modalOptions.initialState?.['selectedCount']).toBe(2);
     });
 
     it('should execute reset when user confirms', () => {
       component.selectedRoleIDs.add('ADMN');
       mockRoleMaintenanceService.resetRoleSecurity.and.returnValue(of(mockResetResponse));
 
-      const modalRef = { content: { formclosed: true, formsaved: true } } as any;
+      const modalRef = { content: { confirmed: true } } as any;
       mockModalService.show.and.returnValue(modalRef);
 
       component.confirmReset();
@@ -622,12 +804,26 @@ describe('RoleMaintenanceComponent', () => {
 
       expect(mockRoleMaintenanceService.resetRoleSecurity).toHaveBeenCalledWith(['ADMN']);
     });
+
+    it('should not execute reset when user cancels', () => {
+      component.selectedRoleIDs.add('ADMN');
+
+      const modalRef = { content: { confirmed: false } } as any;
+      mockModalService.show.and.returnValue(modalRef);
+
+      component.confirmReset();
+
+      (mockModalService.onHidden as EventEmitter<any>).emit();
+
+      expect(mockRoleMaintenanceService.resetRoleSecurity).not.toHaveBeenCalled();
+    });
   });
 
   describe('executeReset', () => {
     beforeEach(() => {
-      component.allRoles = mockGetResponse.Roles;
-      component.displayedRoles = mockGetResponse.Roles;
+      component.allRoles = [...mockGetResponse.Roles];
+      component.filteredRoles = [...mockGetResponse.Roles];
+      component.displayedRoles = [...mockGetResponse.Roles];
       component.selectedRoleIDs.add('ADMN');
       component.selectedRoleIDs.add('NURS');
       mockRoleMaintenanceService.resetRoleSecurity.and.returnValue(of(mockResetResponse));
@@ -644,6 +840,20 @@ describe('RoleMaintenanceComponent', () => {
     it('should show spinner during reset', () => {
       component['executeReset']();
       expect(mockSpinnerService.show).toHaveBeenCalled();
+    });
+
+    it('should set dataSaved to true on success', () => {
+      component['executeReset']();
+      expect(component['dataSaved']).toBeTrue();
+    });
+
+    it('should call logResetExecution with success on completion', () => {
+      spyOn(component as any, 'logResetExecution');
+      component['executeReset']();
+      expect(component['logResetExecution']).toHaveBeenCalledWith(
+        jasmine.arrayContaining(['ADMN', 'NURS']),
+        true
+      );
     });
 
     it('should show success toast on completion', () => {
@@ -671,10 +881,10 @@ describe('RoleMaintenanceComponent', () => {
       expect(component.selectedRoleIDs.size).toBe(0);
     });
 
-    it('should call applyFilter to refresh display', () => {
-      spyOn(component, 'applyFilter');
+    it('should call applyFilterAndPaginate to refresh display', () => {
+      spyOn(component, 'applyFilterAndPaginate');
       component['executeReset']();
-      expect(component.applyFilter).toHaveBeenCalled();
+      expect(component.applyFilterAndPaginate).toHaveBeenCalled();
     });
 
     it('should show error toast on failure', () => {
@@ -687,6 +897,20 @@ describe('RoleMaintenanceComponent', () => {
       expect(mockToastService.ErrorToast).toHaveBeenCalledWith(
         'Reset failed',
         jasmine.stringContaining('Selection has been preserved')
+      );
+    });
+
+    it('should call logResetExecution with failure on error', () => {
+      mockRoleMaintenanceService.resetRoleSecurity.and.returnValue(
+        throwError(() => new Error('Reset failed'))
+      );
+      spyOn(component as any, 'logResetExecution');
+
+      component['executeReset']();
+
+      expect(component['logResetExecution']).toHaveBeenCalledWith(
+        jasmine.arrayContaining(['ADMN', 'NURS']),
+        false
       );
     });
 
@@ -719,6 +943,16 @@ describe('RoleMaintenanceComponent', () => {
   });
 
   describe('cancelForm', () => {
+    it('should release lock before navigating', () => {
+      component['lockID'] = 999;
+      spyOn(component as any, 'getReturnRoute').and.returnValue('/dashboard');
+      spyOn(component as any, 'purgeSelf');
+
+      component.cancelForm();
+
+      expect(mockLockingService.removeLock).toHaveBeenCalledWith(999);
+    });
+
     it('should navigate to return route', () => {
       spyOn(component as any, 'getReturnRoute').and.returnValue('/dashboard');
       spyOn(component as any, 'purgeSelf');
@@ -745,28 +979,58 @@ describe('RoleMaintenanceComponent', () => {
   });
 
   describe('getDataToStore', () => {
-    it('should return storage entity with selected roles and search text', () => {
+    it('should return storage entity with selected roles, search text, pagination, and allRoles', () => {
       component.selectedRoleIDs.add('ADMN');
       component.selectedRoleIDs.add('NURS');
       component.searchText = 'test';
+      component.currentPage = 3;
+      component.pageSize = 25;
+      component.allRoles = mockGetResponse.Roles;
 
       const data = component['getDataToStore']();
 
       expect(data.selectedRoleIDs).toEqual(jasmine.arrayContaining(['ADMN', 'NURS']));
       expect(data.searchText).toBe('test');
+      expect(data.currentPage).toBe(3);
+      expect(data.pageSize).toBe(25);
+      expect(data.allRoles).toEqual(mockGetResponse.Roles);
     });
 
-    it('should return empty array when no roles selected', () => {
+    it('should return defaults when no state is set', () => {
       component.searchText = '';
 
       const data = component['getDataToStore']();
 
       expect(data.selectedRoleIDs).toEqual([]);
       expect(data.searchText).toBe('');
+      expect(data.currentPage).toBe(1);
+      expect(data.pageSize).toBe(10);
+      expect(data.allRoles).toEqual([]);
     });
   });
 
   describe('ngOnDestroy', () => {
+    it('should call logExit on destroy', () => {
+      spyOn(component as any, 'logExit');
+      spyOn(component as any, 'saveDataToSessionStorage');
+      component.ngOnDestroy();
+      expect(component['logExit']).toHaveBeenCalled();
+    });
+
+    it('should release lock on destroy', () => {
+      component['lockID'] = 555;
+      spyOn(component as any, 'saveDataToSessionStorage');
+      component.ngOnDestroy();
+      expect(mockLockingService.removeLock).toHaveBeenCalledWith(555);
+    });
+
+    it('should not call removeLock when lockID is 0', () => {
+      component['lockID'] = 0;
+      spyOn(component as any, 'saveDataToSessionStorage');
+      component.ngOnDestroy();
+      expect(mockLockingService.removeLock).not.toHaveBeenCalled();
+    });
+
     it('should save data to session storage', () => {
       spyOn(component as any, 'saveDataToSessionStorage');
       component.ngOnDestroy();
@@ -781,27 +1045,102 @@ describe('RoleMaintenanceComponent', () => {
     });
   });
 
-  describe('READ-ONLY MODE', () => {
-    beforeEach(() => {
-      component.readOnly = true;
-      component.displayedRoles = mockGetResponse.Roles;
+  describe('AUDIT LOGGING', () => {
+    describe('logEntry', () => {
+      it('should call addAuditLog with EntryLog true', () => {
+        component['logEntry']();
+        expect(mockAccessLogService.addAuditLog).toHaveBeenCalled();
+        const logArg = mockAccessLogService.addAuditLog.calls.mostRecent().args[0];
+        expect(logArg.EntryLog).toBeTrue();
+        expect(logArg.DataSaved).toBeFalse();
+      });
+
+      it('should store accessLogId from response', () => {
+        mockAccessLogService.addAuditLog.and.returnValue(of(789));
+        component['logEntry']();
+        expect(component['accessLogId']).toBe(789);
+      });
+
+      it('should handle logEntry error gracefully', () => {
+        mockAccessLogService.addAuditLog.and.returnValue(throwError(() => new Error('Log failed')));
+        expect(() => component['logEntry']()).not.toThrow();
+      });
     });
 
-    it('should prevent role selection when readOnly is true', () => {
-      component.toggleRoleSelection('ADMN');
-      expect(component.selectedRoleIDs.size).toBe(0);
+    describe('logExit', () => {
+      it('should not call addAuditLog when accessLogId is 0', () => {
+        component['accessLogId'] = 0;
+        mockAccessLogService.addAuditLog.calls.reset();
+        component['logExit']();
+        expect(mockAccessLogService.addAuditLog).not.toHaveBeenCalled();
+      });
+
+      it('should not call addAuditLog when user is not logged in', () => {
+        component['accessLogId'] = 123;
+        mockAuthenticationService.isUserLoggedIn.and.returnValue(false);
+        (Object.getOwnPropertyDescriptor(mockAuthenticationService, 'loggedIn')?.get as jasmine.Spy)?.and?.returnValue(false);
+        mockAccessLogService.addAuditLog.calls.reset();
+        component['logExit']();
+        expect(mockAccessLogService.addAuditLog).not.toHaveBeenCalled();
+      });
+
+      it('should call addAuditLog with EntryLog false when accessLogId is set and user is logged in', () => {
+        component['accessLogId'] = 123;
+        mockAccessLogService.addAuditLog.calls.reset();
+        component['logExit']();
+        expect(mockAccessLogService.addAuditLog).toHaveBeenCalled();
+        const logArg = mockAccessLogService.addAuditLog.calls.mostRecent().args[0];
+        expect(logArg.EntryLog).toBeFalse();
+        expect(logArg.OID).toBe(123);
+      });
+
+      it('should set DataSaved to true when dataSaved flag is true', () => {
+        component['accessLogId'] = 123;
+        component['dataSaved'] = true;
+        mockAccessLogService.addAuditLog.calls.reset();
+        component['logExit']();
+        const logArg = mockAccessLogService.addAuditLog.calls.mostRecent().args[0];
+        expect(logArg.DataSaved).toBeTrue();
+      });
     });
 
-    it('should prevent toggle all selection when readOnly is true', () => {
-      component.toggleAllSelection();
-      expect(component.selectedRoleIDs.size).toBe(0);
-    });
+    describe('logResetExecution', () => {
+      beforeEach(() => {
+        component['accessLogId'] = 100;
+        mockAccessLogService.addAuditLog.calls.reset();
+      });
 
-    it('should still allow search in read-only mode', () => {
-      component.allRoles = mockGetResponse.Roles;
-      component.searchText = 'ADMN';
-      component.applyFilter();
-      expect(component.displayedRoles.length).toBe(1);
+      it('should call addAuditLog with Delete action', () => {
+        component['logResetExecution'](['ADMN', 'NURS'], true);
+        expect(mockAccessLogService.addAuditLog).toHaveBeenCalled();
+        const logArg = mockAccessLogService.addAuditLog.calls.mostRecent().args[0];
+        expect(logArg.Action).toBe('Delete');
+      });
+
+      it('should set GenericID to comma-separated role IDs', () => {
+        component['logResetExecution'](['ADMN', 'NURS'], true);
+        const logArg = mockAccessLogService.addAuditLog.calls.mostRecent().args[0];
+        expect(logArg.GenericID).toBe('ADMN,NURS');
+      });
+
+      it('should set DataSaved to true on success', () => {
+        component['logResetExecution'](['ADMN'], true);
+        const logArg = mockAccessLogService.addAuditLog.calls.mostRecent().args[0];
+        expect(logArg.DataSaved).toBeTrue();
+        expect(logArg.DataDeletedUsingFunction).toBeTrue();
+      });
+
+      it('should set DataSaved to false on failure', () => {
+        component['logResetExecution'](['ADMN'], false);
+        const logArg = mockAccessLogService.addAuditLog.calls.mostRecent().args[0];
+        expect(logArg.DataSaved).toBeFalse();
+        expect(logArg.DataDeletedUsingFunction).toBeFalse();
+      });
+
+      it('should handle logResetExecution error gracefully', () => {
+        mockAccessLogService.addAuditLog.and.returnValue(throwError(() => new Error('Log failed')));
+        expect(() => component['logResetExecution'](['ADMN'], true)).not.toThrow();
+      });
     });
   });
 
@@ -813,8 +1152,8 @@ describe('RoleMaintenanceComponent', () => {
 
       // Search
       component.searchText = 'ST';
-      component.applyFilter();
-      expect(component.displayedRoles.length).toBe(2);
+      component.applyFilterAndPaginate();
+      expect(component.filteredRoles.length).toBe(2);
 
       // Select
       component.toggleRoleSelection('ADMN');
@@ -848,6 +1187,17 @@ describe('RoleMaintenanceComponent', () => {
 
       expect(component.cancelForm).not.toHaveBeenCalled();
     });
+
+    it('should handle search with pagination: search resets to first page', () => {
+      component.ngOnInit();
+      component.currentPage = 2;
+
+      component.searchText = 'ADMN';
+      component.onSearchChange();
+
+      expect(component.currentPage).toBe(1);
+      expect(component.filteredRoles.length).toBe(1);
+    });
   });
 
   describe('Test IDs', () => {
@@ -859,12 +1209,21 @@ describe('RoleMaintenanceComponent', () => {
       expect(RoleMaintenanceTestIds.readOnlyMessage).toBe('role-maintenance-read-only-message');
     });
 
+    it('should export instruction text test ID', () => {
+      expect(RoleMaintenanceTestIds.instructionText).toBe('role-maintenance-instruction-text');
+    });
+
     it('should export all search toolbar test IDs', () => {
       expect(RoleMaintenanceTestIds.searchToolbar).toBe('role-maintenance-search-toolbar');
       expect(RoleMaintenanceTestIds.searchInput).toBe('role-maintenance-search-input');
       expect(RoleMaintenanceTestIds.searchIcon).toBe('role-maintenance-search-icon');
       expect(RoleMaintenanceTestIds.searchClearBtn).toBe('role-maintenance-search-clear-btn');
       expect(RoleMaintenanceTestIds.selectedBadge).toBe('role-maintenance-selected-badge');
+    });
+
+    it('should export loading state test IDs', () => {
+      expect(RoleMaintenanceTestIds.loadingContainer).toBe('role-maintenance-loading-container');
+      expect(RoleMaintenanceTestIds.loadingText).toBe('role-maintenance-loading-text');
     });
 
     it('should export all role grid test IDs', () => {

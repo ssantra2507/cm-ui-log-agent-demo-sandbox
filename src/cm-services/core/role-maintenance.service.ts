@@ -34,11 +34,16 @@ export class RoleMaintenanceService {
   }
 
   /**
-   * Fetch all roles with their last-reset timestamps and the lock/conflict status.
+   * Fetch roles with their last-reset timestamps and the lock/conflict status.
    * A non-empty `LockMessage` means Role Maintenance is blocked.
+   * @param curPage Current page number (1-based). Defaults to 1.
+   * @param pageSize Number of roles per page. Defaults to 10.
    */
-  getRoles(): Observable<RoleMaintenanceGetResponse> {
-    return this.http.get<RoleMaintenanceGetResponse>(`${this.baseUrl}/api/RoleMaintenance/roles`);
+  getRoles(curPage: number = 1, pageSize: number = 10): Observable<RoleMaintenanceGetResponse> {
+    return this.http.get<RoleMaintenanceGetResponse>(
+      `${this.baseUrl}/api/RoleMaintenance/roles`,
+      { params: { curPage: curPage.toString(), pageSize: pageSize.toString() } }
+    );
   }
 
   /**

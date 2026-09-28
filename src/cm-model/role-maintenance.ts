@@ -28,8 +28,10 @@ export interface RoleMaintenanceResetResponse {
 
 /** Response wrapper for GET api/RoleMaintenance/roles including lock status. */
 export interface RoleMaintenanceGetResponse {
-  /** All available roles */
+  /** Current page of roles (paginated subset) */
   Roles: RoleSummary[];
+  /** Total number of available roles across all pages */
+  TotalCount: number;
   /** Lock ID acquired on load */
   LockID: number;
   /** Non-empty when Role Maintenance is blocked by User/Role Definition being open */
@@ -42,4 +44,10 @@ export interface RoleMaintenanceStorageEntity extends PillEntity {
   selectedRoleIDs: string[];
   /** Current search text */
   searchText: string;
+  /** Current page number */
+  currentPage: number;
+  /** Page size */
+  pageSize: number;
+  /** All roles with their LastReset timestamps — persisted so reset dates survive pill switches */
+  allRoles: RoleSummary[];
 }

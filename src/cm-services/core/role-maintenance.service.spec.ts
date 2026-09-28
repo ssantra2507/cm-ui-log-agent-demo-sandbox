@@ -47,6 +47,7 @@ describe('RoleMaintenanceService', () => {
           { RoleID: 'ADMN', RoleName: 'Administrator', LastReset: null },
           { RoleID: 'NURS', RoleName: 'Nursing Staff', LastReset: '2026-09-20T10:30:00Z' },
         ],
+        TotalCount: 2,
         LockID: 12345,
         LockMessage: '',
       };
@@ -58,7 +59,12 @@ describe('RoleMaintenanceService', () => {
         expect(response.LockMessage).toBe('');
       });
 
-      const req = httpMock.expectOne(`${mockApiUrl}/api/RoleMaintenance/roles`);
+      const req = httpMock.expectOne(
+        (r) =>
+          r.url === `${mockApiUrl}/api/RoleMaintenance/roles` &&
+          r.params.get('curPage') === '1' &&
+          r.params.get('pageSize') === '10'
+      );
       expect(req.request.method).toBe('GET');
       req.flush(mockResponse);
     });
@@ -66,6 +72,7 @@ describe('RoleMaintenanceService', () => {
     it('should return response with non-empty LockMessage when blocked', () => {
       const mockResponse: RoleMaintenanceGetResponse = {
         Roles: [],
+        TotalCount: 0,
         LockID: 0,
         LockMessage: 'User Definition is currently open. Close it to access Role Maintenance.',
       };
@@ -75,7 +82,12 @@ describe('RoleMaintenanceService', () => {
         expect(response.LockMessage).toContain('User Definition');
       });
 
-      const req = httpMock.expectOne(`${mockApiUrl}/api/RoleMaintenance/roles`);
+      const req = httpMock.expectOne(
+        (r) =>
+          r.url === `${mockApiUrl}/api/RoleMaintenance/roles` &&
+          r.params.get('curPage') === '1' &&
+          r.params.get('pageSize') === '10'
+      );
       expect(req.request.method).toBe('GET');
       req.flush(mockResponse);
     });
@@ -83,6 +95,7 @@ describe('RoleMaintenanceService', () => {
     it('should handle empty roles array', () => {
       const mockResponse: RoleMaintenanceGetResponse = {
         Roles: [],
+        TotalCount: 0,
         LockID: 12345,
         LockMessage: '',
       };
@@ -92,7 +105,12 @@ describe('RoleMaintenanceService', () => {
         expect(response.Roles.length).toBe(0);
       });
 
-      const req = httpMock.expectOne(`${mockApiUrl}/api/RoleMaintenance/roles`);
+      const req = httpMock.expectOne(
+        (r) =>
+          r.url === `${mockApiUrl}/api/RoleMaintenance/roles` &&
+          r.params.get('curPage') === '1' &&
+          r.params.get('pageSize') === '10'
+      );
       req.flush(mockResponse);
     });
 
@@ -103,6 +121,7 @@ describe('RoleMaintenanceService', () => {
           { RoleID: 'NURS', RoleName: 'Nursing', LastReset: '2026-09-20T10:30:00Z' },
           { RoleID: 'PHYS', RoleName: 'Physician', LastReset: '2026-08-15T14:20:00Z' },
         ],
+        TotalCount: 3,
         LockID: 12345,
         LockMessage: '',
       };
@@ -113,7 +132,12 @@ describe('RoleMaintenanceService', () => {
         expect(response.Roles[2].LastReset).toBe('2026-08-15T14:20:00Z');
       });
 
-      const req = httpMock.expectOne(`${mockApiUrl}/api/RoleMaintenance/roles`);
+      const req = httpMock.expectOne(
+        (r) =>
+          r.url === `${mockApiUrl}/api/RoleMaintenance/roles` &&
+          r.params.get('curPage') === '1' &&
+          r.params.get('pageSize') === '10'
+      );
       req.flush(mockResponse);
     });
 
@@ -129,9 +153,14 @@ describe('RoleMaintenanceService', () => {
       expect(console.warn).toHaveBeenCalledWith(
         '[RoleMaintenanceService] ApiUrl is not configured in EnvironmentService.Config'
       );
-      const req = httpMock.expectOne('/api/RoleMaintenance/roles');
+      const req = httpMock.expectOne(
+        (r) =>
+          r.url === '/api/RoleMaintenance/roles' &&
+          r.params.get('curPage') === '1' &&
+          r.params.get('pageSize') === '10'
+      );
       expect(req.request.method).toBe('GET');
-      req.flush({ Roles: [], LockID: 0, LockMessage: '' });
+      req.flush({ Roles: [], TotalCount: 0, LockID: 0, LockMessage: '' });
     });
 
     it('should warn when Config is null and still make request', () => {
@@ -146,9 +175,64 @@ describe('RoleMaintenanceService', () => {
       expect(console.warn).toHaveBeenCalledWith(
         '[RoleMaintenanceService] ApiUrl is not configured in EnvironmentService.Config'
       );
-      const req = httpMock.expectOne('/api/RoleMaintenance/roles');
+      const req = httpMock.expectOne(
+        (r) =>
+          r.url === '/api/RoleMaintenance/roles' &&
+          r.params.get('curPage') === '1' &&
+          r.params.get('pageSize') === '10'
+      );
       expect(req.request.method).toBe('GET');
-      req.flush({ Roles: [], LockID: 0, LockMessage: '' });
+      req.flush({ Roles: [], TotalCount: 0, LockID: 0, LockMessage: '' });
+    });
+
+    it('should fetch roles with custom curPage and pageSize', () => {
+      const mockResponse: RoleMaintenanceGetResponse = {
+        Roles: [
+          { RoleID: 'PHYS', RoleName: 'Physician', LastReset: '2026-08-15T14:20:00Z' },
+        ],
+        TotalCount: 51,
+        LockID: 12345,
+        LockMessage: '',
+      };
+
+      service.getRoles(2, 25).subscribe((response) => {
+        expect(response).toEqual(mockResponse);
+        expect(response.TotalCount).toBe(51);
+      });
+
+      const req = httpMock.expectOne(
+        (r) =>
+          r.url === `${mockApiUrl}/api/RoleMaintenance/roles` &&
+          r.params.get('curPage') === '2' &&
+          r.params.get('pageSize') === '25'
+      );
+      expect(req.request.method).toBe('GET');
+      req.flush(mockResponse);
+    });
+
+    it('should fetch roles with custom pageSize only', () => {
+      const mockResponse: RoleMaintenanceGetResponse = {
+        Roles: [
+          { RoleID: 'ADMN', RoleName: 'Administrator', LastReset: null },
+          { RoleID: 'NURS', RoleName: 'Nursing Staff', LastReset: '2026-09-20T10:30:00Z' },
+        ],
+        TotalCount: 2,
+        LockID: 12345,
+        LockMessage: '',
+      };
+
+      service.getRoles(1, 50).subscribe((response) => {
+        expect(response.Roles.length).toBe(2);
+      });
+
+      const req = httpMock.expectOne(
+        (r) =>
+          r.url === `${mockApiUrl}/api/RoleMaintenance/roles` &&
+          r.params.get('curPage') === '1' &&
+          r.params.get('pageSize') === '50'
+      );
+      expect(req.request.method).toBe('GET');
+      req.flush(mockResponse);
     });
   });
 
@@ -331,9 +415,14 @@ describe('RoleMaintenanceService', () => {
     it('should use ApiUrl from environment service', () => {
       service.getRoles().subscribe();
 
-      const req = httpMock.expectOne(`${mockApiUrl}/api/RoleMaintenance/roles`);
+      const req = httpMock.expectOne(
+        (r) =>
+          r.url === `${mockApiUrl}/api/RoleMaintenance/roles` &&
+          r.params.get('curPage') === '1' &&
+          r.params.get('pageSize') === '10'
+      );
       expect(req.request.url).toContain(mockApiUrl);
-      req.flush({ Roles: [], LockID: 0, LockMessage: '' });
+      req.flush({ Roles: [], TotalCount: 0, LockID: 0, LockMessage: '' });
     });
 
     it('should handle different ApiUrl formats', () => {
@@ -344,9 +433,14 @@ describe('RoleMaintenanceService', () => {
 
       service.getRoles().subscribe();
 
-      const req = httpMock.expectOne('http://localhost:3000/api/RoleMaintenance/roles');
+      const req = httpMock.expectOne(
+        (r) =>
+          r.url === 'http://localhost:3000/api/RoleMaintenance/roles' &&
+          r.params.get('curPage') === '1' &&
+          r.params.get('pageSize') === '10'
+      );
       expect(req.request.url).toBe('http://localhost:3000/api/RoleMaintenance/roles');
-      req.flush({ Roles: [], LockID: 0, LockMessage: '' });
+      req.flush({ Roles: [], TotalCount: 0, LockID: 0, LockMessage: '' });
     });
 
     it('should strip trailing slash from ApiUrl to prevent double-slash', () => {
@@ -357,9 +451,14 @@ describe('RoleMaintenanceService', () => {
 
       service.getRoles().subscribe();
 
-      const req = httpMock.expectOne('https://api.example.com/api/RoleMaintenance/roles');
+      const req = httpMock.expectOne(
+        (r) =>
+          r.url === 'https://api.example.com/api/RoleMaintenance/roles' &&
+          r.params.get('curPage') === '1' &&
+          r.params.get('pageSize') === '10'
+      );
       expect(req.request.url).toBe('https://api.example.com/api/RoleMaintenance/roles');
-      req.flush({ Roles: [], LockID: 0, LockMessage: '' });
+      req.flush({ Roles: [], TotalCount: 0, LockID: 0, LockMessage: '' });
     });
   });
 
@@ -367,12 +466,14 @@ describe('RoleMaintenanceService', () => {
     it('should handle multiple concurrent getRoles requests', () => {
       const mockResponse1: RoleMaintenanceGetResponse = {
         Roles: [{ RoleID: 'ADMN', RoleName: 'Admin', LastReset: null }],
+        TotalCount: 1,
         LockID: 1,
         LockMessage: '',
       };
 
       const mockResponse2: RoleMaintenanceGetResponse = {
         Roles: [{ RoleID: 'USER', RoleName: 'User', LastReset: null }],
+        TotalCount: 1,
         LockID: 2,
         LockMessage: '',
       };
@@ -385,7 +486,9 @@ describe('RoleMaintenanceService', () => {
         expect(response).toEqual(mockResponse2);
       });
 
-      const requests = httpMock.match(`${mockApiUrl}/api/RoleMaintenance/roles`);
+      const requests = httpMock.match(
+        (r) => r.url === `${mockApiUrl}/api/RoleMaintenance/roles`
+      );
       expect(requests.length).toBe(2);
       requests[0].flush(mockResponse1);
       requests[1].flush(mockResponse2);
@@ -397,6 +500,7 @@ describe('RoleMaintenanceService', () => {
           { RoleID: 'ADMN', RoleName: 'Admin', LastReset: null },
           { RoleID: 'USER', RoleName: 'User', LastReset: null },
         ],
+        TotalCount: 2,
         LockID: 12345,
         LockMessage: '',
       };
@@ -411,7 +515,12 @@ describe('RoleMaintenanceService', () => {
         expect(response.Roles.length).toBe(2);
       });
 
-      const getRolesReq = httpMock.expectOne(`${mockApiUrl}/api/RoleMaintenance/roles`);
+      const getRolesReq = httpMock.expectOne(
+        (r) =>
+          r.url === `${mockApiUrl}/api/RoleMaintenance/roles` &&
+          r.params.get('curPage') === '1' &&
+          r.params.get('pageSize') === '10'
+      );
       getRolesReq.flush(getRolesResponse);
 
       service.resetRoleSecurity(['ADMN', 'USER']).subscribe((response) => {

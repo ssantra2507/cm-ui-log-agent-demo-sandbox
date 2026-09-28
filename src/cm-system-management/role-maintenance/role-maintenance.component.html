@@ -1,5 +1,6 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
 
+@if (initialized) {
 <div class="role-maintenance-container">
   <div class="role-maintenance-content">
 
@@ -8,12 +9,6 @@
       <h1 class="page-title">
         Role Maintenance
       </h1>
-      @if (readOnly && blockingModuleName) {
-        <span class="read-only-badge">
-          <i class="si-sm si-alert-diamond"></i>
-          Read only — {{ blockingModuleName }} is open. Close it to make changes here.
-        </span>
-      }
       <div class="page-actions">
         <sympl-tertiary-button
           icon="si-help-circle"
@@ -25,128 +20,141 @@
       </div>
     </div>
 
-    <!-- Instruction text -->
-    <p class="instruction-text">
-      Select one or more roles to reset their users' individual security settings.
-      All User Definition tabs except User and Comments will be cleared — users will
-      inherit role-level security only.
-    </p>
+    <!-- Content card — bordered container matching Dictionary Maintenance pattern -->
+    <div class="role-content-card">
+      <!-- Instruction text -->
+      <p class="instruction-text">
+        Select one or more roles to reset their users' individual security settings.
+        All User Definition tabs except User and Comments will be cleared — users will
+        inherit role-level security only.
+      </p>
 
-    <!-- Search toolbar -->
-    <div class="search-toolbar">
-      <div class="search-field">
-        <div class="search-input-wrapper">
-          <sympl-icon name="si-search" class="search-icon"></sympl-icon>
-          <input
-            type="text"
-            class="search-input"
-            placeholder="Search roles…"
-            [(ngModel)]="searchText"
-            (ngModelChange)="onSearchChange()"
-            [disabled]="readOnly"
-          />
-          @if (searchText) {
-            <button class="search-clear-btn" (click)="clearSearch()" type="button">
-              <sympl-icon name="si-x" class="clear-icon"></sympl-icon>
-            </button>
-          }
+      <!-- Search toolbar -->
+      <div class="search-toolbar">
+        <div class="search-field">
+          <div class="search-input-wrapper">
+            <sympl-icon name="si-search" class="search-icon"></sympl-icon>
+            <input
+              type="text"
+              class="search-input"
+              placeholder="Search roles…"
+              [(ngModel)]="searchText"
+              (ngModelChange)="onSearchChange()"
+            />
+            @if (searchText) {
+              <button class="search-clear-btn" (click)="clearSearch()" type="button">
+                <sympl-icon name="si-x" class="clear-icon"></sympl-icon>
+              </button>
+            }
+          </div>
         </div>
+        @if (selectedCount > 0) {
+          <span class="selected-badge">
+            {{ selectedCount }} selected
+          </span>
+        }
       </div>
-      @if (selectedCount > 0) {
-        <span class="selected-badge">{{ selectedCount }} selected</span>
+
+      <!-- Role grid (PrimeNG p-table — same pattern as cm-app-grid / document-list) -->
+      <div class="role-grid-table">
+        <p-table
+          class="color-table table-selector"
+          [value]="displayedRoles"
+          [loading]="loading"
+          styleClass="p-datatable-sm role-maintenance-grid"
+          [scrollable]="false"
+          responsiveLayout="scroll"
+          [columnResizeMode]="'expand'"
+          [customSort]="true"
+          (onSort)="customSort($event)"
+        >
+          <ng-template pTemplate="header">
+            <tr>
+              <th class="border-gap checkbox-col position-relative">
+                <input
+                  type="checkbox"
+                  [checked]="areAllVisibleSelected()"
+                  [indeterminate]="areSomeVisibleSelected()"
+                  (change)="toggleAllSelection()"
+                  [disabled]="displayedRoles.length === 0"
+                  title="Select all"
+                />
+                <span class="border-space-between"></span>
+              </th>
+              <th class="border-gap role-id-col position-relative" pSortableColumn="RoleID">
+                Role ID
+                <i class="si-sm float-end" [ngClass]="{
+                  'si-arrow-up-down': sortField !== 'RoleID',
+                  'si-arrow-up': sortField === 'RoleID' && sortOrder === 1,
+                  'si-arrow-down': sortField === 'RoleID' && sortOrder === -1
+                }"></i>
+                <span class="border-space-between"></span>
+              </th>
+              <th class="border-gap position-relative" pSortableColumn="RoleName">
+                Role name
+                <i class="si-sm float-end" [ngClass]="{
+                  'si-arrow-up-down': sortField !== 'RoleName',
+                  'si-arrow-up': sortField === 'RoleName' && sortOrder === 1,
+                  'si-arrow-down': sortField === 'RoleName' && sortOrder === -1
+                }"></i>
+                <span class="border-space-between"></span>
+              </th>
+              <th class="last-reset-col">Last reset</th>
+            </tr>
+          </ng-template>
+
+          <ng-template pTemplate="body" let-role>
+            <tr
+              [class.row-selected]="isSelected(role.RoleID)"
+              (click)="toggleRoleSelection(role.RoleID)"
+              class="align-top"
+            >
+              <td class="p-2 checkbox-col">
+                <input
+                  type="checkbox"
+                  [checked]="isSelected(role.RoleID)"
+                  (change)="toggleRoleSelection(role.RoleID)"
+                  (click)="$event.stopPropagation()"
+                />
+              </td>
+              <td class="p-2 text-ellipsis">{{ role.RoleID }}</td>
+              <td class="p-2 text-ellipsis">{{ role.RoleName }}</td>
+              <td class="p-2 text-ellipsis last-reset-col">{{ formatLastReset(role.LastReset) }}</td>
+            </tr>
+          </ng-template>
+
+          <ng-template pTemplate="emptymessage">
+            <tr>
+              <td colspan="4" class="p-2 text-center">
+                @if (loading) {
+                  Loading roles...
+                } @else if (searchText) {
+                  No roles match "{{ searchText }}"
+                } @else {
+                  No roles available
+                }
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+
+      <!-- Pagination controls (Alloy compact paginator) -->
+      @if (totalPages > 1) {
+        <sympl-paginator
+          [current]="currentPage"
+          [pageSize]="pageSize"
+          [total]="totalCount"
+          [compact]="true"
+          [showTotal]="false"
+          (paginate)="onPageChange($event)"
+          class="pt-2"
+        ></sympl-paginator>
       }
     </div>
 
-    <!-- Role grid (PrimeNG p-table — same pattern as cm-app-grid / document-list) -->
-    <div class="role-grid-table">
-      <p-table
-        class="color-table h-100 table-selector"
-        [value]="displayedRoles"
-        [loading]="loading"
-        styleClass="p-datatable-sm role-maintenance-grid"
-        [scrollable]="true"
-        scrollHeight="flex"
-        responsiveLayout="scroll"
-        [columnResizeMode]="'expand'"
-        sortField="RoleID"
-        [sortOrder]="1"
-        [customSort]="true"
-        (onSort)="customSort($event)"
-      >
-        <ng-template pTemplate="header">
-          <tr>
-            <th class="border-gap checkbox-col position-relative">
-              <input
-                type="checkbox"
-                [checked]="areAllVisibleSelected()"
-                [indeterminate]="areSomeVisibleSelected()"
-                (change)="toggleAllSelection()"
-                [disabled]="readOnly || displayedRoles.length === 0"
-                title="Select all"
-              />
-              <span class="border-space-between"></span>
-            </th>
-            <th class="border-gap role-id-col position-relative" pSortableColumn="RoleID">
-              Role ID
-              <i class="si-sm float-end" [ngClass]="{
-                'si-arrow-up-down': sortField !== 'RoleID',
-                'si-arrow-up': sortField === 'RoleID' && sortOrder === 1,
-                'si-arrow-down': sortField === 'RoleID' && sortOrder === -1
-              }"></i>
-              <span class="border-space-between"></span>
-            </th>
-            <th class="border-gap position-relative" pSortableColumn="RoleName">
-              Role name
-              <i class="si-sm float-end" [ngClass]="{
-                'si-arrow-up-down': sortField !== 'RoleName',
-                'si-arrow-up': sortField === 'RoleName' && sortOrder === 1,
-                'si-arrow-down': sortField === 'RoleName' && sortOrder === -1
-              }"></i>
-              <span class="border-space-between"></span>
-            </th>
-            <th class="last-reset-col">Last reset</th>
-          </tr>
-        </ng-template>
-
-        <ng-template pTemplate="body" let-role>
-          <tr
-            [class.row-selected]="isSelected(role.RoleID)"
-            (click)="toggleRoleSelection(role.RoleID)"
-            class="align-top"
-          >
-            <td class="p-2 checkbox-col">
-              <input
-                type="checkbox"
-                [checked]="isSelected(role.RoleID)"
-                (change)="toggleRoleSelection(role.RoleID)"
-                (click)="$event.stopPropagation()"
-                [disabled]="readOnly"
-              />
-            </td>
-            <td class="p-2 text-ellipsis">{{ role.RoleID }}</td>
-            <td class="p-2 text-ellipsis">{{ role.RoleName }}</td>
-            <td class="p-2 text-ellipsis last-reset-col">{{ formatLastReset(role.LastReset) }}</td>
-          </tr>
-        </ng-template>
-
-        <ng-template pTemplate="emptymessage">
-          <tr>
-            <td colspan="4" class="p-2 text-center">
-              @if (loading) {
-                Loading roles...
-              } @else if (searchText) {
-                No roles match "{{ searchText }}"
-              } @else {
-                No roles available
-              }
-            </td>
-          </tr>
-        </ng-template>
-      </p-table>
-    </div>
-
     <!-- Bottom action bar -->
-    <div class="role-maintenance-footer bottom-buttons global-actions">
+    <div class="role-maintenance-footer bottom-buttons global-actions py-2">
       <div class="button-section d-flex justify-content-end gap-2">
         <sympl-tertiary-button
           type="button"
@@ -158,10 +166,11 @@
           type="button"
           text="Reset to role defaults"
           class="text-nowrap"
-          [disabled]="readOnly || selectedCount === 0"
+          [disabled]="selectedCount === 0"
           (click)="confirmReset()"
         ></sympl-primary-button>
       </div>
     </div>
   </div>
 </div>
+}
