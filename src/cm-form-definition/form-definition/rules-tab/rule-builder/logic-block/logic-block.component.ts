@@ -756,7 +756,7 @@ export class LogicBlockComponent implements OnChanges {
     }
     return modalRef.onHide.pipe(
       take(1),
-      map(() => undefined)
+      map((): void => undefined)
     );
   }
 
