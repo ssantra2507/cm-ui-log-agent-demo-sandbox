@@ -102,6 +102,7 @@
               #userFields
               [formRawData]="theData"
               [isInquiry]="isInquiryMode"
+              [deferInitialValidation]="true"
               (loaded)="onUserFieldsLoaded(userFields)"
               (keydown)="this.activity.emit()"
               (mousedown)="this.activity.emit()"
