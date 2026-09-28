@@ -1704,6 +1704,32 @@ export class CMFunctionsTree {
     },
   };
 
+  /**
+   * Role Maintenance (`ROLEMT`, legacy `SystemManager/RoleMaintenance.vb`) — the System Manager
+   * utility that batch-resets individual user securities for selected roles.
+   *
+   * No `IDView`: `RoleMaintenance.vb` has no inquiry sibling. Read-only here is driven by module
+   * conflict detection (User/Role Definition open), not a second function code.
+   *
+   * Top-level route `/role-maintenance` for the same reason `system-security`, `display-jobs` and
+   * `patient-data-management` are: `system-management`'s `:FunctionCode` catch-all is claimed by
+   * the dictionaries screen.
+   */
+  public static RoleMaintenance: CMModuleFunction = {
+    IDEdit: MidasFunctions.ROLEMT,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/role-maintenance/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.ROLEMT],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute];
+    },
+  };
+
   public static DataVisionSmartReport: CMModuleFunction = {
     IDEdit: MidasFunctions.DVR,
     FeatureLevel: FeatureLevel.System,
@@ -2700,6 +2726,13 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.MPS,
       ClickAction: 'openDefaultRouteFunction',
     },
+    // Role Maintenance — single code, single screen. `openDefaultRouteFunction` navigates to
+    // `/role-maintenance/` via `CMFunctionsTree.RoleMaintenance.DefaultRoute`.
+    {
+      DisplayName: 'Role Maintenance',
+      FunctionCode: MidasFunctions.ROLEMT,
+      ClickAction: 'openDefaultRouteFunction',
+    },
   ];
 
   /** Care Management Functions class constructor */
@@ -3217,15 +3250,24 @@ export class CareManagementFunctions {
        * actually holds (menu.service.ts:460-471) — so a user with only CS still sees the entry and lands
        * on the Confidentiality Statement tab.
        */
+      /*
+       * System/User Securities — the group holds System Security (SD/SCM/CS) and Role Maintenance
+       * (ROLEMT). Role Maintenance is a separate screen (not a tab of System Security), so it gets
+       * its own submenu entry. The alternates on the group include ROLEMT so the group renders for a
+       * user who has only that code.
+       */
       {
         FunctionCode: MidasFunctions.SD,
         DisplayName: 'System/User Securities',
         icon: 'si-shield',
-        AlternateFunctionCodes: [MidasFunctions.SCM, MidasFunctions.CS],
+        AlternateFunctionCodes: [MidasFunctions.SCM, MidasFunctions.CS, MidasFunctions.ROLEMT],
         SubMenus: [
           {
             FunctionCode: MidasFunctions.SD,
             AlternateFunctionCodes: [MidasFunctions.SCM, MidasFunctions.CS],
+          },
+          {
+            FunctionCode: MidasFunctions.ROLEMT,
           },
         ],
       },
@@ -3760,7 +3802,6 @@ RIA: 0
 RIND: 0
 RINDD: 0
 ROLEDF: 0
-ROLEMT: 0
 RPD: 0
 RPP: 0
 RPTRK: 0

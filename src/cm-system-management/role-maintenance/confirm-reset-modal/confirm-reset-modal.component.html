@@ -1,0 +1,40 @@
+<div class="confirm-reset-modal">
+
+  <!-- Header -->
+  <div class="modal-header">
+    <h5 class="modal-title">Reset user security to role defaults</h5>
+    <sympl-icon
+      name="si-x"
+      size="md"
+      class="modal-close-btn"
+      aria-label="Close"
+      (click)="cancel()"
+    ></sympl-icon>
+  </div>
+
+  <!-- Body -->
+  <div class="modal-body">
+    <p class="message-primary">
+      Individual security overrides will be cleared for all users assigned to the
+      <strong>{{ roleText }}</strong>.
+    </p>
+    <p class="message-subtle">
+      Affected users will inherit permissions from their role only. This action cannot be undone.
+    </p>
+  </div>
+
+  <!-- Footer -->
+  <div class="modal-footer">
+    <sympl-secondary-button
+      type="button"
+      text="Cancel"
+      (click)="cancel()"
+    ></sympl-secondary-button>
+    <sympl-primary-button
+      type="button"
+      text="Reset to role defaults"
+      (click)="confirm()"
+    ></sympl-primary-button>
+  </div>
+
+</div>

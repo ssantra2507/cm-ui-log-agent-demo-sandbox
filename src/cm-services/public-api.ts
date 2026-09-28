@@ -26,3 +26,5 @@ export * from './qm/qm.service';
 export * from './infection-control/infection-control.service';
 export * from './qm/neonatal.service';
 export * from './qm/surgery.service';
+export * from './core/role-maintenance.service';
+export * from './app/module-conflict.service';
