@@ -32,21 +32,15 @@
       <!-- Search toolbar -->
       <div class="search-toolbar">
         <div class="search-field">
-          <div class="search-input-wrapper">
-            <sympl-icon name="si-search" class="search-icon"></sympl-icon>
-            <input
-              type="text"
-              class="search-input"
-              placeholder="Search roles…"
-              [(ngModel)]="searchText"
-              (ngModelChange)="onSearchChange()"
-            />
-            @if (searchText) {
-              <button class="search-clear-btn" (click)="clearSearch()" type="button">
-                <sympl-icon name="si-x" class="clear-icon"></sympl-icon>
-              </button>
-            }
-          </div>
+          <sympl-search-box
+            id="role-maintenance-search"
+            placeholder="Search roles…"
+            [value]="searchText"
+            show-icon="true"
+            search-icon="Search"
+            (symplvalue)="onSearchValueChange($event)"
+            (searchMethod)="onSearchChange()"
+          ></sympl-search-box>
         </div>
         @if (selectedCount > 0) {
           <span class="selected-badge">
@@ -66,19 +60,24 @@
           responsiveLayout="scroll"
           [columnResizeMode]="'expand'"
           [customSort]="true"
+          [sortField]="sortField"
+          [sortOrder]="sortOrder"
           (onSort)="customSort($event)"
         >
           <ng-template pTemplate="header">
             <tr>
               <th class="border-gap checkbox-col position-relative">
-                <input
-                  type="checkbox"
-                  [checked]="areAllVisibleSelected()"
-                  [indeterminate]="areSomeVisibleSelected()"
-                  (change)="toggleAllSelection()"
-                  [disabled]="displayedRoles.length === 0"
-                  title="Select all"
-                />
+                <label class="checkbox-label">
+                  <input
+                    type="checkbox"
+                    [checked]="areAllVisibleSelected()"
+                    [indeterminate]="areSomeVisibleSelected()"
+                    (change)="toggleAllSelection()"
+                    [disabled]="displayedRoles.length === 0"
+                    title="Select all"
+                  />
+                  All
+                </label>
                 <span class="border-space-between"></span>
               </th>
               <th class="border-gap role-id-col position-relative" pSortableColumn="RoleID">
@@ -166,7 +165,6 @@
           type="button"
           text="Reset to role defaults"
           class="text-nowrap"
-          [disabled]="selectedCount === 0"
           (click)="confirmReset()"
         ></sympl-primary-button>
       </div>

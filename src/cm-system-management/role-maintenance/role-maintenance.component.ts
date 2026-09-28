@@ -1,6 +1,5 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
@@ -30,7 +29,7 @@ import { ConfirmResetModalComponent } from './confirm-reset-modal/confirm-reset-
   styleUrls: ['./role-maintenance.component.scss'],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   standalone: true,
-  imports: [CommonModule, FormsModule, AlloyFormsModule, NgxSpinnerModule, TableModule],
+  imports: [CommonModule, AlloyFormsModule, NgxSpinnerModule, TableModule],
 })
 export class RoleMaintenanceComponent extends OpenComponent<RoleMaintenanceStorageEntity> implements OnInit, OnDestroy {
   /** All roles fetched from the API (complete dataset — loaded once) */
@@ -118,6 +117,8 @@ export class RoleMaintenanceComponent extends OpenComponent<RoleMaintenanceStora
         this.searchText = storedData.searchText || '';
         this.currentPage = storedData.currentPage || 1;
         this.pageSize = storedData.pageSize || 10;
+        this.sortField = storedData.sortField || '';
+        this.sortOrder = storedData.sortOrder ?? 1;
         if (storedData.selectedRoleIDs?.length) {
           this.selectedRoleIDs = new Set(storedData.selectedRoleIDs);
         }
@@ -253,15 +254,13 @@ export class RoleMaintenanceComponent extends OpenComponent<RoleMaintenanceStora
     this.displayedRoles = this.filteredRoles.slice(startIndex, startIndex + this.pageSize);
   }
 
-  /** Called when search input changes — resets to first page */
-  onSearchChange(): void {
-    this.currentPage = 1;
-    this.applyFilterAndPaginate();
+  /** Sync the search text from the Alloy search box's symplvalue event */
+  onSearchValueChange(event: CustomEvent<string>): void {
+    this.searchText = event?.detail ?? '';
   }
 
-  /** Clear the search input */
-  clearSearch(): void {
-    this.searchText = '';
+  /** Called when search input changes — resets to first page */
+  onSearchChange(): void {
     this.currentPage = 1;
     this.applyFilterAndPaginate();
   }
@@ -346,6 +345,11 @@ export class RoleMaintenanceComponent extends OpenComponent<RoleMaintenanceStora
 
   /** Open confirmation modal for the reset action */
   confirmReset(): void {
+    if (this.selectedCount === 0) {
+      this.toastService.genericToast('No roles have been entered.', '', 'warning');
+      return;
+    }
+
     const modalOptions = Utilities.getModalOptions<ConfirmResetModalComponent>(
       { selectedCount: this.selectedCount },
       'role-maintenance-confirm-dialog'
@@ -427,6 +431,8 @@ export class RoleMaintenanceComponent extends OpenComponent<RoleMaintenanceStora
       currentPage: this.currentPage,
       pageSize: this.pageSize,
       allRoles: this.allRoles,
+      sortField: this.sortField,
+      sortOrder: this.sortOrder,
     };
   }
 

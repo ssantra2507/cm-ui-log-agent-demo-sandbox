@@ -225,6 +225,8 @@ describe('RoleMaintenanceComponent', () => {
         currentPage: 2,
         pageSize: 25,
         allRoles: mockGetResponse.Roles,
+        sortField: '',
+        sortOrder: 1,
       };
       spyOn(component as any, 'getOrInitializePill').and.returnValue(true);
       spyOn(component as any, 'getStoredData').and.returnValue(storedData);
@@ -241,6 +243,8 @@ describe('RoleMaintenanceComponent', () => {
         currentPage: 1,
         pageSize: 10,
         allRoles: mockGetResponse.Roles,
+        sortField: '',
+        sortOrder: 1,
       };
       spyOn(component as any, 'getOrInitializePill').and.returnValue(true);
       spyOn(component as any, 'getStoredData').and.returnValue(storedData);
@@ -260,6 +264,8 @@ describe('RoleMaintenanceComponent', () => {
         currentPage: 2,
         pageSize: 2,
         allRoles: [],
+        sortField: '',
+        sortOrder: 1,
       };
       spyOn(component as any, 'getOrInitializePill').and.returnValue(true);
       spyOn(component as any, 'getStoredData').and.returnValue(storedData);
@@ -268,6 +274,25 @@ describe('RoleMaintenanceComponent', () => {
 
       expect(component.currentPage).toBe(2);
       expect(component.pageSize).toBe(2);
+    });
+
+    it('should restore sortField and sortOrder from stored data', () => {
+      const storedData: RoleMaintenanceStorageEntity = {
+        selectedRoleIDs: [],
+        searchText: '',
+        currentPage: 1,
+        pageSize: 10,
+        allRoles: mockGetResponse.Roles,
+        sortField: 'RoleName',
+        sortOrder: -1,
+      };
+      spyOn(component as any, 'getOrInitializePill').and.returnValue(true);
+      spyOn(component as any, 'getStoredData').and.returnValue(storedData);
+
+      component.ngOnInit();
+
+      expect(component.sortField).toBe('RoleName');
+      expect(component.sortOrder).toBe(-1);
     });
 
     it('should subscribe to pill close events', () => {
@@ -533,22 +558,24 @@ describe('RoleMaintenanceComponent', () => {
     });
   });
 
-  describe('clearSearch', () => {
-    it('should clear search text and reset currentPage', () => {
-      component.searchText = 'test';
-      component.currentPage = 3;
-      component.allRoles = mockGetResponse.Roles;
-
-      component.clearSearch();
-
-      expect(component.searchText).toBe('');
-      expect(component.currentPage).toBe(1);
+  describe('onSearchValueChange', () => {
+    it('should update searchText from CustomEvent detail', () => {
+      const event = { detail: 'new search' } as CustomEvent<string>;
+      component.onSearchValueChange(event);
+      expect(component.searchText).toBe('new search');
     });
 
-    it('should call applyFilterAndPaginate', () => {
-      spyOn(component, 'applyFilterAndPaginate');
-      component.clearSearch();
-      expect(component.applyFilterAndPaginate).toHaveBeenCalled();
+    it('should set searchText to empty string when detail is null', () => {
+      component.searchText = 'old';
+      const event = { detail: null } as any;
+      component.onSearchValueChange(event);
+      expect(component.searchText).toBe('');
+    });
+
+    it('should set searchText to empty string when event is null', () => {
+      component.searchText = 'old';
+      component.onSearchValueChange(null as any);
+      expect(component.searchText).toBe('');
     });
   });
 
@@ -779,6 +806,17 @@ describe('RoleMaintenanceComponent', () => {
   });
 
   describe('confirmReset', () => {
+    it('should show warning toast when no roles are selected', () => {
+      component.confirmReset();
+
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(
+        'No roles have been entered.',
+        '',
+        'warning'
+      );
+      expect(mockModalService.show).not.toHaveBeenCalled();
+    });
+
     it('should open ConfirmResetModal with selectedCount', () => {
       component.selectedRoleIDs.add('ADMN');
       component.selectedRoleIDs.add('NURS');
@@ -979,13 +1017,15 @@ describe('RoleMaintenanceComponent', () => {
   });
 
   describe('getDataToStore', () => {
-    it('should return storage entity with selected roles, search text, pagination, and allRoles', () => {
+    it('should return storage entity with selected roles, search text, pagination, sort, and allRoles', () => {
       component.selectedRoleIDs.add('ADMN');
       component.selectedRoleIDs.add('NURS');
       component.searchText = 'test';
       component.currentPage = 3;
       component.pageSize = 25;
       component.allRoles = mockGetResponse.Roles;
+      component.sortField = 'RoleName';
+      component.sortOrder = -1;
 
       const data = component['getDataToStore']();
 
@@ -994,6 +1034,8 @@ describe('RoleMaintenanceComponent', () => {
       expect(data.currentPage).toBe(3);
       expect(data.pageSize).toBe(25);
       expect(data.allRoles).toEqual(mockGetResponse.Roles);
+      expect(data.sortField).toBe('RoleName');
+      expect(data.sortOrder).toBe(-1);
     });
 
     it('should return defaults when no state is set', () => {
@@ -1006,6 +1048,8 @@ describe('RoleMaintenanceComponent', () => {
       expect(data.currentPage).toBe(1);
       expect(data.pageSize).toBe(10);
       expect(data.allRoles).toEqual([]);
+      expect(data.sortField).toBe('');
+      expect(data.sortOrder).toBe(1);
     });
   });
 

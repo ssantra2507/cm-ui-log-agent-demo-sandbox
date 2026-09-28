@@ -50,4 +50,8 @@ export interface RoleMaintenanceStorageEntity extends PillEntity {
   pageSize: number;
   /** All roles with their LastReset timestamps — persisted so reset dates survive pill switches */
   allRoles: RoleSummary[];
+  /** Active sort column field name */
+  sortField: string;
+  /** Sort direction (1 = ascending, -1 = descending, null = unsorted) */
+  sortOrder: number | null;
 }
