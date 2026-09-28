@@ -3606,6 +3606,21 @@ export const applyValueToField = (renderField: DictMaintRenderField, value: unkn
 /** Legacy's Description max length (DictMaintenance.vb txtDescription.MaxLength). */
 export const DESCRIPTION_MAX_LENGTH = 200;
 
+/**
+ * Per-dictionary override of the Description max length above. Requested per dictionary: Privacy
+ * Profile's own Description is 50 characters, Agency's is 60 — both narrower than legacy's generic
+ * 200, so they need their own entry rather than sharing the default.
+ */
+const DICT_DESCRIPTION_MAX_LENGTH: Partial<Record<Dictionary, number>> = {
+  PrivacyProfile_558: 50,
+  Agency_513: 60,
+};
+
+/** descriptionMaxLengthFor resolves one dictionary's own Description max length, falling back to the
+ * legacy default (`DESCRIPTION_MAX_LENGTH`) for every dictionary with no override configured above. */
+export const descriptionMaxLengthFor = (dictNum: Dictionary | undefined): number =>
+  (dictNum && DICT_DESCRIPTION_MAX_LENGTH[dictNum]) || DESCRIPTION_MAX_LENGTH;
+
 /** dynamicValidators derives one dynamic field's validators from the server's own flags only. */
 const dynamicValidators = (renderField: DictMaintRenderField, validators: CMValidators): ValidatorFn[] => {
   const result: ValidatorFn[] = [];
@@ -3782,13 +3797,16 @@ export const buildDynamicFieldsForm = (
  * @param code the current code, raw — same reason
  * @param maximumCodeLength DictDefn.MaximumCodeLength
  * @param validators the injected CMValidators instance
+ * @param descriptionMaxLength this dictionary's own Description max length — see `descriptionMaxLengthFor`;
+ * defaults to the legacy constant for a caller that has none to pass
  */
 export const buildTermForm = (
   renderFields: DictMaintRenderField[],
   description: string,
   code: string,
   maximumCodeLength: number,
-  validators: CMValidators
+  validators: CMValidators,
+  descriptionMaxLength: number = DESCRIPTION_MAX_LENGTH
 ): UntypedFormGroup => {
   const group = new UntypedFormGroup({
     [CODE_KEY]: new UntypedFormControl(code ?? '', [
@@ -3798,7 +3816,7 @@ export const buildTermForm = (
     ]),
     [DESCRIPTION_KEY]: new UntypedFormControl(description ?? '', [
       Validators.required,
-      Validators.maxLength(DESCRIPTION_MAX_LENGTH),
+      Validators.maxLength(descriptionMaxLength),
       validators.noInvalidCacheCharacters(),
     ]),
   });

@@ -102,7 +102,7 @@
                 <cm-text
                   id="termDescription"
                   [formControl]="descriptionControl"
-                  [maxlength]="200"
+                  [maxlength]="descriptionMaxLength"
                   [readonly]="isInquiry || fixedFieldsReadOnly"
                   [cmclass]="descriptionControl?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
                   (onblur)="onDescriptionBlur()"
