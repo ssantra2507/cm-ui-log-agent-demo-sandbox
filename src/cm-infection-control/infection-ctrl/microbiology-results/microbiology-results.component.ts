@@ -10,7 +10,6 @@ import {
   OnInit,
   SimpleChanges,
   afterNextRender,
-  computed,
   inject,
   input,
   output,
@@ -123,10 +122,15 @@ export class InfectionMicrobiologyResultsComponent
   /** The grid's "current row" — legacy's `Import` button acts on `grdResults`'s current row, and this
    *  grid family has no built-in single-select notion, so it is tracked explicitly (F5 note). */
   public readonly selectedRow = signal<MicroResultRowVM | null>(null);
-  public readonly canImportSelected = computed(() => {
-    const row = this.selectedRow();
-    return !this.isInquiry && !!row?.group.controls.Attached.value;
-  });
+  /** Deliberately NOT a `computed()`: it would read `row.group.controls.Attached.value` — a reactive-forms
+   *  value, not a signal — through `selectedRow()`. Re-checking the ALREADY-selected row's Attach box changes
+   *  that value but not the `selectedRow` signal's reference, so a memoized `computed` would miss the update
+   *  (it only re-runs when a signal it read actually changes). The checkbox's native event originates inside
+   *  this OnPush component's own template, so Angular already re-checks the view on every toggle — a plain
+   *  method just re-evaluates fresh each time, same as `canImportRow` already does for the click handler. */
+  public canImportSelected(): boolean {
+    return this.canImportRow(this.selectedRow());
+  }
   public readonly emptyMessage = 'No reports have been added.';
 
   constructor() {
@@ -250,6 +254,10 @@ export class InfectionMicrobiologyResultsComponent
     if (checked) {
       result.Attached = true;
       this.theForm.markAsDirty();
+      // Attaching makes this row the Import target regardless of whatever was selected before — needed
+      // because the Attach `<td>` now stops the click from reaching `p-table`'s row-click handler (see the
+      // template), so re-checking the box no longer relies on that click also (re)selecting the row.
+      this.selectedRow.set(row);
       this.sortRows();
       this.scrollRowIntoView(row);
       return;
@@ -285,7 +293,9 @@ export class InfectionMicrobiologyResultsComponent
         this.scrollRowIntoView(row);
       } else {
         // Default No — do not let the control and the model diverge (CF-008): re-check the box.
+        // `emitEvent: false` means `onAttachChange` won't re-run for this, so the row is selected here too.
         row.group.controls.Attached.setValue(true, { emitEvent: false });
+        this.selectedRow.set(row);
       }
     });
     // `finished` (modalService.onHide) is a long-lived, shared EventEmitter — register with subSink so a

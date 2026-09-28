@@ -10,6 +10,7 @@ import { MessageBoardService } from 'src/cm-services/message-board/message-board
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { MessageBoardFormSnapshot } from 'src/cm-model/sidebarComments';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CoreService } from 'src/cm-services/public-api';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
@@ -52,11 +53,13 @@ describe('MessageBoardEntryPanelComponent', () => {
   const setInputs = (
     isCreateMode: boolean,
     messageData: any = null,
-    recipients: any[] = []
+    recipients: any[] = [],
+    viewOnly = false
   ) => {
     fixture.componentRef.setInput('isCreateMode', isCreateMode);
     fixture.componentRef.setInput('messageData', messageData);
     fixture.componentRef.setInput('recipients', recipients);
+    fixture.componentRef.setInput('viewOnly', viewOnly);
     fixture.detectChanges();
   };
 
@@ -253,6 +256,22 @@ describe('MessageBoardEntryPanelComponent', () => {
       mockAuthService.getUser.and.returnValue({ OID: 999 });
       mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
       setInputs(true, null);
+
+      expect(component.isReadOnly()).toBeFalse();
+    });
+
+    it('should be read-only when viewOnly is set even if the user is the author', () => {
+      // viewOnly (e.g. opened from the "Sent to you" filter) forces read-only regardless of author/MBALL
+      mockAuthService.getUser.and.returnValue({ OID: 100 }); // author OID matches mockMessageData.From.OID
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
+      setInputs(false, mockMessageData, [], true);
+
+      expect(component.isReadOnly()).toBeTrue();
+      expect(component.entryForm().disabled).toBeTrue();
+    });
+
+    it('should not force read-only in create mode even when viewOnly is set', () => {
+      setInputs(true, null, [], true);
 
       expect(component.isReadOnly()).toBeFalse();
     });
@@ -975,6 +994,83 @@ describe('MessageBoardEntryPanelComponent', () => {
       resolve$.complete();
 
       expect(component.recipientList().length).toBe(0);
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // SNAPSHOT RESTORE (return-to-pill / page-refresh)
+  // ─────────────────────────────────────────────────────────────────────────────
+  describe('SNAPSHOT RESTORE', () => {
+    const seedSnapshot = (overrides: Partial<MessageBoardFormSnapshot>): void => {
+      const snapshot: MessageBoardFormSnapshot = {
+        isCreateMode: true,
+        messageOID: null,
+        originalMessage: null,
+        subject: 'Draft subject',
+        messageText: 'Draft body',
+        startDate: new Date('2099-03-01').toISOString(),
+        startTime: '9:00 AM',
+        endDate: new Date('2099-03-02').toISOString(),
+        endTime: '10:00 AM',
+        sendToAll: false,
+        recipients: [],
+        ...overrides,
+      };
+      TestBed.inject(SidebarCommentsService).setMessageBoardFormSnapshot(snapshot);
+    };
+
+    // Verifies a create-mode in-progress snapshot is re-applied over the freshly built form when the
+    // panel re-initializes (snapshotMatchesCurrentMode true for create), and formDirty is restored.
+    it('should restore an in-progress create-mode snapshot onto the form', () => {
+      seedSnapshot({ isCreateMode: true, subject: 'Draft subject', messageText: 'Draft body', sendToAll: true });
+      setInputs(true);
+
+      expect(component.entryForm().get('subject')?.value).toBe('Draft subject');
+      expect(component.entryForm().get('message')?.value).toBe('Draft body');
+      expect(component.sendToAll()).toBeTrue();
+      expect(component.formDirty()).toBeTrue();
+    });
+
+    // Verifies restored recipients seed the recipientList when the snapshot targets a non-sendToAll draft.
+    it('should restore snapshot recipients into the recipientList', () => {
+      seedSnapshot({
+        isCreateMode: true,
+        sendToAll: false,
+        recipients: [{ Recipient: { OID: 7, DisplayValue: 'Ng, A' }, IsGroup: false } as any],
+      });
+      setInputs(true);
+
+      expect(component.recipientList().length).toBe(1);
+      expect(component.recipientList()[0].Recipient?.OID).toBe(7);
+    });
+
+    // Verifies an edit-mode snapshot whose messageOID matches the edited message is re-applied
+    // (snapshotMatchesCurrentMode true for edit).
+    it('should restore an edit-mode snapshot whose messageOID matches the edited message', () => {
+      seedSnapshot({ isCreateMode: false, messageOID: 1, subject: 'Edited draft' });
+      setInputs(false, mockMessageData, mockRecipients);
+
+      expect(component.entryForm().get('subject')?.value).toBe('Edited draft');
+      expect(component.formDirty()).toBeTrue();
+    });
+
+    // Verifies an edit-mode snapshot for a DIFFERENT message OID is ignored, so a stale draft never
+    // bleeds onto the message actually being edited.
+    it('should ignore an edit-mode snapshot whose messageOID does not match', () => {
+      seedSnapshot({ isCreateMode: false, messageOID: 999, subject: 'Wrong draft' });
+      setInputs(false, mockMessageData, mockRecipients);
+
+      expect(component.entryForm().get('subject')?.value).toBe('Test Subject');
+      expect(component.formDirty()).toBeFalse();
+    });
+
+    // Verifies a snapshot from the opposite mode (create snapshot while opening in edit) is ignored.
+    it('should ignore a snapshot whose mode differs from the current mode', () => {
+      seedSnapshot({ isCreateMode: true, subject: 'Create draft' });
+      setInputs(false, mockMessageData, mockRecipients);
+
+      expect(component.entryForm().get('subject')?.value).toBe('Test Subject');
+      expect(component.formDirty()).toBeFalse();
     });
   });
 

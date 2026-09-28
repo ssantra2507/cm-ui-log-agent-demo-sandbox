@@ -37,6 +37,7 @@ import { LockingService } from 'src/cm-services/core/locking.service';
 import { EncounterService } from 'src/cm-services/encounter/encounter.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { EncMoveDataService } from 'src/cm-services/system-management/enc-move.service';
 import { RecordDeleteDataService } from 'src/cm-services/system-management/record-delete.service';
 
 import {
@@ -58,6 +59,9 @@ import {
   sanitizeDeleteScope,
 } from './delete-scope';
 import {
+  activeSiblingTabsMessage,
+  CLEAR_CONFIRM_MESSAGE,
+  CLEAR_CONFIRM_TITLE,
   DELETE_SUCCEEDED_HEADER,
   DELETE_TRANSPORT_ERROR_HEADER,
   DELETE_TRANSPORT_ERROR_MESSAGE,
@@ -195,6 +199,17 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
    */
   @Input() entryAccessLogID = 0;
 
+  /**
+   * The display names of whichever of Change Encounter Facility, Move Encounter, Merge Patient, or Merge
+   * Encounter — the other four tabs of this shell — currently has a patient (or encounter pair) selected.
+   * Empty when none does.
+   *
+   * Read live, not one-shot: unlike `restoredState`, this reflects whatever the sibling tabs are doing
+   * *right now*, computed by the shell (`activePatientDataManagementTabNames()`) from each tab's own
+   * mirrored state. See `openWindowsRefusal()` for why Record Delete needs this at all.
+   */
+  @Input() activeSiblingTabNames: string[] = [];
+
   /** Emitted on every state transition; the shell stores the latest into `theData.recordDelete`. */
   @Output() stateChange = new EventEmitter<RecordDeleteState>();
 
@@ -210,6 +225,7 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
 
   private readonly router = inject(Router);
   private readonly recordDelete = inject(RecordDeleteDataService);
+  private readonly encMove = inject(EncMoveDataService);
   private readonly patientService = inject(PatientService);
   private readonly accessLogService = inject(AccessLogService);
   private readonly authenticationService = inject(AuthenticationService);
@@ -223,6 +239,17 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
 
   /** The one live subscription on the shared patient-lookup result stream, if any. */
   private lookupResultSubscription?: Subscription;
+
+  /**
+   * The one live subscription on the real-MRN fetch, if any — see {@link refreshPatientMRN}.
+   *
+   * Not left to `subSink` alone: `subSink` only unsubscribes everything on teardown, it does not cancel
+   * an individual in-flight request when a *newer* one of the same kind starts. Without this field,
+   * picking patient A then quickly picking patient B leaves both HTTP requests alive; whichever
+   * response lands last wins, so A's MRN can land after B's and overwrite the screen — and the
+   * `emitState()` that follows would persist patient A's MRN under patient B's pill state.
+   */
+  private mrnSubscription?: Subscription;
 
   /**
    * Set once this component's view is gone, so the in-flight delete's callbacks can still post their
@@ -429,6 +456,88 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
   }
 
   /**
+   * "Clear" — confirms with the user first (Yes/No, defaulting to No, matching this tab's other
+   * confirmations — see {@link confirmThenDelete}), then resets this tab back to its own default (empty)
+   * state.
+   */
+  clearPatient(): void {
+    if (this.isInquiry) {
+      return;
+    }
+
+    const onHide = this.openMessage(CLEAR_CONFIRM_TITLE, CLEAR_CONFIRM_MESSAGE, MessageIcon.warning, [
+      { text: 'No', value: 'no', buttonType: MessageButtonType.primary, action: MessageAction.close },
+      { text: 'Yes', value: 'yes', buttonType: MessageButtonType.secondary, action: MessageAction.save },
+    ]);
+
+    const confirmSubscription = onHide?.subscribe(() => {
+      confirmSubscription?.unsubscribe();
+      if (this.messageRef?.content?.value === 'yes') {
+        this.performClearPatient();
+      }
+    });
+  }
+
+  /**
+   * Resets this tab back to its own default (empty) state. The same target `emptyRecordDeleteState()` a
+   * successful whole-patient delete already resets to (`onDeleteSucceeded` below), but reachable directly
+   * by the user rather than only as a side effect of a delete succeeding.
+   *
+   * `deletionCount` is preserved across the reset for the same reason `onDeleteSucceeded` preserves it:
+   * it gates entry-log ownership for the rest of this pill's life, unrelated to whether the user is
+   * looking at a patient right now. The session lock is released unconditionally — cheap and always
+   * safe, since the server routine is session-keyed and a no-op when nothing is held.
+   */
+  private performClearPatient(): void {
+    const patientOID = this.patientOID();
+    this.releaseSessionLock();
+    this.logClearAccess(patientOID);
+    const deletionCount = this.deletionCount();
+    this.applyState(emptyRecordDeleteState());
+    this.deletionCount.set(deletionCount);
+    this.tree.set(null);
+    this.details.set(null);
+    this.emitState();
+    this.cd.detectChanges();
+  }
+
+  /**
+   * Audit trail for the session lock `clearPatient()` releases.
+   *
+   * Mirrors `logDeleteOutcome`'s own Access exit log (`EntryLog: false`, `DataSaved: false`) — clearing
+   * ends this session's engagement with the loaded patient's PHI exactly as a failed delete attempt
+   * would, without a delete having happened. HIPAA's audit requirement is about the PHI touch itself, not
+   * only about a completed delete, so a lock release with no accompanying record here would be a silent
+   * gap in the trail. `patientOID` is captured by the caller *before* `applyState(emptyRecordDeleteState())`
+   * zeroes it — this method never reads the signal itself.
+   *
+   * Not routed through `subSink`, for the same reason as `logDeleteOutcome`/`releaseSessionLock`: the
+   * lock release this documents already happened regardless of whether the tab survives, so the record
+   * of it must not be cancelled by a teardown that runs a moment later.
+   */
+  private logClearAccess(patientOID: number): void {
+    if (!(patientOID > 0) || !this.isLoggedIn()) {
+      return;
+    }
+
+    const accessLog = this.accessLogService.setAccessLogAction(AccessLogAction.Access, this.entryAccessLogID, GetDefaultAccessLog());
+    accessLog.FunctionCode = MidasFunctions.PTDEL;
+    accessLog.OID = this.entryAccessLogID;
+    accessLog.EntryLog = false;
+    accessLog.DataSaved = false;
+    accessLog.PatientOID = patientOID;
+    accessLog.EncounterOID = 0;
+
+    if (accessLog.Action === null) {
+      return;
+    }
+
+    this.accessLogService.addAuditLog(accessLog).subscribe({
+      error: (err) => console.error('Error adding clear-patient audit log', err),
+    });
+  }
+
+  /**
    * Applies a patient selection and loads their record tree.
    *
    * Changing patient resets the tree, the episode list, the selection and the refusal — which is also
@@ -440,7 +549,10 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
     this.patientOID.set(patientOID);
     this.patientLabel.set(details?.Name ?? '');
     this.patientDOB.set(details?.BirthDate ?? '');
-    this.patientMRN.set(details?.IDNumber1 ?? '');
+    // `IDNumber1` is whatever a site configured as its FIRST id slot — SSN, not MRN, on the environment
+    // AB#1763182 was reported from — so it is never safe to show under an "MRN" label. Left blank until
+    // the real MRN arrives below, same as Move Encounter's own fix for the identical defect.
+    this.patientMRN.set('');
     this.clearSelection();
     this.tree.set(null);
     this.details.set(null);
@@ -449,7 +561,57 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
 
     if (patientOID > 0) {
       this.loadTree(patientOID, { reselect: false });
+      this.refreshPatientMRN(patientOID);
+      this.registerRecentPatientAccess(patientOID);
     }
+  }
+
+  /**
+   * AB#1763182 (reopened): a patient picked here never showed up in the patient-lookup modal's own
+   * "Recent Patients" list on a later open — while picks made from patient-context modules did.
+   * `ModuleComponent.beforeOnInit()` calls `patientService.getPatDemo(patientOID, encounterOID)`
+   * (`GET /api/Patient/patientdemographics/{oid}/{oid}`) for every navigating module — this shell is
+   * `FeatureLevel.System` and deliberately skips `beforeOnInit()` entirely (no patient context of its
+   * own), so that call, which the server-side "recent" cache is keyed off, never fires for a patient
+   * picked here. Fired as a side effect only, mirroring `move-encounter-tab.component.ts`'s identical
+   * fix — the response is not needed and a failure must not block the pick itself.
+   */
+  private registerRecentPatientAccess(patientOID: number): void {
+    if (!(patientOID > 0)) {
+      return;
+    }
+    this.patientService.getPatDemo(patientOID, 0).subscribe({
+      error: (err) => console.error('Unable to register recent patient access', err),
+    });
+  }
+
+  /**
+   * Fetches the patient's real MRN — `EncMoveController.GetDestinationPatient` (`GET
+   * /api/EncMove/patient/{patientOID}`, legacy `EncMoveGetPatData`), the same call and the same
+   * `MRNTo` field Move Encounter's source-patient card uses for the identical AB#1763182 fix. Takes no
+   * lock, so browsing here has no side effect on the shared merge/delete lock.
+   *
+   * Re-emits state once the response lands (AB#1763182 reopened): `applyPatient` above already emitted
+   * with a blank MRN before this async call resolves, so a pill saved in that window would otherwise
+   * persist the pre-fetch blank instead of the real value.
+   *
+   * Any still-armed subscription from a previous pick is dropped first — see {@link mrnSubscription}.
+   */
+  private refreshPatientMRN(patientOID: number): void {
+    this.mrnSubscription?.unsubscribe();
+    this.mrnSubscription = this.encMove.getDestinationPatient(patientOID).subscribe({
+      next: (payload) => {
+        this.patientMRN.set(payload?.MRNTo ?? '');
+        this.emitState();
+        this.cd.detectChanges();
+      },
+      // No `err` in the log: `GetDestinationPatient`'s error body/URL can carry PHI (patient name, MRN,
+      // OID), and logging it verbatim would put that in front of browser dev-tools and any
+      // log-scraping infrastructure. This is a display-only fetch failure, not a delete failure, so
+      // there is nothing else to surface to the user either — the MRN simply stays blank.
+      error: () => console.error('Unable to load the patient MRN'),
+    });
+    this.subSink.sink = this.mrnSubscription;
   }
 
   /**
@@ -544,11 +706,9 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
             this.emitState();
           }
         } else {
-          // First arrival on this patient. Select the `Encounters` node so the episode pane has content,
-          // which is what `pt-explorer.component.ts:625-645` does eagerly while it builds the tree. Without
-          // it the pane read "There are no items to show in this view." before the user had clicked
-          // anything — reported from the live app as "data not loading". D-8's explicit empty state still
-          // covers the genuinely-empty case; this stops it standing in for "nothing selected yet".
+          // First arrival on this patient. Selects the patient root by default (requirement change —
+          // see `selectDefaultNode()`'s own doc comment), so the pane is never blank before the user has
+          // clicked anything.
           this.recordTree?.selectDefaultNode();
         }
         this.cd.detectChanges();
@@ -770,14 +930,17 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
   /**
    * D-5 — legacy `FormsOpenForPatient` (`PatDelete.vb:482-527`), called from `DeleteNode` at `:144`.
    *
-   * Returns the refusal message, or `''` to proceed. Four steps, in legacy's order:
+   * Returns the refusal message, or `''` to proceed. Legacy's four steps, plus a fifth this port adds:
    *
    * 1. Collect the open windows that count, ignoring this screen and Home
    *    (`htIgnoreForms.Add(Me.Name, …)` / `htIgnoreForms.Add("Home", …)`).
-   * 2. Nothing else open → proceed.
+   * 2. Nothing else open → fall through to Step 5 rather than proceeding outright.
    * 3. Any open SmarTrack Worklist → refuse with {@link WORKLIST_OPEN_MESSAGE}. Deliberately **not**
    *    patient-scoped, matching legacy.
    * 4. Anything else still open → refuse with {@link OTHER_WINDOWS_OPEN_MESSAGE}.
+   * 5. **Not in legacy — see the divergence note below.** Any of the other four Patient Data Management
+   *    tabs still holding a picked patient/encounter → refuse with {@link activeSiblingTabsMessage},
+   *    naming the specific tab(s) rather than the generic Step 4 text.
    *
    * **Step 4 is not patient-scoped, and reading legacy's source as though it were is the bug this
    * comment exists to stop being re-introduced.** Legacy's step 4 reads
@@ -822,10 +985,14 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
    * bare function code with no delimiter at all. A code-based test would exclude only the launched code
    * and, once the user had visited a sibling tab, let this shell's own pill block every delete.
    *
-   * ⚠ **Divergence from legacy — see D-5.** Legacy's ignore list is keyed on the form *name*
-   * (`htIgnoreForms.Add(Me.Name, …)`, i.e. `PatDelete` alone), so an open `EncMove` or `PatEncMerge`
-   * **does** block a delete there. Here those are tabs of one shell behind one route prefix, one pill and
-   * one patient context, so the whole prefix is excluded and they do not block.
+   * ⚠ **Divergence from legacy — narrower than D-5's original gap.** Legacy's ignore list is keyed on
+   * the form *name* (`htIgnoreForms.Add(Me.Name, …)`, i.e. `PatDelete` alone), so an open `EncMove` or
+   * `PatEncMerge` **does** block a delete there — each is a separate MDI child form that self-registers
+   * into `FormsCollection.Forms` (`ModuleBaseForm`'s own base behaviour), so legacy's scan catches them
+   * the same way it catches any other open window. Here those four are tabs of one shell behind one route
+   * prefix, one pill and one patient context, so the whole prefix is excluded from the *pill* scan below —
+   * but Step 5 (`hasSiblingTabActivity`) closes the resulting gap by checking those four tabs' own mirrored
+   * state directly, restoring the same practical protection legacy had via a different mechanism.
    *
    * `componentKey` is read defensively. `isSameEncounter` (`openitems.service.ts:291`) splits it
    * unguarded, but a pill can exist without one, and an exception thrown here would abort the delete
@@ -842,28 +1009,39 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
       return !route.startsWith(IGNORED_OPEN_ITEM_ROUTE) && !route.startsWith(IGNORED_HOME_ROUTE);
     });
 
-    // Step 2.
-    if (others.length === 0) {
-      return '';
+    if (others.length > 0) {
+      // Index 0 of `componentKey` is the function code in **every** `GetPillKey` shape in
+      // `care-management-functions.ts` — the delimited ones and the 35 system-level ones that return the
+      // bare code — so this is the one slot that can be read without knowing the pill's `FeatureLevel`.
+      // No other index is read: step 4 is unconditional, so the patient slot's inconsistencies (index 1
+      // carries an *EmployeeOID* for `EmployeeHealth` `:287-289` and `WorkersComp` `:314-316`) cannot
+      // affect this gate.
+      const keyPart = (item: CMComponent, index: number): string => (item.componentKey ?? '').split('|')[index] ?? '';
+
+      // Step 3 — the worklist branch runs **first** and stays first: legacy tests it before the general
+      // one (`:505-513` before `:516-520`) and its message is different, so ordering is observable.
+      if (others.some((item) => keyPart(item, 0) === WORKLIST_FUNCTION_CODE)) {
+        return WORKLIST_OPEN_MESSAGE;
+      }
+
+      // Step 4 — legacy `:516-520`. Unconditional: see the tautology proof in the doc block above. Any
+      // window that survived the step-1 ignore filter refuses the delete, whatever patient it is for.
+      return OTHER_WINDOWS_OPEN_MESSAGE;
     }
 
-    // Index 0 of `componentKey` is the function code in **every** `GetPillKey` shape in
-    // `care-management-functions.ts` — the delimited ones and the 35 system-level ones that return the
-    // bare code — so this is the one slot that can be read without knowing the pill's `FeatureLevel`.
-    // No other index is read: step 4 is unconditional, so the patient slot's inconsistencies (index 1
-    // carries an *EmployeeOID* for `EmployeeHealth` `:287-289` and `WorkersComp` `:314-316`) cannot
-    // affect this gate.
-    const keyPart = (item: CMComponent, index: number): string => (item.componentKey ?? '').split('|')[index] ?? '';
-
-    // Step 3 — the worklist branch runs **first** and stays first: legacy tests it before the general
-    // one (`:505-513` before `:516-520`) and its message is different, so ordering is observable.
-    if (others.some((item) => keyPart(item, 0) === WORKLIST_FUNCTION_CODE)) {
-      return WORKLIST_OPEN_MESSAGE;
+    // Step 5 — the sibling-tab gap the class doc above describes. `activeSiblingTabNames` is computed by
+    // the shell (`activePatientDataManagementTabNames()`) from Change Encounter Facility's, Move
+    // Encounter's, Merge Patient's and Merge Encounter's own mirrored state — the one thing the pill scan
+    // above structurally cannot see, since all five tabs share one pill that Step 1's route filter
+    // deliberately excludes. Named rather than generic (`activeSiblingTabsMessage`, not
+    // `OTHER_WINDOWS_OPEN_MESSAGE`): the user is still on this same shell, so telling them which of its
+    // own tabs to clear is actionable in a way "close all other windows" is not — there is nothing else
+    // open to close.
+    if (this.activeSiblingTabNames.length > 0) {
+      return activeSiblingTabsMessage(this.activeSiblingTabNames);
     }
 
-    // Step 4 — legacy `:516-520`. Unconditional: see the tautology proof in the doc block above. Any
-    // window that survived the step-1 ignore filter refuses the delete, whatever patient it is for.
-    return OTHER_WINDOWS_OPEN_MESSAGE;
+    return '';
   }
 
   /**

@@ -29,8 +29,8 @@ export const MERGE_ENCOUNTER_WARNING =
  * facility has nothing to merge with. ⚠ **Double space** after the first sentence, preserved byte for
  * byte.
  *
- * Rendered as a standing `sympl-message-bar` rather than legacy's modal: the refusal describes the
- * current selection, so it must stay visible for as long as that selection does.
+ * Shown as a modal (matching legacy's MessageBox) **and** as a standing `sympl-message-bar`: the modal
+ * announces the refusal once; the bar keeps it visible for as long as the selection does.
  */
 export const NO_MERGEABLE_ENCOUNTER_MESSAGE =
   // The apostrophe is escaped rather than the string being double-quoted: the repo's `quotes` rule is
@@ -92,6 +92,11 @@ export const MERGE_SUCCEEDED_MESSAGE = 'Encounter has been merged.';
 
 /** Modal / toast titles. */
 export const MERGE_ENCOUNTER_TITLE = 'Merge Encounter';
+
+/** The "Clear" button's own Yes/No confirmation, before it resets the tab. */
+export const CLEAR_CONFIRM_TITLE = 'Do you want to clear the data?';
+export const CLEAR_CONFIRM_MESSAGE =
+  'This will clear the selected patient and encounter picks, and reset the Merge Encounter tab. This cannot be undone.';
 
 /** Instruction line above the cards. Legacy has none; the same-patient constraint it states is one legacy
  * enforces silently (D-7). */
