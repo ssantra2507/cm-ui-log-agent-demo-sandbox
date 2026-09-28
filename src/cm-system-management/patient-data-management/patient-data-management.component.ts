@@ -580,6 +580,8 @@ export class PatientDataManagementComponent
       this.recordDeleteTabComponent?.requestDelete();
       return;
     }
+    // Footer "Merge encounter" button — closeOnSuccess:false so the reconciliation notice (D-13)
+    // survives. The Unsaved-Changes "Save Changes" path uses saveForm() → mergeEncounter(true).
 
     if (this.isTabActive(PatientDataManagementTabId.MergePatient)) {
       this.mergePatientTabComponent?.mergePatient(false);
