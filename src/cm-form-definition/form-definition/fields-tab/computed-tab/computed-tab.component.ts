@@ -50,10 +50,9 @@ export class ComputedTabComponent implements OnInit {
     const midasUser = JSON.parse(sessionStorage?.getItem('MidasUser')) || {};
     this.lookUpID = `${midasUser?.SessionID}.${this.fieldTabService?.workId}`;
 
-    // Deliberately no seeded starter row. Both Field and Weight are required, so an auto-added empty row
-    // would make the whole definition `invalid` the moment this tab is opened — and form-definition gates
-    // its unsaved-changes/save path on `theForm.invalid` alongside `theForm.dirty`, so merely looking at
-    // the tab would prompt the user to save. Rows exist only once Add Row is clicked.
+    // Deliberately no seeded starter row: an auto-added row would be saved back as an empty
+    // `ComputedFields` entry on a definition the user never edited. Neither Field nor Weight is
+    // required, so rows exist only once Add Row is clicked.
     this.computedTab = this.definitionGridData?.get('ComputedFields') as FormArray;
 
     this.addRowDisabled = !!this.computedTab?.invalid;

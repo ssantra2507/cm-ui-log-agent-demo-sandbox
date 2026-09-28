@@ -7,7 +7,7 @@ import { FormDefinitionConstants } from 'src/cm-form-definition/form-definition.
 import { CustomizationTabs } from 'src/cm-model/field-tab';
 import { BehaviorSubject } from 'rxjs';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
-import { warningMessages } from 'src/cm-core/classes/constant';
+import { constantSubTabs, warningMessages } from 'src/cm-core/classes/constant';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { FormDefinitionService } from './form-definition.service';
 @Injectable({
@@ -170,7 +170,7 @@ export class FieldTabService {
       RadioGroups: new FormArray(
         !rowData?.RadioGroups ? [] : rowData?.RadioGroups?.map((subItem) => this.getRadioGroups(subItem))
       ),
-      CategoricalSourceField: new FormControl({}),
+      CategoricalSourceField: new FormControl({}, { validators: [this.categoricalSourceFieldRequired()] }),
       CategoricalFields: new FormArray(
         !rowData?.CategoricalFields
           ? []
@@ -227,6 +227,28 @@ export class FieldTabService {
     return subCriteriaFormGroup;
   }
 
+  /**
+   * The Categorical panel's `Field` (its `req_field` label has always said so) — required, but only on a
+   * CATEGORICAL row: `populateFieldTable` builds every response type's controls on every row, so an
+   * unconditional validator would leave every other field on the definition invalid.
+   *
+   * Neither stock validator expresses it. `Validators.required` passes because the control holds a
+   * `{OID, Name, Code}` term and starts life as `{}`, which is truthy; `dictionaryRequiredValidator`
+   * objects only to an explicitly *empty* term (`OID: 0`), never to that initial empty object. So the
+   * test is for a term that names something — `Name` as well as `OID`, since a lookup can hand back a
+   * code-only term.
+   */
+  private categoricalSourceFieldRequired(): ValidatorFn {
+    return (control) => {
+      const responseType = control?.parent?.get('ResponseValidation')?.get('Name')?.value;
+      if (responseType !== constantSubTabs.categorical) {
+        return null;
+      }
+      const term = control?.value;
+      return term?.Name || +term?.OID > 0 ? null : { required: true };
+    };
+  }
+
   getCategoricalGroup(subItem): FormGroup {
     const subCategoricalGroups = this.nonNullFormBuilder.group({
       LowValue: new FormControl(subItem?.subCategoricalGroups?.LowValue || '', {
@@ -253,9 +275,9 @@ export class FieldTabService {
   getComputedGroup(subItem): FormGroup {
     const computedGroup = this.nonNullFormBuilder.group({
       ComputedFieldID: new FormControl(subItem?.ComputedFieldID || ''),
-      ReferenceField: new FormControl(subItem?.ReferenceField || null, [Validators.required]),
+      ReferenceField: new FormControl(subItem?.ReferenceField || null),
       Weight: new FormControl(subItem?.Weight || '', {
-        validators: [Validators.required, this.customValidators?.nonNegativeInteger(), Validators.maxLength(20)],
+        validators: [this.customValidators?.nonNegativeInteger(), Validators.maxLength(20)],
       }),
     });
     return computedGroup;
@@ -456,10 +478,15 @@ export class FieldTabService {
         text: 'Delete row',
         icon: 'pi si-trash-2',
         key: 'Delete',
+        // `checkCustomizeErrors`, the same condition that disables Customize row above: while the open
+        // Customizations panel holds errors its row has not been committed, and deleting *another* row
+        // renumbers the FormArray underneath it. Errors outside a panel (a blank or duplicate field name)
+        // deliberately do not disable this — deleting the row is how the user resolves those.
         disabled:
           isInquiryMode ||
           !isDraft ||
           definitionGridData.get('SystemField')?.value ||
+          this.checkCustomizeErrors(fieldsTab) ||
           (isRDE && this.checkRDEDBFormFields(definitionGridData, isRDE, rdeFormMandatoryFields))
             ? true
             : false,
@@ -665,6 +692,57 @@ export class FieldTabService {
       }
     });
   }
+  /**
+   * The start/end operand controls each elapsed response type calculates from, with the noun the
+   * "No start/end … defined" warning uses for them. Single source for both the row-level warning
+   * (`ResponseTypeSubtabConfigComponent.selectedElapsed`) and the save-time gate
+   * (`FormDefinitionComponent.validateElapsedOperands`) so the two can never disagree about which
+   * rows are incomplete.
+   */
+  private static readonly elapsedOperands: Record<string, { fields: string[]; noun: string }> = {
+    'ELAPSED COMBINED DAYS/TIME': {
+      fields: ['StartCombinedDateTimeField', 'EndCombinedDateTimeField'],
+      noun: 'combination',
+    },
+    'ELAPSED DAYS': { fields: ['StartDateField', 'EndDateField'], noun: 'date' },
+    'ELAPSED TIME': { fields: ['StartTimeField', 'EndTimeField'], noun: 'time' },
+  };
+
+  /** The operand config for a response type, or `undefined` when it is not an elapsed type. */
+  public getElapsedOperandConfig(responseTypeName: string): { fields: string[]; noun: string } | undefined {
+    return FieldTabService.elapsedOperands[responseTypeName];
+  }
+
+  /**
+   * True when an elapsed operand was never picked. An untouched control still holds the `{}` it was
+   * built with; clearing a picked field leaves the object in place with an empty `Name`.
+   */
+  public isElapsedOperandMissing(value): boolean {
+    if (value === null || value === undefined) {
+      return true;
+    }
+    return (typeof value === 'object' && Object.keys(value).length === 0) || value?.Name === '';
+  }
+
+  public elapsedOperandWarning(criteria: string, noun: string): string {
+    return `No start/end ${noun} defined for ${criteria}. Calculation will not be performed.`;
+  }
+
+  /**
+   * One warning line per elapsed row that is missing a start or end operand.
+   * @param formData `theForm.getRawValue().fieldsTab`
+   */
+  public getElapsedOperandWarnings(formData): string[] {
+    const warnings: string[] = [];
+    (formData ?? []).forEach((row) => {
+      const config = this.getElapsedOperandConfig(row?.ResponseValidation?.Name);
+      if (config?.fields?.some((field) => this.isElapsedOperandMissing(row?.[field]))) {
+        warnings.push(this.elapsedOperandWarning(row?.Criteria, config.noun));
+      }
+    });
+    return warnings;
+  }
+
   public modalServiceResposeCheck(responseTypeSubscribe) {
     let modalresponse: boolean = false;
 

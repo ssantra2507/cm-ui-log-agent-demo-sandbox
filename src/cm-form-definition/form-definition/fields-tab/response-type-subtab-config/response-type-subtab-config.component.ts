@@ -228,12 +228,10 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
       this.fieldTabService?.selectTerm?.next(true);
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
       subCriteria = this.selectedElapsed();
-      message =
-        'No start/end ' +
-        this.selectedMessage +
-        ' defined for ' +
-        this.defGridRowData?.get('Criteria')?.value +
-        '. Calculation will not be performed.';
+      message = this.fieldTabService?.elapsedOperandWarning(
+        this.defGridRowData?.get('Criteria')?.value,
+        this.selectedMessage
+      );
     }
 
     if (subCriteria && this.selectedTerm && this.defGridRowData?.status !== 'INVALID') {
@@ -273,24 +271,16 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
     return hasvalue;
   }
   private selectedElapsed() {
-    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-    if (this.defGridRowData?.value?.ResponseValidation?.Name === 'ELAPSED COMBINED DAYS/TIME') {
-      this.selectedMessage = 'combination';
-      return this.checkElaps('StartCombinedDateTimeField') || this.checkElaps('EndCombinedDateTimeField');
-    } else if (this.defGridRowData?.value?.ResponseValidation?.Name === 'ELAPSED DAYS') {
-      this.selectedMessage = 'date';
-      return this.checkElaps('StartDateField') || this.checkElaps('EndDateField');
-    } else if (this.defGridRowData?.value?.ResponseValidation?.Name === 'ELAPSED TIME') {
-      this.selectedMessage = 'time';
-      return this.checkElaps('StartTimeField') || this.checkElaps('EndTimeField');
+    const config = this.fieldTabService?.getElapsedOperandConfig(
+      this.defGridRowData?.value?.ResponseValidation?.Name
+    );
+    if (!config) {
+      return undefined;
     }
+    this.selectedMessage = config.noun;
+    return config.fields.some((field) => this.checkElaps(field));
   }
   checkElaps(selectedFields) {
-    // eslint-disable-next-line valid-typeof
-    return (typeof this.defGridRowData?.get(selectedFields)?.value === 'object' &&
-      Object.keys(this.defGridRowData?.get(selectedFields)?.value).length === 0) ||
-      this.defGridRowData?.get(selectedFields)?.value?.Name === ''
-      ? true
-      : false;
+    return this.fieldTabService?.isElapsedOperandMissing(this.defGridRowData?.get(selectedFields)?.value);
   }
 }

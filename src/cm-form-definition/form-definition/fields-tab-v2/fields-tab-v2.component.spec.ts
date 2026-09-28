@@ -9,10 +9,12 @@ import { BehaviorSubject, Observable, Subject, of } from 'rxjs';
 import { FieldsTabV2Component } from './fields-tab-v2.component';
 import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
+import { PROBLEMS_FOUND_TOAST_TITLE } from 'src/cm-core/classes/grid-messages';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { RdeService } from 'src/cm-services/core/rde.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 /**
  * These tests pin the parts that would break silently:
@@ -1443,6 +1445,340 @@ describe('FieldsTabV2Component', () => {
   });
 
   /**
+   * The other half of the panel guard: a new row may not be *created* on top of an unresolved panel
+   * either. The Customizations panel is one shared surface, so an added row silently closes the broken
+   * one and the errors only resurface on save.
+   *
+   * The shell's own Add Row button cannot catch this. It is disabled on `FieldTabService.tabvalid`, which
+   * this component publishes from `fieldsTab.status` on discrete *row* events only — a panel edit (an
+   * empty Calculation row, a backtick in Prompt) never republishes it, so the button stays enabled over a
+   * broken panel. Hence the imperative refusal, which is also what lets the panel be brought back into
+   * view; a disabled button could never run it.
+   */
+  describe('row creation guard', () => {
+    let service: { customizeFormValidate: (row: FormGroup) => FormGroup };
+    let toast: jasmine.Spy;
+
+    /** Make every panel report invalid, as a required Calculation Field/Weight left blank would. */
+    const blockPanels = (): void => {
+      service.customizeFormValidate = () => new FormGroup({ Prompt: new FormControl('', () => ({ required: true })) });
+    };
+
+    /**
+     * The close guard's stub set plus the three methods the reveal needs. Must be installed *after* any
+     * call that runs change detection: the real grid is never instantiated (CUSTOM_ELEMENTS_SCHEMA), so a
+     * detectChanges re-runs the @ViewChild query and replaces the stub with undefined.
+     *
+     * `getRowElement` returns nothing on purpose — there is no rendered grid to measure, and the reveal
+     * must reach `navigateToRow` regardless, since that is what positions a row virtual rendering has
+     * dropped from the DOM.
+     */
+    const stubGrid = () => {
+      const grid = {
+        collapseAll: jasmine.createSpy('collapseAll'),
+        collapseRow: jasmine.createSpy('collapseRow'),
+        expandRow: jasmine.createSpy('expandRow'),
+        selectRows: jasmine.createSpy('selectRows'),
+        isRowExpanded: jasmine.createSpy('isRowExpanded').and.returnValue(true),
+        navigateToRow: jasmine.createSpy('navigateToRow').and.returnValue(Promise.resolve()),
+        getRowElement: jasmine.createSpy('getRowElement').and.returnValue(undefined),
+      };
+      component['grid'] = { instance: grid } as never;
+      return grid;
+    };
+
+    /** Open `row`'s panel, then break it — in that order, since a blocked panel refuses to open. */
+    const openBrokenPanelOn = (row: FormGroup) => {
+      component.onRowExpanded({ key: component.rowKey(row) });
+      blockPanels();
+      return stubGrid();
+    };
+
+    beforeEach(() => {
+      service = TestBed.inject(FieldTabService) as never;
+      toast = spyOn(TestBed.inject(ToastNotificationService), 'genericToast');
+    });
+
+    it('refuses the add and takes the user back to the panel they have to fix', () => {
+      const [a] = seedRows({ Criteria: 'A', FieldID: 1 });
+      const grid = openBrokenPanelOn(a);
+
+      component.addRow();
+
+      expect(component.fieldsTab.length).toBe(1);
+      // `navigateToRow` rather than scrollIntoView: the panel can be outside the virtual window, where
+      // there is no row element to scroll to yet.
+      expect(grid.navigateToRow).toHaveBeenCalledWith(component.rowKey(a));
+      expect(grid.selectRows).toHaveBeenCalledWith([component.rowKey(a)], false);
+      // Revealed, so the user can see *what* is wrong — but never on the field name, which is edited in
+      // the grid row outside the panel.
+      expect(a.get('Mandatory')?.touched).toBeTrue();
+      expect(a.get('Criteria')?.touched).toBeFalse();
+      // Selection stays on the blocking row instead of moving to a row that was never inserted.
+      expect(component['selectedRow']()).toBe(a);
+    });
+
+    it('leaves the tab exactly as it was when it refuses', () => {
+      // The guard sits ahead of every mutation in `addRow`, so a refusal must not republish validity or
+      // dirty the definition — the shell reads both to decide whether there are unsaved changes.
+      const [a] = seedRows({ Criteria: 'A', FieldID: 1 });
+      openBrokenPanelOn(a);
+      tabvalid.next(false);
+      const dirtyBefore = component.theForm.dirty;
+
+      component.addRow();
+
+      expect(component.fieldsTab.length).toBe(1);
+      expect(tabvalid.value).toBeFalse();
+      expect(component.theForm.dirty).toBe(dirtyBefore);
+    });
+
+    it('refuses on an error the panel’s text area is only showing, not yet written to the row', () => {
+      // The reported second case: `cm-comment` writes through on blur, so typing a backtick in Prompt
+      // leaves the row valid while the control is already showing "Cannot contain …".
+      const [a] = seedRows({ Criteria: 'A', FieldID: 1 });
+      component.onRowExpanded({ key: component.rowKey(a) });
+      inlineError.next(true);
+      const grid = stubGrid();
+
+      component.addRow();
+
+      expect(component.fieldsTab.length).toBe(1);
+      expect(grid.navigateToRow).toHaveBeenCalledWith(component.rowKey(a));
+    });
+
+    it('re-expands the blocking panel only when the grid has closed it', () => {
+      const [a] = seedRows({ Criteria: 'A', FieldID: 1 });
+      const grid = openBrokenPanelOn(a);
+
+      component.addRow();
+      // Already open on every path that reaches the guard, so the reveal must not toggle it.
+      expect(grid.expandRow).not.toHaveBeenCalled();
+
+      grid.isRowExpanded.and.returnValue(false);
+      component['grid'] = { instance: grid } as never;
+      component.addRow();
+
+      expect(grid.expandRow).toHaveBeenCalledWith(component.rowKey(a));
+    });
+
+    it('still adds a row when the open panel has nothing unresolved', () => {
+      const [a] = seedRows({ Criteria: 'A', FieldID: 1 });
+      component.onRowExpanded({ key: component.rowKey(a) });
+      stubGrid();
+
+      component.addRow();
+
+      expect(component.fieldsTab.length).toBe(2);
+      expect(toast).not.toHaveBeenCalled();
+    });
+
+    it('refuses to duplicate a row while a panel elsewhere is unresolved', () => {
+      // The row being duplicated is clean; it is the *open* panel that blocks, because the duplicate
+      // would close it.
+      const [a, b] = seedRows({ Criteria: 'A', FieldID: 1 }, { Criteria: 'B', FieldID: 2 });
+      const grid = openBrokenPanelOn(a);
+
+      component.duplicateRow(component.indexOf(b));
+
+      expect(component.fieldsTab.length).toBe(2);
+      expect(grid.navigateToRow).toHaveBeenCalledWith(component.rowKey(a));
+    });
+
+    it('refuses to open the copy-fields lookup at all', () => {
+      // Refused up front rather than after the user has picked a definition — dropping the result then
+      // would read as the lookup having failed.
+      const [a] = seedRows({ Criteria: 'A', FieldID: 1 });
+      const grid = openBrokenPanelOn(a);
+
+      component.openCopyFieldsLookup();
+
+      expect(modalService.show).not.toHaveBeenCalled();
+      expect(grid.navigateToRow).toHaveBeenCalledWith(component.rowKey(a));
+    });
+
+    it('raises the shared problems-found toast, so the refusal is not silent', fakeAsync(() => {
+      const [a] = seedRows({ Criteria: 'A', FieldID: 1 });
+      openBrokenPanelOn(a);
+
+      component.addRow();
+
+      // Deferred a tick: the errors the reveal just marked have to render before they can be counted for
+      // the toast's wording.
+      expect(toast).not.toHaveBeenCalled();
+      tick();
+
+      expect(toast).toHaveBeenCalledTimes(1);
+      const [title, , type] = toast.calls.mostRecent().args as [string, string, string];
+      expect(title).toBe(PROBLEMS_FOUND_TOAST_TITLE);
+      expect(type).toBe('error');
+    }));
+
+    it('reports the blocking panel to the shell’s Preview and reveals it too', () => {
+      // `hasBlockingOpenPanel` is the shell's Preview gate — Preview bypasses the save path entirely, so
+      // nothing else on that route would notice the uncommitted row. It words its own toast, hence none
+      // here.
+      const [a] = seedRows({ Criteria: 'A', FieldID: 1 });
+      const grid = openBrokenPanelOn(a);
+
+      expect(component.hasBlockingOpenPanel()).toBeTrue();
+      expect(grid.navigateToRow).toHaveBeenCalledWith(component.rowKey(a));
+      expect(a.get('Mandatory')?.touched).toBeTrue();
+      expect(toast).not.toHaveBeenCalled();
+    });
+
+    it('lets Preview through when the open panel is clean', () => {
+      const [a] = seedRows({ Criteria: 'A', FieldID: 1 });
+      component.onRowExpanded({ key: component.rowKey(a) });
+      const grid = stubGrid();
+
+      expect(component.hasBlockingOpenPanel()).toBeFalse();
+      expect(grid.navigateToRow).not.toHaveBeenCalled();
+    });
+
+    it('closes the open panel for a save that is going ahead', () => {
+      // `isCustomize` is cleared in the same call stack rather than left to the grid's async
+      // `rowCollapsed`, because the save payload is built from that flag immediately afterwards.
+      const [a] = seedRows({ Criteria: 'A', FieldID: 1 });
+      component.onRowExpanded({ key: component.rowKey(a) });
+      const grid = stubGrid();
+
+      component.closeOpenConfigPanel();
+
+      expect(grid.collapseRow).toHaveBeenCalledWith(component.rowKey(a));
+      expect(a.get('isCustomize')?.value).toBeFalse();
+      expect(component['openConfigRow']()).toBeNull();
+    });
+
+    it('leaves a broken panel open when asked to close it', () => {
+      // The save that would have closed it cannot have got this far — the row is INVALID, so the shell's
+      // form is too — and the panel is what the user has to come back to.
+      const [a] = seedRows({ Criteria: 'A', FieldID: 1 });
+      const grid = openBrokenPanelOn(a);
+
+      component.closeOpenConfigPanel();
+
+      expect(grid.collapseRow).not.toHaveBeenCalled();
+      expect(a.get('isCustomize')?.value).toBeTrue();
+    });
+  });
+
+  /**
+   * The other half of the row-creation guard: a response type whose required configuration lives in the
+   * Customizations panel must not be left behind a collapsed chevron, or the field reaches save
+   * half-configured and the guard above never gets the chance to fire.
+   */
+  describe('auto-open the panel for a type that needs configuring', () => {
+    /**
+     * Installed *after* `onResponseTypeChange` in every test below, never before: that call ends in
+     * `detectChanges()`, and with no real grid instantiated (CUSTOM_ELEMENTS_SCHEMA) the re-run @ViewChild
+     * query would replace the stub with undefined before the deferred open ever reaches it.
+     */
+    const stubGrid = () => {
+      const grid = {
+        collapseAll: jasmine.createSpy('collapseAll'),
+        expandRow: jasmine.createSpy('expandRow'),
+        navigateToRow: jasmine.createSpy('navigateToRow').and.returnValue(Promise.resolve()),
+        getRowElement: jasmine.createSpy('getRowElement').and.returnValue(undefined),
+      };
+      component['grid'] = { instance: grid } as never;
+      return grid;
+    };
+
+    /** Make every panel report invalid, as a required Calculation Field/Weight left blank would. */
+    const blockPanels = (): void => {
+      (TestBed.inject(FieldTabService) as never as { customizeFormValidate: unknown }).customizeFormValidate = () =>
+        new FormGroup({ Prompt: new FormControl('', () => ({ required: true })) });
+    };
+
+    it(
+      'opens the panel when the new type’s configuration is required',
+      fakeAsync(() => {
+        // RADIO GROUP rather than COMPUTED: the latter is in `ExcludeFromNew`, so on a definition with no
+        // stored fields it is warned away and cleared before the row ever gets that type.
+        const [row] = seedRows({ Criteria: 'A', FieldID: 1 });
+
+        component.onResponseTypeChange(row, 'RADIO GROUP');
+        // Deferred: the type is changed from a grid cell editor, and expanding while that editor is still
+        // closing drops the expand.
+        const grid = stubGrid();
+        tick();
+
+        expect(grid.collapseAll).toHaveBeenCalledWith(-1);
+        expect(grid.expandRow).toHaveBeenCalledWith(component.rowKey(row));
+        expect(grid.navigateToRow).toHaveBeenCalledWith(component.rowKey(row));
+        expect(component['selectedRow']()).toBe(row);
+      }),
+    );
+
+    it(
+      'leaves the panel closed for a type that configures itself',
+      fakeAsync(() => {
+        // DATE needs nothing from the panel, and SELECT MULTIPLE gets a default dictionary written by
+        // `syncDefaultDictionary` — opening for either would just be in the user's way.
+        const [row] = seedRows({ Criteria: 'A', FieldID: 1 });
+
+        component.onResponseTypeChange(row, 'DATE');
+        let grid = stubGrid();
+        tick();
+        expect(grid.expandRow).not.toHaveBeenCalled();
+
+        component.onResponseTypeChange(row, 'SELECT MULTIPLE');
+        grid = stubGrid();
+        tick();
+        expect(grid.expandRow).not.toHaveBeenCalled();
+      }),
+    );
+
+    it(
+      'does not re-open a panel the user already has open',
+      fakeAsync(() => {
+        const [row] = seedRows({ Criteria: 'A', FieldID: 1 });
+        component.onRowExpanded({ key: component.rowKey(row) });
+
+        component.onResponseTypeChange(row, 'RADIO GROUP');
+        const grid = stubGrid();
+        tick();
+
+        // `collapseAll(-1)` would close the very panel the user is working in.
+        expect(grid.collapseAll).not.toHaveBeenCalled();
+        expect(grid.expandRow).not.toHaveBeenCalled();
+      }),
+    );
+
+    it(
+      'never steals the panel from a row that is refusing to give it up',
+      fakeAsync(() => {
+        const [a, b] = seedRows({ Criteria: 'A', FieldID: 1 }, { Criteria: 'B', FieldID: 2 });
+        component.onRowExpanded({ key: component.rowKey(a) });
+        blockPanels();
+
+        component.onResponseTypeChange(b, 'RADIO GROUP');
+        const grid = stubGrid();
+        tick();
+
+        expect(grid.expandRow).not.toHaveBeenCalled();
+        // `a` is revealed instead, so the user can see why `b`'s panel did not open.
+        expect(a.get('Mandatory')?.touched).toBeTrue();
+      }),
+    );
+
+    it(
+      'stays shut in inquiry mode, where nothing can be configured anyway',
+      fakeAsync(() => {
+        const [row] = seedRows({ Criteria: 'A', FieldID: 1 });
+        fixture.componentRef.setInput('isInquiryMode', true);
+
+        component.onResponseTypeChange(row, 'RADIO GROUP');
+        const grid = stubGrid();
+        tick();
+
+        expect(grid.expandRow).not.toHaveBeenCalled();
+      }),
+    );
+  });
+
+  /**
    * Switching pills destroys this component and re-creates it, so everything the tab shows has to come
    * back out of the persisted rows. `isCustomize` is the one piece of view state that rides along with
    * them; grid expansion and selection are DevExtreme's own and have to be replayed.
@@ -2512,21 +2848,108 @@ describe('FieldsTabV2Component', () => {
     });
 
     it(
-      'warns and clears the row when the chosen type is excluded for a brand-new definition',
+      'warns and puts the row back on the type it had when the chosen one is excluded for a brand-new definition',
       fakeAsync(() => {
         // `fieldsData` is empty by default here (getFieldsData never ran), which is exactly what a
         // brand-new definition looks like — the condition `ExcludeFromNew` guards against.
+        component.responseTypes.set([{ DisplayValue: 'ELAPSED DAYS' }, { DisplayValue: 'DATE' }]);
+        const [row] = seedRows({ Criteria: 'A', ResponseType: 'DATE' });
+
+        component.onResponseTypeChange(row, 'ELAPSED DAYS');
+
+        expect(modalService.show).toHaveBeenCalled();
+        // Reset happens on a macrotask so the warning modal is visibly open first.
+        expect(row.get('ResponseValidation')?.get('Name')?.value).toBe('ELAPSED DAYS');
+        tick();
+        // Reverted rather than blanked: the warning's instruction is "Save the Focus Definition first", and
+        // `ResponseValidation.Name` is required — a blanked row would fail the very save it sends them to.
+        expect(row.get('ResponseValidation')?.get('Name')?.value).toBe('DATE');
+      }),
+    );
+
+    it(
+      'blanks the row when the refused type would have been its first',
+      fakeAsync(() => {
         component.responseTypes.set([{ DisplayValue: 'COMPUTED' }]);
         const [row] = seedRows({ Criteria: 'A' });
 
         component.onResponseTypeChange(row, 'COMPUTED');
-
-        expect(modalService.show).toHaveBeenCalled();
-        // Reset happens on a macrotask so the warning modal is visibly open first.
-        expect(row.get('ResponseValidation')?.get('Name')?.value).toBe('COMPUTED');
         tick();
+
+        // Nothing valid to go back to, so this row does stay invalid.
         expect(row.get('ResponseValidation')?.get('Name')?.value).toBe('');
         expect(row.get('ResponseValidation')?.get('OID')?.value).toBe('');
+      }),
+    );
+
+    it(
+      'closes the Customizations panel the refused type would have been configured in',
+      fakeAsync(() => {
+        component.responseTypes.set([{ DisplayValue: 'ELAPSED DAYS' }, { DisplayValue: 'DATE' }]);
+        const [row] = seedRows({ Criteria: 'A', ResponseType: 'DATE' });
+        component.onRowExpanded({ key: component.rowKey(row) });
+
+        component.onResponseTypeChange(row, 'ELAPSED DAYS');
+        // Stubbed *after* the call: it ends in `detectChanges()`, which re-runs the @ViewChild query and
+        // would replace the stub with undefined (no real grid exists under CUSTOM_ELEMENTS_SCHEMA).
+        const grid = { collapseRow: jasmine.createSpy('collapseRow') };
+        component['grid'] = { instance: grid } as never;
+        tick();
+
+        expect(grid.collapseRow).toHaveBeenCalledWith(component.rowKey(row));
+        expect(row.get('isCustomize')?.value).toBeFalse();
+      }),
+    );
+
+    it(
+      'still warns when the store holds only unsaved rows',
+      fakeAsync(() => {
+        // The shell writes the in-progress `fieldsTab` back into this pill's IndexedDB store on every pill
+        // switch, so `fieldsData` is non-empty on a definition that has never been saved. Rows cached that
+        // way carry no `LocationToStore` — the server only stamps that on a real save.
+        component['fieldsData'] = new Set([{ Criteria: 'A', LocationToStore: '' }]) as never;
+        component.responseTypes.set([{ DisplayValue: 'ELAPSED DAYS' }, { DisplayValue: 'DATE' }]);
+        const [row] = seedRows({ Criteria: 'A', ResponseType: 'DATE' });
+
+        component.onResponseTypeChange(row, 'ELAPSED DAYS');
+        tick();
+
+        expect(modalService.show).toHaveBeenCalled();
+        expect(row.get('ResponseValidation')?.get('Name')?.value).toBe('DATE');
+      }),
+    );
+
+    it(
+      'accepts the type once a stored field carries a LocationToStore',
+      fakeAsync(() => {
+        component['fieldsData'] = new Set([{ Criteria: 'Saved', LocationToStore: 'UserField1' }]) as never;
+        component.responseTypes.set([{ DisplayValue: 'ELAPSED DAYS' }, { DisplayValue: 'DATE' }]);
+        const [row] = seedRows({ Criteria: 'A', ResponseType: 'DATE' });
+
+        component.onResponseTypeChange(row, 'ELAPSED DAYS');
+        tick();
+
+        expect(modalService.show).not.toHaveBeenCalled();
+        expect(row.get('ResponseValidation')?.get('Name')?.value).toBe('ELAPSED DAYS');
+      }),
+    );
+
+    it(
+      'accepts the type once the definition has a server OID, even with no LocationToStore on any row',
+      fakeAsync(() => {
+        // A Draft definition is saved but the server leaves `LocationToStore` empty on its fields
+        // (`mmFocusDD.MAC` skips the stamp in Draft mode), so rows alone kept warning *after* the save the
+        // warning itself asks for. `rewriteURL` sets this OID the moment the first save returns.
+        component.formOID = 4321;
+        component['fieldsData'] = new Set([{ Criteria: 'Saved', LocationToStore: '' }]) as never;
+        component.responseTypes.set([{ DisplayValue: 'ELAPSED COMBINED DAYS/TIME' }, { DisplayValue: 'DATE' }]);
+        const [row] = seedRows({ Criteria: 'A', ResponseType: 'DATE' });
+
+        component.onResponseTypeChange(row, 'ELAPSED COMBINED DAYS/TIME');
+        tick();
+
+        expect(modalService.show).not.toHaveBeenCalled();
+        expect(row.get('ResponseValidation')?.get('Name')?.value).toBe('ELAPSED COMBINED DAYS/TIME');
       }),
     );
   });
