@@ -163,6 +163,10 @@ export class UserDefinitionComponent
   /** The dictionary-backed pick lists, one signal per surface. */
   protected readonly roles = signal<UserDefinitionLookupItem[]>([]);
   protected readonly dashboards = signal<UserDefinitionLookupItem[]>([]);
+
+  /** Selected OIDs for reactive binding to OnPush child components. Updated when form is patched. */
+  protected readonly selectedRoleOIDs = signal<number[]>([]);
+  protected readonly selectedDashboardOIDs = signal<number[]>([]);
   protected readonly facilities = signal<UserDefinitionLookupItem[]>([]);
   protected readonly payers = signal<UserDefinitionLookupItem[]>([]);
   protected readonly indicators = signal<UserDefinitionLookupItem[]>([]);
@@ -464,6 +468,7 @@ export class UserDefinitionComponent
     this.loadReferenceData();
     this.loadSecureCommentSettings();
     this.registerForSidebarComments();
+    this.subscribeToFormChanges();
 
     if (!this.loaded) {
       this.loadUser();
@@ -557,6 +562,27 @@ export class UserDefinitionComponent
    * whole screen — except the two tree sources, which are allowed to fail loudly: an empty security tree
    * the user could then save over would revoke every permission the record has.
    */
+  /**
+   * Subscribes to form control value changes to keep signals in sync for OnPush child components.
+   * The User tab's access grids bind to these signals for reactive checkbox updates.
+   */
+  private subscribeToFormChanges(): void {
+    const userTab = this.tabForm(UserDefinitionTabId.User);
+    if (!userTab) {
+      return;
+    }
+
+    // Keep selectedRoleOIDs signal in sync when user checks/unchecks roles
+    this.subSink.sink = userTab.get('RoleOIDs')?.valueChanges.subscribe((oids: number[]) => {
+      this.selectedRoleOIDs.set(oids ?? []);
+    });
+
+    // Keep selectedDashboardOIDs signal in sync when user checks/unchecks dashboards
+    this.subSink.sink = userTab.get('DashboardOIDs')?.valueChanges.subscribe((oids: number[]) => {
+      this.selectedDashboardOIDs.set(oids ?? []);
+    });
+  }
+
   private loadReferenceData(): void {
     const lookup = (which: UserDefinitionLookup) =>
       this.userDefinitionService.getLookup(which).pipe(catchError(() => of([] as UserDefinitionLookupItem[])));
@@ -829,6 +855,10 @@ export class UserDefinitionComponent
     this.newPassword = null;
     this.applyPasswordMandatory(user);
     this.theForm.markAsPristine();
+
+    // Update signals for OnPush child components (User tab's access grids)
+    this.selectedRoleOIDs.set(oids(user.Roles, (row) => row.Role));
+    this.selectedDashboardOIDs.set(oids(user.Dashboards, (row) => row.Dashboard));
 
     // CF-014: re-apply the disable AFTER the patch. `setInquiryMode`/`disable()` is a point-in-time
     // operation, and a group populated later is enabled again unless the disable is repeated.

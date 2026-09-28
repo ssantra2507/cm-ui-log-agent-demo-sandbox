@@ -42,6 +42,12 @@ export class UserDefinitionUserTabComponent extends MidasTabComponent<UserDefnRe
   /** Every dashboard, from `GET api/UserDefinition/lookup/Dashboards`. */
   @Input() dashboards: UserDefinitionLookupItem[] = [];
 
+  /** Selected role OIDs - reactive signal from parent for OnPush change detection. */
+  @Input() selectedRoleOIDs: number[] = [];
+
+  /** Selected dashboard OIDs - reactive signal from parent for OnPush change detection. */
+  @Input() selectedDashboardOIDs: number[] = [];
+
   /**
    * Written straight onto the form controls rather than emitted upward: the parent owns the single
    * `FormGroup`, so keeping the write here is what makes the tab dirty and what the save reads. An
