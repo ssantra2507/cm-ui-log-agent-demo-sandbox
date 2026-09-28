@@ -114,12 +114,12 @@
   color: var(--alloy-alias-color-text-subtle);
 }
 
-.req_field::after {
+.req_field::before {
   content: '*';
   color: var(--alloy-alias-color-status-critical-strong);
   display: inline;  
   position: relative;
-  padding-left: 0.1875rem;
+  padding-right: 0.313rem;
 }
 
 .cm-fd-action-chips {

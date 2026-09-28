@@ -17,4 +17,6 @@ export class UserFieldsModel {
   tabList: string[];
   invalidGrids?: string[];
   invalidMultiDictControls?:string[];
+  /** Mirrors `cm-tab-user-fields`' `deferInitialValidation` input for the field templates. */
+  deferInitialValidation?: boolean;
 }

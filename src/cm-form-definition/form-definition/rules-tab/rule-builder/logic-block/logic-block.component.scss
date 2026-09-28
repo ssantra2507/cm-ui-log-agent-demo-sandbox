@@ -23,6 +23,10 @@
 :host ::ng-deep .sympl-radio-group--inline .sympl-radio {
   border: none !important;
 }
+
+:host ::ng-deep .sympl-radio-group .sympl-radio:hover {
+  background: none !important;
+}
 /* When the builder pane shrinks (100% zoom on a tight viewport), the Field name keeps a usable floor and
    the Condition column drops onto the next line instead of both being squeezed into slivers. With room
    (the 588px builder) they stay on one row exactly as before. */
@@ -30,6 +34,7 @@
 .cm-fd-block-values {
   flex: 1 1 200px;
   min-width: 160px;
+  position: relative;
 }
 
 .cm-fd-block-condition,
@@ -50,12 +55,12 @@
   color: var(--alloy-alias-color-text-subtle);
 }
 
-.req_field::after {
+.req_field::before {
   content: '*';
   color: var(--alloy-alias-color-status-critical-strong);
   display: inline;
   position: relative;
-  padding-left: 0.1875rem;
+  padding-right: 0.313rem;
 }
 
 .cm-fd-value-row {
@@ -66,6 +71,12 @@
   & + .cm-fd-value-row {
     margin-top: 4px;
   }
+}
+
+/* "Add value" (In List / Not In List) — one Alloy step (8px, `gap-2`) below the last value row, larger
+   than the 4px between rows so the button reads as a separate action rather than another value. */
+.cm-fd-add-value {
+  margin-top: 8px;
 }
 
 .cm-fd-block-summary {

@@ -4,6 +4,9 @@ import { Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
 import {
+  AccessLog,
+  AccessLogAction,
+  AccessLogApplication,
   FocusCriteriaDefn,
   FocusDefnCriteriaOrigin,
   FocusDefnType,
@@ -12,7 +15,13 @@ import {
 } from 'projects/cm-midas-api';
 import { Observable, Subject, of, throwError } from 'rxjs';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { AuthenticationService, EncounterService, LockingService, OpenitemsService } from 'src/cm-services/public-api';
+import {
+  AccessLogService,
+  AuthenticationService,
+  EncounterService,
+  LockingService,
+  OpenitemsService,
+} from 'src/cm-services/public-api';
 import { FocusService } from 'src/cm-services/core/focus.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
@@ -37,6 +46,7 @@ describe('FocusStudyDefinitionListComponent', () => {
   let lockingService: jasmine.SpyObj<LockingService>;
   let toastService: jasmine.SpyObj<ToastNotificationService>;
   let helpService: jasmine.SpyObj<HelpService>;
+  let accesslogService: jasmine.SpyObj<AccessLogService>;
   let modalService: jasmine.SpyObj<BsModalService> & { onHidden: EventEmitter<string> };
   let openItemsService: {
     getItemList: jasmine.Spy;
@@ -130,6 +140,9 @@ describe('FocusStudyDefinitionListComponent', () => {
     toastService = jasmine.createSpyObj<ToastNotificationService>('ToastNotificationService', ['genericToast']);
     helpService = jasmine.createSpyObj<HelpService>('HelpService', ['loadHelpDocument']);
 
+    accesslogService = jasmine.createSpyObj<AccessLogService>('AccessLogService', ['addAuditLog']);
+    accesslogService.addAuditLog.and.returnValue(of(1) as never);
+
     modalService = jasmine.createSpyObj<BsModalService>('BsModalService', [
       'show',
       'hide',
@@ -207,6 +220,7 @@ describe('FocusStudyDefinitionListComponent', () => {
         { provide: ToastrService, useValue: jasmine.createSpyObj<ToastrService>('ToastrService', ['error']) },
         { provide: EncounterService, useValue: {} },
         { provide: FormDefinitionService, useValue: formDefinitionService },
+        { provide: AccessLogService, useValue: accesslogService },
       ],
     })
       // The shared listing child has its own spec; dropping it from `imports` leaves
@@ -973,6 +987,84 @@ describe('FocusStudyDefinitionListComponent', () => {
     it('refuses to duplicate a non-positive OID', () => {
       openDuplicate(activeRow({ OID: 0 }));
       expect(modalService.show).not.toHaveBeenCalled();
+    });
+
+    // ── the duplicate's audit row ───────────────────────────────────────────────────────────
+    //
+    // A duplicate is audited exactly as creating a new focus study: ONE `Create` entry row naming
+    // the COPY, posted from the listing itself because the copy is never opened as a pill.
+
+    describe('audit row', () => {
+      const confirmDuplicate = (name = 'COPY OF ALPHA STUDY'): void => {
+        openDuplicate();
+        (lastModalRef.content['confirmed'] as Subject<unknown>).next({ name });
+      };
+
+      const postedLog = (): AccessLog => accesslogService.addAuditLog.calls.mostRecent().args[0] as AccessLog;
+
+      it('posts exactly one Create entry row for the copy', () => {
+        confirmDuplicate();
+        expect(accesslogService.addAuditLog).toHaveBeenCalledTimes(1);
+        const log = postedLog();
+        expect(log.Action).toBe(AccessLogAction.Create);
+        expect(log.DataSaved).toBe(true);
+        // Never `false`: Cache takes OID on an exit row as a raw ^MPLOG subscript and rewrites THAT
+        // row rather than appending, which is what made repeat saves invisible in the audit report.
+        expect(log.EntryLog).toBe(true);
+      });
+
+      it('names the copy, not the source, and files it under FD', () => {
+        confirmDuplicate('COPY OF ALPHA STUDY');
+        const log = postedLog();
+        expect(log.FocusName).toBe('COPY OF ALPHA STUDY');
+        // `FD` — the function a new definition is opened under. Not FDE/FDI, which gate
+        // Export/Import only.
+        expect(log.FunctionCode).toBe(MidasFunctions.FD);
+        expect(log.Application).toBe(AccessLogApplication.Web);
+      });
+
+      it('carries the OID the save allocated for the copy', () => {
+        focusService.setUserFormDefinition.and.returnValue(of(4242) as never);
+        confirmDuplicate();
+        expect(postedLog().OID).toBe(4242);
+      });
+
+      it('falls back to OID 0 when the save returns nothing', () => {
+        focusService.setUserFormDefinition.and.returnValue(of(null) as never);
+        confirmDuplicate();
+        expect(postedLog().OID).toBe(0);
+      });
+
+      it('posts before the toast and the refetch', () => {
+        focusService.getFocusCriteriaDefnList.calls.reset();
+        toastService.genericToast.calls.reset();
+        const order: string[] = [];
+        accesslogService.addAuditLog.and.callFake(() => {
+          order.push('audit');
+          return of(1) as never;
+        });
+        toastService.genericToast.and.callFake(() => order.push('toast'));
+        focusService.getFocusCriteriaDefnList.and.callFake(() => {
+          order.push('reload');
+          return listOf(activeRow()) as never;
+        });
+        confirmDuplicate();
+        expect(order).toEqual(['audit', 'toast', 'reload']);
+      });
+
+      it('posts no row when the duplicate save fails', () => {
+        focusService.setUserFormDefinition.and.returnValue(throwError(() => new Error('x')) as never);
+        confirmDuplicate();
+        expect(accesslogService.addAuditLog).not.toHaveBeenCalled();
+      });
+
+      it('survives an audit POST failure — the duplicate still completes', () => {
+        accesslogService.addAuditLog.and.returnValue(throwError(() => new Error('audit down')) as never);
+        const consoleError = spyOn(console, 'error');
+        expect(() => confirmDuplicate()).not.toThrow();
+        expect(consoleError).toHaveBeenCalled();
+        expect(toastService.genericToast).toHaveBeenCalledWith('Focus study duplicated', '', 'success');
+      });
     });
   });
 

@@ -2,7 +2,7 @@ import { EventEmitter, SimpleChange, SimpleChanges, NO_ERRORS_SCHEMA } from '@an
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { LogicBlockComponent } from './logic-block.component';
-import { RulesTabService, LOGICAL_AND } from 'src/cm-services/core/rules-tab.service';
+import { RulesTabService, LOGICAL_AND, RuleMessages } from 'src/cm-services/core/rules-tab.service';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { DictTerm, Dictionary, FocusCriteriaDefnCriteria, MidasFunctions, RuleOperator, UserFormDefnRuleCondition } from 'projects/cm-midas-api';
@@ -592,6 +592,42 @@ describe('LogicBlockComponent', () => {
       resolveConfirm('OK');
       expect(applySpy).toHaveBeenCalled();
       expect(component.condition.get('FieldID')!.value).toBe(10);
+    });
+
+    it('should warn that the Field is mandatory and restore it when a held field is cleared', () => {
+      component.eventType = 'On Save';
+      component.condition = makeCondition({ FieldID: 3, FieldTerm: { OID: 3, Code: '', Name: 'Old' }, Values: [{ UserEntered: 'old' }] });
+      svc.getConditionFieldDomain.and.returnValue([makeCriteria(3, 'Old')]);
+      const revertSpy = spyOn<any>(component, 'revertFieldPick').and.callThrough();
+      const applySpy = spyOn<any>(component, 'applyFieldChange');
+
+      component.onFieldChange({ OID: 0, Code: '', Name: '' });
+
+      expect(modalSvc.show).toHaveBeenCalledTimes(1);
+      const opts = modalSvc.show.calls.mostRecent().args[1] as { initialState: { message: string; responseButtons: unknown[] } };
+      expect(opts.initialState.message).toBe(RuleMessages.condFieldMandatoryDelete);
+      expect(opts.initialState.responseButtons.length).toBe(1);
+      expect(revertSpy).not.toHaveBeenCalled();
+
+      resolveConfirm('OK');
+
+      expect(revertSpy).toHaveBeenCalled();
+      expect(applySpy).not.toHaveBeenCalled();
+      expect(component.condition.get('FieldID')!.value).toBe(3);
+      expect(component.valuesArray.at(0).get('UserEntered')!.value).toBe('old');
+    });
+
+    it('should restore a cleared held field without the warning when the rule event is not On Save / On Load/Change', () => {
+      component.eventType = '';
+      component.condition = makeCondition({ FieldID: 3, FieldTerm: { OID: 3, Code: '', Name: 'Old' }, Values: [{ UserEntered: 'old' }] });
+      svc.getConditionFieldDomain.and.returnValue([makeCriteria(3, 'Old')]);
+      const revertSpy = spyOn<any>(component, 'revertFieldPick').and.callThrough();
+
+      component.onFieldChange({ OID: 0, Code: '', Name: '' });
+
+      expect(modalSvc.show).not.toHaveBeenCalled();
+      expect(revertSpy).toHaveBeenCalled();
+      expect(component.condition.get('FieldID')!.value).toBe(3);
     });
 
     it('should tear down the pending confirm subscription when the component is destroyed', () => {
@@ -1609,14 +1645,23 @@ describe('LogicBlockComponent', () => {
       expect(result.Name).toBe('MyField');
     });
 
-    // dictLocalValueTerm: held?.Name ?? '' (line 700)
-    it('dictLocalValueTerm should use empty when held Name is null', () => {
+    // dictLocalValueTerm: held?.Name ?? '' when the code has no matching option
+    it('dictLocalValueTerm should use empty when held Name is null and code is not in options', () => {
       component['categoricalValueOptions'] = [{ key: 'X', text: 'XVal' }];
       component.condition = makeCondition({
-        Values: [{ DictionaryTerm: { OID: 0, Code: 'X', Name: null as any } }],
+        Values: [{ DictionaryTerm: { OID: 0, Code: 'Z', Name: null as any } }],
       });
       const term = component.dictLocalValueTerm(0);
       expect(term.Name).toBe('');
+    });
+
+    it('dictLocalValueTerm should display the matched option text over a stale held Name', () => {
+      // A RADIO GROUP rule saved while options displayed the label: held Name = label, option text = value.
+      component['categoricalValueOptions'] = [{ key: 'Y', text: 'Y' }];
+      component.condition = makeCondition({
+        Values: [{ DictionaryTerm: { OID: 0, Code: 'Y', Name: 'Yes' } }],
+      });
+      expect(component.dictLocalValueTerm(0).Name).toBe('Y');
     });
 
     // valueDictIsNotInEnum: Dictionary.NotDefinedInEnum branch (line 506-507)

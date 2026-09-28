@@ -86,17 +86,19 @@
               <!-- Dictionary control fed from a LOCAL data source (the definition's own criteria), not a
                    dropdown — legacy `dicActionField.UseLocalDataSource = True`. The selected field shows
                    inside the input (single target field, held as `FieldIDs[0]`). -->
-              <cm-dictionarylocal
-                id="cm-fd-action-fields"
-                [dictdata]="actionFieldDict"
-                [forceLocalLookup]="true"
-                [displayFields]="['Name']"
-                fieldLabelText="Fields"
-                [value]="actionFieldTerm"
-                [readonly]="readOnly"
-                [cmclass]="!fieldIds?.length && rule?.get('Actions')?.touched ? 'form-icon-field-invalid' : ''"
-                (changed)="onActionFieldChange($event)"
-              ></cm-dictionarylocal>
+              <div class="form-icon-wrapper">
+                <cm-dictionarylocal
+                  id="cm-fd-action-fields"
+                  [dictdata]="actionFieldDict"
+                  [forceLocalLookup]="true"
+                  [displayFields]="['Name']"
+                  fieldLabelText="Fields"
+                  [value]="actionFieldTerm"
+                  [readonly]="readOnly"
+                  [cmclass]="!fieldIds?.length && rule?.get('Actions')?.touched ? 'form-icon-field-invalid' : ''"
+                  (changed)="onActionFieldChange($event)"
+                ></cm-dictionarylocal>
+              </div>
 
               @if (!fieldIds?.length && rule?.get('Actions')?.touched) {
                 <span class="d-block hasTexError text-invalid">Required</span>
@@ -130,17 +132,19 @@
           @if (isSetValueAction) {
             <div class="cm-fd-action-payload">
               <label class="cm-fd-label req_field" for="cm-fd-action-setfield">Focus field</label>
-              <cm-dictionarylocal
-                id="cm-fd-action-setfield"
-                [dictdata]="actionFieldDict"
-                [forceLocalLookup]="true"
-                [displayFields]="['Name']"
-                fieldLabelText="Focus field"
-                [value]="setValueFieldTerm"
-                [readonly]="readOnly"
-                [cmclass]="!setValueFieldTerm.OID && actionGroup?.get('Action')?.touched ? 'form-icon-field-invalid' : ''"
-                (changed)="onSetValueFieldChange($event)"
-              ></cm-dictionarylocal>
+              <div class="form-icon-wrapper">
+                <cm-dictionarylocal
+                  id="cm-fd-action-setfield"
+                  [dictdata]="actionFieldDict"
+                  [forceLocalLookup]="true"
+                  [displayFields]="['Name']"
+                  fieldLabelText="Focus field"
+                  [value]="setValueFieldTerm"
+                  [readonly]="readOnly"
+                  [cmclass]="!setValueFieldTerm.OID && actionGroup?.get('Action')?.touched ? 'form-icon-field-invalid' : ''"
+                  (changed)="onSetValueFieldChange($event)"
+                ></cm-dictionarylocal>
+              </div>
               @if (!setValueFieldTerm.OID && actionGroup?.get('Action')?.touched) {
                 <span class="d-block hasTexError text-invalid">Required</span>
               }
@@ -165,33 +169,37 @@
                 <!-- Multi Select focus field: a live dictionary lookup on the field's own dictionary —
                      legacy `dicActionValue` (`UserFormDefinition.vb:13317-13339`), a single pick, mirroring
                      the condition side's `'dictlookup'` case (`logic-block.component.html`). -->
-                <cm-dictionary
-                  id="cm-fd-action-setvalue"
-                  [dictionary]="setValueDictionary"
-                  [dictLookupID]="setValueDictLookupID"
-                  [displayFields]="['Name']"
-                  [dictDisplayFields]="'Name'"
-                  fieldLabelText="Value"
-                  [value]="actionGroup?.get('DictionaryTerm')?.value"
-                  [readonly]="readOnly"
-                  [cmclass]="setValueValueMissing && actionGroup?.get('Action')?.touched ? 'form-icon-field-invalid' : ''"
-                  (changed)="onSetValueDictLookupChange($event)"
-                ></cm-dictionary>
+                <div class="form-icon-wrapper">
+                  <cm-dictionary
+                    id="cm-fd-action-setvalue"
+                    [dictionary]="setValueDictionary"
+                    [dictLookupID]="setValueDictLookupID"
+                    [displayFields]="['Name']"
+                    [dictDisplayFields]="'Name'"
+                    fieldLabelText="Value"
+                    [value]="actionGroup?.get('DictionaryTerm')?.value"
+                    [readonly]="readOnly"
+                    [cmclass]="setValueValueMissing && actionGroup?.get('Action')?.touched ? 'form-icon-field-invalid' : ''"
+                    (changed)="onSetValueDictLookupChange($event)"
+                  ></cm-dictionary>
+                </div>
               } @else if (setValueUsesLocalCodedList) {
                 <!-- RADIO GROUP focus field: the value is one of the field's own coded options, not free
                      text — legacy renders `dicActionValue` with a local data source. Coded value round-trips
                      through `DictionaryTerm.Code` (mirrors the condition side's `'dictionary'` value case). -->
-                <cm-dictionarylocal
-                  id="cm-fd-action-setvalue"
-                  [dictdata]="setValueCodedDict"
-                  [forceLocalLookup]="true"
-                  [displayFields]="['Name']"
-                  fieldLabelText="Value"
-                  [value]="setValueCodedTerm"
-                  [readonly]="readOnly"
-                  [cmclass]="setValueValueMissing && actionGroup?.get('Action')?.touched ? 'form-icon-field-invalid' : ''"
-                  (changed)="onSetValueCodedChange($event)"
-                ></cm-dictionarylocal>
+                <div class="form-icon-wrapper">
+                  <cm-dictionarylocal
+                    id="cm-fd-action-setvalue"
+                    [dictdata]="setValueCodedDict"
+                    [forceLocalLookup]="true"
+                    [displayFields]="['Name']"
+                    fieldLabelText="Value"
+                    [value]="setValueCodedTerm"
+                    [readonly]="readOnly"
+                    [cmclass]="setValueValueMissing && actionGroup?.get('Action')?.touched ? 'form-icon-field-invalid' : ''"
+                    (changed)="onSetValueCodedChange($event)"
+                  ></cm-dictionarylocal>
+                </div>
               } @else if (setValueUsesDictionaryLookup) {
                 <!-- SELECT-family focus field (Select Single / Drop Down Single Select / Select Multiple):
                      the value is PICKED from a dictionary, never typed — a free-text box here let a rule set
@@ -201,35 +209,39 @@
                   <!-- The field declares SubCriteria — a defined subset of its dictionary — so the picker is a
                        LOCAL list of exactly those terms: legacy `ValueObj.UseSubCriteriaList = True` /
                        `dicActionValue.UseLocalDataSource = True` (:11936-11958, :13323-13329). -->
-                  <cm-dictionarylocal
-                    id="cm-fd-action-setvalue"
-                    [dictdata]="setValueSubCriteriaDict"
-                    [forceLocalLookup]="true"
-                    [displayFields]="['Name']"
-                    fieldLabelText="Value"
-                    lookuptitle="FieldValues"
-                    [value]="setValueDictTerm"
-                    [readonly]="readOnly"
-                    [cmclass]="setValueValueMissing && actionGroup?.get('Action')?.touched ? 'form-icon-field-invalid' : ''"
-                    (changed)="onSetValueDictChange($event)"
-                  ></cm-dictionarylocal>
+                  <div class="form-icon-wrapper">
+                    <cm-dictionarylocal
+                      id="cm-fd-action-setvalue"
+                      [dictdata]="setValueSubCriteriaDict"
+                      [forceLocalLookup]="true"
+                      [displayFields]="['Name']"
+                      fieldLabelText="Value"
+                      lookuptitle="FieldValues"
+                      [value]="setValueDictTerm"
+                      [readonly]="readOnly"
+                      [cmclass]="setValueValueMissing && actionGroup?.get('Action')?.touched ? 'form-icon-field-invalid' : ''"
+                      (changed)="onSetValueDictChange($event)"
+                    ></cm-dictionarylocal>
+                  </div>
                 } @else {
                   <!-- No SubCriteria declared: the field is unrestricted, so the value comes from a live
                        lookup on the FIELD'S OWN dictionary — legacy `dicActionValue.Dictionary =
                        ValueObj.Dictionary` / `.DictLookupID = ValueObj.LookupID` (:13327-13334).
                        No `dictDisplayFields` override — that would make the server return only the
                        Description column and strip Code from the lookup modal. -->
-                  <cm-dictionary
-                    id="cm-fd-action-setvalue"
-                    [dictionary]="setValueDictionary"
-                    [dictLookupID]="setValueDictLookupID"
-                    [displayFields]="['Name']"
-                    fieldLabelText="Value"
-                    [value]="setValueDictTerm"
-                    [readonly]="readOnly"
-                    [cmclass]="setValueValueMissing && actionGroup?.get('Action')?.touched ? 'form-icon-field-invalid' : ''"
-                    (changed)="onSetValueDictChange($event)"
-                  ></cm-dictionary>
+                  <div class="form-icon-wrapper">
+                    <cm-dictionary
+                      id="cm-fd-action-setvalue"
+                      [dictionary]="setValueDictionary"
+                      [dictLookupID]="setValueDictLookupID"
+                      [displayFields]="['Name']"
+                      fieldLabelText="Value"
+                      [value]="setValueDictTerm"
+                      [readonly]="readOnly"
+                      [cmclass]="setValueValueMissing && actionGroup?.get('Action')?.touched ? 'form-icon-field-invalid' : ''"
+                      (changed)="onSetValueDictChange($event)"
+                    ></cm-dictionary>
+                  </div>
                 }
               } @else {
                 <cm-text

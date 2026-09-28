@@ -31,23 +31,24 @@
                definition's own `FieldID` in `onFieldChange` (OID, then Criteria name) since every downstream
                join — response type, operators, the D-3(b) cascade, the save payload — keys on the local
                FieldID, not the dictionary OID. -->
-          <cm-dictionary
-            #fieldDict
-            [id]="blockId + '-field'"
-            dictionary="FocusDefnConditions"
-            [dictLookupID]="condDictLookupID()"
-            [functionCode]="condFunctionCode"
-            [displayFields]="['Name']"
-            [dictDisplayFields]="'Name'"
-            dictInput="?"
-            [maxToReturn]="10000"
-            [extraLocalTerms]="condExtraLocalTerms"
-            fieldLabelText="Field name"
-            [value]="fieldTerm"
-            [readonly]="readOnly"
-            [cmclass]="!hasFieldSelected && condition?.get('FieldID')?.touched ? 'form-icon-field-invalid' : ''"
-            (changed)="onFieldChange($event)"
-          ></cm-dictionary>
+          <div class="form-icon-wrapper">
+            <cm-dictionary
+              #fieldDict
+              [id]="blockId + '-field'"
+              dictionary="FocusDefnConditions"
+              [dictLookupID]="condDictLookupID()"
+              [functionCode]="condFunctionCode"
+              [displayFields]="['Name']"
+              [dictDisplayFields]="'Name'"
+              [maxToReturn]="10000"
+              [extraLocalTerms]="condExtraLocalTerms"
+              fieldLabelText="Field name"
+              [value]="fieldTerm"
+              [readonly]="readOnly"
+              [cmclass]="!hasFieldSelected && condition?.get('FieldID')?.touched ? 'form-icon-field-invalid' : ''"
+              (changed)="onFieldChange($event)"
+            ></cm-dictionary>
+          </div>
           @if (!hasFieldSelected && condition?.get('FieldID')?.touched) {
             <span class="d-block hasTexError text-invalid">Required</span>
           }
@@ -103,17 +104,19 @@
                          LOCAL `valueFieldDict` — the definition's criteria plus the underlying database
                          comparison fields (`UserFormDefnCondDBFieldsGet`) — reconciled back to the local
                          `FieldID` in `onValueFieldChange`. -->
-                    <cm-dictionarylocal
-                      [id]="blockId + '-valfield-' + $index"
-                      [dictdata]="valueFieldDict"
-                      [forceLocalLookup]="true"
-                      [displayFields]="['Name']"
-                      fieldLabelText="Field"
-                      [value]="valueFieldTerm($index)"
-                      [readonly]="readOnly"
-                      [cmclass]="valuesMissing && valuesArray?.touched ? 'form-icon-field-invalid' : ''"
-                      (changed)="onValueFieldChange($index, $event)"
-                    ></cm-dictionarylocal>
+                    <div class="form-icon-wrapper">
+                      <cm-dictionarylocal
+                        [id]="blockId + '-valfield-' + $index"
+                        [dictdata]="valueFieldDict"
+                        [forceLocalLookup]="true"
+                        [displayFields]="['Name']"
+                        fieldLabelText="Field"
+                        [value]="valueFieldTerm($index)"
+                        [readonly]="readOnly"
+                        [cmclass]="valuesMissing && valuesArray?.touched ? 'form-icon-field-invalid' : ''"
+                        (changed)="onValueFieldChange($index, $event)"
+                      ></cm-dictionarylocal>
+                    </div>
                   }
                   @case ('dictionary') {
                     <!-- CATEGORICAL / RADIO GROUP: a coded value from the field's OWN coded-value domain
@@ -124,17 +127,19 @@
                          plain combobox. The coded value round-trips via `DictionaryTerm.Code` (the same slot
                          the previous dropdown wrote); the local rows carry a stable synthetic OID only so
                          `cm-dictionarylocal` (which blanks any `OID === 0` term) can display them. -->
-                    <cm-dictionarylocal
-                      [id]="blockId + '-valdict-' + $index"
-                      [dictdata]="categoricalValueDict"
-                      [forceLocalLookup]="true"
-                      [displayFields]="['Name']"
-                      fieldLabelText="Value"
-                      [value]="dictLocalValueTerm($index)"
-                      [readonly]="readOnly"
-                      [cmclass]="valuesMissing && valuesArray?.touched ? 'form-icon-field-invalid' : ''"
-                      (changed)="onDictLocalValueChange($index, $event)"
-                    ></cm-dictionarylocal>
+                    <div class="form-icon-wrapper">
+                      <cm-dictionarylocal
+                        [id]="blockId + '-valdict-' + $index"
+                        [dictdata]="categoricalValueDict"
+                        [forceLocalLookup]="true"
+                        [displayFields]="['Name']"
+                        fieldLabelText="Value"
+                        [value]="dictLocalValueTerm($index)"
+                        [readonly]="readOnly"
+                        [cmclass]="valuesMissing && valuesArray?.touched ? 'form-icon-field-invalid' : ''"
+                        (changed)="onDictLocalValueChange($index, $event)"
+                      ></cm-dictionarylocal>
+                    </div>
                   }
                   @case ('dictlookup') {
                     <!-- SELECT SINGLE / DROP DOWN SINGLE SELECT (and the "Current User and Role" system
@@ -151,17 +156,19 @@
                          Description column, so a code-bearing dictionary (e.g. Patient Payer) lost its Code
                          column and Search-by-Code in the lookup modal — the same failure documented at
                          `cm-core/modal/dictlookup/dictlookup.component.ts:447-454`. -->
-                    <cm-dictionary
-                      [id]="blockId + '-valdictlookup-' + $index"
-                      [dictionary]="valueDictionary"
-                      [dictLookupID]="valueDictLookupID"
-                      [displayFields]="['Name']"
-                      fieldLabelText="Value"
-                      [value]="dictLookupValueTerm($index)"
-                      [readonly]="readOnly"
-                      [cmclass]="valuesMissing && valuesArray?.touched ? 'form-icon-field-invalid' : ''"
-                      (changed)="onDictLookupValueChange($index, $event)"
-                    ></cm-dictionary>
+                    <div class="form-icon-wrapper">
+                      <cm-dictionary
+                        [id]="blockId + '-valdictlookup-' + $index"
+                        [dictionary]="valueDictionary"
+                        [dictLookupID]="valueDictLookupID"
+                        [displayFields]="['Name']"
+                        fieldLabelText="Value"
+                        [value]="dictLookupValueTerm($index)"
+                        [readonly]="readOnly"
+                        [cmclass]="valuesMissing && valuesArray?.touched ? 'form-icon-field-invalid' : ''"
+                        (changed)="onDictLookupValueChange($index, $event)"
+                      ></cm-dictionary>
+                    </div>
                   }
                   @case ('select') {
                     <!-- YES/NO family + CHECKBOX: a fixed-list dropdown (legacy `cboCondValue`,
@@ -178,7 +185,17 @@
                     ></cm-staticdropdown>
                   }
                   @case ('date') {
-                    <cm-date formControlName="UserEntered" [attr.data-testid]="testIds.dateValue + '-' + $index"></cm-date>
+                    <!-- Red border on any value error (AB#1764100) — this editor previously had no `cmclass`,
+                         so the "Required" message showed under an un-highlighted date box. -->
+                    <cm-date
+                      formControlName="UserEntered"
+                      [attr.data-testid]="testIds.dateValue + '-' + $index"
+                      [cmclass]="
+                        valueGroup?.get('UserEntered')?.invalid || (valuesMissing && valuesArray?.touched)
+                          ? 'form-icon-field-invalid'
+                          : ''
+                      "
+                    ></cm-date>
                   }
                   @case ('datetime') {
                     <!-- COMBINED DATE/TIME: legacy shows a `Date:` and a `Time:` control
@@ -203,6 +220,7 @@
                         [value]="dateTimeTimePart($index)"
                         [readonly]="readOnly"
                         placeholder="00:00 AM"
+                        [cmclass]="valuesMissing && valuesArray?.touched ? 'form-icon-field-invalid' : ''"
                         (changed)="onDateTimeTimeChange($index, $event)"
                       ></cm-time>
                     </div>
@@ -244,7 +262,11 @@
                       [setTooltip]="false"
                       class="inputstyle"
                       [Isdisabled]="readOnly ? true : null"
-                      [cmclass]="valuesMissing && valuesArray?.touched ? 'form-icon-field-invalid' : ''"
+                      [cmclass]="
+                        valueGroup?.get('UserEntered')?.invalid || (valuesMissing && valuesArray?.touched)
+                          ? 'form-icon-field-invalid'
+                          : ''
+                      "
                     ></cm-text>
                   }
                   @case ('integer') {
@@ -409,7 +431,11 @@
                       [setTooltip]="false"
                       class="inputstyle"
                       [Isdisabled]="readOnly ? true : null"
-                      [cmclass]="valuesMissing && valuesArray?.touched ? 'form-icon-field-invalid' : ''"
+                      [cmclass]="
+                        valueGroup?.get('UserEntered')?.invalid || (valuesMissing && valuesArray?.touched)
+                          ? 'form-icon-field-invalid'
+                          : ''
+                      "
                     ></cm-text>
                   }
                 }
@@ -429,14 +455,17 @@
             }
 
             @if (takesList && !readOnly) {
-              <sympl-secondary-button
-                size="sm"
-                type="button"
-                text="Add value"
-                icon="si-plus-circle"
-                [attr.data-testid]="testIds.addValueBtn"
-                (click)="addValue()"
-              ></sympl-secondary-button>
+              <!-- Wrapper owns the gap from the last value row (AB#1764100) — the button sat flush under it. -->
+              <div class="cm-fd-add-value">
+                <sympl-secondary-button
+                  size="sm"
+                  type="button"
+                  text="Add value"
+                  icon="si-plus-circle"
+                  [attr.data-testid]="testIds.addValueBtn"
+                  (click)="addValue()"
+                ></sympl-secondary-button>
+              </div>
             }
 
             @if (valuesMissing && valuesArray?.touched) {

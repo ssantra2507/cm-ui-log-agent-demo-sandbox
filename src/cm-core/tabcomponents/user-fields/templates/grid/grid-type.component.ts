@@ -289,6 +289,9 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
   /** Used to check save button clik  */
   private isSaveButtonClicked = false;
 
+  /** Set on the first user edit to a grid cell; read only under `deferInitialValidation` */
+  private hasUserEdited = false;
+
   /** Subscription variable to dispose when leave the form */
   public subSink = new SubSink();
   /** Controls already wired to valueChanges so we don't stack duplicate
@@ -494,6 +497,7 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
 
   /** triggers a rule action if field has a change watch on it. */
   onChange() {
+    this.hasUserEdited = true;
     this.checkGridMandatory();
     if (this.isDisplayvalidation) {
       this.displayGridValidations(0);
@@ -860,7 +864,14 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
       return;
     }
 
-    this.isDisplayvalidation = true;
+    // `gridErrors` is always collected - it is what blocks the save. Under `deferInitialValidation` it is
+    // only *shown* once there is something to show it against: an edit, a Save attempt, or data already
+    // in the grid. Without the flag this short-circuits to `true`, as it always has.
+    this.isDisplayvalidation =
+      !this.fieldData.model?.deferInitialValidation ||
+      this.hasUserEdited ||
+      this.isSaveButtonClicked ||
+      this.fromGroupIterator();
     this.gridErrors = [];
     this.isDirty = false;
 
